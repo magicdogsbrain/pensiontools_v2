@@ -7,7 +7,7 @@
 import { test, expect } from '../helpers/app.js';
 import { clearEmulators, makeAccount, putSettings, plansOf, ALEX } from './emulator.js';
 import { openAt, signIn } from './journeys.js';
-import { CLASSIC_PATH, PROD, V7_PATH } from '../helpers/app.js';
+import { CLASSIC_PATH, PROD } from '../helpers/app.js';
 import { VERSION } from '../../src/constants.js';
 
 test.beforeEach(async () => { await clearEmulators(); });
@@ -220,9 +220,11 @@ test('a saver\'s pension typed on Settings is the pension today on the Accumulat
   expect(plan.accumulationTool.settings.potNow).toBe(52000);
 });
 
-// (wrap-up) a figure typed and the link to the other view pressed straight away, without
-// leaving the box first: the figure is saved before the page moves, both ways. Fictional (Alex, 50, stopping at 60).
-test('a figure typed and the link to the other view pressed at once is saved, both ways', async ({ page }) => {
+// (wrap-up) a figure typed and the page left straight away, without leaving the box first: the figure is saved before the
+// page goes. 7.13.0: the link to the other view is gone with the views, so the page is left the way that is left: a reload
+// (twice, each with the box still in use; the browser's question while the save lands is answered "stay"). Fictional
+// (Alex, 50, stopping at 60).
+test('a figure typed and the page reloaded at once is saved', async ({ page }) => {
   test.setTimeout(300_000);
   const { uid } = await makeAccount(ALEX);
   await putSettings(uid, { lastSeenVersion: VERSION, view: 'full' });
@@ -234,25 +236,21 @@ test('a figure typed and the link to the other view pressed at once is saved, bo
   await expect(page.locator('#acRetireAge')).toHaveValue('60', { timeout: 30_000 });
   await typeIn(page, page.locator('#acNetMonthly'), '200');
   await expect(page.getByTestId('accumulation.saveState')).toHaveText('Saved', { timeout: 30_000 });
-  const id = (await plansOf(uid))[0].id;
-  await expect(page.locator('#classicToSimple')).toHaveAttribute('href', new RegExp('#/plan/' + id + '$'), { timeout: 30_000 });
 
-  // the full view: 250 typed, the link pressed with the box still in use
-  await page.locator('#acNetMonthly').click();
-  await page.locator('#acNetMonthly').fill('250');
-  await page.locator('#classicToSimple').click();
-  await expect(page.locator('#app [data-screen]').first()).toBeVisible({ timeout: 30_000 });
-  expect((await plansOf(uid))[0].accumulationTool.settings.netMonthly).toBe(250);
-
-  // the simple view: 300 and a stop at 61 typed on What you pay in, "Show everything." pressed with the box still in use
-  await page.goto(PROD + V7_PATH + '#/plan/' + id + '/saving');
-  const pay = page.getByTestId('plan.saving.netMonthly');
-  await expect(pay).toHaveValue('250', { timeout: 30_000 });
-  await pay.click();
-  await pay.fill('300');
-  await page.getByTestId(/^nav\.everything/).locator('visible=true').first().click();
-  await expect(page.locator('#mainApp:not(.hidden)')).toBeVisible({ timeout: 30_000 });
-  expect((await plansOf(uid))[0].accumulationTool.settings.netMonthly).toBe(300);
-  await page.evaluate(() => window.switchToTab('accumulation'));
-  await expect(page.locator('#acNetMonthly')).toHaveValue('300', { timeout: 30_000 });
+  for (const typed of [250, 300]) {
+    // typed, and reload pressed with the box still in use: the save starts at once and, while it is on its way, the browser
+    // asks before leaving (src/ui/leaveSafely.js); staying lets it land, and the next reload shows it
+    await page.locator('#acNetMonthly').click();
+    await page.locator('#acNetMonthly').fill(String(typed));
+    const asked = [];
+    const onDialog = (d) => { asked.push(d.type()); d.dismiss().catch(() => {}); };
+    page.on('dialog', onDialog);
+    await page.reload({ timeout: 10_000 }).catch(() => {});   // held by the question while the save is on its way
+    await expect.poll(async () => (await plansOf(uid))[0].accumulationTool.settings.netMonthly, { timeout: 15_000 }).toBe(typed);
+    page.off('dialog', onDialog);
+    await page.reload();
+    await expect(page.locator('#mainApp:not(.hidden)')).toBeVisible({ timeout: 45_000 });
+    await page.evaluate(() => window.switchToTab('accumulation'));
+    await expect(page.locator('#acNetMonthly')).toHaveValue(String(typed), { timeout: 30_000 });
+  }
 });

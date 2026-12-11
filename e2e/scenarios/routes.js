@@ -6,7 +6,7 @@
  * browser tests' helper, which loads the engine in Node, and nothing under e2e/scenarios/ may reach the engine.)
  */
 import { expect } from '@playwright/test';
-import { V7_PATH, CLASSIC_PATH } from '../helpers/paths.js';
+import { V7_PATH, CLASSIC_PATH, atClassic } from '../helpers/paths.js';
 import { PAGES } from './facts.js';
 
 export const PROD = `http://127.0.0.1:${Number(process.env.E2E_PORT_PROD || 4173)}`;
@@ -73,7 +73,7 @@ export async function fullPage(page, pageName) {
   const p = PAGES.full[pageName];
   if (!p) throw new Error(`routes.fullPage: no full-view page "${pageName}"`);
   const bar = page.locator('#mobileTabBar');
-  if (!new URL(page.url()).pathname.startsWith(CLASSIC_PATH) || !(await page.locator('.tab[data-tab="stress"]').isVisible() || await bar.isVisible())) await openFull(page);
+  if (!atClassic(page.url()) || !(await page.locator('.tab[data-tab="stress"]').isVisible() || await bar.isVisible())) await openFull(page);
   await closeNews(page);
   if (!p.tab) return true;
   const tab = page.locator(`.tab[data-tab="${p.tab}"]`);
@@ -109,7 +109,8 @@ export async function fullPage(page, pageName) {
  * the plan menu's "+ New Plan" (the menu opened as its button does).
  */
 export async function fullWizard(page, { age, retired = false, retireAge, start }) {
-  if (!new URL(page.url()).pathname.startsWith(CLASSIC_PATH)) await page.goto(PROD + CLASSIC_PATH);
+  // (7.13.0) the planner is at the site's root, so every address starts with its path: the page itself is asked
+  if (!atClassic(page.url())) await page.goto(PROD + CLASSIC_PATH);
   await closeNews(page);
   const wiz = page.locator('#setupWizard');
   // a new account opens on the wizard; one with plans opens on its plan

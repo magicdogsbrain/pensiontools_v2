@@ -1,4 +1,23 @@
 {
   "note": "Questions an area chose not to answer in this release: each scenario listed runs under test.fail(). The list may only shrink from one release to the next (tests/scenarioRules.test.js compares it with the copy at the last tag).",
-  "unanswered": []
+  "unanswered": [
+    {
+      "scenario": "s02",
+      "owner": "VIEWS",
+      "reason": "the question pages are retired; quick questions return inside the planner in 7.14.0",
+      "retired": true
+    },
+    {
+      "scenario": "s10",
+      "owner": "HOLD",
+      "reason": "the question pages are retired; quick questions return inside the planner in 7.14.0",
+      "retired": true
+    },
+    {
+      "scenario": "s11",
+      "owner": "HOLD",
+      "reason": "the question pages are retired; quick questions return inside the planner in 7.14.0",
+      "retired": true
+    }
+  ]
 }

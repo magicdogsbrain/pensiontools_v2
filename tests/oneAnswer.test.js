@@ -277,7 +277,7 @@ describe('the retired paths are gone from index.html; the plan\'s own settings r
     expect(doc.querySelector('#optimiseBtnHist')).toBeNull();
     expect(doc.querySelector('#optimiseResultsHist')).toBeNull();
     expect(doc.querySelector('#optimiseBtnMC')).not.toBeNull();
-    expect(doc.querySelectorAll('#stress-content .sub-tab[data-stresstab]').length).toBe(6);
+    expect(doc.querySelectorAll('#stress-content .sub-tab[data-stresstab]').length).toBe(7);   // 7.13.0: From here
     const mc = doc.querySelector('#stress-montecarlo').textContent.replace(/\s+/g, ' ');
     expect(mc).toMatch(/every real stretch of markets since 1871 and 1,000 possible futures/);
     expect(mc).not.toMatch(/1928/);

@@ -126,6 +126,17 @@ test.describe('the full view, beside the simple view', () => {
       await expect(card.locator('[data-more-detail]')).not.toHaveAttribute('open', /.*/);
       expect(await card.innerText()).not.toMatch(/undefined|NaN/);
     }
+    // 7.13.0: From here: the boxes start from the plan, the test runs, its count adds up, and the five amounts fill in
+    if (wide) {
+      await page.locator('.sub-tab[data-stresstab="fromhere"]').click();
+      await expect(page.locator('#fhYears')).not.toHaveValue('', { timeout: 30_000 });
+      await page.locator('#stress-fromhere button[data-on-click="runFromHereUI()"]').click();
+      const fh = page.locator('#fromHereResults [data-from-here]');
+      await expect(fh.locator('[data-fh-count]')).toContainText(/^Of [\d,]+ futures, /, { timeout: 120_000 });
+      await expect(fh.locator('[data-fh-row]')).toHaveCount(5);
+      await expect(fh.locator('[data-fh-working]')).toHaveCount(0, { timeout: 240_000 });
+      expect(await fh.innerText()).not.toMatch(/undefined|NaN/);
+    }
 
     // and the way back lands on that plan in the simple view, and stays there (no bounce back to the full view)
     if (SWITCHED) {
@@ -163,7 +174,7 @@ test.describe('the full view, beside the simple view', () => {
     for (const tab of ['budget', 'stress', 'strategies', 'decision', 'accumulation', 'transition', 'household']) await expect(page.locator(`.tab[data-tab="${tab}"]`), tab).toHaveCount(1);
     await expect(page.locator('.tab[data-tab]')).toHaveCount(7);
     for (const m of ['budget', 'stress', 'strategies', 'decision', 'more']) await expect(page.locator(`[data-mtab="${m}"]`), m).toHaveCount(1);
-    for (const sub of ['montecarlo', 'historical', 'scenarios', 'drawdown', 'glidepath', 'stresssettings']) await expect(page.locator(`.sub-tab[data-stresstab="${sub}"]`), sub).toHaveCount(1);
+    for (const sub of ['montecarlo', 'fromhere', 'historical', 'scenarios', 'drawdown', 'glidepath', 'stresssettings']) await expect(page.locator(`.sub-tab[data-stresstab="${sub}"]`), sub).toHaveCount(1);
     for (const sub of ['entry', 'history', 'plandoc', 'taxyears', 'decisionsettings']) await expect(page.locator(`.sub-tab[data-decisiontab="${sub}"]`), sub).toHaveCount(1);
     const wide = page.viewportSize().width >= 900;
     if (!wide) {

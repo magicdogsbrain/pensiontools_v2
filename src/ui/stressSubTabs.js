@@ -9,7 +9,7 @@
  *
  *   pressIfClosed(button)                       presses a tab or sub-tab only when it is not the open one; true when pressed
  *   installStressSubTabs(doc, win, deps)        the sub-tabs' presses. deps: loadStressSettings, updateStrategyNote,
- *                                               getStressSettingsAsync, and optionally beforeChange (awaited before the
+ *                                               getStressSettingsAsync, optionally openFromHere (7.13.0), and beforeChange (awaited before the
  *                                               sub-tab pressed loads anything: a save of what was typed waiting to go)
  */
 
@@ -38,6 +38,7 @@ export function installStressSubTabs(doc, win, deps) {
       if (!tab.classList.contains('active')) return;
       if (which === 'montecarlo' && typeof d.updateStrategyNote === 'function') d.updateStrategyNote();
       if (which === 'stresssettings' && !wasOpen) await d.loadStressSettings();
+      if (which === 'fromhere' && !wasOpen && typeof d.openFromHere === 'function') await d.openFromHere();   // the boxes from the plan, once (7.13.0)
       // Drawdown / Glidepath: start from the plan's own horizon, not a stale 35
       if (which === 'drawdown' || which === 'glidepath') {
         try {

@@ -1,0 +1,89 @@
+/**
+ * "From here" (7.13.0, Stress Tester → From here; src/ui/fromHereView.js says it): the one test, run on the years left from
+ * today's pots. No new engine: the boxes make a what-if copy of the plan's settings the way "Try a strategy" does
+ * (answers/plan/lastsRun.js trySettingsOf), the worker's `strategy` job runs it, and everything said is read off its result
+ * (services/FutureTiming.js). Nothing here is saved. Pure.
+ *
+ *   fromHereSettingsOf(s, boxes)     the copy the test runs on: pots, years left, the amount (or the plan's own steps), strategy
+ *   scaleIncomeOf(c, f)              the same copy with every income figure × f (the ladder's rows in "the plan's own steps")
+ *   ladderStepsOf(amount)            the five amounts: −20%, −10%, as asked, +10%, +20%
+ *   fromHereOf(r, p, { meta })       everything the page says, as data
+ */
+import { trySettingsOf } from '../answers/plan/lastsRun.js';
+import { worstStarts } from './OneAnswer.js';
+import { futureCountOf, headlineChanceOf, shortfallTimingOf, shortAgesOf, stillGoingOf, terminalRangeOf } from './FutureTiming.js';
+
+const num = (v) => (Number.isFinite(+v) ? +v : 0);
+
+/** The ladder's five rows, as a share of the amount asked. */
+export const FROM_HERE_STEPS = Object.freeze([-20, -10, 0, 10, 20]);
+export const FROM_HERE_MODES = Object.freeze(['flat', 'steps']);
+
+/**
+ * The copy of the plan's settings the test runs on.
+ * @param {object} s      the plan's settings, as its own test reads them
+ * @param {{ way, pot, isa, years, lived, mode, incomeYear }} b
+ *        way: the strategy; pot/isa: the pension and ISA to start from (today's money); years: the years to cover from
+ *        here; lived: the plan years already behind (its own run's yearOffset; 0 before or in year 0); mode: 'flat' (one
+ *        amount a year, `incomeYear`, a year before tax as the run takes it) or 'steps' (the plan's own steps for the years left)
+ */
+export function fromHereSettingsOf(s, b = {}) {
+  const lived = Math.max(0, Math.round(num(b.lived)));
+  const years = Math.max(1, Math.round(num(b.years)));
+  const flat = b.mode === 'flat';
+  const c = trySettingsOf(s, {
+    way: b.way || s.strategyId || 'pots-and-valves', pot: num(b.pot), isa: num(b.isa), isaPolicy: 'saved',
+    incomeMode: flat ? 'flat' : 'shape', income: flat ? num(b.incomeYear) : 0, years: lived + years, cuts: 'saved'
+  });
+  return c;
+}
+
+/** Every income figure of a settings copy × f (the plan's own steps, scaled for the ladder's rows). A new object. */
+export function scaleIncomeOf(c, f) {
+  const k = num(f);
+  const out = { ...c };
+  out.baseSalary = Math.round(num(c.baseSalary) * k);
+  if (Array.isArray(c.incomeSteps)) out.incomeSteps = c.incomeSteps.map((st) => (st && st.amount != null ? { ...st, amount: Math.round(num(st.amount) * k) } : st));
+  if (Array.isArray(c.targetSchedule)) out.targetSchedule = c.targetSchedule.map((v) => (v == null ? v : Math.round(num(v) * k)));
+  return out;
+}
+
+/** The five amounts the ladder runs: −20%, −10%, as asked, +10%, +20%, rounded to the pound. */
+export function ladderStepsOf(amount) {
+  const a = num(amount);
+  return FROM_HERE_STEPS.map((pc) => ({ pc, factor: 1 + pc / 100, amount: Math.round(a * (1 + pc / 100)) }));
+}
+
+/** "1871" from "1871-01". */
+const yearOf = (ym) => { const m = /^(\d{4})/.exec(String(ym || '')); return m ? +m[1] : null; };
+
+/**
+ * Everything the page says, read off the one result.
+ * @param {object} r   the test's result (stressTestStrategy)
+ * @param {object} p   the plan it ran on
+ * @param {{ meta?: { start: string, end: string } }} o   the market data's own range (ladderEngine.dataMeta), never typed in
+ */
+export function fromHereOf(r, p, { meta = null } = {}) {
+  if (!r || !r.affordable || !r.ruin) return null;
+  const N = Math.max(1, Math.round(num(p && p.durationYears)));
+  const startAge = num(p && p.startAge);
+  const futures = futureCountOf(r);
+  const t = shortfallTimingOf(r, N, startAge);
+  const chance = headlineChanceOf(r);
+  const short = t.short;
+  const full = futures - short;
+  const coverage = r.coverage != null ? num(r.coverage) : chance;
+  const range = terminalRangeOf(r);
+  const histN = Math.round(num(r.n && r.n.hist));
+  const histShort = Math.round(histN * num(r.ruin.hist) / 100);
+  const worst = Array.isArray(r.histWindows) && r.histWindows.length ? worstStarts(r.histWindows, 5).filter((w) => w.failed).map((w) => w.year) : [];
+  return {
+    years: N, startAge, endAge: startAge + N, futures, full, short, chance,
+    timing: { byYear: t.byYear, earliest: t.earliest, middle: t.middle, meanLasted: t.meanLasted, ages: t.short ? shortAgesOf(r, t) : t.ages, early: t.early },
+    yearsPaid: Math.round(coverage * N / 10) / 10, coverage,   // "19.4 of the 20 years paid in full": the share funded, in years
+    stillGoing: stillGoingOf(r, N),
+    left: range ? { low: range.p10, middle: range.p50, high: range.p90 } : null,
+    history: histN > 0 ? { stretches: histN, short: histShort, worstYears: worst, from: meta ? yearOf(meta.start) : null, to: meta ? yearOf(meta.end) : null, fromYm: meta ? meta.start : null, toYm: meta ? meta.end : null } : null,
+    cut: !!r.ruinLabel
+  };
+}

@@ -32,7 +32,7 @@ export function lineChartSvg(series, { max = null, pct = false, valueFmt = pound
   const xTicks = [0, Math.floor((n - 1) / 2), n - 1];
   const tipOf = tip || ((v, i) => xLabel(i) + ': ' + valueFmt(v));
   return svgFrame(
-    yTicks.map((t) => '<line x1="' + padL + '" y1="' + y(t).toFixed(1) + '" x2="' + (w - padR) + '" y2="' + y(t).toFixed(1) + '" stroke="var(--border,#8883)" opacity=".45"/><text x="' + (padL - 6) + '" y="' + (y(t) + 3).toFixed(1) + '" text-anchor="end" font-size="10" fill="var(--text-muted,#999)">' + attr(valueFmt(t)) + '</text>').join('')
+    yTicks.map((t) => '<line x1="' + padL + '" y1="' + y(t).toFixed(1) + '" x2="' + (w - padR) + '" y2="' + y(t).toFixed(1) + '" stroke="var(--border,#8883)" opacity=".45"/><text x="' + (padL - 6) + '" y="' + (y(t) + 3).toFixed(1) + '" text-anchor="end" font-size="10" fill="var(--text-muted,#999)">' + attr(pct ? Math.round(t) + '%' : valueFmt(t)) + '</text>').join('')
     + '<polygon points="' + area + '" fill="rgba(96,165,250,.13)"/><polyline points="' + pts + '" fill="none" stroke="#60a5fa" stroke-width="2.5"/>'
     + series.map((v, i) => '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(v).toFixed(1) + '" r="8" fill="transparent" data-tip="' + attr(tipOf(v, i)) + '"></circle>').join('')
     // the last point's figure written beside it: the chart says its own end, not only by its height

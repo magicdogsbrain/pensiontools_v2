@@ -18,7 +18,7 @@ import { chanceWords } from '../answers/shared/format.js';
 import { planToAgeOf } from '../answers/shared/rules.js';
 import { markFact } from '../reading/mark.js';
 import { money } from '../reading/format.js';
-import { headlineChanceOf, futureCountOf, stillGoingOf, worstFutureOf, shortfallTimingOf, terminalRangeOf } from '../services/FutureTiming.js';
+import { headlineChanceOf, futureCountOf, stillGoingOf, worstFutureOf, shortfallTimingOf, shortAgesOf, terminalRangeOf } from '../services/FutureTiming.js';
 import { lineChartSvg } from './lineChart.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -94,19 +94,6 @@ export function reconcileHtml(r, p, o = {}) {
   return '<p class="hint" data-reconcile="1" style="margin:0 0 12px;">' + n0(count) + ' of ' + n0(futures) + ' futures pay in full to age ' + planToAge(p) + '. Counting only the years you are likely to be alive, that is ' + esc(chanceWords(a.weighted, typeof a.sumW === 'number' ? { sumW: a.sumW, n: a.n } : {})) + '.</p>';
 }
 
-/**
- * The ages to say for the futures that fell short: the card's own "When it ran out" row's (r.failAges: half before the
- * middle one, the earliest) when it holds exactly those futures, else the plan years they first fell short in.
- */
-function shortAgesOf(r, p, t) {
-  const fa = Array.isArray(r.failAges) ? r.failAges : [];
-  if (fa.length && fa.length === t.short && !(r.futuresMc && r.futuresMc.headYear)) {
-    const sorted = [...fa].sort((a, b) => a - b);
-    return { middle: Math.round(sorted[Math.floor(fa.length / 2)]), earliest: Math.round(Math.min(...fa)) };
-  }
-  return { middle: Math.round(t.ages.middle), earliest: Math.round(t.ages.earliest) };
-}
-
 /** "Why it might fall short" and "What you can try", from when the futures fell short. '' when none did. */
 export function whyShortHtml(r, p) {
   if (!r || !r.affordable) return '';
@@ -114,7 +101,7 @@ export function whyShortHtml(r, p) {
   const t = shortfallTimingOf(r, N, +p.startAge || 0);
   if (!(t.short > 0)) return '';
   const cut = cutKind(r);
-  const ages = shortAgesOf(r, p, t);
+  const ages = shortAgesOf(r, t);
   const verb = flexKind(r) ? 'had a lean year' : cut ? 'were cut' : 'ran out of money';
   let why = n0(t.short) + ' of ' + n0(t.n) + ' futures ' + verb + ' before the plan ended. Half of them had done so before age ' + ages.middle + '; the earliest at ' + ages.earliest + '. '
     + 'Those that fell short paid in full for ' + (Math.round(t.meanLasted * 10) / 10).toLocaleString('en-GB') + ' years on average, of ' + N + '. ';
@@ -152,7 +139,7 @@ export function stillGoingHtml(r, p) {
   if (!r || !r.affordable) return '';
   const N = yearsOf(p), start = +p.startAge || 0;
   const s = stillGoingOf(r, N);
-  const svg = lineChartSvg(s, { pct: true, valueFmt: (v) => Math.round(v) + '%', xLabel: (i) => 'Age ' + (start + i),
+  const svg = lineChartSvg(s, { pct: true, valueFmt: (v) => pctText(v, 1, CHANCE_BARS), xLabel: (i) => 'Age ' + (start + i),
     tip: (v, i) => 'Age ' + (start + i) + ': ' + pctText(v, 1, CHANCE_BARS) + ' of futures still ' + (cutKind(r) ? 'paid in full' : 'going'),
     label: 'Chance your plan is still going, year by year: 100% at age ' + start + ', ' + pctText(s[N], 1, CHANCE_BARS) + ' at age ' + (start + N) });
   if (!svg) return '';

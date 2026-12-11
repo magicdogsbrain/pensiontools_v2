@@ -98,6 +98,20 @@ export function shortfallTimingOf(r, years, startAge = 0) {
 }
 
 /**
+ * The ages to say for the futures that fell short (`t`: shortfallTimingOf's): the result card's own "When it ran out" row's
+ * (r.failAges: half before the middle one, the earliest) when it holds exactly those futures, else the plan years they
+ * first fell short in. One rule for the card and From here, so the two never say different ages.
+ */
+export function shortAgesOf(r, t) {
+  const fa = r && Array.isArray(r.failAges) ? r.failAges : [];
+  if (fa.length && fa.length === t.short && !(r.futuresMc && r.futuresMc.headYear)) {
+    const sorted = [...fa].sort((a, b) => a - b);
+    return { middle: Math.round(sorted[Math.floor(fa.length / 2)]), earliest: Math.round(Math.min(...fa)) };
+  }
+  return { middle: Math.round(t.ages.middle), earliest: Math.round(t.ages.earliest) };
+}
+
+/**
  * What is left at the end, across the futures, today's money: 5%, 10%, 25%, middle, 75%, 90%, 95%. The test's own
  * percentile (ladderEngine.pct, the one r.terminal is made with), moved by the same amount r.terminal was (a windfall
  * parked and not yet spent is added to a bought strategy's terminal figures after the futures are read: stressTest.js),

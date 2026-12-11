@@ -97,7 +97,7 @@ function ladderLine(s, locked, atStop = null) {
   return text;
 }
 
-export function startSummaryHtml(settings, { fromAnswer = null, locked = null, atStop = null, sp = null } = {}) {
+export function startSummaryHtml(settings, { fromAnswer = null, locked = null, atStop = null, sp = null, now = new Date() } = {}) {
   const s = settings || {};
   // (step F2, lead4.md D2) an assumed State Pension is said in the words both views use, from the one reading of it
   // (src/reading/statePension.js `sp`): its age is the one the runs start it at, never a fixed one
@@ -105,7 +105,7 @@ export function startSummaryHtml(settings, { fromAnswer = null, locked = null, a
   const spNote = spWords ? ` <span style="color:var(--warning, #f59e0b);">${spWords} ${SP_CHANGE_IT} (in Settings)</span>` : '';
   if (GILT_LADDER_IDS.has(s.strategyId)) {
     const lasted = fromAnswer ? answerLastedWords(fromAnswer) : '';
-    return ladderLine(s, locked, atStop) + (lasted ? ` <span class="hint">This plan was made from a quick answer, where ${lasted}. These runs are the planner's own test, so they can differ.</span>` : '') + spNote + accessNote(s);
+    return ladderLine(s, locked, atStop) + (lasted ? ` <span class="hint">This plan was made from a quick answer, where ${lasted}. These runs are the planner's own test, so they can differ.</span>` : '') + spNote + accessNote(s, now);
   }
   const k = potScaleOf(s);
   let text;
@@ -144,17 +144,16 @@ export function startSummaryHtml(settings, { fromAnswer = null, locked = null, a
       ? 'These runs start from the middling pot at retirement and do not vary the years before it, so they can differ.'
       : 'These runs are the planner\'s own test, so they can differ.'}</span>`;
   }
-  return text + spNote + accessNote(s);
+  return text + spNote + accessNote(s, now);
 }
 
 /**
  * A plan that starts before its pension can usually be taken (7.4.0, PlanTiming.earlyPensionDrawOf): from 7.4.1 the runs hold
  * the pension back until then and pay those years from the other savings, so the summary every run starts from says what
  * the plan does — or, when those savings cannot pay the years in full, by about how much they run short and when
- * (PensionLock.closedYearsWords, on the run's own closed years). '' otherwise.
+ * (PensionLock.closedYearsWords, on the run's own closed years). '' otherwise. `now`: the page's day (index.html todayOf).
  */
-function accessNote(s) {
-  const now = new Date();
+function accessNote(s, now) {   // (7.13.0) on the page's clock, as the runs are — never the machine's own day
   let e = null; try { e = earlyPensionDrawOf(s, now); } catch { e = null; }
   let lock = null; try { lock = pensionLockForSettings(s, now); } catch { lock = null; }
   if (lock) return ' <span class="hint" data-note="pension-access">' + closedYearsWords(lock) + '</span>';

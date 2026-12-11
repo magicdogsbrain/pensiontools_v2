@@ -245,9 +245,10 @@ describe('the bought strategies buy nothing from the pension for the closed year
     const words = closedYearsWords(lock);
     expect(words).toMatch(/^Before 57 your plan can’t take money from your pension\. Your other savings run short by about £[\d,]+ a year in \d{4}\/\d{2}( to \d{4}\/\d{2})?\.$/);
     // the classic run summary
-    expect(startSummaryHtml(poor)).toContain(words);
-    expect(startSummaryHtml(alex({ isaBalance: 400000 }))).toContain('You can take money from your pension from 57. This plan takes it from April 2034, the first tax year you start at 57 or over; until then your ISA and savings pay.');
-    expect(startSummaryHtml(alex({ currentAge: 60 }))).not.toContain('pension-access');
+    // (the summary reads the day it is handed — the page's — so it says what the run on that day does)
+    expect(startSummaryHtml(poor, { now: NOW })).toContain(words);
+    expect(startSummaryHtml(alex({ isaBalance: 400000 }), { now: NOW })).toContain('You can take money from your pension from 57. This plan takes it from April 2034, the first tax year you start at 57 or over; until then your ISA and savings pay.');
+    expect(startSummaryHtml(alex({ currentAge: 60 }), { now: NOW })).not.toContain('pension-access');
     // the new app's answer
     const v = verdictOf({ strategyId: 'pots-and-valves', a: { share: 0.9, chancePct: 90, years: 40, typicalLeft: 1, badCaseLeft: 1, goodCaseLeft: 1, futures: 1000, histories: 900, histRanOutN: 0 }, closed: closedOf(planOf(poor)) }, { endAge: 90 });
     expect(fill(LASTS.pensionShort, v.closedShort)).toBe(words.replace('by about £', 'by £'));   // the new app's plan pages say no 'about'

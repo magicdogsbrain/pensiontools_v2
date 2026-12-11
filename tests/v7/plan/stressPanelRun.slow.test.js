@@ -23,8 +23,11 @@ import { effectiveStressSettings } from '../../../src/services/PlanReading.js';
 import { normaliseHoldings } from '../../../src/services/HoldingsRecord.js';
 import { lifeOf, survivalFrom } from '../../../src/answers/plan/life.js';
 import { corpus, entryOf, TODAY, noon } from './_plans.js';
+import { readFileSync } from 'node:fs';
+import { setLinkersOverride } from '../../../src/services/LinkerUniverse.js';
 
 const C = corpus();
+const GILTS_1113 = JSON.parse(readFileSync(join(process.cwd(), 'tests/v7/plan/gilts-2026-11-13.json'), 'utf8'));   // the built-in gilt copy of 13 November 2026
 const now = noon(TODAY);
 const plan0 = (name) => JSON.parse(JSON.stringify(entryOf(C[name]).plan));
 const row = (plan, id) => runStressRow(plan, { today: TODAY, row: id });
@@ -138,8 +141,13 @@ describe('order on the same futures', { timeout: 600_000 }, () => {
   // E8 fix round 2: the order holds again on these futures (the sleeve no longer grows in the months of year 0 before the
   // pots' day, and a fall starts in the first paying month), so this is an `it` again. The ratchet itself is unchanged and
   // still depends on the path (lead question 1): another plan or another set of futures can show it.
-  it('cuts off on Ladder & Ratchet too (the ratchet depends on the path: it holds on these futures)', () => {
-    orderHolds([['02-pnv-draft', 'ladder-and-ratchet']]);
+  // 7.13.0: the gilt prices are pinned to the built-in copy of the day this was measured (13 November 2026). The ratchet
+  // buys rungs at the day's real yields, so the nightly refresh alone moved it: on the copy of 10 December, future 103 lasts
+  // with returns 1% a year lower and fails in year 33 as planned — the same open path dependence as above, never a change
+  // in the code. Unpinned, this test followed the market, not the engine.
+  it('cuts off on Ladder & Ratchet too (the ratchet depends on the path: it holds on these futures, on the gilt prices of 13 November 2026)', () => {
+    setLinkersOverride(GILTS_1113, now);
+    try { orderHolds([['02-pnv-draft', 'ladder-and-ratchet']]); } finally { setLinkersOverride(null); }
   });
   it('spending a tenth more never raises the chance; a fall and lower returns on plans with the cuts on, in aggregate', () => {
     for (const name of ['02-pnv-draft', '04-buckets-running', '12-lumpy-db-gia']) {

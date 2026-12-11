@@ -4,15 +4,16 @@
  * relative addresses baked into their bundles, and each reads the market data the nightly job keeps fresh. Every one of
  * those addresses is here, for both layouts, so the same commit can build either:
  *
- *   switch    7.0, and the default: V7 at /, the classic page at /classic/, one data folder at the root (/data/) for both
- *   preview   before 7.0, and the rollback: the classic page at /, V7 at /v7/
+ *   preview   the default from 7.13.0 (one planner): the planner at /, the question app (being retired) at /v7/, reached
+ *             by address only; the old /classic/ address forwards to /
+ *   switch    7.0 to 7.12, and the rollback: the question app at /, the planner at /classic/
  *
- * The layout is chosen when the bundles are built, by the LAYOUT environment variable (`LAYOUT=preview npm run build`
+ * The layout is chosen when the bundles are built, by the LAYOUT environment variable (`LAYOUT=switch npm run build`
  * builds the rollback): vite.config.js and vite.v7.config.js hand its name to Vite's `define`, which writes it in place of
  * __PT_LAYOUT__, so a bundle carries its own layout's addresses and no other. Anything that runs without Vite's define
- * (the unit tests, Node scripts) gets the switch layout, the published one. Rolling back after the switch is building the
- * same commit with LAYOUT=preview: swapping the output folders alone would leave each bundle pointing at the other app's
- * old place. Where each build writes its files, and the heads of the two pages, are vite.layout.js's.
+ * (the unit tests, Node scripts) gets the preview layout, the published one. Rolling back is building the same commit
+ * with LAYOUT=switch: swapping the output folders alone would leave each bundle pointing at the other app's old place.
+ * Where each build writes its files, and the heads of the two pages, are vite.layout.js's.
  *
  * Every address is relative to the page that uses it, as the bundles' own `base: './'` is: V7's from V7's page, the
  * classic page's from the classic page. `at` is where the app is served from the site's root (the browser tests' two
@@ -62,14 +63,14 @@ const SWITCH = Object.freeze({
 /** Both layouts, by name: for the tests and the build configuration. The page reads LAYOUT. */
 export const LAYOUTS = Object.freeze({ preview: PREVIEW, switch: SWITCH });
 
-/** The layout a LAYOUT environment value names: none (or empty) is the switch, 7.0's; a name that is neither is refused, so a misspelt flag cannot quietly build the published layout when the rollback was meant. */
+/** The layout a LAYOUT environment value names: none (or empty) is the preview, the published layout from 7.13.0 (the planner at /); a name that is neither is refused, so a misspelt flag cannot quietly build the published layout when the rollback was meant. */
 export function layoutNamed(value) {
-  if (value === undefined || value === null || value === '') return 'switch';
+  if (value === undefined || value === null || value === '') return 'preview';
   if (value === 'preview' || value === 'switch') return value;
   throw new Error(`LAYOUT must be "preview" or "switch", not "${value}"`);
 }
 
-const BUILT = typeof __PT_LAYOUT__ === 'string' ? __PT_LAYOUT__ : 'switch';
+const BUILT = typeof __PT_LAYOUT__ === 'string' ? __PT_LAYOUT__ : 'preview';
 
 /** The layout this bundle was built for. */
-export const LAYOUT = BUILT === 'preview' ? PREVIEW : SWITCH;
+export const LAYOUT = BUILT === 'switch' ? SWITCH : PREVIEW;

@@ -1,9 +1,9 @@
 // @vitest-environment node
 /**
  * The two builds and where they write (research/v7/architecture.md 2.5; switch-readiness.md §2 steps 3, 5, 6 and 8;
- * vite.layout.js). At 7.0 (the switch layout, the default) V7 is the site's root, with the public folder, and the classic
- * page is at classic/; LAYOUT=preview builds the layout before 7.0 (the classic page at the root, V7 at v7/) from the
- * same commit, as the rollback. Each build empties its own folder only, so the two run in either order; the classic page's
+ * vite.layout.js). From 7.13.0 (the preview layout, the default) the planner is the site's root, with the public folder,
+ * and V7 is at v7/; LAYOUT=switch builds the 7.0 to 7.12 layout (V7 at the root, the planner at classic/) from the same
+ * commit, as the rollback. Each build empties its own folder only, so the two run in either order; the classic page's
  * build keeps exactly one page and the same output names.
  */
 import { describe, it, expect } from 'vitest';
@@ -36,33 +36,33 @@ describe('the classic page\'s build', () => {
   it('has exactly one page, index.html', () => {
     expect(live.build.rollupOptions.input).toEqual({ main: './index.html' });
   });
-  it('writes the same names, at 7.0 to docs/classic, copying no public folder (the site\'s root has it)', () => {
-    expect(fromRoot(live.build.outDir)).toBe('docs/classic');
+  it('writes the same names, from 7.13.0 to docs/ (the site\'s root) with the public folder, and the forward from /classic/', () => {
+    expect(fromRoot(live.build.outDir)).toBe('docs');
     expect(live.build.emptyOutDir).toBe(false);
-    expect(live.build.copyPublicDir).toBe(false);
+    expect(live.build.copyPublicDir).toBe(true);
     expect(live.build.rollupOptions.output).toEqual(NAMES);
     expect(live.root).toBe('.');
     expect(live.base).toBe('./');
     expect(live.publicDir).toBe('public');
-    expect(pluginNames(live)).toEqual(['pt:empty-own-folder', 'pt:classic-head-before', 'pt:classic-head-after']);   // no copy of data/ beside the page: both workers read the site's one data folder
+    expect(pluginNames(live)).toEqual(['pt:empty-own-folder', 'pt:old-classic-forward']);   // no copy of data/ beside the page: both workers read the site's one data folder
+    expect(live.define).toEqual({ __PT_LAYOUT__: '"preview"', __PT_EMULATORS__: 'false' });
   });
-  it('the rollback (LAYOUT=preview) writes docs/ as before 7.0, with the public folder, and leaves V7\'s docs/v7 alone', () => {
-    const back = made(classicConfig, { layout: 'preview' });
-    expect(fromRoot(back.build.outDir)).toBe('docs');
-    expect(back.build.copyPublicDir).toBe(true);
-    expect(pluginNames(back)).toEqual(['pt:empty-own-folder']);
-    expect(back.define).toEqual({ __PT_LAYOUT__: '"preview"', __PT_EMULATORS__: 'false' });
+  it('the rollback (LAYOUT=switch) writes docs/classic as in 7.0 to 7.12, copying no public folder, with its own head', () => {
+    const back = made(classicConfig, { layout: 'switch' });
+    expect(fromRoot(back.build.outDir)).toBe('docs/classic');
+    expect(back.build.copyPublicDir).toBe(false);
+    expect(pluginNames(back)).toEqual(['pt:empty-own-folder', 'pt:classic-head-before', 'pt:classic-head-after']);
   });
   it('SITE_OUT moves the site for the browser tests', () => {
-    expect(fromRoot(made(classicConfig, { site: 'dist/prod' }).build.outDir)).toBe('dist/prod/classic');
-    expect(fromRoot(made(classicConfig, { site: 'dist/prod', layout: 'preview' }).build.outDir)).toBe('dist/prod');
+    expect(fromRoot(made(classicConfig, { site: 'dist/prod' }).build.outDir)).toBe('dist/prod');
+    expect(fromRoot(made(classicConfig, { site: 'dist/prod', layout: 'switch' }).build.outDir)).toBe('dist/prod/classic');
   });
   it('still never ships console output', () => {
     expect(live.esbuild.drop).toEqual(['console', 'debugger']);
   });
-  it('carries the layout the build flag names (src/appLayout.js): the switch unless LAYOUT says otherwise', () => {
+  it('carries the layout the build flag names (src/appLayout.js): the preview unless LAYOUT says otherwise', () => {
     expect(live.define).toEqual({ __PT_LAYOUT__: JSON.stringify(layoutNamed(undefined)), __PT_EMULATORS__: 'false' });
-    expect(made(classicConfig, { layout: undefined }).define.__PT_LAYOUT__).toBe('"switch"');
+    expect(made(classicConfig, { layout: undefined }).define.__PT_LAYOUT__).toBe('"preview"');
     expect(made(classicConfig, { layout: 'switch' }).define.__PT_LAYOUT__).toBe('"switch"');
     expect(() => made(classicConfig, { layout: 'classic' })).toThrow(/LAYOUT must be "preview" or "switch"/);
   });
@@ -79,29 +79,29 @@ describe('the classic page\'s build', () => {
 describe('the V7 build', () => {
   const live = made(v7Config);
 
-  it('is its own page, at 7.0 the site\'s root (docs/) with the public folder; it leaves the classic page\'s docs/classic alone', () => {
+  it('is its own page, from 7.13.0 at docs/v7 (by address only), with no public folder and no forward; it leaves the planner\'s docs/ alone', () => {
     expect(fromRoot(live.root)).toBe('v7');
-    expect(fromRoot(live.build.outDir)).toBe('docs');
+    expect(fromRoot(live.build.outDir)).toBe('docs/v7');
     expect(live.build.emptyOutDir).toBe(false);
-    expect(live.build.copyPublicDir).toBe(true);
+    expect(live.build.copyPublicDir).toBe(false);
     expect(fromRoot(live.publicDir)).toBe('public');
     expect(live.base).toBe('./');
     expect(live.build.rollupOptions.output).toEqual(NAMES);
-    expect(pluginNames(live)).toEqual(['pt:empty-own-folder', 'pt:v7-head', 'pt:old-v7-forward']);
+    expect(pluginNames(live)).toEqual(['pt:empty-own-folder', 'pt:v7-head']);
   });
-  it('the rollback (LAYOUT=preview) writes docs/v7 as before 7.0, with no public folder and no forward', () => {
-    const back = made(v7Config, { layout: 'preview' });
-    expect(fromRoot(back.build.outDir)).toBe('docs/v7');
-    expect(back.build.copyPublicDir).toBe(false);
-    expect(pluginNames(back)).toEqual(['pt:empty-own-folder', 'pt:v7-head']);
+  it('the rollback (LAYOUT=switch) writes docs/ as in 7.0 to 7.12, with the public folder and the forward from /v7/', () => {
+    const back = made(v7Config, { layout: 'switch' });
+    expect(fromRoot(back.build.outDir)).toBe('docs');
+    expect(back.build.copyPublicDir).toBe(true);
+    expect(pluginNames(back)).toEqual(['pt:empty-own-folder', 'pt:v7-head', 'pt:old-v7-forward']);
   });
   it('SITE_OUT moves the site for the browser tests (the published build and the test build)', () => {
-    expect(fromRoot(made(v7Config, { site: 'dist/prod' }).build.outDir)).toBe('dist/prod');
-    expect(fromRoot(made(v7Config, { site: 'dist/test', mode: 'test' }).build.outDir)).toBe('dist/test');
-    expect(fromRoot(made(v7Config, { site: 'dist/test', mode: 'test', layout: 'preview' }).build.outDir)).toBe('dist/test/v7');
+    expect(fromRoot(made(v7Config, { site: 'dist/prod' }).build.outDir)).toBe('dist/prod/v7');
+    expect(fromRoot(made(v7Config, { site: 'dist/test', mode: 'test' }).build.outDir)).toBe('dist/test/v7');
+    expect(fromRoot(made(v7Config, { site: 'dist/test', mode: 'test', layout: 'switch' }).build.outDir)).toBe('dist/test');
   });
   it('carries the layout the build flag names, the same as the classic page\'s; a misspelt flag stops the build', () => {
-    expect(made(v7Config, { layout: undefined }).define).toEqual({ __PT_LAYOUT__: '"switch"', __PT_EMULATORS__: 'false' });
+    expect(made(v7Config, { layout: undefined }).define).toEqual({ __PT_LAYOUT__: '"preview"', __PT_EMULATORS__: 'false' });
     expect(made(v7Config, { layout: 'preview' }).define).toEqual({ __PT_LAYOUT__: '"preview"', __PT_EMULATORS__: 'false' });
     expect(made(v7Config, { layout: 'switch' }).define).toEqual({ __PT_LAYOUT__: '"switch"', __PT_EMULATORS__: 'false' });
     expect(() => made(v7Config, { layout: 'classic' })).toThrow(/LAYOUT must be "preview" or "switch"/);

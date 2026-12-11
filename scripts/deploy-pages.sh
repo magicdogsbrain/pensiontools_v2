@@ -6,7 +6,7 @@
 # Each build names its files by their contents, and a deploy of docs/ alone takes the release before's files off the
 # site. A tab opened before the deploy still runs that release, and asks for its files later (the answer worker, and each
 # part loaded on demand): the site would answer with its front page in their place. So the folder deployed here is docs/
-# with the previous release's hashed files added (git archive <tag> docs/assets docs/classic/assets), never replacing a
+# with the previous release's hashed files added (git archive <tag> docs/assets docs/classic/assets docs/v7/assets), never replacing a
 # file of this build. Such a tab then carries on with its own files; one older than that loads itself again
 # (src/utils/staleBuild.js).
 #
@@ -46,14 +46,16 @@ OLD="$TMP/previous"
 mkdir -p "$SITE" "$OLD"
 cp -R docs/. "$SITE/"
 
-# the previous release's hashed files: V7's at the root, and the classic page's when it had its own folder
+# the previous release's hashed files: the root's, and each app's own folder when it had one (classic/ in 7.0 to 7.12,
+# v7/ from 7.13.0)
 PATHS="docs/assets"
 if git cat-file -e "$PREV:docs/classic/assets" 2>/dev/null; then PATHS="$PATHS docs/classic/assets"; fi
+if git cat-file -e "$PREV:docs/v7/assets" 2>/dev/null; then PATHS="$PATHS docs/v7/assets"; fi
 # shellcheck disable=SC2086
 git archive "$PREV" $PATHS | tar -x -C "$OLD"
 
 added=0
-for dir in assets classic/assets; do
+for dir in assets classic/assets v7/assets; do
   [ -d "$OLD/docs/$dir" ] || continue
   mkdir -p "$SITE/$dir"
   for f in "$OLD/docs/$dir"/*; do
@@ -64,11 +66,16 @@ for dir in assets classic/assets; do
 done
 
 # refuse unless the previous release's answer worker is in the folder (the file an open tab of that release asks for)
-workers=$(ls "$OLD/docs/assets" 2>/dev/null | grep '^answerWorker-.*\.js$' || true)
-[ -n "$workers" ] || { echo "deploy-pages: $PREV has no answer worker under docs/assets; refusing" >&2; exit 1; }
-for w in $workers; do
-  [ -f "$SITE/assets/$w" ] || { echo "deploy-pages: the previous worker assets/$w is missing from $SITE; refusing" >&2; exit 1; }
+# (at the root in 7.0 to 7.12; under v7/ from 7.13.0)
+found=0
+for dir in assets v7/assets; do
+  workers=$(ls "$OLD/docs/$dir" 2>/dev/null | grep '^answerWorker-.*\.js$' || true)
+  for w in $workers; do
+    found=1
+    [ -f "$SITE/$dir/$w" ] || { echo "deploy-pages: the previous worker $dir/$w is missing from $SITE; refusing" >&2; exit 1; }
+  done
 done
+[ "$found" = 1 ] || { echo "deploy-pages: $PREV has no answer worker under docs/assets or docs/v7/assets; refusing" >&2; exit 1; }
 
 echo "deploy-pages: $CUR from docs/, with $added file(s) of $PREV kept beside it, in $SITE"
 if [ "$DRY" = 1 ]; then

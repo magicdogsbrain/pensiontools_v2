@@ -70,8 +70,9 @@ describe('fullViewForward: the site\'s root opens the full view before anything 
   const at = (hash, search = '') => ({ hash, search });
   const chose = () => storage({ [SIGNED_IN_KEY]: '1', [VIEW_KEY]: 'full' });
   it('only with no address of its own, no query, the signed-in note and this browser\'s copy saying full', () => {
-    expect(fullViewForward(at(''), chose())).toBe('./classic/');
-    expect(fullViewForward(at('#'), chose())).toBe('./classic/');
+    // (the switch layout, 7.0 to 7.12, where V7 is the site's root; from 7.13.0 the planner is the root: the next test)
+    expect(fullViewForward(at(''), chose(), LAYOUTS.switch)).toBe('./classic/');
+    expect(fullViewForward(at('#'), chose(), LAYOUTS.switch)).toBe('./classic/');
     expect(fullViewForward(at('#/'), chose())).toBe(null);
     expect(fullViewForward(at('#/plans'), chose())).toBe(null);
     expect(fullViewForward(at('', '?x=1'), chose())).toBe(null);
@@ -81,7 +82,7 @@ describe('fullViewForward: the site\'s root opens the full view before anything 
     expect(fullViewForward(at(''), throwing)).toBe(null);
     expect(fullViewForward(at(''), null)).toBe(null);
   });
-  it('in the rollback layout it goes to the classic page at the root', () => {
+  it('in the preview layout (published from 7.13.0) it goes to the planner at the root', () => {
     expect(fullViewForward(at(''), chose(), LAYOUTS.preview)).toBe('../');
   });
   it('main.jsx asks it before anything is drawn, and replaces the page', () => {

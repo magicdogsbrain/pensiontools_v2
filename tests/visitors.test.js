@@ -103,11 +103,11 @@ describe('the landing page', () => {
     expect(a.textContent).toBe('The simple view: answer one question in about two minutes');
     el.remove();
   });
-  it('the footer links the privacy policy at the layout\'s address (at 7.0 "../privacy.html", from /classic/)', () => {
+  it('the footer links the privacy policy at the layout\'s address (from 7.13.0 "privacy.html", from the site\'s root)', () => {
     const { el } = render();
     const a = el.querySelector('.landing-footer a');
     expect(a.getAttribute('href')).toBe(LAYOUT.classic.privacy);
-    expect(a.getAttribute('href')).toBe('../privacy.html');
+    expect(a.getAttribute('href')).toBe('privacy.html');
     expect(a.textContent).toBe('Privacy Policy');
     el.remove();
   });

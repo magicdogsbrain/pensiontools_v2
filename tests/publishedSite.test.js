@@ -6,8 +6,8 @@
  *   - the two pages' heads in each layout: at 7.0 V7's page is the one installable app and is indexed, the classic page
  *     links no manifest and is marked "do not index"; the rollback's heads are the ones before 7.0;
  *   - the old /v7/ address at 7.0: a page with no script of its own that forwards to the same place at the root;
- *   - docs/, the folder that is deployed, is one whole build of the layout LAYOUT names (the switch, 7.0's, unless a
- *     rollback is being checked with LAYOUT=preview): V7 at the root and the classic page at classic/, and the files a
+ *   - docs/, the folder that is deployed, is one whole build of the layout LAYOUT names (the preview from 7.13.0, unless
+ *     a rollback is being checked with LAYOUT=switch): the planner at the root and V7 at v7/, and the files a
  *     person or a browser asks for by name — the privacy policy, the market data (the root's and the classic engine
  *     worker's copy), the kill-switch sw.js, the manifest — are files there, served as files by the test server that
  *     answers as Cloudflare Pages does, never the single-page fallback; no redirect file sends them elsewhere.
@@ -16,7 +16,7 @@ import { describe, it, expect, afterAll } from 'vitest';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
-import { outFor, emptyOwnFolder, refuseToEmpty, classicHead, v7Head, FORWARD_PAGE, FORWARD_SCRIPT, FOLDERS, CLASSIC_NAME, CLASSIC_TO_FRONT, CLASSIC_TO_FRONT_OUTSIDE } from '../vite.layout.js';
+import { outFor, emptyOwnFolder, refuseToEmpty, classicHead, v7Head, FORWARD_PAGE, FORWARD_SCRIPT, CLASSIC_FORWARD_PAGE, CLASSIC_FORWARD_SCRIPT, CLASSIC_REDIRECTS, FOLDERS, CLASSIC_NAME, CLASSIC_TO_FRONT, CLASSIC_TO_FRONT_OUTSIDE } from '../vite.layout.js';
 import { CLASSIC_NAME as CLASSIC_NAME_IN_PAGE } from '../src/ui/classicName.js';
 import { LAYOUTS, layoutNamed } from '../src/appLayout.js';
 import { parseHeaders, headersFor, startServer } from '../e2e/helpers/serve.mjs';
@@ -107,7 +107,7 @@ describe('the two pages\' heads', () => {
     expect(out).toContain('  ' + CLASSIC_TO_FRONT_OUTSIDE + '\n  <div id="landingPage"></div>\n');
     // the rest of the page is untouched
     expect(out.length).toBeGreaterThan(classic.length - 400);
-    const back = out.slice(out.indexOf('<style>')).replace('      ' + CLASSIC_TO_FRONT + '\n', '').replace('  ' + CLASSIC_TO_FRONT_OUTSIDE + '\n', '').replace('<h1>PensionTools (full view)</h1>', '<h1>Pension Planner</h1>');
+    const back = out.slice(out.indexOf('<style>')).replace('      ' + CLASSIC_TO_FRONT + '\n', '').replace('  ' + CLASSIC_TO_FRONT_OUTSIDE + '\n', '').replace('<h1>PensionTools (full view)</h1>', '<h1>PensionTools</h1>');
     expect(back).toBe(classic.slice(classic.indexOf('<style>')));
   });
   it('at 7.0 the classic page\'s way back is a plain link to the simple view\'s front door (7.11.0: with the hash, so it never forwards back), from /classic/; it adds no script', () => {
@@ -142,21 +142,22 @@ describe('the two pages\' heads', () => {
     expect(style).toContain('margin:0;padding:8px 16px;line-height:18px;');
     expect(CLASSIC_TO_FRONT_OUTSIDE).toMatch(/<\/p><style>body:has\(#mainApp\.hidden\) \.landing-page,body:has\(#mainApp\.hidden\) \.auth-screen\{top:34px\}<\/style>$/);
   });
-  it('the classic page has one name at 7.0: its tab title, its header and the headings its modules draw (landing page, sign-in, the first-plan welcome)', () => {
+  it('the classic page has one name in the rollback (7.0 to 7.12): its tab title, its header and the headings its modules draw (landing page, sign-in, the first-plan welcome)', () => {
     expect(CLASSIC_NAME).toBe('PensionTools (full view)');
-    expect(CLASSIC_NAME_IN_PAGE).toBe(CLASSIC_NAME);   // these tests run the published layout (src/appLayout.js)
+    expect(CLASSIC_NAME_IN_PAGE).toBe('PensionTools');   // these tests run the published layout (src/appLayout.js): from 7.13.0 the planner is PensionTools, one app
     expect(read('src/ui/components/LandingPage.js')).toContain('<h1>${CLASSIC_NAME}</h1>');
     expect(read('src/ui/components/AuthScreen.js').match(/<h1>\$\{CLASSIC_NAME\}<\/h1>/g)).toHaveLength(3);
     expect(read('src/ui/components/SetupWizard.js')).toContain("'Welcome to ' + CLASSIC_NAME_MID");
     for (const f of ['src/ui/components/LandingPage.js', 'src/ui/components/AuthScreen.js', 'src/ui/components/SetupWizard.js']) expect(read(f), f).not.toMatch(/Pension Planner/);
   });
-  it('in the rollback the classic page\'s head is as before 7.0', () => {
+  it('from 7.13.0 (the preview layout) the planner\'s head is the page as written: PensionTools, the site\'s one manifest (public/manifest.json, never a hashed copy)', () => {
     expect(transform(classicHead('preview'), classic)).toBe(classic);
-    expect(classic).toContain('<link rel="manifest" href="manifest.json">');
-    expect(classic).toContain('<title>Pension Planner v6</title>');
+    expect(classic).toContain('<link rel="manifest" href="/manifest.json">');
+    expect(classic).toContain('<title>PensionTools</title>');
+    expect(classic).toContain('<h1>PensionTools</h1>');
   });
   it('a changed classic head stops the build rather than skipping a step', () => {
-    expect(() => transform(classicHead('switch'), classic.replace('<link rel="manifest" href="manifest.json">\n', ''))).toThrow(/expected exactly one/);
+    expect(() => transform(classicHead('switch'), classic.replace('<link rel="manifest" href="/manifest.json">\n', ''))).toThrow(/expected exactly one/);
   });
   it('at 7.0 V7\'s page is the one installable app: its manifest, icons and colour, and no "do not index"', () => {
     const out = transform(v7Head('switch'), v7);
@@ -176,6 +177,29 @@ describe('the two pages\' heads', () => {
     expect(new URL(m.start_url, 'https://site.test/manifest.json').pathname).toBe('/index.html');
     expect(new URL(m.scope, 'https://site.test/manifest.json').pathname).toBe('/');
     for (const icon of m.icons) expect(existsSync(join(ROOT, 'public', icon.src)), icon.src).toBe(true);
+  });
+});
+
+describe('the old /classic/ address from 7.13.0', () => {
+  it('is a page with no script written in it, marked "do not index", with a plain link to the planner', () => {
+    expect(CLASSIC_FORWARD_PAGE.match(/<script\b[^>]*>[\s\S]*?<\/script>/g)).toEqual(['<script src="./forward.js"></script>']);
+    expect(CLASSIC_FORWARD_PAGE).toContain('<meta name="robots" content="noindex">');
+    expect(CLASSIC_FORWARD_PAGE).toContain('<a href="../">');
+    expect(CLASSIC_FORWARD_PAGE).not.toMatch(/\sstyle=|\son[a-z]+=/);
+  });
+  it('forwards to the planner at the root, any query and #… part kept, on a site at the root or under a path', () => {
+    const run = (href) => {
+      const u = new URL(href);
+      let went = null;
+      new Function('location', CLASSIC_FORWARD_SCRIPT)({ search: u.search, hash: u.hash, replace: (to) => { went = new URL(to, href).href; } });
+      return went;
+    };
+    expect(run('https://site.test/classic/')).toBe('https://site.test/');
+    expect(run('https://site.test/classic/index.html?signin=1')).toBe('https://site.test/?signin=1');
+    expect(run('https://mirror.test/pensiontools/classic/?demo=1m')).toBe('https://mirror.test/pensiontools/?demo=1m');
+  });
+  it('Cloudflare\'s redirect file sends /classic and everything under it to /, as a 302 (a rollback is never held back by a remembered redirect)', () => {
+    expect(CLASSIC_REDIRECTS.trim().split('\n')).toEqual(['/classic  /  302', '/classic/*  /  302']);
   });
 });
 
@@ -201,17 +225,18 @@ describe('the old /v7/ address at 7.0', () => {
 });
 
 describe('docs/, the folder that is deployed', () => {
-  const layout = existsSync(join(DOCS, 'classic', 'index.html')) ? 'switch' : 'preview';
+  // the rollback (switch) has the old /v7/ forward; the preview (7.13.0) the old /classic/ forward
+  const layout = existsSync(join(DOCS, 'v7', 'forward.js')) ? 'switch' : 'preview';
   const L = LAYOUTS[layout];
   const SWITCHED = layout === 'switch';
   const at = (path) => join(DOCS, ...path.split('/').filter(Boolean));
   const page = (path) => readFileSync(at(path.endsWith('/') ? path + 'index.html' : path), 'utf8');
 
-  it('is one whole build in the layout LAYOUT names (7.0\'s unless a rollback is checked): V7 at the root, the classic page at classic/', () => {
+  it('is one whole build in the layout LAYOUT names (the preview from 7.13.0 unless a rollback is checked): the planner at the root, V7 at v7/', () => {
     expect(layout).toBe(layoutNamed(process.env.LAYOUT));
     expect(page(L.v7.at)).toMatch(/<div id="app" data-ready="0"/);
     expect(page(L.classic.at)).toMatch(/<div id="mainApp"/);
-    expect(page(L.classic.at)).toMatch(SWITCHED ? /<title>PensionTools \(full view\)<\/title>/ : /<title>Pension Planner v6<\/title>/);
+    expect(page(L.classic.at)).toMatch(SWITCHED ? /<title>PensionTools \(full view\)<\/title>/ : /<title>PensionTools<\/title>/);
   });
   it('every script, stylesheet, icon and manifest each page names is in it', () => {
     for (const p of [L.v7.at, L.classic.at]) {
@@ -229,15 +254,23 @@ describe('docs/, the folder that is deployed', () => {
     expect(page('/sw.js')).toBe(read('public/sw.js'));
     expect(page('/manifest.json')).toBe(read('public/manifest.json'));
     expect(page('/_headers')).toBe(read('public/_headers'));
-    if (!SWITCHED) return;
+    if (!SWITCHED) {
+      expect(page('/classic/')).toBe(CLASSIC_FORWARD_PAGE);
+      expect(page('/classic/forward.js')).toBe(CLASSIC_FORWARD_SCRIPT);
+      // one manifest, the site's: the planner's page links it, and no hashed copy is made
+      expect(page('/')).toContain('<link rel="manifest" href="./manifest.json">');
+      expect(readdirSync(at('/assets')).filter((f) => /manifest/.test(f))).toEqual([]);
+      return;
+    }
     expect(page('/v7/')).toBe(FORWARD_PAGE);
     expect(page('/v7/forward.js')).toBe(FORWARD_SCRIPT);
     // no other manifest, so one app can be installed
     expect(readdirSync(at(L.classic.at + 'assets')).filter((f) => /manifest/.test(f))).toEqual([]);
     expect(readdirSync(at('/assets')).filter((f) => /manifest/.test(f))).toEqual([]);
   });
-  it('no redirect file sends any address elsewhere (the hosts answer a missing path with the front page; a known file is never missing)', () => {
-    expect(existsSync(at('/_redirects'))).toBe(false);
+  it('no redirect file sends any address elsewhere but the old /classic/ in the preview (the hosts answer a missing path with the front page; a known file is never missing)', () => {
+    if (SWITCHED) expect(existsSync(at('/_redirects'))).toBe(false);
+    else expect(page('/_redirects')).toBe(CLASSIC_REDIRECTS);
   });
   it('the headers: "do not index" on the classic page and the old address only (in the rollback layout, on V7\'s /v7/ only)', () => {
     const rules = parseHeaders(page('/_headers'));
@@ -251,7 +284,7 @@ describe('docs/, the folder that is deployed', () => {
     const base = `http://127.0.0.1:${server.address().port}`;
     try {
       const files = ['/privacy.html', '/data/gilts.json', '/data/equity.json', '/sw.js', '/manifest.json', L.classic.at, L.v7.at, '/',
-        ...(SWITCHED ? ['/v7/forward.js'] : [])];
+        ...(SWITCHED ? ['/v7/forward.js'] : ['/classic/forward.js'])];
       for (const p of files) {
         const r = await fetch(base + p);
         expect(r.status, p).toBe(200);

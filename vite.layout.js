@@ -3,12 +3,13 @@
  * two apps hand each other are src/appLayout.js's; research/v7/switch-readiness.md §2 steps 3, 5, 6 and 8). Read by
  * vite.config.js (the classic page) and vite.v7.config.js (V7) when they build or serve; Node only, never in a bundle.
  *
- *                       switch (7.0, the default)                     preview (before 7.0, and the rollback)
- *   V7                  <site>/          with the public folder        <site>/v7/
- *   the classic page    <site>/classic/                                <site>/           with the public folder
- *   /v7/                a forward to the front page, for old links      V7 itself
- *   the manifest        V7's page links public/manifest.json           the classic page links manifest.json (hashed)
- *   "do not index"      the classic page                               V7's page
+ *                       preview (the default from 7.13.0)              switch (7.0 to 7.12, and the rollback)
+ *   the planner         <site>/          with the public folder        <site>/classic/
+ *   V7 (being retired)  <site>/v7/       by address only               <site>/          with the public folder
+ *   /classic/           a forward to the planner at /, for old links    the planner itself
+ *   /v7/                V7 itself                                       a forward to the front page, for old links
+ *   the manifest        the planner's page links manifest.json         V7's page links public/manifest.json
+ *   "do not index"      V7's page                                       the classic page
  *
  * <site> is SITE_OUT: docs/ by default (the published folder), dist/prod and dist/test for the browser tests. Each build
  * empties its own folder and leaves the other app's folder alone, so `vite build` and `vite build --config
@@ -162,7 +163,7 @@ export function classicHead(layout) {
       transformIndexHtml: {
         order: 'pre',
         handler: (html) => {
-          let out = once(html, '  <link rel="manifest" href="manifest.json">\n', '');
+          let out = once(html, '  <link rel="manifest" href="/manifest.json">\n', '');
           out = once(out, '  <meta name="apple-mobile-web-app-capable" content="yes">\n', '');
           return once(out, '  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n', '');
         }
@@ -174,8 +175,8 @@ export function classicHead(layout) {
         order: 'post',
         handler: (html) => {
           let out = once(html, '<link rel="icon" type="image/png" href="favicon.png">', '<link rel="icon" type="image/png" href="../favicon.png">');
-          out = once(out, '<title>Pension Planner v6</title>', `<title>${CLASSIC_NAME}</title>`);
-          out = once(out, '<h1>Pension Planner</h1>', `<h1>${CLASSIC_NAME}</h1>`);
+          out = once(out, '<title>PensionTools</title>', `<title>${CLASSIC_NAME}</title>`);
+          out = once(out, '<h1>PensionTools</h1>', `<h1>${CLASSIC_NAME}</h1>`);
           out = once(out, '      <header class="header">\n', '      ' + CLASSIC_TO_FRONT + '\n      <header class="header">\n');
           out = once(out, '  <div id="landingPage"></div>\n', '  ' + CLASSIC_TO_FRONT_OUTSIDE + '\n  <div id="landingPage"></div>\n');
           return beforeTitle(out, ['<meta name="robots" content="noindex">']);
@@ -207,6 +208,49 @@ export const FORWARD_PAGE = `<!doctype html>
 export const FORWARD_SCRIPT = `// The old address of the new app (/v7/): the same place at the site's root, the #/... part kept.
 location.replace('../' + location.search + location.hash);
 `;
+
+/**
+ * The old /classic/ address from 7.13.0 (the preview layout, the planner at the site's root): the same forward, to the
+ * planner at /, the query and the #… part kept. A page of its own so it works on both hosts (the GitHub Pages mirror reads
+ * no redirect file); on Cloudflare Pages a redirect file sends every address under /classic/ to / as well, so a deep or
+ * bookmarked address under it (an asset of an old tab among them) never gets the planner's page at the wrong folder.
+ */
+export const CLASSIC_FORWARD_PAGE = `<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>PensionTools</title>
+  <script src="./forward.js"></script>
+</head>
+<body>
+  <p><a href="../">PensionTools is now on the site's front page.</a></p>
+</body>
+</html>
+`;
+export const CLASSIC_FORWARD_SCRIPT = `// The old address of the planner (/classic/): the planner at the site's root, the query and the #... part kept.
+location.replace('../' + location.search + location.hash);
+`;
+/** Cloudflare Pages' redirect file in the preview layout: everything under /classic/ to the site's root (302, so a rollback is never held back by a remembered redirect). Never in the rollback layout, where /classic/ is the planner. */
+export const CLASSIC_REDIRECTS = `/classic  /  302
+/classic/*  /  302
+`;
+
+export function oldClassicForward(layout, outDir) {
+  if (layout !== 'preview') return [];
+  return {
+    name: 'pt:old-classic-forward',
+    apply: 'build',
+    closeBundle() {
+      const at = join(outDir, 'classic');
+      mkdirSync(at, { recursive: true });
+      writeFileSync(join(at, 'index.html'), CLASSIC_FORWARD_PAGE);
+      writeFileSync(join(at, 'forward.js'), CLASSIC_FORWARD_SCRIPT);
+      writeFileSync(join(outDir, '_redirects'), CLASSIC_REDIRECTS);
+    }
+  };
+}
 
 export function oldV7Forward(layout, outDir) {
   if (layout !== 'switch') return [];

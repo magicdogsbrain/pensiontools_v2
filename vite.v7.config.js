@@ -1,7 +1,7 @@
 // The V7 build: its own page (v7/index.html). Where it is written and what its head says follow the layout
-// (src/appLayout.js, vite.layout.js): at 7.0 (LAYOUT unset or switch) <site>/, with the public folder (the privacy
-// policy, the market data, the kill-switch sw.js, the manifest and icons, _headers) and the forward from the old /v7/
-// address; LAYOUT=preview, the rollback, <site>/v7/ as before. SITE_OUT moves <site> from docs/ (dist/prod, dist/test
+// (src/appLayout.js, vite.layout.js): from 7.13.0 (LAYOUT unset or preview) <site>/v7/, by address only; LAYOUT=switch,
+// the rollback, <site>/ as in 7.0 to 7.12, with the public folder (the privacy policy, the market data, the kill-switch
+// sw.js, the manifest and icons, _headers) and the forward from the old /v7/ address. SITE_OUT moves <site> from docs/ (dist/prod, dist/test
 // for the browser tests). The two builds (this and vite.config.js) each empty their own folder only, so they run in
 // either order.
 import { defineConfig } from 'vite';

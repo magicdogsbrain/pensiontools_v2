@@ -2,8 +2,8 @@
  * Where each app lives (src/appLayout.js; research/v7/switch-readiness.md §2 steps 1, 2 and 4): one module holds every
  * address the two apps hand each other, for today's layout and 7.0's, chosen by one build flag.
  *
- *   - the switch layout's (7.0, and the default): V7 at /, the classic page at /classic/, one data folder at the root;
- *   - the preview layout's addresses are exactly the strings before 7.0 (the rollback);
+ *   - the preview layout's (before 7.0, and the default again from 7.13.0: one planner): the planner at /, V7 at /v7/;
+ *   - the switch layout's (7.0 to 7.12, now the rollback): V7 at /, the classic page at /classic/, one data folder at the root;
  *   - in both, every address resolves from the page that uses it to the other app's page, the privacy policy and the data;
  *   - every cross-app link in both apps reads the module (no copy of a path is left);
  *   - the build flag: a misspelt flag is refused (both Vite configurations hand the name to `define`: tests/v7/liveBundle.test.js);
@@ -27,14 +27,14 @@ const SITE = 'https://example.test';
 const from = (page, rel) => { const u = new URL(rel, SITE + page); return u.pathname + u.search; };
 
 describe('the two layouts', () => {
-  it('preview is the layout before 7.0, exactly (the rollback): the classic page at /, V7 at /v7/', () => {
+  it('preview is the layout before 7.0, exactly, and the published one from 7.13.0: the planner at /, V7 at /v7/', () => {
     expect(LAYOUTS.preview).toEqual({
       name: 'preview',
       v7: { at: '/v7/', classic: '../', privacy: '../privacy.html', data: '../data/' },
       classic: { at: '/', v7: 'v7/', privacy: 'privacy.html', data: './data/' }
     });
   });
-  it('switch is 7.0: V7 at /, the classic page at /classic/, one data folder at the root', () => {
+  it('switch is 7.0 to 7.12 (the rollback): V7 at /, the classic page at /classic/, one data folder at the root', () => {
     expect(LAYOUTS.switch).toEqual({
       name: 'switch',
       v7: { at: '/', classic: './classic/', privacy: './privacy.html', data: './data/' },
@@ -66,22 +66,22 @@ describe('the two layouts', () => {
 });
 
 describe('the build flag', () => {
-  it('no flag is the switch (7.0); a flag that names neither layout is refused', () => {
-    expect(layoutNamed(undefined)).toBe('switch');
-    expect(layoutNamed('')).toBe('switch');
-    expect(layoutNamed(null)).toBe('switch');
+  it('no flag is the preview (7.13.0: the planner at /); a flag that names neither layout is refused', () => {
+    expect(layoutNamed(undefined)).toBe('preview');
+    expect(layoutNamed('')).toBe('preview');
+    expect(layoutNamed(null)).toBe('preview');
     expect(layoutNamed('preview')).toBe('preview');
     expect(layoutNamed('switch')).toBe('switch');
     expect(() => layoutNamed('swtich')).toThrow(/LAYOUT must be "preview" or "switch"/);
     expect(() => layoutNamed('Switch')).toThrow();
   });
-  it('without Vite\'s define (these tests, Node scripts) the page reads the switch, the published layout', () => {
-    expect(LAYOUT).toBe(LAYOUTS.switch);
+  it('without Vite\'s define (these tests, Node scripts) the page reads the preview, the published layout', () => {
+    expect(LAYOUT).toBe(LAYOUTS.preview);
   });
   it('the module reads the name the define writes, and only that name (the two configurations: tests/v7/liveBundle.test.js)', () => {
     const src = read('src/appLayout.js');
-    expect(src).toMatch(/const BUILT = typeof __PT_LAYOUT__ === 'string' \? __PT_LAYOUT__ : 'switch';/);
-    expect(src).toMatch(/export const LAYOUT = BUILT === 'preview' \? PREVIEW : SWITCH;/);
+    expect(src).toMatch(/const BUILT = typeof __PT_LAYOUT__ === 'string' \? __PT_LAYOUT__ : 'preview';/);
+    expect(src).toMatch(/export const LAYOUT = BUILT === 'switch' \? SWITCH : PREVIEW;/);
   });
 });
 
@@ -124,11 +124,11 @@ describe('every cross-app link reads the module', () => {
 });
 
 describe('the browser tests\' two addresses', () => {
-  it('are the layout\'s, named by the same flag: / and /classic/ at 7.0 (/v7/ and / for the rollback)', () => {
+  it('are the layout\'s, named by the same flag: /v7/ and / from 7.13.0 (/ and /classic/ for the rollback)', () => {
     expect(V7_PATH).toBe(LAYOUT_UNDER_TEST.v7.at);
     expect(CLASSIC_PATH).toBe(LAYOUT_UNDER_TEST.classic.at);
-    if (!process.env.LAYOUT) { expect(V7_PATH).toBe('/'); expect(CLASSIC_PATH).toBe('/classic/'); }
-    if (process.env.LAYOUT === 'preview') { expect(V7_PATH).toBe('/v7/'); expect(CLASSIC_PATH).toBe('/'); }
+    if (process.env.LAYOUT === 'switch') { expect(V7_PATH).toBe('/'); expect(CLASSIC_PATH).toBe('/classic/'); }
+    if (!process.env.LAYOUT || process.env.LAYOUT === 'preview') { expect(V7_PATH).toBe('/v7/'); expect(CLASSIC_PATH).toBe('/'); }
     expect(atClassic('http://127.0.0.1:4173' + CLASSIC_PATH)).toBe(true);
     expect(atClassic('http://127.0.0.1:4173' + CLASSIC_PATH + 'index.html')).toBe(true);
     expect(atClassic('http://127.0.0.1:4173' + V7_PATH + '#/plans')).toBe(false);

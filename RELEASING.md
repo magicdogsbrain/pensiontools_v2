@@ -23,8 +23,8 @@ without bumping.
 ## The browser job (V7, from the first slice)
 
 Beside the vitest job, `.github/workflows/test.yml` runs a **separate** `browser` job on every push: it
-builds the published site and V7's test build (`npm run e2e:build` → `dist/prod`, with V7 at its root and the
-classic planner in `dist/prod/classic`, and `dist/test`, V7's test build at its root), serves
+builds the published site and V7's test build (`npm run e2e:build` → `dist/prod`, with the planner at its root and
+V7 in `dist/prod/v7`, and `dist/test`, V7's test build in `dist/test/v7`), serves
 them with the real headers of `public/_headers` (`e2e/helpers/serve.mjs`, so a script the security policy
 would block is found before deployment), and walks them in Chromium, WebKit and Firefox with Playwright
 (`e2e/*.spec.js`, `playwright.config.js`). The two jobs do not wait for each other, and the nightly data
@@ -159,7 +159,7 @@ prove a real person finishes in two minutes. Once per release we:
    Then the scenario tests (see "The scenario tests" below): `npm run e2e:scenarios` — no unexpected failure, no
    unexpected pass, `known-unanswered.json` no longer than at the last release, and the whole run within 13 minutes.
    Read `test-results/scenarios/answers.md`: it says, question by question, what this build answers.
-4. `npm run build` (rebuilds `docs/`, the folder that is deployed, in the 7.0 layout: see "Where each bundle lives"
+4. `npm run build` (rebuilds `docs/`, the folder that is deployed, in the published layout: see "Where each bundle lives"
    below; `docs/sw.js` is the kill switch from `public/sw.js`, published as it is: it clears any old service worker and
    never needs a stamp, so leave it in place for as long as the site runs).
 5. Commit as `Release vX.Y.Z — <title>` and tag: `git tag vX.Y.Z`.
@@ -176,61 +176,69 @@ prove a real person finishes in two minutes. Once per release we:
    `compliance/PRIVACY_POLICY.md` + `public/privacy.html` FIRST (see `compliance/GDPR_TODO.md`), with "Last updated"
    in both set to the day the release ships (wording written earlier keeps the day it was written until then).
 
-## Where each bundle lives (from 7.0.0)
+## Where each bundle lives (from 7.13.0: one planner)
 
 Two builds from one commit, each into its own folder of `docs/`, in either order (`vite.layout.js`; the addresses each
-app hands the other are `src/appLayout.js`'s, chosen by the `LAYOUT` flag at build time):
+app hands the other are `src/appLayout.js`'s, chosen by the `LAYOUT` flag at build time). From 7.13.0 the published
+layout is `preview` (the default when `LAYOUT` is unset): the planner is the product, at the site's root. The question
+app is being retired: it still builds, at `/v7/`, reached by address only, and nothing in the planner links to it.
 
 | Address | What it is | Built by | In `docs/` |
 |---|---|---|---|
-| `/` | PensionTools (V7): the front page, the one installable app (`manifest.json`, named "PensionTools", starting at `/index.html`) | `vite build --config vite.v7.config.js` | `index.html` (`assets/index-*.js`), with the whole public folder: `_headers`, `privacy.html`, `data/`, `sw.js`, `manifest.json`, the icons, `reddit/` |
-| `/classic/` | the classic planner: no manifest, "do not index" (its head and `_headers`) | `vite build` | `classic/index.html` (`classic/assets/main-*.js`) |
-| `/v7/` | the old address: a page that forwards to the same place at `/`, the `#/…` part kept | the V7 build | `v7/index.html`, `v7/forward.js` |
+| `/` | PensionTools, the planner: the one installable app (it links the site's `manifest.json`, named "PensionTools", starting at `./index.html`) | `vite build` | `index.html` (`assets/main-*.js`), with the whole public folder: `_headers`, `privacy.html`, `data/`, `sw.js`, `manifest.json`, the icons, `reddit/` |
+| `/classic/` | the old address of the planner (7.0 to 7.12): a page that forwards to `/`, the query and `#…` part kept; on Cloudflare Pages `_redirects` (written by the build, this layout only) sends `/classic` and everything under it to `/` with a 302 | `vite build` | `classic/index.html`, `classic/forward.js`, `_redirects` |
+| `/v7/` | the question app, being retired: "do not index", no manifest | `vite build --config vite.v7.config.js` | `v7/index.html` (`v7/assets/index-*.js`) |
 
-The nightly data job writes `public/data/` and `docs/data/`: the site's one data folder. Both pages and both workers
-read it (from 7.12.0 the classic page hands its engine worker the folder), so no copy sits beside the classic page.
-`tests/publishedSite.test.js` checks that `docs/` is one whole build in this layout and that the files asked for by
-name are served as files.
+Old question-app links opened at `/` (`/#/plan/…`, `/#/a/answer`) open the planner: it reads no `#…` route, so an unknown
+one is ignored. The nightly data job writes `public/data/` and `docs/data/`: the site's one data folder. Both pages and
+both workers read it. `tests/publishedSite.test.js` checks that `docs/` is one whole build in the layout `LAYOUT` names
+and that the files asked for by name are served as files.
+
+**Service worker.** None is registered. `public/sw.js` is the kill switch: a browser that installed a worker long ago
+fetches it, has its caches deleted and is reloaded from the network once. The planner asks any old registration to
+update at start-up, which fetches the kill switch. So a returning visitor at `/` gets the planner from the network on
+the first load after the deploy, not a cached question app.
 
 **Checks after a deploy** (none of them signs in or touches an account):
 
 ```sh
-curl -s https://pensiontools.uk/ | grep -o 'assets/index-[^"]*\.js'                 # = docs/index.html's
-curl -s https://pensiontools.uk/classic/ | grep -o 'assets/main-[^"]*\.js'          # = docs/classic/index.html's
+curl -s https://pensiontools.uk/ | grep -o 'assets/main-[^"]*\.js'                  # = docs/index.html's
+curl -s https://pensiontools.uk/v7/ | grep -o 'assets/index-[^"]*\.js'              # = docs/v7/index.html's
+curl -sI https://pensiontools.uk/classic/ | grep -i '^location'                      # location: / (302)
 for p in /privacy.html /data/gilts.json /data/equity.json /sw.js /manifest.json; do
   curl -s -o /dev/null -w "%{http_code} %{content_type} $p\n" "https://pensiontools.uk$p"   # 200, and never text/html but for the policy
 done
-curl -sI https://pensiontools.uk/classic/ | grep -i x-robots-tag                       # X-Robots-Tag: noindex
+curl -sI https://pensiontools.uk/v7/ | grep -i x-robots-tag                            # X-Robots-Tag: noindex
 curl -sI https://pensiontools.uk/ | grep -ci x-robots-tag                              # 0
 ```
 
-Then in a browser: `https://pensiontools.uk/v7/#/plans` lands on `/#/plans`; "Show everything" opens the full view; a
-plan's "Change this in the full view" lands there, and its "Back to ‘…’ in the simple view" comes back.
-The GitHub Pages mirror follows `docs/` with the same layout (every address is relative).
+Then in a browser: `https://pensiontools.uk/classic/` lands on `/`; `https://pensiontools.uk/#/plans` opens the planner.
+The GitHub Pages mirror follows `docs/` with the same layout (every address is relative; there `/classic/` forwards by
+its page, as the mirror reads no `_redirects`).
 
-**Rollback** (the layout before 7.0, from the same commit — never redeploy an older build, and never swap the two
-folders by hand: each bundle carries the other app's address). Build it into a scratch folder outside the repository,
-never over `docs/`, and deploy that folder:
+**Rollback** (the 7.0 to 7.12 layout, the question app at `/` and the planner at `/classic/`, from the same commit:
+never redeploy an older build, and never swap the folders by hand: each bundle carries the other app's address). Build it
+into a scratch folder outside the repository, never over `docs/`, and deploy that folder:
 
 ```sh
-LAYOUT=preview SITE_OUT=/tmp/pt-rollback npm run build   # the classic page at /, V7 at /v7/
-LAYOUT=preview npm run e2e:build
-LAYOUT=preview E2E_PORT_PROD=<p1> E2E_PORT_TEST=<p2> npx playwright test e2e/production.spec.js e2e/full-view-unchanged.spec.js --project=desktop-1440
+LAYOUT=switch SITE_OUT=/tmp/pt-rollback npm run build    # V7 at /, the planner at /classic/, no _redirects
+LAYOUT=switch npm run e2e:build
+LAYOUT=switch E2E_PORT_PROD=<p1> E2E_PORT_TEST=<p2> npx playwright test e2e/production.spec.js e2e/full-view-unchanged.spec.js --project=desktop-1440
 npx wrangler pages deploy /tmp/pt-rollback --project-name=pension-planner-pwa --branch=main
-npm run e2e:build                                        # dist/ back to the 7.0 layout for the next browser run
+npm run e2e:build                                        # dist/ back to the published layout for the next browser run
 ```
 
-and check `curl -s https://pensiontools.uk/ | grep -o 'assets/main-[^"]*\.js'` against `/tmp/pt-rollback/index.html`. Both
+and check `curl -s https://pensiontools.uk/ | grep -o 'assets/index-[^"]*\.js'` against `/tmp/pt-rollback/index.html`. Both
 layouts publish the kill-switch `sw.js` and the same `_headers` (which marks both `/classic/*` and `/v7/*` "do not index").
+The rollback writes no `_redirects`, so `/classic/` is the planner again; the 302 is never cached for good.
 (A build refuses to empty a folder that is the repository, holds it, or holds a `.git` or `package.json`, so a mistyped
 `SITE_OUT` stops it before anything is deleted.)
 
-Nothing of a rollback is committed. `docs/` and the repository stay on 7.0, so the suite stays green
+Nothing of a rollback is committed. `docs/` and the repository stay on the published layout, so the suite stays green
 (`tests/publishedSite.test.js` holds `docs/` to the layout `LAYOUT` names, and CI runs without it) and the GitHub Pages
-mirror, which follows `docs/` on `main`, stays on 7.0 while pensiontools.uk is rolled back. The fix then ships as the next
-release, built and deployed in the 7.0 layout as usual, which puts the two back in step. Going back to the old layout for
-good would be a release of its own: the default in `src/appLayout.js` (`layoutNamed`) changed with its tests, and
-`docs/` rebuilt from it.
+mirror, which follows `docs/` on `main`, stays on it while pensiontools.uk is rolled back. The fix then ships as the next
+release, built and deployed in the published layout as usual. Going back to the old layout for good would be a release
+of its own: the default in `src/appLayout.js` (`layoutNamed`) changed with its tests, and `docs/` rebuilt from it.
 
 ## Saved-plan schema version (`schemaVersion`)
 

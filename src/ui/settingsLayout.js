@@ -1,21 +1,79 @@
 /**
- * The order of Stress tester → Settings (moved out of index.html's inline script; 7.12.0, lead decision 11).
+ * The order of Stress tester → Settings (moved out of index.html's inline script; 7.12.0, lead decision 11; 7.13.0: the
+ * figures that matter first).
  *
- * The page opens on what everyone has: the plan's start and your age today, the way of drawing and what you want a year
- * (the income strategy block), then your pot (the allocation), then the State Pension and other income. Everything else —
- * (step F2: how the tax-free part is taken now sits in the open, after the State Pension) a taxable
- * account and bed-and-ISA, the tax thresholds, the cuts in a slump and the emergency reserve — sits under "More detail",
- * closed, after them. Nothing is created or copied: the same boxes, with the same ids, are moved.
+ * The page opens on one block, "The figures the test needs": when the plan starts and your age (the Timing block), the
+ * strategy and the income you want with its steps (the income strategy block), your pension pots and ISAs and savings, the
+ * age to plan to and the three risk presets (the allocation), the State Pension's amount and start, and other income.
+ * Everything else sits in closed groups after it, each with a one-line summary of what it holds now: how the tax-free part
+ * is taken; investments in more detail (a taxable account and bed-and-ISA, the glide, how the ISA grows, charges); the tax
+ * thresholds; cuts in a slump; the emergency reserve. A group opens by itself when something in it needs a look (a box the
+ * browser says is wrong, a warning written into it) or when a link or a press points into it (openSettingsGroupOf).
+ * Nothing is created or copied: the same boxes, with the same ids, are moved; the one Save (saveStressSettingsUI) reads them.
  *
  *   orderStressSettingsSections(doc)   arranges the sections once; safe to call again
- *   MORE_DETAIL                        the closed block's words
+ *   refreshSettingsSummaries(doc)      the groups' one-line summaries, from the boxes as they are now
+ *   openSettingsGroupOf(doc, idOrEl)   opens the closed group holding a box (a link into it); true when one was opened
+ *   NEEDS, GROUPS                      the words
  */
-export const MORE_DETAIL = Object.freeze({
-  summary: 'More detail',
-  hint: 'A taxable account, the tax thresholds, cuts in a slump and an emergency reserve. Each starts as most people have it; change any you need.'
+export const NEEDS = Object.freeze({
+  title: 'The figures the test needs',
+  hint: 'Start here: when your plan starts, the income you want and its steps, your pension pots, ISAs and savings, the age to plan to, how much risk, the State Pension and any other income. The groups below start as most people have them; you can open any you need.'
 });
 
 const sectionOf = (doc, id) => { const el = doc.getElementById(id); return el ? el.closest('.settings-section') : null; };
+const groupOf = (doc, id) => { const el = doc.getElementById(id); return el ? (el.closest('.form-group') || el) : null; };
+const val = (doc, id) => { const el = doc.getElementById(id); return el ? el.value : ''; };
+const on = (doc, id) => { const el = doc.getElementById(id); return !!(el && el.checked); };
+const gbp = (v) => '£' + Math.round(+v || 0).toLocaleString('en-GB');
+
+/** How the tax-free part is taken, in the buttons' own plain words. */
+const ACCESS_WORDS = Object.freeze({ drawdown: 'kept separate, or already taken', ufpls: 'part of your income' });
+
+/** The closed groups, in order: what each holds (found by a box inside it) and its one-line summary. */
+export const GROUPS = Object.freeze([
+  { id: 'ssGroupTaxFree', title: 'How you take the tax-free part', parts: (doc) => [sectionOf(doc, 'ssAccessMethod')],
+    summary: (doc) => {
+      const v = val(doc, 'ssAccessMethod') || 'drawdown';
+      return (ACCESS_WORDS[v] || ACCESS_WORDS.drawdown) + (on(doc, 'ssBandFillRecycle') ? ' · basic-rate band filled into the ISA' : '');
+    } },
+  { id: 'ssGroupInvest', title: 'Investments in more detail', parts: (doc) => [doc.getElementById('ssTaxableBlock'), groupOf(doc, 'ssEquityGlide'), doc.getElementById('ssIsaGrowthGroup'), doc.getElementById('ssChargesGroup')],
+    summary: (doc) => {
+      const bits = ['charges ' + (val(doc, 'ssChargesPct') || '0') + '% a year'];
+      bits.push(on(doc, 'ssIsaGrowthCash') ? 'ISA and savings mostly in cash' : 'ISA and savings invested');
+      bits.push(+val(doc, 'ssTaxableStart') > 0 ? 'taxable account ' + gbp(val(doc, 'ssTaxableStart')) : 'no taxable account');
+      if (doc.getElementById('ssEquityGlide')) bits.push('glide ' + (on(doc, 'ssEquityGlide') ? 'on' : 'off'));
+      return bits.join(' · ');
+    } },
+  { id: 'ssGroupTax', title: 'Tax thresholds', parts: (doc) => [sectionOf(doc, 'ssPA')],
+    summary: (doc) => 'Personal allowance ' + gbp(val(doc, 'ssPA')) + ' · basic rate to ' + gbp(val(doc, 'ssBRL')) + ' · higher rate to ' + gbp(val(doc, 'ssHRL')) },
+  { id: 'ssGroupCuts', title: 'Cuts in a slump', parts: (doc) => [sectionOf(doc, 'ssConsecutiveLimit')],
+    summary: (doc) => {
+      if (on(doc, 'ssDisableProtection')) return 'Off: paid in full until the money runs out';
+      const m = +val(doc, 'ssProtectionMult');
+      const cut = Number.isFinite(m) && m > 0 && m <= 1 ? Math.round((1 - m) * 100) : null;
+      return 'On' + (cut != null ? ': a ' + cut + '% cut' : '') + ' after ' + (val(doc, 'ssConsecutiveLimit') || '?') + ' months in a row of falls';
+    } },
+  { id: 'ssGroupReserve', title: 'Emergency reserve', parts: (doc) => [sectionOf(doc, 'ssHodlEnabled')],
+    summary: (doc) => (on(doc, 'ssHodlEnabled') ? 'On: ' + gbp(val(doc, 'ssHodlValue')) : 'Off') }
+]);
+
+function makeGroup(doc, g) {
+  const d = doc.createElement('details');
+  d.id = g.id;
+  d.className = 'settings-section ss-group';
+  d.setAttribute('data-testid', 'settings.group');
+  const sum = doc.createElement('summary');
+  sum.className = 'section-title';
+  sum.style.cssText = 'cursor:pointer; display:list-item;';   // the browser's own open/closed marker
+  sum.append(doc.createTextNode(g.title + ' '));
+  const line = doc.createElement('span');
+  line.className = 'hint ss-group-summary';
+  line.style.fontWeight = 'normal';
+  sum.appendChild(line);
+  d.appendChild(sum);
+  return d;
+}
 
 export function orderStressSettingsSections(doc) {
   try {
@@ -25,32 +83,82 @@ export function orderStressSettingsSections(doc) {
     const alloc = doc.getElementById('ssAllocation');
     const sp = sectionOf(doc, 'ssSpStartDate');
     const oth = sectionOf(doc, 'ssOther');
-    // how the tax-free part is taken is asked in the open, beside the State Pension (step F2, lead4.md D6): it moves every
-    // "a year before tax" figure, and the simple view asks it on its own page
-    const access = sectionOf(doc, 'ssAccessMethod');
-    // what everyone has first: age and income (the strategy block), the pot (the allocation), then the income that comes anyway
-    let at = strat;
-    for (const s of [alloc, sp, access, oth]) { if (s && s !== at && s.parentElement === parent) { at.after(s); at = s; } }
-    // the rest, closed, after them
-    let more = doc.getElementById('ssMoreDetail');
-    if (!more) {
-      more = doc.createElement('details');
-      more.id = 'ssMoreDetail';
-      more.className = 'settings-section';
-      more.setAttribute('data-testid', 'settings.moreDetail');
-      const sum = doc.createElement('summary');
-      sum.className = 'section-title';
-      sum.style.cssText = 'cursor:pointer; display:list-item;';   // the browser's own open/closed marker
-      sum.textContent = MORE_DETAIL.summary;
-      const hint = doc.createElement('p');
-      hint.className = 'hint';
-      hint.style.margin = '6px 0 10px';
-      hint.textContent = MORE_DETAIL.hint;
-      more.append(sum, hint);
+    // the figures the test needs, first: one block, the sections in it in the order a first visit fills them
+    let needs = doc.getElementById('ssNeeds');
+    if (!needs) {
+      needs = doc.createElement('div');
+      needs.id = 'ssNeeds';
+      needs.setAttribute('data-testid', 'settings.needs');
+      const h = doc.createElement('div');
+      h.className = 'section-title';
+      h.style.fontSize = '16px';
+      h.textContent = NEEDS.title;
+      const p = doc.createElement('p');
+      p.className = 'hint';
+      p.style.margin = '0 0 10px';
+      p.textContent = NEEDS.hint;
+      needs.append(h, p);
+      strat.before(needs);
     }
-    at.after(more);
-    // this form's own sections only (the Decision tool's settings have the same buttons)
-    const inside = [doc.getElementById('ssTaxableBlock'), sectionOf(doc, 'ssPA'), sectionOf(doc, 'ssConsecutiveLimit'), sectionOf(doc, 'ssHodlEnabled')];
-    for (const s of inside) if (s && s !== more && !more.contains(s)) more.appendChild(s);
+    for (const s of [strat, alloc, sp, oth]) if (s && s.parentElement !== needs) needs.appendChild(s);
+    // the rest, each group closed, after it
+    let at = needs;
+    for (const g of GROUPS) {
+      let d = doc.getElementById(g.id);
+      if (!d) d = makeGroup(doc, g);
+      at.after(d); at = d;
+      const parts = g.parts(doc).filter(Boolean);
+      for (const part of parts) if (!d.contains(part)) d.appendChild(part);
+      // a group of boxes only Pots & Valves and Buckets use is hidden with them (index.html's [data-pnv-only] switch)
+      if (parts.length && parts.every((x) => x.hasAttribute('data-pnv-only'))) d.setAttribute('data-pnv-only', '');
+    }
+    // the old single fold (7.12.0), if a page still has it: emptied by the groups
+    const old = doc.getElementById('ssMoreDetail'); if (old) old.remove();
+    installGroupOpeners(doc);
+    refreshSettingsSummaries(doc);
   } catch (e) { /* layout only */ }
+}
+
+/** The one-line summaries, and any group with a warning written into it opened. */
+export function refreshSettingsSummaries(doc) {
+  for (const g of GROUPS) {
+    const d = doc.getElementById(g.id);
+    if (!d) continue;
+    const line = d.querySelector('.ss-group-summary');
+    let words = '';
+    try { words = g.summary(doc); } catch (e) { words = ''; }
+    if (line) line.textContent = words ? '— ' + words : '';
+    if (needsALook(d)) d.open = true;
+  }
+}
+
+/** Something in the group the person has to see: a box the browser marks wrong, or a warning line with words in it. */
+function needsALook(d) {
+  if (d.querySelector('input:invalid, select:invalid')) return true;
+  return [...d.querySelectorAll('#ssAccessAssumed, .field-error, [data-error]')].some((el) => (el.textContent || '').trim() !== '');
+}
+
+/** Opens the closed group holding a box (by id or element). True when a group was opened. */
+export function openSettingsGroupOf(doc, idOrEl) {
+  const el = typeof idOrEl === 'string' ? doc.getElementById(idOrEl.replace(/^#/, '')) : idOrEl;
+  const d = el && el.closest ? el.closest('details.ss-group') : null;
+  if (!d || d.open) return false;
+  d.open = true;
+  return true;
+}
+
+function installGroupOpeners(doc) {
+  const root = doc.getElementById('ssNeeds') && doc.getElementById('ssNeeds').parentElement;
+  if (!root || root.__ssGroupOpeners) return;
+  root.__ssGroupOpeners = true;
+  // the browser's own check of a box (a Save that finds a box out of range): its group opens so the message can be seen
+  root.addEventListener('invalid', (e) => { openSettingsGroupOf(doc, e.target); }, true);
+  // what is typed: the summaries say it at once
+  root.addEventListener('input', () => refreshSettingsSummaries(doc));
+  root.addEventListener('change', () => refreshSettingsSummaries(doc));
+  // a link into a group (href="#ssPA" and the like, anywhere on the page) opens it first
+  doc.addEventListener('click', (e) => {
+    const a = e.target && e.target.closest ? e.target.closest('a[href^="#ss"]') : null;
+    if (a) openSettingsGroupOf(doc, a.getAttribute('href'));
+  }, true);
 }

@@ -29,9 +29,9 @@
 import { FIELDS } from '../../src/reading/fields.js';
 
 const TABLE = new Map(FIELDS.map((f) => [f.id, f]));
-// the full view's Settings keep the tax-free part, a taxable account, the tax thresholds, the cuts and the reserve under
-// "More detail", closed: a person opens it (`fold`) to reach those boxes
-const STRESS = { tab: 'stress', sub: 'stresssettings', save: '#ssSaveBtn', fold: '#ssMoreDetail' };
+// the full view's Settings keep the tax-free part, investments in more detail, the tax thresholds, the cuts and the reserve
+// in closed groups (7.13.0; one "More detail" before): a person opens them (`fold`, every group it matches) to reach those boxes
+const STRESS = { tab: 'stress', sub: 'stresssettings', save: '#ssSaveBtn', fold: '#stress-stresssettings details.ss-group' };
 const ACC = { tab: 'accumulation', save: 'button[data-on-click="saveAccumulationUI()"]' };
 const WANT = { tab: 'accumulation', press: 'button[data-on-click="runOnTrackCheck()"]', save: '#acWantSave' };
 const notYes = (v) => (v === 'yes' ? 'no' : v === 'no' ? 'yes' : v);

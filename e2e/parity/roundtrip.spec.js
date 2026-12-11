@@ -116,8 +116,12 @@ async function openFullPage(page, where) {
     await waitQuiet(page);
   }
   if (where && where.fold) {
-    const sum = page.locator(`${where.fold} > summary`).first();
-    if (await sum.isVisible().catch(() => false) && !(await page.locator(where.fold).evaluate((d) => d.open))) await sum.click();
+    // every fold the selector matches (7.13.0: Settings has several closed groups), each opened as a person opens it
+    const folds = page.locator(where.fold);
+    for (let i = 0; i < await folds.count(); i++) {
+      const d = folds.nth(i), sum = d.locator(':scope > summary');
+      if (await sum.isVisible().catch(() => false) && !(await d.evaluate((x) => x.open))) await sum.click();
+    }
   }
   if (where && where.press) {
     const b = page.locator(where.press).first();

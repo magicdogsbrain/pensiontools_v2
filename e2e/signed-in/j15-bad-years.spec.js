@@ -195,6 +195,8 @@ test('an unlocked plan: a row accepted is one write of the list only; a setting 
     // the form filled from the plan first (it loads after the press, and would put the box back), then one figure changed
     await expect(page.locator('#ssDuration')).toHaveValue(String(planted.stressTool.settings.duration), { timeout: 30_000 });
     const box = page.locator('#ssChargesPct');
+    // (7.13.0) charges sit in the closed "Investments in more detail" group: opened as a person opens it
+    if (!(await page.locator('#ssGroupInvest').evaluate((d) => d.open))) await page.locator('#ssGroupInvest > summary').click();
     const saved = async () => { const [x] = await plansOf(uid); return x.stressTool.settings.chargesPct; };
     // typed and saved again until the saved figure is the one typed (no fixed wait: the form's own load may come after)
     await expect(async () => {

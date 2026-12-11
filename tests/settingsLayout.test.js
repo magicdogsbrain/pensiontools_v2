@@ -2,12 +2,13 @@
  * 7.12.0, lead decision 11 (the second walk: the full view's first Settings screen opened on "Your 25% tax-free cash …
  * UFPLS … Money Purchase Annual Allowance" before a pot or an income was typed). Settings now opens on what everyone has
  * — age and income (the income strategy block), the pot, the State Pension and other income — and the rest sits under a
- * closed "More detail". Read from index.html's own markup.
+ * closed "More detail". 7.13.0: one block, "The figures the test needs", then closed groups each with a one-line
+ * summary. Read from index.html's own markup.
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { orderStressSettingsSections } from '../src/ui/settingsLayout.js';
+import { orderStressSettingsSections, refreshSettingsSummaries, openSettingsGroupOf, NEEDS, GROUPS } from '../src/ui/settingsLayout.js';
 
 let doc;
 beforeAll(() => {
@@ -19,29 +20,49 @@ beforeAll(() => {
 const title = (sec) => (sec.querySelector(':scope > .section-title') || sec.querySelector('.section-title') || { textContent: '' }).textContent.trim();
 
 describe('Stress tester → Settings, in the order a first visit needs', () => {
-  it('opens on the income strategy block (age today and income), then the pot, the State Pension and other income', () => {
+  it('opens on one block, "The figures the test needs": the income strategy block (timing, income and its steps), the pots and risk, the State Pension, other income', () => {
     const card = doc.getElementById('stress-stresssettings').querySelector('.card');
-    const shown = [...card.children].filter((c) => c.classList.contains('settings-section') && c.style.display !== 'none');
-    // (step F2) how the tax-free part is taken is asked in the open, after the State Pension
-    expect(shown.map(title).map((t) => t.split(' — ')[0].split(' (')[0])).toEqual(['Income strategy', 'Your allocation', 'State Pension', 'How you\'ll take this pension', 'Other income', 'More detail']);
-    const strategy = shown[0];
-    expect(strategy.querySelector('#tmAge')).not.toBeNull();            // age today
-    expect(strategy.querySelector('#incomeStepsEditor')).not.toBeNull(); // what you want a year
-    expect(shown[1].querySelector('#ssPot')).not.toBeNull();             // the pot
+    const needs = doc.getElementById('ssNeeds');
+    expect(needs.parentElement).toBe(card);
+    expect(needs.querySelector('.section-title').textContent).toBe(NEEDS.title);
+    const inNeeds = [...needs.children].filter((c) => c.classList.contains('settings-section'));
+    expect(inNeeds.map(title).map((t) => t.split(' — ')[0].split(' (')[0])).toEqual(['Income strategy', 'Your allocation', 'State Pension', 'Other income']);
+    // (7.13.0) the eight that matter: timing, pension pots, ISAs and savings, income with steps, State Pension amount and
+    // start, other income, the age to plan to, the three risk presets
+    for (const sel of ['#ssTimingBlock', '#tmAge', '#ssPot', '#ssIsaBalance', '#incomeStepsEditor', '#ssSpStartDate', '#ssSpWeeklyAmount', '#ssOther', '#ssEndAge', '#ssRisks']) {
+      expect(needs.querySelector(sel), sel).not.toBeNull();
+    }
   });
 
-  it('bed-and-ISA, a taxable account, the thresholds, cuts and the reserve are under the closed "More detail"; the tax-free choice is in the open (step F2)', () => {
-    const more = doc.getElementById('ssMoreDetail');
-    expect(more.tagName).toBe('DETAILS');
-    expect(more.open).toBe(false);
-    expect(more.querySelector('summary').textContent).toBe('More detail');
-    for (const sel of ['#ssBedAndIsa', '#ssTaxableStart', '#ssPA', '#ssConsecutiveLimit', '#ssHodlEnabled']) {
-      expect(more.querySelector(sel), sel).not.toBeNull();
-    }
-    for (const sel of ['[data-access="ufpls"]', '#ssAccessMethod', '#ssAccessAssumed']) expect(more.querySelector(sel), sel).toBeNull();
+  it('everything else is in closed groups after it, each with a one-line summary of what it holds', () => {
     const card = doc.getElementById('stress-stresssettings').querySelector('.card');
-    const outside = [...card.children].filter((c) => c !== more).map((c) => c.textContent).join(' ');
+    const groups = [...card.querySelectorAll(':scope > details.ss-group')];
+    expect(groups.map((d) => d.id)).toEqual(GROUPS.map((g) => g.id));
+    for (const d of groups) {
+      expect(d.open, d.id).toBe(false);
+      expect(d.querySelector('.ss-group-summary').textContent, d.id).toMatch(/^— \S/);
+    }
+    const holds = { ssGroupTaxFree: ['#ssAccessMethod', '[data-access="ufpls"]'], ssGroupInvest: ['#ssBedAndIsa', '#ssTaxableStart', '#ssEquityGlide', '#ssIsaGrowthCash', '#ssChargesPct'], ssGroupTax: ['#ssPA', '#ssBRL'], ssGroupCuts: ['#ssConsecutiveLimit', '#ssDisableProtection'], ssGroupReserve: ['#ssHodlEnabled', '#ssHodlValue'] };
+    for (const [id, sels] of Object.entries(holds)) for (const sel of sels) expect(doc.getElementById(id).querySelector(sel), id + ' ' + sel).not.toBeNull();
+    expect(doc.getElementById('ssGroupTax').querySelector('.ss-group-summary').textContent).toBe('— Personal allowance £12,570 · basic rate to £50,270 · higher rate to £125,140');
+    expect(doc.getElementById('ssMoreDetail')).toBeNull();
+    const outside = [...card.children].filter((c) => !c.classList.contains('ss-group')).map((c) => c.textContent).join(' ');
     expect(outside).not.toMatch(/bed-and-ISA/);
+  });
+
+  it('a group opens by itself for a warning in it, or a link into it; the summary follows what is typed', () => {
+    const d = doc.getElementById('ssGroupReserve');
+    expect(openSettingsGroupOf(doc, 'ssHodlValue')).toBe(true);
+    expect(d.open).toBe(true);
+    d.open = false;
+    doc.getElementById('ssHodlEnabled').checked = true; doc.getElementById('ssHodlValue').value = '12000';
+    refreshSettingsSummaries(doc);
+    expect(d.querySelector('.ss-group-summary').textContent).toBe('— On: £12,000');
+    const tf = doc.getElementById('ssGroupTaxFree');
+    doc.getElementById('ssAccessAssumed').textContent = 'We assumed this; you can change it.';
+    refreshSettingsSummaries(doc);
+    expect(tf.open).toBe(true);
+    doc.getElementById('ssAccessAssumed').textContent = ''; tf.open = false;
   });
 
   it('the Decision tool\'s own settings stay where they are', () => {

@@ -4267,7 +4267,7 @@
     import { guestPlanRefusal, isExamplePlanError, DEMO_PLANS, EXAMPLE_PLAN_KEY, EXAMPLE_PLAN_DESCRIPTION } from './src/services/GuestPlans.js';   // three plans without an account; the read-only example (6.23.0)
     import { refreshDraftLines, paintDraftSettingsLine, openStressSettings, blankUnsetPots, missingWords, bedAndIsaTicked, DRAFT_WORDS } from './src/ui/draftPlanLine.js'; window.openStressSettingsTab = () => openStressSettings(window); import { planHasFigures } from './src/services/DraftDecision.js'; import { testReadyOf } from './src/services/PlanFigures.js'; import { sippTodayOf } from './src/services/PotsAtRetirement.js';   // an unlocked plan's own figures (7.12.0)
     import { fromHereSettingsOf, fromHereOf, ladderStepsOf, scaleIncomeOf } from './src/services/FromHere.js'; import { fromHereHtml, fromHereLadderHtml } from './src/ui/fromHereView.js'; import { dataMeta } from './src/strategies/ladderEngine.js';   // "From here" (7.13.0)
-    import { installStressSubTabs } from './src/ui/stressSubTabs.js'; import { installStressSettingsAutosave, installAccumulationAutosave, accumulationInputsOf, SAVE_WORDS, SAVE_OUTCOME_WORDS, saveOutcomeToast } from './src/ui/settingsAutosave.js'; import { orderStressSettingsSections } from './src/ui/settingsLayout.js'; import { tryFillKeyOf, tryNeedsFill, watchTryTouched, paintTryPotWords } from './src/ui/tryBoxes.js';   // the Stress tester's sub-tabs (Settings pressed while open is not drawn again); Settings and the Accumulation tab save as they change; Settings' order (7.12.0)
+    import { installStressSubTabs } from './src/ui/stressSubTabs.js'; import { installStressSettingsAutosave, installAccumulationAutosave, accumulationInputsOf, SAVE_WORDS, SAVE_OUTCOME_WORDS, saveOutcomeToast } from './src/ui/settingsAutosave.js'; import { orderStressSettingsSections, refreshSettingsSummaries } from './src/ui/settingsLayout.js'; import { tryFillKeyOf, tryNeedsFill, watchTryTouched, paintTryPotWords } from './src/ui/tryBoxes.js';   // the Stress tester's sub-tabs (Settings pressed while open is not drawn again); Settings and the Accumulation tab save as they change; Settings' order (7.12.0)
     import { updateHomeBanner, installHomeBanner, openingTabOf, pressOpeningSub } from './src/ui/homeBannerUi.js'; import { installHouseholdTab, newPartnerPlanTyped } from './src/ui/householdTabUi.js';   // the next-step banner is the plan home's first thing due, else the life stage's sentence (7.10.0; 6.20.2); the opening tab reads the plan's phase (7.11.0)
     import { moreSheetHtml, MORE_TABS } from './src/ui/mobileMenu.js';
     import { proportions as holdingsProportions } from './src/services/Holdings.js';
@@ -9613,6 +9613,7 @@
       if (el) el.value = v;
       if (p === 'ss') { const an = document.getElementById('ssAccessAssumed'); if (an) an.textContent = ''; }   // chosen now
       syncAccessButtons(p);
+      if (p === 'ss') refreshSettingsSummaries(document);
     };
     window.syncAccessButtons = function (p) {
       const v = (document.getElementById(p + 'AccessMethod') || {}).value || 'drawdown';
@@ -9756,6 +9757,7 @@
       syncAccessButtons('ss');
       refreshNumberOverlays();   // the number overlays after the values set here
       markStressFormFilled(s);
+      refreshSettingsSummaries(document);   // the closed groups' one-line summaries say the plan's values (7.13.0)
     }
     async function loadStressSettings() {
       if (window._ssAutosave) await window._ssAutosave.flush();   // a change waiting to go is saved before the form is drawn again

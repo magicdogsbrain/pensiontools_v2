@@ -16,7 +16,7 @@
  */
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, v7, waitsFor, fixtureTyping, mustFill, ADDRESSES, NEEDS, BUILT, DIST, PROD, TEST, REPO, FIXED_NOW, V7_PATH, CLASSIC_PATH, OLD_V7_PATH, OLD_CLASSIC_PATH, LAYOUT_UNDER_TEST } from './helpers/app.js';
+import { test, expect, v7, waitsFor, fixtureTyping, mustFill, ADDRESSES, NEEDS, BUILT, DIST, PROD, TEST, REPO, FIXED_NOW, V7_PATH, CLASSIC_PATH, OLD_V7_PATH, OLD_CLASSIC_PATH, OLD_SWITCH_CLASSIC_PATH, LAYOUT_UNDER_TEST } from './helpers/app.js';
 import { parseHeaders, headersFor } from './helpers/serve.mjs';
 
 const PUBLISHED_V7 = join(DIST, 'prod', V7_PATH);
@@ -208,6 +208,14 @@ test.describe('an old link to the site\'s root with the classic page\'s options'
     await landsOnClassic(page, '?demo=1m');
     await expect(page.locator('#guestBanner')).toBeVisible({ timeout: 20_000 });
     expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('pt_guest_scenarios') || '[]').length)).toBe(1);
+  });
+  // 7.13.0, one app: the planner's address from 7.0 to 7.12 (/classic/) forwards to the root, its options and hash kept
+  // (the host's own redirect is _redirects; this local server has none, so the forward page does it, as for a host without one)
+  test('an old /classic/ link opens the planner at the root, its options kept', async ({ page }) => {
+    test.skip(SWITCHED, 'the rollback layout serves the planner at /classic/ itself');
+    await page.goto(PROD + OLD_SWITCH_CLASSIC_PATH + '?demo=1m');
+    await landsOnClassic(page, '?demo=1m');
+    await expect(page.locator('#guestBanner')).toBeVisible({ timeout: 20_000 });
   });
   for (const tab of ['signup', 'signin']) {
     test(`?${tab}=1 opens the classic planner's ${tab === 'signup' ? 'sign-up' : 'sign-in'} screen`, async ({ page }) => {

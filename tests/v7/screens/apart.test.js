@@ -732,6 +732,9 @@ describe('7 — today, byte for byte', () => {
   // (V7_PIN_TODAY=1, V7_PIN_SCREENS=1); no figure moved and no other drawing moved
   // …and a guest's figures are kept per window (ruling Z5e, 25 Nov 2026): every numbers step of A, B and C says they stay
   // "in this window" (it said "in this browser"), so those 13 were re-pinned (V7_PIN_TODAY=1); no other drawing moved
+  // …and 7.13.0 (one app): the planner is at the site's root and the question pages at /v7/, so the line under every
+  // header links to "../" (it linked to "./classic/") — every drawing was re-pinned (V7_PIN_TODAY=1, V7_PIN_SCREENS=1);
+  // drawn in the layout before 7.13.0 (LAYOUT=switch), all of them still match the previous pins byte for byte
   const NEW = ['[data-field="partner.stop.kind"]', '[data-field="you.taxFreeTaken"]', '[data-field="partner.taxFreeTaken"]', '[data-region="shape"]',
     '[data-warning-id="drawdown-2028"]', '[data-field="isaGrowth"]', '[data-testid="nav.plans"]', '[data-testid="nav.account"]', '[data-testid="nav.whatsNew"]', '[data-testid="nav.assumptions"]', '[data-testid="front.exampleLine"]',
     // 7.9.0: "Try the bad years" under C's and D's final answers — a button only until pressed; no figure of the answer moves

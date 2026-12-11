@@ -1,0 +1,97 @@
+/**
+ * "From here" on the page (7.13.0, Stress Tester → From here; index.html wires it): the boxes filled from the plan, the
+ * test run, the answer drawn, then the same test at the four other amounts one after another. The copy of the settings is
+ * made by services/FromHere.js and run by the worker's `strategy` job, as "Try a strategy" runs it; the answer's words are
+ * ui/fromHereView.js's. Nothing is saved.
+ *
+ *   installFromHere(win, doc, deps)   window.resetFromHereUI, runFromHereUI, fromHereModeChanged, openFromHere
+ *
+ * deps (the page's own): flushSettings, getActiveScenarioAsync, listScenariosAsync, contextFor, todayOf, dayKeyOf,
+ * lastsInputOf, strategyPlanFor, tryStartOf, tryIncomeStartOf, tryIncomeYearOf, runInWorker, stressTestStrategy, names
+ * (strategy id → name), refreshNumberOverlays, asWhatIf, switchToTab
+ */
+import { fromHereSettingsOf, fromHereOf, ladderStepsOf, scaleIncomeOf } from '../services/FromHere.js';
+import { fromHereHtml, fromHereLadderHtml } from './fromHereView.js';
+import { money } from '../reading/format.js';
+
+const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+export function installFromHere(win, doc, deps) {
+  const d = deps || {};
+  const $ = (id) => doc.getElementById(id);
+  // the plan the boxes start from: its settings as its own test reads them, the years already behind, the years left
+  async function base() {
+    await win._marketReady; await d.flushSettings();
+    const [sc, plans] = await Promise.all([d.getActiveScenarioAsync().catch(() => null), d.listScenariosAsync().catch(() => [])]);
+    if (!sc) throw new Error('Open a plan first.');
+    const ctx = d.contextFor(sc, { now: d.todayOf(), plans });
+    const s = d.lastsInputOf(sc, ctx).settings;
+    const p0 = d.strategyPlanFor(s);
+    return { sc, ctx, s, lived: p0.yearOffset || 0, yearsLeft: p0.durationYears, startAge: p0.startAge };
+  }
+  win.fromHereModeChanged = (v) => { const w = $('fhAmountWrap'); if (w) w.style.display = v === 'steps' ? 'none' : ''; };
+  win.resetFromHereUI = async function () {
+    const note = $('fhStartNote');
+    let b; try { b = await base(); } catch (e) { if (note) note.textContent = e.message; return; }
+    win._fhBase = b; win._fhFilled = true;
+    const sel = $('fhStrategy');
+    if (sel && !sel.options.length) sel.innerHTML = Object.entries(d.names || {}).map(([id, n]) => '<option value="' + id + '">' + esc(n) + '</option>').join('');
+    if (sel) sel.value = b.s.strategyId || 'pots-and-valves';
+    // the pots where "Try a strategy" starts them (a locked plan's last record, a saver's pots today, else the plan's own)
+    const start = d.tryStartOf(b.sc, { today: d.dayKeyOf(d.todayOf()) });
+    $('fhPot').value = start && start.pot != null ? start.pot : '';
+    $('fhIsa').value = start ? start.isa : '';
+    $('fhYears').value = b.yearsLeft;
+    let inc = null; try { inc = d.tryIncomeStartOf(b.sc, b.ctx); } catch (e) { inc = null; }
+    $('fhAmount').value = inc == null ? '' : Math.round(inc * 12);   // this year's step, a year after tax
+    $('fhIncomeMode').value = 'flat'; win.fromHereModeChanged('flat');
+    if (note) note.textContent = (start && start.rec ? 'The pension starts as last recorded (' + start.rec.pension.month + '). ' : 'The pots start from your plan. ') + 'From age ' + b.startAge + ', the plan has ' + b.yearsLeft + ' years left, to age ' + (b.startAge + b.yearsLeft) + '.';
+    $('fromHereResults').innerHTML = '';
+    if (typeof d.refreshNumberOverlays === 'function') d.refreshNumberOverlays();
+  };
+  win.openFromHere = () => {
+    d.switchToTab('stress');
+    win.setTimeout(() => { const t = doc.querySelector('.sub-tab[data-stresstab="fromhere"]'); if (t && !t.classList.contains('active')) t.click(); win.scrollTo({ top: 0 }); }, 300);
+  };
+  const run = async (c) => {
+    try { return await d.runInWorker('strategy', { settings: c, strategyId: c.strategyId, essentialsAnnual: undefined }); }
+    catch (e) { console.warn('engine worker unavailable, running inline', e); const p = d.strategyPlanFor(c); return { p, r: d.stressTestStrategy(c.strategyId, p) }; }
+  };
+  win.runFromHereUI = async function () {
+    const out = $('fromHereResults');
+    let b = win._fhBase;
+    if (!b) { await win.resetFromHereUI(); b = win._fhBase; }
+    if (!b) { out.innerHTML = '<div class="alert alert-info">Open a plan first.</div>'; return; }
+    const val = (id) => +$(id).value || 0;
+    const mode = $('fhIncomeMode').value === 'steps' ? 'steps' : 'flat';
+    const box = { way: $('fhStrategy').value || 'pots-and-valves', pot: val('fhPot'), isa: val('fhIsa'), years: Math.max(1, Math.min(45, Math.round(val('fhYears')))), lived: b.lived, mode };
+    const amount = val('fhAmount');
+    if (!(box.pot + box.isa > 0)) { out.innerHTML = '<div class="alert alert-info">Put in the money you have today to test from.</div>'; return; }
+    if (mode === 'flat' && !(amount > 0)) { out.innerHTML = '<div class="alert alert-info">Put in the amount a year you want to test, or choose the plan’s own steps.</div>'; return; }
+    // a year after tax, as typed, to a year before tax on the plan's own bands (the way back "Try a strategy" uses)
+    const settingsAt = (f) => (mode === 'flat' ? fromHereSettingsOf(b.s, { ...box, incomeYear: d.tryIncomeYearOf(amount * f / 12, b.sc, b.ctx) }) : scaleIncomeOf(fromHereSettingsOf(b.s, box), f));
+    const token = {}; win._fhRun = token;
+    out.style.minHeight = (out.offsetHeight || 0) + 'px';
+    out.innerHTML = '<div class="loading"><div class="spinner"></div>Running the test from here…</div>';
+    await new Promise((r) => win.setTimeout(r, 30));
+    try {
+      const { p, r } = await run(settingsAt(1));
+      if (win._fhRun !== token) return;
+      const data = fromHereOf(r, p);
+      out.style.minHeight = '';
+      if (!data) { out.innerHTML = '<div class="alert alert-warning">' + esc((r && r.reason) || 'The test could not run on these figures.') + '</div>'; return; }
+      out.innerHTML = d.asWhatIf(fromHereHtml(data));   // a what-if is never marked as the plan's figure
+      const rows = ladderStepsOf(mode === 'flat' ? amount : 100).map((x) => ({ ...x, chance: x.pc === 0 ? data.chance : null }));
+      const words = mode === 'flat' ? (row) => money(row.amount) + ' a year after tax' : () => 'Your plan’s own steps';
+      const paint = (done) => { const lad = $('fromHereLadder'); if (lad) lad.innerHTML = fromHereLadderHtml(rows, { done, total: rows.length, amountWords: words }); };
+      let done = 1; paint(done);
+      for (const row of rows) {
+        if (row.pc === 0) continue;
+        const res = await run(settingsAt(row.factor));
+        if (win._fhRun !== token) return;
+        const dd = fromHereOf(res.r, res.p);
+        row.chance = dd ? dd.chance : 0; done += 1; paint(done);
+      }
+    } catch (e) { console.error('From here error:', e); out.innerHTML = '<div class="alert alert-danger">Could not run: ' + esc(e.message) + '</div>'; }
+  };
+}

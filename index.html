@@ -4266,7 +4266,7 @@
     import { shareBudgetWith, stopSharingBudget, getHouseholdSplitDismissed, setHouseholdSplitDismissed, budgetSharedFromOf } from './src/storage/ScenarioRepository.js';
     import { guestPlanRefusal, isExamplePlanError, DEMO_PLANS, EXAMPLE_PLAN_KEY, EXAMPLE_PLAN_DESCRIPTION } from './src/services/GuestPlans.js';   // three plans without an account; the read-only example (6.23.0)
     import { refreshDraftLines, paintDraftSettingsLine, openStressSettings, blankUnsetPots, missingWords, bedAndIsaTicked, DRAFT_WORDS } from './src/ui/draftPlanLine.js'; window.openStressSettingsTab = () => openStressSettings(window); import { planHasFigures } from './src/services/DraftDecision.js'; import { testReadyOf } from './src/services/PlanFigures.js'; import { sippTodayOf } from './src/services/PotsAtRetirement.js';   // an unlocked plan's own figures (7.12.0)
-    import { fromHereSettingsOf, fromHereOf, ladderStepsOf, scaleIncomeOf } from './src/services/FromHere.js'; import { fromHereHtml, fromHereLadderHtml } from './src/ui/fromHereView.js'; import { dataMeta } from './src/strategies/ladderEngine.js';   // "From here" (7.13.0)
+    import { installFromHere } from './src/ui/fromHereUi.js';   // "From here" (7.13.0)
     import { familiesCardHtml } from './src/ui/familiesView.js';   // the three kinds of strategy (7.13.0)
     window.setFamilyAnswer = (k, v) => { window._famQ = { ...(window._famQ || {}), [k]: v }; const el = document.getElementById('familiesCard'); if (el) el.outerHTML = familiesCardHtml({ ...window._famQ, names: STRATEGY_NAMES, active: window._famActive }); };
     import { installStressSubTabs } from './src/ui/stressSubTabs.js'; import { installStressSettingsAutosave, installAccumulationAutosave, accumulationInputsOf, SAVE_WORDS, SAVE_OUTCOME_WORDS, saveOutcomeToast } from './src/ui/settingsAutosave.js'; import { orderStressSettingsSections, refreshSettingsSummaries } from './src/ui/settingsLayout.js'; import { tryFillKeyOf, tryNeedsFill, watchTryTouched, paintTryPotWords } from './src/ui/tryBoxes.js';   // the Stress tester's sub-tabs (Settings pressed while open is not drawn again); Settings and the Accumulation tab save as they change; Settings' order (7.12.0)
@@ -6004,82 +6004,8 @@
         await resetTryStrategyUI();
       } catch (e) { showToast('Could not switch: ' + e.message, 'error'); }
     };
-    // ---- "From here" (7.13.0): the one test on the years left, from today's pots. The boxes start from the plan (the pots
-    // where "Try a strategy" starts them: tryStartOf; the years left and the age from the plan's own run; this year's income
-    // a year after tax); the copy is made by src/services/FromHere.js and run by the worker's `strategy` job, as Try runs it.
-    // Nothing is saved. Then the same test at four other amounts (−20%, −10%, +10%, +20%), one after another.
-    async function fromHereBase() {
-      await window._marketReady; await flushSettings();
-      const [sc, plans] = await Promise.all([getActiveScenarioAsync().catch(() => null), listScenariosAsync().catch(() => [])]);
-      const ctx = contextFor(sc, { now: todayOf(), plans });
-      const s = sc ? lastsInputOf(sc, ctx).settings : await getStressSettingsAsync();
-      const p0 = strategyPlanFor(s);
-      return { sc, ctx, s, lived: p0.yearOffset || 0, yearsLeft: p0.durationYears, startAge: p0.startAge };
-    }
-    window.fromHereModeChanged = (v) => { const w = document.getElementById('fhAmountWrap'); if (w) w.style.display = v === 'steps' ? 'none' : ''; };
-    window.resetFromHereUI = async function () {
-      const note = document.getElementById('fhStartNote');
-      let b; try { b = await fromHereBase(); } catch (e) { if (note) note.textContent = e.message; return; }
-      window._fhBase = b; window._fhFilled = true;
-      const sel = document.getElementById('fhStrategy');
-      if (sel && !sel.options.length) sel.innerHTML = Object.entries(STRATEGY_NAMES).map(([id, n]) => '<option value="' + id + '">' + budEsc(n) + '</option>').join('');
-      if (sel) sel.value = b.s.strategyId || 'pots-and-valves';
-      const start = b.sc ? tryStartOf(b.sc, { today: dayKeyOf(todayOf()) }) : null;
-      document.getElementById('fhPot').value = start && start.pot != null ? start.pot : '';
-      document.getElementById('fhIsa').value = start ? start.isa : '';
-      document.getElementById('fhYears').value = b.yearsLeft;
-      let inc = null; try { inc = b.sc ? tryIncomeStartOf(b.sc, b.ctx) : null; } catch (e) { inc = null; }
-      document.getElementById('fhAmount').value = inc == null ? '' : Math.round(inc * 12);
-      document.getElementById('fhIncomeMode').value = 'flat'; window.fromHereModeChanged('flat');
-      if (note) note.textContent = (start && start.rec ? 'The pension starts as last recorded (' + start.rec.pension.month + '). ' : 'The pots start from your plan. ') + 'From age ' + b.startAge + ', the plan has ' + b.yearsLeft + ' years left, to age ' + (b.startAge + b.yearsLeft) + '.';
-      document.getElementById('fromHereResults').innerHTML = '';
-      refreshNumberOverlays();
-    };
-    window.openFromHere = () => {
-      switchToTab('stress');
-      setTimeout(() => { const t = document.querySelector('.sub-tab[data-stresstab="fromhere"]'); if (t && !t.classList.contains('active')) t.click(); window.scrollTo({ top: 0 }); }, 300);
-    };
-    window.runFromHereUI = async function () {
-      const out = document.getElementById('fromHereResults');
-      let b = window._fhBase;
-      try { if (!b) { await window.resetFromHereUI(); b = window._fhBase; } } catch (e) { b = null; }
-      if (!b) { out.innerHTML = '<div class="alert alert-info">Open a plan first.</div>'; return; }
-      const val = (id) => +document.getElementById(id).value || 0;
-      const mode = document.getElementById('fhIncomeMode').value === 'steps' ? 'steps' : 'flat';
-      const box = { way: document.getElementById('fhStrategy').value || 'pots-and-valves', pot: val('fhPot'), isa: val('fhIsa'), years: Math.max(1, Math.min(45, Math.round(val('fhYears')))), lived: b.lived, mode };
-      const amount = val('fhAmount');
-      if (!(box.pot + box.isa > 0)) { out.innerHTML = '<div class="alert alert-info">Put in the money you have today to test from.</div>'; return; }
-      if (mode === 'flat' && !(amount > 0)) { out.innerHTML = '<div class="alert alert-info">Put in the amount a year you want to test, or choose the plan\'s own steps.</div>'; return; }
-      const yearBeforeTax = (a) => (b.sc ? tryIncomeYearOf(a / 12, b.sc, b.ctx) : a);
-      const settingsAt = (f) => (mode === 'flat' ? fromHereSettingsOf(b.s, { ...box, incomeYear: yearBeforeTax(amount * f) }) : scaleIncomeOf(fromHereSettingsOf(b.s, box), f));
-      const run = async (c) => {
-        try { return await runInWorker('strategy', { settings: c, strategyId: c.strategyId, essentialsAnnual: undefined }); }
-        catch (e) { console.warn('engine worker unavailable, running inline', e); const p = strategyPlanFor(c); return { p, r: stressTestStrategy(c.strategyId, p) }; }
-      };
-      const token = {}; window._fhRun = token;
-      out.style.minHeight = (out.offsetHeight || 0) + 'px';
-      out.innerHTML = '<div class="loading"><div class="spinner"></div>Running the test from here…</div>';
-      await new Promise((r) => setTimeout(r, 30));
-      try {
-        const { p, r } = await run(settingsAt(1));
-        if (window._fhRun !== token) return;
-        const d = fromHereOf(r, p, { meta: dataMeta() });
-        if (!d) { out.innerHTML = '<div class="alert alert-warning">' + budEsc((r && r.reason) || 'The test could not run on these figures.') + '</div>'; return; }
-        out.innerHTML = asWhatIf(fromHereHtml(d)); out.style.minHeight = '';
-        const steps = ladderStepsOf(mode === 'flat' ? amount : 100);
-        const rows = steps.map((x) => ({ ...x, chance: x.pc === 0 ? d.chance : null }));
-        const words = mode === 'flat' ? (row) => gbp(row.amount) + ' a year after tax' : () => 'Your plan\'s own steps';
-        const paint = (done) => { const lad = document.getElementById('fromHereLadder'); if (lad) lad.innerHTML = fromHereLadderHtml(rows, { done, total: rows.length, amountWords: words }); };
-        let done = 1; paint(done);
-        for (const row of rows) {
-          if (row.pc === 0) continue;
-          const res = await run(settingsAt(row.factor));
-          if (window._fhRun !== token) return;
-          const dd = fromHereOf(res.r, res.p, {});
-          row.chance = dd ? dd.chance : 0; done += 1; paint(done);
-        }
-      } catch (e) { console.error('From here error:', e); out.innerHTML = '<div class="alert alert-danger">Could not run: ' + budEsc(e.message) + '</div>'; }
-    };
+    // "From here" (7.13.0): the one test on the years left, from today's pots (src/ui/fromHereUi.js); nothing is saved
+    installFromHere(window, document, { flushSettings, getActiveScenarioAsync, listScenariosAsync, contextFor, todayOf, dayKeyOf, lastsInputOf, strategyPlanFor, tryStartOf, tryIncomeStartOf, tryIncomeYearOf, runInWorker, stressTestStrategy, names: STRATEGY_NAMES, refreshNumberOverlays, asWhatIf, switchToTab: (t) => switchToTab(t) });
     const PNV_FAMILY = ['pots-and-valves', 'buckets-in-order'];   // both run the Pots & Valves engine (buckets: ordered sourcing)
     window.runMonteCarloUI = async function () {
       await flushSettings(); const s = await getStressSettingsAsync();   // what is typed is saved first, so the test reads what the boxes show (7.12.0)

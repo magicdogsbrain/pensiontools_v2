@@ -4,7 +4,7 @@
  *
  *   familiesCardHtml({ secured, until, names, active })   names: id → name; active: the plan's own strategy id
  */
-import { FAMILIES, SECURED, UNTIL, pointedTo } from '../strategies/families.js';
+import { FAMILIES, SECURED, UNTIL, pointedTo } from '../services/StrategyFamilies.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const select = (id, key, opts, cur) => '<select id="' + id + '" data-on-change="setFamilyAnswer(\'' + key + '\', this.value)">' + opts.map((o) => '<option value="' + o.id + '"' + (o.id === cur ? ' selected' : '') + '>' + esc(o.words) + '</option>').join('') + '</select>';

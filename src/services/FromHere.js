@@ -11,6 +11,7 @@
  */
 import { trySettingsOf } from '../answers/plan/lastsRun.js';
 import { worstStarts } from './OneAnswer.js';
+import { dataMeta } from '../strategies/ladderEngine.js';
 import { futureCountOf, headlineChanceOf, shortfallTimingOf, shortAgesOf, stillGoingOf, terminalRangeOf } from './FutureTiming.js';
 
 const num = (v) => (Number.isFinite(+v) ? +v : 0);
@@ -61,9 +62,9 @@ const yearOf = (ym) => { const m = /^(\d{4})/.exec(String(ym || '')); return m ?
  * Everything the page says, read off the one result.
  * @param {object} r   the test's result (stressTestStrategy)
  * @param {object} p   the plan it ran on
- * @param {{ meta?: { start: string, end: string } }} o   the market data's own range (ladderEngine.dataMeta), never typed in
+ * @param {{ meta?: { start: string, end: string } }} o   the market data's own range (ladderEngine.dataMeta, the default), never typed in
  */
-export function fromHereOf(r, p, { meta = null } = {}) {
+export function fromHereOf(r, p, { meta = dataMeta() } = {}) {
   if (!r || !r.affordable || !r.ruin) return null;
   const N = Math.max(1, Math.round(num(p && p.durationYears)));
   const startAge = num(p && p.startAge);

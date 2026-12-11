@@ -7,7 +7,7 @@
   "projectAccumulation": 0,
   "diffHoldings": 0,
   "newDate": 38,
-  "boxValue": 89,
+  "boxValue": 88,
   "engineImport": 21
  },
  "byRule": {
@@ -55,7 +55,7 @@
    "src/v7/effects/planWrite.js": 1
   },
   "boxValue": {
-   "index.html": 86,
+   "index.html": 85,
    "src/ui/dbStartSetting.js": 2,
    "src/ui/planStartUi.js": 1
   },

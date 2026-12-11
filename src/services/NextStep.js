@@ -104,7 +104,7 @@ export function nextStepAction(action, win) {
     box.value = a.month;
     for (const t of ['input', 'change']) box.dispatchEvent(new win.Event(t, { bubbles: true }));
   };
-  if (a.kind === 'tab') return () => { win.switchToTab(a.tab); if (a.sub) later(() => { win.document.querySelector('.sub-tab[data-decisiontab="' + a.sub + '"]')?.click(); if (a.month) setMonth(); }); };
+  if (a.kind === 'tab') return () => { win.switchToTab(a.tab); if (a.sub) later(() => { win.document.querySelector('.sub-tab[data-decisiontab="' + a.sub + '"]')?.click(); if (a.month) setMonth(); }); };   // (7.13.0: the planner's own page for what the plan home names; src/ui/homeBannerUi.js plannerActionOf)
   // another plan (a closed plan's successor): the planner's own way to open a plan (src/ui/planCloseUi.js openPlanById)
   if (a.kind === 'plan') return () => win.openPlanById(a.planId);
   // a page of the new app (7.10.0: the plan home's review, "did you stop work?", an age, a partner's plan): its address there

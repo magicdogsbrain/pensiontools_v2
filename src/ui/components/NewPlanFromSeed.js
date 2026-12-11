@@ -28,7 +28,7 @@
  * startGuestMeter, startGuest. Everything else is imported or is one of the page's own globals (appPrompt, appConfirm,
  * showToast, openToolSettingsTab), read at the moment it is needed.
  */
-import { takeSeedEntry, clearSeed, dropSeed, confirmAndCreate, seedSavedNote, questionHref, SEED_WORDS } from '../../services/PlanSeed.js';
+import { takeSeedEntry, clearSeed, dropSeed, confirmAndCreate, seedSavedNote, SEED_WORDS } from '../../services/PlanSeed.js';
 import { grossToNet } from '../../services/TaxCalculator.js';
 import { amountAtAge } from '../../services/IncomeSchedule.js';
 import { loadAllScenarios, hasCloudData, createScenario, setActiveScenarioDoc, deleteScenarioDoc } from '../../firebase/FirestoreService.js';
@@ -92,7 +92,6 @@ export function startSeedEntry(shell, win = window) {
     win.openToolSettingsTab('stress');
     shell.maybeAnnounceRelease({ isGuestUser: !!user.isGuest, hasData: r.hadPlans });
     win.document.getElementById('seedNoteText').textContent = seedSavedNote(r.made, seed);
-    win.document.getElementById('seedNoteBack').href = questionHref(seed.source);
     win.document.getElementById('seedNote').style.display = 'block';
     return true;
   }

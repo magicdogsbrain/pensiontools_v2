@@ -23,7 +23,6 @@ import { heldLadderHtml } from './HeldLadderView.js';
 import { heldSummaryView } from '../../answers/plan/held.js';
 import { HELD } from '../../v7/copy/held.js';
 import { PLAN } from '../../v7/copy/plan.js';
-import { LAYOUT } from '../../appLayout.js';
 import { markWithin, markFact, tableAttr, cellAttr, fillHtml } from '../../reading/mark.js';
 import { GILTS_HELD_FIND, MOVE_MONEY_FINDS, PLAN_MIX_SLOTS, HELD_MIX_SLOTS, HELD_PENSION_MIX_SLOTS, BUCKET_LINE_MARKS } from '../../reading/sentenceMarks.js';
 import { holdingsTotalsOf, heldMixOf } from '../../reading/holdings.js';
@@ -227,7 +226,7 @@ export function heldInfoHtml(I) {
   // each bucket's two figures marked (mix.heldPension.#, mix.plan.#), as the simple view marks them
   if (I.buckets) h += '<div class="section-title" style="margin-top:10px;">' + esc(H.mixTitle) + '</div><ul style="font-size:13px;line-height:1.6;">' + I.buckets.map((b) => '<li>' + fillHtml(H.bucket[b.bucket], b, BUCKET_LINE_MARKS[b.bucket]) + '</li>').join('') + '</ul>';
   for (const name of I.unknown || []) h += '<p class="hint">' + esc(fill(H.unknown, { name })) + '</p>';
-  if (I.review) h += '<p class="hint">' + esc(H.review) + ' <a href="' + esc(LAYOUT.classic.v7 + I.review) + '">' + esc(H.reviewLink) + '</a>.</p>';
+  // (7.13.0) the review is the question app's page, which is being retired: the planner no longer links to it
   return h;
 }
 

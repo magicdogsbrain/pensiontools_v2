@@ -2238,7 +2238,7 @@
 
       <!-- Tabs -->
       <div id="guestBanner" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 10px;padding:10px 14px;border:1px solid #f59e0b;border-radius:10px;background:rgba(245,158,11,.08);font-size:13px;"><span id="guestBannerText"><strong>Guest mode</strong> — kept in this browser window until you close it. Make a free account to keep it for good. <strong>Beta:</strong> this is a work in progress and not financial advice — expect rough edges, and check anything you rely on.</span><button type="button" class="risk-btn" style="padding:4px 10px;" data-on-click="keepGuestWork('signup')">Create a free account and keep this work</button><button type="button" class="risk-btn" style="padding:4px 10px;" data-on-click="keepGuestWork('signin')">I have an account — sign in and keep it</button></div>
-      <div id="seedNote" role="status" style="display:none;margin:8px 0 10px;padding:10px 14px;border:1px solid var(--accent);border-radius:10px;background:rgba(99,102,241,.08);font-size:13px;"><span id="seedNoteText"></span> <a id="seedNoteBack" href="./" style="color:inherit;text-decoration:underline;font-weight:600;">Back to the question</a> to try something else and save that too.</div>
+      <div id="seedNote" role="status" style="display:none;margin:8px 0 10px;padding:10px 14px;border:1px solid var(--accent);border-radius:10px;background:rgba(99,102,241,.08);font-size:13px;"><span id="seedNoteText"></span></div>
 <div id="planNewerBanner" role="alert" style="display:none; margin:10px 0; padding:10px 14px; border:1px solid var(--danger, #dc2626); border-radius:var(--radius); background:rgba(220,38,38,0.08); font-size:14px; align-items:center; gap:12px; flex-wrap:wrap;">
         <span style="flex:1; min-width:220px;">This plan was updated by a newer version of the app — reload the page. Nothing you change here will be saved until you do.</span>
         <button type="button" class="risk-btn" data-on-click="reloadPage()">Reload the page</button>
@@ -2861,7 +2861,7 @@
         <div id="stress-drawdown" class="stress-subtab hidden">
           <div class="card">
             <h2>SIPP Drawdown Schedule</h2>
-            <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 20px;">Your plan year by year: its own length and its own price assumption, the same table as the simple view's "The years, one by one".</p>
+            <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 20px;">Your plan year by year: its own length and its own price assumption.</p>
             <div style="margin-top: 20px;">
               <button data-on-click="showDrawdownScheduleUI()">Show Schedule</button>
             </div>
@@ -2916,7 +2916,7 @@
         <div id="stress-glidepath" class="stress-subtab hidden">
           <div class="card">
             <h2>Glidepath Visualization</h2>
-            <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 20px;">How the pots' floors run down over your plan: its own length and its own price assumption, the same table as the simple view's "The pots' floors over the plan".</p>
+            <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 20px;">How the pots' floors run down over your plan: its own length and its own price assumption.</p>
             <div style="margin-top: 20px;">
               <button data-on-click="showGlidepathUI()">Show Glidepath</button>
             </div>
@@ -3750,8 +3750,8 @@
           </div>
 
           <div class="settings-section" id="acSweepSection" style="border-color:var(--accent);">
-            <div class="section-title">When could I retire? <span style="font-weight:normal;color:var(--text-muted);font-size:12px;">— every age, side by side: the simple view's "When can I afford to stop work?" on this plan's figures</span></div>
-            <p class="hint" style="margin:0 0 8px;">For each age from today's to <span data-fixed>75</span>: what you could spend a month if you stopped then, how often the money lasted, and the pot by then — the same answer, from the same figures and futures, as the simple view gives. Spending and the level are the plan's own (change them in Settings).</p>
+            <div class="section-title">When could I retire? <span style="font-weight:normal;color:var(--text-muted);font-size:12px;">— every age, side by side, on this plan's figures</span></div>
+            <p class="hint" style="margin:0 0 8px;">For each age from today's to <span data-fixed>75</span>: what you could spend a month if you stopped then, how often the money lasted, and the pot by then — from the plan's own figures and futures. Spending and the level are the plan's own (change them in Settings).</p>
             <div class="row-flex">
               <button type="button" data-on-click="runWhenStop()">Show every age</button>
             </div>
@@ -3774,7 +3774,7 @@
           <div class="settings-section">
             <div class="section-title">Am I on course?</div>
             <p style="font-size:12px;color:var(--text-muted);margin:0 0 8px;">
-              The same answer as your plan's home in the simple view: what you want, what you pay in now, whether that is
+              What you want, what you pay in now, whether that is
               enough and how often the money lasts, and what would be enough. The figures above are saved as you type them;
               what you want a month is changed in the boxes under the answer.
             </p>
@@ -4319,7 +4319,7 @@
     import { deleteHistoryRecord, getStatePensionForTaxYear } from './src/storage/DecisionRepository.js';
 
     // Import auth helpers and data check
-    import { isLoggedIn, logOut, getCurrentUser, deleteAccount, onAuthStateChange, viewNotesAtSignIn } from './src/firebase/index.js';
+    import { isLoggedIn, logOut, getCurrentUser, deleteAccount, onAuthStateChange } from './src/firebase/index.js';
     import { hasCloudData, wipeAllUserData, loadUserProfile, saveUserProfile, guestSnapshot, loadAllScenarios, createScenario as createScenarioDoc, saveScenario as saveScenarioDoc, loadScenario as loadScenarioDoc } from './src/firebase/FirestoreService.js';
     import { startSeedEntry, planFromAnswer, planTargetGuide, budgetSummaryWords } from './src/ui/components/NewPlanFromSeed.js'; import { householdStartWords } from './src/services/PlanSeed.js';   // a plan from a V7 answer (V7 design: save-as-plan.md, C.2); the Household tab's line when one plan begins later (couples-different-years.md 7)
     import { startSummaryHtml, potsAtRetirementLine } from './src/ui/startingPotsWords.js'; import { potAtStop } from './src/reading/atStop.js'; import { stepBoxValue, stepFromBox, firstStepNoteOfPlan, planBandsOf, documentStepsOf, documentShareOf, accessAssumedNoteOf, spLineOfPlan } from './src/ui/incomeStepBox.js'; import { statePensionOf } from './src/reading/statePension.js'; import { spKindOfSettings, spKindForSave, FULL_SP_WEEKLY } from './src/ui/spKindBox.js'; import { stageWordsHtml, whereYouAreHtml } from './src/ui/stageWords.js'; import { stage as readingStage, yearsToGo as readingYearsToGo, ageToday as readingAgeToday, planName as readingPlanName } from './src/reading/timing.js'; import { formatFact, money as fmtMoney } from './src/reading/format.js'; import { budgetLineOf } from './src/reading/budget.js'; import { isaToday as readingIsaToday, pensionBoxOf, isaBoxOf, settingsOf as readingSettingsOf } from './src/reading/money.js'; import { savingInputsOf } from './src/services/PotsAtStop.js'; import { shownPlanName } from './src/services/PlanName.js';
@@ -4948,7 +4948,7 @@
       let seen = localSeen();
       if (!isGuest()) {
         try {
-          const who = getCurrentUser(), prof = await loadUserProfile(); viewNotesAtSignIn(prof, who, saveUserProfile);   // the account's choice of view, read: this browser's notes follow it, and the link at the top of the page saves the view it leads to (7.11.0, 7.12.0: src/ui/viewNotes.js, src/ui/viewSwitch.js)
+          const prof = await loadUserProfile();   // 7.13.0: one app, so the account's old choice of view (profile `view`) is no longer read or written; the stored field is left as it is
           const remote = (prof && prof.lastSeenVersion) || '';
           if (compareVersions(remote, seen) > 0) { seen = remote; setLocalSeen(seen); }
           else if (seen && compareVersions(seen, remote) > 0) saveUserProfile({ lastSeenVersion: seen });   // guest who signed up: carry it over
@@ -7450,7 +7450,7 @@
       if (!p.ok) { showToast(LEVEL_REFUSED[p.problem] || LEVEL_REFUSED.problems, 'error'); return false; }
       try { await saveActivePhases(p.patch.phases); } catch (e) { showToast(isPlanLockedError(e) ? LEVEL_REFUSED.locked : LEVEL_REFUSED.problems, 'error'); return false; }
       const held = window._oneTest; await repaintAfterWrite('save'); if (held && held.chance) window._oneTest = { ...held, key: oneTestKeyOf(held.settingsKey, level), chance: { ...held.chance, level } };   // the run stays: a level judges it, never runs it again
-      showToast('Saved: your plan is judged at ' + ({ careful: 'Careful', balanced: 'Balanced', bold: 'Bold' })[level] + ', here and in the simple view.', 'success'); return true;
+      showToast('Saved: your plan is judged at ' + ({ careful: 'Careful', balanced: 'Balanced', bold: 'Bold' })[level] + '.', 'success'); return true;
     } }); installLockedStart(window, document, { loadStressSettings: () => loadStressSettings(), showLoading, hideLoading });   // the month work stopped or stops: the Timing block's month box (6.51.0); a locked plan's stop month (6.53.0, src/ui/lockedStartUi.js)
     function timingSettingsFromForm() {
       const base = window._ssTimingBase || {};

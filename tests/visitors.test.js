@@ -94,13 +94,12 @@ describe('the landing page', () => {
     initLandingPage(el, { onGetStarted: () => calls.push('start'), onSignIn: () => calls.push('signin'), onTryGuest: () => calls.push('guest'), onLookAround: () => calls.push('example') });
     return { el, calls };
   };
-  it('one line at the top links the simple view\'s questions (the site\'s front page since 7.0; with the hash from 7.11.0, so it never forwards back)', () => {
+  it('7.13.0, one app: the landing page no longer links the question app, and never speaks of views', () => {
     const { el } = render();
     const first = el.querySelector('.landing-content').firstElementChild;
-    expect(first.className).toBe('landing-new');
-    const a = first.querySelector('a');
-    expect(a.getAttribute('href')).toBe(LAYOUT.classic.v7 + '#/');
-    expect(a.textContent).toBe('The simple view: answer one question in about two minutes');
+    expect(first.className).toBe('landing-hero');
+    for (const a of el.querySelectorAll('a')) expect(a.getAttribute('href')).not.toContain(LAYOUT.classic.v7 + '#');
+    expect(el.textContent).not.toMatch(/simple view|full view/i);
     el.remove();
   });
   it('the footer links the privacy policy at the layout\'s address (from 7.13.0 "privacy.html", from the site\'s root)', () => {

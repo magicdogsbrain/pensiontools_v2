@@ -368,7 +368,7 @@ export function verdictBlockView(r, p, o = {}) {
 /** (7.12.0) The line that says a saving plan's run starts from the middling pot when work stops (the run's own `p.pot`). */
 export function fromStopWords(p) {
   const pot = p && Number.isFinite(+p.pot) && +p.pot > 0 ? moneyK(+p.pot) : null;   // the one rounding of the pot at the stop (step F1)
-  return 'The chance above counts the saving years: each future saves its own pot, then draws from it, as on the Accumulation tab and the simple view. '
+  return 'The chance above counts the saving years: each future saves its own pot, then draws from it, as on the Accumulation tab. '
     + 'Everything below starts from ' + (pot ? pot + ' in your pension' : 'the middling pot') + ' on the day work stops (the middling case) and leaves out the saving years, so it can differ.';
 }
 

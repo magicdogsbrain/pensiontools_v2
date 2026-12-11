@@ -60,8 +60,9 @@ describe('"Am I on course?" on the Accumulation planner', () => {
     expect(titles).toContain('Am I on course?');
     expect(titles).not.toContain('Am I on track?');
     const acc = doc.querySelector('#accumulation-content').textContent.replace(/\s+/g, ' ');
-    // 7.12.0: the simple view's answer block, said as such; the words of the old search are gone
-    expect(acc).toContain('The same answer as your plan\'s home in the simple view');
+    // 7.13.0: one app, so the block no longer names another view; the words of the old search are gone
+    expect(acc).toContain('What you want, what you pay in now, whether that is');
+    expect(acc).not.toMatch(/simple view/);
     const sec = [...doc.querySelectorAll('#accumulation-content .settings-section')].find((e) => /Am I on course\?/.test(e.textContent)).textContent;
     expect(sec).not.toMatch(/ACTUAL|budget-derived target|Monte Carlo/);
     expect(acc).not.toMatch(/85% success/);

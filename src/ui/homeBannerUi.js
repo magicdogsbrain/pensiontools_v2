@@ -3,7 +3,8 @@
  * app's plan home makes (answers/plan/home.js homeOf), so the two apps never give different to-dos. The banner shows the
  * home's first thing due, in the new app's words (the rail's next sentence, its button):
  *   - a month or a tax year to record → the Decision tab (a partner's month opens that plan);
- *   - the review, off course, "did you stop work?", an age, a partner's plan → that page of the new app ({ kind: 'v7' });
+ *   - the review, off course, "did you stop work?", an age, a partner's plan → the planner's own page for it
+ *     (plannerActionOf; 7.13.0: one app, so nothing here leads to the question app any more);
  *   - a closed plan's way on → the plan that carries it on ({ kind: 'plan' }).
  * With nothing due: a plan Moving by its agreement says so, as the new app's home does ("You accepted what you hold on …");
  * any other plan not locked gets the onboarding chain (NextStep.nextStepFor); a locked one its stage's sentence, as
@@ -16,15 +17,14 @@
  * plan read afresh, one key added, no stamp) — the new app's home and a partner's device then see the same; on anything else,
  * and on the onboarding chain, the page's own "hide guidance for this plan" (localStorage nextStepDismissed:<id>), as before.
  *
- * The full view's "Back to the simple view" (#classicToSimple, 7.11.0) follows the plan that is open: it leads to that plan's
- * page in the simple view, else to the simple view's front door.
+ * From 7.13.0 the planner is the one app: no banner leads to the question app, and the old "Back to the simple view" line
+ * (#classicToSimple) is drawn only by the rollback layout's build, where it keeps its plain address.
  *
  *   homeBannerOf(entries, activeId, { today, stage, budget, stress, decision, fromAnswer })   the banner, pure (or null)
  *   updateHomeBanner(win, doc, deps)                       index.html's updateNextStepBanner: the newer-plan banner, the stage,
  *                                                          then showHomeBanner, in that order
- *   showHomeBanner(win, doc, deps)                         points #classicToSimple at the open plan, reads the plans and draws
- *                                                          the banner
- *   simpleLinkHref(id)                                     the simple view's page of a plan ('#/' with no plan id)
+ *   showHomeBanner(win, doc, deps)                         reads the plans and draws the banner
+ *   plannerActionOf(href)                                  the planner's own page for a question-app address ('#/plan/<id>/…')
  *   openingTabOf(deps, now)                                { tab, sub } the full view opens on: LifeStage.openingTab, with the
  *                                                          phase the plan home reads, whether What you hold has lines and
  *                                                          whether the plan has figures
@@ -39,11 +39,8 @@ import { holdingsSummary, normaliseHoldings } from '../services/HoldingsRecord.j
 import { planHasFigures } from '../services/DraftDecision.js';
 import { pressIfClosed } from './stressSubTabs.js';
 import { planHasSavingFigures } from '../services/PlanFigures.js';
-import { leaveForView } from './viewSwitch.js';
-import { PLAN_ID } from '../services/OpenPlace.js';
 import { PLAN } from '../v7/copy/plan.js';
 import { HOME } from '../v7/copy/home.js';
-import { LAYOUT } from '../appLayout.js';
 
 /** The key the page's own "hide guidance for this plan" is kept under (as before 7.10.0). */
 export const DISMISSED_KEY = 'nextStepDismissed:';
@@ -69,7 +66,32 @@ function actionOf(it) {
   if ((it.id === 'month.record' || it.id === 'month.gap') && /^\d{4}-\d{2}$/.test(String(b.month || ''))) return { kind: 'tab', tab: 'decision', sub: 'entry', month: b.month };
   if (it.id.startsWith('month.')) return { kind: 'tab', tab: 'decision' };
   if (it.id === 'closed.next') return { kind: 'plan', planId: String(b.href || '').replace(/^#\/plan\//, '') };
-  return b.href ? { kind: 'v7', href: LAYOUT.classic.v7 + b.href } : { kind: 'tab', tab: 'decision' };
+  return b.href ? plannerActionOf(b.href) : { kind: 'tab', tab: 'decision' };
+}
+
+/** The planner's page for each page of a plan the to-do list names (the question app's '#/plan/<id>/<page>'). */
+const PAGE_TO_PLANNER = Object.freeze({
+  review: { kind: 'tab', tab: 'stress' }, lasts: { kind: 'tab', tab: 'stress' },
+  about: { kind: 'stress-settings' }, spend: { kind: 'stress-settings' }, pots: { kind: 'stress-settings' }, income: { kind: 'stress-settings' },
+  mix: { kind: 'stress-settings' }, lock: { kind: 'stress-settings' },
+  way: { kind: 'tab', tab: 'strategies' },
+  hold: { kind: 'tab', tab: 'transition' }, move: { kind: 'tab', tab: 'transition' },
+  household: { kind: 'tab', tab: 'household' },
+  saving: { kind: 'tab', tab: 'accumulation' }, checkin: { kind: 'tab', tab: 'accumulation' },
+  budget: { kind: 'tab', tab: 'budget' },
+  plan: { kind: 'tab', tab: 'decision', sub: 'plandoc' },
+  month: { kind: 'tab', tab: 'decision', sub: 'entry' }
+});
+
+/**
+ * (7.13.0) The planner's own place for an address of the question app, which is being retired: a plan's page → the tab
+ * that holds the same thing; another plan ('#/plan/<id>') → that plan; anything else → the Decision tool. Pure.
+ */
+export function plannerActionOf(href) {
+  const m = /^#\/plan\/([^/]+)(?:\/([a-z]+))?/.exec(String(href || ''));
+  if (!m) return { kind: 'tab', tab: 'decision' };
+  if (!m[2]) return { kind: 'plan', planId: m[1] };
+  return { ...(PAGE_TO_PLANNER[m[2]] || { kind: 'tab', tab: 'decision' }) };
 }
 
 /**
@@ -96,7 +118,7 @@ export function homeBannerOf(entries, activeId, { today, stage = null, budget = 
   const mw = h && h.found ? h.moveWindow : null;
   if (mw && (mw.id === 'agreed' || mw.id === 'agreedAsItStands') && HOME.moveWindow[mw.id]) {
     const href = h.review && h.review.href ? h.review.href : '#/plan/' + h.id + '/review';
-    return { html: esc(fill(HOME.moveWindow[mw.id], mw.slots)), btn: HOME.review.link, action: { kind: 'v7', href: LAYOUT.classic.v7 + href }, dismiss: { kind: 'banner' }, id: null };
+    return { html: esc(fill(HOME.moveWindow[mw.id], mw.slots)), btn: HOME.review.link, action: plannerActionOf(href), dismiss: { kind: 'banner' }, id: null };
   }
   // nothing due: the onboarding chain on a plan not locked; a locked plan's stage, as information
   const step = nextStepFor({ stage, budget, stress, decision, fromAnswer: !!fromAnswer });
@@ -114,11 +136,6 @@ export async function updateHomeBanner(win, doc, deps) {
   deps.showPlanNewerBanner();
   let stage = null; try { stage = await deps.refreshLifeStage(); } catch (e) { stage = null; }
   return showHomeBanner(win, doc, { ...deps, stage });
-}
-
-/** The simple view's page of a plan, from the full view: '#/plan/<id>', or the front door '#/' when the id is not one. */
-export function simpleLinkHref(id) {
-  return LAYOUT.classic.v7 + (PLAN_ID.test(String(id || '')) ? '#/plan/' + id : '#/');
 }
 
 /**
@@ -154,17 +171,13 @@ export function pressOpeningSub(win, doc, opening) {
 /**
  * Reads every plan and draws the banner (updateHomeBanner shows the newer-plan banner and works out the stage first).
  * `deps`: the page's own readers — getActiveScenarioId, listScenariosAsync, getBudgetAsync, getStressSettingsAsync,
- * getDecisionSettingsAsync, planFromAnswer — and the stage it worked out. First it points the full view's "Back to the
- * simple view" (#classicToSimple) at the plan that is open, whatever the banner then shows.
+ * getDecisionSettingsAsync, planFromAnswer — and the stage it worked out.
  */
 export async function showHomeBanner(win, doc, deps) {
   const banner = doc.getElementById('nextStepBanner');
   if (!banner) return null;
   try {
     const activeId = await deps.getActiveScenarioId();
-    const back = doc.getElementById('classicToSimple');
-    // the link is a choice (7.12.0); a figure typed and the link pressed at once is saved first (wrap-up: viewSwitch.js leaveForView)
-    if (back) { const to = simpleLinkHref(activeId); back.setAttribute('href', to); back.onclick = (e) => { leaveForView(e, 'simple', to, { flush: deps.flush || win.flushSettings, go: (h) => win.location.assign(h) }); }; }
     if (!activeId) { banner.style.display = 'none'; return null; }
     const now = deps.now ? deps.now() : new Date();
     const [plans, budget, stress, decision, fromAnswer] = await Promise.all([deps.listScenariosAsync(), deps.getBudgetAsync(), deps.getStressSettingsAsync(), deps.getDecisionSettingsAsync(), deps.planFromAnswer()]);

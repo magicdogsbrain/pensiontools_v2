@@ -123,7 +123,7 @@ try {
   await shot(page, 'planner-after-save');
   const note = await page.locator('#seedNote').innerText();
   check(note.startsWith('Made from your quick answer: saved as ‘Stop at 60 · £1,800 a month’.'), 'the planner opens with the one-line note: ' + note);
-  check((await page.locator('#seedNoteBack').getAttribute('href')) === LAYOUT_UNDER_TEST.classic.v7 + '#/a/answer', 'the note links back to the question, with no figure');
+  check((await page.locator('#seedNoteBack').count()) === 0 && LAYOUT_UNDER_TEST.classic.at === CLASSIC_PATH, 'the note has no link back to the question app (7.13.0: one app)');
   check(await page.locator('#mainApp').isVisible(), 'the planner is open');
   check(await page.locator('.sub-tab[data-stresstab="stresssettings"].active').count() === 1, 'on Stress tester → Settings');
   check((await page.locator('#scenarioActiveName').innerText()).trim() === 'Stop at 60 · £1,800 a month', 'the new plan is the open one');

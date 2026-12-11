@@ -29,13 +29,9 @@ import { isLoggedIn as authIsLoggedIn, onAuthStateChange as authOnAuthStateChang
 import { hideLandingPage as hideLanding, showLandingPage as showLanding } from './LandingPage.js';
 import { storageOf } from './NewPlanFromSeed.js';
 import { shownPlanName } from '../../services/PlanName.js';
-import { LAYOUT } from '../../appLayout.js';
 
 export const NOTE_ID = 'openPlaceNote';
 export const OLD_TAB_KEY = 'pt_open_tab';
-/** The simple view (V7), from the full view (src/appLayout.js: '../' at 7.0, from /classic/). */
-export const PREVIEW_PATH = LAYOUT.classic.v7;
-
 /** Read and delete the request (and the old tab key) from this window's session storage. */
 export function takeRequest(session, nowMs) {
   if (!session) return { request: null, oldTab: null };
@@ -53,11 +49,10 @@ function el(doc, tag, props = {}, text = null) {
   return e;
 }
 
-/** The line at the top of the full view: "Opened from the simple view. [Back to ‘…’ in the simple view]", with the window-only sentence when it applies. */
-export function noteElement(doc, { lead, back, backLabel, extra = null }) {
+/** The line at the top of the planner: "Opened ‘…’.", with the window-only sentence when it applies (7.13.0: no way back to the question app). */
+export function noteElement(doc, { lead, extra = null }) {
   const box = el(doc, 'div', { id: NOTE_ID, role: 'status', style: 'margin:8px 0 10px;padding:10px 14px;border:1px solid var(--accent);border-radius:10px;background:rgba(99,102,241,.08);font-size:13px;' });
-  box.appendChild(el(doc, 'span', {}, lead + ' '));
-  box.appendChild(el(doc, 'a', { href: back, style: 'color:inherit;text-decoration:underline;font-weight:600;' }, backLabel));
+  box.appendChild(el(doc, 'span', {}, lead));
   if (extra) { box.appendChild(doc.createTextNode(' ')); box.appendChild(el(doc, 'span', {}, extra)); }
   return box;
 }
@@ -78,7 +73,6 @@ export function startOpenPlace(win = window) {
   }
 
   const showing = () => !!doc.getElementById(NOTE_ID);
-  const backHref = (back) => PREVIEW_PATH + back;
 
   function addNote(parts) {
     const main = doc.getElementById('mainApp');
@@ -94,14 +88,14 @@ export function startOpenPlace(win = window) {
     let plans = [];
     try { plans = await listScenariosAsync(); } catch (e) { plans = []; }
     if (r.place === 'signin') {
-      addNote({ lead: W.signedIn, back: backHref(r.back), backLabel: W.backToPlans });
+      addNote({ lead: W.signedIn });
       return;
     }
     const mine = plans.find((p) => p.id === r.planId) || null;
     let openId = null; try { openId = await getActiveScenarioId(); } catch (e) { openId = null; }
     if (!mine || openId !== r.planId) {
       pinPlanInWindow(null);
-      addNote({ lead: W.notHere, back: backHref(r.back), backLabel: W.back });
+      addNote({ lead: W.notHere });
       return;
     }
     const name = shownPlanName(mine) || (mine.planDetails && mine.planDetails.name) || mine.name || '';   // the name every page shows (7.12.0)
@@ -138,7 +132,7 @@ export function startOpenPlace(win = window) {
         }, 400);
       }
     }
-    addNote({ lead: W.opened, back: backHref(r.back), backLabel: W.backTo.replace('{name}', name), extra });
+    addNote({ lead: W.opened.replace('{name}', name), extra });
     // a place may name the strategy page to open (the rotation watch's switch, 6.43.0); the overview otherwise
     if (showStrategyPage && place.tab === 'strategies' && !personPressed()) win.setTimeout(() => { try { showStrategyPage(place.page || 'overview'); } catch (e) { /* optional */ } }, 400);
   }

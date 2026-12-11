@@ -15,7 +15,6 @@ import { join } from 'node:path';
 import { LAYOUTS, LAYOUT, layoutNamed } from '../src/appLayout.js';
 import { PLANNER, SIGN_IN_DOOR } from '../src/v7/effects/openPlace.js';
 import { COMMON } from '../src/v7/copy/common.js';
-import { PREVIEW_PATH } from '../src/ui/components/OpenPlace.js';
 import { questionHref } from '../src/services/PlanSeed.js';
 import { loadMarket, forgetMarket, marketFolderOf } from '../src/reading/market.js';
 import { V7_PATH, CLASSIC_PATH, atClassic, LAYOUT_UNDER_TEST } from '../e2e/helpers/paths.js';
@@ -91,10 +90,12 @@ describe('every cross-app link reads the module', () => {
     expect(SIGN_IN_DOOR).toBe(LAYOUT.v7.classic + '?signin=1');
     expect(COMMON.links).toEqual({ classic: LAYOUT.v7.classic, privacy: LAYOUT.v7.privacy });
   });
-  it('the classic page: the way back to V7, the landing page\'s line, the way back to a question, the privacy links, the market data', () => {
-    expect(PREVIEW_PATH).toBe(LAYOUT.classic.v7);
-    expect(questionHref('a')).toBe(LAYOUT.classic.v7 + '#/a/answer');
-    expect(read('src/ui/components/LandingPage.js')).toContain('<a href="${LAYOUT.classic.v7}#/" id="landingPreviewLink">');
+  it('the classic page: no way back to V7 (7.13.0: one app), the privacy links, the market data', () => {
+    expect(questionHref('a')).toBe(LAYOUT.classic.v7 + '#/a/answer');   // still a pure reader; the planner no longer links it
+    expect(read('src/ui/components/NewPlanFromSeed.js')).not.toContain('questionHref');
+    expect(read('src/ui/components/OpenPlace.js')).not.toMatch(/LAYOUT|PREVIEW_PATH/);
+    // (7.13.0) the landing page's line to the question app is gone: one app
+    expect(read('src/ui/components/LandingPage.js')).not.toContain('landingPreviewLink');
     // the two footers' policy links: the landing page's and the sign-in screen's
     for (const f of ['src/ui/components/LandingPage.js', 'src/ui/components/AuthScreen.js']) expect(read(f), f).toContain('<a href="${LAYOUT.classic.privacy}" target="_blank" rel="noopener">Privacy Policy</a>');
     // the market data: the page asks the one loader (src/reading/market.js) for its layout's data folder

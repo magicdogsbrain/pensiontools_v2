@@ -10,7 +10,7 @@
  * Fictional plans only.
  */
 import { describe, it, expect } from 'vitest';
-import { homeBannerOf, showHomeBanner, installHomeBanner, entriesOf, dayOf, DISMISSED_KEY, updateHomeBanner, simpleLinkHref, openingTabOf } from '../src/ui/homeBannerUi.js';
+import { homeBannerOf, showHomeBanner, installHomeBanner, entriesOf, dayOf, DISMISSED_KEY, updateHomeBanner, plannerActionOf, openingTabOf } from '../src/ui/homeBannerUi.js';
 import { homeOf } from '../src/answers/plan/home.js';
 import { deriveStage, openingTab } from '../src/services/LifeStage.js';
 import { holdingsSummary, normaliseHoldings } from '../src/services/HoldingsRecord.js';
@@ -47,7 +47,7 @@ describe('the classic banner is the new app\'s home, on the whole corpus list, a
         // Moved on purpose (the walk): a month to record opens Monthly Entry on that month, not on this one
         if (first.id.startsWith('month.')) expect(banner.action, e.plan.id).toEqual(first.planId ? { kind: 'plan', planId: first.planId } : ['month.record', 'month.gap'].includes(first.id) ? { kind: 'tab', tab: 'decision', sub: 'entry', month: first.button.month } : { kind: 'tab', tab: 'decision' });
         else if (first.id === 'closed.next') expect(banner.action, e.plan.id).toEqual({ kind: 'plan', planId: first.button.href.replace('#/plan/', '') });
-        else expect(banner.action, e.plan.id).toEqual({ kind: 'v7', href: LAYOUT.classic.v7 + first.button.href });
+        else { expect(banner.action, e.plan.id).toEqual(plannerActionOf(first.button.href)); expect(banner.action.kind, e.plan.id).not.toBe('v7'); }   // 7.13.0: the planner's own page, never the question app
         expect(banner.dismiss, e.plan.id).toEqual(first.dismiss && !first.planId ? { kind: 'task', key: first.key } : { kind: 'banner' });
         if (['month.record', 'month.gap'].includes(first.id) && !first.planId) expect(banner.btn, e.plan.id).toContain(new Date(first.button.month + '-15').toLocaleString('en-GB', { month: 'long' }));
       }
@@ -105,7 +105,7 @@ describe('the classic banner is the new app\'s home, on the whole corpus list, a
     const h = homeOf(entries, agreed.id, { today: day });
     expect(h.moveWindow).toMatchObject({ id: 'agreed' });
     const b = homeBannerOf(entries, agreed.id, { today: day, stage: deriveStage(agreed, noon(day)), budget: {}, stress: {}, decision: {} });
-    expect(b).toEqual({ html: esc(fill(HOME.moveWindow.agreed, h.moveWindow.slots)), btn: HOME.review.link, action: { kind: 'v7', href: LAYOUT.classic.v7 + '#/plan/' + agreed.id + '/review' }, dismiss: { kind: 'banner' }, id: null });
+    expect(b).toEqual({ html: esc(fill(HOME.moveWindow.agreed, h.moveWindow.slots)), btn: HOME.review.link, action: { kind: 'tab', tab: 'stress' }, dismiss: { kind: 'banner' }, id: null });
     expect(b.html).toMatch(/^You accepted what you hold on 2 October 2026\. You stop work in /);
   });
   it('the plans as the new app reads them: each brought up to date in memory, never written', () => {
@@ -200,36 +200,27 @@ describe('the banner on the page and its ✕', () => {
     expect(await updateHomeBanner(r.win, r.doc, { ...depsFor(raws, draft, TODAY), showPlanNewerBanner: () => {}, refreshLifeStage: async () => { throw new Error('no stage'); } }))
       .toEqual(homeBannerOf(entriesAt(TODAY), draft, { today: TODAY, stage: null, budget: {}, stress: {}, decision: {} }));
   });
-  it('the way back to the simple view (#classicToSimple, 7.11.0) follows the open plan; without the element nothing else changes', async () => {
-    expect(simpleLinkHref('A1')).toBe(LAYOUT.classic.v7 + '#/plan/A1');
-    expect(simpleLinkHref(null)).toBe(LAYOUT.classic.v7 + '#/');
-    expect(simpleLinkHref('a b')).toBe(LAYOUT.classic.v7 + '#/');
-    expect(simpleLinkHref('')).toBe(LAYOUT.classic.v7 + '#/');
-    if (LAYOUT.classic.v7 === '../') expect(simpleLinkHref('A1')).toBe('../#/plan/A1');
+  it('7.13.0, one app: a to-do\'s page opens the planner\'s own place (plannerActionOf); nothing leads to the question app', async () => {
+    expect(plannerActionOf('#/plan/A1/review')).toEqual({ kind: 'tab', tab: 'stress' });
+    expect(plannerActionOf('#/plan/A1/lasts')).toEqual({ kind: 'tab', tab: 'stress' });
+    expect(plannerActionOf('#/plan/A1/about')).toEqual({ kind: 'stress-settings' });
+    expect(plannerActionOf('#/plan/A1/move')).toEqual({ kind: 'tab', tab: 'transition' });
+    expect(plannerActionOf('#/plan/A1/household')).toEqual({ kind: 'tab', tab: 'household' });
+    expect(plannerActionOf('#/plan/A1/checkin')).toEqual({ kind: 'tab', tab: 'accumulation' });
+    expect(plannerActionOf('#/plan/A1/plan')).toEqual({ kind: 'tab', tab: 'decision', sub: 'plandoc' });
+    expect(plannerActionOf('#/plan/B2')).toEqual({ kind: 'plan', planId: 'B2' });
+    expect(plannerActionOf('#/plans')).toEqual({ kind: 'tab', tab: 'decision' });
+    expect(plannerActionOf('#/plan/A1/somethingnew')).toEqual({ kind: 'tab', tab: 'decision' });
+    // the banner never touches a #classicToSimple line (drawn only by the rollback build)
     const raws = Object.values(C);
     const id = C['04-buckets-running'].id;
-    const withLink = () => {
-      const p = page();
-      const link = { attrs: { href: LAYOUT.classic.v7 + '#/' }, setAttribute(k, v) { this.attrs[k] = String(v); } };
-      const get = p.doc.getElementById;
-      p.doc.getElementById = (x) => (x === 'classicToSimple' ? link : get(x));
-      return { ...p, link };
-    };
-    const p = withLink();
+    const p = page();
+    const link = { attrs: { href: 'x' }, setAttribute(k, v) { this.attrs[k] = String(v); } };
+    const get = p.doc.getElementById;
+    p.doc.getElementById = (x) => (x === 'classicToSimple' ? link : get(x));
     await showHomeBanner(p.win, p.doc, depsFor(raws, id, TODAY));
-    expect(p.link.attrs.href).toBe(LAYOUT.classic.v7 + '#/plan/' + id);
-    // a plan with nothing to show still points the way back at it; no plan open: the front door
-    const draft = withLink();
-    draft.win.localStorage.setItem(DISMISSED_KEY + C['02-pnv-draft'].id, '1');
-    await showHomeBanner(draft.win, draft.doc, depsFor(raws, C['02-pnv-draft'].id, TODAY));
-    expect(draft.els.nextStepBanner.style.display).toBe('none');
-    expect(draft.link.attrs.href).toBe(LAYOUT.classic.v7 + '#/plan/' + C['02-pnv-draft'].id);
-    const none = withLink();
-    await showHomeBanner(none.win, none.doc, depsFor(raws, id, TODAY, { getActiveScenarioId: async () => null }));
-    expect(none.link.attrs.href).toBe(LAYOUT.classic.v7 + '#/');
-    // no such element (the rollback layout draws no line): the banner exactly as before
-    const bare = page();
-    expect(await showHomeBanner(bare.win, bare.doc, depsFor(raws, id, TODAY))).toEqual(await showHomeBanner(p.win, p.doc, depsFor(raws, id, TODAY)));
+    expect(link.attrs.href).toBe('x');
+    expect(LAYOUT.classic.at).toBe('/');
   });
   it('the full view\'s opening tab (7.11.0, openingTabOf): Transition exactly for a plan whose home reads Moving, else the stage\'s own, on the whole corpus at three dates; nothing written', async () => {
     let moving = 0;

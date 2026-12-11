@@ -89,3 +89,26 @@ describe('the ladder of amounts', () => {
     expect((h.match(/…/g) || []).length).toBe(4);   // the working line's, and three rows still running
   });
 });
+
+// ---- 7.13.0 fix round: three wordings -----------------------------------------------------------------------------------
+import { yearsPaidWords } from '../src/ui/fromHereView.js';
+import { fromHereStartWords } from '../src/ui/fromHereUi.js';
+
+describe('From here says it plainly', () => {
+  it('years paid: never the full length while any future fell short; "all N years" when none did', () => {
+    expect(yearsPaidWords({ years: 29, short: 11, yearsPaidExact: 28.966 })).toBe('28.97 of the 29 years');
+    expect(yearsPaidWords({ years: 20, short: 127, yearsPaidExact: 19.38 })).toBe('19.4 of the 20 years');
+    expect(yearsPaidWords({ years: 29, short: 0, yearsPaidExact: 29 })).toBe('all 29 years');
+  });
+  it('when the short ones fell short: "The earliest fell short at age 88; half of them had by age 94."', () => {
+    const d = { years: 35, startAge: 60, endAge: 95, futures: 100, full: 89, short: 11, chance: 89, coverage: 99.5, yearsPaid: 34.8, yearsPaidExact: 34.83,
+      timing: { byYear: Array.from({ length: 35 }, (_, i) => (i === 28 ? 5 : i === 34 ? 6 : 0)), earliest: 28, middle: 34, meanLasted: 31.3, ages: { earliest: 88, middle: 94 }, early: false },
+      stillGoing: Array.from({ length: 36 }, () => 100), left: null, history: null, cut: false };
+    expect(fromHereHtml(d)).toContain('The earliest fell short at age 88; half of them had by age 94.');
+  });
+  it('the note over the boxes: a plan still saving says the pension is grown to the stop, then the years from there', () => {
+    expect(fromHereStartWords({ atStop: { middle: 428000 }, startAge: 60, yearsLeft: 35 }))
+      .toBe('Your pension today is grown to the day work stops, at age 60 (in the middling case, about £428,000); then the test covers the 35 years from that age, to age 95.');
+    expect(fromHereStartWords({ startAge: 66, yearsLeft: 29 })).toBe('The pots start from your plan. From age 66, the plan has 29 years left, to age 95.');
+  });
+});

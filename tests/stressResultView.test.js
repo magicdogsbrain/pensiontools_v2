@@ -88,3 +88,36 @@ describe('the October result on today\'s test', () => {
     expect(h).toContain('<p>one test</p>');
   });
 });
+
+// ---- 7.13.0 fix round: one title, and a plan still saving names both figures ------------------------------------------
+import { verdictBlockView, UNDER_HEROES_TITLE } from '../src/ui/oneAnswerView.js';
+import { savingNoteHtml } from '../src/ui/stressResultView.js';
+import { unmarked } from '../src/reading/mark.js';
+import { lifeOfSettings } from '../src/answers/plan/life.js';
+
+describe('the full card says its question once; a saving plan names both figures under the big ones', () => {
+  // Pat, made up: stops at 60, a middling pot at the stop of £428,000; 1 of 20 futures fails late; the saver run gives 0.85
+  const LIFE = lifeOfSettings({ currentAge: 52, currentAgeAsOf: '2026-05-01' }, new Date(2026, 10, 17, 12), { startAge: 60 });
+  const PS = { startAge: 60, durationYears: 35, spAnnual: 11973, spStartYear: 8, pot: 428000 };
+  const survivedMc = Array.from({ length: 20 }, (_, i) => i >= 1);
+  const run = { strategyId: 'pots-and-valves', affordable: true, ruin: { mc: 5, hist: 0 }, n: { mc: 20, hist: 705 }, coverage: 99.7, worst12: { min: 25082, median: 28992 },
+    terminal: { p10: 0, p50: 1047000, p90: 4158000 }, failAges: [], survivedMc, futuresMc: { headYear: survivedMc.map((ok, i) => (ok ? null : 30 + i)), failYear: [] } };
+  const saving = { life: LIFE, level: 'balanced', savingChance: 0.85 };
+  it('the weighted block under the big figures is headed by what it does, keeps "How careful?", and has no second question title', () => {
+    const block = unmarked(verdictBlockView(run, PS, { ...saving, coverShown: true, underHeroes: true }));
+    expect(block).toContain(UNDER_HEROES_TITLE + ', at Balanced');
+    expect(block).not.toMatch(/Will your money last\? — /);
+    expect(block).toMatch(/How careful\?/);
+    const heroes = unmarked(heroesHtml(run, PS, saving));
+    expect((heroes + block).match(/Will your money last\? — /g)).toHaveLength(1);
+  });
+  it('a plan still saving: "The 95% starts from £428,000 … The 17 times in 20 below also counts the saving years", and the old sentence is gone', () => {
+    const note = unmarked(savingNoteHtml(run, PS, saving)).replace(/<[^>]+>/g, '');
+    expect(note).toBe('The ' + pctText(95, 1, CHANCE_BARS) + ' starts from £428,000, the middling pot on the day work stops. The 17 times in 20 below also counts the saving years, each future saving its own pot, so the two can differ.');
+    expect(verdictBlockView(run, PS, { ...saving, coverShown: true, underHeroes: true })).not.toMatch(/chance above|Everything below starts from/);
+  });
+  it('a plan already drawing gets no such line', () => {
+    expect(savingNoteHtml(run, PS, { life: LIFE, level: 'balanced' })).toBe('');
+    expect(savingNoteHtml(run, PS, {})).toBe('');
+  });
+});

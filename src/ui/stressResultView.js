@@ -7,17 +7,18 @@
  *   heroesHtml(r, p, o, { title })        "Will your money last? — <word>" and the two big figures: the plain chance the money
  *                                         lasts the whole plan, and the share of retirement years funded
  *   reconcileHtml(r, p, o)                one sentence that puts the plain count beside the weighted chance ('' unweighed)
+ *   savingNoteHtml(r, p, o)               a plan still saving: where the big chance starts, and why the weighted one differs
  *   whyShortHtml(r, p)                    "Why it might fall short" and "What you can try" ('' when no future falls short)
  *   tilesHtml(r, p)                       the worst future, typically left, futures where income was cut
  *   stillGoingHtml(r, p)                  "Chance your plan is still going, year by year"
  *   moreDetailHtml(r, p, { rows, after }) the closed "More detail": worst real periods, the full range left, the card's rows
  */
 import { pctText, CHANCE_BARS, oneAnswer, leftText, worstStarts } from '../services/OneAnswer.js';
-import { cardToneOf, chanceVerdictOf, VERDICT_TITLE } from './oneAnswerView.js';
+import { cardToneOf, chanceVerdictOf, liveAnswerOf, VERDICT_TITLE } from './oneAnswerView.js';
 import { chanceWords } from '../answers/shared/format.js';
 import { planToAgeOf } from '../answers/shared/rules.js';
 import { markFact } from '../reading/mark.js';
-import { money } from '../reading/format.js';
+import { money, moneyK } from '../reading/format.js';
 import { headlineChanceOf, futureCountOf, stillGoingOf, worstFutureOf, shortfallTimingOf, shortAgesOf, terminalRangeOf } from '../services/FutureTiming.js';
 import { lineChartSvg } from './lineChart.js';
 
@@ -66,7 +67,8 @@ export function heroesHtml(r, p, o = {}, { title = true } = {}) {
   const { word, tone } = resultHeadOf(r, p, o);
   const futures = futureCountOf(r) || (r.n && r.n.mc) || 0;
   const chance = headlineChanceOf(r);
-  const head = title ? '<div class="verdict-title" data-result-title="1">' + (cutKind(r) ? 'Will you get what you planned? — ' : 'Will your money last? — ') + esc(word) + '</div>' : '';
+  const { verdict } = resultHeadOf(r, p, o);
+  const head = title ? '<div class="verdict-title" data-result-title="1">' + (cutKind(r) ? 'Will you get what you planned? — ' : 'Will your money last? — ') + (verdict ? markFact('lasts.verdict', esc(word)) : esc(word)) + '</div>' : '';
   const chanceHelp = 'Out of ' + n0(futures) + ' simulated futures, the share in which ' + (cutKind(r) ? 'every year of the plan is paid in full' : 'the money never runs out') + ' before the plan ends at ' + planToAge(p) + '. Every future counts the same, whether or not you would live to see its last years. Higher is better.';
   const coverHelp = 'The average share of the plan\'s years your money pays for, across every simulated future. A plan that pays 34 of 35 years scores 97%, so a shortfall late on counts for less than one early on. It is capped at 100% and ignores money left over, and it is an average: the worst future is below.';
   const basis = !weighed(o) && !o.definition && title
@@ -92,6 +94,22 @@ export function reconcileHtml(r, p, o = {}) {
   const futures = futureCountOf(r) || (r.n && r.n.mc) || 0;
   const count = Math.round(futures * headlineChanceOf(r) / 100);
   return '<p class="hint" data-reconcile="1" style="margin:0 0 12px;">' + n0(count) + ' of ' + n0(futures) + ' futures pay in full to age ' + planToAge(p) + '. Counting only the years you are likely to be alive, that is ' + esc(chanceWords(a.weighted, typeof a.sumW === 'number' ? { sumW: a.sumW, n: a.n } : {})) + '.</p>';
+}
+
+/**
+ * A plan still saving (7.13.0 fix round): the big chance starts from the middling pot on the day work stops; the weighted
+ * chance below also counts the saving years. Said with both figures, right under the big ones: "The 82.5% starts from
+ * £428,000, the middling pot on the day work stops. The 17 times in 20 below also counts the saving years, each future
+ * saving its own pot, so the two can differ." '' for a plan already drawing.
+ */
+export function savingNoteHtml(r, p, o = {}) {
+  if (!r || !r.affordable || !weighed(o) || typeof o.savingChance !== 'number') return '';
+  let a = null;
+  try { a = liveAnswerOf(r, p, o); } catch (e) { a = null; }
+  if (!a || a.chanceFrom !== 'saving' || typeof a.weighted !== 'number') return '';
+  const pot = p && Number.isFinite(+p.pot) && +p.pot > 0 ? markFact('pot.atStop', esc(moneyK(+p.pot))) : 'the middling pot';
+  return '<p class="hint" data-saving-note="1" style="margin:0 0 12px;">The ' + pctText(headlineChanceOf(r), 1, CHANCE_BARS) + ' starts from ' + pot + ', the middling pot on the day work stops. The '
+    + esc(chanceWords(a.weighted)) + ' below also counts the saving years, each future saving its own pot, so the two can differ.</p>';
 }
 
 /** "Why it might fall short" and "What you can try", from when the futures fell short. '' when none did. */

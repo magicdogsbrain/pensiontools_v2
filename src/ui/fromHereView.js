@@ -18,6 +18,21 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const ymWords = (ym) => { const m = /^(\d{4})-(\d{2})/.exec(String(ym || '')); return m ? MONTHS[+m[2] - 1] + ' ' + m[1] : ''; };
 const yrs = (n) => n0(n) + (Math.round(n) === 1 ? ' year' : ' years');
 
+/**
+ * "19.4 of the 20 years": when any future falls short, as many decimals as it takes for the figure to differ from the full
+ * length (28.97 of the 29 years, never "29 of the 29"); when none does, "all 20 years".
+ */
+export function yearsPaidWords(d) {
+  const N = d.years;
+  if (!d.short) return 'all ' + yrs(N);
+  const v = Number.isFinite(+d.yearsPaidExact) ? +d.yearsPaidExact : +d.yearsPaid;
+  for (let dp = 1; dp <= 4; dp++) {
+    const f = Math.pow(10, dp), x = Math.round(v * f) / f;   // the fewest decimals at which it is not the full length
+    if (x < N) return x.toLocaleString('en-GB', { minimumFractionDigits: dp, maximumFractionDigits: dp }) + ' of the ' + N + ' years';
+  }
+  return 'just under ' + N + ' of the ' + N + ' years';
+}
+
 /** The one sentence: "Of 1,000 futures, 873 pay in full for all 20 years; 127 fall short." */
 export function countSentenceOf(d) {
   const all = d.years === 1 ? 'the 1 year' : 'all ' + d.years + ' years';
@@ -45,11 +60,11 @@ export function fromHereHtml(d) {
       label: 'When the futures that fell short first did so, year by year'
     });
     h += section('When the ones that fell short did so',
-      '<p class="hint" style="margin:0 0 4px;">Each bar counts the futures that first ' + (d.cut ? 'cut the income' : 'ran out') + ' in that year. The earliest at age ' + t.ages.earliest + '; half of them had before age ' + t.ages.middle + '. The futures that fell short lasted ' + d1(t.meanLasted) + ' years on average.</p>'
+      '<p class="hint" style="margin:0 0 4px;">Each bar counts the futures that first ' + (d.cut ? 'cut the income' : 'ran out') + ' in that year. The earliest fell short at age ' + t.ages.earliest + '; half of them had by age ' + t.ages.middle + '. The futures that fell short lasted ' + d1(t.meanLasted) + ' years on average.</p>'
       + '<div class="machine-scroll" data-fh-bars="1">' + svg + '</div>');
   }
   // 3: the years paid
-  h += section('Years paid in full', '<p style="margin:0;" data-fh-years="1"><strong>' + d1(d.yearsPaid) + ' of the ' + d.years + ' years</strong> paid in full, on average across the futures (' + pctText(d.coverage) + ' of the years funded).</p>');
+  h += section('Years paid in full', '<p style="margin:0;" data-fh-years="1"><strong>' + esc(yearsPaidWords(d)) + '</strong> paid in full, on average across the futures (' + pctText(d.coverage) + ' of the years funded).</p>');
   // 4: still going
   const sg = lineChartSvg(d.stillGoing, { pct: true, valueFmt: (v) => pctText(v, 1, CHANCE_BARS), xLabel: (i) => 'Age ' + age(i),
     tip: (v, i) => 'Age ' + age(i) + ': ' + pctText(v, 1, CHANCE_BARS) + ' of futures still going', label: 'Chance your plan is still going, year by year' });

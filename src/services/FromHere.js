@@ -81,7 +81,7 @@ export function fromHereOf(r, p, { meta = dataMeta() } = {}) {
   return {
     years: N, startAge, endAge: startAge + N, futures, full, short, chance,
     timing: { byYear: t.byYear, earliest: t.earliest, middle: t.middle, meanLasted: t.meanLasted, ages: t.short ? shortAgesOf(r, t) : t.ages, early: t.early },
-    yearsPaid: Math.round(coverage * N / 10) / 10, coverage,   // "19.4 of the 20 years paid in full": the share funded, in years
+    yearsPaid: Math.round(coverage * N / 10) / 10, yearsPaidExact: coverage * N / 100, coverage,   // "19.4 of the 20 years paid in full": the share funded, in years
     stillGoing: stillGoingOf(r, N),
     left: range ? { low: range.p10, middle: range.p50, high: range.p90 } : null,
     history: histN > 0 ? { stretches: histN, short: histShort, worstYears: worst, from: meta ? yearOf(meta.start) : null, to: meta ? yearOf(meta.end) : null, fromYm: meta ? meta.start : null, toYm: meta ? meta.end : null } : null,

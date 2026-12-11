@@ -43,11 +43,11 @@ export const RELEASES = [
     summary: 'PensionTools is now one planner at the site’s own address, with no simple and full views to switch between. The stress test result opens again with the plain chance your money lasts and the share of years funded, and says why a plan might fall short. A new From here page tests the years left from the money you have today. Settings opens on the figures the test needs, and the Strategies tab groups the nine strategies into three kinds. No figure from the test has changed.',
     changes: [
       'The planner is the whole site, and old links to the full view open it. There is no longer a simple view and a full view.',
-      'Stress Tester → Will it last? opens with two big figures: the chance your money lasts the whole plan, and the share of retirement years funded. The weighted verdict follows, with one sentence linking the two.',
+      'Stress Tester → Will it last? opens with two big figures: the chance your money lasts the whole plan, and the share of retirement years funded. Under them, “Counting how long people live” gives the chance weighted by how long people live, with one sentence linking the two. For a plan still saving, a line says where each figure starts.',
       'When some futures fall short, the result says how many, by what age, and whether early or late, with things you can try. Three tiles show the worst future, what is typically left and how many futures had income cut. The year-by-year chance your plan is still going is back, and “More detail” lists the worst real periods and the full range left at the end.',
-      'New: Stress Tester → From here, and “Test the years left from here” under the Decision tool. It runs the same test from today’s pots over the years left. You can change the pots, the years, the amount and the strategy; nothing is saved. It also gives the chance at 10% and 20% less and more.',
-      'Stress Tester → Settings opens on one block, “The figures the test needs”. Everything else is in closed groups, each with one line saying what it holds now.',
-      'Strategies: the nine strategies are grouped into three kinds, with two questions that point to the kind that fits. All nine stay open to you.'
+      'New: Stress Tester → From here, and “Test the years left from here” under the Decision tool. It runs the same test from today’s pots over the years left. You can change the pots, the years, the amount and the strategy; nothing is saved. For a plan still saving, today’s pension is grown to the day work stops first. It also gives the chance at 10% and 20% less and more.',
+      'Stress Tester → Settings opens on one block, “The figures the test needs”. Everything else, including the list of funds to test, is in closed groups, each with one line saying what it holds now.',
+      'Strategies: the nine strategies are grouped into three kinds, at the top of the Overview and in the list of pages, with two questions that point to the kind that fits. All nine stay open to you.'
     ],
     corrections: [],
     effects: {
@@ -59,7 +59,7 @@ export const RELEASES = [
       household: []
     },
     actions: ['If you used the simple view, your plans are all in the planner. Nothing has to be entered again.'],
-    notes: ['The simple view’s question pages still open from a saved link to them; the planner no longer links to them.']
+    notes: []
   },
   {
     version: '7.12.0', date: '2026-11-26', engineVersion: '6.40.0',

@@ -280,7 +280,7 @@ export function chanceVerdictOf(r, p, o = {}) {
 }
 
 /** A live block's answer: the run weighed, and (7.12.0) a plan still saving read on its saving chance (o.savingChance). */
-function liveAnswerOf(r, p, o) {
+export function liveAnswerOf(r, p, o) {
   const a = oneAnswer(r, p, o);
   return o && typeof o.savingChance === 'number' ? withSavingChance(a, o.savingChance) : a;
 }
@@ -337,7 +337,7 @@ export const WORST12_WORDS = 'the worst year of income lived, at today\'s prices
 export function verdictBlockView(r, p, o = {}) {
   if (!r || !r.affordable) return '';
   const def = o && o.definition;
-  if (def && def !== LEGACY_DEFINITION && def.weighted && typeof def.weighted === 'object') return documentBlockHtml(r, p, def);
+  if (def && def !== LEGACY_DEFINITION && def.weighted && typeof def.weighted === 'object') return documentBlockHtml(r, p, def, o);
   if (def || !o || !o.life) return legacyVerdictBlockHtml(r, p);
   const a = liveAnswerOf(r, p, o);
   if (!a || !a.words) return legacyVerdictBlockHtml(r, p);
@@ -351,7 +351,11 @@ export function verdictBlockView(r, p, o = {}) {
     : '<div><span class="hero" style="font-size:30px;">' + markFact('lasts.fixedChance', esc(twentiethsOfFutures(a.fixedAge))) + '</span><span class="hero-sub">' + markWithin(esc(w.fixed), LASTS_FINDS.fixed) + esc(bold) + '</span></div>';
   const cov = r.coverage != null ? r.coverage : (r.failAges && r.failAges.length === 0 ? 100 : 100 - (r.ruin.mc || 0));
   // ("How careful?" straight under the title, beside the figure it changes)
-  return '<div class="verdict verdict-' + tone + '" data-chance-block="1" data-level="' + a.level + '"><div class="verdict-title">' + (r.ruinLabel ? 'Will you get what you planned? — ' : 'Will your money last? — ') + markFact('lasts.verdict', VERDICT_TITLE[a.verdict]) + ' at ' + markFact('lasts.level', name) + '</div>'
+  // (7.13.0: o.underHeroes — on the full card the question and its verdict word are the title over the two big figures; this
+  // block under them is headed by what it does instead, the level beside it)
+  const title = o.underHeroes ? UNDER_HEROES_TITLE + ', at ' + markFact('lasts.level', name)
+    : (r.ruinLabel ? 'Will you get what you planned? — ' : 'Will your money last? — ') + markFact('lasts.verdict', VERDICT_TITLE[a.verdict]) + ' at ' + markFact('lasts.level', name);
+  return '<div class="verdict verdict-' + tone + '" data-chance-block="1" data-level="' + a.level + '"><div class="verdict-title"' + (o.underHeroes ? ' data-block-title="1"' : '') + '>' + title + '</div>'
     + levelSelectHtml(a.level)
     // (7.12.0) a plan still saving: the one chance (What you pay in's, the home's, Accumulation's) leads alone; every figure
     // under it is this run's, from the middling pot when work stops, and is said to be
@@ -360,11 +364,14 @@ export function verdictBlockView(r, p, o = {}) {
     // (7.13.0: o.coverShown — the full card already shows the years covered as one of its two big figures, above the block)
     + (saving ? '' : (o.coverShown ? '' : '<div><span class="hero" style="font-size:30px;">' + markFact('lasts.coverage', pctText(cov)) + '</span><span class="hero-sub">' + COVER_WORDS + '</span></div>')
     + '<div><span class="hero" style="font-size:30px;">' + markFact('lasts.worst12', money(r.worst12.min)) + '</span><span class="hero-sub">' + WORST12_WORDS + '</span></div>') + '</div>'
-    + (saving ? '<p class="hint" data-from-stop="1">' + markWithin(esc(fromStopWords(p)), [[/starts from (£[\d,]+) in your pension/, 'pot.atStop']]) + '</p>' : '')
+    + (saving && !o.underHeroes ? '<p class="hint" data-from-stop="1">' + markWithin(esc(fromStopWords(p)), [[/starts from (£[\d,]+) in your pension/, 'pot.atStop']]) + '</p>' : '')
     + '<p class="verdict-fixed" data-fixed="1">' + (a.weighted !== null ? markWithin(esc(w.fixed), LASTS_FINDS.fixed) : esc(w.why || '')) + '</p>'
     + (w.floor ? '<p class="hint">' + markWithin(esc(w.floor), LASTS_FINDS.floor) + '</p>' : '') + '<p class="hint">' + markWithin(esc(w.left), LASTS_FINDS.left) + '</p>'
     + '<div class="verdict-basis">' + w.assumed.map((x) => markWithin(esc(x), LASTS_FINDS.assumed)).join(' ') + '</div></div>';
 }
+
+/** The full card's weighted block's heading (7.13.0): the question is the title over the big figures above it. */
+export const UNDER_HEROES_TITLE = 'Counting how long people live';
 
 /** (7.12.0) The line that says a saving plan's run starts from the middling pot when work stops (the run's own `p.pot`). */
 export function fromStopWords(p) {
@@ -375,7 +382,7 @@ export function fromStopWords(p) {
 
 
 /** A document locked with the weighted definition: its own words, at its own lines, never today's. */
-function documentBlockHtml(r, p, def) {
+function documentBlockHtml(r, p, def, o = {}) {
   const w = def.weighted;
   const v = chanceVerdictOf(r, p, { definition: def }) || 'no';
   const tone = v === 'yes' ? 'success' : v === 'close' ? 'warning' : 'danger';
@@ -386,7 +393,7 @@ function documentBlockHtml(r, p, def) {
   const head = L.tested === 'weighted'
     ? '<div data-weighted="' + w.chance + '"><span class="hero" style="font-size:30px;">' + markFact(FACT.DOC_CHANCE, esc(L.chanceWords)) + '</span><span class="hero-sub">' + markWithin(esc(L.headline), DOC_LASTS_FINDS) + '</span></div>'
     : '<div><span class="hero" style="font-size:30px;">' + esc(twentiethsOfFutures(w.fixedAge)) + '</span><span class="hero-sub">' + esc(L.headline) + '</span></div>';
-  return '<div class="verdict verdict-' + tone + '" data-level="' + esc(def.level) + '"><div class="verdict-title">' + (r.ruinLabel ? 'Will you get what you planned? — ' : 'Will your money last? — ') + VERDICT_TITLE[v] + ' at ' + name + ', when it was locked</div>'
+  return '<div class="verdict verdict-' + tone + '" data-level="' + esc(def.level) + '"><div class="verdict-title">' + (o.underHeroes ? UNDER_HEROES_TITLE + ', at ' : (r.ruinLabel ? 'Will you get what you planned? — ' : 'Will your money last? — ') + VERDICT_TITLE[v] + ' at ') + name + ', when it was locked</div>'
     + '<div class="verdict-heroes">' + head + '</div>'
     // the count marked: the simple view's "Your plan as locked" says it too (says.bad, and says.badContract for a bought way)
     + '<p class="verdict-fixed" data-fixed="1">' + markWithin(esc(L.fixed), DOC_LASTS_FINDS) + '</p>'

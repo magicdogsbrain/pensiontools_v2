@@ -365,6 +365,7 @@
     .strat-nav-group { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); margin: 10px 8px 4px; }
     .strat-nav-item { text-align: left; background: transparent; border: 1px solid transparent; color: var(--text); padding: 7px 10px; border-radius: var(--radius, 8px); font-size: 13px; width: 100%; cursor: pointer; }
     .strat-nav-item:hover { background: rgba(96,165,250,.08); }
+    .strat-nav-kind { font-size: 11px; color: var(--text-muted); padding: 6px 10px 0; }
     .strat-nav-item.active { background: rgba(96,165,250,.14); border-color: rgba(96,165,250,.35); font-weight: 600; }
     .strat-block { margin-top: 18px; }
     .strat-block > .section-title { font-size: 15px; margin-bottom: 6px; }
@@ -375,7 +376,7 @@
     .stepper p { margin: 0; font-size: 13px; flex: 1 1 320px; }
     .sw-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
     .sw-grid ul { margin: 6px 0 0 18px; padding: 0; font-size: 13px; }
-    @media (max-width: 760px) { .strat-layout { grid-template-columns: minmax(0, 1fr); } .strat-nav { position: static; flex-direction: row; flex-wrap: wrap; gap: 4px; } .strat-nav-group { display: none; } .strat-nav-item { width: auto; font-size: 12px; padding: 5px 8px; } }
+    @media (max-width: 760px) { .strat-layout { grid-template-columns: minmax(0, 1fr); } .strat-nav { position: static; flex-direction: row; flex-wrap: wrap; gap: 4px; } .strat-nav-group, .strat-nav-kind { display: none; } .strat-nav-item { width: auto; font-size: 12px; padding: 5px 8px; } }
     .tab-content {
       display: none;
     }
@@ -3712,13 +3713,17 @@
           <nav class="strat-nav" id="stratNav" aria-label="Strategies">
             <button type="button" class="strat-nav-item" data-page="overview" data-on-click="showStrategyPage('overview')">Overview</button>
             <div class="strat-nav-group">Nine ways to turn a pot into an income</div>
+            <!-- 7.13.0: the nine under their three kinds (src/strategies/families.js) -->
+            <div class="strat-nav-kind">One invested pot</div>
             <button type="button" class="strat-nav-item" data-page="pots-and-valves" data-on-click="showStrategyPage('pots-and-valves')">Pots &amp; Valves</button>
             <button type="button" class="strat-nav-item" data-page="buckets-in-order" data-on-click="showStrategyPage('buckets-in-order')">Buckets in order</button>
+            <div class="strat-nav-kind">Secured years first, then invested</div>
             <button type="button" class="strat-nav-item" data-page="ladder-and-ratchet" data-on-click="showStrategyPage('ladder-and-ratchet')">Ladder &amp; Ratchet</button>
             <button type="button" class="strat-nav-item" data-page="bridge-and-engine" data-on-click="showStrategyPage('bridge-and-engine')">Gilts to State Pension, then shares</button>
+            <button type="button" class="strat-nav-item" data-page="floor-to-age" data-on-click="showStrategyPage('floor-to-age')">Floor to an age, then decide</button>
+            <div class="strat-nav-kind">Secured for the whole plan</div>
             <button type="button" class="strat-nav-item" data-page="floor-and-flex" data-on-click="showStrategyPage('floor-and-flex')">Floor &amp; Flex</button>
             <button type="button" class="strat-nav-item" data-page="floor-the-schedule" data-on-click="showStrategyPage('floor-the-schedule')">Floor the schedule</button>
-            <button type="button" class="strat-nav-item" data-page="floor-to-age" data-on-click="showStrategyPage('floor-to-age')">Floor to an age, then decide</button>
             <button type="button" class="strat-nav-item" data-page="full-il-gilt" data-on-click="showStrategyPage('full-il-gilt')">Full index-linked gilt ladder</button>
             <button type="button" class="strat-nav-item" data-page="gilt-rotation" data-on-click="showStrategyPage('gilt-rotation')">Gilt ladder + rotation</button>
             <div class="strat-nav-group">Background</div>
@@ -4222,7 +4227,7 @@
     // One answer per plan (6.24.0; usability audit decision 2): every "will it last" figure is the one test's, read through these.
     import { oneAnswer, worstStarts, earlierTestNote, cutsSettingWords, futuresOutOfTen, pctText, CHANCE_BARS, RUIN_BARS } from './src/services/OneAnswer.js';
     import { namedStartRows, SCENARIO_START } from './src/services/NamedStarts.js';   // the named stresses' start years, lifted (6.45.0): the preview reads the same
-    import { heroesHtml as resultHeroesHtml, reconcileHtml as resultReconcileHtml, whyShortHtml as resultWhyShortHtml, tilesHtml as resultTilesHtml, stillGoingHtml as resultStillGoingHtml, moreDetailHtml as resultMoreDetailHtml } from './src/ui/stressResultView.js';   // 7.13.0: the result as it was in October, on today's test
+    import { heroesHtml as resultHeroesHtml, reconcileHtml as resultReconcileHtml, savingNoteHtml as resultSavingNoteHtml, whyShortHtml as resultWhyShortHtml, tilesHtml as resultTilesHtml, stillGoingHtml as resultStillGoingHtml, moreDetailHtml as resultMoreDetailHtml } from './src/ui/stressResultView.js';   // 7.13.0: the result as it was in October, on today's test
     import { leftRowHtml, cutsRowHtml, withoutCutsLineHtml, historyTabHtml, scenariosTabHtml, rankingCardHtml, mixGridHtml, MIX_COMPARE_WORKING, earlierTestNoteHtml, verdictBlockView, cardToneOf, chanceOptsOf, countAgeHtml, installChanceLevel, lifeAssumptionsRows, LEVEL_REFUSED } from './src/ui/oneAnswerView.js';
     import { DECISION_ASSUMED_CPI } from './src/services/InflationModel.js';
     import { LADDER_DEFAULTS, orderSheetRows } from './src/strategies/GiltLadderPlan.js';
@@ -5607,7 +5612,7 @@
       // The words (src/ui/startingPotsWords.js): retiring later, the pots at retirement every run starts from; a plan made from a V7 answer, the answer's own figure too.
       // a plan still saving: the pot at the stop and the pension today are the reading's (src/reading/atStop.js, step F1), marked
       // (step F2) the State Pension note is the reading's (src/reading/statePension.js): said only when it is assumed, in both views' words
-      const paint = (fromAnswer, locked, atStop, sp) => ['mcStartSummary', 'histStartSummary', 'scenStartSummary'].forEach((id) => { const el = document.getElementById(id); if (el) el.innerHTML = startSummaryHtml(s, { fromAnswer, locked, atStop, sp }); });   // + the charge the runs take (6.19.0)
+      const paint = (fromAnswer, locked, atStop, sp) => ['mcStartSummary', 'histStartSummary', 'scenStartSummary'].forEach((id) => { const el = document.getElementById(id); if (el) el.innerHTML = startSummaryHtml(s, { fromAnswer, locked, atStop, sp, now: todayOf() }); });   // + the charge the runs take (6.19.0)
       const atStopOf = async () => { const sc = await getActiveScenarioAsync(); return sc ? potAtStop(sc, contextFor(sc, { now: todayOf() })) : null; };
       const spOf = async () => { const sc = await getActiveScenarioAsync(); return sc ? statePensionOf(sc, contextFor(sc, { now: todayOf() })) : null; };
       paint(null, null, null, null); Promise.all([planFromAnswer().catch(() => null), planIsLocked().catch(() => null), atStopOf().catch(() => null), spOf().catch(() => null)]).then(([fa, locked, at, sp]) => paint(fa || null, locked, at, sp));
@@ -5816,7 +5821,7 @@
       // then everything else in a closed "More detail".
       h += '<h2>' + (opts.title ? budEsc(opts.title) + ' <span class="hint" style="font-weight:normal;font-size:13px;">— ' + budEsc(r.name) + ' on your plan, stress-tested</span>' : budEsc(r.name) + ' — your plan, stress-tested') + '</h2>';
       h += resultHeroesHtml(r, p, blockOpts);
-      if (weighedCard || blockOpts.definition) h += resultReconcileHtml(r, p, blockOpts) + verdictBlockHtml(r, p, { ...blockOpts, coverShown: true });
+      if (weighedCard || blockOpts.definition) h += resultReconcileHtml(r, p, blockOpts) + resultSavingNoteHtml(r, p, blockOpts) + verdictBlockHtml(r, p, { ...blockOpts, coverShown: true, underHeroes: true });
       h += resultWhyShortHtml(r, p) + resultTilesHtml(r, p) + headAlert + '<div class="without-cuts"></div>';
       h += wealthCone + spaghetti + resultStillGoingHtml(r, p) + layers + incomeCone + extras;
       h += resultMoreDetailHtml(r, p, { rows, after: oneTestHtml });
@@ -6005,7 +6010,7 @@
       } catch (e) { showToast('Could not switch: ' + e.message, 'error'); }
     };
     // "From here" (7.13.0): the one test on the years left, from today's pots (src/ui/fromHereUi.js); nothing is saved
-    installFromHere(window, document, { flushSettings, getActiveScenarioAsync, listScenariosAsync, contextFor, todayOf, dayKeyOf, lastsInputOf, strategyPlanFor, tryStartOf, tryIncomeStartOf, tryIncomeYearOf, runInWorker, stressTestStrategy, names: STRATEGY_NAMES, refreshNumberOverlays, asWhatIf, switchToTab: (t) => switchToTab(t) });
+    installFromHere(window, document, { flushSettings, getActiveScenarioAsync, listScenariosAsync, contextFor, todayOf, dayKeyOf, lastsInputOf, strategyPlanFor, tryStartOf, potAtStop, tryIncomeStartOf, tryIncomeYearOf, runInWorker, stressTestStrategy, names: STRATEGY_NAMES, refreshNumberOverlays, asWhatIf, switchToTab: (t) => switchToTab(t) });
     const PNV_FAMILY = ['pots-and-valves', 'buckets-in-order'];   // both run the Pots & Valves engine (buckets: ordered sourcing)
     window.runMonteCarloUI = async function () {
       await flushSettings(); const s = await getStressSettingsAsync();   // what is typed is saved first, so the test reads what the boxes show (7.12.0)
@@ -8668,7 +8673,7 @@
         ['I want the ladder, but with one pre-agreed escape into cheap equities', ['gilt-rotation', 'floor-to-age']]
       ];
       const c = await cmpRun();
-      if (c.noFigures) return '<div class="card"><h2>Which strategy? — ranked on your plan</h2><div class="alert alert-info" data-testid="cmpNoFigures">' + budEsc(c.noFigures) + '</div></div>';
+      if (c.noFigures) return familiesCardHtml({ ...(window._famQ || {}), names: STRATEGY_NAMES, active: window._famActive }) + '<div class="card"><h2>Which strategy? — ranked on your plan</h2><div class="alert alert-info" data-testid="cmpNoFigures">' + budEsc(c.noFigures) + '</div></div>';
       const lo = await lockedPlanLadder(c.settings).catch(() => null), lockedOwn = lo && CONTRACT_IDS.includes(c.settings.strategyId) && lo.doc.strategy && lo.doc.strategy.r && lo.doc.strategy.p ? { id: c.settings.strategyId, r: lo.doc.strategy.r, p: lo.doc.strategy.p } : null, S = lockedOwn ? { ...c.all.strategies, [lockedOwn.id]: lockedOwn.r } : c.all.strategies, ids = Object.keys(S);   // a locked ladder's own way is its plan document's, never run again (7.12.0)
       const pot = c.p.pot + (c.p.isa || 0);
       // the one reading of each way (src/reading/ways.js): its name, why it cannot be bought, when a bought way is bought
@@ -8678,14 +8683,14 @@
       const nameHtml = (id) => markFact(wayFactIds(id).name, budEsc(wayNameOf(id)));
       // ---- 1 · Ranked on your plan: every strategy through the one test, by how many futures out of 10 it lasts ----
       const scored = rankedWays(S, c.p, lockedOwn, scoreStrategy);
-      let h = rankingCardHtml({ scored, names: STRATEGY_NAMES, colors: STRATEGY_COLORS, rankBy: window._cmpRankBy || 'lasts', more: !!window._cmpMore, volFloorPct: VOL_FLOOR_PCT,
+      // (7.13.0 fix round) the three kinds of strategy first, above the long ranked table, so everyone meets them
+      window._famActive = c.settings.strategyId;
+      let h = familiesCardHtml({ ...(window._famQ || {}), names: STRATEGY_NAMES, active: c.settings.strategyId });
+      h += rankingCardHtml({ scored, names: STRATEGY_NAMES, colors: STRATEGY_COLORS, rankBy: window._cmpRankBy || 'lasts', more: !!window._cmpMore, volFloorPct: VOL_FLOOR_PCT,
         unaffordable: ids.filter((id) => !S[id].affordable).map((id) => ({ id, name: STRATEGY_NAMES[id], reason: cannotOf(id).text })),
         cutsWords: 'Pots & Valves and Buckets in order ' + cutsSettingWords(c.settings, 'pots-and-valves'), own: lockedOwn ? lockedOwn.id : null });
       // Live trigger status for the rotation row — the one strategy whose behaviour depends on today.
       try { const eq = equityProvenance(); if (eq && S['gilt-rotation']) { const dd = (eq.level / eq.ath - 1) * 100; h += '<p class="hint" style="margin:-6px 0 10px;"><strong>Gilt ladder + rotation — trigger status today:</strong> ' + budEsc(eq.symbol) + ' is ' + Math.abs(dd).toFixed(1) + '% below its all-time high' + (dd <= -30 ? ' — <strong style="color:var(--warning);">the trigger is LIVE</strong>' : ' (fires at −30%)') + '. Updated ' + budEsc(ukDate(eq.date)) + (eq.stale ? ' — over a week old' : '') + '; the watch itself lives on the strategy page and the Decision tool.</p>'; } } catch (e) { /* no feed */ }
-      // ---- 1b · Three kinds of strategy (7.13.0): two questions point to one family; every strategy stays open ----
-      window._famActive = c.settings.strategyId;
-      h += familiesCardHtml({ ...(window._famQ || {}), names: STRATEGY_NAMES, active: c.settings.strategyId });
       // ---- 2 · The question router ----
       h += '<div class="card"><h2>Nine ways to turn a pot into an income</h2><p class="hint">Pick the question you are actually asking and read the two pages it points to. Every page runs on your own plan and the same markets, so the only thing that differs is the strategy.</p>';
       h += '<div class="sw-grid">' + q.map(([t, ids]) => '<div class="settings-section" style="margin:0;"><div class="section-title" style="font-size:13px;">' + t + '</div>' + ids.map((id) => '<button type="button" class="risk-btn" style="display:block;margin-top:6px;" data-on-click="showStrategyPage(\'' + id + '\')">' + budEsc(STRATEGY_NAMES[id]) + ' →</button>').join('') + '</div>').join('') + '</div></div>';
@@ -9688,7 +9693,7 @@
       syncAccessButtons('ss');
       refreshNumberOverlays();   // the number overlays after the values set here
       markStressFormFilled(s);
-      refreshSettingsSummaries(document);   // the closed groups' one-line summaries say the plan's values (7.13.0)
+      refreshSettingsSummaries(document, { fill: true });   // the closed groups' one-line summaries say the plan's values; a list-of-funds plan opens its group (7.13.0)
     }
     async function loadStressSettings() {
       if (window._ssAutosave) await window._ssAutosave.flush();   // a change waiting to go is saved before the form is drawn again

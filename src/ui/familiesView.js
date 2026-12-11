@@ -12,7 +12,7 @@ const select = (id, key, opts, cur) => '<select id="' + id + '" data-on-change="
 export function familiesCardHtml({ secured = 'none', until = 'whole', names = {}, active = null } = {}) {
   const pt = pointedTo({ secured, until });
   let h = '<div class="card" id="familiesCard" data-families="1"><h2>Three kinds of strategy</h2>'
-    + '<p class="hint" style="margin:0 0 10px;">Two questions point to the kind that fits what you want. Every strategy stays open to you, and Compare above shows all of them on your plan.</p>'
+    + '<p class="hint" style="margin:0 0 10px;">Two questions point to the kind that fits what you want. Every strategy stays open to you, and the ranking below shows all of them on your plan.</p>'
     + '<div class="form-grid">'
     + '<div class="form-group"><label for="famSecured">How much of your income do you want secured whatever markets do?</label>' + select('famSecured', 'secured', SECURED, secured) + '</div>'
     + (secured === 'none' ? '' : '<div class="form-group"><label for="famUntil">Until when?</label>' + select('famUntil', 'until', UNTIL, until) + '</div>')

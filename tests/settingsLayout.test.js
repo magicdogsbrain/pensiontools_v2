@@ -8,7 +8,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { orderStressSettingsSections, refreshSettingsSummaries, openSettingsGroupOf, NEEDS, GROUPS } from '../src/ui/settingsLayout.js';
+import { orderStressSettingsSections, refreshSettingsSummaries, openSettingsGroupOf, NEEDS, GROUPS, RISK_BY_LIST } from '../src/ui/settingsLayout.js';
 
 let doc;
 beforeAll(() => {
@@ -42,7 +42,7 @@ describe('Stress tester → Settings, in the order a first visit needs', () => {
       expect(d.open, d.id).toBe(false);
       expect(d.querySelector('.ss-group-summary').textContent, d.id).toMatch(/^— \S/);
     }
-    const holds = { ssGroupTaxFree: ['#ssAccessMethod', '[data-access="ufpls"]'], ssGroupInvest: ['#ssBedAndIsa', '#ssTaxableStart', '#ssEquityGlide', '#ssIsaGrowthCash', '#ssChargesPct'], ssGroupTax: ['#ssPA', '#ssBRL'], ssGroupCuts: ['#ssConsecutiveLimit', '#ssDisableProtection'], ssGroupReserve: ['#ssHodlEnabled', '#ssHodlValue'] };
+    const holds = { ssGroupTaxFree: ['#ssAccessMethod', '[data-access="ufpls"]'], ssGroupInvest: ['#ssModeRisk', '#ssModeFunds', '#ssFundsMode', '#ssFundSearch', '#ssFundRows', '#ssDiversifiers', '#ssModelPortfolio', '#ssLongevityAge', '#ssLongevityPct', '#ssBedAndIsa', '#ssTaxableStart', '#ssEquityGlide', '#ssIsaGrowthCash', '#ssChargesPct'], ssGroupTax: ['#ssPA', '#ssBRL'], ssGroupCuts: ['#ssConsecutiveLimit', '#ssDisableProtection'], ssGroupReserve: ['#ssHodlEnabled', '#ssHodlValue'] };
     for (const [id, sels] of Object.entries(holds)) for (const sel of sels) expect(doc.getElementById(id).querySelector(sel), id + ' ' + sel).not.toBeNull();
     expect(doc.getElementById('ssGroupTax').querySelector('.ss-group-summary').textContent).toBe('— Personal allowance £12,570 · basic rate to £50,270 · higher rate to £125,140');
     expect(doc.getElementById('ssMoreDetail')).toBeNull();
@@ -59,10 +59,33 @@ describe('Stress tester → Settings, in the order a first visit needs', () => {
     refreshSettingsSummaries(doc);
     expect(d.querySelector('.ss-group-summary').textContent).toBe('— On: £12,000');
     const tf = doc.getElementById('ssGroupTaxFree');
+    // an assumption is not an error (fix round): the group stays shut and its summary says what was assumed
+    doc.getElementById('ssAccessMethod').value = 'ufpls';
     doc.getElementById('ssAccessAssumed').textContent = 'We assumed this; you can change it.';
     refreshSettingsSummaries(doc);
-    expect(tf.open).toBe(true);
-    doc.getElementById('ssAccessAssumed').textContent = ''; tf.open = false;
+    expect(tf.open).toBe(false);
+    expect(tf.querySelector('.ss-group-summary').textContent).toBe('— assumed: a quarter of each payment tax-free');
+    expect(openSettingsGroupOf(doc, 'ssAccessMethod')).toBe(true);   // a link into it still opens it
+    doc.getElementById('ssAccessAssumed').textContent = ''; doc.getElementById('ssAccessMethod').value = 'drawdown'; tf.open = false;
+  });
+
+  it('the first block keeps the risk levels, the plan-to age and the pots; a plan on a list of funds opens the group and says so', () => {
+    const needs = doc.getElementById('ssNeeds');
+    for (const sel of ['#ssRisks', '#ssEndAge', '#ssPot', '#ssIsaBalance', '#ssIsaPolicy']) expect(needs.querySelector(sel), sel).not.toBeNull();
+    for (const sel of ['#ssModeFunds', '#ssFundsMode', '#ssDiversifiers', '#ssLongevityAge']) expect(needs.querySelector(sel), sel).toBeNull();
+    const note = doc.getElementById('ssRiskByList');
+    expect(needs.contains(note)).toBe(true);
+    refreshSettingsSummaries(doc, { fill: true });
+    expect(note.style.display).toBe('none');
+    expect(doc.getElementById('ssGroupInvest').open).toBe(false);
+    doc.getElementById('ssModeRisk').classList.remove('active'); doc.getElementById('ssModeFunds').classList.add('active');
+    refreshSettingsSummaries(doc, { fill: true });
+    expect(note.style.display).toBe('');
+    expect(note.textContent).toBe(RISK_BY_LIST);
+    expect(doc.getElementById('ssGroupInvest').open).toBe(true);
+    expect(doc.getElementById('ssGroupInvest').querySelector('.ss-group-summary').textContent).toMatch(/^— allocation set by your list of funds · /);
+    doc.getElementById('ssModeFunds').classList.remove('active'); doc.getElementById('ssModeRisk').classList.add('active'); doc.getElementById('ssGroupInvest').open = false;
+    refreshSettingsSummaries(doc);
   });
 
   it('the Decision tool\'s own settings stay where they are', () => {

@@ -5,16 +5,30 @@
  * ui/fromHereView.js's. Nothing is saved.
  *
  *   installFromHere(win, doc, deps)   window.resetFromHereUI, runFromHereUI, fromHereModeChanged, openFromHere
+ *   fromHereStartWords(o)             the note over the boxes
  *
  * deps (the page's own): flushSettings, getActiveScenarioAsync, listScenariosAsync, contextFor, todayOf, dayKeyOf,
- * lastsInputOf, strategyPlanFor, tryStartOf, tryIncomeStartOf, tryIncomeYearOf, runInWorker, stressTestStrategy, names
+ * lastsInputOf, strategyPlanFor, tryStartOf, potAtStop, tryIncomeStartOf, tryIncomeYearOf, runInWorker, stressTestStrategy, names
  * (strategy id → name), refreshNumberOverlays, asWhatIf, switchToTab
  */
 import { fromHereSettingsOf, fromHereOf, ladderStepsOf, scaleIncomeOf } from '../services/FromHere.js';
 import { fromHereHtml, fromHereLadderHtml } from './fromHereView.js';
-import { money } from '../reading/format.js';
+import { money, moneyK } from '../reading/format.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+/**
+ * The note over the boxes: where the pots start, and — on a plan that has not stopped work — what the test does between
+ * today and the stop (as Try a strategy says it): today's pension grown to the day work stops, then the years from there.
+ */
+export function fromHereStartWords({ rec = null, atStop = null, startAge, yearsLeft }) {
+  const to = ', to age ' + (startAge + yearsLeft) + '.';
+  if (rec) return 'The pension starts as last recorded (' + rec.pension.month + '). From age ' + startAge + ', the plan has ' + yearsLeft + ' years left' + to;
+  if (atStop && +atStop.middle > 0) {
+    return 'Your pension today is grown to the day work stops, at age ' + startAge + ' (in the middling case, about ' + moneyK(+atStop.middle) + '); then the test covers the ' + yearsLeft + ' years from that age' + to;
+  }
+  return 'The pots start from your plan. From age ' + startAge + ', the plan has ' + yearsLeft + ' years left' + to;
+}
 
 export function installFromHere(win, doc, deps) {
   const d = deps || {};
@@ -45,7 +59,8 @@ export function installFromHere(win, doc, deps) {
     let inc = null; try { inc = d.tryIncomeStartOf(b.sc, b.ctx); } catch (e) { inc = null; }
     $('fhAmount').value = inc == null ? '' : Math.round(inc * 12);   // this year's step, a year after tax
     $('fhIncomeMode').value = 'flat'; win.fromHereModeChanged('flat');
-    if (note) note.textContent = (start && start.rec ? 'The pension starts as last recorded (' + start.rec.pension.month + '). ' : 'The pots start from your plan. ') + 'From age ' + b.startAge + ', the plan has ' + b.yearsLeft + ' years left, to age ' + (b.startAge + b.yearsLeft) + '.';
+    let atStop = null; try { atStop = typeof d.potAtStop === 'function' ? d.potAtStop(b.sc, b.ctx) : null; } catch (e) { atStop = null; }
+    if (note) note.textContent = fromHereStartWords({ rec: start && start.rec, atStop, startAge: b.startAge, yearsLeft: b.yearsLeft });
     $('fromHereResults').innerHTML = '';
     if (typeof d.refreshNumberOverlays === 'function') d.refreshNumberOverlays();
   };

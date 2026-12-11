@@ -18,7 +18,7 @@ import { saverVerdictOf, savedWant } from '../answers/plan/saving.js';
 import { saverBlockOf } from '../v7/state/saverBlock.js';
 import { HOME } from '../v7/copy/home.js';
 import { SAVING } from '../v7/copy/saving.js';
-import { entriesOf, dayOf, simpleLinkHref } from './homeBannerUi.js';
+import { entriesOf, dayOf } from './homeBannerUi.js';
 import { SAVER_MARKS, saverSlotsOf, sentenceHtml } from '../reading/sentenceMarks.js';
 import { markFact } from '../reading/mark.js';
 import { fieldAttrOf } from '../reading/fields.js';
@@ -126,7 +126,7 @@ export function wantFormHtml(want, problem = null) {
 
 export function saverBlockHtml(block, planId, form = '') {
   const W = HOME.saver;
-  const link = form + '<p style="margin:8px 0 0;"><a href="' + esc(simpleLinkHref(planId).replace(/#\/plan\/([^/]+)$/, '#/plan/$1/saving')) + '" data-testid="ac.saver.change">' + esc(W.change) + '</a></p>';
+  const link = form;   // (7.13.0, one app: no link to the question app's saving page; the boxes above change the same figures)
   if (!block) return '';
   // no income yet: said, and the full view's own place to add one (7.12.0; the want boxes need a want to change)
   if (block.state === 'noAim') return '<div data-testid="ac.saver" data-why="noAim"><p>' + esc(W.noAim) + '</p><p>' + esc(FULL_VIEW.addIncome) + ' <button type="button" class="risk-btn" data-testid="ac.saver.addIncome" data-on-click="openStressSettingsTab()">' + esc(FULL_VIEW.openSettings) + '</button></p></div>';

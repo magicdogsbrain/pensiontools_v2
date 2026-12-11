@@ -311,7 +311,7 @@ describe('the full view\'s "Am I on course?" says the same as the plan\'s home, 
     const block = await paintSaverAnswer(document, { listScenariosAsync: async () => [copy(plan)], getActiveScenarioId: async () => plan.id, now: () => noon(READ_ON) });
     expect(block && block.state).toBe('answer');
     const out = [...document.querySelectorAll('#acOnTrack [data-line]')].map((x) => [x.getAttribute('data-line'), x.textContent]);
-    expect(document.querySelector('[data-testid="ac.saver.change"]').getAttribute('href')).toMatch(new RegExp('#/plan/' + plan.id + '/saving$'));
+    expect(document.querySelector('[data-testid="ac.saver.change"]')).toBe(null);   // 7.13.0, one app: no link to the question app
     document.body.innerHTML = '';
     return out;
   };

@@ -39,7 +39,7 @@ test.describe('the full view, beside the simple view', () => {
     await expect(page).toHaveTitle(CLASSIC_TITLE);
 
     // A first-time visitor: the landing page, under the page's name, with the way in that needs no account.
-    await expect(page.locator('.landing-hero h1')).toHaveText(SWITCHED ? NAME : 'Pension Planner');
+    await expect(page.locator('.landing-hero h1')).toHaveText(SWITCHED ? NAME : 'PensionTools');
     await expect(page.locator('#landingTryGuest')).toBeVisible();
     await expect(page.locator('#landingLookAround')).toBeVisible();
     // 7.0.1: the way back to the simple view is on the landing page too, before anyone is in (the app's own link, below,
@@ -58,10 +58,9 @@ test.describe('the full view, beside the simple view', () => {
       await toFrontOutside.click({ trial: true, timeout: 5_000 });
       await belowTheLine(page, '.landing-page');
     } else await expect(toFrontOutside).toHaveCount(0);
-    const preview = new URL(await page.locator('#landingPreviewLink').getAttribute('href'), page.url());
-    expect(preview.pathname).toBe(V7_PATH);
-    expect(preview.hash).toBe('#/');
-    await page.locator('#landingPreviewLink').click({ trial: true, timeout: 5_000 });   // and nothing lies over the landing page's own line
+    // 7.13.0, one app: the landing page has no line to the question app (the rollback build keeps only the line above it)
+    await expect(page.locator('#landingPreviewLink')).toHaveCount(0);
+    if (!SWITCHED) expect(await page.locator('body').innerText()).not.toMatch(/simple view|full view/i);
     await page.locator('#landingLookAround').click();   // the example plan (6.23.0): "Just try it" now opens the setup wizard for a plan of your own
 
     // Guest mode has started: the banner says so, and the example plan lives in this window only.
@@ -84,7 +83,7 @@ test.describe('the full view, beside the simple view', () => {
       expect(new URL(await toFront.getAttribute('href'), page.url()).pathname).toBe(V7_PATH);
       await expect(page.locator('#classicToFrontOutside')).toBeHidden();   // one link at a time: the app's own, once in
     } else await expect(toFront).toHaveCount(0);
-    if (wide) await expect(page.locator('header.header h1')).toHaveText(SWITCHED ? NAME : 'Pension Planner');
+    if (wide) await expect(page.locator('header.header h1')).toHaveText(SWITCHED ? NAME : 'PensionTools');
 
     // The tab bar is there: the row of tabs on a wide screen, the bottom bar on a phone.
     if (wide) {
@@ -116,6 +115,17 @@ test.describe('the full view, beside the simple view', () => {
       await expect(chanceBlock.locator('[data-fixed]').first()).toContainText(/If (you live to|one of you is still alive when) /);
     } else await expect(chanceBlock.locator('[data-fixed]').first()).toContainText(/If (you live to|one of you is still alive when) /);
     expect(await chanceBlock.innerText()).not.toMatch(/undefined|NaN/);
+    // 7.13.0: the result as it was in October, on today's test: the title and two big figures, three tiles, the still-going
+    // chart, and a closed "More detail"
+    if (!SWITCHED) {
+      const card = page.locator('#stress-content .card').filter({ has: page.locator('[data-result-heroes]') }).first();
+      await expect(card.locator('[data-result-title]')).toContainText(/^Will (your money last|you get what you planned)\? — /);
+      await expect(card.locator('[data-plain-chance] .hero')).toHaveText(/^\d+(\.\d+)?%$/);
+      await expect(card.locator('[data-result-tiles] .keynum')).toHaveCount(3);
+      await expect(card.locator('[data-still-going] svg')).toBeVisible();
+      await expect(card.locator('[data-more-detail]')).not.toHaveAttribute('open', /.*/);
+      expect(await card.innerText()).not.toMatch(/undefined|NaN/);
+    }
 
     // and the way back lands on that plan in the simple view, and stays there (no bounce back to the full view)
     if (SWITCHED) {

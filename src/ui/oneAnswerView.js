@@ -320,7 +320,7 @@ export function countAgeHtml(r, p) {
 
 const levelSelectHtml = (level) => '<label class="verdict-level">How careful? <select data-on-change="setChanceLevel(this.value)" data-testid="verdict.level" aria-label="How careful?">'
   + LEVEL_IDS.map((k) => '<option value="' + k + '"' + (k === level ? ' selected' : '') + '>' + esc(LEVEL_OPTIONS[k]) + '</option>').join('') + '</select></label>';
-const VERDICT_TITLE = { yes: 'On course', close: 'Close', no: 'Not on course' };
+export const VERDICT_TITLE = { yes: 'On course', close: 'Close', no: 'Not on course' };
 /** The words after the years covered and the worst 12 months (both views: the simple view's band rows say them after the figure). */
 export const COVER_WORDS = 'of the plan\'s years covered — the share of your planned income the money actually paid, averaged over every future';
 export const WORST12_WORDS = 'the worst year of income lived, at today\'s prices';
@@ -357,7 +357,8 @@ export function verdictBlockView(r, p, o = {}) {
     // under it is this run's, from the middling pot when work stops, and is said to be
     + '<div class="verdict-heroes">' + hero
     // (the years covered and the worst 12 months: the simple view's band says both, in the same words: lead4.md R8, step F3)
-    + (saving ? '' : '<div><span class="hero" style="font-size:30px;">' + markFact('lasts.coverage', pctText(cov)) + '</span><span class="hero-sub">' + COVER_WORDS + '</span></div>'
+    // (7.13.0: o.coverShown — the full card already shows the years covered as one of its two big figures, above the block)
+    + (saving ? '' : (o.coverShown ? '' : '<div><span class="hero" style="font-size:30px;">' + markFact('lasts.coverage', pctText(cov)) + '</span><span class="hero-sub">' + COVER_WORDS + '</span></div>')
     + '<div><span class="hero" style="font-size:30px;">' + markFact('lasts.worst12', money(r.worst12.min)) + '</span><span class="hero-sub">' + WORST12_WORDS + '</span></div>') + '</div>'
     + (saving ? '<p class="hint" data-from-stop="1">' + markWithin(esc(fromStopWords(p)), [[/starts from (£[\d,]+) in your pension/, 'pot.atStop']]) + '</p>' : '')
     + '<p class="verdict-fixed" data-fixed="1">' + (a.weighted !== null ? markWithin(esc(w.fixed), LASTS_FINDS.fixed) : esc(w.why || '')) + '</p>'

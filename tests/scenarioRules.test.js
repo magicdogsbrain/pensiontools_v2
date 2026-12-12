@@ -216,12 +216,12 @@ describe('scenario tests: the catalogue and the ratchet', async () => {
     let before = null;
     if (tag) { try { before = JSON.parse(execSync(`git show ${tag}:${DIR}/known-unanswered.json`, { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString()).unanswered; } catch { before = null; } }
     // 7.13.0: the scenarios whose route ran through the retired question pages are listed as retired, with the one reason;
-    // they are outside the baseline for 7.13 only — from 7.14.0, when quick questions return inside the planner, none may remain
-    const RETIRED = 'the question pages are retired; quick questions return inside the planner in 7.14.0';
+    // they are outside the baseline until 7.16.0 (moved from 7.14.0: the Review came first) — from 7.16.0, when quick questions return inside the planner, none may remain
+    const RETIRED = 'the question pages are retired; quick questions return inside the planner in 7.16.0';
     const retired = now.filter((x) => x.retired === true);
     for (const x of retired) expect(x.reason, `${x.scenario}: a retired entry gives the one reason`).toBe(RETIRED);
     const [maj, min] = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version.split('.').map(Number);
-    if (maj > 7 || (maj === 7 && min >= 14)) expect(retired.map((x) => x.scenario), 'no retired entry from 7.14.0').toEqual([]);
+    if (maj > 7 || (maj === 7 && min >= 16)) expect(retired.map((x) => x.scenario), 'no retired entry from 7.16.0').toEqual([]);
     if (before) expect(now.length - retired.length, `no longer than at ${tag} (${before.length})`).toBeLessThanOrEqual(before.length);
   });
 });

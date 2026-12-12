@@ -4,19 +4,19 @@
     {
       "scenario": "s02",
       "owner": "VIEWS",
-      "reason": "the question pages are retired; quick questions return inside the planner in 7.14.0",
+      "reason": "the question pages are retired; quick questions return inside the planner in 7.16.0",
       "retired": true
     },
     {
       "scenario": "s10",
       "owner": "HOLD",
-      "reason": "the question pages are retired; quick questions return inside the planner in 7.14.0",
+      "reason": "the question pages are retired; quick questions return inside the planner in 7.16.0",
       "retired": true
     },
     {
       "scenario": "s11",
       "owner": "HOLD",
-      "reason": "the question pages are retired; quick questions return inside the planner in 7.14.0",
+      "reason": "the question pages are retired; quick questions return inside the planner in 7.16.0",
       "retired": true
     }
   ]

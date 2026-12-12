@@ -29,8 +29,7 @@ import { incomeLayersRows } from './incomeLayersGraphic.js';
 import { reviewHtml, levelsWorking } from './reviewView.js';
 import { entriesOf } from './homeBannerUi.js';
 import { saverVerdictOf } from '../answers/plan/saving.js';
-import { saverBlockOf } from '../v7/state/saverBlock.js';
-import { saverBlockText, SAVER_ENV } from './saverAnswerUi.js';
+import { SAVER_ENV } from './saverAnswerUi.js';
 import { householdVerdictHtml } from './householdView.js';
 import { householdNamesOf } from '../answers/plan/householdRun.js';
 import { FALL_AT_START, LOWER_RETURNS_PCT, PRICES_FASTER } from '../answers/plan/stressPanel.js';
@@ -143,7 +142,8 @@ export function installReview(win, doc, deps) {
       const start = tryStartOf(sc, { today: dayKeyOf(ctx.now) });
       const { box, settings: c } = reviewRunsOf(s, start, d.strategyPlanFor);
       const ladder = FROM_HERE_STEPS.map((pc) => ({ pc, chance: null }));
-      rv = { ...base, names, stepsWords, lastsState: 'working', lastsFrom: lastsFromWords(start), ladder, levels: levelsWorking(), hurts: [], choices: [], compare: null };
+      const saverWanted = !!(v && v.ok && typeof d.saverRun === 'function');
+      rv = { ...base, names, stepsWords, lastsState: 'working', lastsFrom: lastsFromWords(start), ladder, levels: levelsWorking(), hurts: [], choices: [], compare: null, saverWanted };
       paint();
 
       // 4: the one test from today's figures, the plan's own steps for the years left
@@ -152,6 +152,8 @@ export function installReview(win, doc, deps) {
       const lasts = fromHereOf(one.r, one.p);
       if (!lasts) { rv.lastsState = 'failed'; rv.lastsWhy = (one.r && one.r.reason) || 'The test could not run on these figures.'; rv.ladder = null; rv.levels = null; paint(); return; }
       rv.lasts = lasts; rv.lastsState = 'done';
+      // a plan still saving: the pots its drawing years start from, read off the run's own plan (never worked out again here)
+      if (base.phase === 'saving' && one.p) rv.lastsStart = { total: Math.round((+one.p.pot || 0) + (+one.p.isa || 0)), lives: !!one.p.stopLives };
       let layers = []; try { layers = incomeLayersRows(one.r, one.p); } catch { layers = []; }
       rv.outcomes = { wealth: one.r.cones && one.r.cones.wealth, startAge: lasts.startAge, layers };
       ladder.find((x) => x.pc === 0).chance = lasts.chance;
@@ -160,6 +162,21 @@ export function installReview(win, doc, deps) {
       const isLockedPlan = !!(sc.decisionTool && sc.decisionTool.settings && sc.decisionTool.settings.locked);
       rv.compare = { lock: isLockedPlan && docR && docR.ruin ? { chance: headlineChanceOf(docR), on: String(sc.planDocument.lockedAt || '').slice(0, 10) } : null, record: null };
       paint();
+
+      // 4: a plan still saving — the Accumulation answer (question B on the plan's figures), which leads In short and Will it last?
+      let saverEnv = null, baseS = null;
+      if (saverWanted) {
+        try {
+          saverEnv = { today, ...SAVER_ENV, ...(v.env || {}) };
+          const result = await d.saverRun(v.inputs, saverEnv);
+          if (!alive()) return;
+          const w = result && result.verdict && typeof result.verdict.weighted === 'number' ? result.verdict.weighted : null;
+          baseS = w == null ? null : (w <= 1 ? w * 100 : w);
+          const n = v.notes || {};
+          rv.saverTest = baseS == null ? null : { chance: baseS, band: result.verdict.band || null, aim: n.aimMonthly, age: n.stopAge };
+        } catch (e) { console.warn('review: the saver run', e); rv.saverTest = null; }
+        paint();
+      }
 
       const points = [{ f: 1, chance: lasts.chance }];
       const chanceAt = async (f) => {
@@ -181,15 +198,20 @@ export function installReview(win, doc, deps) {
       const thisTY = (() => { const k = sc.decisionTool && isObj(sc.decisionTool.taxYears) ? sc.decisionTool.taxYears : {}; const y = today.slice(5, 7) >= '04' ? +today.slice(0, 4) : +today.slice(0, 4) - 1; const key = String(y % 100).padStart(2, '0') + '/' + String((y + 1) % 100).padStart(2, '0'); return { cpi: +(k[key] && k[key].cpi) || 0, label: y + '/' + String((y + 1) % 100).padStart(2, '0') }; })();
       const cpi = thisTY.cpi > 0 ? thisTY.cpi : DECISION_ASSUMED_CPI;
       const fNoRise = Math.round((1 / (1 + cpi)) * 10000) / 10000;
+      // a plan still saving draws nothing yet: its rows run on the drawing years, from the stop, and "no rise this year" is not one
+      const saving = base.phase === 'saving';
+      const fromWhen = saving ? 'from when you stop work' : 'from today';
       rv.choices = [
-        { id: 'less', title: 'Spending 10% less', what: 'Every year\'s income 10% lower, from today.', base: lasts.chance, chance: points.find((x) => Math.abs(x.f - SPEND_LESS) < 1e-9)?.chance ?? null },
-        { id: 'norise', title: 'No rise this year', what: 'Your income does not rise with prices this year, so every later year is about ' + (Math.round(cpi * 1000) / 10) + '% lower in today\'s money (' + (thisTY.cpi > 0 ? 'the price rise you entered for ' + thisTY.label : 'the plan\'s assumed ' + (Math.round(cpi * 1000) / 10) + '% a year') + ').', base: lasts.chance, chance: null },
-        { id: 'more', title: 'Spending 10% more', what: 'Every year\'s income 10% higher, from today.', base: lasts.chance, chance: points.find((x) => Math.abs(x.f - SPEND_MORE) < 1e-9)?.chance ?? null }
+        { id: 'less', title: 'Spending 10% less', what: 'Every year\'s income 10% lower, ' + fromWhen + '.', base: lasts.chance, chance: points.find((x) => Math.abs(x.f - SPEND_LESS) < 1e-9)?.chance ?? null },
+        ...(saving ? [] : [{ id: 'norise', title: 'No rise this year', what: 'Your income does not rise with prices this year, so every later year is about ' + (Math.round(cpi * 1000) / 10) + '% lower in today\'s money (' + (thisTY.cpi > 0 ? 'the price rise you entered for ' + thisTY.label : 'the plan\'s assumed ' + (Math.round(cpi * 1000) / 10) + '% a year') + ').', base: lasts.chance, chance: null }]),
+        { id: 'more', title: 'Spending 10% more', what: 'Every year\'s income 10% higher, ' + fromWhen + '.', base: lasts.chance, chance: points.find((x) => Math.abs(x.f - SPEND_MORE) < 1e-9)?.chance ?? null }
       ];
       paint();
-      rv.choices.find((x) => x.id === 'norise').chance = await chanceAt(fNoRise);
-      if (!alive()) return;
-      paint();
+      if (!saving) {
+        rv.choices.find((x) => x.id === 'norise').chance = await chanceAt(fNoRise);
+        if (!alive()) return;
+        paint();
+      }
 
       // 7: what would hurt — the rows "Try the bad years" runs, on the same copy from today's figures; and five years longer
       const rowIds = ['asPlanned', 'fall', 'lower', 'prices'];
@@ -201,7 +223,7 @@ export function installReview(win, doc, deps) {
       const asP = rowRes.asPlanned && rowRes.asPlanned.a ? rowRes.asPlanned.a.chancePct : null;
       const rowOf = (id, title, what) => { const r = rowRes[id]; return r && !r.na && r.a && asP != null ? { id, title, what, chance: r.a.chancePct, base: asP } : { id, title, what, na: (r && r.na) || 'failed' }; };
       rv.hurts = [
-        rowOf('fall', 'A fall at the start', 'Shares lose at least ' + Math.round(FALL_AT_START * 100) + '% of their value, after rising prices, in the coming year.'),
+        rowOf('fall', 'A fall at the start', 'Shares lose at least ' + Math.round(FALL_AT_START * 100) + '% of their value, after rising prices, ' + (saving ? 'in the first year the money is drawn on.' : 'in the coming year.')),
         rowOf('lower', 'Lower returns', 'Everything held in funds and cash grows by ' + LOWER_RETURNS_PCT + '% a year less, after rising prices.'),
         rowOf('prices', 'Prices rising faster', 'Prices rise ' + Math.round(PRICES_FASTER * 100) + '% a year faster in every future; fixed sums and capped pensions fall behind.')
       ];
@@ -235,19 +257,12 @@ export function installReview(win, doc, deps) {
         } catch (e) { console.warn('review: the record before', e); }
       }
 
-      // 4: a plan still saving — the Accumulation answer's own sentence (question B on the plan's figures), and two choices
-      if (v && v.ok && typeof d.saverRun === 'function') {
+      // 7: a plan still saving — two choices on its own test (working one more year, paying in more)
+      if (saverWanted && baseS != null) {
         try {
-          const env = { today, ...SAVER_ENV, ...(v.env || {}) };
-          const result = await d.saverRun(v.inputs, env);
-          if (!alive()) return;
-          const block = saverBlockOf(v, { status: 'final', result });
-          const head = block && Array.isArray(block.lines) ? block.lines.find((l) => l.id === 'head') : null;
-          if (head) rv.saverLine = { text: saverBlockText(head) };
-          const w = result && result.verdict && typeof result.verdict.weighted === 'number' ? result.verdict.weighted : null;
-          if (w != null) {
+          const env = saverEnv;
+          {
             const pct = (x) => (x <= 1 ? x * 100 : x);
-            const baseS = pct(w);
             const stopAge = v.inputs.stop && v.inputs.stop.age;
             const later = { group: 'saver', id: 'later', title: 'Working one more year', what: 'You stop work at ' + (stopAge + 1) + ' instead of ' + stopAge + '.', base: baseS, chance: null };
             const pay = v.inputs.you && v.inputs.you.payIn;

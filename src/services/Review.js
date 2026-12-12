@@ -11,6 +11,10 @@
  *                                       income to test, or the answer, from the shares tested so far (a halving search)
  *   monthAt(base, f)                    this year's month after tax with every income figure × f (the plan's own bands)
  *   inShortOf(review)                   the three or four sentences that open the page, built from the sections below it
+ *   testWordsOf(review)                 how the page names its one test: from today's figures (a plan being drawn), or the
+ *                                       drawing years on their own (a plan still saving), in one place for every section
+ *   saverSentenceOf(saverTest)          a saver's test of the saving and drawing years together, its chance in the sentence
+ *   roundMoney(v)                       a range's figure: to the nearest £1,000 (£100 under £10,000)
  *
  * Words: tell, never instruct. "Falls short", never "fails". Today's money, after tax unless it says before tax.
  */
@@ -30,6 +34,7 @@ import { pathDocOf, checkInsOf, whatChanged } from '../answers/plan/checkIn.js';
 import { dismissedOf } from '../answers/plan/tasks.js';
 import { monthlyNet } from '../answers/plan/spend.js';
 import { dbStartAgeOf } from '../ui/dbStartSetting.js';
+import { pctText, CHANCE_BARS } from './OneAnswer.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const num = (v) => (v == null || v === '' || !Number.isFinite(+v) ? null : +v);
@@ -326,6 +331,7 @@ export function reviewBaseOf(plan, ctx, { settings = null, saver = null, strateg
     name: (plan && plan.planDetails && plan.planDetails.name) || (plan && plan.name) || '',
     today, phase, stageKey: stage.key, locked, strategyId: s.strategyId || 'pots-and-valves', strategyName,
     ageNow, endAge, firstTaxYear: timing ? num(timing.firstTaxYear) : null,
+    firstTaxYearLabel: timing && num(timing.firstTaxYear) != null ? taxYearLabel(num(timing.firstTaxYear)) : null,
     hasRecords: history.length > 0,
     figures, band, taken,
     saver: phase === 'saving' ? { monthly: saver && num(saver.total), employer: saver && num(saver.employer), path: saverPath } : null,
@@ -345,6 +351,41 @@ export function reviewBaseOf(plan, ctx, { settings = null, saver = null, strateg
 // ---- In short --------------------------------------------------------------------------------------------------------------
 
 const n0 = (v) => Math.round(+v || 0).toLocaleString('en-GB');
+
+/** A range's figure, as the page says it: to the nearest £1,000, or £100 under £10,000 (never "£560,278 to £672,354"). */
+export function roundMoney(v) {
+  const x = +v || 0;
+  const step = Math.abs(x) < 10000 ? 100 : 1000;
+  return Math.round(x / step) * step;
+}
+
+/**
+ * How the page names its one test (fix round, 7.14.0). A plan being drawn: from today's figures. A plan still saving: its
+ * drawing years on their own, from the pots the plan projects at the stop (the test of the saving and drawing years
+ * together is the saver's own, said first). Every section reads these words from here.
+ */
+export function testWordsOf(rv) {
+  if (rv && rv.phase === 'saving') {
+    return { test: 'the test of the drawing years on their own', same: 'the same test of the drawing years on their own', row: 'The drawing years on their own', most: 'The most the drawing years on their own pay in full' };
+  }
+  return { test: 'the test from today\'s figures', same: 'the same test from today\'s figures', row: 'From today\'s figures', most: 'The most today\'s figures pay in full' };
+}
+
+/** The saver's verdict band, in words that tell (never instruct). */
+const SAVER_BAND_WORDS = Object.freeze({ yes: 'on course at your level', close: 'close at your level', no: 'not enough at your level' });
+
+/**
+ * "Saving as you are, the test of your saving and drawing years together gives £2,210 a month from 60 a 78.0% chance,
+ * counted by how long people live: not enough at your level." `t`: { chance (percent), band, aim (a month after tax), age }.
+ */
+export function saverSentenceOf(t) {
+  if (!t || !Number.isFinite(+t.chance)) return null;
+  // the aim as the saver's verdict carries it: already in words ("£2,210"), or a figure
+  const amount = typeof t.aim === 'string' && /£\d/.test(t.aim) ? t.aim : +t.aim > 0 ? pounds(t.aim) : null;
+  const aim = amount ? amount + ' a month' + (num(t.age) != null ? ' from ' + t.age : '') : 'your plan';
+  return 'Saving as you are, the test of your saving and drawing years together gives ' + aim + ' a ' + pctText(+t.chance, 1, CHANCE_BARS) + ' chance, counted by how long people live' + (SAVER_BAND_WORDS[t.band] ? ': ' + SAVER_BAND_WORDS[t.band] : '') + '.';
+}
+
 /** "higher by £14,000" / "lower by £3,000" / "the same". */
 const moveWords = (m) => (Math.abs(m) < 0.5 ? 'the same as' : pounds(m) + (m > 0 ? ' higher than' : ' lower than'));
 
@@ -356,11 +397,17 @@ export function inShortOf(rv) {
   if (!rv) return [];
   const out = [];
   const L = rv.lasts;
+  const T = testWordsOf(rv);
+  const saving = rv.phase === 'saving';
+  // a plan still saving: its own test of the saving and drawing years together leads (the Accumulation answer)
+  const st = saving ? saverSentenceOf(rv.saverTest) : null;
+  if (st) out.push({ id: 'saver', text: st });
   if (L && L.futures === 1) {
-    out.push({ id: 'lasts', text: L.short ? 'From today\'s figures the plan falls short at age ' + L.timing.ages.earliest + ', before ' + L.endAge + '.' : 'From today\'s figures the plan pays in full to ' + L.endAge + '.' });
+    const at = saving ? T.row + ':' : T.row;
+    out.push({ id: 'lasts', text: L.short ? at + ' the plan falls short at age ' + L.timing.ages.earliest + ', before ' + L.endAge + '.' : at + ' the plan pays in full to ' + L.endAge + '.' });
   } else if (L && L.futures > 0) {
     const what = L.cut ? 'your plan pays in full' : 'your money lasts';
-    out.push({ id: 'lasts', text: 'From today\'s figures ' + what + ' to ' + L.endAge + ' in ' + n0(L.full) + ' of ' + n0(L.futures) + ' futures.' });
+    out.push({ id: 'lasts', text: saving ? T.row + ', from ' + L.startAge + ': ' + what + ' to ' + L.endAge + ' in ' + n0(L.full) + ' of ' + n0(L.futures) + ' futures.' : 'From today\'s figures ' + what + ' to ' + L.endAge + ' in ' + n0(L.full) + ' of ' + n0(L.futures) + ' futures.' });
   }
   const P = rv.pays;
   if (P && P.record && P.record.net > 0) out.push({ id: 'pays', text: 'This year the plan pays ' + pounds(P.record.net) + ' a month after tax, as you last recorded it.' });

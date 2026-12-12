@@ -111,7 +111,7 @@ export function installFromHere(win, doc, deps) {
       out.innerHTML = d.asWhatIf(fromHereHtml(data));   // a what-if is never marked as the plan's figure
       const rows = ladderStepsOf(mode === 'flat' ? amount : 100).map((x) => ({ ...x, chance: x.pc === 0 ? data.chance : null }));
       const words = mode === 'flat' ? (row) => money(row.amount) + ' a year after tax' : () => 'Your plan’s own steps';
-      const paint = (done) => { const lad = $('fromHereLadder'); if (lad) lad.innerHTML = fromHereLadderHtml(rows, { done, total: rows.length, amountWords: words }); };
+      const paint = (done) => { const lad = $('fromHereLadder'); if (lad) lad.innerHTML = fromHereLadderHtml(rows, { done, total: rows.length, amountWords: words, one: data.futures === 1 }); };
       let done = 1; paint(done);
       for (const row of rows) {
         if (row.pc === 0) continue;

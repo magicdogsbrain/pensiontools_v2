@@ -100,15 +100,30 @@ describe('From here says it plainly', () => {
     expect(yearsPaidWords({ years: 20, short: 127, yearsPaidExact: 19.38 })).toBe('19.4 of the 20 years');
     expect(yearsPaidWords({ years: 29, short: 0, yearsPaidExact: 29 })).toBe('all 29 years');
   });
-  it('when the short ones fell short: "The earliest fell short at age 88; half of them had by age 94."', () => {
+  it('when the short ones fell short: "The earliest fell short at age 88; half of them had fallen short by age 94."', () => {
     const d = { years: 35, startAge: 60, endAge: 95, futures: 100, full: 89, short: 11, chance: 89, coverage: 99.5, yearsPaid: 34.8, yearsPaidExact: 34.83,
       timing: { byYear: Array.from({ length: 35 }, (_, i) => (i === 28 ? 5 : i === 34 ? 6 : 0)), earliest: 28, middle: 34, meanLasted: 31.3, ages: { earliest: 88, middle: 94 }, early: false },
       stillGoing: Array.from({ length: 36 }, () => 100), left: null, history: null, cut: false };
-    expect(fromHereHtml(d)).toContain('The earliest fell short at age 88; half of them had by age 94.');
+    expect(fromHereHtml(d)).toContain('The earliest fell short at age 88; half of them had fallen short by age 94.');
   });
   it('the note over the boxes: a plan still saving says the pension is grown to the stop, then the years from there', () => {
     expect(fromHereStartWords({ atStop: { middle: 428000 }, startAge: 60, yearsLeft: 35 }))
       .toBe('Your pension today is grown to the day work stops, at age 60 (in the middling case, about £428,000); then the test covers the 35 years from that age, to age 95.');
     expect(fromHereStartWords({ startAge: 66, yearsLeft: 29 })).toBe('The pots start from your plan. From age 66, the plan has 29 years left, to age 95.');
+  });
+});
+
+describe('From here with one future (a way that pays fixed sums): the Review\'s words, never "1 futures"', () => {
+  it('paid in full, from age to age; the ladder says paid in full or falls short', () => {
+    const d = { years: 20, startAge: 70, endAge: 90, futures: 1, full: 1, short: 0, chance: 100, coverage: 100, yearsPaid: 20, yearsPaidExact: 20, timing: { byYear: [], earliest: null, middle: null, ages: {}, meanLasted: 0 }, stillGoing: [100, 100], left: { low: 136000, middle: 136000, high: 136000 }, history: null };
+    const h = fromHereHtml(d);
+    expect(h).toContain('From these figures the plan pays in full for all 20 years, to age 90.');
+    expect(h).toContain('it is paid in full or it is not');
+    expect(h).not.toMatch(/Of 1 futures|of the futures/);
+    const rows = [{ pc: -10, amount: 0, chance: 100 }, { pc: 0, amount: 0, chance: 100 }, { pc: 10, amount: 0, chance: 0 }];
+    const lad = fromHereLadderHtml(rows, { done: 3, total: 3, one: true });
+    expect(lad).toContain('Paid in full?');
+    expect(lad).toContain('Falls short');
+    expect(lad).not.toMatch(/\d%<\/td>/);
   });
 });

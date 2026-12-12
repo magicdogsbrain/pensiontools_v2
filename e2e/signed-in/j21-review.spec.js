@@ -53,6 +53,9 @@ test('the Review of a locked plan with months recorded: its figures, the split o
   expect(where).toMatch(/your record for September 2026: £612,740 in all/);
   expect(where).toContain('£587,700');
   expect(where).toContain('£25,040');
+  // (fix round) the line under the title names the strategy; what was taken this tax year is set against the months set out
+  await expect(review.locator('.rv-head .hint')).toContainText('Buckets in order');
+  if (/taken before tax/.test(where)) expect(where).toMatch(/taken before tax, (the same as the months set out|£[\d,]+ (more|less) than the £[\d,]+ the months set out)\./);
 
   const changed = await review.locator('section[data-rv="changed"]').innerText();
   const fell = /your pension fell by £([\d,]+) \(£([\d,]+) to £([\d,]+)\)/.exec(changed);

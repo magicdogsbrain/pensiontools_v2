@@ -43,10 +43,23 @@ export function countSentenceOf(d) {
 
 const section = (title, body) => '<div style="margin-top:14px;"><div class="section-title" style="font-size:13px;">' + esc(title) + '</div>' + body + '</div>';
 
+/**
+ * A test with one future (a way of drawing that pays fixed sums, as a gilt ladder; 7.14.0, the Review's words): paid in full
+ * or not, never "1 futures" or a share of them.
+ */
+function oneFutureHtml(d) {
+  const sentence = d.short ? 'From these figures the plan falls short at age ' + d.timing.ages.earliest + ', before ' + d.endAge + '.' : 'From these figures the plan pays in full for all ' + yrs(d.years) + ', to age ' + d.endAge + '.';
+  let h = '<p style="font-size:16px;margin:4px 0 6px;" data-fh-count="1"><strong>' + esc(sentence) + '</strong></p>';
+  h += '<p class="hint" style="margin:0;" data-fh-one="1">This way of drawing pays fixed sums, so the test has one future, not a range: it is paid in full or it is not. From age ' + d.startAge + ' to ' + d.endAge + '.</p>';
+  if (d.left) h += section('Left at the end, today\'s money', '<p style="margin:0;" data-fh-left="1">About ' + esc(leftText(d.left.middle)) + ' is left at ' + d.endAge + ' (the test has one future).</p>');
+  return h;
+}
+
 export function fromHereHtml(d) {
   if (!d) return '';
   const age = (y) => d.startAge + y;
   let h = '<div class="card" data-from-here="1"><h2>From here: the next ' + yrs(d.years) + ' <span class="hint" style="font-weight:normal;font-size:13px;">— a what-if, nothing is saved</span></h2>';
+  if (d.futures === 1) return h + oneFutureHtml(d) + '<div id="fromHereLadder" data-fh-ladder="1"></div></div>';
   h += '<p style="font-size:16px;margin:4px 0 6px;" data-fh-count="1"><strong>' + esc(countSentenceOf(d)) + '</strong></p>';
   h += '<p class="hint" style="margin:0;">That is ' + pctText(d.chance, 1, CHANCE_BARS) + ' of the futures, from age ' + d.startAge + ' to ' + d.endAge + '.</p>';
   // 2: when the ones that fell short did so
@@ -60,7 +73,7 @@ export function fromHereHtml(d) {
       label: 'When the futures that fell short first did so, year by year'
     });
     h += section('When the ones that fell short did so',
-      '<p class="hint" style="margin:0 0 4px;">Each bar counts the futures that first ' + (d.cut ? 'cut the income' : 'ran out') + ' in that year. The earliest fell short at age ' + t.ages.earliest + '; half of them had by age ' + t.ages.middle + '. The futures that fell short lasted ' + d1(t.meanLasted) + ' years on average.</p>'
+      '<p class="hint" style="margin:0 0 4px;">Each bar counts the futures that first ' + (d.cut ? 'cut the income' : 'ran out') + ' in that year. The earliest fell short at age ' + t.ages.earliest + '; half of them had fallen short by age ' + t.ages.middle + '. The futures that fell short lasted ' + d1(t.meanLasted) + ' years on average.</p>'
       + '<div class="machine-scroll" data-fh-bars="1">' + svg + '</div>');
   }
   // 3: the years paid
@@ -93,11 +106,11 @@ export function fromHereHtml(d) {
  * ladder's order; a row still running has chance null. `amountWords(row)` says the amount (a year after tax, or the steps
  * scaled).
  */
-export function fromHereLadderHtml(rows, { done = 0, total = 5, amountWords = (r) => money(r.amount) + ' a year' } = {}) {
+export function fromHereLadderHtml(rows, { done = 0, total = 5, amountWords = (r) => money(r.amount) + ' a year', one = false } = {}) {
   if (!Array.isArray(rows) || !rows.length) return '';
   const working = done < total ? '<p class="hint" style="margin:0 0 4px;" data-fh-working="1">Working: ' + done + ' of ' + total + ' runs done…</p>' : '';
   return '<div style="margin-top:14px;"><div class="section-title" style="font-size:13px;">Other amounts, the same test</div>' + working
-    + '<div class="table-scroll-container"><table><thead><tr><th>Amount</th><th>Chance of being paid in full for every year</th></tr></thead><tbody>'
-    + rows.map((r) => '<tr' + (r.pc === 0 ? ' style="font-weight:700;"' : '') + ' data-fh-row="' + r.pc + '"><td>' + esc(amountWords(r)) + (r.pc === 0 ? ' (as asked)' : ' (' + (r.pc > 0 ? '+' : '') + r.pc + '%)') + '</td><td>' + (r.chance == null ? '…' : pctText(r.chance, 1, CHANCE_BARS)) + '</td></tr>').join('')
+    + '<div class="table-scroll-container"><table><thead><tr><th>Amount</th><th>' + (one ? 'Paid in full?' : 'Chance of being paid in full for every year') + '</th></tr></thead><tbody>'
+    + rows.map((r) => '<tr' + (r.pc === 0 ? ' style="font-weight:700;"' : '') + ' data-fh-row="' + r.pc + '"><td>' + esc(amountWords(r)) + (r.pc === 0 ? ' (as asked)' : ' (' + (r.pc > 0 ? '+' : '') + r.pc + '%)') + '</td><td>' + (r.chance == null ? '…' : one ? (r.chance >= 99.95 ? 'Paid in full' : 'Falls short') : pctText(r.chance, 1, CHANCE_BARS)) + '</td></tr>').join('')
     + '</tbody></table></div></div>';
 }

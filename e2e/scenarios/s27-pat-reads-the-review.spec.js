@@ -65,6 +65,10 @@ test('s27 · Pat, 63, reads the Review of a locked plan with two months recorded
     q.exact('the age the test starts from', ages ? Number(ages[1]) : null, PAT63.age, { byHand: 'Pat is 63, in the plan\'s first year', owner: 'FACTS' });
     q.exact('the years the test covers', years, ages ? Number(ages[2]) - PAT63.age : null, { byHand: 'the end age the Review states − 63', owner: 'FACTS' });
     const rvChance = pctOf(lasts);
+    // (fix round) the line under the title names the strategy; "fallen short", never "half of them had by"
+    const head = await review.locator('.rv-head .hint').innerText();
+    q.exact('the strategy named under the title', head.includes('Pots & Valves'), true, { byHand: 'the plan\'s strategy, Pots & Valves', owner: 'FACTS' });
+    q.exact('the words for when the short ones fell short', /half of them had by/.test(lasts), false, { byHand: '"half of them had fallen short by age …"', owner: 'FACTS' });
     q.never('the Review', await neverOnAnyPage(page, { view: 'full' }));
 
     await q.step('the Review\'s link to From here', () => review.getByRole('link', { name: /This test on its own page/ }).click());

@@ -46,7 +46,8 @@ export const RELEASES = [
       'What has changed splits a move in your pots into what was taken out or paid in and what the investments did, with how much prices rose over the same months.',
       'Will it last? runs the From here test on your plan’s own income steps for the years left, beside the figure when the plan was locked and at your record before the latest.',
       'What you can take out shows this year’s income a month after tax, the chance at 10% and 20% less and more, and the most the plan’s income can be at Careful (19 in 20), Balanced (18 in 20) and Bold (14 in 20).',
-      'What could go wrong runs the bad-years rows the test can run honestly on your plan from today, plus living five years longer, and shows each as the change in the chance.',
+      'What could go wrong tries a fall in shares in the coming year, lower returns, faster-rising prices and living five years longer, and shows each as the change in the chance. The market ones are not tried on a locked gilt ladder.',
+      'For a plan still saving, the Review opens with the test of your saving and drawing years together, its chance counted by how long people live, then the drawing years on their own from the pots the plan projects when you stop.',
       'Print or save as PDF prints the Review alone; Copy as text copies its words and figures.'
     ],
     corrections: [
@@ -54,7 +55,7 @@ export const RELEASES = [
     ],
     effects: {
       budget: [],
-      stress: ['From here can move on a locked plan with months recorded, most for a plan locked in an earlier tax year (see Corrections). Will it last? and every other figure are unchanged. From here opened from the Review uses your plan’s own steps and shows the same chance as the Review.'],
+      stress: ['From here can move on a locked plan with months recorded, most for a plan locked in an earlier tax year (see Corrections). Will it last? and every other figure are unchanged. From here opened from the Review uses your plan’s own steps and shows the same chance as the Review. On a way that pays fixed sums, such as a gilt ladder, From here now says whether it is paid in full rather than giving a share of one future.'],
       strategies: [],
       decision: [],
       accumulation: [],
@@ -62,8 +63,7 @@ export const RELEASES = [
     },
     actions: [],
     notes: [
-      'The Review gives the chance as a count of futures paid in full, not weighted by how long people live. The weighted chance stays on Stress Tester → Will it last?.',
-      'A locked gilt ladder’s gilts pay fixed sums, so the Review does not try the market rows on it.'
+      'The Review gives the chance as a count of futures paid in full, not weighted by how long people live. The weighted chance stays on Stress Tester → Will it last?.'
     ]
   },
   {

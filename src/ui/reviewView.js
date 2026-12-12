@@ -9,7 +9,7 @@
  *   ladderRowWords(row, rv)   the words of one row of "Other amounts"
  *   levelWords(lv, rv)        the words of one level of sureness
  */
-import { inShortOf, monthWords, dayWords, monthAt, LEVELS } from '../services/Review.js';
+import { inShortOf, monthWords, dayWords, monthAt, LEVELS, testWordsOf, saverSentenceOf, roundMoney } from '../services/Review.js';
 import { countSentenceOf, yearsPaidWords } from './fromHereView.js';
 import { pctText, CHANCE_BARS, leftText } from '../services/OneAnswer.js';
 import { barChartSvg, lineChartSvg, linesChartSvg } from './lineChart.js';
@@ -17,6 +17,8 @@ import { incomeLayersSvg } from './incomeLayersGraphic.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const pounds = (v) => '£' + Math.round(Math.abs(+v || 0)).toLocaleString('en-GB');
+/** A range's figure: to the nearest £1,000 (£100 under £10,000), never to the pound. */
+const rounded = (v) => pounds(roundMoney(v));
 const n0 = (v) => Math.round(+v || 0).toLocaleString('en-GB');
 const d1 = (v) => (Math.round((+v || 0) * 10) / 10).toLocaleString('en-GB', { maximumFractionDigits: 1 });
 const pc = (v) => pctText(v, 1, CHANCE_BARS);
@@ -50,9 +52,9 @@ function bandWords(b) {
   if (b.verdict === 'gilts-held-to-pay') return 'A ladder held to pay is read against its schedule of payments, not a range of pots: the plan document shows where each rung stands.';
   if (b.verdict !== 'band') return null;
   const since = b.pricesSince ? ' in the prices of ' + monthWords(b.pricesSince) : '';
-  const range = pounds(b.p10) + ' to ' + pounds(b.p90) + since + ', middle ' + pounds(b.p50);
+  const range = rounded(b.p10) + ' to ' + rounded(b.p90) + since + ', middle ' + rounded(b.p50);
   if (b.where === 'within') return 'That is within the range the plan expected for this point (' + range + ').';
-  return 'That is ' + pounds(b.by) + (b.where === 'above' ? ' above' : ' below') + ' the range the plan expected for this point (' + range + ').';
+  return 'That is about ' + rounded(b.by) + (b.where === 'above' ? ' above' : ' below') + ' the range the plan expected for this point (' + range + ').';
 }
 
 const SAVER_BAND = (band) => (/below p10|below the cautious/.test(band) ? 'below' : /above p90|above the strong/.test(band) ? 'above' : band === 'start' ? 'start' : 'within');
@@ -69,7 +71,7 @@ function whereSection(rv) {
   if (rv.taken) {
     const t = rv.taken;
     let s = 'This tax year (' + t.taxYear + ') you have recorded ' + t.recorded + (t.recorded === 1 ? ' month' : ' months') + ': ' + pounds(t.drawn) + ' taken before tax';
-    if (t.said != null) s += ', against ' + pounds(t.said) + ' the months set out' + (Math.abs(t.diff || 0) >= 1 ? ' (' + pounds(t.diff) + (t.diff > 0 ? ' more' : ' less') + ')' : '');
+    if (t.said != null) s += Math.abs((+t.drawn || 0) - (+t.said || 0)) < 1 ? ', the same as the months set out' : ', ' + pounds((+t.drawn || 0) - (+t.said || 0)) + ((+t.drawn || 0) > (+t.said || 0) ? ' more' : ' less') + ' than the ' + pounds(t.said) + ' the months set out';
     h += '<p data-rv-taken="1">' + esc(s + '.') + '</p>';
   }
   if (rv.saver) {
@@ -77,7 +79,7 @@ function whereSection(rv) {
     const P = rv.saver.path;
     if (P) {
       const where = SAVER_BAND(P.band);
-      const range = pounds(P.low) + ' to ' + pounds(P.high) + ', middle ' + pounds(P.expected);
+      const range = rounded(P.low) + ' to ' + rounded(P.high) + ', middle ' + rounded(P.expected);
       h += '<p data-rv-path="' + where + '">' + esc(where === 'start' ? 'The saving path has only just begun.' : 'Your pots sit ' + (where === 'within' ? 'within' : where) + ' the saving path\'s range for this month (' + range + ').') + '</p>';
     }
   }
@@ -98,6 +100,12 @@ function spanWords(sp, opening) {
   return lines;
 }
 
+/** "markets, charges and anything not recorded added £2,600." / "… took £4,350 off." */
+const restWords = (rest) => (Math.abs(rest || 0) < 0.5 ? 'markets, charges and anything not recorded made no difference.' : 'markets, charges and anything not recorded ' + (rest > 0 ? 'added ' + pounds(rest) + '.' : 'took ' + pounds(rest) + ' off.'));
+
+/** A gilt ladder held to pay (its band reading, or the way itself): its worth on a day is not what it pays. */
+const heldLadder = (rv) => !!(rv && ((rv.band && rv.band.verdict === 'gilts-held-to-pay') || rv.strategyId === 'full-il-gilt'));
+
 function changedSection(rv) {
   const C = rv.changed || {};
   const blocks = [];
@@ -112,14 +120,17 @@ function changedSection(rv) {
     if (!first) { first = L[0]; blocks.push(L.slice(1).map((t) => '<p>' + esc(t) + '</p>').join('')); }
     else blocks.push(L.map((t) => '<p>' + esc(t) + '</p>').join(''));
   }
+  // a ladder held to pay, once its move is split: what its gilts are worth on a day is not what it pays
+  const split = [C.record, C.lock].some((sp) => sp && sp.move && !sp.gaps.length);
+  if (split && heldLadder(rv)) blocks.push('<p data-rv-ladder-held="1">' + esc('A ladder held to its end dates pays the same whatever its gilts are worth on a given day.') + '</p>');
   if (C.saver) {
     const S = C.saver;
     const moved = S.toPot - S.fromPot;
     const rec = S.kind === 'records';
     const t0 = (rec ? 'Between your pot records for ' + monthWords(S.from) + ' and ' + monthWords(S.to) : 'Between your check-ins of ' + dayWords(S.from) + ' and ' + dayWords(S.to)) + ', your ' + (S.isaCounted ? 'pots' : 'pension') + (Math.abs(moved) < 0.5 ? ' stayed the same' : (moved > 0 ? ' rose by ' : ' fell by ') + pounds(moved)) + ' (' + pounds(S.fromPot) + ' to ' + pounds(S.toPot) + ').';
     const t1 = rec
-      ? (S.paidAssumed == null ? '' : 'Taking what goes in each month as the plan says, ' + pounds(S.paidAssumed) + ' went in over ' + S.months + (S.months === 1 ? ' month' : ' months') + '; the other ' + pounds(Math.abs(S.rest)) + (S.rest >= 0 ? ' came from' : ' went on') + ' markets, charges and anything not recorded.')
-      : pounds(S.paidPension + (S.paidSavings || 0)) + ' was paid in as recorded; ' + pounds(Math.abs(S.rest)) + (S.rest >= 0 ? ' came from' : ' went on') + ' markets, charges and anything not recorded.';
+      ? (S.paidAssumed == null ? '' : 'Taking what goes in each month as the plan says, ' + pounds(S.paidAssumed) + ' went in over ' + S.months + (S.months === 1 ? ' month' : ' months') + '; ' + restWords(S.rest))
+      : pounds(S.paidPension + (S.paidSavings || 0)) + ' was paid in as recorded; ' + restWords(S.rest);
     if (!first) { first = t0; if (t1) blocks.push('<p>' + esc(t1) + '</p>'); } else blocks.push('<p>' + esc(t0) + '</p>' + (t1 ? '<p>' + esc(t1) + '</p>' : ''));
   }
   for (const c of C.plan || []) {
@@ -154,26 +165,41 @@ const changeText = (rv, c, base) => {
 function lastsSection(rv) {
   if (rv.lastsState === 'failed') return lead(rv.lastsWhy || 'The test could not run on these figures.') + go('stress', 'fromhere', 'The test from here on the Stress Tester');
   const d = rv.lasts;
+  const T = testWordsOf(rv);
+  const saving = rv.phase === 'saving';
   let h = '';
-  if (rv.saverLine && rv.saverLine.text) h += lead('The test of your saving and drawing years together: ' + rv.saverLine.text, ' data-rv-saver="1"');
-  if (!d) return h + working('Running the test from today\'s figures…');
+  // a plan still saving: its own test of the saving and drawing years together leads, its chance in the sentence
+  const st = saving ? saverSentenceOf(rv.saverTest) : null;
+  if (st) h += lead(st, ' data-rv-saver="1"');
+  else if (saving && rv.saverTest === undefined && rv.saverWanted) h += working('Running the test of your saving and drawing years together…');
+  if (!d) return h + working('Running ' + T.test + '…');
   const age = (y) => d.startAge + y;
   const one = oneFuture(rv);
+  const S0 = saving ? rv.lastsStart : null;
+  // the drawing years on their own: said as what they are, from the pots the run itself starts from (the run's own plan)
+  const atStop = S0 && S0.total > 0 ? (S0.lives ? 'with your pots carried to ' + d.startAge + ' as the plan projects (a middle of ' + rounded(S0.total) + ' in today\'s money)' : 'if your pots reach ' + d.startAge + ' as the plan projects (' + rounded(S0.total) + ' in today\'s money)') : null;
   const sentence = one
-    ? (d.short ? 'From today\'s figures the plan falls short at age ' + d.timing.ages.earliest + ', before ' + d.endAge + '.' : 'From today\'s figures the plan pays in full for all ' + d.years + ' years, to age ' + d.endAge + '.')
-    : 'From today\'s figures, to age ' + d.endAge + ': ' + countSentenceOf(d).replace(/^Of/, 'of');
-  h += rv.saverLine && rv.saverLine.text ? '<p data-rv-lasts="1"><strong>' + esc(sentence) + '</strong></p>' : lead(sentence, ' data-rv-lasts="1"');
+    ? (saving ? T.row + (atStop ? ', ' + atStop : '') + ': ' + (d.short ? 'the plan falls short at age ' + d.timing.ages.earliest + ', before ' + d.endAge + '.' : 'the plan pays in full for all ' + d.years + ' years, to age ' + d.endAge + '.')
+      : (d.short ? 'From today\'s figures the plan falls short at age ' + d.timing.ages.earliest + ', before ' + d.endAge + '.' : 'From today\'s figures the plan pays in full for all ' + d.years + ' years, to age ' + d.endAge + '.'))
+    : saving ? T.row + (atStop ? ', ' + atStop : ', from ' + d.startAge + ' to ' + d.endAge) + ': ' + countSentenceOf(d).replace(/^Of/, 'of')
+      : 'From today\'s figures, to age ' + d.endAge + ': ' + countSentenceOf(d).replace(/^Of/, 'of');
+  h += st ? '<p data-rv-lasts="1"><strong>' + esc(sentence) + '</strong></p>' : lead(sentence, ' data-rv-lasts="1"');
+  if (S0 && S0.total > 0) {
+    h += '<p class="hint" data-rv-stop-pots="' + roundMoney(S0.total) + '">' + esc(S0.lives
+      ? 'Each future carries your pots to ' + d.startAge + ' on its own markets, so ' + rounded(S0.total) + ' is their middle. This count is not weighted by how long people live; the test above is.'
+      : 'The saving years here are one middle path, not ' + n0(d.futures) + (d.futures === 1 ? ' future' : ' futures') + ': every future starts from ' + rounded(S0.total) + ' at ' + d.startAge + '.') + '</p>';
+  }
   h += one
-    ? '<p class="hint">' + esc('This way of drawing pays fixed sums, so the test has one future, not a range: it is paid in full or it is not. From age ' + d.startAge + ' to ' + d.endAge + ', on ' + (rv.lastsFrom || 'today\'s figures') + '.') + '</p>'
-    : '<p class="hint">' + esc('That is ' + pc(d.chance) + ' of the futures, from age ' + d.startAge + ' to ' + d.endAge + ', on ' + (rv.lastsFrom || 'today\'s figures') + '. On average ' + yearsPaidWords(d) + ' are paid in full.') + '</p>';
+    ? '<p class="hint">' + esc('This way of drawing pays fixed sums, so the test has one future, not a range: it is paid in full or it is not. From age ' + d.startAge + ' to ' + d.endAge + (saving ? '.' : ', on ' + (rv.lastsFrom || 'today\'s figures') + '.')) + '</p>'
+    : '<p class="hint">' + esc('That is ' + pc(d.chance) + ' of the futures, from age ' + d.startAge + ' to ' + d.endAge + (saving ? '' : ', on ' + (rv.lastsFrom || 'today\'s figures')) + '. On average ' + yearsPaidWords(d) + ' are paid in full.') + '</p>';
   // the direction: the same figure at the lock and at the record before, when those exist
   const cmp = [];
   if (rv.compare && rv.compare.lock) cmp.push('<tr><td>' + esc('When the plan was locked (' + dayWords(rv.compare.lock.on) + ')') + '</td><td>' + esc(chanceText(rv, rv.compare.lock.chance)) + '</td></tr>');
   if (rv.compare && rv.compare.record) cmp.push('<tr><td>' + esc('At your record for ' + monthWords(rv.compare.record.month)) + '</td><td>' + esc(chanceText(rv, rv.compare.record.chance)) + '</td></tr>');
-  if (cmp.length) h += table(['When', one ? 'Paid in full?' : 'Chance of being paid in full'], [...cmp, '<tr class="rv-total"><td>From today\'s figures</td><td>' + esc(chanceText(rv, d.chance)) + '</td></tr>'], ' data-rv-direction="1"');
+  if (cmp.length) h += table(['When', one ? 'Paid in full?' : 'Chance of being paid in full'], [...cmp, '<tr class="rv-total"><td>' + esc(T.row) + '</td><td>' + esc(chanceText(rv, d.chance)) + '</td></tr>'], ' data-rv-direction="1"');
   if (d.short > 0) {
     const t = d.timing;
-    h += '<p>' + esc('When they fall short: the earliest at age ' + t.ages.earliest + '; half of them had by age ' + t.ages.middle + '. The futures that fell short lasted ' + d1(t.meanLasted) + ' years on average.') + '</p>';
+    h += '<p>' + esc('When they fall short: the earliest at age ' + t.ages.earliest + '; half of them had fallen short by age ' + t.ages.middle + '. The futures that fell short lasted ' + d1(t.meanLasted) + ' years on average.') + '</p>';
     const marks = [{ at: t.earliest, word: 'earliest' }];
     if (t.middle !== t.earliest) marks.push({ at: t.middle, word: 'half by here' });
     h += '<div class="machine-scroll rv-chart">' + barChartSvg(t.byYear, { xLabel: (i) => 'Age ' + age(i), marks, tip: (v, i) => n0(v) + (v === 1 ? ' future' : ' futures') + ' first fell short in the year from age ' + age(i), label: 'When the futures that fell short first did so, year by year' }) + '</div>';
@@ -215,7 +241,7 @@ function takeSection(rv) {
   if (!P || P.monthAfterTax == null) return '';
   const R0 = P.record && P.record.net > 0 ? P.record : null;
   let h = lead(R0 ? 'This year the plan pays ' + pounds(R0.net) + ' a month after tax, as you last recorded it.' : P.started ? 'This year the plan pays ' + pounds(P.monthAfterTax) + ' a month after tax.' : 'From age ' + P.fromAge + ' the plan pays ' + pounds(P.monthAfterTax) + ' a month after tax, in today\'s money.', ' data-rv-pays="1"');
-  if (P.yearBeforeTax) h += '<p>' + esc((P.started ? 'This year\'s income step' : 'The first income step') + ' is ' + pounds(P.yearBeforeTax) + ' a year before tax, ' + pounds(P.monthAfterTax) + ' a month after tax, in the plan\'s own prices.') + '</p>';
+  if (P.yearBeforeTax) h += '<p>' + esc((P.started ? 'This year\'s income step' : 'The first income step') + ' is ' + pounds(P.yearBeforeTax) + ' a year before tax, ' + pounds(P.monthAfterTax) + ' a month after tax, ' + (P.started ? 'in the prices of the plan\'s first year' + (rv.firstTaxYearLabel ? ' (' + rv.firstTaxYearLabel + ')' : '') : 'in today\'s money') + '.') + '</p>';
   if (P.setUp) h += '<p>' + esc('This tax year (' + P.taxYear + ') was set up at ' + pounds(P.setUp.perMonth) + ' a month before tax, ' + P.setUp.payments + (P.setUp.payments === 1 ? ' payment' : ' payments') + ' from ' + monthWords(P.setUp.from) + '.') + '</p>';
   if (P.record) {
     const R = P.record;
@@ -226,15 +252,15 @@ function takeSection(rv) {
   if (rv.ladder && rv.ladder.length) {
     const done = rv.ladder.filter((r) => r.chance != null).length;
     const one = oneFuture(rv);
-    h += '<p>' + esc('Other amounts, the same test from today\'s figures. Each row changes every year\'s income by the same share, and says what that does to ' + (one ? 'whether it is paid in full' : 'the chance of being paid in full') + ' to ' + (rv.lasts ? rv.lasts.endAge : 'the plan\'s end') + ':') + '</p>';
+    h += '<p>' + esc('Other amounts, ' + testWordsOf(rv).same + '. Each row changes every year\'s income by the same share, and says what that does to ' + (one ? 'whether it is paid in full' : 'the chance of being paid in full') + ' to ' + (rv.lasts ? rv.lasts.endAge : 'the plan\'s end') + ':') + '</p>';
     h += table(['Amount', one ? 'Paid in full?' : 'Chance of being paid in full'], rv.ladder.map((r) => '<tr data-rv-row="' + r.pc + '"' + (r.pc === 0 ? ' class="rv-total"' : '') + '><td>' + esc(ladderRowWords(r, rv)) + '</td><td>' + (r.chance == null ? '…' : esc(chanceText(rv, r.chance))) + '</td></tr>'), ' data-rv-ladder="1"');
     if (done < rv.ladder.length) h += working('Working: ' + done + ' of ' + rv.ladder.length + ' runs done…');
   }
   if (rv.levels && rv.levels.length && oneFuture(rv)) {
     // one future: the levels of sureness are all the same figure, the most today's figures pay in full
     const lv = rv.levels[0];
-    if (lv.f != null || lv.below) h += '<p data-rv-levels="1">' + esc(lv.below ? 'Today\'s figures do not pay even half the plan\'s income in full.' : levelWords(lv, rv).replace(/^[^:]+: /, 'The most today\'s figures pay in full: ')) + '</p>';
-    else h += working('Working out the most today\'s figures pay in full…');
+    if (lv.f != null || lv.below) h += '<p data-rv-levels="1">' + esc(lv.below ? 'Today\'s figures do not pay even half the plan\'s income in full.' : levelWords(lv, rv).replace(/^[^:]+: /, testWordsOf(rv).most + ': ')) + '</p>';
+    else h += working('Working out ' + testWordsOf(rv).most.replace(/^The most/, 'the most') + '…');
   } else if (rv.levels && rv.levels.length) {
     h += '<p>' + esc('The most the plan\'s income can be and still be paid in full, at each level of sureness (the share of the plan\'s income each level allows, to the nearest 2%):') + '</p>';
     h += '<ul class="rv-list" data-rv-levels="1">' + rv.levels.map((lv) => '<li data-rv-level="' + esc(lv.key) + '">' + esc(levelWords(lv, rv)) + '</li>').join('') + '</ul>';
@@ -248,15 +274,20 @@ function takeSection(rv) {
 function outcomesSection(rv) {
   const O = rv.outcomes;
   const d = rv.lasts;
-  if (!O || !d) return rv.lastsState === 'working' ? working('Waiting for the test from today\'s figures…') : '';
+  if (!O || !d) return rv.lastsState === 'working' ? working('Waiting for ' + testWordsOf(rv).test + '…') : '';
   let h = '';
   if (oneFuture(rv)) {
     if (!d.left) return '';
     return lead('What is left at ' + d.endAge + ': about ' + leftText(d.left.middle) + ' in today\'s money (the test has one future).', ' data-rv-left="1"')
-      + (Array.isArray(O.layers) && O.layers.length > 1 ? '<p>' + esc('Where the income comes from, year by year, in today\'s money before tax. The dashed line is the plan\'s income.') + '</p><div class="machine-scroll rv-chart">' + incomeLayersSvg({ rows: O.layers }) + '</div>' : '')
+      // one future: no bad future to draw (the layers' thin line and its key are left out)
+      + (Array.isArray(O.layers) && O.layers.length > 1 ? '<p>' + esc('Where the income comes from, year by year, in today\'s money before tax. The dashed line is the plan\'s income.') + '</p><div class="machine-scroll rv-chart">' + incomeLayersSvg({ rows: O.layers.map((r) => ({ ...r, p10: 0 })) }) + '</div>' : '')
       + go('stress', 'montecarlo', 'The plan\'s full test on the Stress Tester');
   }
-  if (d.left) h += lead('What is typically left at ' + d.endAge + ': about ' + leftText(d.left.middle) + ' in today\'s money. A poor run (1 future in 10) leaves ' + leftText(d.left.low) + ' or less; a good run (1 in 10) ' + leftText(d.left.high) + ' or more.', ' data-rv-left="1"');
+  if (d.left) {
+    // the figures are the sentence's alone: the chart below names its lines in words (one source for each figure)
+    const poor = Math.round(+d.left.low || 0) < 500 ? 'In a poor run (1 future in 10) nothing is left' : 'A poor run (1 future in 10) leaves ' + leftText(d.left.low) + ' or less';
+    h += lead('What is typically left at ' + d.endAge + ': about ' + leftText(d.left.middle) + ' in today\'s money. ' + poor + '; a good run (1 in 10) leaves ' + leftText(d.left.high) + ' or more.', ' data-rv-left="1"');
+  }
   const W = O.wealth;
   if (W && Array.isArray(W.p50) && W.p50.length > 1) {
     const age = (i) => O.startAge + i;
@@ -288,9 +319,9 @@ function riskSection(rv) {
   const all = (rv.choices || []).filter((r) => !r.na);
   const C = all.filter((r) => r.group !== 'saver');
   const S = all.filter((r) => r.group === 'saver');
-  if (!H.length && !all.length) return rv.lastsState === 'working' ? working('Waiting for the test from today\'s figures…') : '';
+  if (!H.length && !all.length) return rv.lastsState === 'working' ? working('Waiting for ' + testWordsOf(rv).test + '…') : '';
   const one = oneFuture(rv);
-  let h = lead('Each row is one more run of the test from today\'s figures with one thing changed, shown as what it does to ' + (one ? 'whether the plan is paid in full.' : 'the chance of being paid in full.'));
+  let h = lead('Each row is one more run of ' + testWordsOf(rv).test + ' with one thing changed, shown as what it does to ' + (one ? 'whether the plan is paid in full.' : 'the chance of being paid in full.'));
   if (H.length) h += '<h3>What would hurt</h3>' + rowsTable(H, 'hurt', rv);
   if (all.length) h += '<h3>What each choice does</h3><p class="hint">Largest effect first. Each is a choice you can make or leave; none is made for you.</p>';
   if (C.length) h += rowsTable(ranked(C), 'choice', rv);
@@ -324,7 +355,8 @@ function basisSection(rv) {
   if (Array.isArray(rv.stepsWords) && rv.stepsWords.length) rows.push(['Income', rv.stepsWords.join('; ')]);
   if (rv.sp) rows.push(['State Pension', (rv.sp.year ? pounds(rv.sp.year) + ' a year before tax' : '') + (rv.sp.startWords ? ' from ' + rv.sp.startWords : rv.sp.startAge ? ' from age ' + rv.sp.startAge : '') + (rv.sp.assumed ? ' (assumed: none was entered)' : '')]);
   if (B.chargesPct != null) rows.push(['Charges', d1(B.chargesPct) + '% a year']);
-  if (rv.lasts) rows.push(['Futures', n0(rv.lasts.futures) + ' simulated futures' + (rv.lasts.history ? ' and ' + n0(rv.lasts.history.stretches) + ' real stretches of market history (' + rv.lasts.history.from + ' to ' + rv.lasts.history.to + ')' : '')]);
+  if (rv.lasts && oneFuture(rv)) rows.push(['Futures', 'One future: this way of drawing pays fixed sums.']);
+  else if (rv.lasts) rows.push(['Futures', n0(rv.lasts.futures) + ' simulated futures' + (rv.lasts.history ? ' and ' + n0(rv.lasts.history.stretches) + ' real stretches of market history (' + rv.lasts.history.from + ' to ' + rv.lasts.history.to + ')' : '')]);
   if (B.lockedOn) rows.push(['Plan locked', dayWords(B.lockedOn) + (B.engine ? ' (engine ' + B.engine + ')' : '')]);
   rows.push(['Worked out on', dayWords(rv.today)]);
   return '<details class="rv-basis" data-rv-basis="1"><summary>The figures the test used, and their dates</summary>'
@@ -356,7 +388,7 @@ export function sectionsOf(rv) {
 
 export function reviewHtml(rv) {
   if (!rv) return '';
-  const top = '<div class="rv-head"><div><h2 class="rv-title">Your plan, reviewed</h2><p class="hint">' + esc((rv.name ? rv.name + ' · ' : '') + (STAGE_PHRASE[rv.phase] ? STAGE_PHRASE[rv.phase] + ' · ' : '') + dayWords(rv.today)) + '</p></div>'
+  const top = '<div class="rv-head"><div><h2 class="rv-title">Your plan, reviewed</h2><p class="hint">' + esc((rv.name ? rv.name + ' · ' : '') + (STAGE_PHRASE[rv.phase] ? STAGE_PHRASE[rv.phase] + ' · ' : '') + (rv.strategyName ? rv.strategyName + ' · ' : '') + dayWords(rv.today)) + '</p></div>'
     + '<div class="rv-buttons rv-noprint"><button type="button" class="secondary" data-on-click="reviewPrint()">Print or save as PDF</button> <button type="button" class="secondary" data-on-click="reviewCopy()">Copy as text</button></div></div>';
   if (rv.missing) {
     return '<div class="rv-doc">' + top + '<section class="rv-section" data-rv="missing"><p class="rv-lead">' + esc(rv.missing) + '</p><p>' + esc('The Review reads your plan once it has the figures to test.') + '</p>' + go('stress', 'stresssettings', 'Add them in Settings') + '</section></div>';

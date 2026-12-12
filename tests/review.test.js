@@ -11,7 +11,7 @@ import { createSimulationConfigFromSettings, getStressSettings } from '../src/st
 import { STRATEGY_IDS } from '../src/strategies/registry.js';
 import { fromHereSettingsOf, fromHereOf } from '../src/services/FromHere.js';
 import { reviewRunsOf } from '../src/ui/reviewUi.js';
-import { inShortOf, levelSearch, reviewBaseOf, monthAt, LEVELS } from '../src/services/Review.js';
+import { inShortOf, levelSearch, reviewBaseOf, monthAt, LEVELS, saverSentenceOf, testWordsOf, roundMoney } from '../src/services/Review.js';
 import { sectionsOf, reviewHtml, ladderRowWords, levelWords } from '../src/ui/reviewView.js';
 import { contextFor } from '../src/reading/context.js';
 import { lastsInputOf } from '../src/reading/gather.js';
@@ -169,4 +169,100 @@ describe('the Review of the made-up plans reads, and never instructs', () => {
       expect(sectionsOf(filled).filter((x) => x.id !== 'basis' && !/<p class="rv-lead"/.test(x.html)).map((x) => x.id)).toEqual([]);
     });
   }
+});
+
+describe('a plan still saving (fix round): its own test leads, then the drawing years on their own, from the pots the run starts from', () => {
+  it('the saver\'s sentence states its chance and its band, and tells', () => {
+    expect(saverSentenceOf({ chance: 78, band: 'no', aim: 2210, age: 60 })).toBe('Saving as you are, the test of your saving and drawing years together gives £2,210 a month from 60 a 78.0% chance, counted by how long people live: not enough at your level.');
+    expect(saverSentenceOf({ chance: 91.24, band: 'yes', aim: 1500, age: 66 })).toContain('a 91.2% chance, counted by how long people live: on course at your level.');
+    expect(saverSentenceOf({ chance: 78, band: 'no', aim: '£2,210', age: '60' })).toBe(saverSentenceOf({ chance: 78, band: 'no', aim: 2210, age: 60 }));   // the verdict's own words
+    expect(saverSentenceOf(null)).toBe(null);
+  });
+  it('In short: the saver\'s test first, then the drawing years on their own', () => {
+    const rv = { phase: 'saving', saverTest: { chance: 78, band: 'no', aim: 2210, age: 60 }, lasts: { futures: 1000, full: 698, endAge: 95, startAge: 60, cut: false }, pays: { started: false, fromAge: 60, monthAfterTax: 2210 }, changed: {}, comingUp: [] };
+    expect(inShortOf(rv).map((x) => x.text)).toEqual([
+      'Saving as you are, the test of your saving and drawing years together gives £2,210 a month from 60 a 78.0% chance, counted by how long people live: not enough at your level.',
+      'The drawing years on their own, from 60: your money lasts to 95 in 698 of 1,000 futures.',
+      'From age 60 the plan pays £2,210 a month after tax, in today\'s money.'
+    ]);
+  });
+  it('one place names the test: from today\'s figures when drawing, the drawing years on their own when saving', () => {
+    expect(testWordsOf({ phase: 'drawing' }).test).toBe('the test from today\'s figures');
+    expect(testWordsOf({ phase: 'saving' }).test).toBe('the test of the drawing years on their own');
+  });
+  // by hand: the run's plan starts from the pots the plan projects at the stop (settings.potAtRetirement, the worked middle
+  // or the locked figure); the page states that figure to the nearest £1,000
+  const cases = [
+    ['05-saver-committed', 'locked: one figure', 603941 + 54126, 658000, false],
+    ['19-back-to-work-saving', 'unlocked: worked out over the saving lives', 368769 + 23313, 392000, true]
+  ];
+  for (const [f, what, total, said, lives] of cases) {
+    it(f + ' (' + what + '): the projected pots stated are the ones the run started from', async () => {
+      const { enginePlanOf } = await import('../src/reading/gather.js');
+      const plan = JSON.parse(readFileSync('tests/fixtures/plans/' + f + '.json', 'utf8'));
+      const now = new Date('2026-12-12T12:00:00Z');
+      const ctx = contextFor(plan, { now });
+      const s = lastsInputOf(plan, ctx).settings;
+      const planOf = (x) => enginePlanOf({ settings: x, now: now.toISOString() });
+      const { settings: c } = reviewRunsOf(s, tryStartOf(plan, { today: '2026-12-12' }), planOf);
+      const p = planOf(c);
+      expect(Math.round(p.pot + p.isa)).toBe(Math.round(s.potAtRetirement.sipp + s.potAtRetirement.isa));
+      expect(Math.round(p.pot + p.isa)).toBe(total);
+      expect(!!p.stopLives).toBe(lives);
+      expect(roundMoney(total)).toBe(said);
+      const rv = { ...reviewBaseOf(plan, ctx, { settings: s }), lastsState: 'done', lastsStart: { total: Math.round(p.pot + p.isa), lives: !!p.stopLives },
+        lasts: { futures: 1000, full: 700, short: 300, chance: 70, endAge: p.startAge + p.durationYears, startAge: p.startAge, years: p.durationYears, timing: { byYear: [], earliest: 5, middle: 20, ages: { earliest: p.startAge + 5, middle: p.startAge + 20 }, meanLasted: 20 }, left: null, history: null, yearsPaid: 30, coverage: 90, stillGoing: [] } };
+      expect(rv.phase).toBe('saving');
+      const html = sectionsOf(rv).find((x) => x.id === 'lasts').html;
+      expect(html).toContain('data-rv-stop-pots="' + said + '"');
+      expect(html).toContain('£' + said.toLocaleString('en-GB') + ' in today&#39;s money');
+      expect(html).toContain(lives ? 'Each future carries your pots to ' + p.startAge + ' on its own markets' : 'The saving years here are one middle path, not 1,000 futures');
+      // a saver's page never says "from today's figures": every section reads the one phrase
+      expect(reviewHtml(rv).replace(/<[^>]+>/g, ' ')).not.toMatch(/from today(&#39;|')s figures/i);
+    });
+  }
+});
+
+describe('the fix round\'s words', () => {
+  const base = { phase: 'drawing', today: '2026-12-12', name: 'Sam', strategyName: 'Pots & Valves', hasRecords: true, comingUp: [], changed: {} };
+  it('what was taken: the same as the months set out, or more or less than them', () => {
+    const at = (t) => sectionsOf({ ...base, figures: { from: 'record', month: '2026-11', pots: [{ key: 'pension', value: 300000, month: '2026-11' }], total: 300000 }, taken: { taxYear: '2026/27', recorded: 8, ...t } }).find((x) => x.id === 'where').html;
+    expect(at({ drawn: 18027, said: 18027 })).toContain('£18,027 taken before tax, the same as the months set out.');
+    expect(at({ drawn: 18500, said: 18027 })).toContain('£18,500 taken before tax, £473 more than the £18,027 the months set out.');
+    expect(at({ drawn: 17000, said: 18027 })).toContain('£1,027 less than the £18,027 the months set out.');
+  });
+  it('a range to the nearest £1,000 (£100 under £10,000)', () => {
+    expect([roundMoney(560278), roundMoney(672354), roundMoney(8649), roundMoney(499)]).toEqual([560000, 672000, 8600, 500]);
+    const html = sectionsOf({ ...base, figures: { from: 'record', month: '2026-11', pots: [{ key: 'pension', value: 600000, month: '2026-11' }], total: 600000 }, band: { verdict: 'band', where: 'within', p10: 560278, p50: 611402, p90: 672354 } }).find((x) => x.id === 'where').html;
+    expect(html).toContain('(£560,000 to £672,000, middle £611,000)');
+  });
+  it('a saver\'s move: what markets, charges and anything not recorded added or took off', () => {
+    const rv = { ...base, phase: 'saving', changed: { saver: { kind: 'records', from: '2026-10', to: '2026-11', fromPot: 162500, toPot: 165900, months: 1, paidAssumed: 800, rest: 2600 } } };
+    expect(sectionsOf(rv).find((x) => x.id === 'changed').html).toContain('markets, charges and anything not recorded added £2,600.');
+    rv.changed.saver = { ...rv.changed.saver, toPot: 158950, rest: -4350 };
+    expect(sectionsOf(rv).find((x) => x.id === 'changed').html).toContain('markets, charges and anything not recorded took £4,350 off.');
+  });
+  it('a ladder held to pay: one sentence after the split', () => {
+    const sp = { from: '2026-10', to: '2026-11', keys: ['pension'], move: { moved: -1300, from: 356000, to: 354700, taken: 1295, investments: -5 }, gaps: [], months: 1, prices: null };
+    const html = sectionsOf({ ...base, strategyId: 'full-il-gilt', changed: { record: sp } }).find((x) => x.id === 'changed').html;
+    expect(html).toContain('A ladder held to its end dates pays the same whatever its gilts are worth on a given day.');
+    expect(sectionsOf({ ...base, strategyId: 'pots-and-valves', changed: { record: sp } }).find((x) => x.id === 'changed').html).not.toContain('end dates');
+  });
+  const lasts = { futures: 1000, full: 836, short: 164, chance: 83.6, endAge: 96, startAge: 62, years: 34, timing: { byYear: [1, 2], earliest: 19, middle: 30, ages: { earliest: 81, middle: 92 }, meanLasted: 28.6 }, left: { low: 0, middle: 144000, high: 1309000 }, history: null, yearsPaid: 33.2, coverage: 97, stillGoing: [100, 90] };
+  it('"fallen short", "nothing is left", the strategy under the title, the plan\'s first year\'s prices', () => {
+    const rv = { ...base, lasts, lastsState: 'done', outcomes: { wealth: null, layers: [] }, firstTaxYearLabel: '2025/26', pays: { started: true, fromAge: 62, monthAfterTax: 2210, yearBeforeTax: 30000, stored: 30000, bands: null } };
+    const html = reviewHtml(rv);
+    expect(html).toContain('half of them had fallen short by age 92.');
+    expect(html).toContain('In a poor run (1 future in 10) nothing is left; a good run (1 in 10) leaves £1,309,000 or more.');
+    expect(html).toContain('Sam · living on it · Pots &amp; Valves · 12 December 2026');
+    expect(html).toContain('in the prices of the plan&#39;s first year (2025/26).');
+  });
+  it('one future: no bad future in the key, and the basis says so', () => {
+    const one = { ...lasts, futures: 1, full: 1, short: 0, chance: 100, left: { low: 136000, middle: 136000, high: 136000 } };
+    const rv = { ...base, lasts: one, lastsState: 'done', outcomes: { wealth: null, layers: [{ age: 70, sp: 11000, other: 0, contract: 15000, market: 0, need: 26000, p10: 25000 }, { age: 71, sp: 11000, other: 0, contract: 15000, market: 0, need: 26000, p10: 25000 }] } };
+    const html = reviewHtml(rv);
+    expect(html).not.toContain('1-in-10 bad future');
+    expect(html).toContain('One future: this way of drawing pays fixed sums.');
+    expect(html).not.toMatch(/1 simulated futures/);
+  });
 });

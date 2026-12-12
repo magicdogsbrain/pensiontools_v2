@@ -66,4 +66,4 @@ export const CHECKER = Object.freeze({
 export const LEE58 = Object.freeze({ name: 'Lee', age: 58, pot: 120000, fromTakeHome: 400, employer: 200, stopAge: 63, wantMonthly: 2200 });
 
 /** s27 (7.14.0): living on a locked plan with two months recorded, reading the Review. */
-export const PAT63 = Object.freeze({ name: 'Pat', age: 63, pot: 450000, isa: 30000, potDec: 446000 });
+export const PAT63 = Object.freeze({ name: 'Pat', age: 63, pot: 450000, isa: 30000, potDec: 446000, yearly: 24000 });

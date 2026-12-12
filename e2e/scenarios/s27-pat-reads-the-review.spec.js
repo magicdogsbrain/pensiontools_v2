@@ -2,7 +2,7 @@
  * s27 · Pat, 63 · R6 · the Review on a locked plan with months recorded · FACTS   @phone
  *
  * Pat, 63, signed in, makes the plan in the planner's set-up as someone already drawing, with a pension of £450,000 and an
- * ISA of £30,000 as totals, locks it from Stress settings, records November 2026 (£450,000 and £30,000) and December
+ * ISA of £30,000 as totals and £24,000 a year to live on, locks it from Stress settings, records November 2026 (£450,000 and £30,000) and December
  * (£446,000 and £30,000), then opens the Review. Worked by hand:
  *   the figures it starts from   the last record: £446,000 + £30,000 = £476,000
  *   the move since November      446,000 − 450,000 = −4,000, which is what was taken plus what the investments did:
@@ -22,7 +22,7 @@ import { PAT63 } from './people.js';
 import { readFileSync } from 'node:fs';
 
 const VERSION = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
-const ROUTE = { path: 'the planner\'s set-up (already drawing) > Stress settings: £450,000 and £30,000 > lock > Monthly Entry November and December > Review > its link to From here', who: 'signed in', view: 'full', asked: 'where the plan stands, read as one piece' };
+const ROUTE = { path: 'the planner\'s set-up (already drawing) > Stress settings: £450,000, £30,000 and £24,000 a year > lock > Monthly Entry November and December > Review > its link to From here', who: 'signed in', view: 'full', asked: 'where the plan stands, read as one piece' };
 // "That is 83.6% of the futures" (From here and the Review say the chance in the same words)
 const pctOf = (t) => { const m = /That is ([\d.]+)% of the futures/.exec(String(t)); return m ? Number(m[1]) : null; };
 const yearsOf = (t) => { const m = /for all (\d+) years/.exec(String(t)) || /the next (\d+) years/.exec(String(t)); return m ? Number(m[1]) : null; };
@@ -36,7 +36,7 @@ test('s27 · Pat, 63, reads the Review of a locked plan with two months recorded
     await at(page);
     await q.step('sign in', () => signIn(page, me));
     await q.step('the set-up: Pat, 63, already drawing', () => fullViewDrawing(page, { name: 'Pat drawing', age: PAT63.age }));
-    await q.step('Stress settings: £450,000 and £30,000, Save', () => stressTotals(page, { pension: PAT63.pot, isa: PAT63.isa }));
+    await q.step('Stress settings: £450,000, £30,000 and £24,000 a year, Save', () => stressTotals(page, { pension: PAT63.pot, isa: PAT63.isa, yearly: PAT63.yearly }));
     await q.step('lock from Stress settings', () => lockFromStressSettings(page));
     await q.step('Monthly Entry, November 2026', () => monthlyEntry(page, { month: '2026-11', pension: PAT63.pot, isa: PAT63.isa }));
     await q.step('Save November', () => saveMonth(page));
@@ -54,8 +54,8 @@ test('s27 · Pat, 63, reads the Review of a locked plan with two months recorded
 
     const total = /: £([\d,]+) in all/.exec(where);
     q.exact('the figures the Review starts from, in all', total ? money(total[1]) : null, PAT63.potDec + PAT63.isa, { byHand: '446,000 + 30,000 = 476,000 (the December record)', owner: 'FACTS' });
-    const fell = /your pension fell by £([\d,]+) \(£([\d,]+) to £([\d,]+)\)/.exec(changed);
-    q.exact('how far the pension fell since November', fell ? money(fell[1]) : null, PAT63.pot - PAT63.potDec, { byHand: '450,000 − 446,000 = 4,000', owner: 'FACTS' });
+    const fell = /your (?:pension|pots) fell by £([\d,]+) \(£([\d,]+) to £([\d,]+)\)/.exec(changed);
+    q.exact('how far the pots fell since November (the ISA the same)', fell ? money(fell[1]) : null, PAT63.pot - PAT63.potDec, { byHand: '450,000 − 446,000 = 4,000', owner: 'FACTS' });
     const taken = /£([\d,]+) was taken out before tax/.exec(changed);
     const inv = /the investments (added|took away) £([\d,]+)/.exec(changed);
     const split = taken && inv ? -money(taken[1]) + (inv[1] === 'added' ? 1 : -1) * money(inv[2]) : null;

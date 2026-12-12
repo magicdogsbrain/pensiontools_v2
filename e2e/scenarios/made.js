@@ -138,10 +138,24 @@ export async function fullViewWizard(page, { name, age, stopAge, stopMonth = nul
  * the allocation (no funds listed), then Save Settings. (Not the "Or SIPP at retirement" boxes: those take the pots at the
  * stop, and these are the figures today.)
  */
-export async function stressTotals(page, { pension, isa }) {
+export async function stressTotals(page, { pension, isa, yearly = null }) {
   await fullPage(page, 'stress settings');
   await closeNews(page);
   await typeUntilItHolds(page, [['#ssPot', pension], ['#ssIsaBalance', isa]]);
+  // (7.14.0) the income a year, when given: "Your income shape", "or a number" and "Use it", as stressLadder types its first
+  // step, until the first step's box holds it (a month after tax) at two looks in a row
+  if (yearly != null) {
+    const first = page.locator('#incomeStepsEditor input[type=number]').nth(1);
+    const want = String(monthAfterTax(yearly));
+    let held = 0;
+    await expect.poll(async () => {
+      if ((await first.inputValue({ timeout: 3_000 }).catch(() => '')).replace(/\s/g, '') === want) { held++; return held >= 2; }
+      held = 0;
+      await page.locator('#shapeStartNumber').fill(String(yearly), { timeout: 3_000 }).catch(() => {});
+      await page.getByRole('button', { name: 'Use it' }).click({ timeout: 3_000 }).catch(() => {});
+      return false;
+    }, { timeout: 45_000, intervals: [750] }).toBe(true);
+  }
   await page.locator('#ssSaveBtn').click();
   await expect(page.getByText(/Settings saved/).first()).toBeVisible({ timeout: 30_000 });
 }

@@ -38,7 +38,7 @@ const gbp = (v) => '£' + Math.round(+v || 0).toLocaleString('en-GB');
 
 export const RELEASES = [
   {
-    version: '7.13.0', date: '2026-12-11', engineVersion: ENGINE_VERSION,
+    version: '7.13.0', date: '2026-12-12', engineVersion: ENGINE_VERSION,
     title: 'One planner, the stress test result back, and a test from here',
     summary: 'PensionTools is now one planner at the site’s own address, with no simple and full views to switch between. The stress test result opens again with the plain chance your money lasts and the share of years funded, and says why a plan might fall short. A new From here page tests the years left from the money you have today. Settings opens on the figures the test needs, and the Strategies tab groups the nine strategies into three kinds. No figure from the test has changed.',
     changes: [

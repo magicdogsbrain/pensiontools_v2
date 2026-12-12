@@ -11,7 +11,7 @@
  * lastsInputOf, strategyPlanFor, tryStartOf, potAtStop, tryIncomeStartOf, tryIncomeYearOf, runInWorker, stressTestStrategy, names
  * (strategy id → name), refreshNumberOverlays, asWhatIf, switchToTab
  */
-import { fromHereSettingsOf, fromHereOf, ladderStepsOf, scaleIncomeOf } from '../services/FromHere.js';
+import { fromHereSettingsOf, fromHereOf, ladderStepsOf, scaleIncomeOf, fromHereStartOf } from '../services/FromHere.js';
 import { fromHereHtml, fromHereLadderHtml } from './fromHereView.js';
 import { money, moneyK } from '../reading/format.js';
 
@@ -40,8 +40,11 @@ export function installFromHere(win, doc, deps) {
     if (!sc) throw new Error('Open a plan first.');
     const ctx = d.contextFor(sc, { now: d.todayOf(), plans });
     const s = d.lastsInputOf(sc, ctx).settings;
-    const p0 = d.strategyPlanFor(s);
-    return { sc, ctx, s, lived: p0.yearOffset || 0, yearsLeft: p0.durationYears, startAge: p0.startAge };
+    // the pots where "Try a strategy" starts them (a locked plan's last record, a saver's pots today, else the plan's own);
+    // a record's pots are today's, so the years are counted from today (7.14.0: FromHere.fromHereStartOf)
+    const start = d.tryStartOf(sc, { today: d.dayKeyOf(d.todayOf()) });
+    const at = fromHereStartOf(s, start, d.strategyPlanFor);
+    return { sc, ctx, s, start, today: at.today, lived: at.lived, yearsLeft: at.yearsLeft, startAge: at.startAge };
   }
   win.fromHereModeChanged = (v) => { const w = $('fhAmountWrap'); if (w) w.style.display = v === 'steps' ? 'none' : ''; };
   win.resetFromHereUI = async function () {
@@ -51,8 +54,7 @@ export function installFromHere(win, doc, deps) {
     const sel = $('fhStrategy');
     if (sel && !sel.options.length) sel.innerHTML = Object.entries(d.names || {}).map(([id, n]) => '<option value="' + id + '">' + esc(n) + '</option>').join('');
     if (sel) sel.value = b.s.strategyId || 'pots-and-valves';
-    // the pots where "Try a strategy" starts them (a locked plan's last record, a saver's pots today, else the plan's own)
-    const start = d.tryStartOf(b.sc, { today: d.dayKeyOf(d.todayOf()) });
+    const start = b.start;
     $('fhPot').value = start && start.pot != null ? start.pot : '';
     $('fhIsa').value = start ? start.isa : '';
     $('fhYears').value = b.yearsLeft;
@@ -64,9 +66,20 @@ export function installFromHere(win, doc, deps) {
     $('fromHereResults').innerHTML = '';
     if (typeof d.refreshNumberOverlays === 'function') d.refreshNumberOverlays();
   };
-  win.openFromHere = () => {
+  // (7.14.0) `{ mode: 'steps' }`: the Review's link — the boxes from the plan, "the plan's own steps", and the test run, so the
+  // page opens on the figure the Review read
+  win.openFromHere = (o = {}) => {
+    const steps = o && o.mode === 'steps';
+    if (steps) win._fhFilled = true;   // the sub-tab's own fill is this one's, after the switch
     d.switchToTab('stress');
-    win.setTimeout(() => { const t = doc.querySelector('.sub-tab[data-stresstab="fromhere"]'); if (t && !t.classList.contains('active')) t.click(); win.scrollTo({ top: 0 }); }, 300);
+    win.setTimeout(async () => {
+      const t = doc.querySelector('.sub-tab[data-stresstab="fromhere"]'); if (t && !t.classList.contains('active')) t.click(); win.scrollTo({ top: 0 });
+      if (!steps) return;
+      await win.resetFromHereUI();
+      const m = $('fhIncomeMode'); if (m) m.value = 'steps';
+      win.fromHereModeChanged('steps');
+      await win.runFromHereUI();
+    }, 300);
   };
   const run = async (c) => {
     try { return await d.runInWorker('strategy', { settings: c, strategyId: c.strategyId, essentialsAnnual: undefined }); }
@@ -79,7 +92,7 @@ export function installFromHere(win, doc, deps) {
     if (!b) { out.innerHTML = '<div class="alert alert-info">Open a plan first.</div>'; return; }
     const val = (id) => +$(id).value || 0;
     const mode = $('fhIncomeMode').value === 'steps' ? 'steps' : 'flat';
-    const box = { way: $('fhStrategy').value || 'pots-and-valves', pot: val('fhPot'), isa: val('fhIsa'), years: Math.max(1, Math.min(45, Math.round(val('fhYears')))), lived: b.lived, mode };
+    const box = { way: $('fhStrategy').value || 'pots-and-valves', pot: val('fhPot'), isa: val('fhIsa'), years: Math.max(1, Math.min(45, Math.round(val('fhYears')))), lived: b.lived, mode, today: b.today };
     const amount = val('fhAmount');
     if (!(box.pot + box.isa > 0)) { out.innerHTML = '<div class="alert alert-info">Put in the money you have today to test from.</div>'; return; }
     if (mode === 'flat' && !(amount > 0)) { out.innerHTML = '<div class="alert alert-info">Put in the amount a year you want to test, or choose the plan’s own steps.</div>'; return; }

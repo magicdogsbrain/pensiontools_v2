@@ -1,0 +1,383 @@
+/**
+ * The Review (7.14.0): the plan set out as one piece, read from the plan, its records and fresh runs of the one test. This
+ * file assembles what the page says, as data; src/ui/reviewView.js draws it and src/ui/reviewUi.js runs the tests. Nothing
+ * here runs the engine, reads storage or the clock (the day is ctx.now), and nothing is saved. Pure.
+ *
+ *   reviewBaseOf(plan, ctx, { settings, saver })  everything that needs no run: who and when, today's figures and where they
+ *                                       sit against the plan's range, what has been taken this tax year, what has changed,
+ *                                       what the plan pays this year, what is coming up, what the figures rest on
+ *   comingUpItemsOf(plan, ctx, o)       the dated items the next twelve months can hold (WhatsChanged.comingUpOf picks them)
+ *   levelSearch(points, need, o)        the most of the plan's income that still passes at a level: the next share of the
+ *                                       income to test, or the answer, from the shares tested so far (a halving search)
+ *   monthAt(base, f)                    this year's month after tax with every income figure × f (the plan's own bands)
+ *   inShortOf(review)                   the three or four sentences that open the page, built from the sections below it
+ *
+ * Words: tell, never instruct. "Falls short", never "fails". Today's money, after tax unless it says before tax.
+ */
+import { historyAscending, planStage, whereAmIFor } from './PlanReading.js';
+import { deriveTiming, taxYearLabel, taxYearStartOf, earlyPensionDrawOf } from './PlanTiming.js';
+import { potEntriesOf, potMoveOf, betweenOf, pricesBetween, comingUpOf } from './WhatsChanged.js';
+import { DECISION_ASSUMED_CPI } from './InflationModel.js';
+import { LUMP_SUM_ALLOWANCE } from './FlexibleAccess.js';
+import { incomeStepsOf } from '../reading/income.js';
+import { statePensionOf } from '../reading/statePension.js';
+import { ageToday, planEndAge, stopMonth } from '../reading/timing.js';
+import { thisTaxYearOf, thisYearSentences } from '../reading/thisYear.js';
+import { pensionToday, isaToday } from '../reading/money.js';
+import { tryStartOf } from '../reading/tryStart.js';
+import { saverReading } from './SaverReading.js';
+import { pathDocOf, checkInsOf, whatChanged } from '../answers/plan/checkIn.js';
+import { dismissedOf } from '../answers/plan/tasks.js';
+import { monthlyNet } from '../answers/plan/spend.js';
+import { dbStartAgeOf } from '../ui/dbStartSetting.js';
+
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const num = (v) => (v == null || v === '' || !Number.isFinite(+v) ? null : +v);
+const r0 = (v) => (v == null ? null : Math.round(+v));
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const monthWords = (s) => { const m = /^(\d{4})-(\d{2})/.exec(String(s || '')); return m ? MONTHS[+m[2] - 1] + ' ' + m[1] : ''; };
+export const dayWords = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? +m[3] + ' ' + MONTHS[+m[2] - 1] + ' ' + m[1] : monthWords(s); };
+const pounds = (v) => '£' + Math.round(Math.abs(+v || 0)).toLocaleString('en-GB');
+const monthKeyOf = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+const dayKeyOf = (d) => monthKeyOf(d) + '-' + String(d.getDate()).padStart(2, '0');
+const safe = (fn, fallback = null) => { try { const v = fn(); return v === undefined ? fallback : v; } catch { return fallback; } };
+const isLocked = (plan) => !!(plan && plan.decisionTool && plan.decisionTool.settings && plan.decisionTool.settings.locked);
+
+/** The three levels of sureness, as the planner names them: how many futures in 20 must pay in full. */
+export const LEVELS = Object.freeze([
+  Object.freeze({ key: 'careful', name: 'Careful', need: 19 }),
+  Object.freeze({ key: 'balanced', name: 'Balanced', need: 18 }),
+  Object.freeze({ key: 'bold', name: 'Bold', need: 14 })
+]);
+/** The rows of "What could go wrong" and "What each choice does" that run on the plan's own copy (not the bad-years rows). */
+export const LONGER_YEARS = 5;
+export const SPEND_LESS = 0.9;
+export const SPEND_MORE = 1.1;
+export const SAVER_MORE_MONTHLY = 100;
+/** The search for the most at a level: shares of the plan's income from LEVEL_LO to LEVEL_HI, to LEVEL_TOL. */
+export const LEVEL_LO = 0.5;
+export const LEVEL_HI = 1.5;
+export const LEVEL_TOL = 0.02;
+
+/** The phase words: saving (still paying in), drawing (living on it), new (nothing to read yet), closed. */
+function phaseOf(stageKey) {
+  if (['saving', 'approaching', 'committed-saving'].includes(stageKey)) return 'saving';
+  if (['running', 'draft-retired'].includes(stageKey)) return 'drawing';
+  if (stageKey === 'closed') return 'closed';
+  return 'new';
+}
+
+/** Today's figures: the latest record (a month recorded, or what you hold), a saver's pots today, else the plan's own. */
+function figuresOf(plan, ctx, { w, saving }) {
+  const parts = w && w.pot && Array.isArray(w.pot.parts) ? w.pot.parts.filter((x) => x && x.key !== 'all' && Number.isFinite(+x.value)) : [];
+  if (parts.length && parts.some((x) => x.key === 'pension' && x.source)) {
+    const pots = parts.map((x) => ({ key: x.key, value: Math.round(+x.value), source: x.source, month: x.asOf ? String(x.asOf).slice(0, 7) : null }));
+    const pen = pots.find((x) => x.key === 'pension');
+    // an ISA the reading leaves out (no record or holding of it) is still in the test's start: the plan's own figure
+    if (!pots.some((x) => x.key === 'isa')) {
+      const st = safe(() => tryStartOf(plan, { today: dayKeyOf(ctx.now) }), null);
+      if (st && +st.isa > 0) pots.splice(1, 0, { key: 'isa', value: Math.round(+st.isa), source: 'plan', month: null });
+    }
+    return { from: pen.source === 'holdings' ? 'holdings' : 'record', month: pen.month, pots, total: pots.reduce((t, x) => t + x.value, 0) };
+  }
+  if (saving) {
+    const p = safe(() => pensionToday(plan, ctx), { value: 0, from: 'none' });
+    const i = safe(() => isaToday(plan, ctx), { value: 0, from: 'none' });
+    const pots = [{ key: 'pension', value: Math.round(+p.value || 0), source: p.from, month: p.asOf ? String(p.asOf).slice(0, 7) : null }];
+    if (+i.value > 0) pots.push({ key: 'isa', value: Math.round(+i.value), source: i.from, month: i.asOf ? String(i.asOf).slice(0, 7) : i.from === p.from && (p.from === 'record' || p.from === 'checkIn') ? pots[0].month : null });
+    const from = p.from === 'plan' || p.from === 'none' ? 'plan' : p.from === 'record' || p.from === 'checkIn' ? 'potRecord' : p.from === 'holdings' ? 'holdings' : 'today';
+    return { from, month: pots[0].month, pots, total: pots.reduce((t, x) => t + x.value, 0) };
+  }
+  const st = safe(() => tryStartOf(plan, { today: dayKeyOf(ctx.now) }), null);
+  if (!st || st.pot == null) return { from: 'none', month: null, pots: [], total: 0 };
+  const pots = [{ key: 'pension', value: Math.round(+st.pot), source: 'plan', month: null }];
+  if (+st.isa > 0) pots.push({ key: 'isa', value: Math.round(+st.isa), source: 'plan', month: null });
+  return { from: 'plan', month: null, pots, total: pots.reduce((t, x) => t + x.value, 0) };
+}
+
+/** Where today's total sits in the range the plan expected for this date (whereAmI's pot reading), in words-ready data. */
+function bandOf(w) {
+  const p = w && w.pot;
+  if (!p || p.verdict !== 'band' || p.real == null) return p && p.verdict ? { verdict: p.verdict, band: null } : null;
+  const where = p.band === 'below p10' ? 'below' : p.band === 'above p90' ? 'above' : 'within';
+  const by = where === 'below' ? p.p10 - p.real : where === 'above' ? p.real - p.p90 : null;
+  return { verdict: 'band', band: p.band, where, by: by == null ? null : Math.round(by), p10: p.p10, p50: p.p50, p90: p.p90, real: p.real, actual: p.actual, pricesSince: p.prices ? p.prices.since : null, month: p.asOf ? String(p.asOf).slice(0, 7) : null };
+}
+
+/** The tax-free cash the records show taken (each payment's tax-free part), against the lifetime allowance for lump sums. */
+function taxFreeOf(history) {
+  const taken = (history || []).reduce((t, h) => t + (num(h && h.taxFree) || 0), 0);
+  return taken > 0 ? { taken: Math.round(taken), allowance: LUMP_SUM_ALLOWANCE, left: Math.max(0, Math.round(LUMP_SUM_ALLOWANCE - taken)) } : null;
+}
+
+/** What the plan pays this year: the income step in force, and the latest record of this tax year (which pot paid, the tax). */
+function paysOf(plan, ctx, { steps, ageNow, planAge, history, phase }) {
+  const list = steps && Array.isArray(steps.steps) ? steps.steps : [];
+  if (!list.length) return null;
+  // the step in force: at the plan's own age this plan year (a plan being drawn), else at the age today
+  const at = phase === 'drawing' && planAge != null ? planAge : ageNow;
+  let cur = list[0];
+  if (at != null) for (const s of list) if (num(s.fromAge) != null && s.fromAge <= at) cur = s;
+  const started = phase === 'drawing' ? true : phase === 'saving' ? false : at != null && num(cur.fromAge) != null ? cur.fromAge <= at : true;
+  const ty = safe(() => thisTaxYearOf(plan, ctx), null);
+  const key = ty ? ty.key : null;
+  const recs = (history || []).filter((h) => h && h.taxYear === key);
+  const last = recs.length ? recs[recs.length - 1] : null;
+  const record = last ? {
+    month: String(last.date).slice(0, 7),
+    pension: r0(num(last.sipp) || 0), isa: r0(num(last.isa) || 0), gia: r0(num(last.giaDraw) || 0), other: r0(num(last.other) || 0), state: r0(num(last.state) || 0),
+    tax: r0(num(last.monthlyTax) || 0), net: r0(num(last.monthlyNet) || 0)
+  } : null;
+  return {
+    started, fromAge: num(cur.fromAge), stored: num(cur.stored), monthAfterTax: num(cur.monthAfterTax), yearBeforeTax: num(cur.beforeTax),
+    taxYear: ty ? ty.year : null, setUp: ty && ty.setUp ? { perMonth: Math.round(ty.setUp.perMonth), from: ty.setUp.from, payments: ty.setUp.payments } : null,
+    record, bands: steps.bands || null
+  };
+}
+
+/** This year's month after tax with every income figure × f, on the plan's own bands (reading/income.js stepFiguresOf's rule). */
+export function monthAt(pays, f) {
+  if (!pays || pays.stored == null || !pays.bands) return null;
+  return monthlyNet(pays.stored * f, pays.bands);
+}
+
+/** What has changed since the record before the latest, and since the lock: the pots' move, what was taken, the prices. */
+function changedOf(plan, ctx, { history, settings }) {
+  const doc = isLocked(plan) && isObj(plan.planDocument) ? plan.planDocument : null;
+  const taxYears = plan && plan.decisionTool && isObj(plan.decisionTool.taxYears) ? plan.decisionTool.taxYears : null;
+  const assumed = doc && +doc.assumptions?.cpiDecision > 0 ? +doc.assumptions.cpiDecision : DECISION_ASSUMED_CPI;
+  const entries = potEntriesOf(history);
+  const total = (e, keys) => keys.reduce((t, k) => t + (k === 'pension' ? e.pension : (e[k] || 0)), 0);
+  const keysBoth = (a, b) => ['pension', ...['isa', 'gia'].filter((k) => a[k] != null && b[k] != null)];
+  const span = (fromMonth, toMonth, from, to, keys) => {
+    const b = betweenOf(history, fromMonth, toMonth);
+    const move = potMoveOf({ from, to, taken: b.taken, paidIn: 0 });
+    return { from: fromMonth, to: toMonth, keys, move, gaps: b.gaps, months: b.months, prices: pricesBetween(fromMonth, toMonth, { taxYears, assumed }) };
+  };
+  let record = null, lock = null;
+  if (entries.length >= 2) {
+    const e0 = entries[entries.length - 2], e1 = entries[entries.length - 1];
+    const keys = keysBoth(e0, e1);
+    record = span(e0.month, e1.month, total(e0, keys), total(e1, keys), keys);
+  }
+  if (doc && entries.length >= 1 && isObj(doc.pots)) {
+    const e1 = entries[entries.length - 1];
+    const lockMonth = String(doc.lockedAt || '').slice(0, 7);
+    if (/^\d{4}-\d{2}$/.test(lockMonth) && lockMonth <= e1.month) {
+      const at = { pension: +doc.pots.sipp || 0, isa: num(doc.pots.isa), gia: num(doc.pots.gia) };
+      const keys = ['pension', ...['isa', 'gia'].filter((k) => e1[k] != null && at[k] != null && (at[k] > 0 || e1[k] > 0))];
+      lock = { ...span(lockMonth, e1.month, total(at, keys), total(e1, keys), keys), lockedOn: String(doc.lockedAt).slice(0, 10) };
+      // nothing is recorded before a plan's first month: the months between the lock and the first record are no gap
+      lock.gaps = lock.gaps.filter((m) => m >= entries[0].month);
+    }
+  }
+  // changes made to the plan: the strategy against the one it was locked with; this tax year set up on figures the plan has
+  // since changed (thisYearSentences 'where.yearChanged', the words the Tax Years tab says)
+  const plan2 = [];
+  if (doc && doc.strategy && doc.strategy.id && settings && settings.strategyId && doc.strategy.id !== settings.strategyId) plan2.push({ id: 'strategy', was: doc.strategy.id, now: settings.strategyId });
+  const ty = safe(() => thisTaxYearOf(plan, ctx), null);
+  const changedYear = safe(() => thisYearSentences(ty).find((x) => x.id === 'where.yearChanged'), null);
+  if (changedYear) plan2.push({ id: 'year', year: ty.year, planYear: changedYear.figures.planYear, setUpYear: changedYear.figures.setUpYear, monthly: changedYear.figures.yearMonthly });
+  return { record, lock, plan: plan2 };
+}
+
+/** A saver's change between their last two check-ins (answers/plan/checkIn.js whatChanged: paid in, and the rest). */
+function saverChangedOf(plan, { monthly = null } = {}) {
+  const cis = safe(() => checkInsOf(plan), []);
+  if (cis.length < 2) {
+    // the pot records of the Accumulation tab: the move between the last two, what went in taken as the plan says it
+    const recs = (plan && plan.accumulationTool && Array.isArray(plan.accumulationTool.history) ? plan.accumulationTool.history : []).filter((r) => r && /^\d{4}-\d{2}/.test(String(r.date)) && Number.isFinite(+r.sipp)).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    if (recs.length < 2) return null;
+    const a = recs[recs.length - 2], b = recs[recs.length - 1];
+    const months = Math.max(0, (+String(b.date).slice(0, 4) - +String(a.date).slice(0, 4)) * 12 + (+String(b.date).slice(5, 7) - +String(a.date).slice(5, 7)));
+    const paid = monthly > 0 ? Math.round(monthly * months) : null;
+    return { kind: 'records', from: String(a.date).slice(0, 7), to: String(b.date).slice(0, 7), fromPot: Math.round(+a.sipp), toPot: Math.round(+b.sipp), months, paidAssumed: paid, rest: paid == null ? null : Math.round(+b.sipp - +a.sipp - paid) };
+  }
+  const prev = cis[cis.length - 2], cur = cis[cis.length - 1];
+  const pd = safe(() => pathDocOf(plan), null);
+  const isaCounted = !!(pd && pd.doc && pd.doc.accumulation && pd.doc.accumulation.isaCounted);
+  const w = safe(() => whatChanged(prev, cur, { isaCounted }), null);
+  return w ? { kind: 'checkIns', ...w, from: String(prev.date).slice(0, 10), to: String(cur.date).slice(0, 10), fromPot: w.from, toPot: w.to } : null;
+}
+
+/** The plan year → the tax year it is (plan year 0 is the first tax year), as its 6 April. */
+const aprilOf = (Y) => Y + '-04-06';
+
+/** The dated items the next twelve months can hold. */
+export function comingUpItemsOf(plan, ctx, { settings, timing, steps, sp, ageNow, phase }) {
+  const now = ctx.now;
+  const items = [];
+  const thisTY = taxYearStartOf(now);
+  items.push({ kind: 'taxYear', on: aprilOf(thisTY + 1), year: taxYearLabel(thisTY + 1) });
+  if (sp && sp.startDate) items.push({ kind: 'statePension', on: sp.startDate, year: num(sp.year), week: num(sp.week), assumed: !!sp.assumed });
+  const fty = timing ? num(timing.firstTaxYear) : null;
+  const age0 = timing ? num(timing.shapeAgeNow) : null;
+  const ageToTY = (a) => (fty != null && age0 != null && num(a) != null ? fty + (Math.round(a) - age0) : null);
+  const s = settings || {};
+  if (+s.dbAmount > 0) {
+    const a = safe(() => dbStartAgeOf(s, age0), null);
+    const Y = ageToTY(a);
+    if (Y != null) items.push({ kind: 'finalSalary', on: aprilOf(Y), age: a, amount: Math.round(+s.dbAmount), year: taxYearLabel(Y) });
+  }
+  const early = safe(() => earlyPensionDrawOf(s, now), null);
+  if (early && early.opensTaxYear) items.push({ kind: 'pensionOpens', on: aprilOf(early.opensTaxYear), age: early.age, year: taxYearLabel(early.opensTaxYear) });
+  for (const wf of Array.isArray(s.windfalls) ? s.windfalls : []) {
+    if (!wf || !(+wf.amount > 0)) continue;
+    const Y = num(wf.atAge) != null ? ageToTY(wf.atAge) : fty != null && num(wf.year) != null ? fty + Math.round(+wf.year) : null;
+    if (Y != null) items.push({ kind: 'lump', on: aprilOf(Y), amount: Math.round(+wf.amount), label: typeof wf.label === 'string' ? wf.label.slice(0, 60) : '', year: taxYearLabel(Y) });
+  }
+  const list = steps && Array.isArray(steps.steps) ? steps.steps : [];
+  for (let i = 1; i < list.length; i++) {
+    const st = list[i];
+    const Y = ageToTY(st.fromAge);
+    if (Y != null && ageNow != null && st.fromAge > ageNow) items.push({ kind: 'step', on: aprilOf(Y), age: st.fromAge, monthAfterTax: num(st.monthAfterTax), was: num(list[i - 1].monthAfterTax), year: taxYearLabel(Y) });
+  }
+  if (phase === 'saving') {
+    const stop = safe(() => stopMonth(plan, ctx), null);
+    if (stop) items.push({ kind: 'stop', on: stop });
+  }
+  return items;
+}
+
+/** An item's words: `text` for Coming up, `short` for In short. None is an instruction. */
+export function comingUpWordsOf(it) {
+  const Y = String(it.on).slice(0, 4);
+  const april = '6 April ' + Y;
+  switch (it.kind) {
+    case 'taxYear': { const t = 'A new tax year, ' + it.year + ', starts on ' + april + '.'; return { text: t, short: t }; }
+    case 'statePension': return {
+      text: 'Your State Pension starts on ' + dayWords(it.on) + (it.year ? ': ' + pounds(it.year) + ' a year before tax, in today\'s money' + (it.assumed ? '' : ', as entered') : '') + '.',
+      short: 'Your State Pension starts in ' + monthWords(it.on) + '.'
+    };
+    case 'finalSalary': return {
+      text: 'Your final-salary pension starts in the tax year from ' + april + ' (at age ' + it.age + '): ' + pounds(it.amount) + ' a year before tax, as entered.',
+      short: 'Your final-salary pension starts in April ' + Y + '.'
+    };
+    case 'pensionOpens': return {
+      text: 'Your pension can first be drawn in the tax year from ' + april + ' (at age ' + it.age + ').',
+      short: 'Your pension can first be drawn from April ' + Y + '.'
+    };
+    case 'lump': { const t = 'A lump sum of ' + pounds(it.amount) + (it.label ? ' (' + it.label + ')' : '') + ' is expected in the tax year from ' + april + ', as entered.'; return { text: t, short: 'A lump sum of ' + pounds(it.amount) + ' is expected from April ' + Y + '.' }; }
+    case 'step': return {
+      text: 'Your income steps ' + (it.was != null ? 'from ' + pounds(it.was) + ' ' : '') + 'to ' + pounds(it.monthAfterTax) + ' a month after tax in the tax year from ' + april + ' (at age ' + it.age + '), as the plan sets out.',
+      short: 'Your income steps to ' + pounds(it.monthAfterTax) + ' a month after tax from April ' + Y + '.'
+    };
+    case 'stop': { const t = 'You stop work in ' + monthWords(it.on) + ', as the plan says.'; return { text: t, short: t }; }
+    default: return { text: '', short: '' };
+  }
+}
+
+/**
+ * The most of the plan's income that still pays in full in `need` futures of 20. `points`: [{ f, chance }] tested so far
+ * (chance in percent). Returns { next: f } to test next, or { done: true, f, below?, above? }: `below` — even at LEVEL_LO
+ * the level is not reached (f null); `above` — at LEVEL_HI it still is (f = LEVEL_HI).
+ */
+export function levelSearch(points, need, { lo = LEVEL_LO, hi = LEVEL_HI, tol = LEVEL_TOL } = {}) {
+  const bar = need * 5;
+  const ok = (c) => c >= bar - 1e-9;
+  const pts = (points || []).filter((x) => x && Number.isFinite(x.f) && Number.isFinite(x.chance));
+  const tried = (f) => pts.find((x) => Math.abs(x.f - f) < 1e-9);
+  const pass = pts.filter((x) => ok(x.chance) && x.f <= hi + 1e-9);
+  const a = pass.length ? Math.max(...pass.map((x) => x.f)) : null;
+  if (a == null) {
+    const atLo = tried(lo);
+    return atLo ? { done: true, f: null, below: true } : { next: lo };
+  }
+  const above = pts.filter((x) => !ok(x.chance) && x.f > a);
+  const b = above.length ? Math.min(...above.map((x) => x.f)) : null;
+  if (b == null) {
+    if (a >= hi - 1e-9) return { done: true, f: hi, above: true };
+    return { next: hi };
+  }
+  if (b - a <= tol + 1e-9) return { done: true, f: a };
+  return { next: Math.round(((a + b) / 2) * 1000) / 1000 };
+}
+
+/** Everything that needs no run. `saver`: the saver's monthly pay-in reading (saving.js saverVerdictOf().now), when there is one. */
+export function reviewBaseOf(plan, ctx, { settings = null, saver = null, strategyName = null } = {}) {
+  const now = ctx.now;
+  const today = dayKeyOf(now);
+  const s = settings || {};
+  const stage = safe(() => planStage(plan, { now }), { key: 'unknown' });
+  const phase = phaseOf(stage.key);
+  const locked = isLocked(plan);
+  const history = historyAscending(plan);
+  const ageNow = safe(() => ageToday(plan, { ...ctx, settings: s }), null);
+  const endAge = safe(() => planEndAge(plan, { ...ctx, settings: s }), null);
+  const timing = safe(() => deriveTiming(s, now), null);
+  const w = safe(() => whereAmIFor(plan, { now }), null);
+  const steps = safe(() => incomeStepsOf(plan, ctx), null);
+  const sp = safe(() => statePensionOf(plan, ctx), null);
+  const figures = figuresOf(plan, ctx, { w, saving: phase === 'saving' });
+  const band = phase === 'saving' ? null : bandOf(w);
+  const taken = w && w.incomeThisYear && w.incomeThisYear.recorded > 0 ? { ...w.incomeThisYear } : null;
+  let saverPath = null;
+  if (phase === 'saving') {
+    const pd = safe(() => pathDocOf(plan), null);
+    if (pd && pd.doc) {
+      const pen = figures.pots.find((x) => x.key === 'pension'), isa = figures.pots.find((x) => x.key === 'isa');
+      const rd = safe(() => saverReading(pd.doc, { at: monthKeyOf(now), pension: pen ? pen.value : null, isa: isa ? isa.value : 0 }), null);
+      if (rd && !rd.pathMissing && rd.band) saverPath = { band: rd.band, expected: rd.expected, low: rd.low, high: rd.high, actual: rd.actual, compared: rd.compared, source: pd.source };
+    }
+  }
+  const dismissed = safe(() => dismissedOf(plan), {});
+  const comingUp = comingUpOf(comingUpItemsOf(plan, ctx, { settings: s, timing, steps, sp, ageNow, phase }), { today, dismissed }).map((it) => ({ ...it, ...comingUpWordsOf(it) }));
+  return {
+    name: (plan && plan.planDetails && plan.planDetails.name) || (plan && plan.name) || '',
+    today, phase, stageKey: stage.key, locked, strategyId: s.strategyId || 'pots-and-valves', strategyName,
+    ageNow, endAge, firstTaxYear: timing ? num(timing.firstTaxYear) : null,
+    hasRecords: history.length > 0,
+    figures, band, taken,
+    saver: phase === 'saving' ? { monthly: saver && num(saver.total), employer: saver && num(saver.employer), path: saverPath } : null,
+    pays: paysOf(plan, ctx, { steps, ageNow, planAge: w && Number.isFinite(+w.age) && !w.beforeStart ? +w.age : timing && num(timing.shapeAgeNow) != null && num(timing.firstTaxYear) != null ? num(timing.shapeAgeNow) + Math.max(0, taxYearStartOf(now) - num(timing.firstTaxYear)) : null, history, phase }),
+    taxFree: taxFreeOf(history),
+    changed: phase === 'saving' ? { saver: saverChangedOf(plan, { monthly: saver && num(saver.total) }), record: null, lock: null, plan: [] } : changedOf(plan, ctx, { history, settings: s }),
+    comingUp,
+    sp: sp && sp.kind !== 'none' ? { kind: sp.kind, year: num(sp.year), startWords: sp.startWords, startAge: num(sp.startAge), assumed: !!sp.assumed } : null,
+    basis: {
+      chargesPct: num(s.chargesPct), duration: num(s.duration), startAge: timing ? num(timing.shapeAgeNow) : null,
+      lockedOn: locked && plan.planDocument ? String(plan.planDocument.lockedAt || '').slice(0, 10) : null,
+      engine: locked && plan.planDocument ? plan.planDocument.engineVersion || null : null
+    }
+  };
+}
+
+// ---- In short --------------------------------------------------------------------------------------------------------------
+
+const n0 = (v) => Math.round(+v || 0).toLocaleString('en-GB');
+/** "higher by £14,000" / "lower by £3,000" / "the same". */
+const moveWords = (m) => (Math.abs(m) < 0.5 ? 'the same as' : pounds(m) + (m > 0 ? ' higher than' : ' lower than'));
+
+/**
+ * The opening sentences, built only from what the sections below say (so In short never says what the page does not). Each
+ * is { id, text }; a part whose section has nothing to say is left out.
+ */
+export function inShortOf(rv) {
+  if (!rv) return [];
+  const out = [];
+  const L = rv.lasts;
+  if (L && L.futures === 1) {
+    out.push({ id: 'lasts', text: L.short ? 'From today\'s figures the plan falls short at age ' + L.timing.ages.earliest + ', before ' + L.endAge + '.' : 'From today\'s figures the plan pays in full to ' + L.endAge + '.' });
+  } else if (L && L.futures > 0) {
+    const what = L.cut ? 'your plan pays in full' : 'your money lasts';
+    out.push({ id: 'lasts', text: 'From today\'s figures ' + what + ' to ' + L.endAge + ' in ' + n0(L.full) + ' of ' + n0(L.futures) + ' futures.' });
+  }
+  const P = rv.pays;
+  if (P && P.record && P.record.net > 0) out.push({ id: 'pays', text: 'This year the plan pays ' + pounds(P.record.net) + ' a month after tax, as you last recorded it.' });
+  else if (P && P.monthAfterTax != null) {
+    if (P.started) out.push({ id: 'pays', text: 'This year the plan pays ' + pounds(P.monthAfterTax) + ' a month after tax.' });
+    else if (P.fromAge != null) out.push({ id: 'pays', text: 'From age ' + P.fromAge + ' the plan pays ' + pounds(P.monthAfterTax) + ' a month after tax, in today\'s money.' });
+  }
+  const C = rv.changed || {};
+  if (C.record && C.record.move) {
+    out.push({ id: 'moved', text: 'Your ' + (C.record.keys.length > 1 ? 'pots are ' : 'pension is ') + moveWords(C.record.move.moved) + ' at your record for ' + monthWords(C.record.from) + '.' });
+  } else if (C.lock && C.lock.move) {
+    out.push({ id: 'moved', text: 'Your ' + (C.lock.keys.length > 1 ? 'pots are ' : 'pension is ') + moveWords(C.lock.move.moved) + ' when the plan was locked in ' + monthWords(C.lock.from) + '.' });
+  } else if (C.saver) {
+    const at = C.saver.kind === 'records' ? 'at your pot record for ' + monthWords(C.saver.from) : 'at your check-in of ' + dayWords(C.saver.from);
+    out.push({ id: 'moved', text: 'Your ' + (C.saver.isaCounted ? 'pots are ' : 'pension is ') + moveWords(C.saver.toPot - C.saver.fromPot) + ' ' + at + '.' });
+  }
+  const first = Array.isArray(rv.comingUp) ? rv.comingUp.find((x) => x.kind !== 'taxYear') : null;
+  if (first && first.short) out.push({ id: 'coming', text: first.short });
+  return out.slice(0, 4);
+}

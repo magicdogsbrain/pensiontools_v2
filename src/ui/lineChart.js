@@ -42,6 +42,32 @@ export function lineChartSvg(series, { max = null, pct = false, valueFmt = pound
 }
 
 /**
+ * (7.14.0, the Review) Several lines on one frame: `lines` [{ values, word, dash }]. Each line is told apart by its dash and
+ * the word written at its end, never by colour alone. '' with fewer than two points.
+ */
+export function linesChartSvg(lines, { valueFmt = pounds, xLabel = (i) => 'Year ' + i, label = '', tip = null } = {}) {
+  const L = (Array.isArray(lines) ? lines : []).filter((l) => l && Array.isArray(l.values) && l.values.length >= 2);
+  if (!L.length) return '';
+  const w = 660, h = 220, padL = 60, padR = 120, padT = 14, padB = 26;
+  const n = Math.max(...L.map((l) => l.values.length));
+  const maxY = Math.max(1, ...L.flatMap((l) => l.values.map((v) => +v || 0)));
+  const x = (i) => padL + (i / (n - 1)) * (w - padL - padR);
+  const y = (v) => (h - padB) - (Math.max(0, +v || 0) / maxY) * (h - padT - padB);
+  const yTicks = [0, maxY / 2, maxY];
+  const xTicks = [0, Math.floor((n - 1) / 2), n - 1];
+  // the end words, kept apart when two lines end close together
+  const ends = L.map((l) => ({ l, yy: y(l.values[l.values.length - 1]) })).sort((a, b) => a.yy - b.yy);
+  for (let k = 1; k < ends.length; k++) if (ends[k].yy - ends[k - 1].yy < 12) ends[k].yy = ends[k - 1].yy + 12;
+  return svgFrame(
+    yTicks.map((t) => '<line x1="' + padL + '" y1="' + y(t).toFixed(1) + '" x2="' + (w - padR) + '" y2="' + y(t).toFixed(1) + '" stroke="var(--border,#8883)" opacity=".45"/><text x="' + (padL - 6) + '" y="' + (y(t) + 3).toFixed(1) + '" text-anchor="end" font-size="10" fill="var(--text-muted,#999)">' + attr(valueFmt(t)) + '</text>').join('')
+    + L.map((l) => '<polyline points="' + l.values.map((v, i) => x(i).toFixed(1) + ',' + y(v).toFixed(1)).join(' ') + '" fill="none" stroke="var(--text,#ddd)" stroke-width="' + (l.dash ? 1.6 : 2.6) + '"' + (l.dash ? ' stroke-dasharray="' + attr(l.dash) + '"' : '') + '/>'
+      + l.values.map((v, i) => '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(v).toFixed(1) + '" r="6" fill="transparent" data-tip="' + attr(tip ? tip(v, i, l) : l.word + ', ' + xLabel(i) + ': ' + valueFmt(v)) + '"></circle>').join('')).join('')
+    + ends.map((e) => '<text x="' + (w - padR + 6) + '" y="' + (e.yy + 3).toFixed(1) + '" font-size="10.5" fill="var(--text,#ddd)">' + attr(e.l.word) + ' ' + attr(valueFmt(e.l.values[e.l.values.length - 1])) + '</text>').join('')
+    + xTicks.map((i) => '<text x="' + x(i).toFixed(1) + '" y="' + (h - 8) + '" text-anchor="' + (i === n - 1 ? 'end' : i === 0 ? 'start' : 'middle') + '" font-size="10" fill="var(--text-muted,#999)">' + attr(xLabel(i)) + '</text>').join(''),
+    w, h, label);
+}
+
+/**
  * One bar per year. Bars are one colour; the years named in `marks` ({ at, word }) carry a dashed line and their word
  * above the chart, so the earliest and the middle are read from words and shapes, never from a colour.
  */

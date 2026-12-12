@@ -98,6 +98,7 @@ export function installRepaint(win, doc, d) {
     if (name === 'transition') await d.loadTransitionUI();
     if (name === 'household') await d.loadHouseholdUI();
     if (name === 'strategies') await win.loadStrategiesPage();
+    if (name === 'review') await call(win.loadReviewUI);   // the Review (7.14.0): read afresh on every press
     win.updateNextStepBanner();
     d.updateDraftLines();
     if (faultSaid()) holdForFault();   // a tab drawn while the plan cannot be read shows no figures

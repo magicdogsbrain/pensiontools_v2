@@ -167,13 +167,14 @@ test.describe('the full view, beside the simple view', () => {
 
   // Parity by presence (7.11.0): every page the full view has is still there. Counted, not looked at: a plan's stage can
   // hide a tab, and a phone puts the tab row behind the bottom bar.
-  test('every page is there: the seven tabs, the bottom bar and its More sheet, every sub-page and every strategy page', async ({ page, watch }) => {
+  test('every page is there: the eight tabs, the bottom bar and its More sheet, every sub-page and every strategy page', async ({ page, watch }) => {
     await page.goto(PROD + CLASSIC_PATH);
     await page.locator('#landingLookAround').click();
     await expect(page.locator('#guestBanner')).toBeVisible();
-    for (const tab of ['budget', 'stress', 'strategies', 'decision', 'accumulation', 'transition', 'household']) await expect(page.locator(`.tab[data-tab="${tab}"]`), tab).toHaveCount(1);
-    await expect(page.locator('.tab[data-tab]')).toHaveCount(7);
-    for (const m of ['budget', 'stress', 'strategies', 'decision', 'more']) await expect(page.locator(`[data-mtab="${m}"]`), m).toHaveCount(1);
+    // the Review came first in 7.14.0
+    for (const tab of ['review', 'budget', 'stress', 'strategies', 'decision', 'accumulation', 'transition', 'household']) await expect(page.locator(`.tab[data-tab="${tab}"]`), tab).toHaveCount(1);
+    await expect(page.locator('.tab[data-tab]')).toHaveCount(8);
+    for (const m of ['review', 'budget', 'stress', 'strategies', 'decision', 'more']) await expect(page.locator(`[data-mtab="${m}"]`), m).toHaveCount(1);
     for (const sub of ['montecarlo', 'fromhere', 'historical', 'scenarios', 'drawdown', 'glidepath', 'stresssettings']) await expect(page.locator(`.sub-tab[data-stresstab="${sub}"]`), sub).toHaveCount(1);
     for (const sub of ['entry', 'history', 'plandoc', 'taxyears', 'decisionsettings']) await expect(page.locator(`.sub-tab[data-decisiontab="${sub}"]`), sub).toHaveCount(1);
     const wide = page.viewportSize().width >= 900;

@@ -1,0 +1,172 @@
+/**
+ * The Review (src/services/Review.js, src/ui/reviewView.js, src/ui/reviewUi.js, 7.14.0): its test from today's figures is the
+ * "From here" test in "the plan's own steps" (so on the plan's own starting figures it IS the plan's test, every strategy);
+ * the In short sentences from a made-up review; the search for the most at each level; the words never instruct. Every
+ * person and figure is made up (Jo, 63; Pat, a saver).
+ */
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { planFromSettings, stressTestStrategy } from '../src/strategies/stressTest.js';
+import { createSimulationConfigFromSettings, getStressSettings } from '../src/storage/StressRepository.js';
+import { STRATEGY_IDS } from '../src/strategies/registry.js';
+import { fromHereSettingsOf, fromHereOf } from '../src/services/FromHere.js';
+import { reviewRunsOf } from '../src/ui/reviewUi.js';
+import { inShortOf, levelSearch, reviewBaseOf, monthAt, LEVELS } from '../src/services/Review.js';
+import { sectionsOf, reviewHtml, ladderRowWords, levelWords } from '../src/ui/reviewView.js';
+import { contextFor } from '../src/reading/context.js';
+import { lastsInputOf } from '../src/reading/gather.js';
+import { tryStartOf } from '../src/reading/tryStart.js';
+import { monthlyNet } from '../src/answers/plan/spend.js';
+
+const JO = { ...getStressSettings(), equityMin: 310000, bondMin: 90000, cashTarget: 20000, isaBalance: 15000, baseSalary: 31000, duration: 32, shapeAgeNow: 63, currentAge: 63, statePension: 11973, statePensionYear: 4, configured: true };
+const NOW = new Date('2026-10-01T12:00:00Z');
+const build = (s) => { const cfg = createSimulationConfigFromSettings({}, s); const p = planFromSettings(s, cfg, { now: NOW }); p.mcRuns = 60; p.stride = 24; return p; };
+const figures = (r) => JSON.stringify({ ruin: r.ruin, coverage: r.coverage, terminal: r.terminal, failYear: r.futuresMc && r.futuresMc.failYear, survived: r.survivedMc, cuts: r.cuts });
+
+describe('the Review\'s test, on the plan\'s own starting figures, is the plan\'s own test', () => {
+  for (const id of Object.values(STRATEGY_IDS)) {
+    it(id, () => {
+      const s = { ...JO, strategyId: id };
+      const p = build(s);
+      const own = stressTestStrategy(id, p);
+      const start = { pot: s.equityMin + s.bondMin + s.cashTarget + (s.diversifierStart || 0), isa: s.isaBalance };
+      const { box, settings } = reviewRunsOf(s, start, build);
+      expect(box.mode).toBe('steps');
+      const q = build(settings);
+      expect(q.durationYears).toBe(p.durationYears);
+      expect(figures(stressTestStrategy(id, q))).toBe(figures(own));
+    });
+  }
+});
+
+describe('the Review runs what "From here" runs in "the plan\'s own steps"', () => {
+  it('the same box (the plan\'s years left, today\'s pots) and the same settings, so the linked tab shows the same chance', () => {
+    const s = { ...JO, strategyId: 'pots-and-valves' };
+    const p = build(s);
+    const start = { pot: 405000, isa: 14000 };
+    const { box, settings } = reviewRunsOf(s, start, build);
+    // what fromHereUi.runFromHereUI builds from its boxes after resetFromHereUI with the mode set to steps
+    const fh = fromHereSettingsOf(s, { way: s.strategyId, pot: 405000, isa: 14000, years: Math.max(1, Math.min(45, Math.round(p.durationYears))), lived: p.yearOffset || 0, mode: 'steps', today: false });
+    expect(JSON.stringify(settings)).toBe(JSON.stringify(fh));
+    const a = fromHereOf(stressTestStrategy('pots-and-valves', build(settings)), build(settings));
+    const b = fromHereOf(stressTestStrategy('pots-and-valves', build(fh)), build(fh));
+    expect(a.chance).toBe(b.chance);
+    expect(box.years).toBe(p.durationYears);
+  });
+});
+
+describe('a locked plan read from its last record is seen from today (the Review and From here alike)', () => {
+  it('fixture 13: year 0 is 2024/25 at 61 over 29 years; on 12 December 2026, 2 years behind, 27 left, from 63', async () => {
+    const { enginePlanOf } = await import('../src/reading/gather.js');
+    const { fromHereStartOf } = await import('../src/services/FromHere.js');
+    const plan = JSON.parse(readFileSync('tests/fixtures/plans/13-stopped-drawing-since.json', 'utf8'));
+    const now = new Date('2026-12-12T10:00:00Z');
+    const s = lastsInputOf(plan, contextFor(plan, { now })).settings;
+    const start = tryStartOf(plan, { today: '2026-12-12' });
+    expect(start.rec).toBeTruthy();
+    const planOf = (x) => enginePlanOf({ settings: x, now: now.toISOString() });
+    // by hand: 2026/27 − 2024/25 = 2 years behind; 29 − 2 = 27 left; 61 + 2 = 63
+    expect([s.firstTaxYear, s.shapeAgeNow, s.duration]).toEqual([2024, 61, 29]);
+    expect(fromHereStartOf(s, start, planOf)).toEqual({ today: true, lived: 2, yearsLeft: 27, startAge: 63 });
+    const { box, settings } = reviewRunsOf(s, start, planOf);
+    expect(box.years).toBe(27);
+    const q = planOf(settings);
+    expect([q.startAge, q.durationYears, q.yearOffset]).toEqual([63, 27, 2]);
+  });
+  it('a plan with nothing recorded is read as its own test reads it', async () => {
+    const { enginePlanOf } = await import('../src/reading/gather.js');
+    const { fromHereStartOf } = await import('../src/services/FromHere.js');
+    const plan = JSON.parse(readFileSync('tests/fixtures/plans/02-pnv-draft.json', 'utf8'));
+    const now = new Date('2026-12-12T10:00:00Z');
+    const s = lastsInputOf(plan, contextFor(plan, { now })).settings;
+    const p = enginePlanOf({ settings: s, now: now.toISOString() });
+    const at = fromHereStartOf(s, tryStartOf(plan, { today: '2026-12-12' }), (x) => enginePlanOf({ settings: x, now: now.toISOString() }));
+    expect(at).toEqual({ today: false, lived: p.yearOffset || 0, yearsLeft: p.durationYears, startAge: p.startAge });
+  });
+});
+
+describe('In short, from a made-up review', () => {
+  const rv = {
+    lasts: { futures: 1000, full: 870, endAge: 95, cut: false },
+    pays: { started: true, fromAge: 63, monthAfterTax: 2150, record: null },
+    changed: { record: { from: '2026-08', keys: ['pension', 'isa'], move: { moved: -3200 } } },
+    comingUp: [{ kind: 'taxYear', short: 'A new tax year starts on 6 April 2027.' }, { kind: 'statePension', short: 'Your State Pension starts in March 2027.' }]
+  };
+  it('the four sentences, in order', () => {
+    expect(inShortOf(rv).map((x) => x.text)).toEqual([
+      'From today\'s figures your money lasts to 95 in 870 of 1,000 futures.',
+      'This year the plan pays £2,150 a month after tax.',
+      'Your pots are £3,200 lower than at your record for August 2026.',
+      'Your State Pension starts in March 2027.'
+    ]);
+  });
+  it('a plan that cuts: "pays in full"; a recorded month leads; a saver\'s first step', () => {
+    expect(inShortOf({ ...rv, lasts: { ...rv.lasts, cut: true } })[0].text).toBe('From today\'s figures your plan pays in full to 95 in 870 of 1,000 futures.');
+    expect(inShortOf({ ...rv, pays: { ...rv.pays, record: { net: 2090 } } })[1].text).toBe('This year the plan pays £2,090 a month after tax, as you last recorded it.');
+    expect(inShortOf({ pays: { started: false, fromAge: 60, monthAfterTax: 2400 } })[0].text).toBe('From age 60 the plan pays £2,400 a month after tax, in today\'s money.');
+  });
+  it('nothing run and nothing recorded: only what is known', () => {
+    expect(inShortOf({ pays: null, changed: {}, comingUp: [] })).toEqual([]);
+  });
+});
+
+describe('the most at each level (a halving search)', () => {
+  // a made-up curve: the chance falls 2 points for every 1% more income, 95% at the plan's own income
+  const curve = (f) => Math.max(0, Math.min(100, 95 - (f - 1) * 200));
+  const solve = (need) => {
+    const pts = [{ f: 1, chance: curve(1) }];
+    for (let k = 0; k < 20; k++) {
+      const st = levelSearch(pts, need);
+      if (st.done) return st;
+      pts.push({ f: st.next, chance: curve(st.next) });
+    }
+    return null;
+  };
+  it('Careful (19 in 20 = 95%): the plan\'s own income', () => { const st = solve(19); expect(st.f).toBeGreaterThanOrEqual(0.98); expect(st.f).toBeLessThanOrEqual(1); });
+  it('Balanced (18 in 20 = 90%): about 2.5% more, within the 2% step', () => { const st = solve(18); expect(st.f).toBeGreaterThan(1.005); expect(st.f).toBeLessThanOrEqual(1.025); expect(curve(st.f)).toBeGreaterThanOrEqual(90); });
+  it('Bold (14 in 20 = 70%): about 12.5% more', () => { const st = solve(14); expect(st.f).toBeGreaterThan(1.1); expect(st.f).toBeLessThanOrEqual(1.125); });
+  it('never reached, even at half: below; still reached at one and a half: above', () => {
+    expect(levelSearch([{ f: 1, chance: 10 }, { f: 0.5, chance: 40 }], 19)).toEqual({ done: true, f: null, below: true });
+    expect(levelSearch([{ f: 1, chance: 100 }, { f: 1.5, chance: 99 }], 19)).toEqual({ done: true, f: 1.5, above: true });
+  });
+  it('the levels are Careful, Balanced and Bold at 19, 18 and 14 in 20', () => { expect(LEVELS.map((l) => l.need)).toEqual([19, 18, 14]); });
+});
+
+describe('a month after tax at another amount is the plan\'s own sum', () => {
+  it('£31,000 a year, 10% less: monthlyNet of £27,900 on the same bands', () => {
+    const pays = { stored: 31000, bands: { pa: 12570, brl: 50270, hrl: 125140 } };
+    expect(monthAt(pays, 0.9)).toBe(monthlyNet(27900, pays.bands));
+    expect(ladderRowWords({ pc: -10 }, { pays: { ...pays, started: true } })).toContain('every year 10% less');
+    expect(levelWords({ key: 'bold', name: 'Bold', need: 14, f: 1.1 }, { pays: { ...pays, started: true } })).toContain('110% of the plan\'s income');
+  });
+});
+
+describe('the Review of the made-up plans reads, and never instructs', () => {
+  const BANNED = /\byou should\b|\bwe recommend\b|\brecommend|\bconsider\b|run-up|\bfails?\b/i;
+  const files = ['02-pnv-draft', '03-gilt-ladder-locked', '04-buckets-running', '05-saver-committed', '12-lumpy-db-gia', '13-stopped-drawing-since', '01-fresh-default'];
+  for (const f of files) {
+    it(f, () => {
+      const plan = JSON.parse(readFileSync('tests/fixtures/plans/' + f + '.json', 'utf8'));
+      const ctx = contextFor(plan, { today: '2026-12-12' });
+      const s = lastsInputOf(plan, ctx).settings;
+      const rv = reviewBaseOf(plan, ctx, { settings: s });
+      const filled = {
+        ...rv, lastsState: 'done', lastsFrom: 'the plan\'s own figures',
+        lasts: { futures: 1000, full: 900, short: 100, chance: 90, endAge: 95, startAge: 63, years: 32, timing: { byYear: [], earliest: null, middle: null, ages: {} }, left: { low: 0, middle: 100000, high: 300000 }, history: null, yearsPaid: 31, coverage: 0.99, stillGoing: 900 },
+        ladder: [-20, -10, 0, 10, 20].map((pc) => ({ pc, chance: 90 - pc })),
+        levels: LEVELS.map((l) => ({ ...l, f: 1 })),
+        hurts: [{ id: 'fall', title: 'A fall at the start', what: 'x', chance: 80, base: 90 }, { id: 'lower', title: 'Lower returns', what: 'x', na: 'lockedLadder' }],
+        choices: [{ id: 'less', title: 'Spending 10% less', what: 'x', chance: 95, base: 90 }]
+      };
+      const html = reviewHtml(filled);
+      const text = html.replace(/<[^>]+>/g, ' ');
+      expect(text).not.toMatch(BANNED);
+      expect(html).toContain('data-rv="basis"');
+      // the starting figures it shows are the ones the test starts from
+      const start = tryStartOf(plan, { today: '2026-12-12' });
+      if (rv.figures && rv.figures.from !== 'none' && start && start.pot != null) expect(rv.figures.pots.find((x) => x.key === 'pension').value).toBe(Math.round(start.pot));
+      // every section but the closed group of what it rests on starts with its sentence
+      expect(sectionsOf(filled).filter((x) => x.id !== 'basis' && !/<p class="rv-lead"/.test(x.html)).map((x) => x.id)).toEqual([]);
+    });
+  }
+});

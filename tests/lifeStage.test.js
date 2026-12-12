@@ -37,7 +37,7 @@ describe('deriveStage — the persona matrix', () => {
     expect(st.banner.text).toMatch(/^Within 3 years of the month you stop work\. /);
     // on course first, the lock and the move when ready — never the next step (release step R2, saving-enough-and-check-in.md 4.3)
     expect(st.banner.text).toMatch(/Check you are on course \(Accumulation\)/);
-    expect(st.banner.text).toMatch(/locking it and moving what you hold come when you are ready/);
+    expect(st.banner.text).toMatch(/locking it and moving your mix come when you are ready/);
     expect(st.banner.text).not.toMatch(/start moving your holdings/);
   });
   it('Sam: locked while saving, two years to go → Committed, still saving; Decision gated', () => {
@@ -48,7 +48,7 @@ describe('deriveStage — the persona matrix', () => {
     expect(st.chip).toMatch(/to go/);
     // the month work stops, and within five years the move offered as a choice; never "buying the target portfolio" (R2)
     expect(st.banner.text).toContain('you stop work in September 2028');
-    expect(st.banner.text).toContain('Moving what you hold to the plan\'s mix can start now, if you want to.');
+    expect(st.banner.text).toContain('Moving your mix to the plan\'s can start now, if you want to (Transition).');
     expect(st.banner.text).not.toMatch(/target portfolio/);
     expect(st.banner.tab).toBe('accumulation');
     expect(decisionEntryAllowed(st, '2026-10').ok).toBe(false);
@@ -262,7 +262,7 @@ describe('the move window places a saver (one clock)', () => {
     expect(deriveStage(withWindow(one, 1), NOW).banner.text).toMatch(/^Within 1 year of the month you stop work\. /);
   });
   it('a locked saver four years out: no word of moving what is held; inside the window it is offered', () => {
-    const near = 'Moving what you hold to the plan\'s mix can start now, if you want to.';
+    const near = 'Moving your mix to the plan\'s can start now, if you want to (Transition).';
     const four = deriveStage(sc({ currentAge: 56, currentAgeAsOf: '2026-09-10', retired: false, retireAge: 60 }, { locked: true }), NOW);
     expect(four.key).toBe('committed-saving');
     expect(four.banner.text).not.toContain(near);

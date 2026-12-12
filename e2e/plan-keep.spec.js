@@ -134,13 +134,9 @@ test.describe('"Keep this", without an account', () => {
     });
   });
 
-  test('the classic planner\'s Transition tab: Keep this is one save, and the page says the same sentences', async ({ page, watch }, info) => {
-    test.setTimeout(240_000);
-    await page.clock.setFixedTime(new Date(FIXED_NOW));
-    await page.goto(v7('#/'));
-    await expect(page.locator('#app [data-screen]')).toBeVisible();
-    const planted = JSON.stringify([plan()]);
-    const request = makeRequest({ planId: ID, place: 'about', back: '#/plans', at: FIXED_NOW });
+  // 7.15.0: the planner's Transition tab works by class and by year (src/ui/movingByClassView.js) and shows no line of what
+  // is held, so it has no "Keep this": that test went with it. The question app's page above keeps its own.
+});
     await page.evaluate(([k, text, rk, req]) => { sessionStorage.setItem(k, text); sessionStorage.setItem(rk, req); }, [GUEST_KEY, planted, OPEN_PLACE_KEY, request]);
     await page.goto(PROD + CLASSIC_PATH);
     await expect(page.locator('#mainApp')).toBeVisible({ timeout: 45_000 });

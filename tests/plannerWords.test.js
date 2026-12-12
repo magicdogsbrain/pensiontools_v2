@@ -124,7 +124,7 @@ describe('the lock question from the Stress settings', () => {
   it('says what stays changeable (how often you draw among them)', () => {
     const q = lockFromStressQuestion();
     expect(q.html).toContain('Lock this plan?');
-    expect(q.html).toContain('How often you draw, your records, what you hold and the Budget stay changeable');
+    expect(q.html).toContain('How often you draw, your records, the mix you have today and the Budget stay changeable');
     expect(q.okLabel).toBe('Lock the plan');
   });
 });

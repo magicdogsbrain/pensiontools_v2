@@ -121,9 +121,9 @@ test.describe('Move to a new plan, without an account', () => {
     await page.evaluate(() => document.querySelector('.sub-tab[data-decisiontab="taxyears"]')?.click());
     await expect(page.locator('.tax-year-add-btn')).toBeHidden({ timeout: 45_000 });
     await expect(page.locator('#taxYearTabs')).not.toContainText('27/28');
-    // What you hold: to read, with the way to the new plan; no moves to tick off
+    // The Transition tab: to read, with the way to the new plan; nothing to change here (7.15.0: by class)
     await page.evaluate(() => switchToTab('transition'));
-    await expect(page.locator('[data-testid="transition.closed"]')).toContainText('What you hold moved to ‘Alex from November’ when this plan closed: change it there.', { timeout: 45_000 });
+    await expect(page.locator('[data-testid="transition.closed"]')).toContainText('Moving between mixes carries on in ‘Alex from November’, the plan that carried this one on.', { timeout: 45_000 });
     await expect(page.locator('#transitionPage input[type="checkbox"]')).toHaveCount(0);
 
     // Month by month: November 2026 is the new plan's

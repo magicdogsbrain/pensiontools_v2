@@ -38,8 +38,14 @@ import { CADENCES } from '../answers/plan/schema.js';
 
 // ---- the constants, in one place ---------------------------------------------------------------------------------------
 
-/** The move window: its length in years before the month work stops (the person's choice, 1 to 5; 3 until they choose). */
-export const WINDOW = Object.freeze({ min: 1, max: 5, def: 3 });
+/**
+ * The move window: its length in years before the month work stops (the person's choice, 0 to 15 since 7.15.0). Until they
+ * choose, a saver is placed Moving 3 years before the stop (`def`), and the mix itself moves over 10 (`moveDef`, the saving
+ * test's own SAVING.slideYears). Once chosen, the one figure is all three: the stage, the years the saving test moves the
+ * mix over (answers/shared/saving.js mixByYearOf) and the path on the Transition tab (services/MovingByClass.js).
+ * `widen`: an earlier Moving review widens the window back by at most this many years.
+ */
+export const WINDOW = Object.freeze({ min: 0, max: 15, def: 3, moveDef: 10, widen: 5 });
 /**
  * Off course: the floors a person may pick for "the money lasts as long as you do" (in whole twentieths, 13 to 18 in 20), the
  * guardrails rule's drift and step, and the readings in a row it takes (never one bad year).
@@ -86,7 +92,7 @@ const isoOf = (at) => {
   throw new Error('phasesPatch: the moment comes in as `at`');
 };
 
-/** Window years as the person chose them: a whole number 1 to 5, else null. */
+/** Window years as the person chose them: a whole number 0 to 15, else null. */
 export const windowYearsOrNull = (v) => (Number.isInteger(v) && v >= WINDOW.min && v <= WINDOW.max ? v : null);
 const levelOrNull = (v) => (SAVING_LEVELS.includes(v) ? v : null);
 const everyOrNull = (v) => (REVIEW_EVERY.includes(v) ? v : null);
@@ -223,10 +229,14 @@ export function reviewLogOf(plan) {
 
 // ---- the window -------------------------------------------------------------------------------------------------------------
 
+/** The years the mix moves over before the stop: the chosen window, else WINDOW.moveDef (10). */
+export function moveYearsOf(plan) { return windowChosenOf(plan) ? windowYearsOf(plan) : WINDOW.moveDef; }
+
 /** The window's length as the plan reads it: the person's choice, else WINDOW.def. Kept on a copy (it is a choice). */
 export function windowYearsOf(plan) {
   const raw = plan && isObj(plan.phases) && isObj(plan.phases.moving) && isObj(plan.phases.moving.window) ? plan.phases.moving.window : null;
-  return (raw && windowYearsOrNull(raw.years)) || WINDOW.def;
+  const y = raw ? windowYearsOrNull(raw.years) : null;
+  return y == null ? WINDOW.def : y;
 }
 
 /**
@@ -254,7 +264,7 @@ export function windowOf(plan, { now = new Date(), settings = null, stop } = {})
   const to = stop !== undefined ? monthOrNull(stop) : stopMonthOf(plan, { now, settings });
   if (!to) return { years, from: null, to: null, monthsLeft: null, windowMonths: null, state: 'none' };
   let from = addMonths(to, -years * 12);
-  const floor = addMonths(to, -WINDOW.max * 12);
+  const floor = addMonths(to, -Math.max(years, WINDOW.widen) * 12);
   const firstMoving = reviewLogOf(plan).filter((e) => e.phase === 'moving').map((e) => monthOrNull(e.at)).filter(Boolean).sort()[0] || null;
   if (firstMoving && firstMoving < from) from = firstMoving < floor ? floor : firstMoving;
   const nowKey = monthKeyOf(now);

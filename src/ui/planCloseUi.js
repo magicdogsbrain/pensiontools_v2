@@ -40,6 +40,7 @@
  * index.html keeps one call for each (tests/v7/shellRatchet.test.js): installLockedStart installs this, and
  * renderLockedStart draws the line.
  */
+import { heldListByClass, CLASSES, CLASS_WORDS } from '../services/MovingByClass.js';
 import { getActiveScenarioAsStored, getActiveScenarioAsync, switchScenario, invalidateScenarioCache } from '../storage/ScenarioRepository.js';
 import { loadAllScenarios, createScenario, saveScenario } from '../firebase/FirestoreService.js';
 import { closeQuestionOf, successorOf, closeWrite, partnerWrites, successorName, workingStopOf } from '../services/PlanClose.js';
@@ -193,10 +194,10 @@ export async function drawClosedTransition(box) {
   try { sc = await getActiveScenarioAsync(); } catch (e) { return false; }
   if (!sc || !isClosedPlan(sc)) return false;
   const reading = await openClosedReading();
-  const lines = (normaliseHoldings(sc.holdings).lines || []).filter((l) => l && +l.value > 0);
-  const moved = reading && reading.next ? 'What you hold moved to ‘' + reading.next.name + '’ when this plan closed: change it there.' : 'What you hold moved to the plan that carried this one on when it closed.';
-  const table = lines.length ? '<p class="hint">As it stood then:</p><ul style="margin:4px 0 0 18px;">' + lines.map((l) => '<li>' + esc(l.name || l.ticker || '') + ' (' + esc(l.wrapper || '') + '): £' + Math.round(+l.value).toLocaleString('en-GB') + '</li>').join('') + '</ul>' : '';
-  box.innerHTML = '<div class="card" id="holdingsCard"><h2>What you hold</h2><p data-testid="transition.closed">' + esc(moved) + '</p>' + (reading && reading.next ? '<p>' + openNextBtn(reading) + '</p>' : '') + table + '</div>';
+  const by = heldListByClass(normaliseHoldings(sc.holdings));   // 7.15.0: by class, never a line by name
+  const moved = reading && reading.next ? 'Moving between mixes carries on in ‘' + reading.next.name + '’, the plan that carried this one on.' : 'Moving between mixes carries on in the plan that carried this one on.';
+  const table = by ? '<p class="hint">Your saved list as it stood then, by class:</p><ul style="margin:4px 0 0 18px;">' + CLASSES.filter((c) => by.all[c] > 0).map((c) => '<li>' + CLASS_WORDS[c] + ': £' + Math.round(by.all[c]).toLocaleString('en-GB') + '</li>').join('') + '</ul>' : '';
+  box.innerHTML = '<div class="card" id="holdingsCard"><h2>Moving between mixes</h2><p data-testid="transition.closed">' + esc(moved) + '</p>' + (reading && reading.next ? '<p>' + openNextBtn(reading) + '</p>' : '') + table + '</div>';
   return true;
 }
 

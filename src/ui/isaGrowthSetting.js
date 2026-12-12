@@ -8,7 +8,7 @@
  * line:
  *  - a plan locked before the choice existed has no setting and keeps the fixed 3% (every engine reads a missing value
  *    so) until it is unlocked — ISA_GROWTH_LOCKED_TEXT;
- *  - a plan whose list of funds to test holds ISA-wrapped funds runs its ISA at those funds (config.isaMix) whatever the
+ *  - a plan whose saved list of funds holds ISA-wrapped funds runs its ISA at those funds (config.isaMix) whatever the
  *    choice says — ISA_GROWTH_FUNDS_TEXT.
  */
 import { ISA_GROWTH, ISA_GROWTH_VALUES, DEFAULT_ISA_GROWTH, isIsaGrowth, isaGrowthOf, cashProjectionRate } from '../services/IsaGrowth.js';
@@ -36,9 +36,9 @@ export const ISA_GROWTH_HELP = 'How the money in your ISA and other savings grow
   + 'part of their own pot.';
 
 export const ISA_GROWTH_LOCKED_TEXT = 'A fixed 3% a year (this plan was locked before this choice was added; unlock to change)';
-export const ISA_GROWTH_FUNDS_TEXT = 'Follows the ISA funds in your list of funds to test';
+export const ISA_GROWTH_FUNDS_TEXT = 'Follows the ISA funds in your saved list of funds';
 
-/** Whether the ISA funds in the plan's list of funds to test decide how its ISA grows (services/IsaFunds.js; kept here by name). */
+/** Whether the ISA funds in the plan's saved list of funds decide how its ISA grows (services/IsaFunds.js; kept here by name). */
 export { isaFundsDecide };
 
 /**
@@ -90,7 +90,7 @@ export function paintIsaGrowthField(doc, state) {
 export function isaGrowthRunLine(settings, { locked = null } = {}) {
   const s = settings || {};
   if (!((+s.isaBalance || 0) > 0) && !(isaAtRetirementOf(s) > 0)) return '';   // no ISA today and none at retirement
-  if (isaFundsDecide(s)) return 'Your ISA grows as the ISA funds in your list of funds to test.';
+  if (isaFundsDecide(s)) return 'Your ISA grows as the ISA funds in your saved list of funds.';
   const kind = isaGrowthOf(s);
   if (kind === ISA_GROWTH.CASH) return 'Your ISA grows like cash: by last year\'s rise in prices, less 1% a year (change it in <strong>Settings</strong>).';
   if (kind === ISA_GROWTH.INVESTED) return 'Your ISA is invested like your pension: the same mix, in the same futures (change it in <strong>Settings</strong>).';
@@ -111,7 +111,7 @@ export function drawdownIsaNoteHtml(settings, { inflation = INFLATION_DEFAULTS.A
   if (!(+isaTodayOrAtRetirement(s) > 0)) return '';
   const rate = (cashProjectionRate(Number.isFinite(+inflation) ? +inflation : INFLATION_DEFAULTS.ASSUMED_CPI) * 100).toFixed(1) + '% a year';
   const here = 'The ISA left grows like cash here (your assumed rise in prices less 1%, ' + rate + ')';
-  if (isaFundsDecide(s)) return here + '. The 1,000 futures and the history grow it as the ISA funds in your list of funds to test.';
+  if (isaFundsDecide(s)) return here + '. The 1,000 futures and the history grow it as the ISA funds in your saved list of funds.';
   const kind = isaGrowthOf(s);
   if (kind === ISA_GROWTH.CASH) return 'The ISA left grows like cash here: your assumed rise in prices less 1%, ' + rate + ', never below nothing, the same rule the 1,000 futures and the history use.';
   if (kind === ISA_GROWTH.INVESTED) return here + ': this one fixed table has no futures for your pension\'s mix to follow. The 1,000 futures and the history grow it invested like your pension, as you chose.';
@@ -138,12 +138,12 @@ export function unlockNotesHtml(patch) {
 export function isaAssumptionsRow() {
   return ['ISA',
     'Your plan\'s setting in Stress tester → Settings: "Mostly cash" (the default) grows like the cash in your pension — last year\'s rise in prices less 1% a year, never below nothing; "Invested like my pension" follows your pension\'s shares, bonds and cash in the same futures. Before charges. Drawn per the ISA policy (to the State Pension / longevity / <em>hold</em>)',
-    '<em>Hold</em> keeps the ISA out of every strategy\'s funding; it is never sold to buy rungs. The plan\'s fund and platform charge comes off it every month. An ISA made of ISA funds in your list of funds to test follows those funds. A plan locked before the choice was added keeps a fixed 3% a year until it is unlocked.'];
+    '<em>Hold</em> keeps the ISA out of every strategy\'s funding; it is never sold to buy rungs. The plan\'s fund and platform charge comes off it every month. An ISA made of ISA funds in your saved list of funds follows those funds. A plan locked before the choice was added keeps a fixed 3% a year until it is unlocked.'];
 }
 
 /** The plan document's line (assumptions.isaGrowth, recorded at lock). A document without the key grew at a fixed 3%. */
 export function isaGrowthAssumptionText(A) {
-  if (A && A.isaFromFunds) return 'as the ISA funds in the list of funds to test';
+  if (A && A.isaFromFunds) return 'as the ISA funds in the saved list of funds';
   const kind = A ? A.isaGrowth : undefined;
   if (kind === ISA_GROWTH.CASH) return 'mostly cash: by last year\'s rise in prices, less 1% a year, never below nothing';
   if (kind === ISA_GROWTH.INVESTED) return 'invested like the pension: its shares, bonds and cash, in the same futures';
@@ -154,13 +154,13 @@ export function isaGrowthAssumptionText(A) {
 /**
  * The Accumulation planner's ISA line: how it grows here, in words, for the note under the table. `kind` null: a plan
  * without the choice (projected as the Timing block does for it: the middle rate, nothing paid in); 'funds': the ISA funds
- * in the list of funds to test decide in the runs, and the line here is the middle rate (PlanTiming.isaProjectionOf).
+ * in the saved list of funds decide in the runs, and the line here is the middle rate (PlanTiming.isaProjectionOf).
  */
 export function accumulationIsaNote(kind, isaMonthly = 0) {
   const pay = isaMonthly > 0 ? ' with £' + Math.round(isaMonthly).toLocaleString('en-GB') + ' a month going in' : ' with nothing going in';
   if (kind === ISA_GROWTH.CASH) return 'ISA and savings: mostly cash, ' + (cashProjectionRate(INFLATION_DEFAULTS.ASSUMED_CPI) * 100).toFixed(1) + '% a year at 2.5% price rises' + pay + '.';
   if (kind === ISA_GROWTH.INVESTED) return 'ISA and savings: invested like your pension, at the middle rate' + pay + '.';
-  if (kind === 'funds') return 'ISA and savings: at the middle rate' + pay + '. The runs grow it as the ISA funds in your list of funds to test.';
+  if (kind === 'funds') return 'ISA and savings: at the middle rate' + pay + '. The runs grow it as the ISA funds in your saved list of funds.';
   return 'ISA and savings: at the middle rate with nothing going in (this plan was locked before the choice of how the ISA grows was added).';
 }
 

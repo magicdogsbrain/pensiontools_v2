@@ -69,7 +69,7 @@ export function cashToday(plan, ctx = {}) {
   return held ? { value: Math.max(0, held.value), from: 'holdings' } : { value: 0, from: 'none' };
 }
 
-const FROM_WORDS = Object.freeze({ record: 'from your last record', accumulation: 'from your last record', checkIn: 'from your check-in', holdings: 'from What you hold' });
+const FROM_WORDS = Object.freeze({ record: 'from your last record', accumulation: 'from your last record', checkIn: 'from your check-in', holdings: 'from the amounts you last saved' });
 export function pensionFromWords(t) {
   const w = t && FROM_WORDS[t.from];
   if (!w) return 'from your plan';

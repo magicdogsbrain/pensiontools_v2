@@ -47,7 +47,7 @@ describe('decisionLockQuestion: who is asked', () => {
     expect(words).toContain('or setting up its tax year — locks the plan');
     expect(words).toContain('copies your Stress tester settings across to the Decision tool');
     expect(words).toContain('writes the plan document');
-    expect(words).toContain('How often you draw, your records, what you hold and the Budget stay changeable');
+    expect(words).toContain('How often you draw, your records, the mix you have today and the Budget stay changeable');
     expect(words).toContain('"Not now" leaves this month unrecorded');
     expect(words).toContain('Lock plan & create the plan document');
   });

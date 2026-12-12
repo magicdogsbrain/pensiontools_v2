@@ -121,7 +121,10 @@ describe('a locked ladder plan with recorded months gives the same period figure
         const w = whereAmIFor(sc, { now });
         const I = monthInputsOf(sc, { now });
         let d; try { d = decideMonth(I, iso.slice(0, 7), { equity: 300000, bond: 100000, cash: 40000, isa: 0, diversifier: 0, gia: 0, giaBasis: null }); } catch (e) { d = { error: e.message }; }
-        expect(strip({ where: w, month: { ...d, strategyOverlay: d.strategyOverlay || null } })).toEqual(BEFORE[f + ' ' + iso]);
+        // the three fields a 7.15.0 decision adds for its record (the gold and trend pot as typed, the way and the plan's mix:
+        // models/Decision.js byClass) are new, not period figures: left out of the comparison
+        const { diversifier: _dv, planStrategyId: _ps, planMix: _pm, ...month } = d;
+        expect(strip({ where: w, month: { ...month, strategyOverlay: d.strategyOverlay || null } })).toEqual(BEFORE[f + ' ' + iso]);
       });
     }
   }

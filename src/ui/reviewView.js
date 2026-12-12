@@ -39,7 +39,7 @@ function figuresLead(rv) {
   if (!F || !F.pots.length) return null;
   const total = pounds(F.total);
   if (F.from === 'record') return 'Your figures are from your record for ' + monthWords(F.month) + ': ' + total + ' in all.';
-  if (F.from === 'holdings') return 'Your figures are from What you hold' + (F.month ? ', dated ' + monthWords(F.month) : '') + ': ' + total + ' in all.';
+  if (F.from === 'holdings') return 'Your figures are the amounts you last saved' + (F.month ? ', dated ' + monthWords(F.month) : '') + ': ' + total + ' in all.';
   if (F.from === 'potRecord') return 'Your figures are from your pot record' + (F.month ? ' for ' + monthWords(F.month) : '') + ': ' + total + ' in all.';
   if (F.from === 'today') return 'Your pots today, as you entered them: ' + total + ' in all.';
   return (rv.hasRecords ? 'No pot has been recorded since the plan was locked' : 'There are no records yet') + ', so these are the plan\'s own starting figures: ' + total + ' in all.';
@@ -66,6 +66,8 @@ function whereSection(rv) {
   const F = rv.figures;
   h += table(['Pot', 'Value', 'As of'], [...F.pots.map((x) => '<tr><td>' + esc(POT_NAMES[x.key] || x.key) + '</td><td>' + pounds(x.value) + '</td><td>' + esc(x.month ? monthWords(x.month) : (F.from === 'plan' || x.source === 'plan' ? 'the plan\'s figure' : 'today')) + '</td></tr>'),
     F.pots.length > 1 ? '<tr class="rv-total"><td>Total</td><td>' + pounds(F.total) + '</td><td></td></tr>' : '']);
+  // the pension by class (7.15.0), where the latest record holds it
+  if (F.byClass) h += '<p data-rv-byclass="1">' + esc('Your pension by class in ' + monthWords(F.byClass.month) + ': ' + [['shares', 'shares'], ['bonds', 'bonds'], ['cash', 'cash'], ['other', 'other']].filter(([k]) => +F.byClass[k] > 0).map(([k, w]) => w + ' ' + pounds(F.byClass[k])).join(', ') + '.') + '</p>';
   const bw = bandWords(rv.band);
   if (bw) h += '<p data-rv-band="' + esc(rv.band.where || rv.band.verdict) + '">' + esc(bw) + '</p>';
   if (rv.taken) {

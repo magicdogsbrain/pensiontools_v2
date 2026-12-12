@@ -52,7 +52,7 @@ describe('the words', () => {
     expect(ISA_GROWTH_HELP).toMatch(/diversifiers and reserve are not part of it/);
     expect(ISA_GROWTH_HELP).toMatch(/charge comes off either way/);
     expect(ISA_GROWTH_LOCKED_TEXT).toBe('A fixed 3% a year (this plan was locked before this choice was added; unlock to change)');
-    expect(ISA_GROWTH_FUNDS_TEXT).toBe('Follows the ISA funds in your list of funds to test');
+    expect(ISA_GROWTH_FUNDS_TEXT).toBe('Follows the ISA funds in your saved list of funds');
   });
   it('none of the words a person reads beside the choice uses a phrase V7\'s plain-English list bans (the Assumptions page keeps the ISA policy\'s own names)', () => {
     const texts = [ISA_GROWTH_LABEL, ISA_GROWTH_HINT, ISA_GROWTH_HELP, ISA_GROWTH_LOCKED_TEXT, ISA_GROWTH_FUNDS_TEXT, ...ISA_GROWTH_CHOICES.flatMap((c) => [c.label, c.help]),
@@ -135,7 +135,7 @@ describe('the line above Monte Carlo, History and Scenarios', () => {
     expect(isaGrowthRunLine({ isaBalance: 60000 }, { locked: true })).toBe('Your ISA grows at a fixed 3% a year: this plan was locked before the choice of how it grows was added.');
     expect(isaGrowthRunLine({ isaBalance: 60000 })).toBe('');
     expect(isaGrowthRunLine({ isaBalance: 0, isaGrowth: 'cash' })).toBe('');
-    expect(isaGrowthRunLine({ isaBalance: 5, taggedFunds: [{ ticker: 'VWRP', value: 5, wrapper: 'ISA' }] })).toBe('Your ISA grows as the ISA funds in your list of funds to test.');
+    expect(isaGrowthRunLine({ isaBalance: 5, taggedFunds: [{ ticker: 'VWRP', value: 5, wrapper: 'ISA' }] })).toBe('Your ISA grows as the ISA funds in your saved list of funds.');
   });
   it('the start summary ends with it', () => {
     const s = { equityMin: 300000, bondMin: 150000, cashTarget: 50000, isaBalance: 60000, isaGrowth: 'cash', chargesPct: 0.5 };
@@ -162,7 +162,7 @@ describe('Stress tester → Drawdown: the fixed table says how its ISA grows (re
     expect(plain(drawdownIsaNoteHtml({ isaBalance: 60000 }, { inflation: 0.025, locked: true })))
       .toBe('The ISA left grows like cash here (your assumed rise in prices less 1%, 1.5% a year). The 1,000 futures and the history grow this plan\'s ISA at a fixed 3% a year: it was locked before the choice of how it grows was added.');
     expect(plain(drawdownIsaNoteHtml({ isaBalance: 5, isaGrowth: 'cash', taggedFunds: [{ ticker: 'VWRP', value: 5, wrapper: 'ISA' }] }, { inflation: 0.025 })))
-      .toBe('The ISA left grows like cash here (your assumed rise in prices less 1%, 1.5% a year). The 1,000 futures and the history grow it as the ISA funds in your list of funds to test.');
+      .toBe('The ISA left grows like cash here (your assumed rise in prices less 1%, 1.5% a year). The 1,000 futures and the history grow it as the ISA funds in your saved list of funds.');
   });
   it('nothing for a plan with no ISA, or no setting with the lock unknown; plain words', () => {
     expect(drawdownIsaNoteHtml({ isaBalance: 0, isaGrowth: 'invested' }, { inflation: 0.025 })).toBe('');
@@ -208,7 +208,7 @@ describe('the plan document records the choice', () => {
     expect(plain(planDocumentHtml(none))).toMatch(/How the ISA and savings growa fixed 3% a year/);
     const funds = buildPlanDocument({ settings: { ...settings, isaGrowth: 'cash', taggedFunds: [{ ticker: 'VWRP', value: 40000, wrapper: 'ISA' }] }, now: NOW });
     expect(funds.assumptions.isaFromFunds).toBe(true);
-    expect(isaGrowthAssumptionText(funds.assumptions)).toBe('as the ISA funds in the list of funds to test');
+    expect(isaGrowthAssumptionText(funds.assumptions)).toBe('as the ISA funds in the saved list of funds');
   });
   it('a document written before 6.22.0 (no key) reads "grew at a fixed 3% a year", and is never rewritten', () => {
     const d = buildPlanDocument({ settings, now: NOW });

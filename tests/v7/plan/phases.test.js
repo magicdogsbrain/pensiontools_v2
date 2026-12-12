@@ -37,7 +37,7 @@ const entry = (phase, at, more = {}) => ({ at, phase, documentAt: null, pots: nu
 
 describe('the constants, in one place', () => {
   it('the window, off course, the first due day, the caps and the six-month rule', () => {
-    expect(WINDOW).toEqual({ min: 1, max: 5, def: 3 });
+    expect(WINDOW).toEqual({ min: 0, max: 15, def: 3, moveDef: 10, widen: 5 });   // 7.15.0: 0 to 15 chosen; the mix moves over 10 until chosen
     expect(OFF_COURSE).toEqual({ floors: [0.65, 0.70, 0.75, 0.80, 0.85, 0.90], drift: 0.20, step: 0.10, readings: 2 });
     expect(REVIEW_FROM).toBe('2027-04-06');
     expect(REVIEW_LOG_MAX).toBe(120);
@@ -119,7 +119,7 @@ describe('phasesOf reads, and writes nothing', () => {
 });
 
 describe('the window (Phases.windowOf)', () => {
-  const plan = (years) => (years ? { phases: { moving: { window: { years, at: AT } } } } : {});
+  const plan = (years) => (years != null ? { phases: { moving: { window: { years, at: AT } } } } : {});
   it('to the stop, its years back from it; before, inside, after; none with no stop month', () => {
     const now = new Date(2027, 3, 15, 12);
     expect(windowOf(plan(), { now, stop: '2030-01' })).toEqual({ years: 3, from: '2027-01', to: '2030-01', monthsLeft: 33, windowMonths: 36, state: 'inside' });
@@ -128,9 +128,9 @@ describe('the window (Phases.windowOf)', () => {
     expect(windowOf(plan(), { now, stop: '2027-05' })).toMatchObject({ state: 'inside', monthsLeft: 1 });
     expect(windowOf(plan(), { now, stop: null })).toEqual({ years: 3, from: null, to: null, monthsLeft: null, windowMonths: null, state: 'none' });
   });
-  it('only a whole 1 to 5 is read as chosen; anything else is the default', () => {
-    for (const bad of [0, 6, 2.5, '3', null]) expect(windowYearsOf(plan(bad))).toBe(3);
-    for (const y of [1, 2, 3, 4, 5]) expect(windowYearsOf(plan(y))).toBe(y);
+  it('only a whole 0 to 15 is read as chosen (7.15.0); anything else is the default', () => {
+    for (const bad of [-1, 16, 2.5, '3', null]) expect(windowYearsOf(plan(bad))).toBe(3);
+    for (const y of [0, 1, 2, 3, 4, 5, 10, 15]) expect(windowYearsOf(plan(y))).toBe(y);
   });
   it('widened back to the earliest Moving review, never more than five years before the stop', () => {
     const now = new Date(2027, 3, 15, 12);
@@ -191,8 +191,8 @@ describe('ONE writer: phasesPatch from the root as stored', () => {
     expect(phasesPatch(base(), 'moving.agreed', { strategyId: 'pots-and-valves', how: 'nothing', heldPct: null, entryAt: AT }, { at: AT }).phases.moving.agreed.heldPct).toBe(null);
   });
   it('refuses what is not a choice, and needs the moment', () => {
-    expect(() => phasesPatch(base(), 'window', 0, { at: AT })).toThrow();
-    expect(() => phasesPatch(base(), 'window', 6, { at: AT })).toThrow();
+    expect(() => phasesPatch(base(), 'window', -1, { at: AT })).toThrow();
+    expect(() => phasesPatch(base(), 'window', 16, { at: AT })).toThrow();
     expect(() => phasesPatch(base(), 'saving.level', 'bold', { at: AT })).toThrow();
     expect(() => phasesPatch(base(), 'review.every', 'week', { at: AT })).toThrow();
     expect(() => phasesPatch(base(), 'review.rule', { kind: 'success', floor: 0.5 }, { at: AT })).toThrow();

@@ -3,6 +3,7 @@
  * index.html (the strategy card, the staircase SVG) are injected so this module stays testable.
  */
 import { esc } from './ReleaseNotesView.js';
+import { heldListByClass, CLASSES, CLASS_WORDS } from '../../services/MovingByClass.js';
 import { spanText, money } from '../../reading/format.js';
 import { monthWords as monthYearWords, dayWords } from '../../answers/plan/dates.js';
 import { isaGrowthAssumptionText } from '../isaGrowthSetting.js';
@@ -123,16 +124,16 @@ export function holdingsAtLockHtml(doc) {
   const day = (v) => { const s = String(v || '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null; };
   const dayGB = (s) => new Date(s + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   const lockDay = day(doc && doc.lockedAt), recDay = day(H && H.updatedAt);
-  const title = lockDay && recDay && recDay > lockDay ? 'What you hold (recorded ' + dayGB(recDay) + ', after the plan was locked on ' + dayGB(lockDay) + ')' : 'What you held when the plan was locked';
+  const title = lockDay && recDay && recDay > lockDay ? 'Your saved list (recorded ' + dayGB(recDay) + ', after the plan was locked on ' + dayGB(lockDay) + ')' : 'What you held when the plan was locked';
   let h = '<div class="section-title" style="font-size:13px;margin-top:10px;">' + esc(title) + '</div>';
   if (!H) return h + '<p class="hint">This document was written before holdings were recorded separately from the funds a strategy is tested on. Refresh the plan document to add them.</p>';
   const lines = Array.isArray(H.lines) ? H.lines : [];
-  if (!lines.length) return h + '<p class="hint">No holdings were listed when the plan was locked, and you do not need to list them. If you do (What you hold, on the Transition tab), the move reads that list, never the funds the strategy was tested on.</p>';
+  if (!lines.length) return h + '<p class="hint">No holdings were listed when the plan was locked, and you do not need to list them.</p>';
+  // 7.15.0: by class and by wrapper, never a line by name (services/MovingByClass.js heldListByClass)
+  const byClass = heldListByClass(H) || { all: { shares: 0, bonds: 0, cash: 0, other: 0 } };
   const byWrapper = {}; let total = 0;
   for (const l of lines) { const v = +l.value || 0; total += v; byWrapper[l.wrapper || 'SIPP'] = (byWrapper[l.wrapper || 'SIPP'] || 0) + v; }
-  const anyUnits = lines.some((l) => l.units != null), anyAsOf = lines.some((l) => l.asOf);
-  h += table(['Holding', 'Wrapper', ...(anyUnits ? ['Units'] : []), 'Value', ...(anyAsOf ? ['As of'] : [])],
-    lines.map((l) => [esc(l.name || l.ticker || l.sedol || '') + (l.ticker && l.name ? ' <span class="hint">' + esc(l.ticker) + '</span>' : ''), esc(l.wrapper || ''), ...(anyUnits ? [l.units != null ? Math.round(+l.units).toLocaleString('en-GB') : '—'] : []), l.value != null ? gbp(l.value) : '—', ...(anyAsOf ? [esc(ukDate(l.asOf || ''))] : [])]));
+  h += table(['Class', 'Value'], CLASSES.filter((c) => byClass.all[c] > 0).map((c) => [CLASS_WORDS[c], gbp(byClass.all[c])]));
   h += '<p class="hint">Total ' + gbp(total) + ' — ' + Object.entries(byWrapper).map(([w, v]) => esc(w) + ' ' + gbp(v)).join(' · ') + (H.updatedAt ? '; recorded ' + esc(ukDate(H.updatedAt)) : '') + (SOURCE_TEXT[H.source] ? ' (' + SOURCE_TEXT[H.source] + ')' : '') + '.</p>';
   return h;
 }
@@ -227,14 +228,11 @@ export function planDocumentHtml(doc, r = {}) {
     + table(['Pot', 'Priced on'], [['SIPP', gbp(P.sipp)], ['ISA' + (P.isaPolicy === 'hold' ? ' (held — never drawn for income)' : ''), gbp(P.isa)], ['Taxable account (GIA)' + (P.taxableMix ? ', held as ' + esc(String(typeof P.taxableMix === 'string' ? P.taxableMix : 'a mix')) : ''), gbp(P.gia)]]);
   if (P.potAtRetirement && (P.potAtRetirement.sipp || P.potAtRetirement.isa)) pf += '<p class="hint">Retiring later: priced on pots at retirement of SIPP ' + gbp(P.potAtRetirement.sipp) + (P.potAtRetirement.isa ? ' and ISA ' + gbp(P.potAtRetirement.isa) : '') + ' in today\'s money (' + esc(P.potAtRetirement.source || 'projection') + ').</p>';
   if (d.strategy?.contract) {
-    pf += '<p>A contract strategy: the plan\'s target holding IS the ladder in section 2 — the order sheet lists every gilt and the cash years, and "what arrives when" shows the rung that pays each tax year. Nothing is sold; each year\'s matured rung pays that year. The Transition tool takes you from what you held (above) to the order sheet.</p>';
+    pf += '<p>A contract strategy: the plan\'s target holding IS the ladder in section 2 — year by year, each rung an index-linked gilt ending in or just before its year, and the cash years. Nothing is sold; each year\'s rung pays that year. The Transition tab shows which years you have funded and the gaps.</p>';
   } else if (d.targetMix?.length) {
     pf += '<div class="section-title" style="font-size:13px;margin-top:10px;">Target mix by plan year</div>'
       + table(['Plan year', 'Shares', 'Bonds', 'Cash'], d.targetMix.map((m, i) => [String(m.y), ...[[m.equity, 'shares'], [m.bond, 'bonds'], [m.cash, 'cash']].map(([v, b]) => (i === 0 ? markFact(PLAN_MIX_SLOTS[b], esc(String(v))) : esc(String(v))) + '%')]))   // the plan's own mix: its first year marked (mix.plan.#), as the move step says it
       + '<p class="hint">' + esc(mixWords(d.strategy?.id, { allocMode: P.allocation?.allocMode })) + '</p>';
-    if (P.allocation?.taggedFunds?.length) pf += '<div class="section-title" style="font-size:13px;margin-top:10px;">Funds the strategy was tested on</div>'
-      + table(['Fund', 'Wrapper', 'Value in the test'], P.allocation.taggedFunds.map((f) => [esc(f.name || f.ticker || ''), esc(f.wrapper || ''), gbp(f.value)]))
-      + '<p class="hint">The Stress tester\'s own list — an input to the test, not a record of what you hold.</p>';
   }
   h += section('3. Portfolio — what you held, and what the plan was priced on', pf);
 
@@ -279,7 +277,7 @@ export function planDocumentHtml(doc, r = {}) {
     h += section('4b. Getting there — the locked saving path', savingPathV3Html(d));
   } else if (d.accumulation && Array.isArray(d.accumulation.path) && d.accumulation.path.length > 1) {
     const A = d.accumulation; const hasMix = A.path[0].potMix != null;
-    let gt = '<p>Pension pot ' + gbp(A.potNow) + ' today' + (A.potSource === 'holdings' ? ' (from what you hold)' : A.potSource === 'accumulation' ? ' (the pot today on the Accumulation planner)' : '') + (A.totalMonthly ? ', ' + gbp(A.totalMonthly) + ' a month going in' : '') + (A.mixText ? ', held as ' + esc(A.mixText) : '') + '. In today\'s money:</p>'
+    let gt = '<p>Pension pot ' + gbp(A.potNow) + ' today' + (A.potSource === 'holdings' ? ' (from the amounts you last saved)' : A.potSource === 'accumulation' ? ' (the pot today on the Accumulation planner)' : '') + (A.totalMonthly ? ', ' + gbp(A.totalMonthly) + ' a month going in' : '') + (A.mixText ? ', held as ' + esc(A.mixText) : '') + '. In today\'s money:</p>'
       + table(['Age', 'Cautious (2%)', 'Middle (5%)', ...(hasMix ? ['Your mix'] : []), 'Strong (8%)', 'Paid in'], A.path.map((r) => [String(r.age), gbp(r.potLow), gbp(r.potMid), ...(hasMix ? [gbp(r.potMix)] : []), gbp(r.potHigh), gbp(r.contributedToDate)]))
       + (+A.chargesPct > 0 ? '<p class="hint">Each line is after fund and platform charges of ' + esc(fmtPct(A.chargesPct)) + '% a year, taken off every month' + (hasMix ? ' (on the "your mix" line in place of your funds\' own charges)' : '') + '.</p>' : '')
       + '<p class="hint">Record your pot each month on the Accumulation planner; the "where you are" strip reads it against ' + (hasMix ? 'the "your mix" line' : 'the middle line') + '. When the plan starts, the first Decision entry checks the pot you arrive with against the pot the plan was priced on.</p>';
@@ -307,12 +305,12 @@ export function savingPathV3Html(d) {
   const step = A.path.length > 13 ? 5 : 1;
   const rows = A.path.filter((r, i) => i === 0 || i === A.path.length - 1 || i % step === 0);
   const isa = (+A.isaNow || 0) > 0 || (+A.isaMonthly || 0) > 0;
-  let h = '<p>Pension pot ' + gbp(A.potNow) + (A.potSource === 'holdings' ? ' (from what you hold)' : A.potSource === 'accumulation' ? ' (the pot today on the Accumulation planner)' : '')
+  let h = '<p>Pension pot ' + gbp(A.potNow) + (A.potSource === 'holdings' ? ' (from the amounts you last saved)' : A.potSource === 'accumulation' ? ' (the pot today on the Accumulation planner)' : '')
     + (isa ? ' and ISA and savings ' + gbp(A.isaNow) : '') + (when ? ' in ' + esc(when) : '')
     + (A.totalMonthly ? '; ' + gbp(A.totalMonthly) + ' a month going into the pension' : '') + (A.isaMonthly ? (A.totalMonthly ? ' and ' : '; ') + gbp(A.isaMonthly) + ' a month into ISAs and savings' : '')
     + ((A.totalMonthly || A.isaMonthly) && A.escalationPct ? ', raised by ' + esc(fmtPct(A.escalationPct)) + '% a year' : '')
     + (A.mixText ? '; the pension held as ' + esc(A.mixText) : '') + '.'
-    + (isa ? ' The ISA ' + (A.isaFromFunds ? 'follows the ISA funds in your list of funds to test' + (A.isaMix ? ' (' + splitWords(A.isaMix) + ')' : '') : ISA_GROWS[A.isaGrowth] || 'grows at a fixed ' + esc(fmtPct((+A.isaReturn || 0.03) * 100)) + '% a year') + '.' : '')
+    + (isa ? ' The ISA ' + (A.isaFromFunds ? 'follows the ISA funds in your saved list of funds' + (A.isaMix ? ' (' + splitWords(A.isaMix) + ')' : '') : ISA_GROWS[A.isaGrowth] || 'grows at a fixed ' + esc(fmtPct((+A.isaReturn || 0.03) * 100)) + '% a year') + '.' : '')
     + ' Drawn on ' + Math.round(+A.lives || 0).toLocaleString('en-GB') + ' possible futures, one per life (the same lives as the saving-years engine of PensionTools\' questions). In the prices of ' + esc(when || 'the day it was drawn') + ':</p>';
   h += table(['Age', '1-in-10 bad', 'Middle', '1-in-10 good', ...(isa ? ['Pension (middle)', 'ISA (middle)'] : []), 'Paid in (pounds of the day)'],
     rows.map((r) => [String(Math.round(r.age)), gbp(r.real.careful), gbp(r.real.middling), gbp(r.real.good), ...(isa ? [gbp(r.pension.real), gbp(r.isa.real)] : []), gbp(r.paidIn)]));
@@ -339,7 +337,7 @@ const ADD_NAME = { isa: 'your ISA', gia: 'your taxable account (GIA)' };
 function sourceText(x) {
   const when = whenText(x.asOf);
   if (x.source === 'record') return 'recorded ' + (when || 'in the Decision tool');
-  if (x.source === 'holdings') return 'from What you hold' + (when ? ' as of ' + when : '');
+  if (x.source === 'holdings') return 'from the amounts you last saved' + (when ? ' as of ' + when : '');
   return when;
 }
 const pctText = (v) => (Math.round(v * 1000) / 10).toLocaleString('en-GB', { maximumFractionDigits: 1 }) + '%';
@@ -360,7 +358,7 @@ function staleText(stale) {
   if (!Array.isArray(stale) || !stale.length) return '';
   const items = stale.map((x, i) => (i === 0 ? 'Your ' : 'your ') + (PART_NAME[x.key] || 'pot') + ' figure ' + (i === 0 ? 'is ' : '') + 'from ' + esc(whenText(x.asOf)));
   const fromRecord = stale.some((x) => x.source === 'record'), fromHoldings = stale.some((x) => x.source === 'holdings');
-  const todo = [fromRecord ? 'enter this month\'s values in the Decision tool' : '', fromHoldings ? (fromRecord || stale.length > 1 ? 'update What you hold' : 'update it under What you hold') : ''].filter(Boolean).join(' and ');
+  const todo = [fromRecord ? 'enter this month\'s values in the Decision tool' : '', fromHoldings ? 'enter this month\'s values in the Decision tool' : ''].filter(Boolean).join(' and ');
   return ' ' + items.join(' and ') + ': ' + todo + ' for a closer reading.';
 }
 const VERDICT = {
@@ -381,7 +379,7 @@ export function whereAmIPotText(pot) {
   const parts = Array.isArray(P.parts) ? P.parts : [];
   const pension = parts.find((x) => x.key === 'pension');
   const leftOut = P.isaLeftOut ? ' Your ISA is held aside, outside this plan, so neither the pot nor the plan\'s band counts it.' : '';
-  if (missing.includes('pension')) return 'No pension pot on record yet to set against the plan\'s band. Enter this month\'s values in the Decision tool, or record it under What you hold, to compare.';
+  if (missing.includes('pension')) return 'No pension pot on record yet to set against the plan\'s band. Enter this month\'s values in the Decision tool to compare.';
   if (missing.length) {
     const head = pension ? 'Pension pot ' + markFact('pot.today', money(pension.value)) + ' (' + esc(sourceText(pension)) + '). ' : '';
     if (missing.includes('diversifiers')) return head + 'The plan\'s band counts your diversifiers as well, and the monthly record does not keep their value, so the pot is not set against the band. You can list what you hold, diversifiers included, under What you hold, to compare.';
@@ -450,7 +448,7 @@ const PATH_MISSING = 'This plan was locked before it had a pension figure to dra
 const PATH_NEW = 'A new version of the plan document adds the path.';
 export function saverReadingText(s) {
   if (!s) return '';
-  const src = s.recordedAt ? (s.actualSource === 'holdings' ? 'holdings as of ' : 'recorded ') + esc(ukDate(s.recordedAt)) : s.actualSource === 'holdings' ? 'from what you hold' : '';
+  const src = s.recordedAt ? (s.actualSource === 'holdings' ? 'saved amounts as of ' : 'recorded ') + esc(ukDate(s.recordedAt)) : s.actualSource === 'holdings' ? 'from the amounts you last saved' : '';
   const from = src ? ' (' + src + ')' : '';
   // 7.12.0: what happened, the pension today with where it is from, and how the path comes — never "record what you hold"
   // where the pension is from, dated, in the one wording (src/reading/money.js pensionFromWords; lead4.md R4), the month marked

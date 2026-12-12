@@ -33,7 +33,7 @@ describe('the Stress settings markup', () => {
     }
   });
   it('the Pots & Valves machinery is inside one: the risk/funds switch, the pot boxes, the risk level, diversifiers, the funds list, the bond tent, protection, the reserve, how long UFPLS runs, the band fill', () => {
-    for (const id of ['ssModeRisk', 'ssPot', 'ssIsaBalance', 'ssIsaPolicy', 'ssRisks', 'ssDiversifiers', 'ssFundRows', 'ssEquityGlide', 'ssRecoveryBuffer', 'ssHodlEnabled', 'ssUfplsYears', 'ssUfplsPcls', 'ssBandFillRecycle']) {
+    for (const id of ['ssPot', 'ssIsaBalance', 'ssIsaPolicy', 'ssRisks', 'ssDiversifiers', 'ssEquityGlide', 'ssRecoveryBuffer', 'ssHodlEnabled', 'ssUfplsYears', 'ssUfplsPcls', 'ssBandFillRecycle']) {
       expect(inHidden(id), id + ' is Pots & Valves machinery').toBe(true);
     }
   });

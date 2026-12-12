@@ -98,7 +98,7 @@ export function lockFromStressQuestion() {
     html: '<h3 style="margin:0 0 10px;">Lock this plan?</h3><ul style="margin:0 0 10px 18px;font-size:13px;line-height:1.5;">'
       + '<li>Your Stress settings are saved first, then <strong>frozen</strong> — and so are the Decision tool\'s. The Decision tool runs exactly this plan.</li>'
       + '<li>The <strong>plan document</strong> is written: your age against the tax years, the income steps, who pays each year, the strategy verdict and cones, the pots and the shopping list, the assumptions — the record you read against each month of retirement.</li>'
-      + '<li>The strategy can no longer be switched on this plan; "Try a strategy" what-ifs still run. How often you draw, your records, what you hold and the Budget stay changeable.</li>'
+      + '<li>The strategy can no longer be switched on this plan; "Try a strategy" what-ifs still run. How often you draw, your records, the mix you have today and the Budget stay changeable.</li>'
       + '<li>You can unlock later — you are shown exactly what that does first.</li></ul>',
     okLabel: 'Lock the plan',
     cancelLabel: 'Not yet'

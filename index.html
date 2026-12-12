@@ -2343,31 +2343,30 @@
                 <div id="entryPlatform"></div>
                 <p class="hint" id="entryModeNote" style="margin:0 0 8px;"></p>
                 <div id="entryByType" style="display:none;">
-                <div id="entryTagPrompt" style="display:none; margin-bottom:12px;"></div>
                 <div class="form-grid">
                   <div class="form-group" id="entryEquityGroup">
-                    <label>Shares <a href="#" class="itemise-link" data-on-click="openFundBucketModal('shares','entryEquity','Share funds'); return false;">enter per fund ▸</a></label>
+                    <label>Shares</label>
                     <div class="input-with-unit">
                       <span class="unit">£</span>
                       <input type="number" id="entryEquity" value="">
                     </div>
                   </div>
                   <div class="form-group" id="entryBondGroup">
-                    <label><span id="entryBondLabel">Bond funds</span> <a href="#" class="itemise-link" id="entryBondItemise" data-on-click="openFundBucketModal('bonds','entryBond','Bond funds'); return false;">enter per fund ▸</a></label>
+                    <label><span id="entryBondLabel">Bond funds</span></label>
                     <div class="input-with-unit">
                       <span class="unit">£</span>
                       <input type="number" id="entryBond" value="">
                     </div>
                   </div>
                   <div class="form-group">
-                    <label>Cash <a href="#" class="itemise-link" data-on-click="openFundBucketModal('cash','entryCash','Cash'); return false;">enter per fund ▸</a></label>
+                    <label>Cash</label>
                     <div class="input-with-unit">
                       <span class="unit">£</span>
                       <input type="number" id="entryCash" value="">
                     </div>
                   </div>
                   <div class="form-group" id="entryDiversifierGroup">
-                    <label>Gold and trend <a href="#" class="itemise-link" data-on-click="openFundBucketModal('diversifiers','entryDiversifier','Gold and trend'); return false;">enter per fund ▸</a>
+                    <label>Gold and trend
                       <span class="hlp" tabindex="0" data-tip="Optional gold + trend/macro crisis-hedge sleeve. Held flat and sold FIRST in a downturn (before depressed shares/bonds). Leave 0 if you don't hold one.">?</span>
                     </label>
                     <div class="input-with-unit">
@@ -2466,11 +2465,6 @@
             <div id="dsStrategyNote"></div>
             <div class="settings-section" id="dsAllocSection">
               <div class="section-title">Your allocation</div>
-              <div class="section-hint">How do you want to set your allocation?</div>
-              <div class="mode-toggle">
-                <button type="button" id="dsModeRisk" class="alloc-mode-btn active" data-on-click="setAllocMode('ds','risk')">Pick a risk level</button>
-                <button type="button" id="dsModeFunds" class="alloc-mode-btn" data-on-click="setAllocMode('ds','funds')">Test on a list of funds</button>
-              </div>
 
             <div class="form-group" style="margin-top: 16px;">
               <label>Depletion Duration (years)</label>
@@ -2544,41 +2538,10 @@
               </div>
               <div class="form-group" style="margin-top: 12px;">
                 <label style="display:flex; align-items:center; cursor:pointer;">
-                  <input type="checkbox" id="dsDiversifiers" style="width:auto; margin-right:8px;" data-on-change="updateAllocDisplay('ds'); renderModelPortfolio('ds')">
+                  <input type="checkbox" id="dsDiversifiers" style="width:auto; margin-right:8px;" data-on-change="updateAllocDisplay('ds')">
                   <span><strong>Diversifiers sleeve</strong> — gold + trend/macro (a crisis-hedge bucket held flat, sold first in a downturn)</span>
                 </label>
               </div>
-              <details style="margin-top:10px;" data-on-toggle="renderModelPortfolio('ds')">
-                <summary style="font-size:13px; cursor:pointer;">See an example ETF portfolio for this level <span class="hint">(illustration, not advice)</span></summary>
-                <div id="dsModelPortfolio" style="margin-top:8px;"></div>
-              </details>
-            </div>
-
-            <!-- Fund tagging: the list of funds IS the Decision plan's target allocation (auto-applied). -->
-            <div id="dsFundsMode" style="display:none; margin-top:14px; border:1px solid var(--border,#cbd5e1); border-radius:8px; padding:12px 14px;">
-              <p style="font-size:12px;color:var(--text-muted);margin:0 0 10px;">
-                <strong>Funds to test.</strong> The portfolio this plan's target split is built from — each fund is tagged to a bucket and sub-class (change any of them), and the target allocation follows it. It is <em>not</em> a record of what you hold: that is listed on the <strong>Transition</strong> tab, and the monthly entry's <em>enter per fund</em> links read it.
-              </p>
-              <div class="row-flex" style="margin-bottom:8px;"><button type="button" class="risk-btn" data-on-click="openPasteHoldingsNear(this)" title="Paste a holdings table (any layout) to use as the list this strategy is tested on — it does not change what you hold">📋 Paste a list to test</button><span class="hint">Works with AJ Bell, HL, ii, Vanguard, Fidelity… copy the table, paste, check the preview.</span></div>
-              <div class="fund-search-box" style="position:relative; margin-bottom:10px; max-width:400px;">
-                <input type="text" id="dsFundSearch" placeholder="Search a ticker or company name to add…" autocomplete="off" data-on-input="showFundSearch('ds', this.value)" data-on-focus="showFundSearch('ds', this.value)" data-on-blur="setTimeout(function(){hideFundSearch('ds')},150)" style="width:100%;">
-                <div id="dsFundSearchResults" style="display:none; position:absolute; z-index:50; top:100%; left:0; right:0; background:var(--card,#1e293b); border:1px solid var(--border,#334155); border-radius:8px; max-height:240px; overflow:auto; margin-top:2px;"></div>
-              </div>
-              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-                <button type="button" class="risk-btn" data-on-click="addFundRow('ds')">+ Add custom ticker</button>
-                <button type="button" class="risk-btn" data-on-click="clearFunds('ds')">Clear</button>
-              </div>
-              <div style="overflow-x:auto;">
-                <table style="width:100%; font-size:13px; border-collapse:collapse; min-width:520px;">
-                  <thead><tr style="text-align:left; color:var(--text-muted); border-bottom:1px solid var(--border,#cbd5e1);">
-                    <th style="padding:4px 6px;">Fund</th><th style="padding:4px 6px;">Value £</th><th style="padding:4px 6px;">Wrapper</th><th style="padding:4px 6px;" title="Ongoing charge, % a year (optional) — a note of what the fund costs. The runs take off the plan's one setting, Charges (funds and platform), in Stress tester → Settings — not this.">Cost %/yr</th><th style="padding:4px 6px;" title="New money going into this holding each month, £ gross (optional). Tells the Accumulation planner where contributions land.">£/mo in</th><th style="padding:4px 6px;">Category <span title="How this fund is modelled. Defaults are suggestions — change any of them.">ⓘ</span></th><th></th>
-                  </tr></thead>
-                  <tbody id="dsFundRows"></tbody>
-                </table>
-                <datalist id="dsFundCatalogue"></datalist>
-              </div>
-              <div id="dsFundSummary" style="margin-top:12px;"></div>
-              <div style="margin-top:12px; font-weight:600;">Total pot: <span id="dsPotDisplay">—</span> <span style="font-weight:normal; color:var(--text-muted); font-size:12px;">(from your funds)</span></div>
             </div>
 
             <div id="dsAllocAmounts" class="starting-note" style="margin-top: 14px;"></div>
@@ -3325,7 +3288,7 @@
                 </div>
                 <p id="lrCostLine" class="hint" style="margin:8px 0 0;"></p>
                 <div id="lrGiltTable" style="margin-top:8px;"></div>
-                <p class="hint" style="margin:8px 0 0;">The ladder is modelled with <strong>index-linked</strong> gilts so the income keeps its real value (conventional gilts are cheaper but lose inflation protection); the sleeve is modelled as a broad equity holding. The gilts named in the illustration are simply the nearest maturities in issue — not a selection. "Test on a list of funds" tagging is a Pots &amp; Valves feature.</p>
+                <p class="hint" style="margin:8px 0 0;">The ladder is modelled with <strong>index-linked</strong> gilts so the income keeps its real value (conventional gilts are cheaper but lose inflation protection); the sleeve is modelled as a broad equity holding. Each rung is costed at the plan’s one yield; no gilt is named.</p>
               </div>
 
               <div id="ssFfParams" style="display:none; margin-top:12px; padding:12px 14px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--card-alt);">
@@ -3370,13 +3333,6 @@
 
             <div class="settings-section" id="ssAllocation">
               <div class="section-title">Your allocation</div>
-              <div data-pnv-only>
-              <div class="section-hint">How do you want to set your allocation?</div>
-              <div class="mode-toggle">
-                <button type="button" id="ssModeRisk" class="alloc-mode-btn active" data-on-click="setAllocMode('ss','risk')">Pick a risk level</button>
-                <button type="button" id="ssModeFunds" class="alloc-mode-btn" data-on-click="setAllocMode('ss','funds')">Test on a list of funds</button>
-              </div>
-              </div><!-- /data-pnv-only (risk level or funds list) -->
 
             <div class="form-group" style="margin-top: 16px;">
               <label for="ssEndAge">Plan to age <span class="hint" id="ssDurationAgeHint" style="font-weight:normal;"></span></label>
@@ -3449,45 +3405,14 @@
               </div>
               <div class="form-group" style="margin-top: 12px;">
                 <label style="display:flex; align-items:center; cursor:pointer;">
-                  <input type="checkbox" id="ssDiversifiers" style="width:auto; margin-right:8px;" data-on-change="updateAllocDisplay('ss'); renderModelPortfolio('ss')">
+                  <input type="checkbox" id="ssDiversifiers" style="width:auto; margin-right:8px;" data-on-change="updateAllocDisplay('ss')">
                   <span><strong>Diversifiers sleeve</strong> — add gold + trend/macro (a crisis-hedge bucket held flat, sold first in a downturn)</span>
                 </label>
                 <p style="font-size:12px;color:var(--text-muted);margin:6px 0 0;">
                   Carves a slice into assets that tend to hold up or rise when shares fall. Tail protection, not a free lunch — run it and compare.
                 </p>
               </div>
-              <details style="margin-top:10px;" data-on-toggle="renderModelPortfolio('ss')">
-                <summary style="font-size:13px; cursor:pointer;">See an example ETF portfolio for this level <span class="hint">(illustration, not advice)</span></summary>
-                <div id="ssModelPortfolio" style="margin-top:8px;"></div>
-              </details>
               </div><!-- /data-pnv-only (risk level, diversifiers, example portfolio) -->
-            </div>
-
-            <!-- Fund tagging: the list of funds IS your allocation (auto-applied as you edit). -->
-            <div id="ssFundsMode" data-pnv-only style="display:none; margin-top:14px; border:1px solid var(--border,#cbd5e1); border-radius:8px; padding:12px 14px;">
-              <p style="font-size:12px;color:var(--text-muted);margin:0 0 10px;">
-                <strong>Funds to test.</strong> This list is the portfolio the strategy is stress-tested on — each fund is tagged to a bucket and sub-class (change any of them), and the allocation follows it. It is <em>not</em> a record of what you hold: that is listed on the <strong>Transition</strong> tab and never changes when you try a strategy. Each strategy keeps its own list; switching strategy puts it away and switching back restores it.
-              </p>
-              <div class="row-flex" style="margin-bottom:8px;"><button type="button" class="risk-btn" data-on-click="openPasteHoldingsNear(this)" title="Paste a holdings table (any layout) to use as the list this strategy is tested on — it does not change what you hold">📋 Paste a list to test</button><span class="hint">Works with AJ Bell, HL, ii, Vanguard, Fidelity… copy the table, paste, check the preview.</span></div>
-              <div class="fund-search-box" style="position:relative; margin-bottom:10px; max-width:400px;">
-                <input type="text" id="ssFundSearch" placeholder="Search a ticker or company name to add…" autocomplete="off" data-on-input="showFundSearch('ss', this.value)" data-on-focus="showFundSearch('ss', this.value)" data-on-blur="setTimeout(function(){hideFundSearch('ss')},150)" style="width:100%;">
-                <div id="ssFundSearchResults" style="display:none; position:absolute; z-index:50; top:100%; left:0; right:0; background:var(--card,#1e293b); border:1px solid var(--border,#334155); border-radius:8px; max-height:240px; overflow:auto; margin-top:2px;"></div>
-              </div>
-              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-                <button type="button" class="risk-btn" data-on-click="addFundRow('ss')">+ Add custom ticker</button>
-                <button type="button" class="risk-btn" data-on-click="clearFunds('ss')">Clear</button>
-              </div>
-              <div style="overflow-x:auto;">
-                <table style="width:100%; font-size:13px; border-collapse:collapse; min-width:520px;">
-                  <thead><tr style="text-align:left; color:var(--text-muted); border-bottom:1px solid var(--border,#cbd5e1);">
-                    <th style="padding:4px 6px;">Fund</th><th style="padding:4px 6px;">Value £</th><th style="padding:4px 6px;">Wrapper</th><th style="padding:4px 6px;" title="Ongoing charge, % a year (optional) — a note of what the fund costs. The runs take off the plan's one setting, Charges (funds and platform), in Stress tester → Settings — not this.">Cost %/yr</th><th style="padding:4px 6px;" title="New money going into this holding each month, £ gross (optional). Tells the Accumulation planner where contributions land.">£/mo in</th><th style="padding:4px 6px;">Category <span title="How this fund is modelled. Defaults are suggestions — change any of them.">ⓘ</span></th><th></th>
-                  </tr></thead>
-                  <tbody id="ssFundRows"></tbody>
-                </table>
-                <datalist id="ssFundCatalogue"></datalist>
-              </div>
-              <div id="ssFundSummary" style="margin-top:12px;"></div>
-              <div style="margin-top:12px; font-weight:600;">Total pot: <span id="ssPotDisplay">—</span> <span style="font-weight:normal; color:var(--text-muted); font-size:12px;">(from your funds)</span></div>
             </div>
 
             <div id="ssAllocAmounts" class="starting-note" data-pnv-only style="margin-top: 14px;"></div>
@@ -3861,15 +3786,6 @@
               what you want a month is changed in the boxes under the answer.
             </p>
             <div id="acOnTrack" style="margin-top:10px;"></div>
-          </div>
-
-          <!-- What you hold, below "Am I on course?" (research/saving-enough-and-check-in.md 4.6): optional while saving, for
-               when the stop is closer; nothing about it is needed to see whether what goes in is enough. -->
-          <div class="settings-section" id="acHoldingsSection">
-            <div class="section-title">What you hold (optional, for when you are closer to stopping) <span style="font-weight:normal;color:var(--text-muted);font-size:12px;">— tickers in, proportions modelled</span></div>
-            <p class="hint" style="margin:0 0 8px;">What you hold is recorded once, on the <strong>Transition</strong> tab (paste it from your platform or type the lines). The planner works on the proportions they roll up to — shares, bonds, diversifiers, cash — and where new money goes. It never guesses a fund's own return.</p>
-            <div id="acHoldings"></div>
-            <div class="row-flex" style="margin-top:8px;"><button type="button" class="risk-btn" data-on-click="openMyFunds()">Record what I hold</button></div>
           </div>
 
           <div class="button-row" style="margin-top:10px;">
@@ -4335,6 +4251,7 @@
     import { proportions as holdingsProportions } from './src/services/Holdings.js';
     import { tickMove, untickMove } from './src/services/TransitionPlanner.js';   // the move's target, diff and schedule are the one reading's (step F6: keepHoldingsUi.transitionHeld → moveOf)
     import { transitionHtml, heldMixLineHtml } from './src/ui/components/TransitionView.js';
+    import { movingOf, heldListByClass } from './src/services/MovingByClass.js'; import { movingHtml, heldListCsv } from './src/ui/movingByClassView.js'; import { usesLadder } from './src/services/LadderYield.js';
     import { typedLineOf, ordersOf as holdOrdersOf } from './src/answers/plan/hold.js';   // "Add a line" and the paste's orders: the simple view's readers (step F6)
     import { installKeepHandlers, transitionHeld, nameTransitionTab, installKeepTestHandlers, transitionKeepTest, keepLineHtml } from './src/ui/keepHoldingsUi.js'; import { installStressPanel } from './src/ui/stressPanelUi.js'; import { markFact, markWithin, tableAttr, cellAttr, asWhatIf } from './src/reading/mark.js'; import { markFieldBoxes, fieldAttrOf } from './src/reading/fields.js'; import { trackBusy } from './src/reading/busy.js';   // "Try the bad years" on the Scenarios page (7.9.0)
     import { parsePaste, matchRows, mergeLedger, categorise, applyPaste } from './src/services/HoldingsPaste.js';
@@ -6191,24 +6108,6 @@
       const table = diversifiersOn(p) ? DIVERSIFIER_PRESETS : RISK_PRESETS;
       return table[key] || table.balanced;
     }
-    // Nearest preset over whichever bucket set is active: GlidepathService.nearestPresetKey (lifted, 6.41.0).
-    window.renderModelPortfolio = function (p) {
-      const box = document.getElementById(p + 'ModelPortfolio');
-      if (!box) return;
-      const activeCard = document.querySelector('#' + p + 'Risks .risk-card.active');
-      const risk = activeCard ? activeCard.dataset.risk : 'balanced';
-      const div = !!document.getElementById(p + 'Diversifiers')?.checked;
-      const tent = !!document.getElementById(p + 'EquityGlide')?.checked;
-      const mp = modelPortfolio(risk, { diversifiers: div });
-      let html = '<div class="table-scroll-container"><table><thead><tr><th>Example fund</th><th>Job in the mix</th><th>%</th></tr></thead><tbody>';
-      for (const r of mp.rows) {
-        html += '<tr><td><strong>' + r.ticker + '</strong> <span class="hint">' + r.name + '</span></td><td style="font-size:13px;">' + r.job + '</td><td style="font-weight:600;">' + r.pct + '%</td></tr>';
-      }
-      html += '</tbody></table></div>';
-      if (tent) html += '<p class="hint" style="margin:6px 0 0;">Bond tent is ON: the shares/bonds SPLIT shifts over the years — the instruments stay the same, you would just hold different amounts of each.</p>';
-      html += '<p class="hint" style="margin:6px 0 0;">' + mp.note + '</p>';
-      box.innerHTML = html;
-    };
 
     window.updateAllocDisplay = function(p) {
       const preset = activePreset(p);
@@ -6324,10 +6223,10 @@
       delete window._customAlloc[p];   // choosing a risk level reverts a from-funds custom allocation
       document.querySelectorAll('#' + p + 'Risks .risk-card').forEach(b => b.classList.toggle('active', b.dataset.risk === key));
       updateAllocDisplay(p);
-      renderModelPortfolio(p);
     };
     // Switch between "risk level" and "my funds" allocation modes.
     window.setAllocMode = function(p, mode) {
+      if (mode === 'funds') mode = 'risk';   // 7.15.0: no list of funds; a plan saved from one keeps its split as saved (restoreCustomAllocFromSettings)
       window._allocMode[p] = mode;
       const rb = document.getElementById(p + 'ModeRisk'), fb = document.getElementById(p + 'ModeFunds');
       if (rb) rb.classList.toggle('active', mode === 'risk');
@@ -6335,10 +6234,7 @@
       const riskPanel = document.getElementById(p + 'RiskMode'), fundsPanel = document.getElementById(p + 'FundsMode');
       if (riskPanel) riskPanel.style.display = mode === 'risk' ? '' : 'none';
       if (fundsPanel) fundsPanel.style.display = mode === 'funds' ? '' : 'none';
-      if (mode === 'funds') {
-        renderFunds(p);
-        rebuildCustomAllocFromFunds(p);            // the fund list IS the allocation
-      } else {
+      {
         const cur = window._customAlloc[p];
         if (!(cur && cur.savedSplit)) delete window._customAlloc[p];   // back to the chosen risk preset (a saved split stays Custom)
         if (!window._customAlloc[p] && !document.querySelector('#' + p + 'Risks .risk-card.active')) {
@@ -6450,28 +6346,6 @@
     function searchFunds(query, limit = 8) {
       return searchFundsIn(query, limit, activeFundCatalogue());
     }
-    window.showFundSearch = function(p, query) {
-      const box = document.getElementById(p + 'FundSearchResults');
-      if (!box) return;
-      const matches = searchFunds(query);
-      if (!query.trim() || !matches.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
-      box.innerHTML = matches.map(f =>
-        '<div class="fund-search-item" data-p="' + budEsc(p) + '" data-ticker="' + budEsc(f.ticker) + '" data-on-mousedown="addFundFromSearch(this.dataset.p, this.dataset.ticker)" style="padding:7px 10px; cursor:pointer;">' +
-        '<strong>' + budEsc(f.ticker) + '</strong> <span style="color:var(--text-muted);font-size:12px;">' + budEsc(f.name) + '</span></div>'
-      ).join('');
-      box.style.display = 'block';
-    };
-    window.hideFundSearch = function(p) {
-      const box = document.getElementById(p + 'FundSearchResults');
-      if (box) { box.style.display = 'none'; }
-    };
-    window.addFundFromSearch = function(p, ticker) {
-      const cat = liveCatalogueEntry(ticker);
-      funds(p).push({ ticker, value: '', wrapper: 'SIPP', subClass: cat ? cat.subClass : '' });
-      const s = document.getElementById(p + 'FundSearch'); if (s) s.value = '';
-      hideFundSearch(p);
-      renderFunds(p);
-    };
     // Editable category dropdown (sub-classes grouped by bucket). Defaults are suggestions; any fund
     // can be re-categorised (e.g. CGT diversifier -> a bond sub-class).
     function categorySelectHtml(p, i, selected) {
@@ -6546,17 +6420,6 @@
       }
       updateTaggingSummary(p);
     };
-    window.addFundRow = function(p) {
-      // Carry over whatever was typed in the search box (a ticker not in the catalogue is the
-      // usual reason to reach for this button), sanitised to the ticker whitelist.
-      const search = document.getElementById(p + 'FundSearch');
-      const typed = (search ? search.value : '').trim().toUpperCase().replace(/[^A-Z0-9.-]/g, '').slice(0, 12);
-      funds(p).push({ ticker: typed, value: '', wrapper: 'SIPP' });
-      if (search) search.value = '';
-      renderFunds(p);
-    };
-    window.removeFund = function(p, i) { funds(p).splice(i, 1); renderFunds(p); };
-    window.clearFunds = function(p) { window._taggedFunds[p] = []; renderFunds(p); };
     function updateTaggingSummary(p) {
       const el = document.getElementById(p + 'FundSummary');
       if (!el) return;
@@ -6601,20 +6464,14 @@
       if (isaEl) { isaEl.value = m.isaBalance; if (isaEl._updateOverlay) isaEl._updateOverlay(); }
       return m.tagged;
     }
-    // Legacy handler (kept for any remaining "Apply" button); the fund list now auto-applies.
-    window.applyTaggedPortfolio = function(p) {
-      window._allocMode[p] = 'funds';
-      const t = rebuildCustomAllocFromFunds(p);
-      if (!t) { showToast('Add some holdings first', 'warning'); return; }
-      updateAllocDisplay(p);
-    };
     // Restore a saved custom (from-funds) allocation: settings that carry sub-class bondWeights came
     // from tagged funds, so rebuild the exact split rather than snapping to a preset.
     window.restoreCustomAllocFromSettings = function(p, s) {
-      if (s && s.subAsset && s.subAsset.bondWeights && Object.keys(s.subAsset.bondWeights).length) {
+      const weighted = (k) => !!(s && s.subAsset && s.subAsset[k] && Object.keys(s.subAsset[k]).length);
+      if (weighted('bondWeights') || weighted('diversifierWeights')) {
         const total = (s.equityMin || 0) + (s.bondMin || 0) + (s.cashTarget || 0) + (s.diversifierStart || 0);
         window._customAlloc[p] = {
-          label: 'Funds to test',
+          label: 'Custom \u2014 your saved split', savedSplit: true,
           equity: total ? s.equityMin / total : 0, bond: total ? s.bondMin / total : 0,
           diversifiers: total ? (s.diversifierStart || 0) / total : 0, cash: total ? s.cashTarget / total : 0,
           equityMin: s.equityMin, bondMin: s.bondMin, cashTarget: s.cashTarget,
@@ -6656,27 +6513,6 @@
     // The per-fund popup, the "record what you hold" nudge, the taxable account's cost pre-fill and the entry view switch (src/ui/monthlyEntry.js, 6.23)
     installMonthlyEntryHandlers({ holdingsLines: () => window._holdingsLines || [], effectiveSubClass, liveCatalogueEntry, SUB_ASSET_PROFILES, getHistoryAsync, getDecisionSettingsAsync });
 
-    // Decision tab: fill the monthly fund values from the tagged funds — the Decision plan's own list
-    // first, then the Stress list / saved settings as a fallback.
-    window.fillDecisionFromTaggedFunds = async function() {
-      // What you hold (the plan record) first; the Decision tool's own list as the fallback. Never the Stress tester's
-      // funds-to-test list — that is the portfolio a strategy is tested on, not what you have (6.13.0).
-      let holdings = []; try { holdings = ((await getActiveHoldings()).lines || []).filter(f => f.ticker && f.value > 0); } catch (e) { holdings = []; }
-      if (!holdings.length) {
-        showToast('Nothing is listed under What you hold yet. You can paste it from your platform on the Transition tab, then come back.', 'info', 6000);
-        return;
-      }
-      const t = tagPortfolio(holdings);
-      const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = Math.round(v); };
-      set('entryEquity', t.buckets.shares);
-      set('entryBond', t.buckets.bonds);
-      set('entryCash', t.buckets.cash);
-      set('entryDiversifier', t.buckets.diversifiers);
-      if (t.isaTotal) set('entryIsa', t.isaTotal);
-      const help = document.getElementById('entryFundTagHelp');
-      if (help) help.innerHTML = fundBucketBreakdownHtml(t);
-      showToast('Filled your fund values from ' + holdings.length + ' tagged funds', 'success');
-    };
 
     // --- Report export: print-to-PDF (browser print dialog → Save as PDF) + CSV -------------------
     // A standalone plan header so any exported record stands on its own (src/ui/decisionReportHeader.js): its income line is
@@ -7274,36 +7110,59 @@
       showToast('Funds to test applied: ' + merged.updated.length + ' updated, ' + merged.added.length + ' added. Check the categories, then Save Settings.', 'success', 6000);
     };
 
-    // ---- Transition tool (6.8.0): from what you hold to the plan document's target ----
-    window.loadTransitionUI = async function (recOverride) {
+    // ---- Transition tab (7.15.0): moving between mixes by class and by year (services/MovingByClass.js, ui/movingByClassView.js) ----
+    window.loadTransitionUI = async function () {
       const box = document.getElementById('transitionPage'); if (!box || await drawClosedTransition(box)) return;   // a closed plan's, to read (6.56.0)
-      box.innerHTML = '<p class="hint">Working out the moves…</p>';
       try {
-        try { await window._marketReady; } catch (e) { /* the built-in prices stand */ }   // gilts are read below: the day's prices first, as the simple view waits (lead4.md R5)
-        const stage = window._lifeStage || await refreshLifeStage();
-        const today = todayOf();   // the one clock (src/reading/clock.js): noon of the day, as the simple view reads it
-        // the plan as the simple view reads it (brought up to date), beside the account's other plans (lead4.md D19; step F6)
-        const [plans, planId] = await Promise.all([listScenariosAsync(), getActiveScenarioId()]);
-        const entries = entriesOfPlans(plans, today);
-        const entry = entries.find((e) => e && e.plan && String(e.plan.id) === String(planId)) || null;
-        const storedPlan = entry ? entry.plan : null;
-        // What you hold (6.13.0): the plan-level record — never the Stress tester's funds-to-test list.
-        const rec = recOverride || await getActiveHoldings();
-        window._holdingsDraft = JSON.parse(JSON.stringify(rec)); window._holdingsDraftFor = planId || null; window._holdingsLines = (rec.lines || []).slice();
-        const ledger = rec.lines || [];
-        const offer = null;   // 6.13.1: the Stress tester's list is never offered as what you hold — not even as a question
-        // the move as the simple view reads it (answers/plan/move.js moveOf, through transitionHeld): ONE diff for every list
-        // and count on this tab — the target, the diff, the progress and the schedule are that reading's own (step F6)
-        const held = transitionHeld(storedPlan, rec, today, entries);
-        const raw = held && held.raw;
-        const locked = !!(storedPlan && storedPlan.decisionTool && storedPlan.decisionTool.settings && storedPlan.decisionTool.settings.locked);
-        const doc = locked ? storedPlan.planDocument || null : null;
-        const keepTest = transitionKeepTest(storedPlan, rec);   // "Test what you keep against your plan" (7.7.0): V7's reading, run only on its button
-        const done = (storedPlan && storedPlan.transition && storedPlan.transition.done) || {};
-        const rotation = raw && raw.watch ? raw.watch : null;   // the rotation watch: the move reading's (move.js rotationWatch, one clock), as the simple view's (step F6)
-        box.innerHTML = transitionHtml({ stage, doc, target: raw ? raw.target : null, diff: raw ? raw.diff : null, seq: raw ? raw.seq : null, prog: raw ? raw.prog : null, done, ledgerCount: ledger.filter((f) => f && (+f.value > 0 || +f.units > 0)).length, startLabel: stage?.startLabel || '', holdings: rec, offer, rotation, complete: raw ? !!raw.diff.complete : false, gaps: held ? held.gaps : null, keepTest, held });
-        window._transitionLast = raw ? { diff: raw.diff, seq: raw.seq } : null;
-      } catch (e) { console.error('transition', e); box.innerHTML = '<p class="hint">Could not build the transition: ' + budEsc(e.message) + '</p>'; }
+        const now = todayOf();
+        const plan = await getActiveScenarioAsStored();
+        if (!plan) { box.innerHTML = '<p class="hint">Open a plan to see this page.</p>'; return; }
+        const settings = withLadderYield(effectiveStressSettings(plan, { now }), { now });
+        const sid = settings.strategyId;
+        const yields = ladderYieldsOf(settings);
+        let ladder = null, ladderKind = null;
+        if (['full-il-gilt', 'gilt-rotation', 'floor-the-schedule'].includes(sid)) {
+          try { await ladderPositionForPlan(settings); ladder = planState.ladderPos ? planState.ladderPos.plan : null; } catch (e) { ladder = null; }
+        } else if (usesLadder(sid)) ladderKind = 'This way of drawing buys its ladder inside the test, year by year, so its years are on its own page (Strategies) rather than here.';
+        const M = movingOf(plan, { now, settings, ladder, yields });
+        const locked = !!(plan.decisionTool && plan.decisionTool.settings && plan.decisionTool.settings.locked);
+        box.innerHTML = movingHtml(M, { listed: heldListByClass(plan.holdings), yields, ladderKind, locked });
+      } catch (e) { console.error('transition', e); box.innerHTML = '<p class="hint">Could not build this page: ' + budEsc(e.message) + '</p>'; }
+    };
+    async function saveTransitionPart(change, words) {
+      try {
+        const tr = JSON.parse(JSON.stringify(await getActiveTransition()));
+        change(tr);
+        await saveActiveTransition(tr);
+        if (words) showToast(words, 'success');
+        await loadTransitionUI();
+      } catch (e) { showToast('Could not save: ' + e.message, 'error'); }
+    }
+    window.saveMixToday = function () {
+      const v = {}; let any = false;
+      for (const c of ['shares', 'bonds', 'cash', 'other']) { const n = Math.max(0, +(document.getElementById('mvType_' + c) || {}).value || 0); v[c] = Math.round(n); if (n > 0) any = true; }
+      if (!any) { showToast('Type at least one amount.', 'warning'); return; }
+      return saveTransitionPart((tr) => { tr.mixToday = { ...v, asOf: dayKeyOf(todayOf()) }; }, 'Saved: the mix today.');
+    };
+    window.clearMixToday = function () { return saveTransitionPart((tr) => { delete tr.mixToday; }, 'Cleared.'); };
+    window.saveNewMoney = function (val) { const n = Math.max(0, Math.round(+val || 0)); return saveTransitionPart((tr) => { if (n > 0) tr.newMoney = n; else delete tr.newMoney; }); };
+    window.setKeepMix = function (on) { return saveTransitionPart((tr) => { if (on) tr.keepMix = { at: dayKeyOf(todayOf()) }; else delete tr.keepMix; }, on ? 'Saved: you keep your mix as it is.' : 'Taken back.'); };
+    window.saveFunded = function (Y, val) {
+      const n = Math.max(0, Math.round(+val || 0));
+      return saveTransitionPart((tr) => { const f = tr.funded && typeof tr.funded === 'object' ? tr.funded : {}; if (n > 0) f[Y] = n; else delete f[Y]; tr.funded = f; });
+    };
+    window.setMoveWindow = async function (years) {
+      const sc = await getActiveScenarioAsStored().catch(() => null);
+      const p = sc ? phaseChoicePatch(sc, 'window', years, { at: new Date().toISOString(), today: dayKeyOf(todayOf()) }) : { ok: false, problem: 'notHere' };
+      if (!p.ok) { showToast('The move’s years cannot be changed on this plan now.', 'error'); return; }
+      try { await saveActivePhases(p.patch.phases); } catch (e) { showToast(isPlanLockedError(e) ? 'This plan is locked: the move’s years stay as they are.' : 'Could not save: ' + e.message, 'error'); return; }
+      await repaintAfterWrite('save'); showToast('Saved: the move takes ' + (years === 1 ? 'one year' : years + ' years') + ' before you stop.', 'success');
+      await loadTransitionUI();
+    };
+    window.downloadHeldList = async function () {
+      const sc = await getActiveScenarioAsStored().catch(() => null);
+      const blob = new Blob([heldListCsv(sc && sc.holdings)], { type: 'text/csv' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'my-saved-list.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
     };
     // ---- What you hold (6.13.0): the plan-level record, edited on the Transition tab. No strategy code writes it,
     // no engine reads it, the lock never freezes it; a closed plan's moved to the plan that carries it on (6.56.0). ----
@@ -7348,13 +7207,6 @@
       catch (e) { showToast('Could not save what you hold: ' + e.message, 'error'); }
     };
     window.pasteHoldings = function () { openPasteHoldings('hold'); };
-    window.toggleTransitionDone = async function (key, checked) {
-      try {
-        const tr = await getActiveTransition();
-        await saveActiveTransition(checked ? tickMove(tr, key, new Date().toISOString().slice(0, 10)) : untickMove(tr, key));   // TransitionPlanner.js, the one tick both apps make (6.43.0)
-        await loadTransitionUI();
-      } catch (e) { showToast('Could not save: ' + e.message, 'error'); }
-    };
 
     // ---- Accumulation: what you hold + the monthly pot record (6.7.0) ----
     window.openMyFunds = function () {
@@ -7578,7 +7430,7 @@
       const closed = await closedTimingSummary(summary);
       if (paint !== window._tmPaint) return;
       summary = paintStopMonth(document, t, s, closed);   // the month box's label and warning
-      if (sumT.mode === 'future' && sumT.yearsToStart > 0) summary += ' Gilt ladders are priced at today\'s real yields as a guide — the rungs are bought at retirement. The "Funds to test" list sets only the starting mix the strategy is tested on — it is not a record of what you hold (that is the Transition tab); the plan is priced on the pots at retirement.';
+      if (sumT.mode === 'future' && sumT.yearsToStart > 0) summary += ' Gilt ladders are priced at the plan\'s one yield as a guide — the rungs are bought at retirement; the plan is priced on the pots at retirement.';
       g('tmSummary').innerHTML = markWithin(String(summary).replace(/&/g, '&amp;').replace(/</g, '&lt;'), [[/(?:stop work|retire|stopped work) in ([A-Z][a-z]+ \d{4})/, 'stop.month'], [/ at \d+, (\d+ years?(?: \d+ months?)?|\d+ months?) away/, 'yearsToGo'], [/Plan runs to age (\d+)/, 'plan.endAge'], [/State Pension from (\d{1,2} [A-Z][a-z]+ \d{4})/, 'statePension.start']]);   // marked for the parity sweep (lead4.md G1)
       // The first income step starts when the plan starts.
       if (Array.isArray(window._ssIncomeSteps) && window._ssIncomeSteps.length) window._ssIncomeSteps[0].fromAge = t.shapeAgeNow;
@@ -9737,7 +9589,7 @@
       if (await planIsLocked()) {
         // 6.5.0: a locked plan's Stress settings are frozen (one lock for both tools). What you HOLD is not a
         // setting — it is recorded on the Transition tab and stays editable (6.13.0).
-        if (!quiet) showToast('This plan is locked — its settings are frozen for both tools. Unlock it (the banner explains what changes) or duplicate the plan to try something else. What you hold is listed on the Transition tab and can always be updated.', 'info', 7000);
+        if (!quiet) showToast('This plan is locked — its settings are frozen for both tools. Unlock it (the banner explains what changes) or duplicate the plan to try something else. The mix you have today can always be typed on the Transition tab.', 'info', 7000);
         return;
       }
 

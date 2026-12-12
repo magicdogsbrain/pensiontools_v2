@@ -145,6 +145,13 @@ export function decisionToHistory(decision) {
     bond: decision.bond,
     cash: decision.cash,
     total: decision.equity + decision.bond + decision.cash,
+    // The amounts by class (7.15.0): the pension's shares, bonds, cash and other (the gold and trend pot, as typed), the way
+    // of drawing and the plan's mix as shares of the whole. Absent on every record made before.
+    ...(decision.planStrategyId !== undefined ? {
+      byClass: { shares: +decision.equity || 0, bonds: +decision.bond || 0, cash: +decision.cash || 0, other: +decision.diversifier || 0 },
+      ...(decision.strategyOverlay ? {} : { strategyId: decision.planStrategyId || null }),
+      ...(decision.planMix ? { mix: decision.planMix } : {})
+    } : {}),
 
     // Glidepath minimums
     adjEquity: decision.adjEquityMin,

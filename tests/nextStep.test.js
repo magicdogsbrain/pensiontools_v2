@@ -56,7 +56,7 @@ describe('the last step follows the life stage, not "set up the Decision tool"',
     expect(s.btn).toBe('Open the Stress tester');
     expect(s.action).toEqual({ kind: 'tab', tab: 'stress' });
     expect(text(s)).toContain('Check you are on course (Accumulation)');
-    expect(text(s)).toContain('locking it and moving what you hold come when you are ready');
+    expect(text(s)).toContain('locking it and moving your mix come when you are ready');
     expect(text(s)).not.toMatch(/then lock the plan|start moving your holdings/);
   });
   it('a retiree with a draft: stress-test it, then lock it from the Stress tester\'s Settings page', () => {

@@ -45,7 +45,7 @@ export const STAGES = Object.freeze({
     leads: ['stress', 'strategies', 'accumulation'], readOnly: [], hidden: [],
     // the words only changed (4.3): the button still opens the Stress tester, the tab this stage opens on (openingTab);
     // {window} is the plan's move window ("3 years", "1 year": 7.10.0)
-    banner: { text: 'Within {window} of the month you stop work. Check you are on course (Accumulation), then stress-test the plan you will draw on; locking it and moving what you hold come when you are ready.', btn: 'Open the Stress tester', tab: 'stress' }
+    banner: { text: 'Within {window} of the month you stop work. Check you are on course (Accumulation), then stress-test the plan you will draw on; locking it and moving your mix come when you are ready.', btn: 'Open the Stress tester', tab: 'stress' }
   },
   'committed-saving': {
     key: 'committed-saving', label: 'Committed, still saving', chip: 'to go',
@@ -53,7 +53,7 @@ export const STAGES = Object.freeze({
     // A locked saver keeps paying in and checks in once a year (7.10.0: the yearly review, never a monthly pot); buying the
     // plan's mix years ahead was never the next step.
     // `nearText` is added inside the move window (Phases.windowYearsOf), when moving what you hold starts to matter.
-    banner: { text: 'Your plan is locked and you stop work in {stop}. Keep paying in, and check in once a year on the Accumulation planner; the Decision tool opens when you stop.', nearText: 'Moving what you hold to the plan\'s mix can start now, if you want to.', btn: 'Open the Accumulation planner', tab: 'accumulation' }
+    banner: { text: 'Your plan is locked and you stop work in {stop}. Keep paying in, and check in once a year on the Accumulation planner; the Decision tool opens when you stop.', nearText: 'Moving your mix to the plan\'s can start now, if you want to (Transition).', btn: 'Open the Accumulation planner', tab: 'accumulation' }
   },
   running: {
     key: 'running', label: 'Running the plan', chip: 'running',
@@ -335,7 +335,7 @@ export function decisionLockQuestion(stage) {
         'Your plan says you are still saving until ' + when + '. Recording a month in the Decision tool locks the plan.',
         'Locking copies your Stress tester settings across to the Decision tool and freezes both until you unlock; it writes the plan document, which follows your saving month by month; and the Decision tool takes no more months until you stop saving.',
         'While you are saving, record your pot each month on the Accumulation tab instead. That does not lock anything.',
-        '"Not now" leaves this month unrecorded. How often you draw, your records, what you hold and the Budget stay changeable either way.'
+        '"Not now" leaves this month unrecorded. How often you draw, your records, the mix you have today and the Budget stay changeable either way.'
       ],
       okLabel: 'Lock the plan and carry on',
       cancelLabel: 'Not now'
@@ -348,7 +348,7 @@ export function decisionLockQuestion(stage) {
     paragraphs: [
       'Recording a month in the Decision tool — or setting up its tax year — locks the plan' + (stage.startLabel ? ' (plan starts ' + stage.startLabel + ')' : '') + '.',
       'Locking copies your Stress tester settings across to the Decision tool — the pots, income steps, State Pension and strategy you tested — and freezes both until you unlock. It also writes the plan document: the record of what you committed to, which "Where you are" reads against each month.',
-      'How often you draw, your records, what you hold and the Budget stay changeable. "Not now" leaves this month unrecorded; to lock without recording a month, use Stress tester → Settings → "Lock plan & create the plan document".'
+      'How often you draw, your records, the mix you have today and the Budget stay changeable. "Not now" leaves this month unrecorded; to lock without recording a month, use Stress tester → Settings → "Lock plan & create the plan document".'
     ],
     okLabel: 'Lock the plan and record this month',
     cancelLabel: 'Not now'

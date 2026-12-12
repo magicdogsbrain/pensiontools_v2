@@ -96,7 +96,7 @@ export function potSentence(w) {
   const moved = !!P.prices && Number.isFinite(+P.prices.factor) && Math.abs(+P.prices.factor - 1) >= 0.0005;
   // its parts as recorded: the pension and the ISA, each from where and when it came
   const parts = (Array.isArray(P.parts) ? P.parts : []).filter((x) => x && x.asOf && (x.key === 'pension' || x.key === 'isa'));
-  const whence = (x) => (x.source === 'holdings' ? 'from What you hold, ' + monthWords(x.asOf) : 'recorded ' + monthWords(x.asOf));
+  const whence = (x) => (x.source === 'holdings' ? 'from the amounts you last saved, ' + monthWords(x.asOf) : 'recorded ' + monthWords(x.asOf));
   const partKey = (x) => (x.key === 'pension' ? 'potPension' : 'potIsa');
   parts.forEach((x) => { figures[partKey(x)] = r0(x.value); });
   const partName = (x) => (x.key === 'isa' ? 'ISA ' : 'pension ');

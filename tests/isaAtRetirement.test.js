@@ -11,7 +11,7 @@
  *     today's ISA, and 6.22.0's new readers (the Timing projection, the spin, the Accumulation column, the saving path) then
  *     added the pay-ins again. Now the seed writes the true £0 today and V7's savings at the stop as the ISA at retirement;
  *     the runs start from the same figure as before.
- *  3. An ISA made of the ISA funds in the list of funds to test: the runs follow those funds and the choice is hidden behind
+ *  3. An ISA made of the ISA funds in the saved list of funds: the runs follow those funds and the choice is hidden behind
  *     their line, but the projections to retirement used the hidden "Mostly cash". Now they keep the line used before the
  *     choice (pay-ins counted), and a saver's path follows the funds' own mix.
  */
@@ -233,7 +233,7 @@ describe('2b. a plan saved from a V7 answer before 6.22.0 with no savings today:
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
-describe('3. an ISA held in the ISA funds of the list of funds to test: the projections never use the hidden choice', () => {
+describe('3. an ISA held in the ISA funds of the saved list of funds: the projections never use the hidden choice', () => {
   const funds = [{ ticker: 'VWRP', value: 100000, wrapper: 'ISA', ocf: 0.22 }, { ticker: 'VWRP', value: 400000, wrapper: 'SIPP', ocf: 0.22 }];
   const before = { currentAge: 50, currentAgeAsOf: '2026-10-02', retired: false, retireAge: 62, equityMin: 240000, bondMin: 120000, cashTarget: 40000, isaBalance: 100000, chargesPct: 0.5, taggedFunds: funds };   // as 6.21.0 held it
   const migrated = { ...before, isaGrowth: 'cash' };   // what the schemaVersion 3 migration writes into it
@@ -254,7 +254,7 @@ describe('3. an ISA held in the ISA funds of the list of funds to test: the proj
   it('the Accumulation table names the funds when they decide how the ISA grows', () => {
     const band = potsAtStopOf(planOf(migrated, acc), migrated, { now: NOW });
     const html = plain(accumulationBandHtml({ ...band, middle: band.sipp, low: band.sippLow, high: band.sippHigh, age: 62, source: 'worked' }, { stress: migrated }));
-    if (band.rows.some((r) => r.isa > 0)) expect(html).toMatch(/ISA funds in your list of funds to test/);
+    if (band.rows.some((r) => r.isa > 0)) expect(html).toMatch(/ISA funds in your saved list of funds/);
     expect(accumulationIsaNote('funds', 250)).toMatch(/£250 a month going in/);
   });
   it('what goes into ISAs each month is paid in', () => {
@@ -294,6 +294,6 @@ describe('3. an ISA held in the ISA funds of the list of funds to test: the proj
     const width = (pp) => pp.path[last].nominal.good - pp.path[last].nominal.careful;
     expect(width(path)).toBeGreaterThan(width(cash));
     const doc = buildPlanDocument({ settings: migrated, accumulation: acc, lockedAt: NOW.toISOString(), now: NOW, savingPath: path });
-    expect(plain(savingPathV3Html(doc))).toMatch(/The ISA follows the ISA funds in your list of funds to test/);
+    expect(plain(savingPathV3Html(doc))).toMatch(/The ISA follows the ISA funds in your saved list of funds/);
   });
 });

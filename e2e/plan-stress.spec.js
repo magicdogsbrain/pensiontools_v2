@@ -122,13 +122,9 @@ test.describe('"Test what you keep against your plan", without an account', () =
     });
   });
 
-  test('the classic planner\'s Transition tab: the same test, the same words, the agreement one save', async ({ page, watch }, info) => {
-    test.setTimeout(240_000);
-    await page.clock.setFixedTime(new Date(FIXED_NOW));
-    await page.goto(v7('#/'));
-    await expect(page.locator('#app [data-screen]')).toBeVisible();
-    const planted = JSON.stringify([plan()]);
-    const request = makeRequest({ planId: ID, place: 'about', back: '#/plans', at: FIXED_NOW });
+  // 7.15.0: the planner's Transition tab works by class and by year and no longer tests what is held, so the test of it
+  // went; the question app's page above keeps its own.
+});
     await page.evaluate(([k, text, rk, req]) => { sessionStorage.setItem(k, text); sessionStorage.setItem(rk, req); }, [GUEST_KEY, planted, OPEN_PLACE_KEY, request]);
     await page.goto(PROD + CLASSIC_PATH);
     await expect(page.locator('#mainApp')).toBeVisible({ timeout: 45_000 });

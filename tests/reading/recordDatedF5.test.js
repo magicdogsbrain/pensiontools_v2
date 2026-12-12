@@ -28,7 +28,7 @@ describe('one wording of where the pension today is from, dated', () => {
     expect(pensionFromWords({ from: 'record', asOf: '2026-09' })).toBe('from your last record, September 2026');
     expect(pensionFromWords({ from: 'checkIn', asOf: '2026-10' })).toBe('from your check-in, October 2026');
     expect(pensionFromWords({ from: 'record', asOf: null })).toBe('from your last record');
-    expect(pensionFromWords({ from: 'holdings', asOf: null })).toBe('from What you hold');
+    expect(pensionFromWords({ from: 'holdings', asOf: null })).toBe('from the amounts you last saved');
     expect(pensionFromWords({ from: 'plan' })).toBe('from your plan');
     expect(pensionFromWords(null)).toBe('from your plan');
     expect(LABELS[FACT.POT_TODAY_AS_OF].label).toBeTruthy();

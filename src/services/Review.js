@@ -72,7 +72,16 @@ function phaseOf(stageKey) {
   return 'new';
 }
 
-/** Today's figures: the latest record (a month recorded, or what you hold), a saver's pots today, else the plan's own. */
+/** The latest record holding the pension by class (7.15.0): { month, shares, bonds, cash, other }, else null. */
+function latestByClass(plan) {
+  const h = plan && plan.decisionTool && Array.isArray(plan.decisionTool.history) ? plan.decisionTool.history : [];
+  const r = h.filter((x) => x && x.byClass && typeof x.byClass === 'object').sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))).pop();
+  if (!r) return null;
+  const n = (v) => (Number.isFinite(+v) ? Math.round(+v) : 0);
+  return { month: String(r.date || '').slice(0, 7), shares: n(r.byClass.shares), bonds: n(r.byClass.bonds), cash: n(r.byClass.cash), other: n(r.byClass.other) };
+}
+
+/** Today's figures: the latest record (a month recorded, or the amounts last saved), a saver's pots today, else the plan's own. */
 function figuresOf(plan, ctx, { w, saving }) {
   const parts = w && w.pot && Array.isArray(w.pot.parts) ? w.pot.parts.filter((x) => x && x.key !== 'all' && Number.isFinite(+x.value)) : [];
   if (parts.length && parts.some((x) => x.key === 'pension' && x.source)) {
@@ -314,6 +323,8 @@ export function reviewBaseOf(plan, ctx, { settings = null, saver = null, strateg
   const steps = safe(() => incomeStepsOf(plan, ctx), null);
   const sp = safe(() => statePensionOf(plan, ctx), null);
   const figures = figuresOf(plan, ctx, { w, saving: phase === 'saving' });
+  // the pension by class (7.15.0): the latest record that holds its amounts by class (models/Decision.js byClass)
+  if (figures) { const rec = safe(() => latestByClass(plan), null); if (rec) figures.byClass = rec; }
   const band = phase === 'saving' ? null : bandOf(w);
   const taken = w && w.incomeThisYear && w.incomeThisYear.recorded > 0 ? { ...w.incomeThisYear } : null;
   let saverPath = null;

@@ -23,6 +23,7 @@
  * (answers/plan/lastsRun.js savingPathFor, in the engine worker; step F5). Pure: no DOM, no storage, no clock (the caller passes `now`). Plain JSON out — no typed arrays,
  * functions or lives (CLAUDE.md: never store functions or samples in the plan document).
  */
+import { windowChosenOf, windowYearsOf } from './Phases.js';
 import { livesList } from '../answers/shared/lives.js';
 import { savingPlan, savingYearsByLife } from '../answers/shared/saving.js';
 import { bandIndexes } from '../answers/shared/band.js';
@@ -146,7 +147,9 @@ export function savingCoreFrom({ settings = {}, timing, accumulation = null, hol
   // at the stop on every page, for the path a lock keeps and for the lives the plan test draws (ruling 8).
   const withPrices = Math.abs((+escalationPct || 0) - PRICE_RISE_PCT) < 1e-9;
   const core = { years, potNow, isaNow, totalMonthly, isaMonthly, escalation: withPrices ? null : escalationPct / 100, isaEscalation: escalationPct / 100, chargesPct, isaGrowth: isaGrowth || null,
-    isaReturn, fundsMix: fundsMix || null, mixes: { saving: mixes.saving, drawing: mixes.drawing } };
+    isaReturn, fundsMix: fundsMix || null, mixes: { saving: mixes.saving, drawing: mixes.drawing },
+    // the years the mix moves over (7.15.0): the plan's moving window, only when it has chosen one (else the test's own 10)
+    ...(windowChosenOf({ phases }) ? { slideYears: windowYearsOf({ phases }) } : {}) };
   return { core, head0, prop };
 }
 
@@ -191,7 +194,7 @@ function growLivesOnce(core, count, env = {}) {
     people: [{ who: 'you', age: 0, pots: { pension: potNow, isa: isaNow }, saving: { payIn: { total: totalMonthly }, savingsIn: isaMonthly } }],
     chargesPct, ...(isaGrowth ? { isaGrowth } : {}), portfolio: { kind: 'risk', level: 'balanced' }
   };
-  const plan = savingPlan(household, years, { mix: mixes.drawing, savingMix: mixes.saving });
+  const plan = savingPlan(household, years, { mix: mixes.drawing, savingMix: mixes.saving, ...(core.slideYears != null ? { slideYears: core.slideYears } : {}) });
   const lives = env && env.futureReturns ? livesList(count, years + 1, { seed: SAVING_PATH_SEED, futureReturns: env.futureReturns }) : savingLives(count, years + 1);
   const esc = core.escalation;
   const out = savingYearsByLife(plan, 0, lives, { ...(esc === null ? {} : { escalation: esc }), ...(fundsMix ? { savingsMix: fundsMix } : {}) });

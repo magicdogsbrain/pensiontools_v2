@@ -21,6 +21,7 @@
  *
  * Pure: no storage, no DOM, no clock of its own.
  */
+import { splitOfSettings, mixOfAmounts } from './MovingByClass.js';
 import { calcDecision, getTaxYearFromDate } from './legacyDecision.js';
 import { historyForEngine, fillOffer, setUpShareDecision, fillMarks, planFillStart, refusedMonthWords } from './MonthFill.js';
 import { decisionToHistory } from '../models/Decision.js';
@@ -201,6 +202,11 @@ export function decideMonth(I, ym, pots, { history = I.history, taxYears = I.tax
   d.cadenceMonths = cadenceMonths(cadenceOf(I.plan && I.plan.decisionTool));
   if (entered) d.entered = entered;
   d.paidAhead = !!paidAhead;
+  // what the record keeps by class (7.15.0, models/Decision.js byClass): the gold and trend pot as typed, the way of drawing
+  // and the plan's mix as shares of the whole
+  d.diversifier = +pots.diversifier || 0;
+  d.planStrategyId = (I.strategy && I.strategy.id) || (I.stressSettings && I.stressSettings.strategyId) || null;
+  try { const m = mixOfAmounts(splitOfSettings(I.stressSettings || {})); d.planMix = m.total > 0 ? Object.fromEntries(Object.entries(m.shares).map(([k, v]) => [k, Math.round(v * 10000) / 10000])) : null; } catch { d.planMix = null; }
   return d;
 }
 

@@ -68,11 +68,14 @@ function mixesOf(household, env) {
   return { saving, drawing, savingLevel: level };
 }
 
-/** The target mix of each saving year (4.3.1). */
-export function mixByYearOf(S, saving, drawing) {
+/** The years the mix moves over (7.15.0): the plan's moving window when it has chosen one (0 to 15), else SAVING.slideYears. */
+const slideYearsOr = (v) => (Number.isInteger(v) && v >= 0 && v <= 15 ? v : SAVING.slideYears);
+
+/** The target mix of each saving year (4.3.1); `slideYears`, the plan's moving window (Phases.windowYearsOf). */
+export function mixByYearOf(S, saving, drawing, slideYears = SAVING.slideYears) {
   const out = new Array(S);
   if (sameMix(saving, drawing)) { for (let y = 0; y < S; y++) out[y] = { ...saving }; return out; }
-  const from = Math.max(0, S - SAVING.slideYears);
+  const from = Math.max(0, S - slideYearsOr(slideYears));
   for (let y = 0; y < S; y++) {
     if (y < from) { out[y] = { ...saving }; continue; }
     const t = (y - from) / (S - from);
@@ -144,7 +147,8 @@ export function savingPlan(household, stopAge, env = {}) {
   const S = stops.S;
   const { saving, drawing, savingLevel } = mixesOf(household, env);
   const { charge, chargesPct, chargeM } = chargeOf(household);
-  const mixByYear = mixByYearOf(S, saving, drawing);
+  const slide = slideYearsOr(env.slideYears);
+  const mixByYear = mixByYearOf(S, saving, drawing, slide);
   const isaGrowth = isaGrowthOf(household);
   return {
     S, stopAge,
@@ -159,8 +163,8 @@ export function savingPlan(household, stopAge, env = {}) {
     // how the savings grow (6.22.0): 'cash' gives them a kernel of their own; 'invested', the pension's. Only when the
     // household says: without a choice the plan is today's, key for key (and the savings follow the pension, as always).
     ...(isaGrowth ? { isaGrowth } : {}),
-    mixes: { saving, drawing }, savingLevel,
-    slideYears: sameMix(saving, drawing) ? 0 : Math.min(SAVING.slideYears, S)
+    mixes: { saving, drawing }, savingLevel, ...(env.slideYears != null ? { slideWindow: slide } : {}),
+    slideYears: sameMix(saving, drawing) ? 0 : Math.min(slide, S)
   };
 }
 
@@ -173,7 +177,7 @@ function priceLevels(returns, S) {
 }
 
 /** The target mix of each saving year for a person who stops S years from now (the plan's own S: its mixByYear). */
-const mixesTo = (plan, S) => (S === plan.S ? plan.mixByYear : mixByYearOf(S, plan.mixes.saving, plan.mixes.drawing));
+const mixesTo = (plan, S) => (S === plan.S ? plan.mixByYear : mixByYearOf(S, plan.mixes.saving, plan.mixes.drawing, plan.slideWindow));
 
 /** The growth factors of the saving months of one life, without the charge: g(m) = Σ w × the sleeve's month. */
 function growthOf(plan, life, out, S = plan.S, mixByYear = plan.mixByYear) {

@@ -304,7 +304,7 @@ describe('the pension figure: the newer of the monthly record and What you hold,
     expect(w.pot.actual).toBe(inf(400000, 2) - 6000 + inf(220000, 2) + inf(20000, 2) + 30000);
     expect(w.pot.stale.map((x) => x.key)).toEqual(['diversifiers']);
     const h = strip(w);
-    expect(h).toContain('Diversifiers £30,000, from What you hold as of 20 March 2026.');
+    expect(h).toContain('Diversifiers £30,000, from the amounts you last saved as of 20 March 2026.');
     expect(h).toContain('Your diversifiers figure is from 20 March 2026');
     expect(h).not.toMatch(/at the start of the plan, priced|cone opens/);
   });

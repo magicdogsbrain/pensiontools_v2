@@ -234,16 +234,18 @@ describe('holdingsAtLock — what you HELD, apart from what the strategy was tes
   it('the view shows what was held, and calls the tested funds what they are', () => {
     const h = planDocumentHtml(doc);
     expect(h).toContain('What you held when the plan was locked');
-    expect(h).toContain('IL Treasury 2030');
-    expect(h).toContain('35,000');
+    // 7.15.0: by class, never a line by name
+    expect(h).not.toContain('IL Treasury 2030');
+    expect(h).toContain('£38,584');
+    expect(h).toContain('£25,000');
     expect(h).toContain('pasted from a platform page');
     expect(h).toContain('Pots the plan was priced on');
     expect(h).toContain('3. Portfolio — what you held, and what the plan was priced on');
     expect(h).not.toContain('Pot today');
     const s2 = { ...settings, strategyId: 'pots-and-valves', strategyParams: {}, taggedFunds: [{ ticker: 'VWRP', name: 'FTSE All-World', value: 500000, wrapper: 'SIPP' }] };
     const h2 = planDocumentHtml(buildPlanDocument({ settings: s2, p: planFromSettings(s2, createSimulationConfigFromSettings({}, s2), {}), now: NOW }));
-    expect(h2).toContain('Funds the strategy was tested on');
-    expect(h2).toContain('not a record of what you hold');
+    expect(h2).not.toContain('Funds the strategy was tested on');
+    expect(h2).not.toContain('FTSE All-World');
     expect(h2).toContain('No holdings were listed when the plan was locked, and you do not need to list them');
     const legacy = JSON.parse(JSON.stringify(doc)); delete legacy.holdingsAtLock;
     expect(planDocumentHtml(legacy)).toContain('written before holdings were recorded');
@@ -251,14 +253,15 @@ describe('holdingsAtLock — what you HELD, apart from what the strategy was tes
   it('a record refreshed AFTER the lock is titled as what you hold now, not what you held at lock (6.13.0)', () => {
     const later = buildPlanDocument({ planName: 'Alex Example', settings, p, r, holdings: { ...holdings, updatedAt: '2026-09-20' }, lockedAt: '2026-09-09T10:00:00.000Z', now: NOW });
     const h = planDocumentHtml(later);
-    expect(h).toContain('What you hold (recorded 20 September 2026, after the plan was locked on 9 September 2026)');
+    expect(h).toContain('Your saved list (recorded 20 September 2026, after the plan was locked on 9 September 2026)');
     expect(h).not.toContain('What you held when the plan was locked');
     // same day, or recorded before the lock → the lock-time title
     expect(planDocumentHtml(buildPlanDocument({ settings, p, r, holdings: { ...holdings, updatedAt: '2026-09-09' }, lockedAt: '2026-09-09T23:59:00.000Z', now: NOW }))).toContain('What you held when the plan was locked');
     expect(planDocumentHtml(buildPlanDocument({ settings, p, r, holdings: { ...holdings, updatedAt: '2026-09-01' }, lockedAt: '2026-09-09T10:00:00.000Z', now: NOW }))).toContain('What you held when the plan was locked');
-    // the "record what you hold" pointers name the Transition tab
+    // 7.15.0: no pointer to record a list of what you hold
     const bare = planDocumentHtml(buildPlanDocument({ settings, p, r, now: NOW }));
-    expect(bare).toContain('If you do (What you hold, on the Transition tab), the move reads that list, never the funds the strategy was tested on');
+    expect(bare).toContain('No holdings were listed when the plan was locked, and you do not need to list them.');
+    expect(bare).not.toContain('What you hold, on the Transition tab');
     expect(bare).not.toContain('Accumulation planner → what you hold');
   });
 });

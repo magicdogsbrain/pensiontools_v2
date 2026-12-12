@@ -35,12 +35,11 @@ describe('one diff for both views', () => {
   it('the full view\'s Transition tab works out no diff, target or schedule of its own', () => {
     const src = readFileSync('index.html', 'utf8');
     const at = src.indexOf('window.loadTransitionUI = async function');
-    const body = src.slice(at, src.indexOf('window._transitionLast =', at));
+    const body = src.slice(at, src.indexOf('async function saveTransitionPart', at));
     for (const reader of ['diffHoldings(', 'targetHoldings(', 'transitionSequence(', 'transitionProgress(', 'transitionGaps(', 'orderSheetRows(']) expect(body.indexOf(reader), reader).toBe(-1);
-    expect(body).toContain('transitionHeld(');
-    // the rotation watch is the move reading's too (move.js rotationWatch, the one clock): no second status of its own
+    // 7.15.0: the tab reads by class and by year (MovingByClass.movingOf), with no list of holdings and no share index
+    expect(body).toContain('movingOf(');
     expect(body.indexOf('rotationStatus(')).toBe(-1);
-    expect(body).toContain('raw.watch');
   });
 
   it('a ladder + rotation: the tab\'s watch is the move page\'s, from the same reading', () => {

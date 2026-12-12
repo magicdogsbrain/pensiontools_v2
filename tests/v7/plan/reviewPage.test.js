@@ -150,7 +150,7 @@ describe('the reader: the phase, the choices and what each phase reads, with not
     const R = reviewOf(entriesAt(day), C['05-saver-committed'].id, { today: day });
     expect(R).toMatchObject({ phase: 'saving', every: null, due: { next: 'September 2027' } });
     expect(R.level).toMatchObject({ stored: false, options: ['cautious', 'balanced', 'adventurous'] });
-    expect(R.moveWindow).toMatchObject({ years: 3, stored: false, options: [1, 2, 3, 4, 5] });
+    expect(R.moveWindow).toMatchObject({ years: 3, stored: false, options: Array.from({ length: 16 }, (_, i) => i) });   // 0 to 15 (7.15.0)
   });
 });
 
@@ -299,7 +299,7 @@ describe('"Save this review" and the choices: ONE write of `phases` each', () =>
       expect(p.patch.phases.history[0]).toMatchObject({ at: AT, what: part });
       expect(Object.keys(p.patch.phases).sort()).toEqual(['history', 'of', part === 'window' ? 'moving' : part === 'saving.level' ? 'saving' : 'review'].sort());
     }
-    expect(phaseChoicePatch(plan, 'window', 6, { at: AT })).toMatchObject({ ok: false, problem: 'problems' });
+    expect(phaseChoicePatch(plan, 'window', 16, { at: AT })).toMatchObject({ ok: false, problem: 'problems' });
     expect(phaseChoicePatch(plan, 'saving.level', 'bold', { at: AT })).toMatchObject({ ok: false });
     expect(phaseChoicePatch(plan, 'review.rule', 'success:12', { at: AT })).toMatchObject({ ok: false });
     expect(phaseChoicePatch(plan, 'moving.agreed', {}, { at: AT })).toMatchObject({ ok: false });

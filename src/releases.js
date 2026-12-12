@@ -38,7 +38,41 @@ const gbp = (v) => '£' + Math.round(+v || 0).toLocaleString('en-GB');
 
 export const RELEASES = [
   {
-    version: '7.14.0', date: '2026-12-12', engineVersion: ENGINE_VERSION,
+    version: '7.15.0', date: '2026-12-13', engineVersion: ENGINE_VERSION,
+    title: 'Your money by class, and a gilt ladder priced from one yield',
+    summary: 'The planner now works with your money by class (shares, bonds, cash and other) rather than fund by fund, and it no longer fetches gilt or share prices. A gilt ladder is now income by year, costed from one yield that you can see and change. We made this change because the test never used individual funds, and naming funds and gilts comes close to telling you what to buy. Saved plans keep their figures, with the few exceptions listed under Effects.',
+    changes: [
+      'A gilt ladder is shown year by year: what each year pays, how it is paid (cash set aside, or an index-linked gilt ending in or just before that year), and what it costs today at one yield. The cost is also shown at half a point lower and higher. No gilt is named, and the public list of gilts in issue is linked.',
+      'The yield is your plan’s own if you set one (Settings, under “Gilt ladder yield”), otherwise our dated assumption, shown on the Assumptions page.',
+      'The Transition tab now works by class and by year. It shows the mix you have today, your plan’s mix and the path between them before you stop, and how far you are from that path. This year’s step is shown in pounds per class, using new money before anything is sold. You can choose to keep your mix as it is, and it is recorded as your choice.',
+      'For a full gilt ladder, the Transition tab lists the ladder’s years. If you type what a rung you have will pay, that year counts as funded. It shows the gaps, what they cost at your plan’s yield, and which years this year’s step would fund if you bought the nearest years first, spread it evenly, or bought them all at once.',
+      'You can choose how many years the move takes before you stop, from none (all at once) to 15. The saving test moves your mix over the same years.',
+      'Each month you record now keeps your pension’s amounts by class, your way of drawing and your plan’s mix.'
+    ],
+    corrections: [],
+    effects: {
+      budget: [],
+      stress: [
+        'A full gilt ladder saved before keeps the cost it had. It is given the one yield at which its ladder cost what it did on the last gilt prices we used, and that yield is shown beside the ladder. A locked plan keeps its figures as locked.',
+        'Ladder & Ratchet, Floor to an age and Gilt rotation buy rungs while the test runs. Those rungs are now priced at the one yield rather than a curve of gilt prices, so their chance and outcomes can move a little: by up to about four points in the chance, more in the poor-case outcomes for a few small plans.',
+        'A full gilt ladder that could not be priced before, because no gilt was in issue for some of its years, can now be priced and tested.'
+      ],
+      strategies: ['A plan whose mix came from a list of funds keeps that mix exactly as saved. The list is no longer shown, and choosing a risk level replaces the mix.'],
+      decision: ['Months already recorded are unchanged. New records also keep the amounts by class.'],
+      accumulation: ['If you had chosen how many years the move takes (Review), the saving test now moves your mix over those years rather than ten, so its figures can move.'],
+      household: []
+    },
+    actions: [
+      'If you saved a list of your investments, it is kept as it was and you can download it from the Transition tab. Where nothing newer says what you hold, the list’s totals by class are used as the mix you have today.',
+      'If you have a gilt ladder, you can check the yield shown beside it and change it in Settings.'
+    ],
+    notes: [
+      'Nothing is fetched: the planner reads no gilt list, no gilt prices and no share index. The ladder yield assumption is set by hand and dated on the Assumptions page.',
+      'Without a share index, Gilt rotation can no longer show how far shares have fallen since their peak.'
+    ]
+  },
+  {
+    version: '7.14.0', date: '2026-12-12', engineVersion: '6.40.0',
     title: 'A new Review tab: your plan read as one piece',
     summary: 'A new first tab, Review, reads your plan, its records and fresh runs of the same test, and sets them out as one document. It shows where you are, what has changed, whether the money lasts from today, what you can take out, the likely outcomes, what could go wrong and what is coming up. You can print it, save it as a PDF or copy it as text. It never changes or saves your plan, and no figure from the test has changed.',
     changes: [

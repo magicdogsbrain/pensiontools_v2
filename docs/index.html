@@ -2204,7 +2204,7 @@
     .assump .assump-kv .note { color: var(--text-muted); font-size: 12px; grid-column: 2; }
     @media (max-width: 700px) { .assump .assump-kv > div { grid-template-columns: 1fr; } .assump .assump-kv .note { grid-column: 1; } }
     </style>
-  <script type="module" crossorigin src="./assets/main-ZsXTI3xv.js"></script>
+  <script type="module" crossorigin src="./assets/main-Codi4YLZ.js"></script>
 </head>
 <body>
   <!-- Global Loading Overlay -->
@@ -2344,31 +2344,30 @@
                 <div id="entryPlatform"></div>
                 <p class="hint" id="entryModeNote" style="margin:0 0 8px;"></p>
                 <div id="entryByType" style="display:none;">
-                <div id="entryTagPrompt" style="display:none; margin-bottom:12px;"></div>
                 <div class="form-grid">
                   <div class="form-group" id="entryEquityGroup">
-                    <label>Shares <a href="#" class="itemise-link" data-on-click="openFundBucketModal('shares','entryEquity','Share funds'); return false;">enter per fund ▸</a></label>
+                    <label>Shares</label>
                     <div class="input-with-unit">
                       <span class="unit">£</span>
                       <input type="number" id="entryEquity" value="">
                     </div>
                   </div>
                   <div class="form-group" id="entryBondGroup">
-                    <label><span id="entryBondLabel">Bond funds</span> <a href="#" class="itemise-link" id="entryBondItemise" data-on-click="openFundBucketModal('bonds','entryBond','Bond funds'); return false;">enter per fund ▸</a></label>
+                    <label><span id="entryBondLabel">Bond funds</span></label>
                     <div class="input-with-unit">
                       <span class="unit">£</span>
                       <input type="number" id="entryBond" value="">
                     </div>
                   </div>
                   <div class="form-group">
-                    <label>Cash <a href="#" class="itemise-link" data-on-click="openFundBucketModal('cash','entryCash','Cash'); return false;">enter per fund ▸</a></label>
+                    <label>Cash</label>
                     <div class="input-with-unit">
                       <span class="unit">£</span>
                       <input type="number" id="entryCash" value="">
                     </div>
                   </div>
                   <div class="form-group" id="entryDiversifierGroup">
-                    <label>Gold and trend <a href="#" class="itemise-link" data-on-click="openFundBucketModal('diversifiers','entryDiversifier','Gold and trend'); return false;">enter per fund ▸</a>
+                    <label>Gold and trend
                       <span class="hlp" tabindex="0" data-tip="Optional gold + trend/macro crisis-hedge sleeve. Held flat and sold FIRST in a downturn (before depressed shares/bonds). Leave 0 if you don't hold one.">?</span>
                     </label>
                     <div class="input-with-unit">
@@ -2467,11 +2466,6 @@
             <div id="dsStrategyNote"></div>
             <div class="settings-section" id="dsAllocSection">
               <div class="section-title">Your allocation</div>
-              <div class="section-hint">How do you want to set your allocation?</div>
-              <div class="mode-toggle">
-                <button type="button" id="dsModeRisk" class="alloc-mode-btn active" data-on-click="setAllocMode('ds','risk')">Pick a risk level</button>
-                <button type="button" id="dsModeFunds" class="alloc-mode-btn" data-on-click="setAllocMode('ds','funds')">Test on a list of funds</button>
-              </div>
 
             <div class="form-group" style="margin-top: 16px;">
               <label>Depletion Duration (years)</label>
@@ -2545,41 +2539,10 @@
               </div>
               <div class="form-group" style="margin-top: 12px;">
                 <label style="display:flex; align-items:center; cursor:pointer;">
-                  <input type="checkbox" id="dsDiversifiers" style="width:auto; margin-right:8px;" data-on-change="updateAllocDisplay('ds'); renderModelPortfolio('ds')">
+                  <input type="checkbox" id="dsDiversifiers" style="width:auto; margin-right:8px;" data-on-change="updateAllocDisplay('ds')">
                   <span><strong>Diversifiers sleeve</strong> — gold + trend/macro (a crisis-hedge bucket held flat, sold first in a downturn)</span>
                 </label>
               </div>
-              <details style="margin-top:10px;" data-on-toggle="renderModelPortfolio('ds')">
-                <summary style="font-size:13px; cursor:pointer;">See an example ETF portfolio for this level <span class="hint">(illustration, not advice)</span></summary>
-                <div id="dsModelPortfolio" style="margin-top:8px;"></div>
-              </details>
-            </div>
-
-            <!-- Fund tagging: the list of funds IS the Decision plan's target allocation (auto-applied). -->
-            <div id="dsFundsMode" style="display:none; margin-top:14px; border:1px solid var(--border,#cbd5e1); border-radius:8px; padding:12px 14px;">
-              <p style="font-size:12px;color:var(--text-muted);margin:0 0 10px;">
-                <strong>Funds to test.</strong> The portfolio this plan's target split is built from — each fund is tagged to a bucket and sub-class (change any of them), and the target allocation follows it. It is <em>not</em> a record of what you hold: that is listed on the <strong>Transition</strong> tab, and the monthly entry's <em>enter per fund</em> links read it.
-              </p>
-              <div class="row-flex" style="margin-bottom:8px;"><button type="button" class="risk-btn" data-on-click="openPasteHoldingsNear(this)" title="Paste a holdings table (any layout) to use as the list this strategy is tested on — it does not change what you hold">📋 Paste a list to test</button><span class="hint">Works with AJ Bell, HL, ii, Vanguard, Fidelity… copy the table, paste, check the preview.</span></div>
-              <div class="fund-search-box" style="position:relative; margin-bottom:10px; max-width:400px;">
-                <input type="text" id="dsFundSearch" placeholder="Search a ticker or company name to add…" autocomplete="off" data-on-input="showFundSearch('ds', this.value)" data-on-focus="showFundSearch('ds', this.value)" data-on-blur="setTimeout(function(){hideFundSearch('ds')},150)" style="width:100%;">
-                <div id="dsFundSearchResults" style="display:none; position:absolute; z-index:50; top:100%; left:0; right:0; background:var(--card,#1e293b); border:1px solid var(--border,#334155); border-radius:8px; max-height:240px; overflow:auto; margin-top:2px;"></div>
-              </div>
-              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-                <button type="button" class="risk-btn" data-on-click="addFundRow('ds')">+ Add custom ticker</button>
-                <button type="button" class="risk-btn" data-on-click="clearFunds('ds')">Clear</button>
-              </div>
-              <div style="overflow-x:auto;">
-                <table style="width:100%; font-size:13px; border-collapse:collapse; min-width:520px;">
-                  <thead><tr style="text-align:left; color:var(--text-muted); border-bottom:1px solid var(--border,#cbd5e1);">
-                    <th style="padding:4px 6px;">Fund</th><th style="padding:4px 6px;">Value £</th><th style="padding:4px 6px;">Wrapper</th><th style="padding:4px 6px;" title="Ongoing charge, % a year (optional) — a note of what the fund costs. The runs take off the plan's one setting, Charges (funds and platform), in Stress tester → Settings — not this.">Cost %/yr</th><th style="padding:4px 6px;" title="New money going into this holding each month, £ gross (optional). Tells the Accumulation planner where contributions land.">£/mo in</th><th style="padding:4px 6px;">Category <span title="How this fund is modelled. Defaults are suggestions — change any of them.">ⓘ</span></th><th></th>
-                  </tr></thead>
-                  <tbody id="dsFundRows"></tbody>
-                </table>
-                <datalist id="dsFundCatalogue"></datalist>
-              </div>
-              <div id="dsFundSummary" style="margin-top:12px;"></div>
-              <div style="margin-top:12px; font-weight:600;">Total pot: <span id="dsPotDisplay">—</span> <span style="font-weight:normal; color:var(--text-muted); font-size:12px;">(from your funds)</span></div>
             </div>
 
             <div id="dsAllocAmounts" class="starting-note" style="margin-top: 14px;"></div>
@@ -2958,23 +2921,24 @@
             <div class="settings-section" id="giltLadderExplainer">
               <div class="section-title">What a gilt ladder is — and what one costs today <span class="hint" style="font-weight:normal;">(a worked example, not linked to your plan)</span></div>
               <div class="alert alert-warning" style="font-size:13px;">
-                <strong>What this is.</strong> A calculator that prices a maths problem from public data: “how much would it cost, at today’s Bank of England yield curve, to have gilts mature and pay £X every year for N years?” It uses the live list of gilts in issue (Debt Management Office) and delayed exchange prices for illustration.<br>
-                <strong>What it is not.</strong> It does not know whether a ladder suits you, which gilt you should buy, or how it interacts with your tax position; it is not a recommendation and not financial advice. A bond ladder is not necessarily the best strategy for anyone — the three strategies above are the honest comparison. Figures ignore dealing costs, bid–offer spreads, accrued interest, whole-unit rounding and the tax treatment of coupons. If in doubt, take regulated advice.
+                <strong>What this is.</strong> A sum: “what would it cost, at one yield, to have £X arrive every year for N years?” Each year is divided by (1 + yield) for each year away. You can type the yield; empty, it is our dated assumption (Strategies → Assumptions &amp; data). We name no gilt and read no prices.<br>
+                <strong>What it is not.</strong> It does not know whether a ladder suits you, which gilts to buy, or how it interacts with your tax position; it is not a recommendation and not financial advice. A ladder is not necessarily the best strategy for anyone. Figures leave out dealing costs, spreads, accrued interest, whole-unit rounding and the tax on coupons.
               </div>
               <div class="row-flex" style="margin-top:8px;align-items:flex-end;">
                 <label class="hint" style="display:flex;flex-direction:column;gap:2px;">£ per year (today’s money)<input type="number" id="glxAmount" value="10000" step="1000" style="width:120px;" data-on-input="renderGiltLadderExplainer()"></label>
                 <label class="hint" style="display:flex;flex-direction:column;gap:2px;">Number of years<input type="number" id="glxYears" value="10" min="1" max="40" style="width:90px;" data-on-input="renderGiltLadderExplainer()"></label>
                 <label class="hint" style="display:flex;flex-direction:column;gap:2px;">Gilt type<select id="glxKind" style="width:230px;" data-on-change="renderGiltLadderExplainer()"><option value="real">Index-linked (keeps pace with RPI/CPIH)</option><option value="nominal">Conventional (fixed £, inflation not covered)</option></select></label>
+                <label class="hint" style="display:flex;flex-direction:column;gap:2px;">Yield, % a year (empty: our assumption)<input type="number" id="glxYield" step="0.1" style="width:120px;" data-on-input="renderGiltLadderExplainer()"></label>
               </div>
               <div id="glxOut" style="margin-top:10px;"></div>
               <details style="margin-top:8px;"><summary class="hint" style="cursor:pointer;">How a ladder works, in four lines</summary>
                 <ol style="font-size:13px;margin:6px 0 6px 18px;">
                   <li>You buy one gilt maturing in each year you want income. When it matures the government repays the face value — that year’s money.</li>
                   <li>Index-linked gilts repay face value uplifted by inflation, so a real ladder pays a constant amount in today’s money; conventional gilts repay a fixed £ amount.</li>
-                  <li>The cost today of £1 in year <em>k</em> is £1 ÷ (1 + yield)<sup>k</sup>; the yield curve says what the market charges for each year. Long years are cheap when real yields are high.</li>
+                  <li>The cost today of £1 in year <em>k</em> is £1 ÷ (1 + yield)<sup>k</sup>. Long years are cheap when yields are high.</li>
                   <li>Nothing about a gilt ladder is guaranteed except the cash flows if held to maturity: prices move daily, and selling early can lose money.</li>
                 </ol>
-                <p class="hint">Further reading: the <a href="https://www.dmo.gov.uk/responsibilities/gilt-market/about-gilts/" target="_blank" rel="noopener">DMO’s About gilts</a>, Monevator’s <a href="https://monevator.com/should-you-build-an-index-linked-gilt-ladder/" target="_blank" rel="noopener">Should you build an index-linked gilt ladder?</a>, and LateGenXer’s <a href="https://lategenxer.streamlit.app/Gilt_Ladder" target="_blank" rel="noopener">Gilt Ladder Builder</a> (whose approach this example follows).</p>
+                <p class="hint">Further reading: the <a href="https://www.dmo.gov.uk/responsibilities/gilt-market/about-gilts/" target="_blank" rel="noopener">DMO’s About gilts</a>, Monevator’s <a href="https://monevator.com/should-you-build-an-index-linked-gilt-ladder/" target="_blank" rel="noopener">Should you build an index-linked gilt ladder?</a>, and the DMO’s <a href="https://www.dmo.gov.uk/data/pdfdatareport?reportCode=D1A" target="_blank" rel="noopener">list of gilts in issue</a>.</p>
               </details>
             </div>
         </div>
@@ -3325,7 +3289,7 @@
                 </div>
                 <p id="lrCostLine" class="hint" style="margin:8px 0 0;"></p>
                 <div id="lrGiltTable" style="margin-top:8px;"></div>
-                <p class="hint" style="margin:8px 0 0;">The ladder is modelled with <strong>index-linked</strong> gilts so the income keeps its real value (conventional gilts are cheaper but lose inflation protection); the sleeve is modelled as a broad equity holding. The gilts named in the illustration are simply the nearest maturities in issue — not a selection. "Test on a list of funds" tagging is a Pots &amp; Valves feature.</p>
+                <p class="hint" style="margin:8px 0 0;">The ladder is modelled with <strong>index-linked</strong> gilts so the income keeps its real value (conventional gilts are cheaper but lose inflation protection); the sleeve is modelled as a broad equity holding. Each rung is costed at the plan’s one yield; no gilt is named.</p>
               </div>
 
               <div id="ssFfParams" style="display:none; margin-top:12px; padding:12px 14px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--card-alt);">
@@ -3370,13 +3334,6 @@
 
             <div class="settings-section" id="ssAllocation">
               <div class="section-title">Your allocation</div>
-              <div data-pnv-only>
-              <div class="section-hint">How do you want to set your allocation?</div>
-              <div class="mode-toggle">
-                <button type="button" id="ssModeRisk" class="alloc-mode-btn active" data-on-click="setAllocMode('ss','risk')">Pick a risk level</button>
-                <button type="button" id="ssModeFunds" class="alloc-mode-btn" data-on-click="setAllocMode('ss','funds')">Test on a list of funds</button>
-              </div>
-              </div><!-- /data-pnv-only (risk level or funds list) -->
 
             <div class="form-group" style="margin-top: 16px;">
               <label for="ssEndAge">Plan to age <span class="hint" id="ssDurationAgeHint" style="font-weight:normal;"></span></label>
@@ -3449,45 +3406,14 @@
               </div>
               <div class="form-group" style="margin-top: 12px;">
                 <label style="display:flex; align-items:center; cursor:pointer;">
-                  <input type="checkbox" id="ssDiversifiers" style="width:auto; margin-right:8px;" data-on-change="updateAllocDisplay('ss'); renderModelPortfolio('ss')">
+                  <input type="checkbox" id="ssDiversifiers" style="width:auto; margin-right:8px;" data-on-change="updateAllocDisplay('ss')">
                   <span><strong>Diversifiers sleeve</strong> — add gold + trend/macro (a crisis-hedge bucket held flat, sold first in a downturn)</span>
                 </label>
                 <p style="font-size:12px;color:var(--text-muted);margin:6px 0 0;">
                   Carves a slice into assets that tend to hold up or rise when shares fall. Tail protection, not a free lunch — run it and compare.
                 </p>
               </div>
-              <details style="margin-top:10px;" data-on-toggle="renderModelPortfolio('ss')">
-                <summary style="font-size:13px; cursor:pointer;">See an example ETF portfolio for this level <span class="hint">(illustration, not advice)</span></summary>
-                <div id="ssModelPortfolio" style="margin-top:8px;"></div>
-              </details>
               </div><!-- /data-pnv-only (risk level, diversifiers, example portfolio) -->
-            </div>
-
-            <!-- Fund tagging: the list of funds IS your allocation (auto-applied as you edit). -->
-            <div id="ssFundsMode" data-pnv-only style="display:none; margin-top:14px; border:1px solid var(--border,#cbd5e1); border-radius:8px; padding:12px 14px;">
-              <p style="font-size:12px;color:var(--text-muted);margin:0 0 10px;">
-                <strong>Funds to test.</strong> This list is the portfolio the strategy is stress-tested on — each fund is tagged to a bucket and sub-class (change any of them), and the allocation follows it. It is <em>not</em> a record of what you hold: that is listed on the <strong>Transition</strong> tab and never changes when you try a strategy. Each strategy keeps its own list; switching strategy puts it away and switching back restores it.
-              </p>
-              <div class="row-flex" style="margin-bottom:8px;"><button type="button" class="risk-btn" data-on-click="openPasteHoldingsNear(this)" title="Paste a holdings table (any layout) to use as the list this strategy is tested on — it does not change what you hold">📋 Paste a list to test</button><span class="hint">Works with AJ Bell, HL, ii, Vanguard, Fidelity… copy the table, paste, check the preview.</span></div>
-              <div class="fund-search-box" style="position:relative; margin-bottom:10px; max-width:400px;">
-                <input type="text" id="ssFundSearch" placeholder="Search a ticker or company name to add…" autocomplete="off" data-on-input="showFundSearch('ss', this.value)" data-on-focus="showFundSearch('ss', this.value)" data-on-blur="setTimeout(function(){hideFundSearch('ss')},150)" style="width:100%;">
-                <div id="ssFundSearchResults" style="display:none; position:absolute; z-index:50; top:100%; left:0; right:0; background:var(--card,#1e293b); border:1px solid var(--border,#334155); border-radius:8px; max-height:240px; overflow:auto; margin-top:2px;"></div>
-              </div>
-              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-                <button type="button" class="risk-btn" data-on-click="addFundRow('ss')">+ Add custom ticker</button>
-                <button type="button" class="risk-btn" data-on-click="clearFunds('ss')">Clear</button>
-              </div>
-              <div style="overflow-x:auto;">
-                <table style="width:100%; font-size:13px; border-collapse:collapse; min-width:520px;">
-                  <thead><tr style="text-align:left; color:var(--text-muted); border-bottom:1px solid var(--border,#cbd5e1);">
-                    <th style="padding:4px 6px;">Fund</th><th style="padding:4px 6px;">Value £</th><th style="padding:4px 6px;">Wrapper</th><th style="padding:4px 6px;" title="Ongoing charge, % a year (optional) — a note of what the fund costs. The runs take off the plan's one setting, Charges (funds and platform), in Stress tester → Settings — not this.">Cost %/yr</th><th style="padding:4px 6px;" title="New money going into this holding each month, £ gross (optional). Tells the Accumulation planner where contributions land.">£/mo in</th><th style="padding:4px 6px;">Category <span title="How this fund is modelled. Defaults are suggestions — change any of them.">ⓘ</span></th><th></th>
-                  </tr></thead>
-                  <tbody id="ssFundRows"></tbody>
-                </table>
-                <datalist id="ssFundCatalogue"></datalist>
-              </div>
-              <div id="ssFundSummary" style="margin-top:12px;"></div>
-              <div style="margin-top:12px; font-weight:600;">Total pot: <span id="ssPotDisplay">—</span> <span style="font-weight:normal; color:var(--text-muted); font-size:12px;">(from your funds)</span></div>
             </div>
 
             <div id="ssAllocAmounts" class="starting-note" data-pnv-only style="margin-top: 14px;"></div>
@@ -3571,6 +3497,18 @@
               <p id="ssChargesLocked" class="hint" style="display:none; margin:4px 0 0;"></p>
               <p id="ssChargesHint" class="hint" style="margin:4px 0 0;">Taken off every month from your funds and cash — not from gilts you hold directly, annuities, final-salary or State Pensions. 0.5% is a typical total.</p>
               <p id="ssUseCharges" class="hint" style="display:none;margin:4px 0 0;"></p>
+            </div>
+            <!-- Gilt ladder yield (7.15.0): the plan's own yields, stressTool.settings.ladderRealYield / ladderCashYield (fractions;
+                 the boxes are % a year). Words and state: src/ui/ladderYieldSetting.js. -->
+            <div class="form-group" id="ssLadderYieldGroup" style="margin-top: 16px;">
+              <label for="ssLadderRealYield">Gilt ladder yield, % a year
+                <span class="hlp" tabindex="0" data-tip="What a ladder's rungs cost today comes from one yield: each year's amount divided by (1 + the yield) for each year until it is needed. The first box is for income that rises with prices (above inflation); the second for fixed amounts (in pounds). We read no gilt prices: you can change these when yields move.">?</span>
+              </label>
+              <div class="row-flex" style="gap:12px;align-items:flex-end;">
+                <label class="hint" style="display:flex;flex-direction:column;gap:2px;">Rising with prices<input type="number" id="ssLadderRealYield" step="0.05" inputmode="decimal" style="max-width:120px;"></label>
+                <label class="hint" style="display:flex;flex-direction:column;gap:2px;">Fixed<input type="number" id="ssLadderCashYield" step="0.05" inputmode="decimal" style="max-width:120px;"></label>
+              </div>
+              <p id="ssLadderYieldHint" class="hint" style="margin:4px 0 0;"></p>
             </div>
             <div class="alert alert-info" style="margin-top: 12px;" data-pnv-only>
               <strong>Glidepath:</strong> Equity & Bond minimums inflate with CPI but deplete linearly to £0. Cash inflates only (maintains real value).
@@ -3849,15 +3787,6 @@
               what you want a month is changed in the boxes under the answer.
             </p>
             <div id="acOnTrack" style="margin-top:10px;"></div>
-          </div>
-
-          <!-- What you hold, below "Am I on course?" (research/saving-enough-and-check-in.md 4.6): optional while saving, for
-               when the stop is closer; nothing about it is needed to see whether what goes in is enough. -->
-          <div class="settings-section" id="acHoldingsSection">
-            <div class="section-title">What you hold (optional, for when you are closer to stopping) <span style="font-weight:normal;color:var(--text-muted);font-size:12px;">— tickers in, proportions modelled</span></div>
-            <p class="hint" style="margin:0 0 8px;">What you hold is recorded once, on the <strong>Transition</strong> tab (paste it from your platform or type the lines). The planner works on the proportions they roll up to — shares, bonds, diversifiers, cash — and where new money goes. It never guesses a fund's own return.</p>
-            <div id="acHoldings"></div>
-            <div class="row-flex" style="margin-top:8px;"><button type="button" class="risk-btn" data-on-click="openMyFunds()">Record what I hold</button></div>
           </div>
 
           <div class="button-row" style="margin-top:10px;">

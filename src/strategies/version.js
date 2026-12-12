@@ -155,5 +155,12 @@
  *           the parts leave, so the stretch takes home the amount named. Couples apart, someone past the oldest age a plan
  *           holds, and a pension still closed when the household's split opens it a tax year before the plan does keep the
  *           household model's words for now.
+ *   6.41.0  (app 7.15.0) A gilt ladder is priced from one yield: each rung costs what it pays divided by (1 + yield) for
+ *           each year until it ends, at the plan's own real yield (or cash yield, for a fixed ladder), else our dated
+ *           assumption (services/LadderYield.js). No gilt list, no price, no spread or dealing fee. A plan saved before is
+ *           given the one yield at which its ladder cost what it did on the last prices used (reading/ladderYield.js), so
+ *           its ladder cost holds; the ways that buy rungs inside the test (Ladder & Ratchet, Floor to an age, Gilt rotation)
+ *           move a little because their rungs bought later are priced at that one yield, not a curve. A locked plan's
+ *           document and its recorded months are read as locked.
  */
-export const ENGINE_VERSION = '6.40.0';
+export const ENGINE_VERSION = '6.41.0';

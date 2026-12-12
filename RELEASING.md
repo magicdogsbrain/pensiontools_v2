@@ -12,9 +12,10 @@ without bumping.
 
 - **CI on every push and pull request** (`.github/workflows/test.yml`): `npm ci`, the full suite,
   then `npm run build`. A red run means do not release from that commit.
-- **The nightly data bot is gated** (`.github/workflows/update-gilt-data.yml`): it fetches gilt and
-  equity data, runs the full suite against the new data, and commits only if it passes. On failure
-  nothing is pushed, the run goes red and GitHub emails you; yesterday's data stays live.
+- **No market data is fetched** (from 7.15.0). The nightly data job is gone: the planner reads no gilt list, no gilt
+  prices and no share index. A gilt ladder is priced from one yield on the plan, else the dated assumption we set by
+  hand (`src/services/LadderYield.js` `LADDER_YIELD_ASSUMPTION`): changing it is a code change with a release note.
+  The last files the job wrote stay in `public/data/` and `docs/data/` for old open tabs; nothing new reads them.
 - **Two test tiers.** `npm run test:fast` while working (skips files named `*.slow.test.js`, a few
   seconds); `npm run test:all` before a release (everything, about a minute; the same as
   `npx vitest run`). A test file that takes more than a few seconds gets the `.slow.test.js` suffix;
@@ -27,8 +28,7 @@ builds the published site and V7's test build (`npm run e2e:build` → `dist/pro
 V7 in `dist/prod/v7`, and `dist/test`, V7's test build in `dist/test/v7`), serves
 them with the real headers of `public/_headers` (`e2e/helpers/serve.mjs`, so a script the security policy
 would block is found before deployment), and walks them in Chromium, WebKit and Firefox with Playwright
-(`e2e/*.spec.js`, `playwright.config.js`). The two jobs do not wait for each other, and the nightly data
-update never runs the browser job — a Playwright problem cannot block the data bot. Browsers are cached
+(`e2e/*.spec.js`, `playwright.config.js`). The two jobs do not wait for each other. Browsers are cached
 by the exact Playwright version in `package.json`; every container tag in the workflows must equal it
 (`tests/v7/e2eRules.test.js` checks).
 
@@ -190,8 +190,8 @@ app is being retired: it still builds, at `/v7/`, reached by address only, and n
 | `/v7/` | the question app, being retired: "do not index", no manifest | `vite build --config vite.v7.config.js` | `v7/index.html` (`v7/assets/index-*.js`) |
 
 Old question-app links opened at `/` (`/#/plan/…`, `/#/a/answer`) open the planner: it reads no `#…` route, so an unknown
-one is ignored. The nightly data job writes `public/data/` and `docs/data/`: the site's one data folder. Both pages and
-both workers read it. `tests/publishedSite.test.js` checks that `docs/` is one whole build in the layout `LAYOUT` names
+one is ignored. `public/data/` and `docs/data/` hold the last market files the nightly job wrote before 7.15.0 removed it: kept for
+old open tabs, read by nothing new. `tests/publishedSite.test.js` checks that `docs/` is one whole build in the layout `LAYOUT` names
 and that the files asked for by name are served as files.
 
 **Service worker.** None is registered. `public/sw.js` is the kill switch: a browser that installed a worker long ago

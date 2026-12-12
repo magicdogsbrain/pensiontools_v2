@@ -38,7 +38,36 @@ const gbp = (v) => '£' + Math.round(+v || 0).toLocaleString('en-GB');
 
 export const RELEASES = [
   {
-    version: '7.13.0', date: '2026-12-12', engineVersion: ENGINE_VERSION,
+    version: '7.14.0', date: '2026-12-12', engineVersion: ENGINE_VERSION,
+    title: 'A new Review tab: your plan read as one piece',
+    summary: 'A new first tab, Review, reads your plan, its records and fresh runs of the same test, and sets them out as one document. It shows where you are, what has changed, whether the money lasts from today, what you can take out, the likely outcomes, what could go wrong and what is coming up. You can print it, save it as a PDF or copy it as text. It never changes or saves your plan, and no figure from the test has changed.',
+    changes: [
+      'New: the Review tab. It opens on the plan you have open. Each part starts with one plain sentence, then the figures, then a link to the tab with the detail. A part with nothing to say is left out, and the parts fill in as the test runs finish.',
+      'What has changed splits a move in your pots into what was taken out or paid in and what the investments did, with how much prices rose over the same months.',
+      'Will it last? runs the From here test on your plan’s own income steps for the years left, beside the figure when the plan was locked and at your record before the latest.',
+      'What you can take out shows this year’s income a month after tax, the chance at 10% and 20% less and more, and the most the plan’s income can be at Careful (19 in 20), Balanced (18 in 20) and Bold (14 in 20).',
+      'What could go wrong runs the bad-years rows the test can run honestly on your plan from today, plus living five years longer, and shows each as the change in the chance.',
+      'Print or save as PDF prints the Review alone; Copy as text copies its words and figures.'
+    ],
+    corrections: [
+      'From here, on a locked plan with months recorded, tested your last recorded pots from the plan’s first age over its whole length. It now starts at your age today, for the years left and the months of this tax year still to come.'
+    ],
+    effects: {
+      budget: [],
+      stress: ['From here can move on a locked plan with months recorded, most for a plan locked in an earlier tax year (see Corrections). Will it last? and every other figure are unchanged. From here opened from the Review uses your plan’s own steps and shows the same chance as the Review.'],
+      strategies: [],
+      decision: [],
+      accumulation: [],
+      household: []
+    },
+    actions: [],
+    notes: [
+      'The Review gives the chance as a count of futures paid in full, not weighted by how long people live. The weighted chance stays on Stress Tester → Will it last?.',
+      'A locked gilt ladder’s gilts pay fixed sums, so the Review does not try the market rows on it.'
+    ]
+  },
+  {
+    version: '7.13.0', date: '2026-12-12', engineVersion: '6.40.0',
     title: 'One planner, the stress test result back, and a test from here',
     summary: 'PensionTools is now one planner at the site’s own address, with no simple and full views to switch between. The stress test result opens again with the plain chance your money lasts and the share of years funded, and says why a plan might fall short. A new From here page tests the years left from the money you have today. Settings opens on the figures the test needs, and the Strategies tab groups the nine strategies into three kinds. No figure from the test has changed.',
     changes: [

@@ -8,7 +8,6 @@ vi.mock('../../src/firebase/index.js', () => ({ isFirebaseConfigured: () => fals
 
 import { simulate, analyzeResults } from '../../src/services/SimulationEngine.js';
 import { buildGiltLadder, cashCostFactor } from '../../src/strategies/GiltLadderPlan.js';
-import { activeLinkers } from '../../src/services/LinkerUniverse.js';
 import { amountAtAge } from '../../src/services/IncomeSchedule.js';
 import { amountAtAge as pictureAmount, incomeStaircaseSvg } from '../../src/ui/incomeShapeGraphic.js';
 import { formatCurrency } from '../../src/utils/FormatUtils.js';
@@ -78,7 +77,7 @@ describe('the gilt ladder\'s cash years', () => {
   it('R6.2.7 — cash set aside for later years costs inflation less 1% a year; it is not free', () => {
     expect(cashCostFactor(1)).toBe(1);
     expect(cashCostFactor(2)).toBeCloseTo(1.01, 9);
-    const base = { pot: 2000000, startAge: 60, durationYears: 30, amountAtAge: () => 40000, spAnnual: 0, spStartAge: 99, firstTaxYear: 2027, linkers: activeLinkers().gilts, todayIso: '2026-09-08' };
+    const base = { pot: 2000000, startAge: 60, durationYears: 30, amountAtAge: () => 40000, spAnnual: 0, spStartAge: 99, firstTaxYear: 2027, todayIso: '2026-09-08' };
     const fifteen = buildGiltLadder({ ...base, cashYears: 15 });
     const face = 40000 * 15;
     expect(fifteen.cash).toBeGreaterThan(face * 1.05);                 // about 7% dearer than face, as the release note says

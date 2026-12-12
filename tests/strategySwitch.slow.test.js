@@ -11,7 +11,6 @@ vi.mock('../src/firebase/index.js', () => ({ isFirebaseConfigured: () => false, 
 import { createSimulationConfigFromSettings } from '../src/storage/StressRepository.js';
 import { stressTestStrategy, stressTestAll, planFromSettings, STRATEGY_NAMES } from '../src/strategies/stressTest.js';
 import { runCompare } from '../src/strategies/compareRunner.js';
-import { realYieldForYear } from '../src/services/LinkerUniverse.js';
 import { simulate, monteCarloReturns } from '../src/services/SimulationEngine.js';
 
 const base = {
@@ -33,13 +32,13 @@ const FAST = { mcRuns: 120, stride: 6 };
 function lockedPlanStress(settings, id) {
   const locked = { ...settings, strategyId: id };
   const cfg = createSimulationConfigFromSettings({}, locked);
-  const p = { ...planFromSettings(locked, cfg, { yieldForYear: realYieldForYear }), ...FAST };
+  const p = { ...planFromSettings(locked, cfg, {}), ...FAST };
   return stressTestStrategy(locked.strategyId, p);
 }
 /** What the Strategies tab shows: all three on the same plan. */
 function compareTab(settings) {
   const cfg = createSimulationConfigFromSettings({}, settings);
-  const p = { ...planFromSettings(settings, cfg, { yieldForYear: realYieldForYear }), ...FAST };
+  const p = { ...planFromSettings(settings, cfg, {}), ...FAST };
   return { all: stressTestAll(p), legacy: runCompare(p), p };
 }
 const strip = (r) => { const { configs, ...rest } = r; return JSON.parse(JSON.stringify(rest)); };
@@ -139,15 +138,16 @@ describe('switching strategies: locked-plan stress test == the Strategies compar
     expect(reckless.failAges.length).toBeGreaterThan(0);
   });
 
-  it('ladder rungs are priced on the live real-yield curve, not a flat 2.3%', () => {
+  it('ladder rungs are priced at the plan\'s one yield (7.15.0): its own when it holds one, a lower yield costing more', () => {
     const settings = PERSONAS['comfortable 600k+150k ISA, £36k'];
     const cfg = createSimulationConfigFromSettings({}, settings);
-    const live = planFromSettings(settings, cfg, { yieldForYear: realYieldForYear });
-    const flat = planFromSettings(settings, cfg, {});
-    const a = stressTestAll({ ...live, ...FAST }).configs.baseLadderCost;
-    const b = stressTestAll({ ...flat, ...FAST }).configs.baseLadderCost;
-    expect(a).not.toBe(b);
-    expect(Math.abs(a - b) / b).toBeLessThan(0.25);   // same order of magnitude — sanity
+    const assumed = planFromSettings(settings, cfg, {});
+    const own = planFromSettings({ ...settings, ladderRealYield: 0.01, ladderYieldFrom: 'plan' }, cfg, {});
+    expect(own.ladderYield).toBe(0.01);
+    const a = stressTestAll({ ...assumed, ...FAST }).configs.baseLadderCost;
+    const b = stressTestAll({ ...own, ...FAST }).configs.baseLadderCost;
+    expect(b).toBeGreaterThan(a);
+    expect(Math.abs(a - b) / a).toBeLessThan(0.25);   // same order of magnitude — sanity
   });
 });
 
@@ -172,7 +172,7 @@ describe('stepped income (60k to 72, 50k to 80, 40k after) reaches every strateg
     const cfg = createSimulationConfigFromSettings({}, stepped);
     expect(cfg.targetSchedule.length).toBe(33);                 // compiled from the steps at the config seam (old saves have no schedule)
     expect(cfg.targetSchedule[22]).toBe(40000);
-    const p = planFromSettings(stepped, cfg, { yieldForYear: realYieldForYear });
+    const p = planFromSettings(stepped, cfg, {});
     expect(p.targetSchedule.length).toBe(33);
     expect(p.targetSchedule[0]).toBe(60000);
     expect(p.targetSchedule[15]).toBe(50000);                    // age 73
@@ -184,7 +184,7 @@ describe('stepped income (60k to 72, 50k to 80, 40k after) reaches every strateg
   });
   it('the ladder rungs are sized to the steps: cheaper base ladder than flat, worst-12 = lowest bolted year', () => {
     const cfg = createSimulationConfigFromSettings({}, stepped);
-    const p = { ...planFromSettings(stepped, cfg, { yieldForYear: realYieldForYear }), ...FAST };
+    const p = { ...planFromSettings(stepped, cfg, {}), ...FAST };
     const flat = { ...p, targetSchedule: null, pnvCfg: { ...p.pnvCfg, targetSchedule: null } };
     const a = stressTestAll(p), b = stressTestAll(flat);
     expect(a.configs.lr.profile.type).toBe('schedule');
@@ -273,7 +273,7 @@ describe('Full index-linked gilt ladder (6th strategy) through the shared stress
     baseSalary: 60000, duration: 33, incomeShape: 'phases', shapeAgeNow: 59, firstTaxYear: 2027,
     incomeSteps: [{ fromAge: 59, amount: 60000 }, { fromAge: 73, amount: 50000 }, { fromAge: 80, amount: 40000 }],
     strategyParams: { cashYears: 2, bridgeCash: 0 } };
-  it('agrees across surfaces; 0% ruin; flat cones; wealth starts at the pot; an order sheet with nominals', () => {
+  it('agrees across surfaces; 0% ruin; flat cones; wealth starts at the pot; a schedule of rungs by year', () => {
     const { all } = compareTab(stepped);
     const g = all.strategies['full-il-gilt'];
     expect(strip(lockedPlanStress(stepped, 'full-il-gilt'))).toEqual(strip(g));
@@ -284,8 +284,7 @@ describe('Full index-linked gilt ladder (6th strategy) through the shared stress
     expect(g.cones.income.p50[30]).toBe(40000);
     expect(g.cones.wealth.p50[0]).toBeCloseTo(1400000, -3);
     expect(g.plan.orders.length).toBeGreaterThan(15);
-    expect(g.plan.orders.every((o) => o.sedol && o.sedol.length === 7)).toBe(true);
-    expect(g.plan.orders.filter((o) => o.nominal).length).toBeGreaterThan(15);
+    expect(g.plan.orders.every((o) => /^rung-\d{4}$/.test(o.key) && !o.sedol && !('nominal' in o))).toBe(true);   // 7.15.0: rungs by year, no gilt named
     expect(g.signature.cashYears).toBe(2);
   });
   it('the cash-years dial changes the split but not the total by much', () => {
@@ -311,7 +310,7 @@ describe('requiredPotForStrategy — the accumulation yardstick follows the lock
     const { requiredPotForStrategy } = await import('../src/strategies/stressTest.js');
     const settings = PERSONAS['four-percent 500k, £20k, no SP'];
     const cfg = createSimulationConfigFromSettings({}, settings);
-    const p = planFromSettings(settings, cfg, { yieldForYear: realYieldForYear });
+    const p = planFromSettings(settings, cfg, {});
     const gilt = requiredPotForStrategy('full-il-gilt', p, 0.85, { mcRuns: 60, stride: 12 });
     const r = stressTestStrategy('full-il-gilt', { ...p, pot: gilt.requiredPot });
     expect(r.affordable).toBe(true);

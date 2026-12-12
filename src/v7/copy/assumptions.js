@@ -53,17 +53,12 @@ export const ASSUMPTIONS = {
       cuts: { name: 'Cuts in a slump', value: 'Income × {mult} after {months} months in a row with shares, bonds and the gold and trend pot all below their floors; back to the full figure after a {buffer} recovery', note: 'Every page runs the plan’s own cuts setting: the ranking, the way of drawing’s page, the first answer and the plan document show one figure. A what-if with the cuts off is “Try a change” on “Does it last?”.' }
     },
     gilts: {
-      title: '5 · Gilt ladders and live data',
-      inIssue: { name: 'Gilts in issue', value: 'The Debt Management Office’s list, generated {generated}', note: 'Only index-linked gilts with the three-month lag are used for ladders; the old eight-month-lag stocks are left out.' },
-      inIssueNone: { name: 'Gilts in issue', value: 'Not loaded', note: 'The bundled list could not be read.' },
-      pricesRow: { name: 'Prices', value: 'Delayed exchange closes as of {asOf}', note: '{source} Refreshed nightly by a scheduled job; when the file cannot be read, the page says the prices are old.' },
-      pricesStale: ' — more than 48 hours old',
-      curve: { name: 'Real yield curve', value: 'Bank of England real spot curve as of {curveAsOf} ({curvePoints} points)', note: 'Every rung is priced at its own maturity’s real yield, never a flat guess. Future rungs (the ratchet’s reviews) are priced on today’s curve at their then-maturity, which is optimistic if short real yields stay low.' },
-      curveNone: { name: 'Real yield curve', value: 'A flat 2.3% a year, the fallback', note: 'No curve could be read, so every rung is priced at the same real yield.' },
-      today: { name: 'Today’s curve', value: '{curve}', note: 'Real, linked to the retail price index. Before prices: {nominalCurve}.' },
-      costs: { name: 'Order-sheet costs', value: 'Units = what each year pays ÷ the index ratio, rounded up to £100; bid–offer {spreadShort}% up to five years, {spreadMid}% up to fifteen, {spreadLong}% beyond; £{dealFee} a trade', note: 'Index ratios from the Debt Management Office’s formula (the base price index, three-month lag), checked to five decimal places against its publications.' },
-      notAdvice: { name: 'Not advice', value: 'Every ladder shown is an illustration priced from public data', note: 'Whether to buy anything, and which gilts, is your decision or your adviser’s.' },
-      indexRow: { name: 'The share index watched', value: '{symbol} at {level} on {date}', note: '{source} The rotation’s watch reads it; when the file cannot be read the bundled snapshot stands in.' }
+      title: '5 · Gilt ladders: one yield, no prices',
+      real: { name: 'Yield for a ladder that rises with prices', value: '{real} a year above inflation, set by hand on {asOf}', note: 'From {source}: a little under the real curve at ten to thirty years, to stay on the cautious side. Your plan can hold its own: Settings, under “Gilt ladder yield”.' },
+      fixed: { name: 'Yield for a fixed ladder', value: '{cash} a year in pounds, set by hand on {asOf}', note: 'For amounts that do not rise with prices (conventional gilts, or cash held to the year).' },
+      costs: { name: 'How a rung is costed', value: 'What it pays ÷ (1 + yield) for each year until it ends', note: 'One yield for every year: no curve, no gilt prices, no dealing costs or spreads (a lower yield allows for those). A year beyond {last}, the last index-linked gilt in issue on that date, is bought with that one and held.' },
+      saved: { name: 'A plan saved before 7.15.0', value: 'Given the one yield at which its ladder cost what it did on the last gilt prices we used', note: 'So its figures did not move; it is shown beside the plan’s ladder and can be changed.' },
+      nothing: { name: 'Nothing fetched', value: 'No gilt list, no prices, no share index', note: 'Which gilts to buy, if any, is your decision or your adviser’s: the gilts in issue are on the UK Debt Management Office’s public list (dmo.gov.uk).' }
     },
     tax: {
       title: '6 · Tax',

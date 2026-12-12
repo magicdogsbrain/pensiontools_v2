@@ -283,11 +283,12 @@ describe('the lumpy plan (12): what the page says, and what typing does', () => 
     expect(root.querySelector('[data-section="history"]')).toBe(null);
     expect(text).not.toContain('bridge');
   });
-  it('a bought strategy (07): "not used" under every dial, the line naming the prices it was bought at, no cuts row of its own', () => {
+  it('a bought strategy (07): "not used" under every dial, the line naming the yield it was priced from, no cuts row of its own', () => {
     const { root, text } = draw(lastsState(entries, ROTATION.id));
     expect(root.querySelectorAll('[data-not-used]').length).toBe(LASTS_FIELDS.filter((f) => !f.when || f.when.cutsOn === 'yes').length);
     expect(text).toContain('Income cuts: none — this way of drawing pays the plan in full until it cannot.');
-    expect(text).toMatch(/Gilts priced at the prices of \d+ \w+ \d{4} \(.+\)\. The full view uses the same prices\./);   // the one market's label (src/reading/marketPlain.js)
+    // the one label (src/reading/marketPlain.js, 7.15.0); this state's stored result has no yield on its stamp, so the rule is said
+    expect(text).toMatch(/Ladders (priced|are priced) from one yield[^.]*\.[^.]*\.? ?The full view uses the same yield\./);
     expect(text).toContain('Not used by this way of drawing: it pays the plan in full until it cannot.');
   });
   it('the toast after a save, with Undo; "Saving…" while a write is under way; a problem from the write in plain words', () => {

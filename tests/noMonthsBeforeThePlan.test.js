@@ -29,21 +29,18 @@ import { deriveTiming } from '../src/services/PlanTiming.js';
 import { deriveStage, STAGES } from '../src/services/LifeStage.js';
 import { trySettingsOf } from '../src/answers/plan/lastsRun.js';
 import { tryDifferencesOf } from '../src/answers/plan/lasts.js';
-import { setLinkersOverride } from '../src/services/LinkerUniverse.js';
 import { setEquityOverride } from '../src/services/EquityIndex.js';
 
 const ROOT = process.cwd();
 const PLANS = join(ROOT, 'tests', 'fixtures', 'plans');
-const GILTS = JSON.parse(readFileSync(join(PLANS, 'market', 'gilts.json'), 'utf8'));
 const EQUITY = JSON.parse(readFileSync(join(PLANS, 'market', 'equity.json'), 'utf8'));
 const NOW = new Date('2026-10-02T11:00:00.000Z');   // 2026/27
 
-afterAll(() => { setLinkersOverride(null); setEquityOverride(null); vi.useRealTimers(); });
+afterAll(() => { setEquityOverride(null); vi.useRealTimers(); });
 
 /** Run at a clock, with the corpus's frozen market data. */
 function at(now, fn) {
   vi.useFakeTimers({ toFake: ['Date'], now });
-  setLinkersOverride(GILTS, now);
   setEquityOverride(EQUITY);
   try { return fn(); } finally { vi.useRealTimers(); }
 }

@@ -18,7 +18,9 @@ import { tagPortfolio } from './PortfolioTagger.js';
 import { normaliseKeep } from './HoldingsRecord.js';
 import { giltOfName, couponOfName, maturityOfName, ilWords } from './GiltName.js';
 import { taxYearLabel, taxYearStartOf } from './PlanTiming.js';
-import { activeGiltsFile } from './LinkerUniverse.js';
+// the old ledger's gilt list (7.15.0: the planner's screens no longer read the ledger; it goes in the clean-up release)
+import bundledGilts from '../data/giltsSnapshot.js';
+const activeGiltsFile = () => bundledGilts;
 
 const num = (v) => (Number.isFinite(+v) ? +v : 0);
 const up = (s) => String(s || '').toUpperCase().trim();

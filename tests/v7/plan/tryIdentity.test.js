@@ -4,10 +4,12 @@
  * boxes untouched.
  *   1. The copy the boxes make (answers/plan/lastsRun.js trySettingsOf — the one function the planner's tryStrategySettings
  *      now calls with readTryBoxes()) equals the outputs pinned once from that same function into tryIdentity.pins.json
- *      (delete the file to pin again; a diff there is a change to what Try runs and must be meant).
+ *      (delete the file to pin again; a diff there is a change to what Try runs and must be meant). Retaken in 7.15.0: a plan
+ *      with no ladder trying a way that buys one marks the copy `ladderYieldFrom: 'assumption'` (two copies moved, 04's and
+ *      one other's "way" row), so the ladder is priced from the assumption, never from a yield kept for a cost it never had.
  *   2. The tried verdict (runTry, what the V7 worker runs) equals the planner's runTryStrategyUI to the pound: the plan
- *      built as the planner's strategyPlanFor builds it (createSimulationConfigFromSettings, planFromSettings on the real-yield
- *      curve, the same clock), stressTestStrategy on the tried way, OneAnswer on the result — both sides on the bundled curve.
+ *      built as the planner's strategyPlanFor builds it (createSimulationConfigFromSettings, planFromSettings on the settings
+ *      read with the ladder's kept yield, the same clock), stressTestStrategy on the tried way, OneAnswer on the result.
  *   3. "What's different" (tryDifferencesOf) names exactly the boxes moved; the boxes untouched say nothing on a plan whose
  *      pot box is its whole pot.
  * Slow in sum (one run a row a side); every figure to the pound.
@@ -22,7 +24,7 @@ import { pensionToday, isaToday } from '../../../src/reading/money.js';
 import { effectiveStressSettings } from '../../../src/services/PlanReading.js';
 import { createSimulationConfigFromSettings } from '../../../src/storage/StressRepository.js';
 import { planFromSettings, stressTestStrategy } from '../../../src/strategies/stressTest.js';
-import { realYieldForYear } from '../../../src/services/LinkerUniverse.js';
+import { withLadderYield } from '../../../src/reading/ladderYield.js';
 import { oneAnswer } from '../../../src/services/OneAnswer.js';
 import { WAY_IDS } from '../../../src/answers/plan/schema.js';
 import { corpus, entryOf, TODAY, noon } from './_plans.js';
@@ -73,7 +75,7 @@ function table(s) {
 }
 /** index.html runTryStrategyUI's inline path: strategyPlanFor on the copy, stressTestStrategy on the tried way, the one answer. */
 function plannerTry(c) {
-  const p = planFromSettings(c, createSimulationConfigFromSettings({}, c), { yieldForYear: realYieldForYear, startAge: +c.shapeAgeNow || 57, now });
+  const p = planFromSettings(withLadderYield(c, { now }), createSimulationConfigFromSettings({}, c), { startAge: +c.shapeAgeNow || 57, now });
   const r = stressTestStrategy(c.strategyId, p);
   return { p, r, a: oneAnswer(r, p) };
 }

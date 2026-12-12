@@ -13,7 +13,7 @@ import { enginePlanOf } from '../reading/gather.js';
 import { compareAll } from '../strategies/compareRunner.js';
 import { runHousehold, runSurvivor, runCare } from '../answers/plan/householdRun.js';
 import { runMixCompare } from '../answers/plan/mixRun.js';
-import { loadMarket } from '../reading/market.js';
+import { loadMarket, marketStamp } from '../reading/market.js';
 import { cloneSafe } from '../utils/cloneSafe.js';
 import { answerA } from '../answers/a/answer.js';
 // (static: this worker is built as one classic-format file, which cannot split off a lazy chunk; it carries the engine already)
@@ -42,7 +42,8 @@ self.onmessage = async (e) => {
   if (jobNow && !Number.isFinite(jobNow.getTime())) { self.postMessage({ id, error: 'the job carried no day' }); return; }
   try {
     const market = await loadMarket({ folder: payload && payload.market });
-    const post = (m) => self.postMessage(m.result && typeof m.result === 'object' && !Array.isArray(m.result) ? { ...m, result: { ...m.result, market } } : m);
+    // what the result was priced on: the plan's one yield when the result carries its plan (7.15.0), else the job's stamp
+    const post = (m) => self.postMessage(m.result && typeof m.result === 'object' && !Array.isArray(m.result) ? { ...m, result: { ...m.result, market: m.result.market || (m.result.p ? marketStamp(m.result.p) : market) } } : m);
     if (type === 'overview') {
       const p = plan(payload.settings, payload.cfg, payload.essentialsAnnual);
       // the one loop over the nine (compareRunner.compareAll, 6.40.0): the configs derived once, progress before each way

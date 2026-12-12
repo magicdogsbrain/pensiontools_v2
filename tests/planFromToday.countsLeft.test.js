@@ -27,23 +27,22 @@ import { deriveCompareConfigs, ladderYearsOfPlan } from '../src/strategies/compa
 import { buildPlanDocument } from '../src/services/PlanDocument.js';
 import { dialDefaults } from '../src/answers/plan/waysRun.js';
 import { withoutPotsAsOf, countLeftFromToday, reviewMonthsFromToday, COUNTS_FROM_YEAR0, ladderYearsFromYear0, planYearsOf } from '../src/services/PlanFromToday.js';
-import { realYieldForYear, setLinkersOverride } from '../src/services/LinkerUniverse.js';
+import { withLadderYield } from '../src/reading/ladderYield.js';
 import { setEquityOverride } from '../src/services/EquityIndex.js';
 
 const PLANS = join(process.cwd(), 'tests', 'fixtures', 'plans');
 const read = (name) => JSON.parse(readFileSync(join(PLANS, name + '.json'), 'utf8'));
-const GILTS = JSON.parse(readFileSync(join(PLANS, 'market', 'gilts.json'), 'utf8'));
 const EQUITY = JSON.parse(readFileSync(join(PLANS, 'market', 'equity.json'), 'utf8'));
 const ALEX = read('13-stopped-drawing-since');
 const NOW = new Date('2026-09-30T11:00:00.000Z');   // plan year 2, five months gone (UTC by the middle of the UK day)
 
 function at(now, fn) {
   vi.useFakeTimers({ toFake: ['Date'], now });
-  setLinkersOverride(GILTS, now);
   try { return fn(); } finally { vi.useRealTimers(); }
 }
 const draftOf = (raw) => ({ ...raw, decisionTool: { ...raw.decisionTool, settings: { ...raw.decisionTool.settings, locked: false } } });
-const planOf = (s) => planFromSettings(s, simulationConfigFromSettings({}, s, NOW), { yieldForYear: realYieldForYear, startAge: +s.shapeAgeNow || 57, now: NOW });
+// 7.15.0: read as the app reads it, with the one yield that keeps the ladder's cost (reading/ladderYield.js)
+const planOf = (s0) => { const s = withLadderYield(s0, { now: NOW }); return planFromSettings(s, simulationConfigFromSettings({}, s, NOW), { startAge: +s.shapeAgeNow || 57, now: NOW }); };
 const quick = (p) => ({ ...p, mcRuns: 60, stride: 12 });
 /** A way's config with its functions read over the run (k = 0 … N + 1), the yield curve and the seed left out (the same function on both). */
 const sampled = (cfg, N) => {
@@ -60,7 +59,7 @@ const figures = (r) => ({ affordable: r.affordable, ruin: r.ruin, worst12: r.wor
 
 let s;   // Alex's settings as a draft on the corpus day: seen from today
 beforeAll(() => { setEquityOverride(EQUITY); s = at(NOW, () => effectiveStressSettings(upgradeScenario(draftOf(ALEX), { now: NOW }).scenario, { now: NOW })); });
-afterAll(() => { setLinkersOverride(null); setEquityOverride(null); vi.useRealTimers(); });
+afterAll(() => { setEquityOverride(null); vi.useRealTimers(); });
 
 /** Alex's plan with a way of drawing and its dials (the pinned totals kept). */
 const withWay = (settings, id, dials) => ({ ...settings, strategyId: id, strategyParams: { sippTotal: 450000, isaTotal: 15000, ...dials } });
@@ -188,9 +187,14 @@ describe('Ladder & ratchet: its ladder years are the years left of them from tod
 // return (it grew through them). Costs and sleeves at the start unchanged; Bridge & engine runs out 0.13% -> 0.27% of
 // real starts and 1.7% -> 5.0% of the 60 futures (1 -> 3), leaves 909,287 -> 823,003 in the middle; Ladder & Ratchet
 // 21.9% -> 22.6% and 20.0% -> 23.3% (12 -> 14), leaves 461,629 -> 383,447.
+// Retaken in 7.15.0 (ladders from one yield): no gilt prices are read, and a saved plan is priced at the one yield that
+// keeps its cost at the last prices the app had (reading/ladderYield.js; those of 11 December 2026), not the corpus's market
+// of 30 September 2026 the pins were taken on. Bridge & engine costs 93,429 -> 92,026, runs out 0.27% (unchanged) and 5.0%
+// (unchanged), leaves 823,003 -> 828,629; the base ladder 150,016 -> 147,343, Ladder & Ratchet runs out 22.6% -> 22.4% and
+// 23.3% -> 25.0% of the 60 futures (14 -> 15), leaves 383,447 -> 390,236.
 const PINS = {
-  'bridge-and-engine': { dials: { cashYears: 3 }, cost: 93429, E0: 371571, ruinHist: 0.27, ruinMc: 5.0, terminalP50: 823003 },
-  'ladder-and-ratchet': { dials: { ladderYears: 10 }, cost: 150016, E0: 314984, ruinHist: 22.6, ruinMc: 23.3, terminalP50: 383447 }
+  'bridge-and-engine': { dials: { cashYears: 3 }, cost: 92026, E0: 372974, ruinHist: 0.27, ruinMc: 5.0, terminalP50: 828629 },
+  'ladder-and-ratchet': { dials: { ladderYears: 10 }, cost: 147343, E0: 317657, ruinHist: 22.4, ruinMc: 25.0, terminalP50: 390236 }
 };
 describe('the pins: Alex two years in, for both ways', () => {
   for (const [id, pin] of Object.entries(PINS)) {

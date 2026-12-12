@@ -48,12 +48,11 @@ import { planOfRecordFor, seedDecisionFromStress } from '../src/services/PlanCom
 import { householdDrawSplit } from '../src/services/HouseholdDraw.js';
 import { deriveTiming, monthsUntilStart } from '../src/services/PlanTiming.js';
 import { cleanParams } from '../src/services/StrategyState.js';
-import { realYieldForYear, setLinkersOverride } from '../src/services/LinkerUniverse.js';
 import { setEquityOverride } from '../src/services/EquityIndex.js';
+import { withLadderYield } from '../src/reading/ladderYield.js';
 
 const PLANS = join(process.cwd(), 'tests', 'fixtures', 'plans');
 
-const GILTS = JSON.parse(readFileSync(join(PLANS, 'market', 'gilts.json'), 'utf8'));
 const EQUITY = JSON.parse(readFileSync(join(PLANS, 'market', 'equity.json'), 'utf8'));
 const CLOCKS = { corpus: new Date('2026-09-30T11:00:00.000Z'), lastBeforeApril: new Date('2027-04-05T11:00:00.000Z'), afterApril: new Date('2027-05-01T11:00:00.000Z') };
 const ADDED_TIMING = ['planYearNow', 'elapsedYears', 'monthsIntoYear'];
@@ -111,6 +110,14 @@ const ADDED_AFTER_THE_PINS = Object.freeze({
  * 07, 09, 11, 12 at corpus and lastBeforeApril, 07 and 11 at afterApril, 20 at afterApril. Every other entry came out
  * byte-identical. The figures at the corpus clock are in tests/fixtures/plans/snapshot.json's retake (e.g. 02 ruin 2.4% →
  * 2.1%, left at the end (middle) £623,839 → £668,385; 09 ruin 6.8% → 5.9%).
+ * Ladders from one yield (7.15.0): no gilt list and no prices are read any more (services/LadderYield.js), so the test no
+ * longer sets a gilt market, and a ladder plan is read with the one yield that keeps its cost (reading/ladderYield.js), as
+ * the app's engine plan is. The keys that adds (`ladderYield`, `ladderYieldFrom`, `ladderRealYield`) are taken out before
+ * the digest, by name, and the household split is handed the settings as read (its cache key hashes them). The pins were
+ * retaken on the new code, for every fixture at every clock, three outputs moving: deriveCompareConfigs (the bought ways'
+ * costs from one yield, not the curve), fullGiltTest (the full ladder of a plan that is not a ladder, at the assumption;
+ * rungs by year, not gilts) and, for 07 (gilt rotation) and 20 (full ladder), buildPlanDocument (rungs by year in the
+ * document; the full ladder's cost and headline held). Every other output came out byte-identical before the retake.
  */
 const NODE = String(process.versions.node).split('.')[0];
 // One pins file per Node major, each taken on the code before the change with that Node: simulated money can differ in
@@ -125,7 +132,7 @@ const names = pinned ? Object.keys(pinned.fixtures) : Object.keys(raws);
 
 /** JSON of a value with functions left out and numbers as given (`exact`) or to 6 significant figures (`sf6`). */
 const digest = (v) => {
-  const json = (round) => JSON.stringify(v, (k, x) => (typeof x === 'function' || k === 'potsAsOf' || k === 'potsNotSet' || k === 'paidNow' ? undefined
+  const json = (round) => JSON.stringify(v, (k, x) => (typeof x === 'function' || k === 'potsAsOf' || k === 'potsNotSet' || k === 'paidNow' || k === 'ladderYield' || k === 'ladderYieldFrom' || k === 'ladderRealYield' ? undefined
     : typeof x === 'number' ? (Number.isFinite(x) ? (round ? Number(x.toPrecision(6)) : x) : String(x)) : x));
   const sha = (s) => createHash('sha1').update(s == null ? 'undefined' : s).digest('hex').slice(0, 16);
   return { sf6: sha(json(true)), exact: sha(json(false)) };
@@ -256,12 +263,14 @@ function outputsOf(name, now) {
   // seen from today, so both plans keep the pots at the stop they stored, as the pins were written with them
   const asStored = (sc, ss) => (ss.potAtRetirement && ss.potAtRetirement.source === 'worked' ? { ...ss, potAtRetirement: sc.stressTool.settings.potAtRetirement } : ss);
   const plan = upgradeScenario(raws[name], { now }).scenario;
-  const stress = asStored(plan, effectiveStressSettings(plan, { now }));
+  // 7.15.0: a ladder plan is read with the one yield that keeps its cost (reading/ladderYield.js), as the app's engine plan is
+  const read = asStored(plan, effectiveStressSettings(plan, { now }));
+  const stress = withLadderYield(read, { now });
   const partnerName = name === '10-couple-b' ? '09-couple-a' : '10-couple-b';
   const partnerPlan = upgradeScenario(raws[partnerName], { now }).scenario;
   const partner = asStored(partnerPlan, effectiveStressSettings(partnerPlan, { now }));
   const cfg = simulationConfigFromSettings({}, stress, now);
-  const p = planFromSettings(stress, cfg, { yieldForYear: realYieldForYear, startAge: +stress.shapeAgeNow || 57, now });
+  const p = planFromSettings(stress, cfg, { startAge: +stress.shapeAgeNow || 57, now });
   const configs = deriveCompareConfigs(p);
   const q = { ...p, mcRuns: 60, stride: 12 };
   const gilt = stressTestStrategy('full-il-gilt', q);
@@ -270,7 +279,7 @@ function outputsOf(name, now) {
   const doc = buildPlanDocument({ planName: (plan.planDetails && plan.planDetails.name) || 'Plan', settings: stress, p: q, r, lockedAt: '2026-01-01T00:00:00.000Z', lockedBy: 'identity test',
     journey: [], accumulation: (plan.accumulationTool && plan.accumulationTool.settings) || {}, holdings: plan.holdings || null, now });
   const por = planOfRecordFor({ ...ds, ...seedDecisionFromStress(stress, ds) }, now);
-  const split = householdDrawSplit({ settings: stress, name: 'You' }, { settings: partner, name: 'Partner' }, { now });
+  const split = householdDrawSplit({ settings: read, name: 'You' }, { settings: partner, name: 'Partner' }, { now });
   return {
     timing: deriveTiming(stress, now),
     outputs: asPinned({
@@ -291,7 +300,6 @@ function run(name, clock) {
   if (!computed[key]) {
     const now = CLOCKS[clock];
     vi.useFakeTimers({ toFake: ['Date'], now });
-    setLinkersOverride(GILTS, now);
     setEquityOverride(EQUITY);
     try { computed[key] = outputsOf(name, now); } finally { vi.useRealTimers(); }
   }
@@ -308,7 +316,7 @@ function clocksInYear0OrBefore(name) {
 }
 
 afterAll(() => {
-  setLinkersOverride(null); setEquityOverride(null);
+  setEquityOverride(null);
   if (!WRITE) return;
   const fixtures = {};
   for (const name of names) {

@@ -18,7 +18,6 @@ import { normalizeScenario } from '../src/firebase/scenarioMigration.js';
 import { createSimulationConfigFromSettings } from '../src/storage/StressRepository.js';
 import { planFromSettings, stressTestStrategy, pnvDecadeSeries } from '../src/strategies/stressTest.js';
 import { deriveCompareConfigs } from '../src/strategies/compareRunner.js';
-import { realYieldForYear } from '../src/services/LinkerUniverse.js';
 import { buildPlanDocument } from '../src/services/PlanDocument.js';
 import { combineHouseholdStrategies } from '../src/services/HouseholdService.js';
 import { cloneSafe } from '../src/utils/cloneSafe.js';
@@ -29,7 +28,7 @@ const raw = JSON.parse(readFileSync(resolve(process.cwd(), 'tests/fixtures/plans
 const settings = normalizeScenario(raw).scenario.stressTool.settings;
 const now = new Date('2026-09-30T08:00:00.000Z');
 // index.html strategyPlanFor(): the plan every screen runs.
-const planFor = (s) => planFromSettings(s, createSimulationConfigFromSettings({}, s), { yieldForYear: realYieldForYear, startAge: +s.shapeAgeNow || 57, now });
+const planFor = (s) => planFromSettings(s, createSimulationConfigFromSettings({}, s), { startAge: +s.shapeAgeNow || 57, now });
 
 describe('one answer: the guest example plan', () => {
   const p = planFor(settings);

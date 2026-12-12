@@ -12,6 +12,7 @@ import { isFirebaseConfigured, isLoggedIn } from '../firebase/index.js';
 import { deriveIsaMix } from '../services/IsaFunds.js';
 import { scheduleFromSteps, defaultSpYear } from '../services/IncomeSchedule.js';
 import { getDefaultStressDB as defaultStressDB, effectiveStressSettings } from '../services/PlanReading.js';
+import { withLadderYield, ladderYieldPinPatch } from '../reading/ladderYield.js';
 import { timingPinPatch } from '../services/PlanTiming.js';
 import { settingsWithPatch } from '../services/DraftDecision.js';
 import { DEFAULT_CHARGES_PCT } from '../services/Charges.js';
@@ -171,7 +172,9 @@ export async function saveStressSettings(settings) {
   try {
     // a locked plan with none saved is measured against the defaults (the guard's yardstick); a draft with none adds only its own
     const asStored = (await storedActiveSettings('stress')) || (locked ? getDefaultStressSettings() : {});
-    await saveActiveStressSettings(settingsWithPatch(asStored, { ...(timingPinPatch(asStored, db.settings) || {}), ...settings }));   // a key given as undefined is taken out (an Undo of a key that was not there)
+    // a saved ladder plan's yield read on opening (reading/ladderYield.js, 7.15.0) goes with the save, as the plan's start does
+    const ladderPin = locked ? null : ladderYieldPinPatch(asStored, withLadderYield(db.settings, { now: todayOf() }), settings);
+    await saveActiveStressSettings(settingsWithPatch(asStored, { ...(timingPinPatch(asStored, db.settings) || {}), ...(ladderPin || {}), ...settings }));   // a key given as undefined is taken out (an Undo of a key that was not there)
   } catch (error) {
     if (error && (error.code === 'plan-newer-than-app' || isPlanLockedError(error))) throw error;
     console.error('Error saving stress data:', error);

@@ -107,7 +107,7 @@ import { resolve } from 'node:path';
 // plan in src/ui/repaintPlan.js, what a Save writes in src/ui/settingsChanged.js: 8,788.
 // One app (7.13.0): the simple-view links and notes gone, the stress result's order in src/ui/stressResultView.js, From here
 // in src/ui/fromHereUi.js: 8,717.
-const MAX_LINES = 8717;
+const MAX_LINES = 8610;
 
 describe('index.html\'s inline script may only get shorter', () => {
   const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');

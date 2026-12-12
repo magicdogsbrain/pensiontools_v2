@@ -3,14 +3,13 @@ vi.mock('../src/firebase/index.js', () => ({ isFirebaseConfigured: () => false, 
 import { ladderRatchetSvg, floorFlexSvg, floorScheduleSvg, potsValvesSvg, LR_FRAMES, FF_FRAMES, FS_FRAMES, PV_FRAMES } from '../src/ui/strategyMachines.js';
 import { createSimulationConfigFromSettings } from '../src/storage/StressRepository.js';
 import { stressTestStrategy, planFromSettings, pnvDecadeSeries } from '../src/strategies/stressTest.js';
-import { realYieldForYear } from '../src/services/LinkerUniverse.js';
 
 const settings = { equityMin: 680000, bondMin: 360000, cashTarget: 120000, isaBalance: 40000, duration: 32, baseSalary: 60000, other: 0,
   pa: 12570, brl: 50270, hrl: 125140, taxMode: 'inflates', protectionMult: 0.8, consecutiveLimit: 3, disableProtection: false, recoveryBuffer: 15000,
   hodlEnabled: false, hodlValue: 0, isaReturn: 0.03, statePension: 11900, statePensionYear: 9, incomeShape: 'phases', shapeAgeNow: 58,
   incomeSteps: [{ fromAge: 58, amount: 60000 }, { fromAge: 73, amount: 50000 }, { fromAge: 80, amount: 40000 }] };
 const cfg = createSimulationConfigFromSettings({}, settings);
-const p = { ...planFromSettings(settings, cfg, { yieldForYear: realYieldForYear }), mcRuns: 120, stride: 6 };
+const p = { ...planFromSettings(settings, cfg, {}), mcRuns: 120, stride: 6 };
 const svgOk = (s) => s.startsWith('<svg') && s.endsWith('</svg>');
 
 describe('the four remaining machines draw from the engine signatures', () => {

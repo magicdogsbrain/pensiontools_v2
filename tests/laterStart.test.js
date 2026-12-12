@@ -36,7 +36,6 @@ import { homeOf } from '../src/answers/plan/home.js';
 import { ALL_WRITES, LOCK_WRITES, LATER_DRAFT_WRITES, LOCK_AS_READ_WRITES } from '../src/answers/plan/schema.js';
 import { lockedPlanWriteRefusal } from '../src/services/LockedPlanGuard.js';
 import { getDefaultStressSettings } from '../src/storage/stressDefaults.js';
-import { setLinkersOverride } from '../src/services/LinkerUniverse.js';
 import { amountAtAge, defaultSpYear, compileSteps } from '../src/services/IncomeSchedule.js';
 import { successorOf } from '../src/services/PlanClose.js';
 import { startSummaryHtml } from '../src/ui/startingPotsWords.js';
@@ -47,7 +46,6 @@ import { bannedHits } from './v7/render/checkScreen.js';
 
 const PLANS = join(process.cwd(), 'tests', 'fixtures', 'plans');
 const read = (name) => JSON.parse(readFileSync(join(PLANS, name + '.json'), 'utf8'));
-const GILTS = JSON.parse(readFileSync(join(PLANS, 'market', 'gilts.json'), 'utf8'));
 const NOW = new Date(2026, 10, 4, 12);   // 4 November 2026: tax year 2026/27
 const TODAY = '2026-11-04';
 const copy = (v) => JSON.parse(JSON.stringify(v));
@@ -58,7 +56,6 @@ const up = (raw, now = NOW) => upgradeScenario(raw, { now }).scenario;
 
 function at(now, fn) {
   vi.useFakeTimers({ toFake: ['Date'], now });
-  setLinkersOverride(GILTS, now);
   try { return fn(); } finally { vi.useRealTimers(); }
 }
 

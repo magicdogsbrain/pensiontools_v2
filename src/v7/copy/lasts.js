@@ -43,7 +43,7 @@ export const LASTS = {
     'cuts.notCounted': 'Income cuts: not counted in this figure; today’s test below counts them.',
     'ran.cuts': 'Run with the spending cuts you set: up to {pct}% after {months} month{s} in a row below the plan’s line.',
     'ran.cutsOff': 'Run with the spending cuts switched off in this plan’s settings: the plan is paid in full until the money runs out.',
-    'ran.market': '{label} The full view uses the same prices.',
+    'ran.market': '{label} The full view uses the same yield.',
     /** 7.8.0: the floor, what is left at the plan's age, and what we assumed (OneAnswer.js weightedWordsOf) */
     floorW: '{words}',
     leftW: '{words}',

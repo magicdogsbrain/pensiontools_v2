@@ -73,13 +73,14 @@ describe('the State Pension the plan assumes when none was entered', () => {
     expect(html).toContain('id="ssSpAssumedNote"');
     expect(html).toContain('spLineOfPlan(sc, todayOf())');
   });
-  it('the order sheet is told the plan, on both pages that draw it, and marks the "+ SP" cells', () => {
-    expect(html).toContain("let h = assumedStatePensionAlertHtml(opts.p) + '<div class=\"alert alert-warning\"");
+  it('the ladder\'s schedule is told the plan, on both pages that draw it', () => {
+    // 7.15.0: the sheet is a schedule by year from one yield (src/ui/ladderScheduleView.js), still opened by the assumed-State-
+    // Pension line; it has no State Pension column, so there is no "+ SP" cell to mark
+    expect(html).toContain("return assumedStatePensionAlertHtml(opts.p) + ladderScheduleHtml(plan, {");
     // retaken in 7.12.0: both callers still hand the sheet the plan; they also say when it is the locked ladder (no fresh sheet)
     // (7.13.0: the strategy's own schedule or sheet is gathered as `extras` and placed after the charts)
     expect(html).toContain("extras += giltOrderSheetHtml(r.plan, { p, locked: !!opts.docSheet });");
     expect(html).toContain("+ lockedNote + giltOrderSheetHtml(plan, { p, locked: fromDoc })");
-    expect(html).toContain("gbp(Math.round(y.gross - y.need)) + assumedStatePensionTag(opts.p)");
   });
 });
 

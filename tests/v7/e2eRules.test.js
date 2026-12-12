@@ -1,7 +1,7 @@
 /**
  * Rules for the browser tests, checked by reading the files (V7 build brief, package 5; test plan 7.2, 8.2, 11).
- * Nothing here starts a browser or imports Playwright, so this file runs in the ordinary suite — and in the
- * nightly data update's gate — whether or not any browser is installed.
+ * Nothing here starts a browser or imports Playwright, so this file runs in the ordinary suite whether or not any
+ * browser is installed.
  *
  *  1. No browser test waits for a length of time: `waitForTimeout` is banned in e2e/. Wait for the ready mark.
  *  2. Playwright is pinned to one exact version, and every workflow's container tag names that version
@@ -161,11 +161,10 @@ describe('browser tests: rules kept by reading the files', () => {
     expect(browserJob).toMatch(/npx playwright test/);
   });
 
-  it('a browser problem cannot stop the data update', () => {
-    const bot = read('.github/workflows/update-gilt-data.yml');
-    expect(bot).not.toMatch(/playwright|e2e/i);
-    // …and this very file, which the data update's gate does run, needs no browser: it imports only vitest,
-    // Node's own modules and the header reader.
+  it('there is no nightly price update any more (7.15.0), and this file needs no browser', () => {
+    expect(existsSync(join(ROOT, '.github/workflows/update-gilt-data.yml'))).toBe(false);
+    // This file runs in the unit suite, which needs no browser: it imports only vitest, Node's own modules and the header
+    // reader.
     const imports = [...code(read('tests/v7/e2eRules.test.js')).matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]);
     expect(imports.filter((i) => !(i === 'vitest' || i.startsWith('node:') || i.endsWith('serve.mjs')))).toEqual([]);
   });

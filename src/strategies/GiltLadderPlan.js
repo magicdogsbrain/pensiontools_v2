@@ -1,22 +1,21 @@
 /**
  * Full index-linked gilt ladder — the fully deterministic plan.
  *
- * Every year's income is bought today: the first N tax years from cash (a money-market fund),
- * every later year from ONE index-linked gilt that matures BEFORE the April that year starts,
- * so the money is sitting in cash when the tax year begins. Where no linker matures in a tax
- * year's window (Apr of the year before → Mar), the most recent earlier linker is bought for
- * that year too and the surplus held in cash ("double drop"). Only 3-month-lag linkers are used
- * (old-style stocks are quoted with the uplift built in and confuse everyone).
+ * Every year's income is bought today: the first N tax years from cash (a money-market fund), every later year from one
+ * rung — an index-linked gilt ending in or just before the April that year starts, so the money is there when the tax
+ * year begins. From 7.15.0 the ladder is income by year priced from ONE yield held on the plan (services/LadderYield.js):
+ * no gilt is named, no price is read and no nominal amount is worked out. A ladder locked before keeps its document's
+ * rungs, gilt by gilt, as it was locked (orderSheetRows reads them; rungKeyOf keys either kind).
  *
- * Pure: takes the linker universe (prices, index ratios, maturities) and the plan; returns the
- * order sheet, the what-arrives-when table and the totals. All £ are today's money (gross).
- * Illustration from public data, not advice — the UI says so.
+ * Pure: takes the plan and its yield; returns the rungs, the what-arrives-when table and the totals. All £ are today's
+ * money (gross). An illustration, not advice — the UI says so.
  */
 
 import { isChargesPct } from '../services/Charges.js';
 import { targetHoldings, diffHoldings, yearNeedsOf, isRungRow } from '../services/TransitionPlanner.js';
 import { holdingsLines } from '../services/HoldingsRecord.js';
 import { spIn as spInYear } from '../services/PaidYear.js';
+import { LADDER_YIELD_ASSUMPTION, isYield, discount, rungEndsOn, rungKeyOf } from '../services/LadderYield.js';
 
 /**
  * The order sheet's rows, as the planner's giltOrderSheetHtml prints them (6.43.0, lifted pure; research/v7/holdings-and-move.md
@@ -90,36 +89,39 @@ export function spreadFor(yearsToMaturity, o = LADDER_DEFAULTS) {
 }
 
 /**
+ * The ladder, rung by rung, priced from ONE yield (7.15.0: no gilt is named, no price is read, no nominal is worked out).
  * @param {object} p
  *  pot, startAge, durationYears, amountAtAge(age) → gross £/yr today's money,
  *  spAnnual, spStartAge, spFirstYearRatio (share of the first year SP is paid), firstTaxYear (Apr of),
- *  linkers: [{ name, tidm, isin, maturityDateIso, cleanPrice, indexRatio, lag }], cashYears (the ladder's only cash: its first
- *    years, plan years from year 0, paid from the money-market fund),
+ *  realYield (the plan's yield above inflation, a year: services/LadderYield.js; absent = the assumption),
+ *  lastLinkerYear (the last year index-linked gilts run to; a later year is bought with that one and held, as before),
+ *  cashYears (the ladder's only cash: its first years, plan years from year 0, paid from the money-market fund),
  *  todayIso ('YYYY-MM-DD', the pricing date) or now (a Date) — either pins the clock; neither = today,
  *  chargesPct (the plan's fund and platform charges, percent a year — on the cash years only; absent = none),
  *  returnDragPct (7.9.0, "lower returns": percent a year less growth on the cash years; a run's own field, absent = none),
  *  lifeFromPricing (6.50.0: a ladder bought for a plan already running) — the output records `pricedAt`, the pricing date,
  *    and every rung's life is measured from it (yearsToMaturity); without it, from 6 April of the year before the ladder's
  *    first year, as every ladder before (a plan in its year 0 or before is priced in the year before its first year or in it)
+ * Each year after the cash years is ONE rung: what the year needs from the pot, ending on the last day of March before the
+ * tax year it pays (rungEndsOn), costing need / (1 + realYield)^(its years to that day, yearsToMaturity).
  */
 export function buildGiltLadder(p) {
   const o = { ...LADDER_DEFAULTS, ...(p.options || {}) };
-  const todayIso = p.todayIso || (p.now || new Date()).toISOString().slice(0, 10);
-  const today = Date.parse(todayIso);
-  const il = (p.linkers || []).filter((g) => g.lag === 3 && g.cleanPrice != null && g.maturityDateIso)
-    .sort((a, b) => a.maturityDateIso.localeCompare(b.maturityDateIso));
+  const todayIso = String(p.todayIso || (p.now || new Date()).toISOString()).slice(0, 10);
+  const y = isYield(p.realYield) ? p.realYield : LADDER_YIELD_ASSUMPTION.real;
+  const lastYear = Number.isFinite(+p.lastLinkerYear) && +p.lastLinkerYear > 0 ? +p.lastLinkerYear : LADDER_YIELD_ASSUMPTION.lastLinkerYear;
   const cashYears = Math.max(0, p.cashYears ?? o.cashYears);
-  const sedol = (isin) => (isin && isin.startsWith('GB') ? isin.slice(4, 11) : null);
   const years = [];
   let cash = 0;
   const cashYearsList = [];
-  const perGilt = new Map();
+  const orders = [];
   // Year 0 pays for the months it has (7.12.0): a first year that starts in the month work stops (or the month of the pots'
   // day) buys that share of the year (firstYearMonths, PlanTiming.year0MonthsOf) and says how many months it holds; absent
   // or 12, a whole year. The State Pension a year holds is the one reading every way uses (services/PaidYear.js spIn): its
   // first year's share of the tax year (spFirstYearRatio), never more than the year's own months.
   const m0 = p.firstYearMonths > 0 && p.firstYearMonths < 12 ? Math.round(p.firstYearMonths) : 0;
   const spPlan = { spAnnual: p.spAnnual, spStartYear: p.spStartAge - p.startAge, spFirstYearRatioTaxYear: p.spFirstYearRatio ?? 1, year0Months: m0 };
+  let rungsCost = 0;
   for (let k = 1; k <= p.durationYears; k++) {
     const age = p.startAge + k - 1;
     const Y = p.firstTaxYear + k - 1;
@@ -129,37 +131,30 @@ export function buildGiltLadder(p) {
     const need = Math.max(0, gross - sp);
     const part = k === 1 && m0 ? { months: m0 } : {};
     if (k <= cashYears) { const cost = need * cashCostFactor(k, o.cashRealDrag, p.chargesPct, p.returnDragPct); cash += cost; cashYearsList.push({ Y, age, gross, sp, need, cost, ...part }); years.push({ Y, age, gross, sp, need, cost, from: 'cash', ...part }); continue; }
-    const lo = (Y - 1) + '-04-01', hi = Y + '-03-31';
-    let g = il.filter((x) => x.maturityDateIso >= lo && x.maturityDateIso <= hi).pop();
-    let held = false;
-    if (!g) { g = il.filter((x) => x.maturityDateIso < lo).pop(); held = true; }
-    if (!g) { years.push({ Y, age, gross, sp, need, from: 'none', ...part }); continue; }
-    years.push({ Y, age, gross, sp, need, from: g.tidm, held, matures: g.maturityDateIso, ...part });
-    const e = perGilt.get(g.tidm) || { g, pays: 0, taxYears: [] };
-    e.pays += need; e.taxYears.push(Y); perGilt.set(g.tidm, e);
+    // a year beyond the last index-linked gilt is bought with that one and its money held until the year (as before)
+    const held = Y > lastYear;
+    const matures = rungEndsOn(held ? lastYear : Y);
+    const key = 'rung-' + Y;
+    // its life as every reader measures it (yearsToMaturity): from the pricing day for a plan already running, else from the
+    // 6 April before the ladder's first year, so a plan in its year 0 or before costs the same whatever day it is read
+    const cost = need * discount(y, yearsToMaturity({ matures }, p.firstTaxYear, p.lifeFromPricing ? todayIso : null));
+    rungsCost += cost;
+    years.push({ Y, age, gross, sp, need, from: key, held, matures, ...part });
+    orders.push({ key, matures, pays: need, taxYears: [Y], cost, yield: y });
   }
-  const orders = [];
-  let giltsCost = 0;
-  for (const e of perGilt.values()) {
-    const t = (Date.parse(e.g.maturityDateIso) - today) / (365.25 * 864e5);
-    const sp = spreadFor(t, o);
-    const cost = e.pays * e.g.cleanPrice / 100 * (1 + sp) + o.dealFee;
-    const nominal = e.g.indexRatio ? Math.ceil(e.pays / e.g.indexRatio / 100) * 100 : null;
-    giltsCost += cost;
-    orders.push({ name: e.g.name, tidm: e.g.tidm, isin: e.g.isin, sedol: sedol(e.g.isin), matures: e.g.maturityDateIso,
-      pays: e.pays, taxYears: e.taxYears, indexRatio: e.g.indexRatio, nominal, cleanPrice: e.g.cleanPrice, spread: sp, cost });
-  }
-  const total = cash + giltsCost + (cash > 0 ? o.dealFee : 0);
-  const uncovered = years.filter((y) => y.from === 'none');
+  const total = cash + rungsCost;
   return {
-    cash, cashYears: cashYearsList, orders, years, giltsCost, total, spare: p.pot - total,
-    affordable: total <= p.pot && uncovered.length === 0,
-    uncoveredYears: uncovered.map((y) => y.Y),
+    cash, cashYears: cashYearsList, orders, years, giltsCost: rungsCost, total, spare: p.pot - total,
+    realYield: y,
+    affordable: total <= p.pot,
+    uncoveredYears: [],
     firstTaxYear: p.firstTaxYear, lastTaxYear: p.firstTaxYear + p.durationYears - 1,
-    ...(p.lifeFromPricing ? { pricedAt: todayIso.slice(0, 10) } : {}),
-    reason: uncovered.length ? `no index-linked gilt covers ${uncovered.map((y) => y.Y).join(', ')}` : total > p.pot ? `it costs £${Math.round(total).toLocaleString('en-GB')} — £${Math.round(total - p.pot).toLocaleString('en-GB')} more than the pot` : null
+    ...(p.lifeFromPricing ? { pricedAt: todayIso } : {}),
+    reason: total > p.pot ? `it costs £${Math.round(total).toLocaleString('en-GB')} — £${Math.round(total - p.pot).toLocaleString('en-GB')} more than the pot` : null
   };
 }
+
+export { rungKeyOf };
 
 /**
  * Years from the start of a rung's life to its maturity. Both ends in UTC: `matures` is an ISO date (midnight UTC). The start
@@ -182,10 +177,10 @@ export function accretedValue(order, yearsFromNow, yearsToMat) {
  * What the ladder still holds at the start of each plan year 0..N, today's money: the spare, the cash years not yet paid,
  * and each unpaid year's share of its rung at the rung's accreted value — a rung is worth its cost on the day it is bought
  * and what it pays on the day it matures, so it is never counted at cost while it is held (sweep 20 Oct 2026). `skip`
- * leaves out rungs by TIDM (the rotation's sold block, valued on its own).
+ * leaves out rungs by their key (rungKeyOf: the rotation's sold block, valued on its own).
  */
 export function ladderWealthByYear(plan, N, skip = null) {
-  const byTidm = new Map(plan.orders.map((o) => [o.tidm, o]));
+  const byTidm = new Map(plan.orders.map((o) => [rungKeyOf(o), o]));
   const out = [];
   for (let y = 0; y <= N; y++) {
     let w = plan.spare;
@@ -198,43 +193,4 @@ export function ladderWealthByYear(plan, N, skip = null) {
     out.push(w);
   }
   return out;
-}
-
-/**
- * What the rungs of an EXISTING ladder would cost to buy today — a comparison, never the plan (6.13.5).
- *
- * A locked plan's ladder is the one priced when it was locked (it sits in the plan document). Rebuilding it
- * from today's prices gave a different order sheet every day, and after a year or two a nonsense one (a gilt
- * that has matured is no longer in the list to buy). This takes the locked orders as they are and prices the
- * same gilts, for the same income, at today's clean price, index ratio and dealing spread:
- *   - a rung that has already matured is paid, not bought: it is left out of both sides and counted in `paid`;
- *   - a gilt that is not in today's list cannot be priced: left out of both sides and named in `unpriced`.
- * So with the prices of the day the ladder was built, `todayCost === lockedCost` exactly.
- *
- * @param {object} plan     buildGiltLadder() output as stored in the plan document
- * @param {Array}  linkers  today's linker universe ([{ tidm, cleanPrice, indexRatio, ... }])
- * @param {object} [o]      { todayIso | now, options } — the pricing date, as buildGiltLadder takes it
- * @returns {null | { asOf, rungs, paid, unpriced: string[], lockedCost, todayCost, difference, orders: [] }}
- */
-export function repriceLadder(plan, linkers, o = {}) {
-  if (!plan || !Array.isArray(plan.orders)) return null;
-  const opt = { ...LADDER_DEFAULTS, ...(o.options || {}) };
-  const asOf = o.todayIso || (o.now || new Date()).toISOString().slice(0, 10);
-  const today = Date.parse(asOf);
-  const byTidm = new Map((linkers || []).filter((g) => g && g.tidm && g.cleanPrice != null).map((g) => [g.tidm, g]));
-  const orders = [], unpriced = [];
-  let paid = 0, lockedCost = 0, todayCost = 0;
-  for (const ord of plan.orders) {
-    if (!(ord.pays > 0)) continue;                                   // a rung that buys nothing is not an order
-    if (Date.parse(ord.matures) <= today) { paid++; continue; }
-    const g = byTidm.get(ord.tidm);
-    if (!g) { unpriced.push(ord.tidm); continue; }
-    const t = (Date.parse(ord.matures) - today) / (365.25 * 864e5);
-    // The same units pay more pounds as the index ratio grows: the income bought is unchanged in real terms.
-    const uplift = ord.indexRatio > 0 && g.indexRatio > 0 ? g.indexRatio / ord.indexRatio : 1;
-    const cost = ord.pays * uplift * g.cleanPrice / 100 * (1 + spreadFor(t, opt)) + opt.dealFee;
-    lockedCost += ord.cost; todayCost += cost;
-    orders.push({ tidm: ord.tidm, name: ord.name, matures: ord.matures, lockedCost: ord.cost, todayCost: cost });
-  }
-  return { asOf, rungs: orders.length, paid, unpriced, lockedCost, todayCost, difference: todayCost - lockedCost, orders };
 }

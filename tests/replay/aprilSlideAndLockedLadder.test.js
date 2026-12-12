@@ -18,10 +18,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { deriveTiming, pinTiming, timingPinPatch, decisionAnchorYear } from '../../src/services/PlanTiming.js';
-import { ladderPosition, documentLadder, ladderForDisplay, repriceComparisonText } from '../../src/services/LadderPosition.js';
-import { repriceLadder } from '../../src/strategies/GiltLadderPlan.js';
+import { ladderPosition, documentLadder, ladderForDisplay } from '../../src/services/LadderPosition.js';
 import { planFromSettings, stressTestStrategy } from '../../src/strategies/stressTest.js';
-import { realYieldForYear, setLinkersOverride, activeLinkers } from '../../src/services/LinkerUniverse.js';
 import { getStressSettingsAsync, createSimulationConfigFromSettings, timingPinSettled, invalidateStressCache, saveStressSettings } from '../../src/storage/StressRepository.js';
 import { invalidateScenarioCache, getActiveScenarioAsync } from '../../src/storage/ScenarioRepository.js';
 import { loadDecisionDBAsync, invalidateCache as invalidateDecisionCache, decisionSettingsChecksum } from '../../src/storage/DecisionRepository.js';
@@ -29,7 +27,6 @@ import { seedGuestStore, authSettled, GUEST_KEY } from '../fixtures/plans/checks
 import { at, frozenAt } from './_replay.js';
 
 const ROOT = join(__dirname, '..', '..');
-const MARKET = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/plans/market/gilts.json'), 'utf8'));   // the frozen gilt file the fixtures were priced on
 const LOCKED_LADDER = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/plans/20-locked-start-after-stop.json'), 'utf8'));
 const INDEX_HTML = readFileSync(join(ROOT, 'index.html'), 'utf8');
 
@@ -38,10 +35,10 @@ const dropCaches = () => { invalidateScenarioCache(); invalidateDecisionCache();
 const storedScenario = () => JSON.parse(globalThis.sessionStorage.getItem(GUEST_KEY))[0];
 /** The ladder the app builds from settings on a given day (strategyPlanFor in index.html). */
 const ladderOn = (settings, now) => {
-  const p = planFromSettings(settings, createSimulationConfigFromSettings({}, settings), { yieldForYear: realYieldForYear, startAge: +settings.shapeAgeNow || 57, now });
+  const p = planFromSettings(settings, createSimulationConfigFromSettings({}, settings), { startAge: +settings.shapeAgeNow || 57, now });
   return stressTestStrategy('full-il-gilt', p).plan;
 };
-const rungs = (plan) => ({ firstTaxYear: plan.firstTaxYear, years: plan.years.map((y) => [y.Y, y.age, Math.round(y.need), y.from]), orders: plan.orders.map((o) => [o.tidm, o.taxYears.join('+'), Math.round(o.pays), o.nominal]) });
+const rungs = (plan) => ({ firstTaxYear: plan.firstTaxYear, years: plan.years.map((y) => [y.Y, y.age, Math.round(y.need), y.from]), orders: plan.orders.map((o) => [o.key || o.tidm, o.taxYears.join('+'), Math.round(o.pays)]) });
 
 /** A retired gilt-ladder plan as 6.3 saved it: an age, but no `retired`, no `firstTaxYear`. */
 const PRE_6_4 = {
@@ -66,7 +63,7 @@ async function saveOn(day) {
   return frozenAt(day, async () => { await getStressSettingsAsync(); await saveStressSettings({}); });
 }
 
-afterAll(() => { setLinkersOverride(null); dropCaches(); vi.useRealTimers(); });
+afterAll(() => { dropCaches(); vi.useRealTimers(); });
 
 describe('A — the April slide: a plan\'s start year is written into the plan once and never derived again', () => {
   // 7.4.0: with nothing saved a retiree starts THIS tax year (it was next April), so every year below is one earlier; the
@@ -79,7 +76,6 @@ describe('A — the April slide: a plan\'s start year is written into the plan o
   for (const locked of [false, true]) {
     it('A — a retired ' + (locked ? 'LOCKED plan' : 'draft') + ' with no saved start: opened on 4 April, then on 8 April, it has the same start year and the same ladder', async () => {
       await authSettled();
-      setLinkersOverride(MARKET);
       const decision = locked ? { ...DECISION, locked: true, lockedAt: '2026-04-10T08:05:00.000Z', lockedBy: 'first monthly entry' } : DECISION;
       seedGuestStore(scenarioWith(PRE_6_4, decision));
       const checksumBefore = decisionSettingsChecksum(storedScenario().decisionTool.settings);
@@ -190,8 +186,6 @@ describe('B — a locked plan\'s gilt ladder is the one in its plan document, ne
   const doc = LOCKED_LADDER.planDocument;
   const settings = LOCKED_LADDER.stressTool.settings;
   const TWO_YEARS_ON = at(2028, 9, 10);
-  // A different market: every linker 7% dearer, index ratios 6% higher, and the 2029 gilt a further 3% up.
-  const MOVED = { ...MARKET, as_of: '2028-09-08', gilts: MARKET.gilts.map((g) => ({ ...g, cleanPrice: g.cleanPrice == null ? null : +(g.cleanPrice * (g.tidm === 'T29' ? 1.10 : 1.07)).toFixed(2), indexRatio: g.indexRatio == null ? null : +(g.indexRatio * 1.06).toFixed(5) })) };
 
   it('the fixture is a locked ladder with its ladder in the document', () => {
     expect(LOCKED_LADDER.decisionTool.settings.locked).toBe(true);
@@ -200,8 +194,7 @@ describe('B — a locked plan\'s gilt ladder is the one in its plan document, ne
     expect(doc.strategy.r.plan.orders.length).toBeGreaterThan(10);
   });
 
-  it('B — two years on, with different gilt prices, the ladder shown is the document\'s: same orders, units, costs, total and spare', async () => {
-    setLinkersOverride(MOVED, TWO_YEARS_ON);
+  it('B — two years on, the ladder shown is the document\'s: same orders, units, costs, total and spare', async () => {
     const rebuild = vi.fn(() => frozenAtSync(TWO_YEARS_ON, () => ladderOn(settings, TWO_YEARS_ON)));
     const shown = ladderForDisplay(doc, settings.strategyId, rebuild);
     expect(shown.source).toBe('document');
@@ -211,11 +204,9 @@ describe('B — a locked plan\'s gilt ladder is the one in its plan document, ne
     expect(shown.plan.orders.map((o) => [o.tidm, o.nominal, o.cost])).toEqual(doc.strategy.r.plan.orders.map((o) => [o.tidm, o.nominal, o.cost]));
     expect([shown.plan.total, shown.plan.spare, shown.plan.cash]).toEqual([doc.strategy.r.plan.total, doc.strategy.r.plan.spare, doc.strategy.r.plan.cash]);
 
-    // What the app showed before: the rebuild. Same plan, same person — different orders and costs.
+    // What a rebuild would show: the same plan from its settings, priced from one yield (7.15.0), not the document's figures.
     const rebuilt = rebuild();
     expect(rebuilt.firstTaxYear).toBe(2027);                      // (the anchor holds — part A)
-    const cost = (plan, tidm) => plan.orders.find((o) => o.tidm === tidm)?.cost;
-    expect(cost(rebuilt, 'T29')).not.toBeCloseTo(cost(doc.strategy.r.plan, 'T29'), 0);
     expect(Math.round(rebuilt.total)).not.toBe(Math.round(doc.strategy.r.plan.total));
 
     // Where am I / the Decision tool's "your gilt ladder" panel: read from the document's ladder.
@@ -225,42 +216,10 @@ describe('B — a locked plan\'s gilt ladder is the one in its plan document, ne
     expect(pos.monthly).toBeCloseTo(row.need / pos.monthsLeft, 6);
   });
 
-  it('B — today\'s prices appear only as a labelled comparison of the same gilts, and with the lock-day prices it is exactly the locked cost', () => {
-    setLinkersOverride(MARKET, at(2026, 7, 1));
-    const sameDay = repriceLadder(doc.strategy.r.plan, activeLinkers().gilts, { todayIso: doc.assumptions.giltPricesAsOf });
-    expect(sameDay.rungs).toBe(doc.strategy.r.plan.orders.length);
-    expect(sameDay.todayCost).toBeCloseTo(sameDay.lockedCost, 6);
-    expect(sameDay.lockedCost).toBeCloseTo(doc.strategy.r.plan.giltsCost, 6);
-    expect(repriceComparisonText(sameDay, doc.assumptions.giltPricesAsOf)).toMatch(/^Comparison only: at today's prices \(1 July 2026\) the \d+ gilts on this ladder would cost £[\d,]+ to buy — the same as the £[\d,]+ they were priced at on 1 July 2026\./);
+  // 7.15.0: the comparison at today's gilt prices, and the matured-rung check that went with it, were taken out with the
+  // gilt prices themselves: no price is fetched or held, so a locked ladder is shown from its document and nothing else.
 
-    setLinkersOverride(MOVED, TWO_YEARS_ON);
-    const later = repriceLadder(doc.strategy.r.plan, activeLinkers().gilts, { now: TWO_YEARS_ON });
-    expect(later.asOf).toBe('2028-09-10');
-    expect(later.todayCost).toBeGreaterThan(later.lockedCost * 1.10);        // 7% dearer × 6% more index-linking
-    expect(later.difference).toBeCloseTo(later.todayCost - later.lockedCost, 6);
-    const text = repriceComparisonText(later, doc.assumptions.giltPricesAsOf);
-    expect(text).toMatch(/^Comparison only: at today's prices \(10 September 2028\)/);
-    expect(text).toMatch(/more than the £[\d,]+ they were priced at on 1 July 2026\./);
-    expect(text).toMatch(/Your plan is the locked one: its orders, units and amounts do not change with the market\.$/);
-    // The locked ladder itself is untouched by the comparison.
-    expect(LOCKED_LADDER.planDocument.strategy.r.plan).toEqual(JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/plans/20-locked-start-after-stop.json'), 'utf8')).planDocument.strategy.r.plan);
-  });
-
-  it('B — a rung that has matured is paid, not re-bought; a gilt missing from today\'s list is named and left out of both sides', () => {
-    setLinkersOverride(MOVED, at(2031, 9, 10));
-    const plan = doc.strategy.r.plan;
-    const t29 = plan.orders.find((o) => o.tidm === 'T29');
-    const gone = activeLinkers().gilts.filter((g) => g.tidm !== 'TR31');
-    const cmp = repriceLadder(plan, gone, { todayIso: '2031-09-10' });
-    expect(t29.matures < '2031-09-10').toBe(true);
-    expect(cmp.paid).toBeGreaterThanOrEqual(1);
-    expect(cmp.orders.some((o) => o.tidm === 'T29')).toBe(false);
-    expect(cmp.rungs + cmp.paid + cmp.unpriced.length).toBe(plan.orders.filter((o) => o.pays > 0).length);
-    expect(repriceComparisonText(cmp, '2026-07-01')).toContain('still to be paid');
-  });
-
-  it('B — a draft has no document, so it keeps live pricing; a document written for another strategy is not used', () => {
-    setLinkersOverride(MARKET, at(2026, 9, 10));
+  it('B — a draft has no document, so it is built from its settings; a document written for another strategy is not used', () => {
     const live = { years: [{ Y: 2027 }], orders: [] };
     expect(ladderForDisplay(null, 'full-il-gilt', () => live)).toEqual({ plan: live, source: 'live', pricedOn: null });
     expect(ladderForDisplay(doc, 'floor-the-schedule', () => live).source).toBe('live');
@@ -279,8 +238,8 @@ describe('B — a locked plan\'s gilt ladder is the one in its plan document, ne
     expect(stressTab).toMatch(/const locked = await lockedPlanLadder\(settings\);\s*if \(locked && locked\.doc\.strategy\.p\) \{\s*p = locked\.doc\.strategy\.p; r = locked\.doc\.strategy\.r;/);
     const page = between('async function fullGiltPageHtml()', 'window._ftaFrame = 4;');
     expect(page).toContain('const r = fromDoc ? locked.doc.strategy.r : stressTestStrategy(\'full-il-gilt\', p);');
-    expect(page).toContain('A what-if at today\\\'s prices — not your locked plan.');
-    expect(between('function lockedLadderNoteHtml(', 'let _ladderPosCache = null;')).toContain('repriceComparisonText(repriceLadder(locked.plan, activeLinkers().gilts), locked.pricedOn)');
+    expect(page).toContain('A what-if, not your locked plan.');
+    expect(between('function lockedLadderNoteHtml(', 'let _ladderPosCache = null;')).toContain('It is not re-priced.');
   });
 });
 

@@ -10,12 +10,12 @@
  *   waysInputOf(plan, ctx)         the ways list: { settings, essentialsAnnual, now } — the same plan, every way run on it
  *   stressRowInputOf(plan, ctx, row)  a row of "Try the bad years": { plan, today, row } (answers/plan/stressPanelRun.js)
  *   enginePlanOf(input, { maxYears })  the plan every way is judged on: planFromSettings on the input's settings, the engine
- *                                  config made from them on the input's day, the real-yield curve of the one market
+ *                                  config made from them on the input's day, the ladder priced on the plan's one yield
  */
 import { effectiveStressSettings } from '../services/PlanReading.js';
 import { simulationConfigFromSettings } from '../services/SimulationConfig.js';
 import { planFromSettings } from '../strategies/stressTest.js';
-import { realYieldForYear } from '../services/LinkerUniverse.js';
+import { withLadderYield } from './ladderYield.js';
 
 const iso = (ctx) => (ctx && ctx.now instanceof Date ? ctx.now.toISOString() : null);
 
@@ -34,10 +34,11 @@ export function stressRowInputOf(plan, ctx, row) {
 }
 
 export function enginePlanOf(input, { maxYears } = {}) {
-  const settings = input.settings;
   const now = input.now ? new Date(input.now) : undefined;
+  // a plan saved before 7.15.0 whose way buys a ladder: read with the yield that keeps its ladder's cost (reading/ladderYield.js)
+  const settings = withLadderYield(input.settings, { now: now || new Date() });
   return planFromSettings(settings, simulationConfigFromSettings({}, settings, now), {
-    yieldForYear: realYieldForYear, essentialsAnnual: input.essentialsAnnual, startAge: +settings.shapeAgeNow || 57, now,
+    essentialsAnnual: input.essentialsAnnual, startAge: +settings.shapeAgeNow || 57, now,
     ...(maxYears > 0 ? { maxYears } : {})
   });
 }

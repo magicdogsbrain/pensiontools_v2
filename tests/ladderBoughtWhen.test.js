@@ -15,16 +15,10 @@ describe('when a ladder\'s rungs are bought, in the full view', () => {
     expect(html).not.toContain('the steps you chose — is bought today');
     expect(html).toContain('Every year of your income plan is bought up front, when your plan starts.');
   });
-  it('the order sheet names no platform (walker 7)', () => {
-    expect(html).toContain('How to give the order (most platforms take either):');
-    expect(html).not.toMatch(/How to give the order \([A-Z][\w ]+ and most platforms/);
-  });
-});
-
-describe('a fall said once (walker 7: "is -2.6% below its all-time high")', () => {
-  it('the index\'s distance below its high is said without a minus sign', () => {
-    expect(html).not.toMatch(/[^(]dd\.toFixed\(1\) \+ '% below/);
-    expect(html).not.toMatch(/[^s]\(mk\.drawdown \* 100\)\.toFixed\(1\) \+ '% below/);
-    expect(html).toContain("Math.abs(dd).toFixed(1) + '% below its all-time high'");
+  // 7.15.0: no order sheet (no gilt named, nothing to give an order for) and no share index followed, so the two checks that
+  // were here — the sheet naming no platform, the index's fall said without a minus sign — have nothing left to read
+  it('no order instructions and no index fall are printed any more', () => {
+    expect(html).not.toContain('How to give the order');
+    expect(html).not.toContain("% below its all-time high'");
   });
 });

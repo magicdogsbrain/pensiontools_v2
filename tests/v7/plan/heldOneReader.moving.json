@@ -601,7 +601,7 @@
      "label": "0½% Treasury Gilt 2029",
      "wrapper": "SIPP",
      "pays": "£37,463",
-     "real": "£34,416",
+     "real": "£34,649",
      "fixed": true,
      "years": [
       "2028/29"
@@ -664,7 +664,7 @@
        "slots": {
         "label": "0½% Treasury Gilt 2029",
         "pays": "£37,463",
-        "real": "£34,416"
+        "real": "£34,649"
        },
        "words": {}
       }
@@ -677,7 +677,7 @@
        "key": "spare",
        "slots": {
         "label": "0½% Treasury Gilt 2029",
-        "spare": "£1,416"
+        "spare": "£1,649"
        },
        "words": {}
       }
@@ -1089,7 +1089,7 @@
       "label": "0½% Treasury Gilt 2029",
       "wrapper": "SIPP",
       "pays": "£37,463",
-      "real": "£34,416",
+      "real": "£34,649",
       "fixed": true,
       "years": [
        "2028/29"
@@ -1152,7 +1152,7 @@
         "slots": {
          "label": "0½% Treasury Gilt 2029",
          "pays": "£37,463",
-         "real": "£34,416"
+         "real": "£34,649"
         },
         "words": {}
        }
@@ -1165,7 +1165,7 @@
         "key": "spare",
         "slots": {
          "label": "0½% Treasury Gilt 2029",
-         "spare": "£1,416"
+         "spare": "£1,649"
         },
         "words": {}
        }
@@ -1690,11 +1690,11 @@
       {
        "kind": "standIn",
        "label": "4 3/8% Treasury Gilt 2030",
-       "amount": "£10,233"
+       "amount": "£10,315"
       },
       {
        "kind": "cash",
-       "amount": "£23,013"
+       "amount": "£22,931"
       }
      ]
     }
@@ -1704,7 +1704,7 @@
      "label": "4 3/8% Treasury Gilt 2030",
      "wrapper": "SIPP",
      "pays": "£11,531",
-     "real": "£10,233",
+     "real": "£10,315",
      "fixed": true,
      "years": [
       "2028/29"
@@ -1738,7 +1738,7 @@
        "slots": {
         "label": "4 3/8% Treasury Gilt 2030",
         "pays": "£11,531",
-        "real": "£10,233"
+        "real": "£10,315"
        },
        "words": {}
       }
@@ -2079,9 +2079,9 @@
      "held": {
       "value": "£96,625"
      },
-     "spare": "£39,382",
+     "spare": "£39,465",
      "target": {
-      "value": "£57,243"
+      "value": "£57,160"
      }
     }
    ],
@@ -2112,16 +2112,16 @@
       "id": "cashYearBeside",
       "year": "2028/29",
       "need": null,
-      "gap": "£23,013",
+      "gap": "£22,931",
       "label": "4 3/8% Treasury Gilt 2030",
-      "amount": "£23,243",
+      "amount": "£23,160",
       "lump": null
      }
     ],
     "over": false,
-    "target": "£57,243",
+    "target": "£57,160",
     "held": "£96,625",
-    "spare": "£39,382",
+    "spare": "£39,465",
     "short": null
    },
    "cashInfo": null,
@@ -2185,11 +2185,11 @@
        {
         "kind": "standIn",
         "label": "4 3/8% Treasury Gilt 2030",
-        "amount": "£10,233"
+        "amount": "£10,315"
        },
        {
         "kind": "cash",
-        "amount": "£23,013"
+        "amount": "£22,931"
        }
       ]
      }
@@ -2199,7 +2199,7 @@
       "label": "4 3/8% Treasury Gilt 2030",
       "wrapper": "SIPP",
       "pays": "£11,531",
-      "real": "£10,233",
+      "real": "£10,315",
       "fixed": true,
       "years": [
        "2028/29"
@@ -2233,7 +2233,7 @@
         "slots": {
          "label": "4 3/8% Treasury Gilt 2030",
          "pays": "£11,531",
-         "real": "£10,233"
+         "real": "£10,315"
         },
         "words": {}
        }

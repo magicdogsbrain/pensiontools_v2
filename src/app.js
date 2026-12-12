@@ -36,7 +36,9 @@ import { incomeStaircaseSvg, suggestSteps, amountAtAge as shapeAmountAtAge } fro
 import { ladderRatchetSvg, floorFlexSvg, floorScheduleSvg, potsValvesSvg, LR_FRAMES, FF_FRAMES, FS_FRAMES, PV_FRAMES } from './ui/strategyMachines.js';
 import { getRtr } from './strategies/ladderEngine.js';
 import { getCpi } from './strategies/ladderEngine.js';
-import { orderSheet, realYieldForYear, nominalYieldForYear, dataProvenance, activeLinkers } from './services/LinkerUniverse.js';
+import { realYieldForYear, nominalYieldForYear, dataProvenance } from './services/LinkerUniverse.js';
+import { LADDER_YIELD_ASSUMPTION, GILTS_IN_ISSUE_URL, RUNG_KIND_WORDS, ladderYieldsOf, scheduleCost, costBand, yieldWords, usesLadder, isYield } from './services/LadderYield.js';
+import { withLadderYield } from './reading/ladderYield.js';
 import { runLadderWindows, runLadderMonteCarlo } from './strategies/LadderAndRatchet.js';
 import { runFlexWindows } from './strategies/FloorAndFlex.js';
 
@@ -370,7 +372,7 @@ export {
   listStrategies,
   runCompare,
   cannedDecade,
-  orderSheet,
+  LADDER_YIELD_ASSUMPTION, GILTS_IN_ISSUE_URL, RUNG_KIND_WORDS, ladderYieldsOf, scheduleCost, costBand, yieldWords, usesLadder, isYield, withLadderYield,
   stressTestStrategy,
   requiredPotForStrategy,
   planDependents, planHasRecords, unlockPlan, buildPlanOfRecord, lockPlanIfNeeded,
@@ -411,7 +413,6 @@ export {
   realYieldForYear,
   nominalYieldForYear,
   dataProvenance,
-  activeLinkers,
   runLadderWindows,
   runLadderMonteCarlo,
   runFlexWindows,

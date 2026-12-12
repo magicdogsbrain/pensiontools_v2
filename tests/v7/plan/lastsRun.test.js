@@ -13,7 +13,7 @@ import { lockPatch, LOCKED_BY } from '../../../src/answers/plan/lock.js';
 import { effectiveStressSettings } from '../../../src/services/PlanReading.js';
 import { createSimulationConfigFromSettings } from '../../../src/storage/StressRepository.js';
 import { planFromSettings, stressTestStrategy } from '../../../src/strategies/stressTest.js';
-import { realYieldForYear } from '../../../src/services/LinkerUniverse.js';
+import { withLadderYield } from '../../../src/reading/ladderYield.js';
 import { oneAnswer } from '../../../src/services/OneAnswer.js';
 import { corpus, entryOf, TODAY, noon } from './_plans.js';
 import { isLocked, expectLastsAsPlanner } from './_l2.js';
@@ -31,7 +31,7 @@ describe('L2 — the one test in the preview equals the planner\'s, to the pound
     const plan = entryOf(C['12-lumpy-db-gia']).plan;
     const s = effectiveStressSettings(plan, { now });
     const mine = planFor(s, now);
-    const theirs = planFromSettings(s, createSimulationConfigFromSettings({}, s), { yieldForYear: realYieldForYear, startAge: +s.shapeAgeNow || 57, now });
+    const theirs = planFromSettings(withLadderYield(s, { now }), createSimulationConfigFromSettings({}, s), { startAge: +s.shapeAgeNow || 57, now });
     const plain = (p) => JSON.parse(JSON.stringify(p, (k, v) => (typeof v === 'function' ? undefined : v)));
     expect(plain(mine)).toEqual(plain(theirs));
   });
@@ -59,7 +59,7 @@ describe('the document\'s run in the preview equals the planner\'s document, to 
     // index.html strategyPlanFor(settings, essentialsOverride) + stressTestStrategy, the same clock
     // the config on the same clock: the planner's runs it at the moment of the lock, which a draft seen from today (18's successor,
     // 6.56.0: its year 0 behind it) reads for where in the year its pots are
-    const p = planFromSettings(s, createSimulationConfigFromSettings({}, s, now), { yieldForYear: realYieldForYear, essentialsAnnual: ess, startAge: +s.shapeAgeNow || 57, now });
+    const p = planFromSettings(withLadderYield(s, { now }), createSimulationConfigFromSettings({}, s, now), { essentialsAnnual: ess, startAge: +s.shapeAgeNow || 57, now });
     const r = stressTestStrategy(sid, p);
     const accumulation = (plan.accumulationTool && plan.accumulationTool.settings) || {};
     const savingPath = savingPathFor({ settings: s, accumulation, holdings: documentHoldingsOf(plan), now, phases: plan.phases || null, plan });

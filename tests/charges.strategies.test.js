@@ -18,7 +18,6 @@ import { cashCostFactor, buildGiltLadder, LADDER_DEFAULTS } from '../src/strateg
 import { deriveCompareConfigs } from '../src/strategies/compareRunner.js';
 import { planFromSettings, stressTestStrategy, STRATEGY_NAMES } from '../src/strategies/stressTest.js';
 import { createSimulationConfigFromSettings, getStressSettings } from '../src/storage/StressRepository.js';
-import { activeLinkers } from '../src/services/LinkerUniverse.js';
 import { monthlyChargeFactor } from '../src/services/Charges.js';
 
 const M05 = monthlyChargeFactor(0.5);
@@ -143,7 +142,7 @@ describe('the cash years of the gilt ladders are charged (D3); the rungs are not
   });
 
   it('buildGiltLadder: the cash years cost more at a charge; every gilt order is the same', () => {
-    const base = { pot: 2000000, startAge: 60, durationYears: 30, amountAtAge: () => 40000, spAnnual: 12000, spStartAge: 67, firstTaxYear: 2027, linkers: activeLinkers().gilts, cashYears: 2, todayIso: '2026-10-01' };
+    const base = { pot: 2000000, startAge: 60, durationYears: 30, amountAtAge: () => 40000, spAnnual: 12000, spStartAge: 67, firstTaxYear: 2027, cashYears: 2, todayIso: '2026-10-01' };
     const off = buildGiltLadder(base), on = buildGiltLadder({ ...base, chargesPct: 0.5 }), zero = buildGiltLadder({ ...base, chargesPct: 0 });
     expect(asText(zero)).toBe(asText(off));
     expect(on.orders).toEqual(off.orders);

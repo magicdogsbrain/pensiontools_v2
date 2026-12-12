@@ -31,7 +31,6 @@ import { deriveStage } from '../src/services/LifeStage.js';
 import { lockedStartHtml } from '../src/ui/planStartUi.js';
 import { getDefaultStressSettings } from '../src/storage/stressDefaults.js';
 import { whereAmIHtml } from '../src/ui/components/PlanDocumentView.js';
-import { setLinkersOverride } from '../src/services/LinkerUniverse.js';
 import { setEquityOverride } from '../src/services/EquityIndex.js';
 import { ABOUT } from '../src/v7/copy/about.js';
 import { HOME } from '../src/v7/copy/home.js';
@@ -40,7 +39,6 @@ import { bannedHits } from './v7/render/checkScreen.js';
 
 const PLANS = join(process.cwd(), 'tests', 'fixtures', 'plans');
 const read = (name) => JSON.parse(readFileSync(join(PLANS, name + '.json'), 'utf8'));
-const GILTS = JSON.parse(readFileSync(join(PLANS, 'market', 'gilts.json'), 'utf8'));
 const EQUITY = JSON.parse(readFileSync(join(PLANS, 'market', 'equity.json'), 'utf8'));
 const NOW = new Date(2026, 10, 7, 12);   // 7 November 2026: tax year 2026/27
 const TODAY = '2026-11-07';
@@ -64,13 +62,12 @@ function raw({ stop = '2024-10', months = ['2026-06', '2026-07', '2026-08', '202
 const alex = (o) => upgradeScenario(raw(o), { now: NOW }).scenario;
 function at(now, fn) {
   vi.useFakeTimers({ toFake: ['Date'], now });
-  setLinkersOverride(GILTS, now);
   try { return fn(); } finally { vi.useRealTimers(); }
 }
 const refusal = (plan, data, o) => lockedPlanWriteRefusal(plan, data, getDefaultStressSettings(), o);
 
 beforeAll(() => { setEquityOverride(EQUITY); });
-afterAll(() => { setLinkersOverride(null); setEquityOverride(null); vi.useRealTimers(); });
+afterAll(() => { setEquityOverride(null); vi.useRealTimers(); });
 
 describe('the year a plan with recorded months starts in (PlanMove.pickUpYearOf)', () => {
   it('the tax year of the earliest recorded month; the stop\'s when that is later; none without months', () => {

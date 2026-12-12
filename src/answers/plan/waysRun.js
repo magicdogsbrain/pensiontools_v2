@@ -10,7 +10,7 @@
  * from V7 to the strategies, so the shell and the plan pages' chunk never carry them (tests/v7/boundaries.test.js).
  *
  *   runWays(plan, { today, onProgress }) → {
- *     strategyId, market: marketStamp(), ways: [wayResult × 9 in WAY_IDS order], basis: { today, engine: 'one-test', runs: 9 }
+ *     strategyId, market: marketStamp(p), ways: [wayResult × 9 in WAY_IDS order], basis: { today, engine: 'one-test', runs: 9 }
  *   }
  *   runWay(plan, { today, id, dials, onProgress }) → the same wayResult for ONE way run on `dials` (dial units, way.js) over
  *     the way's restored params, the plan's cut dials set from them for the Pots & Valves family — "Tried in 1 run"
@@ -35,6 +35,7 @@ import { planFor } from './lastsRun.js';
 import { contextFor } from '../../reading/context.js';
 import { waysInputOf, enginePlanOf } from '../../reading/gather.js';
 import { dayWords } from './dates.js';
+import { marketStamp } from '../../reading/market.js';
 import { documentLadder } from '../../services/LadderPosition.js';
 import { WAY_IDS, WAY_DIALS } from './schema.js';
 import { availablePot, wayReasonOf } from '../../reading/ways.js';
@@ -154,7 +155,7 @@ export function runWays(plan, { today, onProgress = null } = {}) {
   // a locked gilt ladder's own way is its document's result, as "Does it last?" reads it (lastsRun.runLasts): never run again
   const own = lockedOwnOf(plan, strategyId);
   const ways = ids.map((id) => (own && id === strategyId ? { ...wayResult(id, own.r, own.p, all.configs), asLocked: own.on } : wayResult(id, all.strategies[id], p, all.configs)));
-  return plain({ strategyId, market: ctx.market, ways, basis: { today, engine: 'one-test', runs: ids.length } });
+  return plain({ strategyId, market: marketStamp(p), ways, basis: { today, engine: 'one-test', runs: ids.length } });
 }
 
 /**

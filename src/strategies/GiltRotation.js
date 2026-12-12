@@ -15,7 +15,7 @@
  */
 import { getRtr, bootstrapPaths, shockRtr } from './ladderEngine.js';
 import { monthlyCostFactor } from '../services/Charges.js';
-import { accretedValue, yearsToMaturity, ladderWealthByYear } from './GiltLadderPlan.js';
+import { accretedValue, yearsToMaturity, ladderWealthByYear, rungKeyOf } from './GiltLadderPlan.js';
 // The split of a ladder at the cut age lives with the rotation watch's pure reading (services/RotationStatus.js, 6.43.0),
 // so the preview's page can read the block without the engine; it keeps its name here for the engine and the planner.
 import { splitLadderAtAge } from '../services/RotationStatus.js';
@@ -144,7 +144,7 @@ export function rotationPathsCtx(plan, p, { cutAge, trigger }) {
   // cones by a few pounds between time zones.
   for (const o of split.soldOrders) o.yearsToMaturity = yearsToMaturity(o, firstTY, plan.pricedAt);   // from the pricing day when the ladder records it (6.50.0)
   // The rungs kept are valued as the full ladder values them (accreted, never at cost); the sold block on its own below.
-  const keptWealthByYear = ladderWealthByYear(plan, N, new Set(split.soldOrders.map((o) => o.tidm)));
+  const keptWealthByYear = ladderWealthByYear(plan, N, new Set(split.soldOrders.map(rungKeyOf)));
   const fullWealthByYear = ladderWealthByYear(plan, N);
   const blockWealthByYear = fullWealthByYear.map((w, y) => w - keptWealthByYear[y]);   // never fired: the full ladder exactly
   const needAt = (y) => { const yr = plan.years[Math.min(y, plan.years.length - 1)]; return yr ? yr.need : 0; };

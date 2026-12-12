@@ -2,7 +2,7 @@
  * Plan corpus generator — SYNTHETIC saved plans, built by driving the app's own code.
  *
  *   node tests/fixtures/plans/build.mjs                 rebuild every fixture + snapshot.json
- *   node tests/fixtures/plans/build.mjs --repin-market  …and first re-copy market/ from src/data/*Snapshot.js
+ *   node tests/fixtures/plans/build.mjs --repin-market  …and first re-copy market/equity.json from src/data/equitySnapshot.js
  *   node tests/fixtures/plans/build.mjs --snapshot-only  re-answer the COMMITTED fixtures into snapshot.json and leave
  *                                                        them as they are (an explained engine change: 6.37.0)
  *   node tests/fixtures/plans/build.mjs --only=13-stopped-drawing-since
@@ -45,7 +45,6 @@ const { lockPlanIfNeeded } = await import(S('services/PlanLock.js'));
 const { buildPlanDocument, CONTRACT_STRATEGIES } = await import(S('services/PlanDocument.js'));
 const { deriveStage, journeyAppend } = await import(S('services/LifeStage.js'));
 const { planFromSettings, stressTestStrategy } = await import(S('strategies/stressTest.js'));
-const { realYieldForYear, activeLinkers } = await import(S('services/LinkerUniverse.js'));
 const { tentGlideForSettings } = await import(S('services/GlidepathService.js'));
 const { calcDecisionPWA, getTaxYearFromDate } = await import(S('services/legacyDecision.js'));
 const { saveDecision } = await import(S('services/DecisionService.js'));
@@ -58,14 +57,14 @@ await authSettled();   // guest mode entered before Firebase's first "signed out
 
 // ---- Market data: a frozen copy, so the nightly refresh of src/data/*Snapshot.js cannot move a fixture ------
 mkdirSync(MARKET_DIR, { recursive: true });
-if (process.argv.includes('--repin-market') || !existsSync(join(MARKET_DIR, 'gilts.json'))) {
-  const gilts = (await import(S('data/giltsSnapshot.js'))).default;
+if (process.argv.includes('--repin-market') || !existsSync(join(MARKET_DIR, 'equity.json'))) {
   const equity = (await import(S('data/equitySnapshot.js'))).default;
-  writeFileSync(join(MARKET_DIR, 'gilts.json'), JSON.stringify(gilts, null, 1) + '\n');
   writeFileSync(join(MARKET_DIR, 'equity.json'), JSON.stringify(equity, null, 1) + '\n');
-  say('market/ re-pinned from src/data (gilts as of ' + gilts.as_of + ')');
+  say('market/ re-pinned from src/data (equity as of ' + equity.date + ')');
 }
 const market = pinMarket();
+// The frozen gilt list in market/: kept for the builders below only (7.15.0: the app reads no gilt list); public data.
+const frozenLinkers = () => JSON.parse(readFileSync(join(MARKET_DIR, 'gilts.json'), 'utf8')).gilts.filter((g) => g.type !== 'conventional' && g.tidm);
 
 // ---- Small mirrors of index.html steps (the originals read the DOM) -----------------------------------------
 const drop = () => { Scn.invalidateScenarioCache(); Dec.invalidateCache(); Str.invalidateStressCache(); };
@@ -153,7 +152,7 @@ async function saveStressForm(f) {
 /** strategyPlanFor() + strategyResultForDocument(): the plan and its one strategy run. */
 function runStrategy(settings) {
   const cfg = Str.createSimulationConfigFromSettings({}, settings);
-  const p = planFromSettings(settings, cfg, { yieldForYear: realYieldForYear, startAge: +settings.shapeAgeNow || 57 });
+  const p = planFromSettings(settings, cfg, { startAge: +settings.shapeAgeNow || 57 });
   return { p, r: stressTestStrategy(settings.strategyId || 'pots-and-valves', p) };
 }
 
@@ -283,7 +282,7 @@ for (const name of FROZEN) out[name] = JSON.parse(readFileSync(join(HERE, name +
   at('2026-06-20T11:00:00.000Z');
   // What is held: a few real index-linked gilts from the pinned universe (names/TIDMs are public data), a
   // money-market fund and a world tracker — typed in, with units and values.
-  const linkers = activeLinkers().gilts.filter((g) => g.type !== 'conventional' && g.tidm).slice(0, 4);
+  const linkers = frozenLinkers().slice(0, 4);
   await Scn.saveActiveHoldings({ source: 'typed', updatedAt: '2026-06-20', lines: [
     ...linkers.map((g, i) => ({ wrapper: 'SIPP', ticker: g.tidm, name: g.name, sedol: null, units: [25000, 23500, 22000, 31500][i], value: [35494.15, 37525.0, 30496.65, 42471.7][i], kind: 'gilt', asOf: '2026-06-19' })),
     { wrapper: 'SIPP', ticker: 'XSTR', name: 'Xtrackers II Sterling Overnight Rate', units: 620, value: 96625.2, ocf: 0.1, kind: 'fund', subClass: 'moneyMarket', asOf: '2026-06-19' },
@@ -558,7 +557,7 @@ for (const name of FROZEN) out[name] = JSON.parse(readFileSync(join(HERE, name +
   at('2024-11-08T17:45:00.000Z');
   // What is held: two index-linked gilts from the frozen universe (public data), cash in the SIPP as plain cash, a world
   // tracker in the SIPP and a small ISA.
-  const linkers = activeLinkers().gilts.filter((g) => g.type !== 'conventional' && g.tidm).slice(0, 2);
+  const linkers = frozenLinkers().slice(0, 2);
   await Scn.saveActiveHoldings({ source: 'typed', updatedAt: '2024-11-08', lines: [
     ...linkers.map((g, i) => ({ wrapper: 'SIPP', ticker: g.tidm, name: g.name, sedol: null, units: [20000, 18500][i], value: [26240.6, 23105.35][i], kind: 'gilt', asOf: '2024-11-07' })),
     { wrapper: 'SIPP', ticker: null, name: 'Cash in the SIPP', value: 110000, kind: 'cash', asOf: '2024-11-07' },

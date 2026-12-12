@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const html = readFileSync(join(process.cwd(), 'index.html'), 'utf8');
-const LINE = 'Your ladder as locked, gilt by gilt, is in your plan document. What you hold of each gilt is on Your plan’s mix.';
+const LINE = 'Your ladder as locked, year by year, is in your plan document.';   // 7.15.0: years, not gilts
 
 function sheetFn() {
   const i = html.indexOf('    function giltOrderSheetHtml(plan, opts = {}) {');
@@ -26,6 +26,7 @@ describe('a locked ladder\'s sheet in the Stress tester is a pointer', () => {
     const out = sheetFn()({ cash: 1, cashYears: [], orders: [] }, { locked: true });
     expect(out).toContain(LINE);
     expect(out).not.toContain('Order sheet');
+    expect(out).not.toContain('<table');
   });
 
   it('the full-ladder page passes it when it shows the document\'s ladder, and says no prices for a sheet it does not print', () => {

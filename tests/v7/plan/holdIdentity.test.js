@@ -39,7 +39,7 @@ import { orderSheetRows } from '../../../src/strategies/GiltLadderPlan.js';
 import { moveInputs, planStage, effectiveStressSettings } from '../../../src/services/PlanReading.js';
 import { planFromSettings, stressTestStrategy } from '../../../src/strategies/stressTest.js';
 import { simulationConfigFromSettings } from '../../../src/services/SimulationConfig.js';
-import { realYieldForYear } from '../../../src/services/LinkerUniverse.js';
+import { withLadderYield } from '../../../src/reading/ladderYield.js';
 import { oneAnswer } from '../../../src/services/OneAnswer.js';
 import { HOLD_WRITES, MOVE_WRITES } from '../../../src/answers/plan/schema.js';
 import { corpus, entryOf, TODAY, noon } from './_plans.js';
@@ -205,7 +205,7 @@ describe('gate 10 — the record round-trips byte for byte, and the move reads a
     expect(mine.basis.runs).toBe(1);
     expect(mine.affordable).toBe(true);
     const s = held.settings;
-    const p = planFromSettings(s, simulationConfigFromSettings({}, s), { yieldForYear: realYieldForYear, startAge: +s.shapeAgeNow || 57, now });
+    const p = planFromSettings(withLadderYield(s, { now }), simulationConfigFromSettings({}, s), { startAge: +s.shapeAgeNow || 57, now });
     const theirs = oneAnswer(stressTestStrategy(s.strategyId, p), p);
     expect(mine.a.share).toBe(theirs.share);
     expect(mine.a.chancePct).toBe(theirs.chancePct);

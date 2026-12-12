@@ -26,7 +26,7 @@ import { applyPatch } from '../../../src/answers/plan/about.js';
 import { effectiveStressSettings } from '../../../src/services/PlanReading.js';
 import { createSimulationConfigFromSettings } from '../../../src/storage/StressRepository.js';
 import { planFromSettings, stressTestStrategy } from '../../../src/strategies/stressTest.js';
-import { realYieldForYear } from '../../../src/services/LinkerUniverse.js';
+import { withLadderYield } from '../../../src/reading/ladderYield.js';
 import { householdDrawSplit, comparisonFigures } from '../../../src/services/HouseholdDraw.js';
 import { runHouseholdWays, runSurvivorCheck, runCareCheck, householdIncomeTimeline, startOffset } from '../../../src/services/HouseholdService.js';
 import { applySplit, splitWriteMode, SPLIT_KEYS } from '../../../src/services/HouseholdSplitApply.js';
@@ -49,7 +49,7 @@ function pairs() {
   return { equal: { a, b }, unequal: { a: entryOf(big).plan, b } };
 }
 /** index.html runHouseholdCheck's inline path: strategyPlanFor on each plan, stressTestStrategy on its own way, paired and pooled. */
-const plannerTest = (st, cfg, id) => { const p = planFromSettings(st, cfg, { yieldForYear: realYieldForYear, startAge: +st.shapeAgeNow || 57, now }); return { r: stressTestStrategy(id, p), p }; };
+const plannerTest = (st, cfg, id) => { const p = planFromSettings(withLadderYield(st, { now }), cfg, { startAge: +st.shapeAgeNow || 57, now }); return { r: stressTestStrategy(id, p), p }; };
 function plannerHousehold(a, b) {
   const sA = effectiveStressSettings(a, { now }), sB = effectiveStressSettings(b, { now });
   const names = { a: a.planDetails.name, b: b.planDetails.name };

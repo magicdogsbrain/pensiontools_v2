@@ -34,12 +34,10 @@ import * as planStartUi from '../src/ui/planStartUi.js';
 import { ladderMonthAdvice, firstRungOf, ladderPosition } from '../src/services/LadderPosition.js';
 import { seedToScenario, checkSeed } from '../src/services/PlanSeed.js';
 import { TODAY as SEED_TODAY, CREATED_AT, NOW_MS, seedCNow } from './integration/fixtures/planSeeds.js';
-import { realYieldForYear, setLinkersOverride } from '../src/services/LinkerUniverse.js';
 import { setEquityOverride } from '../src/services/EquityIndex.js';
 
 const PLANS = join(process.cwd(), 'tests', 'fixtures', 'plans');
 const read = (name) => JSON.parse(readFileSync(join(PLANS, name + '.json'), 'utf8'));
-const GILTS = JSON.parse(readFileSync(join(PLANS, 'market', 'gilts.json'), 'utf8'));
 const EQUITY = JSON.parse(readFileSync(join(PLANS, 'market', 'equity.json'), 'utf8'));
 const PLANLOCK_SRC = readFileSync(join(process.cwd(), 'src', 'services', 'PlanLock.js'), 'utf8');
 const ALEX = read('13-stopped-drawing-since');
@@ -66,10 +64,9 @@ const settingsOf = (plan, now) => effectiveStressSettings(upgradeScenario(plan, 
 const lockedNoDocument = (plan, at) => ({ ...plan, decisionTool: { ...plan.decisionTool, settings: { ...plan.decisionTool.settings, locked: true, lockedAt: at.toISOString(), lockedBy: 'first monthly entry', lockedPosition: lockPositionOf(settingsOf(plan, at), at) } } });
 /** The same lock made before 6.51.0: the flag and its date, nothing recorded. */
 const lockedBefore651 = (plan, at) => ({ ...plan, decisionTool: { ...plan.decisionTool, settings: { ...plan.decisionTool.settings, locked: true, lockedAt: at.toISOString(), lockedBy: 'first monthly entry' } } });
-const planOf = (s, now) => planFromSettings(s, simulationConfigFromSettings({}, s, now), { yieldForYear: realYieldForYear, startAge: +s.shapeAgeNow || 57, now });
+const planOf = (s, now) => planFromSettings(s, simulationConfigFromSettings({}, s, now), { startAge: +s.shapeAgeNow || 57, now });
 function at(now, fn) {
   vi.useFakeTimers({ toFake: ['Date'], now });
-  setLinkersOverride(GILTS, now);
   try { return fn(); } finally { vi.useRealTimers(); }
 }
 /** The planner's buildPlanDocumentNow on the settings its repository reads (strategyPlanFor, the strategy run, the document). */
@@ -80,7 +77,7 @@ const plannerDocument = (plan, now) => at(now, () => {
 });
 
 beforeAll(() => { setEquityOverride(EQUITY); });
-afterAll(() => { setLinkersOverride(null); setEquityOverride(null); vi.useRealTimers(); });
+afterAll(() => { setEquityOverride(null); vi.useRealTimers(); });
 
 describe('the draft: year 0 the tax year Alex stopped in, read where it stands today', () => {
   it('derives year 0 2024/25 from the stop month alone, plan year 2 now, and is not out of date', () => {

@@ -19,7 +19,6 @@ vi.mock('../src/firebase/index.js', () => ({ isFirebaseConfigured: () => false, 
 import { at, BEFORE_TAX_YEAR as BEFORE, AFTER_TAX_YEAR as AFTER, frozen, plain, diffPaths } from './helpers/clock.js';
 import { planFromSettings, stressTestStrategy } from '../src/strategies/stressTest.js';
 import { buildGiltLadder } from '../src/strategies/GiltLadderPlan.js';
-import { activeLinkers } from '../src/services/LinkerUniverse.js';
 import { createSimulationConfigFromSettings } from '../src/storage/StressRepository.js';
 import { deriveTiming } from '../src/services/PlanTiming.js';
 import { deriveStage } from '../src/services/LifeStage.js';
@@ -142,15 +141,15 @@ describe('known date dependence, pinned so a change is noticed (findings of the 
     expect([before.plan.firstTaxYear, after.plan.firstTaxYear]).toEqual([2026, 2027]);
     expect(after.signature.total).not.toBe(before.signature.total);
   });
-  it('the gilt ladder is priced on the day it is run: the date moves ONLY each order\'s dealing spread (its years-to-maturity band) and so its cost', () => {
-    const plan = (todayIso) => buildGiltLadder({ pot: 1120000, startAge: 60, durationYears: 30, amountAtAge: () => 40000, spAnnual: 0, spStartAge: 99,
-      firstTaxYear: 2027, linkers: activeLinkers().gilts, cashYears: 2, todayIso });
-    const paths = diffPaths(plain(plan('2026-09-10')), plain(plan('2028-09-10')));
-    expect(paths.length).toBeGreaterThan(0);   // two years on, the 2032 and 2042 gilts have crossed the 5- and 15-year bands
-    for (const k of paths) expect(k).toMatch(/^(orders\.\d+\.(spread|cost)|giltsCost|total|spare|reason)$/);
-    expect(plan('2026-09-10')).toEqual(plan('2026-09-10'));
-    expect(plain(buildGiltLadder({ pot: 1120000, startAge: 60, durationYears: 30, amountAtAge: () => 40000, firstTaxYear: 2027, linkers: activeLinkers().gilts, now: at(2026, 9, 10) })))
-      .toEqual(plain(plan('2026-09-10')));   // `now` and `todayIso` are the same clock
+  it('the gilt ladder (7.15.0, one yield): a plan in its year 0 or before costs the same whatever day it is read; one bought for a plan already running is priced from its day', () => {
+    const plan = (todayIso, lifeFromPricing = false) => buildGiltLadder({ pot: 1120000, startAge: 60, durationYears: 30, amountAtAge: () => 40000, spAnnual: 0, spStartAge: 99,
+      firstTaxYear: 2027, realYield: 0.02, cashYears: 2, todayIso, lifeFromPricing });
+    expect(plain(plan('2026-09-10'))).toEqual(plain(plan('2027-03-01')));
+    const paths = diffPaths(plain(plan('2026-09-10', true)), plain(plan('2027-03-01', true)));
+    expect(paths.length).toBeGreaterThan(0);
+    for (const k of paths) expect(k).toMatch(/^(orders\.\d+\.cost|giltsCost|total|spare|reason|pricedAt)$/);
+    expect(plain(buildGiltLadder({ pot: 1120000, startAge: 60, durationYears: 30, amountAtAge: () => 40000, spAnnual: 0, spStartAge: 99, firstTaxYear: 2027, realYield: 0.02, cashYears: 2, lifeFromPricing: true, now: at(2026, 9, 10) })))
+      .toEqual(plain(plan('2026-09-10', true)));   // `now` and `todayIso` are the same clock
   });
 });
 

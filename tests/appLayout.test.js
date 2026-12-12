@@ -112,7 +112,7 @@ describe('every cross-app link reads the module', () => {
     const fetchStub = async (url) => { asked.push(url); return { ok: false }; };
     forgetMarket();
     await loadMarket({ folder: 'https://example.test/data/', fetchImpl: fetchStub });
-    expect(asked.sort()).toEqual(['https://example.test/data/equity.json', 'https://example.test/data/gilts.json']);
+    expect(asked).toEqual([]);   // 7.15.0: nothing is fetched (no gilt prices, no share index)
     forgetMarket();
   });
   it('no copy of a path is left in the files that link the two apps', () => {

@@ -52,7 +52,7 @@ const R = {
 };
 const P = { durationYears: 39, startAge: 56, targetAnnual: 40000 };
 const fakeResult = (strategyId = 'pots-and-valves', more = {}) => ({
-  strategyId, ran: { family: FAMILY.includes(strategyId), cutsOn: FAMILY.includes(strategyId), cutPct: 20, months: 3 }, market: FAMILY.includes(strategyId) ? null : { gilts: { source: 'builtIn', asOf: '2026-11-12' }, equity: { source: 'builtIn', asOf: '2026-11-11' } },
+  strategyId, ran: { family: FAMILY.includes(strategyId), cutsOn: FAMILY.includes(strategyId), cutPct: 20, months: 3 }, market: FAMILY.includes(strategyId) ? null : { gilts: { source: 'assumption', asOf: '2026-12-10', yield: 0.02 }, equity: null },
   a: oneAnswer({ ...R, strategyId, cuts: FAMILY.includes(strategyId) ? R.cuts : null }, P), reason: null,
   history: {
     worst: [{ year: 1929, month: 9, s: 704, failed: true, failAge: 84, terminal: 0, worst12: 31000, unfair: true }, { year: 1966, month: 1, s: 1140, failed: false, terminal: 20000, worst12: 33000, cutYears: 4, cutReal: 16000, unfair: true }],
@@ -272,7 +272,7 @@ describe('L1 — the words of a result, and the run key', () => {
     // a bought strategy: no cuts row of its own, the market it was priced on said (one label, src/reading/marketPlain.js); a contract strategy: its own sub line
     const b = verdictOf(fakeResult('ladder-and-ratchet'), saved);
     expect(b.rows.map((r) => r.id)).toEqual(['left', 'coverW', 'worst12W', 'cuts.bought', 'ran.market']);
-    expect(b.rows[4].slots.label).toBe('Gilts priced at the prices of 12 November 2026 (the copy built into the site: the day’s file could not be read).');
+    expect(b.rows[4].slots.label).toBe('Ladders priced from one yield, 2.0% a year above inflation: our assumption, set by hand on 10 December 2026. You can change it in Settings.');
     const f = verdictOf(fakeResult('floor-and-flex'), saved);
     expect(f.rows.map((r) => r.id)).toEqual(['left', 'coverW', 'worst12W', 'cuts.flex', 'ran.market']);
     const g = verdictOf(fakeResult('full-il-gilt'), saved);

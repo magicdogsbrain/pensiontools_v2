@@ -1,10 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { giltLadderSvg, inflationDecadesSvg, GILT_FRAMES } from '../src/ui/giltLadderGraphic.js';
 import { buildGiltLadder } from '../src/strategies/GiltLadderPlan.js';
-import { activeLinkers } from '../src/services/LinkerUniverse.js';
 
 const plan = buildGiltLadder({ pot: 2000000, startAge: 61, durationYears: 35, amountAtAge: (a) => a <= 64 ? 50000 : a <= 71 ? 43000 : 36000,
-  spAnnual: 11900, spStartAge: 66, spFirstYearRatio: 5 / 12, firstTaxYear: 2027, linkers: activeLinkers().gilts, cashYears: 2, bridgeCash: 20000, todayIso: '2026-08-26' });
+  spAnnual: 11900, spStartAge: 66, spFirstYearRatio: 5 / 12, firstTaxYear: 2027, cashYears: 2, bridgeCash: 20000, todayIso: '2026-08-26' });
 
 describe('gilt ladder graphic', () => {
   it('four frames, each a valid SVG that reveals more of the machine', () => {
@@ -18,7 +17,7 @@ describe('gilt ladder graphic', () => {
     expect((svgs[2].match(/<path d="M[\d.]+ [\d.]+ l5 6/g) || []).length).toBe(plan.orders.length);   // one diamond per gilt
   });
   it('bars carry a readable title with year, age, amount and source', () => {
-    expect(giltLadderSvg(plan, 4)).toMatch(/2030\/31 age 64: £50k gross — T29 \(held from the year before\)/);
+    expect(giltLadderSvg(plan, 4)).toMatch(/2030\/31 age 64: £50k gross — a rung ending 2030-03-31/);   // 7.15.0: a rung by year, no gilt named
   });
   it('the two-decades chart draws the real line plus one nominal line per decade', () => {
     const svg = inflationDecadesSvg({ years: plan.years, cpiPaths: { 'from 1973': plan.years.map((_, i) => Math.pow(1.09, i)), 'from 2010': plan.years.map((_, i) => Math.pow(1.03, i)) } });

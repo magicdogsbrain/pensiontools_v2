@@ -15,7 +15,7 @@ import { effectiveStressSettings } from '../../../src/services/PlanReading.js';
 import { createSimulationConfigFromSettings } from '../../../src/storage/StressRepository.js';
 import { planFromSettings, stressTestStrategy, scoreStrategy, STRATEGY_NAMES } from '../../../src/strategies/stressTest.js';
 import { compareAll, deriveCompareConfigs } from '../../../src/strategies/compareRunner.js';
-import { realYieldForYear } from '../../../src/services/LinkerUniverse.js';
+import { withLadderYield } from '../../../src/reading/ladderYield.js';
 import { rankWays, oneAnswer } from '../../../src/services/OneAnswer.js';
 import { restoredParamsFor, dialParams } from '../../../src/services/PlanCommit.js';
 import { RANK_BYS, WAY_IDS } from '../../../src/answers/plan/schema.js';
@@ -29,7 +29,7 @@ const UNLOCKED = Object.entries(C).filter(([, raw]) => !isLocked(raw));
 /** index.html cmpRun, inline: strategyPlanFor, then the one loop over the nine (compareAll), and the Overview's scoring. */
 function plannerRun(plan) {
   const s = effectiveStressSettings(plan, { now });
-  const p = planFromSettings(s, createSimulationConfigFromSettings({}, s), { yieldForYear: realYieldForYear, startAge: +s.shapeAgeNow || 57, now });
+  const p = planFromSettings(withLadderYield(s, { now }), createSimulationConfigFromSettings({}, s), { startAge: +s.shapeAgeNow || 57, now });
   const ids = Object.keys(STRATEGY_NAMES);
   const all = compareAll(p, ids);
   const S = all.strategies;
@@ -97,7 +97,7 @@ describe('gate 8a — the nine ways in the preview equal the planner\'s ranking,
       const { params, patch } = dialParams(id, stratDials);
       const prm = { ...restoredParamsFor(s, id), ...params };
       const over = { ...s, strategyId: id, strategyParams: prm, ...patch };
-      const p = planFromSettings(over, createSimulationConfigFromSettings({}, over), { yieldForYear: realYieldForYear, essentialsAnnual: prm.essentialsAnnual, startAge: +over.shapeAgeNow || 57, now });
+      const p = planFromSettings(withLadderYield(over, { now }), createSimulationConfigFromSettings({}, over), { essentialsAnnual: prm.essentialsAnnual, startAge: +over.shapeAgeNow || 57, now });
       const r = stressTestStrategy(id, p, deriveCompareConfigs(p));
       expect(mine.affordable).toBe(!!r.affordable);
       if (r.affordable) { expect(mine.ruin.mc).toBe(r.ruin.mc); expect(Math.round(mine.terminal.p50)).toBe(Math.round(r.terminal.p50)); }

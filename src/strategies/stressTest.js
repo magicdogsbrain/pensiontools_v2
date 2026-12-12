@@ -23,7 +23,7 @@ import { spIn, otherIn, monthsOf, needAtK, paidYearOf } from '../services/PaidYe
 import { spPaidBefore, ladderAsSeenFromToday } from '../services/PlanFromToday.js';
 import { grossToNet, netToGross } from '../services/TaxCalculator.js';
 import { cashCostFactor, buildGiltLadder, ladderWealthByYear } from './GiltLadderPlan.js';
-import { activeLinkers } from '../services/LinkerUniverse.js';
+import { isYield, ladderYieldsOf } from '../services/LadderYield.js';
 import { chargesPctOf, monthlyCostFactor } from '../services/Charges.js';
 import { summariseCuts, pctText, weightedFailsOf, headYearsOf } from '../services/OneAnswer.js';
 import { LEVEL_FAILS20, levelOf, passes as passesLevel } from '../answers/shared/rules.js';
@@ -127,7 +127,7 @@ export { lumpyByYear, applyWindfallsToNeed } from '../services/PlanNeed.js';
  * `runFirstTaxYear` (the tax year the run starts in); `firstTaxYear` stays the plan's year 0. A plan in its year 0 or
  * before has none of the three and is the plan object it always was.
  */
-export function planFromSettings(settings, cfg, { yieldForYear, essentialsAnnual, startAge, now, maxYears } = {}) {
+export function planFromSettings(settings, cfg, { essentialsAnnual, startAge, now, maxYears } = {}) {
   // The plan's need year by year, what pays it before the pots, and the years the pension is closed: services/PlanNeed.js
   // (7.4.1 review: lifted out so the plan's home reads the closed years' shortfall without the engine), exactly as it was here.
   const n = planNeedOf(settings, cfg, { startAge, now, ...(maxYears > 0 ? { maxYears } : {}) });
@@ -185,7 +185,9 @@ export function planFromSettings(settings, cfg, { yieldForYear, essentialsAnnual
       // the engine spreads year 0's State Pension over the twelve months and pays only year 0's own: so its share is the
       // months it pays over the months year 0 has (one already being paid: 1, a whole month's State Pension in each)
       ...(y0 < 12 ? { year0Months: y0, ...(y0Sp != null ? { spFirstYearRatio: y0Sp / y0 } : {}) } : {}) },   // year 0 for the months it has   // the plan's own tax mode / ISA rate: it runs nominally now; it applies DB/extras itself
-    yieldForYear,
+    // every rung and floor priced from the plan's ONE yield (7.15.0, services/LadderYield.js): its own, else the assumption.
+    // A `yieldForYear` handed in is no longer read: no curve, no gilt prices.
+    ...(() => { const ly = ladderYieldsOf(settings); return { yieldForYear: () => ly.real, ladderYield: ly.real, ladderYieldFrom: ly.realFrom }; })(),
     ...(stopLives ? { stopLives } : {}),
     ...(now ? { now } : {})   // only when injected: the plan object is otherwise byte-identical to before
   };
@@ -644,34 +646,50 @@ function bucketsTest(p, configs) {
   return r;
 }
 
-function fullGiltTest(p, configs, { spareRuns = true } = {}) {
+/**
+ * What fullGiltTest hands buildGiltLadder for a plan, priced at no yield yet (7.15.0): the yield is the plan's
+ * (p.ladderYield, services/LadderYield.js). `firstPaidTaxYear` is the first tax year a rung bought today can pay (a plan
+ * already running; PlanFromToday.ladderAsSeenFromToday works it out from today when not given). Also read by the one step
+ * that gives a saved ladder plan the yield that keeps its cost (services/LadderYieldFromPrices.js).
+ */
+export function ladderInputsOf(p, { firstPaidTaxYear = null } = {}) {
   const N = p.durationYears;
   const sched = Array.isArray(p.targetSchedule) && p.targetSchedule.length ? p.targetSchedule : null;
   const amountAtAge = (age) => { const k = age - p.startAge; return sched ? (sched[Math.min(k, sched.length - 1)] ?? p.targetAnnual) : p.targetAnnual; };
   const now = p.now || new Date();   // injected clock (planFromSettings { now }) or today
-  const todayIso = p.todayIso || now.toISOString().slice(0, 10);   // the pricing date: years-to-maturity picks each rung's spread band
+  const todayIso = p.todayIso || now.toISOString().slice(0, 10);   // the pricing date: each rung's years away are counted from it
   // A plan whose year 0 is behind it (p.yearOffset, the plan as seen from today — 6.50.0): the ladder is bought from the
   // tax year the run starts in (the current one), so no year already lived is bought again; its first rung stays where
-  // the plan's year 0 and cash years put it, the years from today to it paid from cash, and no gilt that
-  // has matured by today (PlanFromToday.ladderAsSeenFromToday). Its rungs' lives are measured from the day it is priced
+  // the plan's year 0 and cash years put it, the years from today to it paid from cash, and no rung that would have ended
+  // by today (PlanFromToday.ladderAsSeenFromToday). Its rungs' lives are measured from the day it is priced
   // (`pricedAt`), not from the April before its first year. A plan in its year 0 or before: exactly as always.
   const running = p.yearOffset > 0;
   const cashYears = p.params?.cashYears ?? 2;
-  const fromToday = running ? ladderAsSeenFromToday({ planFirstTaxYear: p.firstTaxYear, runFirstTaxYear: p.runFirstTaxYear, cashYears, linkers: activeLinkers().gilts, todayIso }) : null;
+  const fromToday = running ? ladderAsSeenFromToday({ planFirstTaxYear: p.firstTaxYear, runFirstTaxYear: p.runFirstTaxYear, cashYears, todayIso, firstPaidTaxYear }) : null;
   const firstTaxYear = fromToday ? fromToday.firstTaxYear : (p.firstTaxYear || taxYearStartOf(now));   // no year: this tax year (7.4.0; it was the calendar year after today)
   // The ladder's cash years are its only cash (7.4.2): plan years from year 0, paid from the money-market fund. The extra
   // cash an older plan may still carry in its params is inert: no plan has months before its year 0.
-  const plan = buildGiltLadder({
+  return {
     todayIso,
     pot: availablePot(p), startAge: p.startAge, durationYears: N, amountAtAge,
     spAnnual: p.spAnnual, spStartAge: p.startAge + (p.spStartYear ?? 99), spFirstYearRatio: p.spFirstYearRatioTaxYear ?? p.spFirstYearRatio ?? 1,
-    firstTaxYear, linkers: fromToday ? fromToday.linkers : activeLinkers().gilts,
+    firstTaxYear,
     cashYears: fromToday ? fromToday.cashYears : cashYears,
     ...(p.year0Months > 0 && p.year0Months < 12 ? { firstYearMonths: p.year0Months } : {}),   // the run's first year for the months it has (services/PaidYear.js)
     chargesPct: p.chargesPct,   // the cash years sit in a money-market fund: charged (6.19.0); the gilts are not
     ...(p.returnDragPct > 0 ? { returnDragPct: p.returnDragPct } : {}),   // "lower returns" (7.9.0): on the cash years too
     ...(fromToday ? { lifeFromPricing: true } : {})
-  });
+  };
+}
+
+function fullGiltTest(p, configs, { spareRuns = true } = {}) {
+  const N = p.durationYears;
+  const sched = Array.isArray(p.targetSchedule) && p.targetSchedule.length ? p.targetSchedule : null;
+  const amountAtAge = (age) => { const k = age - p.startAge; return sched ? (sched[Math.min(k, sched.length - 1)] ?? p.targetAnnual) : p.targetAnnual; };
+  const inputs = ladderInputsOf(p);
+  const firstTaxYear = inputs.firstTaxYear;
+  // every rung priced from the plan's one yield (7.15.0: no gilt list, no prices)
+  const plan = buildGiltLadder({ ...inputs, ...(isYield(p.ladderYield) ? { realYield: p.ladderYield } : {}) });
   if (!plan.affordable) return { affordable: false, reason: plan.reason, plan };
   // Deterministic: income = the schedule; wealth = unpaid rungs at their accreted value (+ cash, + spare) — no market
   // exposure. Held at cost until 6.34.0, which understated what a ladder holds mid-plan (the survivor's estate, the cone).

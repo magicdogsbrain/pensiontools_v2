@@ -1,7 +1,7 @@
 {
  "corpusNow": "2026-09-30T08:00:00.000Z",
  "market": {
-  "giltsAsOf": "2026-09-22",
+  "ladderYieldAsOf": "2026-12-10",
   "equityAsOf": "2026-09-22"
  },
  "plans": {
@@ -201,9 +201,9 @@
     "coverage": 100,
     "worst12Min": 22596,
     "worst12Median": 22596,
-    "terminalP10": 327160,
-    "terminalP50": 327160,
-    "terminalP90": 327160,
+    "terminalP10": 328521,
+    "terminalP50": 328521,
+    "terminalP90": 328521,
     "spentMedian": 618139,
     "guaranteedToAge": "86 by contract (every year bought today); plus State Pension (from age 67)",
     "cone": {
@@ -215,25 +215,25 @@
       21
      ],
      "wealthP10": [
-      674980,
-      548404,
-      463239,
-      337576,
-      327160
+      675000,
+      552723,
+      467667,
+      339032,
+      328521
      ],
      "wealthP50": [
-      674980,
-      548404,
-      463239,
-      337576,
-      327160
+      675000,
+      552723,
+      467667,
+      339032,
+      328521
      ],
      "wealthP90": [
-      674980,
-      548404,
-      463239,
-      337576,
-      327160
+      675000,
+      552723,
+      467667,
+      339032,
+      328521
      ],
      "incomeP50": [
       25500,
@@ -529,9 +529,9 @@
     "coverage": 100,
     "worst12Min": 23000,
     "worst12Median": 23000,
-    "terminalP10": 164572,
-    "terminalP50": 268656,
-    "terminalP90": 854115,
+    "terminalP10": 174115,
+    "terminalP50": 285053,
+    "terminalP90": 934836,
     "spentMedian": 951083,
     "guaranteedToAge": "80 by contract whatever happens; above that, contract until the trigger fires (80% of futures rotate); plus State Pension (from age 67)",
     "cone": {
@@ -543,25 +543,25 @@
       35
      ],
      "wealthP10": [
-      719980,
-      594266,
-      460766,
-      321390,
-      164572
+      720000,
+      602025,
+      470733,
+      329588,
+      174115
      ],
      "wealthP50": [
-      719980,
-      599660,
-      476788,
-      375801,
-      268656
+      720000,
+      607149,
+      486473,
+      386715,
+      285053
      ],
      "wealthP90": [
-      719980,
-      617982,
-      541088,
-      553119,
-      854115
+      720000,
+      627556,
+      558238,
+      579913,
+      934836
      ],
      "incomeP50": [
       18083,
@@ -1001,9 +1001,9 @@
     "coverage": 100,
     "worst12Min": 22000,
     "worst12Median": 22000,
-    "terminalP10": 86637,
-    "terminalP50": 86637,
-    "terminalP90": 86637,
+    "terminalP10": 87611,
+    "terminalP50": 87611,
+    "terminalP90": 87611,
     "spentMedian": 707542,
     "guaranteedToAge": "90 by contract (every year bought today); plus State Pension (from age 67)",
     "cone": {
@@ -1015,25 +1015,25 @@
       29
      ],
      "wealthP10": [
-      464980,
-      356929,
-      280549,
-      175676,
-      86637
+      465000,
+      362102,
+      287433,
+      178867,
+      87611
      ],
      "wealthP50": [
-      464980,
-      356929,
-      280549,
-      175676,
-      86637
+      465000,
+      362102,
+      287433,
+      178867,
+      87611
      ],
      "wealthP90": [
-      464980,
-      356929,
-      280549,
-      175676,
-      86637
+      465000,
+      362102,
+      287433,
+      178867,
+      87611
      ],
      "incomeP50": [
       11042,
@@ -1420,9 +1420,9 @@
     "coverage": 100,
     "worst12Min": 22596,
     "worst12Median": 22596,
-    "terminalP10": 353434,
-    "terminalP50": 353434,
-    "terminalP90": 353434,
+    "terminalP10": 354604,
+    "terminalP50": 354604,
+    "terminalP90": 354604,
     "spentMedian": 592639,
     "guaranteedToAge": "86 by contract (every year bought today); plus State Pension (from age 67)",
     "cone": {
@@ -1433,22 +1433,22 @@
       20
      ],
      "wealthP10": [
-      674980,
-      553538,
-      473761,
-      353434
+      675000,
+      556881,
+      477226,
+      354604
      ],
      "wealthP50": [
-      674980,
-      553538,
-      473761,
-      353434
+      675000,
+      556881,
+      477226,
+      354604
      ],
      "wealthP90": [
-      674980,
-      553538,
-      473761,
-      353434
+      675000,
+      556881,
+      477226,
+      354604
      ],
      "incomeP50": [
       34000,

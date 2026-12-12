@@ -4,8 +4,8 @@
  *
  *  1. Your income plan, year by year (the staircase).
  *  2. The first years sit in cash.
- *  3. Every later year has a gilt maturing just before its April.
- *  4. Gap years: the year before buys twice. Nothing rides the market.
+ *  3. Every later year is one rung, ending just before its April (7.15.0: no gilt is named).
+ *  4. Years beyond the last gilt in issue are bought with the last rung and held. Nothing rides the market.
  */
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -13,9 +13,9 @@ const gbpK = (v) => '£' + Math.round(v / 1000) + 'k';
 
 export const GILT_FRAMES = [
   { title: 'Your income plan, year by year', text: 'Each bar is one tax year of income in today\'s money — the steps you chose. Everything below is about buying these bars today.' },
-  { title: 'The first years sit in cash', text: 'The first years are held in a money-market fund: no market, no gilt, just cash waiting for its April.' },
-  { title: 'Every later year has its own gilt', text: 'One index-linked gilt per year, chosen so it matures just BEFORE that year\'s April. When it matures the money is sitting in cash; you draw it monthly.' },
-  { title: 'Gap years, and nothing left to chance', text: 'Where no gilt matures in a year\'s window, the year before is bought twice and half is held for a year. Nothing rides the market. There is no cone on this page because there is nothing uncertain to draw.' }
+  { title: 'The first years sit in cash', text: 'The first years are held in cash, such as a money-market fund: no market, no gilt, just cash waiting for its April.' },
+  { title: 'Every later year is one rung', text: 'Each later year is one rung: that year\'s amount from a gilt that ends just BEFORE its April, costed today at your plan\'s yield. When it ends the money is sitting in cash; you draw it monthly.' },
+  { title: 'Beyond the last gilt, and nothing left to chance', text: 'A year after the last index-linked gilt in issue is costed as the last rung, its money held until the year. Nothing rides the market. There is no cone on this page because there is nothing uncertain to draw.' }
 ];
 
 /**
@@ -47,12 +47,12 @@ export function giltLadderSvg(plan, frame = 4, o = {}) {
     if (frame >= 3 && isGilt) { fill = y.held && frame >= 4 ? '#93c5fd' : '#60a5fa'; op = 0.9; }
     if (frame >= 3 && y.from === 'none') { fill = '#ef4444'; op = 0.8; }
     const sp = y.gross - y.need;
-    s += `<rect x="${x.toFixed(1)}" y="${yOf(y.gross).toFixed(1)}" width="${w.toFixed(1)}" height="${(y0 - yOf(y.gross)).toFixed(1)}" fill="${fill}" opacity="${op}"><title>${esc(y.Y)}/${String(y.Y + 1).slice(2)} age ${y.age}: ${gbpK(y.gross)} gross${sp > 1 ? ' (State Pension ' + gbpK(sp) + ')' : ''}${isCash ? ' — cash' : isGilt ? ' — ' + esc(y.from) + (y.held ? ' (held from the year before)' : '') : ''}</title></rect>`;
+    s += `<rect x="${x.toFixed(1)}" y="${yOf(y.gross).toFixed(1)}" width="${w.toFixed(1)}" height="${(y0 - yOf(y.gross)).toFixed(1)}" fill="${fill}" opacity="${op}"><title>${esc(y.Y)}/${String(y.Y + 1).slice(2)} age ${y.age}: ${gbpK(y.gross)} gross${sp > 1 ? ' (State Pension ' + gbpK(sp) + ')' : ''}${isCash ? ' — cash' : isGilt ? ' — a rung ending ' + esc(y.matures || '') + (y.held ? ' (held until the year)' : '') : ''}</title></rect>`;
     if (sp > 1 && frame >= 1) s += `<rect x="${x.toFixed(1)}" y="${yOf(sp).toFixed(1)}" width="${w.toFixed(1)}" height="${(y0 - yOf(sp)).toFixed(1)}" fill="#facc15" opacity=".55"><title>State Pension ${gbpK(sp)}</title></rect>`;
     // gilt marker: a diamond just left of the column's April (frame 3+)
     if (frame >= 3 && isGilt && firstCol[y.from] === i) {
       const gx = x - 1, gy = yOf(y.gross) - 9;
-      s += `<path d="M${gx} ${gy - 6} l5 6 l-5 6 l-5 -6 z" fill="#1d4ed8"><title>${esc(y.from)} matures ${esc(y.matures || '')} — before April ${y.Y}</title></path>`;
+      s += `<path d="M${gx} ${gy - 6} l5 6 l-5 6 l-5 -6 z" fill="#1d4ed8"><title>A rung ends ${esc(y.matures || '')} — before April ${y.Y}</title></path>`;
     }
     // double-drop arrows (frame 4): from the source column to the held column
     if (frame >= 4 && y.held) {

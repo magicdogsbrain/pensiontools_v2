@@ -130,9 +130,12 @@ describe('ladder + rotation: only the years the sold block paid for are the slee
   const plan = stressTestStrategy('gilt-rotation', { ...Q, params: { cashYears: 2 } }).plan;
   const ctx = rotationPathsCtx(plan, { ...Q, params: { cashYears: 2 } }, { cutAge: 73, trigger: 0.3 });
   const crash = Array.from({ length: 12 * (N + 2) }, (_, m) => (m < 24 ? 100 : 50));
-  it('the case bites: a year above the cut age is paid by a kept gilt', () => {
+  // 7.15.0: one rung pays one year, so no rung straddles the cut any more and every year above it is sold; the rule below
+  // (the sleeve owes the sold years only) still holds, and is what keeps a straddling rung of a plan locked before right.
+  it('one rung a year: every year above the cut age is in the sold block', () => {
     const above = plan.years.filter((yr) => yr.age > 73 && yr.from !== 'cash' && yr.from !== 'none');
-    expect(above.some((yr) => !ctx.soldAges.has(yr.age))).toBe(true);
+    expect(above.length).toBeGreaterThan(0);
+    expect(above.every((yr) => ctx.soldAges.has(yr.age))).toBe(true);
   });
   it('after a rotation the sleeve owes exactly the sold years\' income; the kept gilt\'s year is paid in full', () => {
     const r = runRotationPath(crash, 0, ctx);

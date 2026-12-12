@@ -9,7 +9,7 @@
  * shell and the worker's own chunk never carry them (tests/v7/boundaries.test.js).
  *
  *   runLasts(plan, { today, onProgress }) → {
- *     strategyId, ran: { family, cutsOn, cutPct, months }, market: marketStamp() | null (a bought way: what it was priced on),
+ *     strategyId, ran: { family, cutsOn, cutPct, months }, market: marketStamp(p) | null (a bought way: the yield it was priced on),
  *     a: OneAnswer.oneAnswer(r, p) or null (not affordable), reason,
  *     history: { worst: OneAnswer.worstStarts(…), named: NamedStarts.namedStartRows(…) },
  *     stored: { a, note } | null      a locked plan: the document's figure and the one line of 6.24.0 when today's differs
@@ -58,6 +58,7 @@ import { stressTestStrategy, requiredPotForStrategy } from '../../strategies/str
 import { marketStamp } from '../../reading/market.js';
 import { contextFor } from '../../reading/context.js';
 import { lastsInputOf, enginePlanOf } from '../../reading/gather.js';
+import { isYield, usesLadder } from '../../services/LadderYield.js';
 import { oneAnswer, worstStarts, earlierTestNote } from '../../services/OneAnswer.js';
 import { namedStartRows, SCENARIO_STARTS, decadeFigures, CONTRACT } from '../../services/NamedStarts.js';
 import { yearTablesOf, ASSUMED_PRICES } from '../../reading/yearTable.js';
@@ -453,6 +454,9 @@ export function trySettingsOf(s, boxes) {
   else { c.equityMin = Math.round(pot * 0.6); c.bondMin = Math.round(pot * 0.3); c.cashTarget = pot - c.equityMin - c.bondMin; }
   c.isaBalance = isa;
   c.strategyId = id;
+  // 7.15.0: a plan with no ladder trying a way that buys one prices it from the assumption, as its next save would
+  // (reading/ladderYield.js ladderYieldPinPatch), never from a yield kept for a cost it never had
+  if (!isYield(c.ladderRealYield) && !c.ladderYieldFrom && usesLadder(id) && !usesLadder(s.strategyId)) c.ladderYieldFrom = 'assumption';
   c.strategyParams = { ...restoredParamsFor(s, id), sippTotal: pot, isaTotal: isa };   // the tried strategy's own dials, never the active strategy's bag (6.13.0)
   if (b.isaPolicy === 'hold') c.isaDrawdownStrategy = 'hold'; else if (b.isaPolicy === 'draw') c.isaDrawdownStrategy = 'minimiseEarlyTax';   // drawn uncapped, as every engine read the 'bridge' it wrote until 7.4.2
   if (b.incomeMode === 'flat') { c.baseSalary = +b.income || 0; c.incomeShape = 'level'; c.incomeSteps = []; c.targetSchedule = null; }
@@ -493,7 +497,7 @@ export function runTry(plan, { today, boxes, onProgress = null } = {}) {
     ...(closed ? { closed } : {}),
     strategyId,
     ran: { family, cutsOn: family && !cfg.disableProtection, cutPct: Math.round((1 - (cfg.protectionMult ?? 0.8)) * 100), months: cfg.consecutiveLimit ?? 3 },
-    market: !family ? marketStamp() : null,
+    market: !family ? marketStamp(p) : null,
     a, reason: a ? null : (r && r.reason) || null,
     history: null, stored: null,
     boxes: boxes || {},

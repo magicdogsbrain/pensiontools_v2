@@ -16,7 +16,6 @@ import { ACTIVITY_KEY } from '../../../src/v7/effects/activity.js';
 import { corpus, TODAY } from './_plans.js';
 import { runKeyOf } from '../../../src/answers/plan/lasts.js';
 import { runLasts } from '../../../src/answers/plan/lastsRun.js';
-import { setLiveGilts, activeGiltsFile, BUNDLED_LINKERS } from '../../../src/services/LinkerUniverse.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -253,29 +252,28 @@ describe('"How careful?" on "Does it last?": the page reads the plan\'s own leve
   });
 });
 
-describe('the plan pages are read on the one market (lead4.md R5): the day\'s prices are in before any page is read', () => {
-  it('no reading is drawn until the page\'s market has landed; the first reading sees the day\'s gilt file', async () => {
+describe('the plan pages are read after the one market call (lead4.md R5)', () => {
+  // 7.15.0: the market fetches nothing (a ladder is priced from one yield), but the page still waits on its one call
+  it('no reading is drawn until the page\'s market call has landed', async () => {
     let land;
     const pending = new Promise((r) => { land = r; });
-    const dayFile = { ...BUNDLED_LINKERS, generated_at: '2099-01-01T00:00:00Z', as_of: '2099-01-01' };
-    const market = () => pending.then(() => { setLiveGilts(dayFile); });
-    const seen = [];
+    const market = () => pending;
+    let seen = 0;
     const fb = fakeFirebase({ user: { uid: 'u1', email: 'a@b.c', emailVerified: true }, docs: Object.values(C) });
     const { store, stop } = page({ fb, market });
-    store.subscribe((state, action) => { if (action.type === A.PLANS_VIEW) seen.push(activeGiltsFile()); });
+    store.subscribe((state, action) => { if (action.type === A.PLANS_VIEW) seen++; });
     try {
       await tick(); await tick();
       expect(store.getState().plans.status).toBe('read');
       expect(store.getState().plans.view).toBeUndefined();   // the list says it is still reading
-      expect(seen).toEqual([]);
+      expect(seen).toBe(0);
       land();
       await tick(); await tick();
       expect(store.getState().plans.view).toBeTruthy();
-      expect(seen.length).toBeGreaterThan(0);
-      for (const f of seen) expect(f).toBe(dayFile);
-    } finally { stop(); setLiveGilts(null); }
+      expect(seen).toBeGreaterThan(0);
+    } finally { stop(); }
   });
-  it('a market that fails to load leaves the built-in copy, and the plans are read on it', async () => {
+  it('a market call that fails still lets the plans be read', async () => {
     const fb = fakeFirebase({ user: { uid: 'u1', email: 'a@b.c', emailVerified: true }, docs: Object.values(C) });
     const { store, stop } = page({ fb, market: () => Promise.reject(new Error('offline')) });
     await tick(); await tick(); await tick();

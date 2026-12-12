@@ -3,7 +3,6 @@ vi.mock('../src/firebase/index.js', () => ({ isFirebaseConfigured: () => false, 
 import { floorToAgeSvg, ftaDecadesSvg, FTA_FRAMES } from '../src/ui/floorToAgeGraphic.js';
 import { createSimulationConfigFromSettings } from '../src/storage/StressRepository.js';
 import { stressTestStrategy, planFromSettings } from '../src/strategies/stressTest.js';
-import { realYieldForYear } from '../src/services/LinkerUniverse.js';
 
 const settings = { equityMin: 680000, bondMin: 360000, cashTarget: 120000, isaBalance: 40000, duration: 32, baseSalary: 60000, other: 0,
   pa: 12570, brl: 50270, hrl: 125140, taxMode: 'inflates', protectionMult: 0.8, consecutiveLimit: 3, disableProtection: true, recoveryBuffer: 15000,
@@ -12,7 +11,7 @@ const settings = { equityMin: 680000, bondMin: 360000, cashTarget: 120000, isaBa
 
 describe('floor-to-age graphic', () => {
   const cfg = createSimulationConfigFromSettings({}, settings);
-  const p = { ...planFromSettings(settings, cfg, { yieldForYear: realYieldForYear }), mcRuns: 120, stride: 6 };
+  const p = { ...planFromSettings(settings, cfg, {}), mcRuns: 120, stride: 6 };
   const r = stressTestStrategy('floor-to-age', p);
   const sg = r.signature;
   const d = { years: sg.amountsByAge, startAge: 58, A: sg.A, floorToAge: 80, reserveCone: sg.reserveCone, restCostFull: sg.restCostFull, canBuy: sg.canBuy, levelIfCut: sg.levelIfCut, pot: 1200000, floorCost: sg.floorCost, sleeveE0: sg.sleeveE0 };

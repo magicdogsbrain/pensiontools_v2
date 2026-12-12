@@ -1,22 +1,21 @@
 import { describe, it, expect } from 'vitest';
 import { buildGiltLadder, spreadFor, ladderWealthByYear, accretedValue, yearsToMaturity } from '../src/strategies/GiltLadderPlan.js';
-import { activeLinkers } from '../src/services/LinkerUniverse.js';
 import { rotationPathsCtx, runRotationPath } from '../src/strategies/GiltRotation.js';
 
 // A ladder plan (fictional): 2 cash years, £50k to 64, £43k to 71, £36k to 95 — handed an older plan's £20k of extra cash,
 // which the ladder ignores from 7.4.2 (its cash years are its only cash).
 const amountAtAge = (age) => age <= 64 ? 50000 : age <= 71 ? 43000 : 36000;
 const base = { pot: 800000, startAge: 61, durationYears: 35, amountAtAge, spAnnual: 11900, spStartAge: 66, spFirstYearRatio: 5 / 12,
-  firstTaxYear: 2027, linkers: activeLinkers().gilts, cashYears: 2, bridgeCash: 20000, todayIso: '2026-08-26' };
+  firstTaxYear: 2027, realYield: 0.02, cashYears: 2, bridgeCash: 20000, todayIso: '2026-08-26' };
 
-describe('GiltLadderPlan — the fully deterministic ladder', () => {
+describe('GiltLadderPlan — the fully deterministic ladder, from one yield (7.15.0)', () => {
   const plan = buildGiltLadder(base);
-  it('every rung matures BEFORE the April of the tax year it pays for (or is held from an earlier one)', () => {
+  it('every year after the cash years is one rung, ending on the last day of March before the tax year it pays', () => {
     for (const y of plan.years.filter((x) => x.from !== 'cash')) {
-      expect(y.from).not.toBe('none');
-      expect(y.matures <= y.Y + '-03-31').toBe(true);
-      if (!y.held) expect(y.matures >= (y.Y - 1) + '-04-01').toBe(true);
+      expect(y.from).toBe('rung-' + y.Y);
+      expect(y.matures).toBe(y.Y + '-03-31');
     }
+    expect(plan.orders.every((o) => o.taxYears.length === 1 && !o.tidm && !o.name && !('nominal' in o))).toBe(true);
   });
   it('cash covers the first N years and nothing else; the State Pension is netted from 66 with a partial first year', () => {
     expect(plan.cashYears.map((c) => c.Y)).toEqual([2027, 2028]);
@@ -28,25 +27,21 @@ describe('GiltLadderPlan — the fully deterministic ladder', () => {
     expect(y2032.need).toBeCloseTo(43000 - 11900 * 5 / 12, 0);
     expect(plan.years.find((y) => y.Y === 2033).need).toBe(43000 - 11900);
   });
-  it('only 3-month-lag linkers; gap years are double-drops of the previous linker, never a sale', () => {
-    expect(plan.orders.every((o) => o.name.includes('Index-linked') || o.name.includes('Index-Linked'))).toBe(true);
-    expect(plan.orders.some((o) => o.name.includes('Stock'))).toBe(false);   // no old-style 8-month-lag stocks
-    const t29 = plan.orders.find((o) => o.tidm === 'T29');
-    expect(t29.taxYears).toEqual([2029, 2030, 2031]);                           // no 2030 linker → 2029 bought three times
-    expect(t29.pays).toBe(50000 + 50000 + 43000);
-    const t58 = plan.orders.find((o) => o.tidm === 'T58');
-    expect(t58.taxYears.length).toBeGreaterThanOrEqual(3);                      // nothing matures 2058-2061 in time
+  it('a rung costs what it pays ÷ (1 + yield)^years, its years from the April before the first year; no fees or spreads', () => {
+    for (const o of plan.orders) expect(o.cost).toBeCloseTo(o.pays * Math.pow(1.02, -yearsToMaturity(o, 2027)), 6);
+    const r2032 = plan.orders.find((o) => o.taxYears[0] === 2032);
+    // 6 April 2026 to 31 March 2032: 5.98 years; the year needs £43,000 less 5/12 of the State Pension
+    expect(r2032.cost).toBeCloseTo((43000 - 11900 * 5 / 12) / Math.pow(1.02, (Date.UTC(2032, 2, 31) - Date.UTC(2026, 3, 6)) / (365.25 * 864e5)), 4);
+    expect(plan.giltsCost).toBeCloseTo(plan.orders.reduce((t, o) => t + o.cost, 0), 6);
+    expect(spreadFor(3)).toBe(0.0015); expect(spreadFor(10)).toBe(0.0025); expect(spreadFor(25)).toBe(0.004);   // kept for a ladder locked before
   });
-  it('nominal = pays ÷ index ratio, rounded UP to £100; cost = pays × clean/100 × (1+spread) + £20', () => {
-    for (const o of plan.orders) {
-      if (o.indexRatio) expect(o.nominal).toBe(Math.ceil(o.pays / o.indexRatio / 100) * 100);
-      expect(o.cost).toBeCloseTo(o.pays * o.cleanPrice / 100 * (1 + o.spread) + 20, 0);
-    }
-    expect(spreadFor(3)).toBe(0.0015); expect(spreadFor(10)).toBe(0.0025); expect(spreadFor(25)).toBe(0.004);
+  it('a lower yield costs more; a year after the last gilt in issue is costed as the last rung and held', () => {
+    expect(buildGiltLadder({ ...base, realYield: 0.01 }).total).toBeGreaterThan(plan.total);
+    const short = buildGiltLadder({ ...base, lastLinkerYear: 2050 });
+    const y2055 = short.years.find((y) => y.Y === 2055);
+    expect(y2055).toMatchObject({ held: true, matures: '2050-03-31' });
   });
   it('reports affordability honestly with a reason and the shortfall', () => {
-    // a band wide enough for the day's prices: this file runs against the market data as fetched each night, and a
-    // total a little under £800,000 (real yields up) stopped the nightly refresh for days. It guards the size, not the day.
     expect(plan.total).toBeGreaterThan(650000);
     expect(plan.total).toBeLessThan(1000000);
     expect(typeof plan.affordable).toBe('boolean');
@@ -58,13 +53,13 @@ describe('GiltLadderPlan — the fully deterministic ladder', () => {
 
 describe('what a ladder holds, year by year — never at cost while a rung is held (sweep 20 Oct 2026)', () => {
   const p = { pot: 1500000, startAge: 60, durationYears: 30, amountAtAge: () => 50000, spAnnual: 0, spStartAge: 99, spFirstYearRatio: 1,
-    firstTaxYear: 2027, linkers: activeLinkers().gilts, cashYears: 2, bridgeCash: 0, todayIso: '2026-10-20' };
+    firstTaxYear: 2027, realYield: 0.02, cashYears: 2, bridgeCash: 0, todayIso: '2026-10-20' };
   const plan = buildGiltLadder(p);
   const w = ladderWealthByYear(plan, p.durationYears);
   // The old measure: each rung at what it cost, split evenly over the years it pays.
   const atCost = (y) => plan.spare + plan.years.filter((yr) => yr.Y >= p.firstTaxYear + y).reduce((t, yr) => {
     if (yr.from === 'cash') return t + yr.cost;
-    const o = plan.orders.find((x) => x.tidm === yr.from);
+    const o = plan.orders.find((x) => x.key === yr.from);
     return t + o.cost / o.taxYears.length;
   }, 0);
   it('year 0 is what the rungs and cash cost plus what is left; the last year is what is left', () => {
@@ -100,7 +95,7 @@ describe('what a ladder holds, year by year — never at cost while a rung is he
   });
   it('leaving a rung out removes exactly its accreted value (the rotation values its sold block on its own)', () => {
     const o = plan.orders[plan.orders.length - 1];
-    const without = ladderWealthByYear(plan, p.durationYears, new Set([o.tidm]));
+    const without = ladderWealthByYear(plan, p.durationYears, new Set([o.key]));
     const T = yearsToMaturity(o, p.firstTaxYear);
     for (const y of [0, 5, 10]) expect(w[y] - without[y]).toBeCloseTo(accretedValue(o, y, T), 6);
   });

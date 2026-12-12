@@ -10,7 +10,6 @@ import { ASSUMPTIONS as W } from '../copy/assumptions.js';
 
 const pc = (v, d = 1) => (Number.isFinite(+v) ? (+v * 100).toFixed(d) : '—');
 const whole = (n) => String(Math.round(+n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-const day = (s) => (typeof s === 'string' && s ? s.slice(0, 10) : '—');
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 /** '2026-05-15' → '15 May 2026'. */
 const dayWords = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? `${+m[3]} ${MONTHS[+m[2] - 1]} ${m[1]}` : '—'; };
@@ -41,15 +40,13 @@ export function AssumptionsScreen(state) {
   const S = W.sections;
   let body = null;
   if (F) {
-    const sh = F.shares, pr = F.prices, fu = F.futures, cu = F.cuts, g = F.gilts, t = F.tax, l = F.ladder, ix = F.index;
+    const sh = F.shares, pr = F.prices, fu = F.futures, cu = F.cuts, t = F.tax, l = F.ladder;
     const shares = { from: sh.from, to: sh.to, years: sh.years, adjustment: String(sh.adjustment), nominal: pc(sh.nominal, 2), real: pc(sh.real, 2), worstYear: sh.worstYear, worst: pc(sh.worst), bestYear: sh.bestYear, best: pc(sh.best), charges: String(F.charges) };
     const prices = { from: sh.from, to: sh.to, mean: pc(pr.mean, 2), monthByMonth: pc(pr.monthByMonth, 0) };
     const futures = { runs: whole(fu.runs), blockYears: String(fu.blockYears), from: sh.from, to: sh.to };
     const cuts = { mult: String(cu.mult), months: String(cu.months), buffer: '£' + whole(cu.buffer) };
-    const curveWords = F.curve.map((c) => c.years + 'y ' + (c.real == null ? '—' : pc(c.real, 2) + '%')).join(' · ');
-    const nominalWords = F.curve.filter((c) => c.nominal != null).map((c) => c.years + 'y ' + pc(c.nominal, 2) + '%').join(' · ');
-    const gilts = g ? { generated: day(g.generated), asOf: (g.asOf || '—') + (g.stale ? S.gilts.pricesStale : ''), source: g.source || '', curveAsOf: g.curveAsOf || '—', curvePoints: String(g.curvePoints) } : {};
-    const ladder = { curve: curveWords, nominalCurve: nominalWords || '—', spreadShort: pc(l.spreadShort, 2), spreadMid: pc(l.spreadMid, 2), spreadLong: pc(l.spreadLong, 2), dealFee: String(l.dealFee) };
+    // 7.15.0: the ladder's one yield and its date, as the full view's page says them (src/ui/ladderScheduleView.js assumptionsLadderRows)
+    const ladder = { real: pc(l.realYield) + '%', cash: pc(l.cashYield) + '%', asOf: dayWords(l.asOf), source: l.source || '', last: String(l.lastLinkerYear || '') };
     const tax = { pa: whole(t.pa), brl: whole(t.brl), hrl: whole(t.hrl), taper: whole(t.taper) };
     const lf = F.life || {};
     const t20 = (k) => String(Math.round(((lf.levels && lf.levels[k]) || 0) * 20));
@@ -76,13 +73,7 @@ export function AssumptionsScreen(state) {
           {['bonds', 'cash', 'isa', 'cuts'].map((k) => <Row key={k} id={'pots.' + k} row={S.pots[k]} slots={cuts} />)}
         </Section>
         <Section id="gilts" title={S.gilts.title}>
-          <Row id="gilts.inIssue" row={g && g.generated ? S.gilts.inIssue : S.gilts.inIssueNone} slots={gilts} />
-          {g && <Row id="gilts.prices" row={S.gilts.pricesRow} slots={gilts} />}
-          <Row id="gilts.curve" row={g && g.hasCurve ? S.gilts.curve : S.gilts.curveNone} slots={gilts} />
-          <Row id="gilts.today" row={S.gilts.today} slots={ladder} />
-          <Row id="gilts.costs" row={S.gilts.costs} slots={ladder} />
-          <Row id="gilts.notAdvice" row={S.gilts.notAdvice} slots={{}} />
-          {ix && ix.symbol && <Row id="gilts.index" row={S.gilts.indexRow} slots={{ symbol: ix.symbol, level: ix.level == null ? '—' : whole(ix.level), date: day(ix.date), source: ix.source || '' }} />}
+          {['real', 'fixed', 'costs', 'saved', 'nothing'].map((k) => <Row key={k} id={'gilts.' + k} row={S.gilts[k]} slots={ladder} />)}
         </Section>
         <Section id="tax" title={S.tax.title}>
           {['bands', 'access', 'taxable', 'notModelled'].map((k) => <Row key={k} id={'tax.' + k} row={S.tax[k]} slots={tax} />)}

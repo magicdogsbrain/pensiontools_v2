@@ -34,12 +34,10 @@ import { planAsSeenFromToday, settingsAsSeenFromToday, ladderAsSeenFromToday, lo
 import { glideShareForYear } from '../src/services/GlidepathService.js';
 import { livedYearRowHtml, yearRowHtml } from '../src/ui/planStartUi.js';
 import { yearsToMaturity } from '../src/strategies/GiltLadderPlan.js';
-import { realYieldForYear, setLinkersOverride } from '../src/services/LinkerUniverse.js';
 import { setEquityOverride } from '../src/services/EquityIndex.js';
 
 const PLANS = join(process.cwd(), 'tests', 'fixtures', 'plans');
 const read = (name) => JSON.parse(readFileSync(join(PLANS, name + '.json'), 'utf8'));
-const GILTS = JSON.parse(readFileSync(join(PLANS, 'market', 'gilts.json'), 'utf8'));
 const EQUITY = JSON.parse(readFileSync(join(PLANS, 'market', 'equity.json'), 'utf8'));
 const INDEX_HTML = readFileSync(join(process.cwd(), 'index.html'), 'utf8');
 const ALEX = read('13-stopped-drawing-since');
@@ -53,7 +51,6 @@ const AFTER_T27 = new Date('2027-12-15T12:00:00.000Z');       // plan year 3: th
 /** Run `fn` with Date (and the gilt universe's own clock) at `now`. */
 function at(now, fn) {
   vi.useFakeTimers({ toFake: ['Date'], now });
-  setLinkersOverride(GILTS, now);
   try { return fn(); } finally { vi.useRealTimers(); }
 }
 /** The same saved plan, unlocked: a draft, whose pots are taken as today's (what the plan is once they are entered again). */
@@ -61,11 +58,11 @@ const draftOf = (raw) => ({ ...raw, decisionTool: { ...raw.decisionTool, setting
 /** The same saved plan, locked again in its plan year 2 on the corpus day: the document its lock made says so. */
 const lockedInYear2 = (raw) => ({ ...raw, planDocument: { ...raw.planDocument, pots: { ...raw.planDocument.pots, asOfPlanYear: 2 }, timing: { ...raw.planDocument.timing, planYearNow: 2, elapsedYears: 2, monthsIntoYear: 5 } } });
 const settingsOf = (raw, now) => effectiveStressSettings(upgradeScenario(raw, { now }).scenario, { now });
-const planOf = (s, now) => planFromSettings(s, simulationConfigFromSettings({}, s, now), { yieldForYear: realYieldForYear, startAge: +s.shapeAgeNow || 57, now });
+const planOf = (s, now) => planFromSettings(s, simulationConfigFromSettings({}, s, now), { startAge: +s.shapeAgeNow || 57, now });
 const quick = (p) => ({ ...p, mcRuns: 60, stride: 12 });
 
 beforeAll(() => { setEquityOverride(EQUITY); });
-afterAll(() => { setLinkersOverride(null); setEquityOverride(null); vi.useRealTimers(); });
+afterAll(() => { setEquityOverride(null); vi.useRealTimers(); });
 
 describe('the fixture: Alex, year 0 2024/25, a locked gilt ladder, months recorded in three tax years', () => {
   it('is what the design names (research/plan-start.md §7) and was locked in its year 0', () => {
@@ -200,7 +197,7 @@ describe('the plan as seen from today — fixture 13 as a draft on 30 September 
   beforeAll(() => at(now, () => {
     s = settingsOf(draftOf(ALEX), now);
     cfg = simulationConfigFromSettings({}, s, now);
-    p = planFromSettings(s, cfg, { yieldForYear: realYieldForYear, startAge: +s.shapeAgeNow, now });
+    p = planFromSettings(s, cfg, { startAge: +s.shapeAgeNow, now });
     gilt = stressTestStrategy('full-il-gilt', quick(p));
   }));
 
@@ -231,7 +228,9 @@ describe('the plan as seen from today — fixture 13 as a draft on 30 September 
     expect(ladder.years[0].months).toBe(7);
     expect(ladder.years.filter((y) => y.from === 'cash').map((y) => y.Y)).toEqual([2026, 2027]);
     const locked = ALEX.planDocument.strategy.r.plan;
-    expect(ladder.years.find((y) => y.from !== 'cash')).toMatchObject({ Y: 2028, from: locked.years.find((y) => y.Y === 2028).from });
+    // 7.15.0: one rung a year, keyed by its tax year (no gilt named); the locked document's own first rung paid 2028/29 too
+    expect(ladder.years.find((y) => y.from !== 'cash')).toMatchObject({ Y: 2028, from: 'rung-2028' });
+    expect(locked.years.find((y) => y.from !== 'cash').Y).toBe(2028);
     expect(ladder.pricedAt).toBe('2026-09-30');                // the rungs' lives are measured from the day it is priced
     expect(ladder.orders.every((o) => o.matures > '2026-09-30')).toBe(true);
     expect(ladder.cash).toBeLessThan(locked.cash);             // no cash for the two years lived
@@ -249,12 +248,13 @@ describe('the plan as seen from today — fixture 13 as a draft on 30 September 
     expect(r1.plan.pricedAt).toBe('2025-12-15');
   });
 
-  it('a gilt that has matured since is never bought, and the year it would have paid comes from cash (December 2027: T27 has matured)', () => {
+  it('every rung ends after the day it is priced, and the current year comes from cash (December 2027)', () => {
+    // 7.15.0: rungs are years, not gilts, so no year falls to cash because a gilt has matured: the first rung stays at year 0
+    // plus the cash years (2028/29), and only the current year is cash (until 7.14.0, 2028/29 was cash too: its gilt had matured)
     const later = at(AFTER_T27, () => stressTestStrategy('full-il-gilt', quick(planOf(settingsOf(draftOf(ALEX), AFTER_T27), AFTER_T27))));
     expect(later.affordable).toBe(true);
     expect(later.plan.firstTaxYear).toBe(2027);
-    expect(later.plan.orders.map((o) => o.tidm)).not.toContain('T27');
-    expect(later.plan.years.filter((y) => y.from === 'cash').map((y) => y.Y)).toEqual([2027, 2028]);
+    expect(later.plan.years.filter((y) => y.from === 'cash').map((y) => y.Y)).toEqual([2027]);
     expect(later.plan.orders.every((o) => o.matures > '2027-12-15')).toBe(true);
   });
 
@@ -522,20 +522,16 @@ describe('with no year lived, nothing moves', () => {
 });
 
 describe('ladderAsSeenFromToday: the ladder\'s own timing is counted from year 0, never from today', () => {
-  const linkers = [
-    { tidm: 'A26', lag: 3, cleanPrice: 100, maturityDateIso: '2026-03-22' },
-    { tidm: 'B27', lag: 3, cleanPrice: 100, maturityDateIso: '2027-11-22' },
-    { tidm: 'C29', lag: 3, cleanPrice: 100, maturityDateIso: '2029-03-22' }
-  ];
+  // 7.15.0: no gilt list; a rung can be bought for any year from the next one (it ends by 31 March of that tax year)
   it('the first rung stays at year 0 + cash years; the years from today to it are cash, at least the current one', () => {
-    expect(ladderAsSeenFromToday({ planFirstTaxYear: 2025, runFirstTaxYear: 2026, cashYears: 4, linkers, todayIso: '2026-09-30' })).toEqual(expect.objectContaining({ firstTaxYear: 2026, cashYears: 3 }));
-    expect(ladderAsSeenFromToday({ planFirstTaxYear: 2020, runFirstTaxYear: 2026, cashYears: 2, linkers, todayIso: '2026-09-30' }).cashYears).toBe(2);   // 2027/28: no gilt still to mature pays it
-    expect(ladderAsSeenFromToday({ planFirstTaxYear: 2020, runFirstTaxYear: 2028, cashYears: 2, linkers, todayIso: '2028-09-30' }).cashYears).toBe(1);   // the current year, C29 pays 2029/30
+    expect(ladderAsSeenFromToday({ planFirstTaxYear: 2025, runFirstTaxYear: 2026, cashYears: 4, todayIso: '2026-09-30' })).toEqual(expect.objectContaining({ firstTaxYear: 2026, cashYears: 3 }));
+    expect(ladderAsSeenFromToday({ planFirstTaxYear: 2020, runFirstTaxYear: 2026, cashYears: 2, todayIso: '2026-09-30' }).cashYears).toBe(1);   // the current year only: a rung pays 2027/28
+    expect(ladderAsSeenFromToday({ planFirstTaxYear: 2020, runFirstTaxYear: 2028, cashYears: 2, todayIso: '2028-09-30' }).cashYears).toBe(1);
   });
-  it('a gilt that has matured is never bought', () => {
-    const out = ladderAsSeenFromToday({ planFirstTaxYear: 2025, runFirstTaxYear: 2027, cashYears: 2, linkers, todayIso: '2027-12-15' });
-    expect(out.linkers.map((g) => g.tidm)).toEqual(['C29']);
-    expect(out.cashYears).toBe(2);                              // 2027/28 and 2028/29: B27 has matured, its money is cash
+  it('a year already begun is never bought as a rung', () => {
+    const out = ladderAsSeenFromToday({ planFirstTaxYear: 2025, runFirstTaxYear: 2027, cashYears: 2, todayIso: '2027-12-15' });
+    expect(out.cashYears).toBe(1);                              // 2027/28 is cash; 2028/29 is a rung
+    expect(out.linkers).toBeUndefined();
   });
   it('a rung\'s life is measured from the day the ladder was priced when it records one, else from the April before its first year', () => {
     const order = { matures: '2031-04-06' };

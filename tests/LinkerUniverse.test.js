@@ -1,97 +1,31 @@
+/**
+ * The ladder's yield seam (7.15.0). Until 7.15.0 this file tested the list of index-linked gilts, their prices, the gaps
+ * between maturities, the curve made from them and the order sheet. The planner no longer holds or follows any gilt or
+ * price: what is left answers "the yield k years out" from the one assumption, the same for every k.
+ */
 import { describe, it, expect } from 'vitest';
-import {
-  coverage, giltsForYear, orderSheet, isStale, setLinkersOverride, setLiveGilts, activeLinkers,
-  realYieldForYear, dataProvenance, FLAT_REAL_YIELD_FALLBACK
-} from '../src/services/LinkerUniverse.js';
+import { realYieldForYear, nominalYieldForYear, headlineRealYield, dataProvenance, FLAT_REAL_YIELD_FALLBACK } from '../src/services/LinkerUniverse.js';
+import { LADDER_YIELD_ASSUMPTION } from '../src/services/LadderYield.js';
+import * as seam from '../src/services/LinkerUniverse.js';
 
-describe('LinkerUniverse (Appendix C semantics, live-data edition)', () => {
-  it('the bundled snapshot is the real DMO universe: 3-month and 8-month lag linkers, priced', () => {
-    const a = activeLinkers();
-    expect(a.gilts.length).toBeGreaterThan(25);
-    expect(a.gilts.every((g) => g.isin && g.maturity >= 2026)).toBe(true);
-    expect(a.gilts.filter((g) => g.lag === 8).length).toBe(2);        // 4⅛% 2030, 2% 2035
-    expect(a.gilts.filter((g) => g.cleanPrice != null).length).toBe(a.gilts.length);
-    expect(a.realCurve.length).toBeGreaterThan(25);
+describe('the yield seam: one assumption, no gilt list', () => {
+  it('the real yield is the assumption at every distance', () => {
+    for (const k of [0, 1, 5, 10, 20, 45, 200]) expect(realYieldForYear(k)).toBe(LADDER_YIELD_ASSUMPTION.real);
+    expect(FLAT_REAL_YIELD_FALLBACK).toBe(LADDER_YIELD_ASSUMPTION.real);
+    expect(headlineRealYield()).toBe(LADDER_YIELD_ASSUMPTION.real);
   });
-
-  it('gap years are derived from the data, never hard-coded', () => {
-    const c = coverage();
-    expect(c.gaps).toContain(2043);
-    expect(c.gaps).toContain(2053);
-    expect(c.years).toContain(2030);         // the old 8-month-lag stock is present
-    expect(c.lastYear).toBe(2073);           // linkers run out around 2073 (the F&F honesty line)
+  it('the cash yield (a fixed amount) is the cash assumption at every distance, above the real one', () => {
+    for (const k of [1, 10, 30]) expect(nominalYieldForYear(k)).toBe(LADDER_YIELD_ASSUMPTION.cash);
+    expect(nominalYieldForYear(10)).toBeGreaterThan(realYieldForYear(10));
   });
-
-  it('exact years resolve to one gilt; gap years bracket; beyond-the-end degrades honestly', () => {
-    expect(giltsForYear(2033).mode).toBe('exact');
-    const gap = giltsForYear(2043);
-    expect(gap.mode).toBe('bracket');
-    expect(gap.gilts.map((g) => g.maturity)).toEqual([2042, 2044]);
-    expect(giltsForYear(2090).mode).toBe('beyond');
+  it('the provenance says it is an assumption set by hand, with its date, and names no gilt', () => {
+    const p = dataProvenance();
+    expect(p.assumption).toBe(true);
+    expect(p.as_of).toBe(LADDER_YIELD_ASSUMPTION.asOf);
+    expect(p.hasCurve).toBe(false);
+    expect(p.notice).toMatch(/not a recommendation/);
   });
-
-  it('old-style stocks carry the 8-month lag and are excluded from the real curve', () => {
-    expect(giltsForYear(2030).gilts[0].lag).toBe(8);
-    expect(giltsForYear(2030).gilts[0].realYield).toBeNull();
-  });
-
-  it('real-yield curve: interpolates between maturities, flat beyond the ends, plausible shape', () => {
-    const c = activeLinkers().realCurve;
-    expect(realYieldForYear(0)).toBe(c[0].yield);
-    expect(realYieldForYear(200)).toBe(c[c.length - 1].yield);
-    const mid = (c[3].years + c[4].years) / 2;
-    const y = realYieldForYear(mid);
-    expect(y).toBeGreaterThanOrEqual(Math.min(c[3].yield, c[4].yield));
-    expect(y).toBeLessThanOrEqual(Math.max(c[3].yield, c[4].yield));
-    // A real curve: short end well below the 10-30y plateau; everything within sane bounds
-    expect(realYieldForYear(2)).toBeLessThan(realYieldForYear(20));
-    for (const k of [1, 5, 10, 20, 30, 45]) { expect(realYieldForYear(k)).toBeGreaterThan(-0.03); expect(realYieldForYear(k)).toBeLessThan(0.06); }
-  });
-
-  it('order sheet prices rungs on the live curve by default, on a forced flat yield when asked', () => {
-    const live = orderSheet({ rungYears: [10, 17], drawForYear: () => 20000, startYear: 2026 });
-    expect(live.rows[0].calYear).toBe(2036);
-    expect(live.rows[0].mode).toBe('exact');
-    expect(live.rows[1].calYear).toBe(2043);
-    expect(live.rows[1].mode).toBe('bracket');
-    expect(live.rows[0].estCost).toBe(Math.round(20000 * Math.pow(1 + realYieldForYear(10), -10)));
-    expect(live.priced).toMatch(/Bank of England GLC real spot curve as of \d{4}-\d{2}-\d{2}/);
-    expect(live.notice).toMatch(/Not a recommendation/);
-    expect(live.rows[0].giltDetails[0].cleanPrice).toBeGreaterThan(0);
-    const flat = orderSheet({ rungYears: [10], drawForYear: () => 20000, startYear: 2026, realYield: 0.023 });
-    expect(flat.rows[0].estCost).toBe(Math.round(20000 * Math.pow(1.023, -10)));
-    expect(flat.priced).toMatch(/flat real yield/);
-  });
-
-  it('a bare admin CSV override (no prices) falls back to the flat yield; live data lifts it', () => {
-    setLinkersOverride({ generated_at: new Date().toISOString(), gilts: [{ name: 'x 2036', coupon: 0.125, maturity: 2036, lag: 3 }] });
-    expect(realYieldForYear(10)).toBe(FLAT_REAL_YIELD_FALLBACK);
-    expect(isStale()).toBe(false);
-    setLinkersOverride(null);
-    expect(realYieldForYear(10)).not.toBe(FLAT_REAL_YIELD_FALLBACK);
-  });
-
-});
-
-import { nominalYieldForYear } from '../src/services/LinkerUniverse.js';
-describe('gilt ladder explainer data (generic, not the plan)', () => {
-  it('carries conventional gilts and the BoE nominal curve; nominal > real across the curve', () => {
-    const a = activeLinkers();
-    expect(a.conventionals.length).toBeGreaterThan(40);
-    expect(a.nominalCurve.length).toBeGreaterThan(50);
-    for (const k of [1, 5, 10, 20, 30]) {
-      expect(nominalYieldForYear(k)).toBeGreaterThan(realYieldForYear(k));
-      expect(nominalYieldForYear(k)).toBeLessThan(0.08);
-    }
-  });
-  it('a nominal order sheet picks conventional gilts and prices on the nominal curve', () => {
-    const sheet = orderSheet({ rungYears: [1, 2, 3, 10], drawForYear: () => 10000, startYear: 2026, kind: 'nominal' });
-    expect(sheet.kind).toBe('nominal');
-    expect(sheet.priced).toMatch(/nominal spot curve/);
-    for (const r of sheet.rows) expect(r.giltDetails.every((g) => g.type === 'conventional')).toBe(true);
-    expect(sheet.rows[3].estCost).toBe(Math.round(10000 * Math.pow(1 + nominalYieldForYear(10), -10)));
-    expect(sheet.total).toBeLessThan(40000);
-    const real = orderSheet({ rungYears: [1, 2, 3, 10], drawForYear: () => 10000, startYear: 2026 });
-    expect(real.total).toBeGreaterThan(sheet.total);   // real income costs more than fixed £
+  it('nothing here lists, prices or overrides gilts any more', () => {
+    for (const gone of ['activeLinkers', 'coverage', 'giltsForYear', 'orderSheet', 'setLinkersOverride', 'setLiveGilts', 'isStale']) expect(seam[gone]).toBeUndefined();
   });
 });

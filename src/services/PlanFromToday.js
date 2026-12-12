@@ -377,28 +377,26 @@ export function reviewMonthsFromToday(ladderYears, lived, everyYears = 5) {
   return Array.from({ length: Math.floor(Math.max(0, +ladderYears || 0) / everyYears) }, (_, i) => ((i + 1) * everyYears - e) * 12).filter((t) => t > 0);
 }
 
-/** The first tax year a rung maturing on `iso` pays: a gilt maturing from 1 April of year Y−1 to 31 March of Y pays tax year Y (buildGiltLadder). */
-const taxYearPaidBy = (iso) => +iso.slice(0, 4) + (iso.slice(5, 10) >= '04-01' ? 1 : 0);
+/** The first tax year a rung ending on `iso` pays: a rung ending from 1 April of year Y−1 to 31 March of Y pays tax year Y (buildGiltLadder). */
+export const taxYearPaidBy = (iso) => +String(iso).slice(0, 4) + (String(iso).slice(5, 10) >= '04-01' ? 1 : 0);
 
 /**
  * The gilt ladder of a plan already running, as fullGiltTest buys it (research/plan-start.md §3 "fullGiltTest", §6 decision
  * 8). A ladder's timing is the strategy's own, counted from the plan's year 0 and never from today: its first rung pays
  * plan year `cashYears`, the tax year planFirstTaxYear + cashYears, as it did on the day the plan was made. Seen from today
  * the ladder is bought from the current tax year (`runFirstTaxYear`), so no year already lived is bought a second time, and
- * its cash years are the years from today to that first rung. At least one: the current year's rung, if it had one, matured
- * before its 6 April and its money is cash now. For the same reason only gilts still to mature on `todayIso` are bought, and
- * a year that no such gilt can pay (its rung has matured since the plan was made, or none ever covered it) is paid from cash
- * — without that a running ladder would read as "not affordable" from the day each rung matures to the April it pays.
- * @param {{ planFirstTaxYear: number, runFirstTaxYear: number, cashYears?: number, linkers?: object[], todayIso: string }} a
- * @returns {{ firstTaxYear: number, cashYears: number, linkers: object[] }}  buildGiltLadder's inputs
+ * its cash years are the years from today to that first rung. At least one: the current year's rung, if it had one, ended
+ * before its 6 April and its money is cash now. A rung bought today ends after today, so the first tax year one can pay is
+ * the one after the next 31 March (`firstPaidTaxYear`, worked out from today when not given): a year before it is paid from
+ * cash, so a running ladder never reads as "not affordable" between a rung ending and the April it pays.
+ * @param {{ planFirstTaxYear: number, runFirstTaxYear: number, cashYears?: number, todayIso: string, firstPaidTaxYear?: number }} a
+ * @returns {{ firstTaxYear: number, cashYears: number }}  buildGiltLadder's inputs
  */
-export function ladderAsSeenFromToday({ planFirstTaxYear, runFirstTaxYear, cashYears = 2, linkers = [], todayIso }) {
+export function ladderAsSeenFromToday({ planFirstTaxYear, runFirstTaxYear, cashYears = 2, todayIso, firstPaidTaxYear = null }) {
   const today = String(todayIso || '').slice(0, 10);
-  const live = (Array.isArray(linkers) ? linkers : []).filter((g) => g && (!g.maturityDateIso || g.maturityDateIso > today));
-  // The gilts the ladder builder can buy (buildGiltLadder's own filter): the first tax year any of them pays.
-  const buyable = live.filter((g) => g.lag === 3 && g.cleanPrice != null && g.maturityDateIso).map((g) => g.maturityDateIso).sort();
-  const firstPaid = buyable.length ? taxYearPaidBy(buyable[0]) : null;
+  const firstPaid = Number.isFinite(+firstPaidTaxYear) && firstPaidTaxYear != null ? +firstPaidTaxYear
+    : (/^\d{4}-\d{2}-\d{2}$/.test(today) ? +today.slice(0, 4) + (today.slice(5, 10) >= '03-31' ? 1 : 0) : null);
   const toFirstRung = (+planFirstTaxYear || 0) + Math.max(0, +cashYears || 0) - (+runFirstTaxYear || 0);
   const toFirstPaid = firstPaid != null ? firstPaid - (+runFirstTaxYear || 0) : 0;
-  return { firstTaxYear: +runFirstTaxYear, cashYears: Math.max(1, toFirstRung, toFirstPaid), linkers: live };
+  return { firstTaxYear: +runFirstTaxYear, cashYears: Math.max(1, toFirstRung, toFirstPaid) };
 }

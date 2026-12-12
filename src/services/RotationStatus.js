@@ -30,11 +30,13 @@ export function splitLadderAtAge(plan, cutAge) {
   const soldYears = plan.years.filter((y) => y.age > cutAge && y.from !== 'cash' && y.from !== 'none');
   const keptYears = plan.years.filter((y) => !soldYears.includes(y));
   const soldTidms = new Set(soldYears.map((y) => y.from));
+  // a rung's key: its year (a ladder made from one yield, 7.15.0) or its gilt (a ladder locked before)
+  const keyOf = (o) => o.key || o.tidm;
   // A rung is sold only when EVERY year it funds is above the cut (never split one gilt's job).
   const soldOrders = plan.orders.filter((o) => o.taxYears.every((Y) => {
     const yr = plan.years.find((y) => y.Y === Y); return yr && yr.age > cutAge;
-  }) && soldTidms.has(o.tidm));
-  const soldSet = new Set(soldOrders.map((o) => o.tidm));
+  }) && soldTidms.has(keyOf(o)));
+  const soldSet = new Set(soldOrders.map(keyOf));
   const actuallySoldYears = plan.years.filter((y) => soldSet.has(y.from));
   const blockCostToday = soldOrders.reduce((s, o) => s + o.cost, 0);
   const soldIncomeTotal = actuallySoldYears.reduce((s, y) => s + y.need, 0);
@@ -43,14 +45,16 @@ export function splitLadderAtAge(plan, cutAge) {
 
 /**
  * The block the rotation would sell (index.html rotationWatchHtml, 6.43.0 lifted pure): the rungs whose every year funds
- * ages above the cut, the ages they fund, what they are worth today at the prices at lock (pays × clean price / 100), and
+ * ages above the cut, the ages they fund, what they are worth (at the prices at lock for a ladder locked before 7.15.0, else
+ * at the cost the plan's yield gives), and
  * the income they would give up. Null when the plan has no such rung.
  */
 export function rotationBlock(plan, cutAge) {
   if (!plan || !Array.isArray(plan.years) || !Array.isArray(plan.orders)) return null;
   const sp = splitLadderAtAge(plan, cutAge);
   if (!sp.soldOrders.length) return null;
-  const value = sp.soldOrders.reduce((t, o) => t + (o.pays * (o.cleanPrice ?? 100) / 100), 0);
+  // what the block is worth: a ladder locked before 7.15.0 at its prices at lock; one made from one yield at its cost
+  const value = sp.soldOrders.reduce((t, o) => t + (o.cleanPrice != null ? o.pays * o.cleanPrice / 100 : (+o.cost || 0)), 0);
   const ages = sp.soldYears.map((y) => y.age);
   return { orders: sp.soldOrders, rungs: sp.soldOrders.length, ages: [Math.min(...ages), Math.max(...ages)], years: sp.soldYears.map((y) => +y.Y), value, income: sp.soldIncomeTotal };
 }
@@ -75,7 +79,7 @@ export function rotationMarket(index, triggerPct = ROTATION_DEFAULTS.triggerPct)
 export function sellTicketRows(orders) {
   const rows = (Array.isArray(orders) ? orders : []).map((o, i) => ({
     n: i + 1, name: String(o.name || ''), sedol: o.sedol || '', tidm: o.tidm || '', matures: o.matures || null,
-    nominal: Math.round(+o.nominal || 0), proceeds: Math.max(0, (o.pays * (o.cleanPrice ?? 100) / 100) * (1 - (o.spread ?? SELL_SPREAD)) - SELL_FEE),
+    nominal: Math.round(+o.nominal || 0), proceeds: Math.max(0, (o.cleanPrice != null ? o.pays * o.cleanPrice / 100 : (+o.cost || 0)) * (1 - (o.spread ?? SELL_SPREAD)) - SELL_FEE),
     pays: Math.round(+o.pays || 0), taxYears: Array.isArray(o.taxYears) ? o.taxYears.slice() : []
   }));
   return { rows, proceeds: rows.reduce((t, r) => t + r.proceeds, 0), income: rows.reduce((t, r) => t + r.pays, 0) };

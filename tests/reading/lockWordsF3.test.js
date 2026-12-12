@@ -31,7 +31,7 @@ describe('the lock\'s words and day, one each', () => {
     const h = planDocumentHeaderHtml({ lockedAt: '2024-11-12T23:30:00.000Z', planName: 'Alex', strategy: { id: 'pots-and-valves' } });
     expect(h).toMatch(/data-fact="lock\.date">12 November 2024</);
   });
-  it('a gilt\'s maturity on the order sheet: its day, as the simple view\'s Move page says it', () => {
-    expect(read('index.html')).toMatch(/cellAttr\(o\.tidm, 'matures'\) \+ '>' \+ budEsc\(dayWords\(o\.matures\)/);
+  it('a rung\'s end on the ladder\'s schedule: its day in words (7.15.0: src/ui/ladderScheduleView.js, no gilt named)', () => {
+    expect(read('src/ui/ladderScheduleView.js')).toContain("'A rung ending by ' + esc(dayWords(r.ends || (r.Y + '-03-31')))");
   });
 });

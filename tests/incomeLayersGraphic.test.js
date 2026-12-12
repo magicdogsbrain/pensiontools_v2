@@ -3,7 +3,6 @@ vi.mock('../src/firebase/index.js', () => ({ isFirebaseConfigured: () => false, 
 import { incomeLayersSvg, incomeLayersRows } from '../src/ui/incomeLayersGraphic.js';
 import { createSimulationConfigFromSettings } from '../src/storage/StressRepository.js';
 import { planFromSettings, stressTestStrategy, lumpyByYear } from '../src/strategies/stressTest.js';
-import { realYieldForYear } from '../src/services/LinkerUniverse.js';
 
 const base = { duration: 20, other: 0, pa: 12570, brl: 50270, hrl: 125140, taxMode: 'inflates', protectionMult: 0.8, consecutiveLimit: 3, disableProtection: false, recoveryBuffer: 15000, isaReturn: 0.03, statePension: 11500, statePensionYear: 10,
   equityMin: 300000, bondMin: 150000, cashTarget: 50000, isaBalance: 0, baseSalary: 30000 };
@@ -16,7 +15,7 @@ describe('lumpy items reach every strategy through the plan', () => {
     const { otherIncomeByYear, extraNeedByYear } = lumpyByYear(settings, cfg, 20);
     expect(otherIncomeByYear[4]).toBe(0); expect(otherIncomeByYear[5]).toBe(6000);
     expect(extraNeedByYear[3]).toBe(20000); expect(extraNeedByYear[4]).toBe(0);
-    const p = planFromSettings(settings, cfg, { yieldForYear: realYieldForYear });
+    const p = planFromSettings(settings, cfg, {});
     expect(p.targetSchedule[3]).toBe(50000);          // 30k + car
     expect(p.targetSchedule[6]).toBe(24000);          // 30k − DB
     expect(p.pnvCfg.targetSchedule).toBeNull();       // P&V engine applies DB/extras itself
@@ -34,7 +33,7 @@ describe('lumpy items reach every strategy through the plan', () => {
 describe('incomeLayersRows / incomeLayersSvg', () => {
   const settings = { ...base, dbAmount: 5000, dbStartYear: 2 };
   const cfg = createSimulationConfigFromSettings({}, settings);
-  const p = { ...planFromSettings(settings, cfg, { yieldForYear: realYieldForYear }), mcRuns: 40, stride: 12 };
+  const p = { ...planFromSettings(settings, cfg, {}), mcRuns: 40, stride: 12 };
 
   it('full IL gilt: everything is contract + SP + other; the market layer is empty', () => {
     const r = stressTestStrategy('full-il-gilt', p);

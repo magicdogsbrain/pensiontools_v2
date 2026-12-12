@@ -30,7 +30,8 @@ import { deriveStage } from '../../../src/services/LifeStage.js';
 import { whereAmI } from '../../../src/services/PlanDocument.js';
 import { readDayOf } from '../../../src/services/PlanClosed.js';
 import { planFromSettings, stressTestStrategy } from '../../../src/strategies/stressTest.js';
-import { realYieldForYear, setLinkersOverride } from '../../../src/services/LinkerUniverse.js';
+import { LADDER_YIELD_ASSUMPTION } from '../../../src/services/LadderYield.js';
+import { withLadderYield } from '../../../src/reading/ladderYield.js';
 import { setEquityOverride } from '../../../src/services/EquityIndex.js';
 import { simpleHash } from '../../../src/utils/MathUtils.js';
 import { withoutPotsAsOf } from '../../../src/services/PlanFromToday.js';
@@ -116,15 +117,14 @@ export function recordDiffs(actual, pinned, path = '', out = []) {
 }
 
 /**
- * Freeze the market: the gilt universe and the equity level come from the committed copies in market/, not
- * from src/data/*Snapshot.js, which the nightly data job rewrites. Returns the `as_of` dates for the record.
+ * Freeze the market: the equity level comes from the committed copy in market/. Since 7.15.0 no gilt prices are read: a
+ * ladder is priced from one yield (the plan's own, the one kept from a saved plan's cost, or the dated assumption, whose
+ * date is recorded). Returns the dates for the record.
  */
 export function pinMarket() {
-  const gilts = JSON.parse(readFileSync(join(MARKET_DIR, 'gilts.json'), 'utf8'));
   const equity = JSON.parse(readFileSync(join(MARKET_DIR, 'equity.json'), 'utf8'));
-  setLinkersOverride(gilts);
   setEquityOverride(equity);
-  return { giltsAsOf: gilts.as_of || null, equityAsOf: equity.date || null };
+  return { ladderYieldAsOf: LADDER_YIELD_ASSUMPTION.asOf, equityAsOf: equity.date || null };
 }
 
 /** Paths of every number that is NaN/±Infinity and every value that is undefined, under `v`. */
@@ -234,8 +234,9 @@ export async function evaluatePlan(raw, { name = null } = {}) {
     const { targetSchedule, equityGlide, isaMix, subAsset, extraIncomes, windfalls, extraWithdrawals, taxableMix, ...scalars } = cfg;
     for (const [k, v] of Object.entries(scalars)) if (typeof v === 'number' && !Number.isFinite(v)) note('sim config: ' + k + ' is ' + v);
     for (const k of ['equityStart', 'bondStart', 'cashStart', 'years', 'pa', 'brl', 'hrl']) if (!(typeof cfg[k] === 'number' && Number.isFinite(cfg[k]))) note('sim config: ' + k + ' is not a number (' + cfg[k] + ')');
-    // Mirrors strategyPlanFor() in index.html — the plan the Stress tab, the compare and the lock all run.
-    const p = planFromSettings(stress, cfg, { yieldForYear: realYieldForYear, startAge: +stress.shapeAgeNow || 57 });
+    // Mirrors strategyPlanFor() in index.html — the plan the Stress tab, the compare and the lock all run (7.15.0: read with
+    // the ladder's kept yield, as reading/gather.js enginePlanOf reads it)
+    const p = planFromSettings(withLadderYield(stress), cfg, { startAge: +stress.shapeAgeNow || 57 });
     const r = stressTestStrategy(strategyId, p);
     headline = headlineOf(r, p);
     for (const b of badValues(headline, 'headline')) note(b);

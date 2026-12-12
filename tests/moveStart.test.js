@@ -45,13 +45,11 @@ import { ladderPosition, ladderMonthAdvice, firstRungOf, documentLadder } from '
 import { whereAmI } from '../src/services/PlanDocument.js';
 import { fillOffer, earliestFillMonth, planFillStart, notSetUpWords, fillMarks } from '../src/services/MonthFill.js';
 import { getDefaultStressSettings } from '../src/storage/stressDefaults.js';
-import { setLinkersOverride } from '../src/services/LinkerUniverse.js';
 import { setEquityOverride } from '../src/services/EquityIndex.js';
 import { bannedHits } from './v7/render/checkScreen.js';
 
 const PLANS = join(process.cwd(), 'tests', 'fixtures', 'plans');
 const read = (name) => JSON.parse(readFileSync(join(PLANS, name + '.json'), 'utf8'));
-const GILTS = JSON.parse(readFileSync(join(PLANS, 'market', 'gilts.json'), 'utf8'));
 const EQUITY = JSON.parse(readFileSync(join(PLANS, 'market', 'equity.json'), 'utf8'));
 const NOW = new Date(2026, 10, 4, 12);   // 4 November 2026: tax year 2026/27
 const TODAY = '2026-11-04';
@@ -79,7 +77,6 @@ function recordedFromStop(raw, stop) {
 }
 function at(now, fn) {
   vi.useFakeTimers({ toFake: ['Date'], now });
-  setLinkersOverride(GILTS, now);
   try { return fn(); } finally { vi.useRealTimers(); }
 }
 /**
@@ -95,7 +92,7 @@ const DERIVED = ['yearNum', 'bridgeYear', 'planStartYear', 'strategySource', 'st
 const without = (o, keys) => { const out = { ...o }; for (const k of keys) delete out[k]; return out; };
 
 beforeAll(() => { setEquityOverride(EQUITY); });
-afterAll(() => { setLinkersOverride(null); setEquityOverride(null); vi.useRealTimers(); });
+afterAll(() => { setEquityOverride(null); vi.useRealTimers(); });
 
 describe('the question and the offer on a locked plan', () => {
   it('a locked retired plan that does not say when work stopped is asked, once: "Leave it" is remembered', () => {

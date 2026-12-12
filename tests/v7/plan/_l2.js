@@ -15,7 +15,7 @@ import { runLasts } from '../../../src/answers/plan/lastsRun.js';
 import { effectiveStressSettings } from '../../../src/services/PlanReading.js';
 import { createSimulationConfigFromSettings } from '../../../src/storage/StressRepository.js';
 import { planFromSettings, stressTestStrategy } from '../../../src/strategies/stressTest.js';
-import { realYieldForYear } from '../../../src/services/LinkerUniverse.js';
+import { withLadderYield } from '../../../src/reading/ladderYield.js';
 import { oneAnswer, worstStarts, earlierTestNote } from '../../../src/services/OneAnswer.js';
 import { namedStartRows, SCENARIO_STARTS, decadeFigures, CONTRACT } from '../../../src/services/NamedStarts.js';
 import { generateDrawdownSchedule } from '../../../src/services/DrawdownService.js';
@@ -30,7 +30,7 @@ export const isLocked = (p) => !!(p.decisionTool && p.decisionTool.settings && p
 export function plannerRun(plan, now) {
   const s = effectiveStressSettings(plan, { now });
   const sid = s.strategyId || 'pots-and-valves';
-  const p = planFromSettings(s, createSimulationConfigFromSettings({}, s), { yieldForYear: realYieldForYear, startAge: +s.shapeAgeNow || 57, now });
+  const p = planFromSettings(withLadderYield(s, { now }), createSimulationConfigFromSettings({}, s), { startAge: +s.shapeAgeNow || 57, now });
   const r = stressTestStrategy(sid, p);
   return { sid, p, r, a: oneAnswer(r, p) };
 }

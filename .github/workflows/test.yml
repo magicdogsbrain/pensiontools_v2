@@ -1,8 +1,9 @@
 name: test
 
 # The safety net: the whole suite plus a production build on every push to a branch and every pull
-# request. A release tag points at a commit main has already tested, so tags do not run it again
-# (the repository is private: Actions minutes are counted).
+# request. A release tag points at a commit main has already tested, so tags do not run it again.
+# Node 24 in every job (7.15.0), the Node our machines run, so the identity pins' exact digests are read on the same Node
+# (tests/planFromToday.identity.test.js compares them byte for byte only on the pins' own architecture).
 on:
   push:
     branches: ['**']
@@ -28,11 +29,13 @@ jobs:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4]
+    env:
+      TZ: Europe/London      # the clock the planner's months are read on, as the browser jobs pin it
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
       - run: npm ci
       - run: npx vitest run --shard=${{ matrix.shard }}/4
@@ -46,16 +49,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run build
 
   browser:
     # The browser job (V7 build brief, package 5): both builds, served with the real security headers, walked
-    # in real browsers. A SEPARATE job: it does not wait for `test`, `test` does not wait for it, and the
-    # nightly data update (update-gilt-data.yml) never runs it — so a browser problem cannot block the data
-    # bot. Pictures are made and uploaded with the report; they are not compared until we approve a
+    # in real browsers. A SEPARATE job: it does not wait for `test`, and `test` does not wait for it. Pictures are made and uploaded with the report; they are not compared until we approve a
     # first set (the picture gate: see e2e/screens.spec.js and RELEASING.md).
     # Step 4 adds A's and B's journeys, their named states in the crawl, keyboard and sameness cases and 36
     # pictures: about 4 minutes more, planned under 12 minutes in all against the 15-minute limit (test plan
@@ -81,11 +82,12 @@ jobs:
     env:
       HOME: /root            # Firefox refuses to start in a container without this
       TZ: Europe/London
+      NODE_OPTIONS: --max-old-space-size=4096   # the Playwright runner ran out of heap on a long spec (7.14.0, phone-390)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
       - run: npm ci
       # The published build (dist/prod, the current app and V7 exactly as deployed) and V7's test build (dist/test).

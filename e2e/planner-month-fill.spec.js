@@ -233,6 +233,8 @@ test.describe('Month by month, without an account', () => {
     const calculate = page.locator('#decisionForm button[type="submit"]');
     // August, a month before the year's set-up: refused before the engine runs (the set-up already counts it), on the page too
     await page.locator('#entryMonth').fill('2026-08');
+    // the month's fill reads the records first: the boxes are typed once it has landed, as a person sees them refilled
+    await expect(page.locator('#entryMonth')).toHaveAttribute('data-prefilled-for', '2026-08', { timeout: 15_000 });
     // no record before August to fill the boxes from: the figures typed, as the platform shows them
     await page.locator('#entryPlatTotal').fill('587700');
     await page.locator('#entryPlatCash').fill('47600');

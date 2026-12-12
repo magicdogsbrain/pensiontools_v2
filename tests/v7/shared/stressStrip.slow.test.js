@@ -12,7 +12,10 @@ import { answerC } from '../c/_c.js';
 import { answerD, withPlanPath } from '../d/_d.js';
 import { stripAmountOf } from '../../../src/v7/state/select.js';
 
-const STRIP_BUDGET_MS = 2_500;
+// Our limit; on GitHub's runners (process.env.CI: two shared cores, about 2.5 times slower than our machines) times 2.5,
+// stated here rather than skipped.
+const CI_FACTOR = process.env.CI ? 2.5 : 1;
+const STRIP_BUDGET_MS = 2_500 * CI_FACTOR;
 const stateOf = (q, name) => JSON.parse(readFileSync(join(process.cwd(), 'tests/v7/states', q, name + '.json'), 'utf8'));
 
 describe('the strip\'s time at 1,000 futures (≤ 2.5 s)', () => {

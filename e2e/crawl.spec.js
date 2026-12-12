@@ -15,7 +15,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, v7, waitsFor, lookOver, axeProblems, checkScreenOnPage, notIgnored, namedStates, readState, drawState, retiredWording, fixtureTyping, mustFill, ADDRESSES, FRONT_LINKS, NEEDS, BUILT, REPO, LAYOUT_UNDER_TEST } from './helpers/app.js';
+import { test, expect, v7, waitsFor, lookOver, axeProblems, checkScreenOnPage, notIgnored, namedStates, readState, drawState, retiredWording, fixtureTyping, mustFill, ADDRESSES, FRONT_LINKS, NEEDS, BUILT, REPO, LAYOUT_UNDER_TEST, CI_FACTOR } from './helpers/app.js';
 import { parse, screenName } from '../src/v7/router/routes.js';
 import { BUILT as BUILT_QUESTIONS } from '../src/v7/rail/questions.js';
 
@@ -115,6 +115,8 @@ for (const q of ['a', 'b']) {
       });
 
       test(`${q}/${name}: every address opens over it`, async ({ page }) => {
+        // every address of a couple's state is a run of its own: 60 s here, times CI_FACTOR on GitHub's runners
+        test.setTimeout(60_000 * CI_FACTOR);
         const state = readState(name, q);
         const app = v7(page, 'test', q);
         await app.open('#/');

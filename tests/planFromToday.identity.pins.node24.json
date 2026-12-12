@@ -1,5 +1,6 @@
 {
  "node": "24",
+ "arch": "arm64",
  "clocks": {
   "corpus": "2026-09-30T11:00:00.000Z",
   "lastBeforeApril": "2027-04-05T11:00:00.000Z",

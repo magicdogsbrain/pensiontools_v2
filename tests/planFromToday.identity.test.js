@@ -9,11 +9,11 @@
  *   (stressTestStrategy 'full-il-gilt', fullGiltTest), the plan's own strategy and buildPlanDocument on it, planOfRecordFor
  *   (the Decision settings as the lock seeds them) and householdDrawSplit (each plan with the couple fixture's partner).
  * The pins in planFromToday.identity.pins.node<major>.json were written by the code BEFORE the change (on today's corpus:
- * a checkout of it with this file copied in, run with PIN_IDENTITY=1 under each Node major we run — 24 on our machines,
- * 20 in CI — and only ever on the code before a change, or the pin proves nothing). Without the variable the pins are
+ * a checkout of it with this file copied in, run with PIN_IDENTITY=1 under each Node major we run — 24, on our machines
+ * and in CI since 7.15.0 — and only ever on the code before a change, or the pin proves nothing). Without the variable the pins are
  * only read: a missing pins file for the Node running fails, it is never written over.
  * Two digests of each output, both compared against the pins of the same Node major:
- *   - `exact`: every number as the engine left it — byte for byte.
+ *   - `exact`: every number as the engine left it — byte for byte (compared on the pins' own Node major and architecture).
  *   - `sf6`: every number to 6 significant figures (a readable second check).
  * Why one file per Node: Node 20 differs from 24 in the last bit of some Math.pow (tests/fixtures/plans/checks.mjs sig12),
  * and a digest has no tolerance, so a figure that sits on a rounding edge can hash differently even at 6 significant
@@ -121,7 +121,10 @@ const ADDED_AFTER_THE_PINS = Object.freeze({
  */
 const NODE = String(process.versions.node).split('.')[0];
 // One pins file per Node major, each taken on the code before the change with that Node: simulated money can differ in
-// its last bits between Node 20 (CI) and 24, and a hash has no tolerance, so each Node is held to its own exact figures.
+// its last bits between Node majors, and a hash has no tolerance, so each Node is held to its own exact figures. The file
+// also records the machine's architecture (`arch`): the same Node on another processor (GitHub's x64 runners against our
+// arm64 machines) can round a last bit differently in Math.exp and friends, so `exact` is compared only where the Node
+// major and the architecture are the pins' own; `sf6` (every number to 6 significant figures) is compared everywhere.
 const PINS = join(process.cwd(), 'tests', `planFromToday.identity.pins.node${NODE}.json`);
 
 const raws = Object.fromEntries(readdirSync(PLANS).filter((f) => /^\d\d-.*\.json$/.test(f)).sort().map((f) => [f.slice(0, -5), JSON.parse(readFileSync(join(PLANS, f), 'utf8'))]));
@@ -129,6 +132,8 @@ const raws = Object.fromEntries(readdirSync(PLANS).filter((f) => /^\d\d-.*\.json
 const WRITE = process.env.PIN_IDENTITY === '1';
 const pinned = !WRITE && existsSync(PINS) ? JSON.parse(readFileSync(PINS, 'utf8')) : null;
 const names = pinned ? Object.keys(pinned.fixtures) : Object.keys(raws);
+// byte for byte only on the platform the pins were taken on (Node major and architecture); 6 significant figures everywhere
+const SAME_PLATFORM = !!pinned && String(pinned.node) === NODE && pinned.arch === process.arch;
 
 /** JSON of a value with functions left out and numbers as given (`exact`) or to 6 significant figures (`sf6`). */
 const digest = (v) => {
@@ -326,7 +331,7 @@ afterAll(() => {
     fixtures[name] = {};
     for (const clock of clocks) fixtures[name][clock] = Object.fromEntries(Object.entries(run(name, clock).outputs).map(([fn, v]) => [fn, digest(v)]));
   }
-  writeFileSync(PINS, JSON.stringify({ node: NODE, clocks: Object.fromEntries(Object.entries(CLOCKS).map(([k, d]) => [k, d.toISOString()])), fixtures }, null, 1) + '\n');
+  writeFileSync(PINS, JSON.stringify({ node: NODE, arch: process.arch, clocks: Object.fromEntries(Object.entries(CLOCKS).map(([k, d]) => [k, d.toISOString()])), fixtures }, null, 1) + '\n');
 });
 
 describe('a plan in year 0 or before: every figure as it was (the plan as seen from today is the identity)', () => {
@@ -351,7 +356,7 @@ describe('a plan in year 0 or before: every figure as it was (the plan as seen f
         for (const [fn, v] of Object.entries(outputs)) {
           const got = digest(v);
           expect(fn + ' ' + got.sf6).toBe(fn + ' ' + want[fn].sf6);
-          expect(fn + ' exact ' + got.exact).toBe(fn + ' exact ' + want[fn].exact);
+          if (SAME_PLATFORM) expect(fn + ' exact ' + got.exact).toBe(fn + ' exact ' + want[fn].exact);
         }
       }, 60000);
     }

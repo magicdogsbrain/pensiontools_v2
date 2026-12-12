@@ -128,6 +128,18 @@ describe('browser tests: rules kept by reading the files', () => {
     expect(tags.filter((t) => t.tag !== v)).toEqual([]);
   });
 
+  it('every workflow runs Node 24 (7.15.0, the Node of the identity pins); the suite on London time, the browser shards with room on the heap', () => {
+    const versions = [];
+    for (const f of WORKFLOWS) for (const m of read(f).matchAll(/node-version:\s*(\S+)/g)) versions.push({ f, v: m[1] });
+    expect(versions.length).toBe(6);   // test.yml three, nightly.yml two, screenshots.yml one
+    expect(versions.filter((x) => x.v !== '24')).toEqual([]);
+    const yml = read('.github/workflows/test.yml');
+    const job = (name, next) => yml.slice(yml.indexOf('\n  ' + name + ':'), next ? yml.indexOf('\n  ' + next + ':') : undefined);
+    expect(job('test', 'build')).toMatch(/TZ: Europe\/London/);
+    expect(job('browser')).toMatch(/NODE_OPTIONS: --max-old-space-size=4096/);
+    expect(yml).not.toMatch(/repository is private/);
+  });
+
   it('the browser job is separate, and the suite and the build are their own jobs', () => {
     const yml = read('.github/workflows/test.yml');
     const testJob = jobText(yml, 'test');

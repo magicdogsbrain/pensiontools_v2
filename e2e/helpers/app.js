@@ -692,11 +692,14 @@ export const FIRST_ANSWER_BUDGET = Object.freeze({
 export const SLOWDOWN = Number(process.env.E2E_SLOWDOWN) || 4;
 // "Try the bad years" (7.9.0; the build spec's §1.4): the strip under C's and D's answers, every row; the panel on a plan's
 // "Does it last?", every row (As planned first, streamed). Measured at full speed, as the other waits are, against these.
-export const STRIP_BUDGET = 2_500 * SLOWDOWN;
-export const PANEL_BUDGET = 9_600 * SLOWDOWN;
+// On GitHub's runners (process.env.CI: two shared cores, a container, the answer worker beside the browser) our budgets
+// times CI_FACTOR, stated here: the same limits, read on a slower machine, never skipped.
+export const CI_FACTOR = process.env.CI ? 2.5 : 1;
+export const STRIP_BUDGET = 2_500 * SLOWDOWN * CI_FACTOR;
+export const PANEL_BUDGET = 9_600 * SLOWDOWN * CI_FACTOR;
 // "Your review" (7.10.0; spec-7100 §4.1): one row of a review's run (a Moving review's as planned and what is held, a
 // Living-on-it review's from today), 1.2 s idle on the reference machine; measured at full speed against 1.5 s × the slowdown.
-export const REVIEW_BUDGET = 1_500 * SLOWDOWN;
+export const REVIEW_BUDGET = 1_500 * SLOWDOWN * CI_FACTOR;
 export const KEY_DELAY = 120;        // one key at a time, as a person types (catches a box that loses its place)
 
 /**

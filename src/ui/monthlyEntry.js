@@ -211,7 +211,11 @@ export function installMonthlyEntryHandlers(deps) {
   const monthBox = el('entryMonth');
   if (monthBox && typeof deps.getHistoryAsync === 'function') {
     monthBox.addEventListener('change', async () => {
+      // the month the boxes are filled for, said on the box once the fill has landed (data-prefilled-for): the fill reads the
+      // records first, so figures typed before it lands would be written over (a GitHub run, 12 Dec 2026)
+      const m = monthBox.value; delete monthBox.dataset.prefilledFor;
       try { prefillForEntryMonth(await deps.getHistoryAsync({ limit: 1000 }).catch(() => [])); } catch (e) { /* the boxes stay as they are */ }
+      if (monthBox.value === m) monthBox.dataset.prefilledFor = m;
     });
   }
   w.openFundBucketModal = function (bucket, fieldId, title) {

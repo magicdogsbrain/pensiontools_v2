@@ -189,7 +189,9 @@ describe('the time each row takes (1,000 futures; idle: each row ≤ 1.5 s, the 
   it('the slowest corpus plan, with what it keeps (eight rows), in plain Node: the faster of two tries of each row', () => {
     // (a test runner's module transform slows the engine by more than half again, so the time is taken in plain Node;
     // V7_TIMING_SLACK for a loaded machine — a failure under load is rerun alone before it is called red)
-    const SLACK = +(process.env.V7_TIMING_SLACK || 1);
+    // on GitHub's runners (process.env.CI: two shared cores, about 2.5 times slower than our machines) our limits times 2.5,
+    // stated here rather than skipped
+    const SLACK = +(process.env.V7_TIMING_SLACK || (process.env.CI ? 2.5 : 1));
     const out = spawnSync(process.execPath, [join(process.cwd(), 'tests/v7/plan/stressTiming.mjs')], { encoding: 'utf8' });
     expect(out.status, out.stderr).toBe(0);
     const { rows, panel } = JSON.parse(out.stdout.trim().split('\n').pop());

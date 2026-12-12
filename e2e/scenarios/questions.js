@@ -78,6 +78,7 @@ export const QUESTIONS = Object.freeze([
   { id: 'R2', stage: 'later', text: 'Am I where I left off, in the view I chose, on the plan I had open?', asked: 'whether the site opens where it was left, in the view chosen', owner: 'VIEWS', screen: 'Landing, both views', sc: ['s16'], was: 'P' },
   { id: 'R3', stage: 'later', text: 'Does the home tell me the answer in pounds without opening anything?', asked: 'whether the home gives the answer in pounds without a press', owner: 'SAVER', screen: 'Plan home', sc: ['s02', 's04'], was: 'N' },
   { id: 'R4', stage: 'later', text: 'What is due next, the same in both views, true for today?', asked: 'what is due next, the same in both views', owner: 'FACTS', screen: 'Home "To do"; full view "Next:"', sc: ['s06'], was: 'P' },
+  { id: 'R6', stage: 'later', text: 'Where does my plan stand, read as one piece?', asked: 'where the plan stands, read as one piece', owner: 'FACTS', screen: 'Review', sc: ['s27'], was: 'N' },
   { id: 'R5', stage: 'later', text: 'Does the full view know what I typed in the simple view?', asked: 'whether the full view knows what was typed in the simple view', owner: 'VIEWS', screen: 'Full view first screen', sc: ['s07', 's16'], was: 'N' },
   // Trust
   { id: 'T1', stage: 'trust', text: 'Does every page give the same value for the same fact?', asked: 'whether every page gives the same value for the same fact', owner: 'FACTS', screen: 'The register', sc: ['s06'], was: 'P' },
@@ -108,5 +109,7 @@ export const SCENARIOS = Object.freeze({
   s13: { file: 's13-pat-late-starter.spec.js', who: 'Pat, 52', built: true, part: 2 },
   ...Object.fromEntries(['s14', 's15', 's16', 's17', 's18', 's19', 's20', 's21', 's22', 's23', 's24', 's25'].map((s) => [s, { file: null, who: null, built: false, part: 2 }])),
   // round 3 (7.12.0): Jo's sentence followed through, five changes of mind, both views
-  s26: { file: 's26-jo-changes-her-mind.spec.js', who: 'Jo, 33', built: true, part: 2 }
+  s26: { file: 's26-jo-changes-her-mind.spec.js', who: 'Jo, 33', built: true, part: 2 },
+  // 7.14.0: the Review read on a locked plan with months recorded
+  s27: { file: 's27-pat-reads-the-review.spec.js', who: 'Pat, 63', built: true, part: 2 }
 });

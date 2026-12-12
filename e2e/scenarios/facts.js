@@ -46,7 +46,8 @@ export const PAGES = Object.freeze({
     'tax years': { tab: 'decision', sub: 'taxyears' },
     accumulation: { tab: 'accumulation' },
     transition: { tab: 'transition' },
-    household: { tab: 'household' }
+    household: { tab: 'household' },
+    review: { tab: 'review' }
   }
 });
 

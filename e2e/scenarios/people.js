@@ -64,3 +64,6 @@ export const CHECKER = Object.freeze({
 
 /** Lee, 58 (round 3): £120,000, £400 a month from take-home pay and £200 from the employer, £2,200 a month from 63. */
 export const LEE58 = Object.freeze({ name: 'Lee', age: 58, pot: 120000, fromTakeHome: 400, employer: 200, stopAge: 63, wantMonthly: 2200 });
+
+/** s27 (7.14.0): living on a locked plan with two months recorded, reading the Review. */
+export const PAT63 = Object.freeze({ name: 'Pat', age: 63, pot: 450000, isa: 30000, potDec: 446000 });

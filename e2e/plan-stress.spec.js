@@ -125,33 +125,6 @@ test.describe('"Test what you keep against your plan", without an account', () =
   // 7.15.0: the planner's Transition tab works by class and by year and no longer tests what is held, so the test of it
   // went; the question app's page above keeps its own.
 });
-    await page.evaluate(([k, text, rk, req]) => { sessionStorage.setItem(k, text); sessionStorage.setItem(rk, req); }, [GUEST_KEY, planted, OPEN_PLACE_KEY, request]);
-    await page.goto(PROD + CLASSIC_PATH);
-    await expect(page.locator('#mainApp')).toBeVisible({ timeout: 45_000 });
-    await page.evaluate(() => switchToTab('transition'));
-    const box = page.locator('#transitionPage');
-    await expect(box.locator('#transitionKeepTest')).toHaveAttribute('data-status', 'untested', { timeout: 45_000 });
-    const opened = JSON.parse(await stored(page)).find((p) => p.id === ID);
-    await box.locator('#keepTestRun').click();
-    await expect(box.locator('#keepTestResult')).toBeVisible({ timeout: 120_000 });
-    await expect(box.locator('#keepTestResult')).toContainText('runs short at');
-    await box.locator('#keepTestAccept').click();
-    await box.locator('#keepTestConfirmYes').click();
-    await expect(box.locator('#transitionKeepTest')).toHaveAttribute('data-status', 'agreed', { timeout: 45_000 });
-    const after = JSON.parse(await stored(page)).find((p) => p.id === ID);
-    expect(after.planAmendments).toHaveLength(1);
-    expect(withoutAgreements(after), 'the settings and the plan document untouched').toBe(withoutAgreements(opened));
-    expect(after.planDocument).toEqual(JSON.parse(planted)[0].planDocument);
-    const shot = shots('classic-keep-test', info);
-    if (shot) await page.screenshot({ path: shot, fullPage: true });
-    // Undo (7.7.0 review): the list put back as it was, in one save
-    await box.locator('#keepTestUndo').click();
-    await expect(box.locator('#transitionKeepTest')).toHaveAttribute('data-status', 'untested', { timeout: 45_000 });
-    const undone = JSON.parse(await stored(page)).find((p) => p.id === ID);
-    expect(undone.planAmendments || []).toEqual([]);
-    expect(withoutAgreements(undone)).toBe(withoutAgreements(opened));
-  });
-});
 
 // ---- "Try the bad years" (7.9.0) ------------------------------------------------------------------------------------------
 

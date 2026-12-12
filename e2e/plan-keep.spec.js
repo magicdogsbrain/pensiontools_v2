@@ -137,26 +137,3 @@ test.describe('"Keep this", without an account', () => {
   // 7.15.0: the planner's Transition tab works by class and by year (src/ui/movingByClassView.js) and shows no line of what
   // is held, so it has no "Keep this": that test went with it. The question app's page above keeps its own.
 });
-    await page.evaluate(([k, text, rk, req]) => { sessionStorage.setItem(k, text); sessionStorage.setItem(rk, req); }, [GUEST_KEY, planted, OPEN_PLACE_KEY, request]);
-    await page.goto(PROD + CLASSIC_PATH);
-    await expect(page.locator('#mainApp')).toBeVisible({ timeout: 45_000 });
-    await page.evaluate(() => switchToTab('transition'));
-    const box = page.locator('#transitionPage');
-    await expect(box).toContainText('Paying for it', { timeout: 45_000 });   // (7.12.0: the move's section for what pays for the buys)
-    const keepBox = box.locator(`select[data-on-change^="keepHolding(${SHARE},this.value,"]`);
-    await expect(keepBox).toBeVisible();
-    // in the first column: on a phone it is on screen without scrolling the table sideways
-    const kb = await keepBox.boundingBox();
-    expect(kb.x, 'Keep this is on screen').toBeLessThan(page.viewportSize().width - 40);
-    const opened = JSON.parse(await stored(page)).find((p) => p.id === ID);
-    await keepBox.selectOption('mineGaps');
-    await expect(box).toContainText('Kept by you', { timeout: 45_000 });
-    await expect(box.locator('#transitionGaps [data-line="canFall"]')).toHaveText('What you keep by choice can fall in value; if it is worth less when you sell, the gap is bigger.');
-    const after = JSON.parse(await stored(page)).find((p) => p.id === ID);
-    expect(after.holdings.lines[SHARE].keep).toEqual({ as: 'mine', fundsGaps: true });
-    expect(withoutRecord(after), 'the settings and the plan document untouched').toBe(withoutRecord(opened));
-    expect(after.planDocument).toEqual(JSON.parse(planted)[0].planDocument);
-    const shot = shots('classic-transition', info);
-    if (shot) await page.screenshot({ path: shot, fullPage: true });
-  });
-});

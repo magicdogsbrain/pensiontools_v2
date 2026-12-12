@@ -1868,8 +1868,9 @@
       body.rv-print #review-content { display: block !important; }
       body.rv-print .rv-card { border: none; padding: 0; max-width: none; background: #fff; }
       body.rv-print .rv-section > h2, body.rv-print .rv-lead { break-after: avoid; page-break-after: avoid; }
-      body.rv-print .rv-chart, body.rv-print .rv-table tr, body.rv-print .rv-list li { break-inside: avoid; page-break-inside: avoid; }
-      body.rv-print .machine-scroll { overflow: visible; }
+      body.rv-print .rv-chart, body.rv-print .rv-table tr, body.rv-print .rv-list li, body.rv-print .rv-tablewrap, body.rv-print section[data-rv="basis"] { break-inside: avoid; page-break-inside: avoid; }
+      body.rv-print .machine-scroll, body.rv-print .rv-tablewrap { overflow: visible; }
+      body.rv-print .rv-table thead { display: table-header-group; }
       body.rv-print .machine-scroll svg { min-width: 0 !important; }
     }
     .keynums { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 22px; }
@@ -2203,7 +2204,7 @@
     .assump .assump-kv .note { color: var(--text-muted); font-size: 12px; grid-column: 2; }
     @media (max-width: 700px) { .assump .assump-kv > div { grid-template-columns: 1fr; } .assump .assump-kv .note { grid-column: 1; } }
     </style>
-  <script type="module" crossorigin src="./assets/main-4FA3sMXn.js"></script>
+  <script type="module" crossorigin src="./assets/main-ZsXTI3xv.js"></script>
 </head>
 <body>
   <!-- Global Loading Overlay -->

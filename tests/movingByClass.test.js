@@ -150,3 +150,16 @@ describe('a record keeps the amounts by class, the way and the mix', () => {
     expect(r.mix).toBeUndefined();
   });
 });
+
+describe('movingOf: a plan that has stopped work without saying when', () => {
+  it('reads as stopped, so the path is the plan\'s mix itself', async () => {
+    const { movingOf } = await import('../src/services/MovingByClass.js');
+    const { deriveTiming } = await import('../src/services/PlanTiming.js');
+    const now = new Date('2026-09-30T08:00:00Z');
+    const settings = { currentAge: 64, firstTaxYear: 2026, shapeAgeNow: 64, equityPct: 60, bondPct: 30, cashPct: 10 };
+    expect(deriveTiming(settings, now).mode).toBe('retired');
+    const M = movingOf({ stressTool: { settings } }, { now, settings });
+    expect(M.stop).toBe(null);
+    expect(M.stopped).toBe(true);
+  });
+});

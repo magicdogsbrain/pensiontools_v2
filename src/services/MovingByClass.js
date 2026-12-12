@@ -23,6 +23,7 @@ import { discount, yearsBetween } from './LadderYield.js';
 import { holdingsLines, normaliseWrapper, numOrNull } from './HoldingsRecord.js';
 import { SUB_ASSET_PROFILES } from './SubAssetModel.js';
 import { savingPathMixes } from './SavingPath.js';
+import { deriveTiming } from './PlanTiming.js';
 
 export const CLASSES = Object.freeze(['shares', 'bonds', 'cash', 'other']);
 export const CLASS_WORDS = Object.freeze({ shares: 'Shares', bonds: 'Bonds', cash: 'Cash', other: 'Other' });
@@ -223,6 +224,11 @@ export function ladderYearsOf(ladder, { todayIso }) {
     .map((r) => ({ Y: +r.Y, need: num(r.need), yearsAway: Math.max(0, yearsBetween(todayIso, String(r.matures || (r.Y + '-03-31'))) ) }));
 }
 
+/** Whether the plan's timing reads as already stopped (a plan drawing since a date it does not give has no stop month). */
+function retiredMode(s, now) {
+  try { return deriveTiming(s, now).mode === 'retired'; } catch { return false; }
+}
+
 /**
  * The Transition tab's reading (7.15.0), by class and by year: the mix today, the plan's target and the path between them
  * over the moving window, where today sits against the path, this year's step in pounds (new money first), the choice to
@@ -264,6 +270,7 @@ export function movingOf(plan, { now, settings = null, ladder = null, yields = n
   }
   return {
     today, target, from: fromMix, window, windowChosen: windowChosenOf(plan), stop, yearsToStop, path, aim, drift, keep, newMoney, step, funding,
-    stopped: monthsToStop != null && monthsToStop <= 0
+    // stopped: the stop month has come, or the plan says work has stopped without saying when (deriveTiming's 'retired')
+    stopped: (monthsToStop != null && monthsToStop <= 0) || retiredMode(s, now)
   };
 }

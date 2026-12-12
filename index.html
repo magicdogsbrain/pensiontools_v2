@@ -3223,7 +3223,7 @@
                   <label class="hint" id="giltRotateWrap" style="display:none;flex-direction:column;gap:2px;">Rotation: keep rungs to age<input type="number" id="giltRotateCut" min="65" max="88" value="75" style="width:80px;" data-on-input="refreshStrategyCosts()"></label>
                   <label class="hint" style="display:flex;flex-direction:column;gap:2px;">Money left over <span class="hlp" tabindex="0" data-tip="What is left after the cash years and the gilts are bought. Kept: it holds its value. Invested: it goes into a world-equity fund, charged like your other funds, so what you would have left rides the market. On the full ladder the gilts pay the plan and it is never drawn. On the ladder + rotation, kept or invested, it also pays any rotated year the sleeve cannot, before that year counts as cut.">?</span><select id="giltSpare" style="max-width:260px;" data-on-change="refreshStrategyCosts()"><option value="held">Kept, holding its value</option><option value="growth">Invested in shares (a growth part)</option></select></label>
                 </div>
-                <p class="hint" style="margin:6px 0 0;">Priced against <strong>Your pot</strong> above (<span id="giltPotEcho">—</span>); a held ISA is left out. Uses your income shape, your State Pension date, and the latest gilt prices and index ratios.</p>
+                <p class="hint" style="margin:6px 0 0;">Priced against <strong>Your pot</strong> above (<span id="giltPotEcho">—</span>); a held ISA is left out. Uses your income shape, your State Pension date and the ladder’s one yield, which you can change in these settings.</p>
                 <p id="giltCostLine" class="hint" style="margin:6px 0 0;"></p>
               </div>
               <div style="display:none;">
@@ -7772,7 +7772,7 @@
         + '</div>';
       h += '<p class="hint" style="margin-top:8px;">Figures are in today\'s money' + (lp.source === 'cash' ? '.' : ' — scale by the RPI uplift the rung actually paid.') + '</p>';
       if (lp.next) {
-        h += '<p style="font-size:14px;margin-top:8px;"><strong>Next maturity:</strong> ' + budEsc(lp.next.tidm) + ' on ' + dt(lp.next.matures)
+        h += '<p style="font-size:14px;margin-top:8px;"><strong>Next rung:</strong> an index-linked gilt maturing in ' + new Date(lp.next.matures).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
           + ' — about ' + g(lp.next.pays) + ' for ' + budEsc((lp.next.taxYears || []).map((Y) => Y + '/' + String(Y + 1).slice(2)).join(' + '))
           + (lp.next.sitsMonths > 1 ? '. It arrives ' + lp.next.sitsMonths + ' months before the tax year it is for.' : '.') + '</p>';
       }
@@ -8015,7 +8015,7 @@
         const lockable = Math.floor(surplus / Math.max(1, rungCost));
         box.innerHTML = '<div class="alert alert-success"><strong>Trigger! Sleeve ' + gbp(V) + ' is above the band (' + gbp(Math.round(b * G)) + ').</strong> '
           + 'The surplus above the path (' + gbp(Math.round(surplus)) + ') could lock ≈ <strong>' + lockable + ' more year' + (lockable === 1 ? '' : 's') + '</strong> of income'
-          + ' — or it is ' + gbp(Math.round(surplus)) + ' of spendable money this year. Your call; the order sheet is in Stress → Strategies.</div>';
+          + ' — or it is ' + gbp(Math.round(surplus)) + ' of spendable money this year. Your call; what each year costs is in Stress → Strategies.</div>';
       } else {
         box.innerHTML = '<div class="alert alert-info">No action: sleeve ' + gbp(V) + ' vs glide path ' + gbp(Math.round(G)) + ' (band at ' + gbp(Math.round(b * G)) + '). '
           + (surplus > 0 ? 'Spendable surplus above the path: ' + gbp(Math.round(surplus)) + '.' : 'Below the path — the plan expected this in ' + '' + 'some histories; the banked rungs still pay.') + '</div>';
@@ -8164,7 +8164,7 @@
           const pot = (alloc.equityMin || 0) + (alloc.bondMin || 0) + (alloc.cashTarget || 0) + (alloc.diversifierStart || 0) + (+document.getElementById('ssIsaBalance')?.value || 0);
           const echo = document.getElementById('giltPotEcho'); if (echo) { const potV = +document.getElementById('ssPot')?.value || pot; const isaV = +document.getElementById('ssIsaBalance')?.value || 0; const hold = document.getElementById('ssIsaPolicy')?.value === 'hold'; echo.textContent = gbp(potV) + (isaV ? (hold ? ' — ISA ' + gbp(isaV) + ' held aside' : ' + ISA ' + gbp(isaV)) : ''); }
           const el = document.getElementById('giltCostLine');
-          if (el) el.textContent = 'The order sheet is priced when you run the Monte Carlo tab or the Strategies compare (it needs your saved income shape and State Pension date).';
+          if (el) el.textContent = 'The ladder’s cost is worked out from its one yield when you run the Monte Carlo tab or the Strategies compare (it needs your saved income shape and State Pension date).';
           return;
         }
         if (way !== 'ladder-and-ratchet' && way !== 'floor-and-flex') return;
@@ -8733,7 +8733,7 @@
         decades: () => '',
         shines: ['Never triggers → identical to the full ladder: every year bought, nothing to decide', 'The dry powder is not cash — it earns its real yield while it waits, so waiting costs nothing', 'Buying equities 30%+ down has beaten holding the long rungs in every historical trigger episode fired before 65 (16 of 16; 14 of 16 fired later — both failures are 1929–30)'],
         fails: ['A 1929-scale collapse arriving after 65: the sleeve never recovers and the rotated years are cut (the floor and State Pension still pay)', 'The rule only works if it is followed — selling the floor early, or not selling on the day, are both worse than either pure strategy', 'Bootstrapped futures, which cannot see the trigger, put the cut risk near the untriggered odds — treat that as the honest floor'],
-        doWhat: ['<strong>Once:</strong> buy the full ladder (same order sheet as the plain ladder)', '<strong>Monthly:</strong> nothing — the March routine is the ladder\'s', '<strong>The one watch:</strong> is the market 30% below its high? The app tracks it nightly', '<strong>On the day:</strong> sell the block by phone, buy the equity fund, switch the plan — the app prints the sell ticket'],
+        doWhat: ['<strong>Once:</strong> buy the full ladder (the same years as the plain ladder)', '<strong>Monthly:</strong> nothing — the March routine is the ladder\'s', '<strong>The one watch:</strong> is the market 30% below its high? The app tracks it nightly', '<strong>On the day:</strong> sell the block by phone, buy the equity fund, switch the plan — the app prints the sell ticket'],
         exit: ['Before the trigger: sell any rung at market, as with the plain ladder', 'After it: the sleeve is a fund — sell any day; or rebuy the rungs if yields and the sleeve ever make it cheap']
       },
       'ladder-and-ratchet': {
@@ -11341,7 +11341,7 @@
       const sid = t.settings.strategyId || 'pots-and-valves';
       let h = '<div class="card"><h2>' + budEsc(STRATEGY_NAMES[sid] || sid) + ' — your plan, year by year</h2><div class="alert alert-info">This plan draws by <strong>' + markFact('way.name', budEsc(STRATEGY_NAMES[sid] || sid)) + '</strong>, so its years are its own: the income in the middle future, the income in a 1-in-10 bad one, and what is left in the middle, read off the same test as "Will it last?". In full on its <button type="button" class="risk-btn" style="padding:2px 10px;" data-on-click="switchToTab(\'strategies\'); setTimeout(() => showStrategyPage(\'' + sid + '\'), 300);">Strategies page</button>.</div>';
       const text = tables ? yearTablesText(tables) : null;
-      if (text && text.kind === 'own') h += yearTableHtml(text) + '<p class="hint">Today\'s money, gross. ' + (sid === 'full-il-gilt' ? 'The order sheet and what-arrives-when table are on the strategy page.' : '') + '</p>';
+      if (text && text.kind === 'own') h += yearTableHtml(text) + '<p class="hint">Today\'s money, gross. ' + (sid === 'full-il-gilt' ? 'What arrives when is on the strategy page.' : '') + '</p>';
       else h += '<div class="alert alert-danger">Not affordable as configured: ' + budEsc((t.r && t.r.reason) || '') + '</div>';
       return h + '</div>';
     }

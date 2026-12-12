@@ -2204,7 +2204,7 @@
     .assump .assump-kv .note { color: var(--text-muted); font-size: 12px; grid-column: 2; }
     @media (max-width: 700px) { .assump .assump-kv > div { grid-template-columns: 1fr; } .assump .assump-kv .note { grid-column: 1; } }
     </style>
-  <script type="module" crossorigin src="./assets/main-C8OPQiQt.js"></script>
+  <script type="module" crossorigin src="./assets/main-C_SrwDnX.js"></script>
 </head>
 <body>
   <!-- Global Loading Overlay -->
@@ -3224,7 +3224,7 @@
                   <label class="hint" id="giltRotateWrap" style="display:none;flex-direction:column;gap:2px;">Rotation: keep rungs to age<input type="number" id="giltRotateCut" min="65" max="88" value="75" style="width:80px;" data-on-input="refreshStrategyCosts()"></label>
                   <label class="hint" style="display:flex;flex-direction:column;gap:2px;">Money left over <span class="hlp" tabindex="0" data-tip="What is left after the cash years and the gilts are bought. Kept: it holds its value. Invested: it goes into a world-equity fund, charged like your other funds, so what you would have left rides the market. On the full ladder the gilts pay the plan and it is never drawn. On the ladder + rotation, kept or invested, it also pays any rotated year the sleeve cannot, before that year counts as cut.">?</span><select id="giltSpare" style="max-width:260px;" data-on-change="refreshStrategyCosts()"><option value="held">Kept, holding its value</option><option value="growth">Invested in shares (a growth part)</option></select></label>
                 </div>
-                <p class="hint" style="margin:6px 0 0;">Priced against <strong>Your pot</strong> above (<span id="giltPotEcho">—</span>); a held ISA is left out. Uses your income shape, your State Pension date, and the latest gilt prices and index ratios.</p>
+                <p class="hint" style="margin:6px 0 0;">Priced against <strong>Your pot</strong> above (<span id="giltPotEcho">—</span>); a held ISA is left out. Uses your income shape, your State Pension date and the ladder’s one yield, which you can change in these settings.</p>
                 <p id="giltCostLine" class="hint" style="margin:6px 0 0;"></p>
               </div>
               <div style="display:none;">

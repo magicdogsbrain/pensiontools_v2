@@ -8,7 +8,7 @@ import { defineConfig } from 'vite';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { layoutNamed } from './src/appLayout.js';
-import { outFor, emptyOwnFolder, v7Head, oldV7Forward, emulatorsWanted } from './vite.layout.js';
+import { outFor, emptyOwnFolder, v7Head, oldV7Forward, emulatorsWanted, publicAtSiteRoot } from './vite.layout.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -19,12 +19,12 @@ export default defineConfig(({ mode }) => {
     root: resolve(here, 'v7'),
     base: './',
     // the site root's public folder: served by `npm run dev:v7` (V7 at its root), and copied by the build when V7 is
-    // the site's root (the switch layout)
+    // the site's root (the switch layout); the browser tests' test build copies it to its site's root (publicAtSiteRoot)
     publicDir: resolve(here, 'public'),
     // __PT_EMULATORS__: true only in the signed-in browser tests' build (VITE_EMULATORS=1): the local Firebase emulators of a
     // demo- project in place of the live project (src/firebase/projectConfig.js); false in every published build.
     define: { __PT_LAYOUT__: JSON.stringify(layout), __PT_EMULATORS__: JSON.stringify(emulatorsWanted()) },
-    plugins: [emptyOwnFolder(outDir, keep), v7Head(layout), oldV7Forward(layout, outDir)],
+    plugins: [emptyOwnFolder(outDir, keep), v7Head(layout), oldV7Forward(layout, outDir), publicAtSiteRoot(layout, mode)],
     // The test build keeps console output; the published build never ships it (as the current app).
     esbuild: { jsx: 'automatic', jsxImportSource: 'preact', drop: mode === 'test' ? [] : ['console', 'debugger'] },
     worker: { format: 'es' },

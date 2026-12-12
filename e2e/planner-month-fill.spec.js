@@ -67,7 +67,7 @@ test.describe('Month by month, without an account', () => {
     await page.evaluate(([k, text, rk, req]) => { sessionStorage.setItem(k, text); sessionStorage.setItem(rk, req); }, [GUEST_KEY, JSON.stringify([planted]), OPEN_PLACE_KEY, request]);
     await page.goto(PROD + CLASSIC_PATH);
     await expect(page.locator('#mainApp')).toBeVisible({ timeout: 45_000 });
-    await expect(page.locator('#openPlaceNote')).toContainText('Opened from the simple view.');
+    await expect(page.locator('#openPlaceNote')).toContainText(/^Opened ‘.+’\./);   // 7.13.0: one planner, the note names the plan opened (no "from the simple view")
     const entry = page.locator('#decision-entry');
     await expect(entry).toBeVisible({ timeout: 45_000 });
     // 7.12.0: the box opens on the month to record, the first one missed; September is chosen, as a person records this month

@@ -19,7 +19,7 @@
  * Both pages and both workers read the market files from the site's one data folder (/data/, which the nightly job keeps
  * fresh): the page hands its worker the folder (src/reading/market.js), so no copy sits beside the classic page.
  */
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname, relative, isAbsolute, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LAYOUTS } from './src/appLayout.js';
@@ -40,6 +40,25 @@ export function emulatorsWanted(env = process.env) {
 
 /** The folder the site's root is built into: SITE_OUT, or docs/ (the published folder). */
 export const siteFolder = (env = process.env) => resolve(here, env.SITE_OUT || 'docs');
+
+/**
+ * The browser tests' own V7 build (`--mode test`, SITE_OUT=dist/test): built alone, without the planner whose build carries
+ * the public folder in the preview layout, so it copies the public folder to the site's root itself (the market data in
+ * /data/ that both apps read from the site root, the privacy page, the manifest and icons, sw.js, _headers). Never in a
+ * published build, never in the switch layout (V7's own build copies it there), never into docs/.
+ */
+export function publicAtSiteRoot(layout, mode, env = process.env) {
+  return {
+    name: 'pt:public-at-site-root',
+    apply: 'build',
+    closeBundle() {
+      if (layout === 'switch' || mode !== 'test') return;
+      const site = siteFolder(env);
+      if (site === resolve(here, 'docs')) throw new Error('vite.layout.js: the test build copies the public folder to its own SITE_OUT (dist/test), never docs/.');
+      cpSync(resolve(here, 'public'), site, { recursive: true });
+    }
+  };
+}
 
 /** Each app's folder under the site, by layout: '' is the site's root. */
 export const FOLDERS = Object.freeze({

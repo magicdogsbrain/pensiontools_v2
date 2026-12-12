@@ -67,15 +67,19 @@ function nextRelease(folder) {
   return folder;
 }
 
-/** The same build, with every script the page loads only on demand gone (the worker, the answers' part): the page itself loads. */
+/**
+ * The same build, with every script V7's page loads only on demand gone (the worker, the answers' part): the page itself loads.
+ * V7's own folder (V7_PATH: /v7/ from 7.13.0, the site's root in the rollback layout), never the planner's at the root.
+ */
 function sameBuildPartsGone(folder) {
   cpSync(join(DIST, 'prod'), folder, { recursive: true });
-  const page = readFileSync(join(folder, 'index.html'), 'utf8');
+  const v7 = join(folder, V7_PATH.replace(/^\/+|\/+$/g, ''));
+  const page = readFileSync(join(v7, 'index.html'), 'utf8');
   const named = new Set([...page.matchAll(/(?:src|href)="\.?\/?(assets\/[^"]+)"/g)].map((m) => m[1]));
   let gone = 0;
-  for (const name of readdirSync(join(folder, 'assets'))) {
+  for (const name of readdirSync(join(v7, 'assets'))) {
     if (!name.endsWith('.js') || named.has(`assets/${name}`)) continue;
-    rmSync(join(folder, 'assets', name));
+    rmSync(join(v7, 'assets', name));
     gone++;
   }
   expect(gone, 'parts loaded on demand were removed').toBeGreaterThan(0);

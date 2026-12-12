@@ -8,7 +8,8 @@
  *     line. Each opens on the step its stage names, with its own figures, exact; every step is visited; every link is
  *     followed; the stored text is byte-identical afterwards and only the preview's own keys were written.
  *  2. "Change this" lands the planner on the right plan, page and section with the boxes filled (the page's own loader
- *     ran), with the line and the way back at the top; Back returns to the plan page. Nothing was written to the plans.
+ *     ran), with the line at the top (7.13.0: no way back to the question app); the plan page still shows them. Nothing was
+ *     written to the plans.
  *  3. Every corpus plan at once (research/v7/switch-readiness.md gate 2): every step and every sub-step of each opened
  *     and left without saving; the stored text is byte-identical afterwards and only the preview's own keys were written.
  *
@@ -130,7 +131,7 @@ test.describe('the saved plans, without an account', () => {
     if (own) { expect(own).not.toContain('planDocument'); expect(own).not.toContain('decisionTool'); }
   });
 
-  test('"Change this" lands the planner on the right plan, page and section with the boxes filled; Back returns', async ({ page, watch }) => {
+  test('"Change this" lands the planner on the right plan, page and section with the boxes filled; the saving step still shows them', async ({ page, watch }) => {
     test.setTimeout(180_000);
     // as on the live site today: the engine worker asks for the market files from its own address (e2e/full-view-unchanged.spec.js)
     const { ladder, saver } = household();
@@ -162,7 +163,7 @@ test.describe('the saved plans, without an account', () => {
     await expect(page.locator('#guestBanner')).toBeVisible();
     const note = page.locator('#openPlaceNote');
     await expect(note).toBeVisible();
-    await expect(note).toContainText('Opened from the simple view.');
+    await expect(note).toContainText(/^Opened ‘.+’\./);   // 7.13.0: one planner, the note names the plan opened (no "from the simple view")
     await expect(note).toContainText('‘Saving plan’ is open in this window only. Your other windows and devices stay on ‘Ladder plan’.');
     await expect(page.locator('.tab[data-tab="accumulation"]')).toHaveClass(/active/);
     await expect(page.locator('#acNetMonthly')).toHaveValue('600');
@@ -176,8 +177,10 @@ test.describe('the saved plans, without an account', () => {
     expect(plansNow.find((p) => p.id === 'HouseSaver02').isActive).toBe(false);
     expect(plansNow.find((p) => p.id === 'HouseLadder01').planDocument).toEqual(ladder.planDocument);
 
-    // Back to the preview: the saving step's own address, which since 6.45.0 draws "What you pay in" (road-to-7.md step 11b), the boxes as saved
-    await note.locator('a').click();
+    // 7.13.0: one planner, the note has no way back to the question app; the saving step's own address (since 6.45.0 it draws
+    // "What you pay in", road-to-7.md step 11b) still shows the boxes as saved
+    await expect(note.locator('a')).toHaveCount(0);
+    await page.goto(v7('#/plan/HouseSaver02/saving'));
     await expect(page.locator('#app [data-screen]')).toHaveAttribute('data-screen', 'plan.saving');
     await expect(page.getByTestId('plan.step.saving')).toBeVisible();
     await expect(page.getByTestId('plan.saving.netMonthly')).toHaveValue('600');
@@ -195,7 +198,7 @@ test.describe('the saved plans, without an account', () => {
     await expect(page.locator('#mainApp')).toBeVisible();
     expect(await landingShown(page), 'the landing page was never on screen, not for a frame').toBe(false);
     await expect(page.locator('#landingTryGuest')).toBeHidden();
-    await expect(page.locator('#openPlaceNote')).toContainText('Opened from the simple view.');
+    await expect(page.locator('#openPlaceNote')).toContainText(/^Opened ‘.+’\./);   // 7.13.0: one planner, the note names the plan opened (no "from the simple view")
     await expect(page.locator('#openPlaceNote')).not.toContainText('in this window only');
     await expect(page.locator('.tab[data-tab="decision"]')).toHaveClass(/active/);
     await expect(page.locator('.sub-tab[data-decisiontab="history"]')).toHaveClass(/active/);

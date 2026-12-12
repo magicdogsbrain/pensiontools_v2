@@ -19,8 +19,15 @@ concurrency:
 
 jobs:
   test:
+    # The whole suite, slow tier included (*.slow.test.js) — same as `npm run test:all` — split four ways (7.14.0): in one
+    # job it outran its 45-minute limit on a 2-core runner from 7.10.0 (about 18 minutes on a fast machine). Each shard
+    # runs its quarter on its own runner; one failing shard does not cancel the others.
     runs-on: ubuntu-latest
-    timeout-minutes: 45   # the whole suite, slow tier included: 15 minutes on a 2-core runner at 6.20.0, 22 at 6.40.0, past 30 at 6.41.0 (gate 8b runs the planner's Try on every fixture, each box alone and all together)
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,10 +35,20 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
-      # Everything, slow tier included (*.slow.test.js) — same as `npm run test:all`.
-      - run: npx vitest run
-      # The build writes docs/ in the runner only; nothing is committed. It is here because a
-      # bundle that does not build is a release that cannot ship, and tests do not exercise Vite.
+      - run: npx vitest run --shard=${{ matrix.shard }}/4
+
+  build:
+    # The build writes docs/ in the runner only; nothing is committed. It is here because a bundle that does not build is a
+    # release that cannot ship, and tests do not exercise Vite. Its own small job (7.14.0), beside the suite's shards.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
       - run: npm run build
 
   browser:
@@ -52,14 +69,15 @@ jobs:
     # for the retries (27 Oct, a docs-only commit). The container's tag is pinned to package.json's Playwright version by
     # tests/v7/e2eRules.test.js.
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40   # (7.14.0) each shard has real headroom: three shards of 30 minutes were cut off at the limit
     container:
       image: mcr.microsoft.com/playwright:v1.63.0-noble
-    # Split three ways (step 4 tripled the browser tests); each shard runs its third on its own runner.
+    # Split six ways (three from step 4; six from 7.14.0, when three ran past 30 minutes); each shard runs its sixth on its
+    # own runner.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5, 6]
     env:
       HOME: /root            # Firefox refuses to start in a container without this
       TZ: Europe/London
@@ -72,7 +90,7 @@ jobs:
       - run: npm ci
       # The published build (dist/prod, the current app and V7 exactly as deployed) and V7's test build (dist/test).
       - run: npm run e2e:build
-      - run: npx playwright test --shard=${{ matrix.shard }}/3
+      - run: npx playwright test --shard=${{ matrix.shard }}/6
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:

@@ -128,23 +128,29 @@ describe('browser tests: rules kept by reading the files', () => {
     expect(tags.filter((t) => t.tag !== v)).toEqual([]);
   });
 
-  it('the browser job is separate, and the existing test job is as it was', () => {
+  it('the browser job is separate, and the suite and the build are their own jobs', () => {
     const yml = read('.github/workflows/test.yml');
     const testJob = jobText(yml, 'test');
+    const buildJob = jobText(yml, 'build');
     const browserJob = jobText(yml, 'browser');
     expect(testJob).not.toBeNull();
+    expect(buildJob).not.toBeNull();
     expect(browserJob).not.toBeNull();
-    // The vitest job: the same five steps, and no word of Playwright.
-    const steps = testJob.split('\n').filter((l) => /^ {6}- /.test(l)).map((l) => l.trim());
-    expect(steps).toEqual(['- uses: actions/checkout@v4', '- uses: actions/setup-node@v4', '- run: npm ci', '- run: npx vitest run', '- run: npm run build']);
+    // The vitest job (7.14.0): four shards of the whole suite, and no word of Playwright; the build in its own job.
+    const stepsOf = (job) => job.split('\n').filter((l) => /^ {6}- /.test(l)).map((l) => l.trim());
+    expect(stepsOf(testJob)).toEqual(['- uses: actions/checkout@v4', '- uses: actions/setup-node@v4', '- run: npm ci', '- run: npx vitest run --shard=${{ matrix.shard }}/4']);
+    expect(testJob).toMatch(/shard: \[1, 2, 3, 4\]/);
+    expect(testJob).toMatch(/fail-fast: false/);
     expect(testJob).not.toMatch(/playwright|e2e/i);
-    // Neither job waits for the other.
-    expect(browserJob).not.toMatch(/^\s+needs:/m);
-    expect(testJob).not.toMatch(/^\s+needs:/m);
-    expect(browserJob).toMatch(/timeout-minutes: 30/);
+    expect(stepsOf(buildJob)).toEqual(['- uses: actions/checkout@v4', '- uses: actions/setup-node@v4', '- run: npm ci', '- run: npm run build']);
+    // No job waits for another.
+    for (const job of [testJob, buildJob, browserJob]) expect(job).not.toMatch(/^\s+needs:/m);
+    // Limits with headroom (7.14.0): the one suite job outran 45 minutes, three browser shards outran 30.
+    expect(testJob).toMatch(/timeout-minutes: 40\b/);
+    expect(browserJob).toMatch(/timeout-minutes: 40\b/);
     // Split across runners; each runs its share.
-    expect(browserJob).toMatch(/shard: \[1, 2, 3\]/);
-    expect(browserJob).toMatch(/--shard=\$\{\{ matrix\.shard \}\}\/3/);
+    expect(browserJob).toMatch(/shard: \[1, 2, 3, 4, 5, 6\]/);
+    expect(browserJob).toMatch(/--shard=\$\{\{ matrix\.shard \}\}\/6/);
     // In Playwright's container since 6.45.0 (the browsers and their libraries come with it; nothing from Ubuntu's mirror),
     // with HOME set for Firefox; no install step, no cache, no apt.
     expect(browserJob).toMatch(/container:\s*\n\s+image: mcr\.microsoft\.com\/playwright:v/);

@@ -87,13 +87,13 @@ describe('the V7 build', () => {
     expect(fromRoot(live.publicDir)).toBe('public');
     expect(live.base).toBe('./');
     expect(live.build.rollupOptions.output).toEqual(NAMES);
-    expect(pluginNames(live)).toEqual(['pt:empty-own-folder', 'pt:v7-head']);
+    expect(pluginNames(live)).toEqual(['pt:empty-own-folder', 'pt:v7-head', 'pt:public-at-site-root']);   // 7.14.0: the test build carries the public folder (it does nothing in a published build)
   });
   it('the rollback (LAYOUT=switch) writes docs/ as in 7.0 to 7.12, with the public folder and the forward from /v7/', () => {
     const back = made(v7Config, { layout: 'switch' });
     expect(fromRoot(back.build.outDir)).toBe('docs');
     expect(back.build.copyPublicDir).toBe(true);
-    expect(pluginNames(back)).toEqual(['pt:empty-own-folder', 'pt:v7-head', 'pt:old-v7-forward']);
+    expect(pluginNames(back)).toEqual(['pt:empty-own-folder', 'pt:v7-head', 'pt:old-v7-forward', 'pt:public-at-site-root']);
   });
   it('SITE_OUT moves the site for the browser tests (the published build and the test build)', () => {
     expect(fromRoot(made(v7Config, { site: 'dist/prod' }).build.outDir)).toBe('dist/prod/v7');

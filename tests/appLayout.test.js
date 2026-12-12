@@ -148,6 +148,14 @@ describe('the browser tests\' two addresses', () => {
     expect(new URL(LAYOUTS.switch.classic.data, 'http://site.test' + LAYOUTS.switch.classic.at).pathname).toBe('/data/');
     expect(new URL(LAYOUTS.preview.classic.data, 'http://site.test' + LAYOUTS.preview.classic.at).pathname).toBe('/data/');
   });
+  it('the test build (V7 alone, --mode test, into dist/test) carries the public folder at its site\'s root, so V7 finds /data/ there as on the live site', () => {
+    expect(read('package.json')).toMatch(/SITE_OUT=dist\/test vite build --config vite\.v7\.config\.js --mode test/);
+    expect(read('vite.v7.config.js')).toMatch(/publicAtSiteRoot\(layout, mode\)/);
+    const src = read('vite.layout.js');
+    expect(src).toMatch(/export function publicAtSiteRoot/);
+    expect(src).toMatch(/if \(layout === 'switch' \|\| mode !== 'test'\) return;/);
+    expect(src).toMatch(/cpSync\(resolve\(here, 'public'\), site, \{ recursive: true \}\)/);
+  });
   it('the specs and the server waits use them: no spec writes V7\'s address or waits for the classic page by hand', () => {
     // every spec, every helper and the configuration, so a spec added later is read too (the old site's fixtures under
     // e2e/fixtures/ are not the app's pages: they are served by old-worker.spec.js at addresses of their own)

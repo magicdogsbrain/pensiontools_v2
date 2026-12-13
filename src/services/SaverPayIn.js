@@ -19,7 +19,7 @@
  *
  * Pure: no storage, no clock.
  */
-import { contributionBreakdown } from './AccumulationEngine.js';
+import { contributionBreakdown, taxReliefOn, niSavedOn } from './AccumulationEngine.js';
 export const ACCUMULATION_V7_KEYS = Object.freeze(['payInKind', 'ownPct', 'employerPct', 'savingMix']);
 
 /** The planner's own price assumption (CPI 2.5%): a kept plan's pay-in rises with prices (decision D6). */
@@ -73,21 +73,18 @@ export function savingMixOf(settings) {
   return t > 0 ? { equity: e / t, bond: b / t, cash: c / t } : null;
 }
 
-/** The highest rate's tax bands the planner reads a salary by (AccumulationEngine.marginalRate's defaults). */
-const PA = 12570, BRL = 50270, HRL = 125140;
-const rateOf = (salary) => (salary <= PA ? 0 : salary <= BRL ? 0.20 : salary <= HRL ? 0.40 : 0.45);
-const niOf = (salary) => (salary <= 12570 ? 0 : salary <= BRL ? 0.08 : 0.02);
-
 /**
  * What leaves take-home pay for `ownLanded` a month landing in the pension (7.12.0): the exact inverse of
- * AccumulationEngine.contributionBreakdown().grossMonthly — relief at source × 0.8; pay taken before tax × (1 − the top
- * rate); salary sacrifice × (1 − the top rate − National Insurance), each with the planner's floor of 0.2.
+ * AccumulationEngine.contributionBreakdown().grossMonthly — relief at source × 0.8; pay taken before tax, and salary
+ * sacrifice, the payment less the tax (and National Insurance) it saves, band by band on the salary (7.16.0: the
+ * allowance's taper above £100,000 included; until then one top-slice rate).
  */
 export function takeHomeOf(ownLanded, { scheme = 'ras', salary = 0 } = {}) {
   const g = +ownLanded || 0;
   if (!(g > 0)) return 0;
-  if (scheme === 'salsac') return g * Math.max(0.2, 1 - rateOf(+salary || 0) - niOf(+salary || 0));
-  if (scheme === 'netpay') return g * Math.max(0.2, 1 - rateOf(+salary || 0));
+  const G = g * 12, S = +salary || 0;
+  if (scheme === 'salsac') return (G - taxReliefOn(S, G) - niSavedOn(S, G)) / 12;
+  if (scheme === 'netpay') return (G - taxReliefOn(S, G)) / 12;
   return g * 0.8;
 }
 

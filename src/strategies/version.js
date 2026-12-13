@@ -162,5 +162,10 @@
  *           its ladder cost holds; the ways that buy rungs inside the test (Ladder & Ratchet, Floor to an age, Gilt rotation)
  *           move a little because their rungs bought later are priced at that one yield, not a curve. A locked plan's
  *           document and its recorded months are read as locked.
+ *   6.42.0  (app 7.16.0) What a payment from take-home pay puts in the pension is worked out band by band on the salary
+ *           (AccumulationEngine.taxReliefOn, niSavedOn): the personal allowance's taper above £100,000 counted (60% back
+ *           on pay between £100,000 and £125,140), and a payment that reaches below a band's line gets that band's rate
+ *           on the part below it. Moves net pay and salary sacrifice where either applies, and the relief-at-source claim
+ *           shown. Nothing in the drawing years changes.
  */
-export const ENGINE_VERSION = '6.41.0';
+export const ENGINE_VERSION = '6.42.0';

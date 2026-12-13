@@ -25,6 +25,8 @@
 import { monthlyChargeFactor, isChargesPct } from './Charges.js';
 import { flexibleAccessWords } from './FlexibleAccess.js';
 import { PENSION_ACCESS } from './PensionAge.js';
+import { calculateTax } from './TaxCalculator.js';
+import { TAX_DEFAULTS } from '../constants.js';
 
 export const ACCUMULATION_RULES = {
   ANNUAL_ALLOWANCE: 60000,
@@ -57,32 +59,58 @@ export function marginalNiRate(salary, brl = 50270) {
 }
 
 /**
- * From "£N/month out of my take-home" to the gross monthly pension purchase.
+ * The income tax a gross pension payment of `grossAnnual` takes off a salary, band by band (7.16.0): the tax on the
+ * salary less the tax on the salary less the payment (TaxCalculator.calculateTax, with the personal allowance's taper
+ * above £100,000). So a payment from pay between £100,000 and £125,140 gets 60% back (40% and the allowance given
+ * back), and one that reaches down past the higher-rate line gets 40% only on the part above it.
+ */
+export function taxReliefOn(salary, grossAnnual) {
+  const S = Math.max(0, +salary || 0), G = Math.max(0, +grossAnnual || 0);
+  if (!(S > 0) || !(G > 0)) return 0;
+  const tax = (x) => calculateTax(x, TAX_DEFAULTS.PERSONAL_ALLOWANCE, TAX_DEFAULTS.BASIC_RATE_LIMIT, TAX_DEFAULTS.HIGHER_RATE_LIMIT);
+  return tax(S) - tax(Math.max(0, S - G));
+}
+
+/** Employee NI a salary-sacrifice payment saves, band by band: 8% from £12,570 to £50,270, 2% above. */
+export function niSavedOn(salary, grossAnnual, brl = 50270) {
+  const S = Math.max(0, +salary || 0), G = Math.max(0, +grossAnnual || 0);
+  const ni = (x) => Math.max(0, Math.min(x, brl) - 12570) * 0.08 + Math.max(0, x - brl) * 0.02;
+  return ni(S) - ni(Math.max(0, S - G));
+}
+
+/** The gross payment a net cost buys under net pay or salary sacrifice: cost(G) = G − relief(G) rises with G; bisection. */
+function grossForNet(netAnnual, salary, salsac) {
+  if (!(netAnnual > 0)) return 0;
+  const cost = (G) => G - taxReliefOn(salary, G) - (salsac ? niSavedOn(salary, G) : 0);
+  let lo = netAnnual, hi = netAnnual / 0.3 + 1;            // the most back on any slice is 62% (60% + 2% NI)
+  for (let i = 0; i < 80; i++) { const mid = (lo + hi) / 2; if (cost(mid) < netAnnual) lo = mid; else hi = mid; }
+  return (lo + hi) / 2;
+}
+
+/**
+ * From "£N/month out of my take-home" to the gross monthly pension purchase. Relief is worked out band by band on the
+ * salary (taxReliefOn, niSavedOn; 7.16.0: until then one top-slice rate, with no allowance taper above £100,000).
  * @returns {{grossMonthly, employerMonthly, totalMonthly, reliefMonthly, niSavedMonthly,
  *            hrClaimMonthly, costPerPound, notes: string[]}}
  */
 export function contributionBreakdown({ netMonthly = 0, salary = 0, schemeType = 'ras', employerMonthly = 0 }) {
   const mt = marginalRate(salary);
-  const ni = marginalNiRate(salary);
   const notes = [];
   let grossMonthly = 0, hrClaimMonthly = 0, niSavedMonthly = 0;
 
   if (schemeType === 'salsac') {
-    // Sacrificed salary escapes income tax AND employee NI: £N net costs N/(1-mt-ni) gross.
-    grossMonthly = netMonthly / Math.max(0.2, 1 - mt - ni);
-    niSavedMonthly = grossMonthly * ni;
+    // Sacrificed salary escapes income tax AND employee NI, slice by slice down from the top of the salary.
+    grossMonthly = grossForNet(netMonthly * 12, salary, true) / 12;
+    niSavedMonthly = niSavedOn(salary, grossMonthly * 12) / 12;
     notes.push('Salary sacrifice also saves your employer 15% NI — many employers add some or all of that; ask. From April 2029 the NI exemption is capped at £2,000/yr sacrificed (Autumn Budget 2025).');
   } else if (schemeType === 'netpay') {
-    grossMonthly = netMonthly / Math.max(0.2, 1 - mt);
+    grossMonthly = grossForNet(netMonthly * 12, salary, false) / 12;
   } else {
-    // Relief at source: provider adds basic-rate relief (gross = net/0.8); higher/additional
-    // rate must be CLAIMED from HMRC — the classic unclaimed-relief money-loser.
+    // Relief at source: provider adds basic-rate relief (gross = net/0.8); relief above that (the higher rate, and the
+    // allowance given back between £100,000 and £125,140) must be CLAIMED from HMRC — commonly missed.
     grossMonthly = netMonthly / 0.8;
-    if (mt > 0.20) {
-      // only the part paid from pay above the higher-rate line earns the higher rate back (7.12.0)
-      hrClaimMonthly = Math.min(grossMonthly, Math.max(0, salary - 50270) / 12) * (mt - 0.20);
-      notes.push('You must CLAIM the extra ' + Math.round((mt - 0.20) * 100) + '% relief (≈£' + Math.round(hrClaimMonthly) + '/mo) from HMRC via self-assessment — it is not automatic and is commonly missed.');
-    }
+    hrClaimMonthly = Math.max(0, taxReliefOn(salary, grossMonthly * 12) - 0.2 * grossMonthly * 12) / 12;
+    if (hrClaimMonthly > 0.005) notes.push('The relief above the basic rate (≈£' + Math.round(hrClaimMonthly) + '/mo) is not automatic: it is CLAIMED from HMRC through self-assessment, and is commonly missed.');
     if (mt === 0) notes.push('Non-taxpayers still get the 25% top-up on contributions up to £3,600 gross/yr (£2,880 net) — relief at source only.');
   }
 

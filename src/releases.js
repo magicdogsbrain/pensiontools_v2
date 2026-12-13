@@ -71,7 +71,7 @@ export const RELEASES = [
     notes: [
       'A protected pension age (lower than 55 in some older schemes) is not something your plan can hold yet, so the timeline uses the usual age. Your provider can tell you yours.',
       'The years before your State Pension are worked out in today’s money, the way your plan’s test pays them. Money needed within about eight years is commonly held in cash or index-linked gilts rather than shares.',
-      'Question B opened from a plan still moves the mix over ten years before the stop, whatever you chose here.'
+      '“Are you paying in enough?”, when you open it from a plan to try changes, still moves the mix over ten years before the stop, whatever you chose here.'
     ],
     affects(scenario) {
       const w = scenario && scenario.phases && scenario.phases.moving && scenario.phases.moving.window;

@@ -10,7 +10,7 @@ import { yieldFromWords } from './ladderScheduleView.js';
 
 const pct = (y) => String(Math.round(y * 10000) / 100);
 
-/** What the boxes show for a plan (its settings as read; a saved ladder plan's kept yield included). */
+/** What the boxes show for a plan (its settings as read; a saved ladder plan's kept yield worked out from its mark). */
 export function ladderYieldFieldState(settings, { now } = {}) {
   const y = ladderYieldsOf(withLadderYield(settings || {}, now ? { now } : {}));
   return { real: pct(y.real), cash: pct(y.cash), realFrom: y.realFrom, hint: 'Real yield: ' + yieldFromWords(y) + '. Fixed: ' + (y.cashFrom === 'plan' ? 'your plan’s own.' : 'our assumption.') + ' A lower yield makes a ladder cost more.' };

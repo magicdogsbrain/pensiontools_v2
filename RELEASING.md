@@ -16,6 +16,10 @@ without bumping.
   prices and no share index. A gilt ladder is priced from one yield on the plan, else the dated assumption we set by
   hand (`src/services/LadderYield.js` `LADDER_YIELD_ASSUMPTION`): changing it is a code change with a release note.
   The last files the job wrote stay in `public/data/` and `docs/data/` for old open tabs; nothing new reads them.
+  For the later release that deletes the copy of the last prices (`src/data/giltsSnapshot.js`, `src/data/equitySnapshot.js`
+  and the data files): a plan saved before 7.15.0 whose way buys a ladder reads the yield that keeps its cost from that copy
+  until its next save writes it (`src/reading/ladderYield.js`). A locked plan never saves, so the kept yield must be written
+  into locked plans first, or their ladders will move.
 - **Two test tiers.** `npm run test:fast` while working (skips files named `*.slow.test.js`, a few
   seconds); `npm run test:all` before a release (everything, about a minute; the same as
   `npx vitest run`). A test file that takes more than a few seconds gets the `.slow.test.js` suffix;

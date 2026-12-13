@@ -419,7 +419,9 @@ export function stepsFromSchedule(schedule, startAge) {
 /** The plan's settings with the split's schedule as its income shape (what "Use this split" writes, and what the comparison runs). */
 export function settingsWithSchedule(settings, schedule, steps) {
   const sched = (schedule || []).map((v) => round(v));
-  return { ...settings, incomeShape: 'phases', incomeSteps: steps, targetSchedule: sched, baseSalary: sched[0] || 0, spendingProfile: 'flat' };
+  // the settings a split would save: never the read's mark for a kept ladder yield (7.15.0, LadderYield.ladderYieldMarkOf)
+  const { ladderYieldKeep: _mark, ...rest } = settings || {};
+  return { ...rest, incomeShape: 'phases', incomeSteps: steps, targetSchedule: sched, baseSalary: sched[0] || 0, spendingProfile: 'flat' };
 }
 
 /** Each plan year's draw need (gross, net of guaranteed income) — what the pooled verdict asks the other pot to cover. */

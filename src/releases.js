@@ -44,8 +44,9 @@ export const RELEASES = [
     changes: [
       'A gilt ladder is shown year by year: what each year pays, how it is paid (cash set aside, or an index-linked gilt ending in or just before that year), and what it costs today at one yield. The cost is also shown at half a point lower and higher. No gilt is named, and the public list of gilts in issue is linked.',
       'The yield is your plan’s own if you set one (Settings, under “Gilt ladder yield”), otherwise our dated assumption, shown on the Assumptions page.',
-      'The Transition tab now works by class and by year. It shows the mix you have today, your plan’s mix and the path between them before you stop, and how far you are from that path. This year’s step is shown in pounds per class, using new money before anything is sold. You can choose to keep your mix as it is, and it is recorded as your choice.',
-      'For a full gilt ladder, the Transition tab lists the ladder’s years. If you type what a rung you have will pay, that year counts as funded. It shows the gaps, what they cost at your plan’s yield, and which years this year’s step would fund if you bought the nearest years first, spread it evenly, or bought them all at once.',
+      'The Transition tab now works by class and by year. For Pots & Valves and Buckets it shows the mix you have today, your plan’s mix and the path between them before you stop, and how far you are from that path. This year’s step is shown in pounds per class, using your plan’s own pay-in for the year unless you type another figure, before anything is sold. You can choose to keep your mix as it is, and it is recorded as your choice.',
+      'If your way buys a ladder or a floor, the tab no longer sets a mix to move to once you have stopped work, and works out nothing to sell. While you are still saving, the mix it aims for is what your way buys at the stop, priced at your plan’s yield from the pot your plan projects.',
+      'For a full gilt ladder, the Transition tab lists the ladder’s years. If you type what a rung you have will pay, that year counts as funded, or you can mark a rung for every year at once. It shows the gaps, what they cost at your plan’s yield, and which years the money you set for rungs this year would fund if you bought the nearest years first, spread it evenly, or bought them all at once.',
       'You can choose how many years the move takes before you stop, from none (all at once) to 15. The saving test moves your mix over the same years.',
       'Each month you record now keeps your pension’s amounts by class, your way of drawing and your plan’s mix.'
     ],
@@ -57,7 +58,7 @@ export const RELEASES = [
         'Ladder & Ratchet, Floor to an age and Gilt rotation buy rungs while the test runs. Those rungs are now priced at the one yield rather than a curve of gilt prices, so their chance and outcomes can move a little: by up to about four points in the chance, more in the poor-case outcomes for a few small plans.',
         'A full gilt ladder that could not be priced before, because no gilt was in issue for some of its years, can now be priced and tested.'
       ],
-      strategies: ['A plan whose mix came from a list of funds keeps that mix exactly as saved. The list is no longer shown, and choosing a risk level replaces the mix.'],
+      strategies: ['A plan whose mix came from a list of funds keeps that mix exactly as saved. The list is no longer shown, and choosing a risk level replaces the mix.', 'When you try or compare a way your plan does not use that buys a ladder or a floor, it is now priced at your plan’s one yield: our dated assumption, or the yield that keeps your own ladder’s cost. Those what-if figures can move from before, the cost by up to about a tenth, and they no longer change when you switch to that way.'],
       decision: ['Months already recorded are unchanged. New records also keep the amounts by class.'],
       accumulation: ['If you had chosen how many years the move takes (Review), the saving test now moves your mix over those years rather than ten, so its figures can move.'],
       household: []

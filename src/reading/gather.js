@@ -35,7 +35,8 @@ export function stressRowInputOf(plan, ctx, row) {
 
 export function enginePlanOf(input, { maxYears } = {}) {
   const now = input.now ? new Date(input.now) : undefined;
-  // a plan saved before 7.15.0 whose way buys a ladder: read with the yield that keeps its ladder's cost (reading/ladderYield.js)
+  // the plan's ONE ladder yield: a plan marked where its settings are read (ladderYieldKeep, effectiveStressSettings) reads
+  // the yield that keeps its SAVED way's cost, whatever way is being run; unmarked, its own yield or the assumption
   const settings = withLadderYield(input.settings, { now: now || new Date() });
   return planFromSettings(settings, simulationConfigFromSettings({}, settings, now), {
     essentialsAnnual: input.essentialsAnnual, startAge: +settings.shapeAgeNow || 57, now,

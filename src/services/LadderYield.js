@@ -38,6 +38,27 @@ export const RUNG_KIND_WORDS = Object.freeze({
 export const LADDER_STRATEGY_IDS = Object.freeze(['full-il-gilt', 'gilt-rotation', 'ladder-and-ratchet', 'bridge-and-engine', 'floor-and-flex', 'floor-the-schedule', 'floor-to-age']);
 export const usesLadder = (strategyId) => LADDER_STRATEGY_IDS.includes(strategyId);
 
+/** Plans made on or after this day (the 7.15.0 release) never get a kept yield: they never had a ladder cost to keep. */
+export const KEPT_YIELD_MADE_BEFORE = '2026-12-13';
+
+/**
+ * The plan's settings as read, marked for a kept yield (fix round, 7.15.0; worked out in reading/ladderYield.js): a plan made
+ * before 7.15.0 (its `createdAt`, or none) whose SAVED way buys a ladder and holds no yield nor mark of its own gets
+ * `ladderYieldKeep: <that way>`, in memory only. Anything else is returned as given. Engine-free.
+ */
+export function ladderYieldMarkOf(scenario, settings) {
+  if (!settings || typeof settings !== 'object') return settings;
+  // a mark is the read's alone: one that reached storage by mistake is never trusted
+  const { ladderYieldKeep: _stale, ...s } = settings;
+  if (isYield(s.ladderRealYield) || s.ladderYieldFrom) return s;
+  const stored = scenario && scenario.stressTool && scenario.stressTool.settings && typeof scenario.stressTool.settings === 'object' ? scenario.stressTool.settings : null;
+  const saved = (stored && stored.strategyId) || s.strategyId;
+  if (!usesLadder(saved) || saved !== s.strategyId) return s;
+  const made = scenario && typeof scenario.createdAt === 'string' ? scenario.createdAt.slice(0, 10) : null;
+  if (made && made >= KEPT_YIELD_MADE_BEFORE) return s;
+  return { ...s, ladderYieldKeep: saved };
+}
+
 /** A yield as a plan may store it: a number from −5% to 15% a year. */
 export const isYield = (v) => typeof v === 'number' && Number.isFinite(v) && v > -0.05 && v < 0.15;
 

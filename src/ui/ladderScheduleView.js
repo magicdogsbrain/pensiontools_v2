@@ -20,7 +20,7 @@ const dayWords = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso
 /** The words for where a plan's yield came from. */
 export function yieldFromWords(yields) {
   const y = yields || {};
-  if (y.realFrom === 'cost') return 'set when your plan was first opened in this version, so your ladder costs what it did on the last gilt prices we used';
+  if (y.realFrom === 'cost') return 'the yield that keeps your ladder’s cost where it was on the last gilt prices we used, not what gilts pay today';
   if (y.realFrom === 'plan') return 'your plan’s own';
   return 'our assumption, set by hand on ' + dayWords(LADDER_YIELD_ASSUMPTION.asOf) + ' from the Bank of England’s published yield curves';
 }

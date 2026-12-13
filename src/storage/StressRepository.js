@@ -118,7 +118,8 @@ export async function saveStressDB(db) {
     throw new Error('Must be logged in to save data');
   }
   try {
-    await saveActiveStressSettings(db.settings);
+    const whole = db && db.settings && typeof db.settings === 'object' ? (({ ladderYieldKeep: _readOnly, ...rest }) => rest)(db.settings) : db.settings;   // the read's mark is never stored
+    await saveActiveStressSettings(whole);
     invalidateStressCache();   // read again from the plan as it now stands
   } catch (error) {
     if (!isPlanLockedError(error)) console.error('Error saving stress data:', error);   // a refusal is not a fault
@@ -172,9 +173,10 @@ export async function saveStressSettings(settings) {
   try {
     // a locked plan with none saved is measured against the defaults (the guard's yardstick); a draft with none adds only its own
     const asStored = (await storedActiveSettings('stress')) || (locked ? getDefaultStressSettings() : {});
-    // a saved ladder plan's yield read on opening (reading/ladderYield.js, 7.15.0) goes with the save, as the plan's start does
+    // a saved ladder plan's yield read on opening (effectiveStressSettings, reading/ladderYield.js, 7.15.0) goes with the save, as the plan's start does
     const ladderPin = locked ? null : ladderYieldPinPatch(asStored, withLadderYield(db.settings, { now: todayOf() }), settings);
-    await saveActiveStressSettings(settingsWithPatch(asStored, { ...(timingPinPatch(asStored, db.settings) || {}), ...(ladderPin || {}), ...settings }));   // a key given as undefined is taken out (an Undo of a key that was not there)
+    const { ladderYieldKeep: _readOnly, ...given } = settings || {};   // the read's mark for a kept yield is never stored
+    await saveActiveStressSettings(settingsWithPatch(asStored, { ...(timingPinPatch(asStored, db.settings) || {}), ...(ladderPin || {}), ...given }));   // a key given as undefined is taken out (an Undo of a key that was not there)
   } catch (error) {
     if (error && (error.code === 'plan-newer-than-app' || isPlanLockedError(error))) throw error;
     console.error('Error saving stress data:', error);

@@ -41,6 +41,7 @@ import { planHasFigures } from './PlanFigures.js';
 import { isaTodayOf, pensionTodayOf } from './PensionToday.js';
 import { sippTodayOf } from './PotsAtRetirement.js';
 import { accessMethodOf } from '../reading/access.js';
+import { ladderYieldMarkOf } from './LadderYield.js';
 
 /**
  * Default stress database structure.
@@ -188,7 +189,11 @@ export function effectiveStressSettings(scenario, { now = new Date(), env = {} }
   if (later) out = later.settings;
   out = withDerivedPots(scenario, out, now, env);
   const potsAsOf = potsAsOfFor(scenario, out, now);
-  return potsAsOf ? { ...out, potsAsOf } : out;
+  if (potsAsOf) out = { ...out, potsAsOf };
+  // the plan's ONE ladder yield (7.15.0): a saved ladder plan made before 7.15.0 is marked with its saved way, and the yield
+  // that keeps that way's cost is worked out from the mark (reading/ladderYield.js); every what-if built from these settings
+  // carries the mark and so reads that same yield
+  return ladderYieldMarkOf(scenario, out);
 }
 
 /**

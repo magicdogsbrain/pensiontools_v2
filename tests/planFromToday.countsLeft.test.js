@@ -58,7 +58,8 @@ const sampled = (cfg, N) => {
 const figures = (r) => ({ affordable: r.affordable, ruin: r.ruin, worst12: r.worst12, terminal: r.terminal, cones: r.cones, guaranteedToAge: r.guaranteedToAge, failAges: r.failAges });
 
 let s;   // Alex's settings as a draft on the corpus day: seen from today
-beforeAll(() => { setEquityOverride(EQUITY); s = at(NOW, () => effectiveStressSettings(upgradeScenario(draftOf(ALEX), { now: NOW }).scenario, { now: NOW })); });
+// the plan's ONE yield, worked out once from the plan as read (fix round, 7.15.0): "the same plan made today" is priced at it too
+beforeAll(() => { setEquityOverride(EQUITY); s = at(NOW, () => withLadderYield(effectiveStressSettings(upgradeScenario(draftOf(ALEX), { now: NOW }).scenario, { now: NOW }), { now: NOW })); });
 afterAll(() => { setEquityOverride(null); vi.useRealTimers(); });
 
 /** Alex's plan with a way of drawing and its dials (the pinned totals kept). */
@@ -192,9 +193,13 @@ describe('Ladder & ratchet: its ladder years are the years left of them from tod
 // of 30 September 2026 the pins were taken on. Bridge & engine costs 93,429 -> 92,026, runs out 0.27% (unchanged) and 5.0%
 // (unchanged), leaves 823,003 -> 828,629; the base ladder 150,016 -> 147,343, Ladder & Ratchet runs out 22.6% -> 22.4% and
 // 23.3% -> 25.0% of the 60 futures (14 -> 15), leaves 383,447 -> 390,236.
+// Retaken in 7.15.0's fix round (ONE yield a plan): Alex's saved way is the full ladder, so both ways tried here are priced
+// at the one yield that keeps the full ladder's cost, no longer at a yield worked out for each way. Bridge & engine costs
+// 92,026 -> 91,484, runs out 0.27% and 5.0% (unchanged), leaves 828,629 -> 830,800; the base ladder 147,343 -> 147,402,
+// Ladder & Ratchet runs out 22.4% and 25.0% (unchanged), leaves 390,236 -> 390,074.
 const PINS = {
-  'bridge-and-engine': { dials: { cashYears: 3 }, cost: 92026, E0: 372974, ruinHist: 0.27, ruinMc: 5.0, terminalP50: 828629 },
-  'ladder-and-ratchet': { dials: { ladderYears: 10 }, cost: 147343, E0: 317657, ruinHist: 22.4, ruinMc: 25.0, terminalP50: 390236 }
+  'bridge-and-engine': { dials: { cashYears: 3 }, cost: 91484, E0: 373516, ruinHist: 0.27, ruinMc: 5.0, terminalP50: 830800 },
+  'ladder-and-ratchet': { dials: { ladderYears: 10 }, cost: 147402, E0: 317598, ruinHist: 22.4, ruinMc: 25.0, terminalP50: 390074 }
 };
 describe('the pins: Alex two years in, for both ways', () => {
   for (const [id, pin] of Object.entries(PINS)) {

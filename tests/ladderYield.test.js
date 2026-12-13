@@ -5,7 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { scheduleCost, costBand, solveYield, ladderYieldsOf, LADDER_YIELD_ASSUMPTION, usesLadder, yearsBetween } from '../src/services/LadderYield.js';
+import { scheduleCost, costBand, solveYield, ladderYieldsOf, LADDER_YIELD_ASSUMPTION, usesLadder, yearsBetween, ladderYieldMarkOf, KEPT_YIELD_MADE_BEFORE } from '../src/services/LadderYield.js';
 import { buildGiltLadder } from '../src/strategies/GiltLadderPlan.js';
 import { yieldKeepingCost, oldLadderCost } from '../src/services/LadderYieldFromPrices.js';
 import { planFromSettings, stressTestStrategy, ladderInputsOf } from '../src/strategies/stressTest.js';
@@ -86,20 +86,29 @@ describe('a saved ladder plan keeps its cost', () => {
       expect(Math.abs(deriveCompareConfigs({ ...p, yieldForYear: () => y })[field] - old)).toBeLessThan(1);
     }
   });
-  it('a plan with a ladder and no yield of its own is read with it, marked; the next save writes it; a plan with one is left alone', () => {
-    expect(needsKeptYield(ALEX)).toBe(true);
-    const read = withLadderYield(ALEX, { now: NOW });
+  it('a plan with a ladder and no yield of its own is marked where it is read, priced from the mark; the next save writes it; a plan with one is left alone', () => {
+    const saved = { createdAt: '2026-06-01T09:00:00.000Z', stressTool: { settings: ALEX } };
+    expect(needsKeptYield(ALEX)).toBe(false);                    // no mark: nothing is worked out downstream
+    const marked = ladderYieldMarkOf(saved, ALEX);
+    expect(marked.ladderYieldKeep).toBe('full-il-gilt');
+    expect(needsKeptYield(marked)).toBe(true);
+    const read = withLadderYield(marked, { now: NOW });
     expect(read.ladderYieldFrom).toBe('cost');
     expect(read.ladderRealYield).toBeGreaterThan(0);
     expect(ladderYieldPinPatch(ALEX, read)).toEqual({ ladderRealYield: read.ladderRealYield, ladderYieldFrom: 'cost' });
-    expect(withLadderYield({ ...ALEX, ladderRealYield: 0.01 }, { now: NOW }).ladderRealYield).toBe(0.01);
+    expect(ladderYieldMarkOf(saved, { ...ALEX, ladderRealYield: 0.01 }).ladderYieldKeep).toBeUndefined();
+    // a what-if of another way from the marked settings reads the saved way's one yield
+    expect(withLadderYield({ ...marked, strategyId: 'ladder-and-ratchet' }, { now: NOW }).ladderRealYield).toBe(read.ladderRealYield);
     const pnv = { ...ALEX, strategyId: 'pots-and-valves' };
+    expect(ladderYieldMarkOf({ stressTool: { settings: pnv } }, pnv).ladderYieldKeep).toBeUndefined();
     expect(withLadderYield(pnv, { now: NOW })).toBe(pnv);
     expect(ladderYieldPinPatch(pnv, pnv, { strategyId: 'full-il-gilt' })).toEqual({ ladderYieldFrom: 'assumption' });
     expect(ladderYieldPinPatch(pnv, pnv, { baseSalary: 1 })).toBeNull();
+    // a plan made in 7.15.0 or later is never marked
+    expect(ladderYieldMarkOf({ ...saved, createdAt: KEPT_YIELD_MADE_BEFORE + 'T08:00:00.000Z' }, ALEX).ladderYieldKeep).toBeUndefined();
   });
   it('the full ladder\'s result is the same at the yield found as on the last prices: what is left over and every year paid', () => {
-    const read = withLadderYield(ALEX, { now: NOW });
+    const read = withLadderYield(ladderYieldMarkOf({ stressTool: { settings: ALEX } }, ALEX), { now: NOW });
     const r = stressTestStrategy('full-il-gilt', planOf(read));
     expect(r.affordable).toBe(true);
     expect(r.ruin.mc).toBe(0);

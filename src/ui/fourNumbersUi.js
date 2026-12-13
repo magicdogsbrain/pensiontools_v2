@@ -13,7 +13,7 @@
  *   win.copyFourNumbers()   the answer as plain text
  */
 import { savedNumbersOf } from '../answers/plan/fourNumbersRun.js';
-import { numbersFormHtml, answerHtml, answerText, ASK_ORDER } from './fourNumbersView.js';
+import { numbersFormHtml, answerHtml, answerText, ASK_ORDER, whatIfsHtml, whatIfResultHtml, NOT_MODELLED } from './fourNumbersView.js';
 import { listScenariosAsync, getActiveScenarioId, saveActiveFourNumbers } from '../storage/ScenarioRepository.js';
 import { entriesOf as entriesOfPlans } from './homeBannerUi.js';
 import { todayOf, dayKeyOf, momentOf } from '../reading/clock.js';
@@ -85,7 +85,7 @@ export function installFourNumbers(win, doc, deps) {
       const s = savedNumbersOf(r.plan, { today: r.today, plans: r.plans });
       if (!s.ok) { el.innerHTML = '<p class="hint" data-testid="fnNotSaving">' + esc(s.why === 'noAim' ? FOUR_WORDS.noAim : FOUR_WORDS.notSaving) + '</p>'; return; }
       const ask = last && last.answer ? last.answer.ask : 'chance';
-      el.innerHTML = '<p class="hint" style="margin:0 0 8px;">' + esc(FOUR_WORDS.intro) + '</p>' + numbersFormHtml(s.saved, { prefix: P, ask }) + '<div id="fnResult" style="margin-top:12px;"></div>';
+      el.innerHTML = '<p class="hint" style="margin:0 0 8px;">' + esc(FOUR_WORDS.intro) + '</p>' + numbersFormHtml(s.saved, { prefix: P, ask }) + '<div id="fnResult" style="margin-top:12px;"></div><p class="hint" style="margin:10px 0 0;font-size:12px;" data-testid="fnNotModelled">' + esc(NOT_MODELLED) + '</p>';
       doc.querySelectorAll('input[name="' + P + 'Ask"]').forEach((x) => x.addEventListener('change', markAsk));
       markAsk();
       last = null;
@@ -112,7 +112,7 @@ export function installFourNumbers(win, doc, deps) {
       const box = ASK_BOX[answer.ask] ? $(P + ASK_BOX[answer.ask]) : null;
       if (box && fig !== null) box.value = String(fig);
       last = { answer, levers: null, set: { ...set, ...(answer.ask === 'payIn' && fig !== null ? { payIn: fig } : {}), ...(answer.ask === 'stop' && fig !== null ? { stopAge: fig } : {}), ...(answer.ask === 'spend' && fig !== null ? { spend: fig } : {}) } };
-      const paint = () => { out.innerHTML = answerHtml(last.answer, last.levers, { prefix: P, useButton: answer.status === 'ok' }) + '<p class="rv-noprint" style="margin-top:6px;"><a href="#" data-on-click="copyFourNumbers(); return false;">Copy as text</a></p>'; };
+      const paint = () => { out.innerHTML = answerHtml(last.answer, last.levers, { prefix: P, useButton: answer.status === 'ok' }) + '<p class="rv-noprint" style="margin-top:6px;"><a href="#" data-on-click="copyFourNumbers(); return false;">Copy as text</a></p>' + (answer.status === 'ok' ? whatIfsHtml({ prefix: P }) : ''); };
       paint();
       if (answer.status !== 'ok') return;
       const lv = await deps.runInWorker('fourNumbers', { ...job, kind: 'levers', base: answer });
@@ -122,6 +122,27 @@ export function installFourNumbers(win, doc, deps) {
       paint();
     } catch (e) {
       if (alive()) out.innerHTML = '<div class="alert alert-warning">' + esc(FOUR_WORDS.failed) + '</div>';
+    }
+  };
+
+  // What if…: the same ask on changed figures, from the boxes as typed; one press, nothing saved
+  let wiToken = null;
+  win.whatIfFourNumbers = async function (id) {
+    const out = $(P + 'WhatIfResult');
+    if (!out || !last) return;
+    const num = (k) => { const el = $(P + k); const v = el ? parseFloat(String(el.value).replace(/[£,\s]/g, '')) : NaN; return Number.isFinite(v) ? v : null; };
+    const whatIf = id === 'lumpNow' ? { id, amount: num('WiLump') } : id === 'partTime' ? { id, yearly: num('WiPtYearly'), years: num('WiPtYears') } : id;
+    const my = {}; wiToken = my;
+    out.innerHTML = '<div class="loading" role="status"><div class="spinner"></div>' + esc(FOUR_WORDS.working) + '</div>';
+    try {
+      const r = await deps.readPlan();
+      if (wiToken !== my) return;
+      if (!r || !r.plan) { out.innerHTML = '<p class="hint">' + esc(FOUR_WORDS.notSaving) + '</p>'; return; }
+      const res = await deps.runInWorker('fourNumbers', { plan: r.plan, plans: r.plans, today: r.today, ask: last.answer.ask, set: last.set, kind: 'whatIf', whatIf });
+      if (wiToken !== my) return;
+      out.innerHTML = res && res.ok ? whatIfResultHtml(res.whatIf, { prefix: P }) : '<p class="hint">' + esc(FOUR_WORDS.failed) + '</p>';
+    } catch (e) {
+      if (wiToken === my) out.innerHTML = '<div class="alert alert-warning">' + esc(FOUR_WORDS.failed) + '</div>';
     }
   };
 

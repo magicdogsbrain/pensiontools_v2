@@ -9220,7 +9220,7 @@
         recalcAccumulation();
         renderAccumulationRecords().catch(() => {});
         if (window._acAutosave) await window._acAutosave.loaded();
-        window.runOnTrackCheck(); window.loadFourNumbers && window.loadFourNumbers();   // "Am I on course?" runs when the tab opens, in the worker, as the simple view's home does (lead4.md R6); the four numbers' boxes (7.16.0)
+        window.loadFourNumbers && window.loadFourNumbers(); window.runOnTrackCheck();   // "Am I on course?" runs when the tab opens, in the worker, as the simple view's home does (lead4.md R6); the four numbers' boxes first (7.16.0)
       } catch (e) { console.error('Accumulation load error:', e); }
     }; installSavingPage(window, document, { runInWorker, showToast, flush: async () => { if (window._acAutosave) await window._acAutosave.flush(); }, ready: () => window._marketReady, afterSave: async () => { await repaintAfterWrite('save'); await window.loadAccumulationUI(); } });   // the four numbers and the quick questions (7.16.0, src/ui/fourNumbersUi.js)
 

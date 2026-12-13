@@ -357,6 +357,64 @@ export function runLevers({ inputs, env, ask, set = {}, base = null }, deps, onP
   return { base: baseChance, levers: out, withoutStatePension };
 }
 
+// ---- What if… (7.16.0): one press, the same answer again, nothing saved --------------------------------------------------
+
+/**
+ * The what-ifs: each the four numbers' answer again on changed figures, the same ask (part-time: the chance, as question A
+ * answers it at the stop age, the part-time pay from then). Never saved.
+ *   stopPayingIn   nothing more paid in from now (yours, your employer's and into savings)
+ *   payHalf        half of every pay-in (your pension, your employer's and into savings)
+ *   oneMoreYear    stopping a year later
+ *   lumpNow        { amount }: a one-off sum of your own into your pension now, landing with basic-rate tax added back (B's
+ *                  "you.lump")
+ *   partTime       { yearly, years }: part-time pay (before tax, £ a year) for so many years from the stop age (A's partTime)
+ * A change to what you pay in under "How much must I pay in?", and a year later under "When can I stop?", ask the chance.
+ */
+export const WHAT_IFS = Object.freeze(['stopPayingIn', 'payHalf', 'oneMoreYear', 'lumpNow', 'partTime']);
+
+export function runWhatIf({ inputs, env, ask, set = {}, whatIf }, deps) {
+  const id = whatIf && (whatIf.id || whatIf);
+  if (!WHAT_IFS.includes(id)) throw new Error('fourNumbers: no what-if called "' + id + '"');
+  const n = numbersOf(withNumbers(inputs, set));
+  const stopped = isNum(n.stopAge) && isNum(n.ageNow) && n.stopAge <= n.ageNow;
+  if (stopped && id !== 'lumpNow') return { whatIf: id, status: 'notNow' };
+  const { payIn: _p, ...rest } = set || {};
+  void _p;
+  const you = (inputs && inputs.you) || {};
+  // the ask the change can move: what you pay in after a change to what you pay in, or the stop after "a year later", would
+  // only be worked out again; those ask the chance instead
+  ask = (ask === 'payIn' && (id === 'stopPayingIn' || id === 'payHalf')) || (ask === 'stop' && id === 'oneMoreYear') ? 'chance' : ask;
+  if (id === 'oneMoreYear') return { whatIf: id, answer: runFourNumbers({ inputs, env, ask, set: { ...set, stopAge: n.stopAge + 1 } }, deps) };
+  if (id === 'stopPayingIn' || id === 'payHalf') {
+    const k = id === 'stopPayingIn' ? 0 : 0.5;
+    const typed = withNumbers(inputs, set);
+    const parts = payInParts(typed.you && typed.you.payIn);
+    const employer = id === 'stopPayingIn' ? 0 : round2((parts.employer || 0) * k);
+    const own = round2(((parts.total || 0) - (parts.employer || 0)) * k);
+    const ins = { ...typed, you: { ...typed.you, payIn: employer > 0 ? { kind: 'split', own, employer } : { kind: 'total', total: own } }, savingsIn: round2((typed.savingsIn || 0) * k) };
+    return { whatIf: id, answer: runFourNumbers({ inputs: ins, env, ask, set: rest }, deps) };
+  }
+  if (id === 'lumpNow') {
+    const amount = whatIf && isNum(whatIf.amount) ? Math.round(whatIf.amount) : 0;
+    if (!(amount > 0)) return { whatIf: id, status: 'invalid' };
+    if (stopped) return { whatIf: id, status: 'notNow' };
+    return { whatIf: id, amount, answer: runFourNumbers({ inputs: { ...inputs, you: { ...you, lump: amount } }, env, ask, set }, deps) };
+  }
+  // part-time: question A at the stop age, with the part-time pay from then
+  const yearly = whatIf && isNum(whatIf.yearly) ? Math.round(whatIf.yearly) : 0;
+  const years = whatIf && isNum(whatIf.years) ? Math.round(whatIf.years) : 0;
+  if (!(yearly > 0) || !(years > 0)) return { whatIf: id, status: 'invalid' };
+  const p = prepare({ inputs, env, set });
+  const a = aInputsOf(p.inputs, env && env.today, { kind: 'age', age: n.stopAge });
+  if (!a.ok) return { whatIf: id, status: 'invalid' };
+  const { fromPlan: _f, ...plain } = p.env;
+  void _f;
+  const ar = deps.answerA({ ...a.inputs, partTime: { has: true, yearly, years } }, deps.aEnv ? { ...deps.aEnv, today: env && env.today, detail: 'answer', runsOut: true } : { ...plain, detail: 'answer', runsOut: true });
+  const b = fromA(ar, n.level);
+  if (!b) return { whatIf: id, status: 'invalid' };
+  return { whatIf: id, yearly, years, answer: { ask: 'chance', level: n.level, numbers: n, status: 'ok', b } };
+}
+
 // ---- "Use these in my plan" ------------------------------------------------------------------------------------------------
 
 const isLocked = (plan) => !!(plan && plan.decisionTool && plan.decisionTool.settings && plan.decisionTool.settings.locked);

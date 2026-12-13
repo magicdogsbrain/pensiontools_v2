@@ -13,6 +13,7 @@ import { describe, it, expect } from 'vitest';
 import { answerB } from '../b/_b.js';
 import { answerA as answerAOnEnv } from '../../../src/answers/a/answer.js';
 import * as planPath from '../../../src/answers/keep/planPath.js';
+import { runWhatIf, WHAT_IFS } from '../../../src/answers/plan/fourNumbers.js';
 import { runFourNumbers, runLevers, numbersOf, withNumbers, payInFor, prepare, fourNumbersPlanPatch, in20, LEVERS, statePensionLater } from '../../../src/answers/plan/fourNumbers.js';
 import { saverInputsOf } from '../../../src/answers/plan/saverInputs.js';
 import { applyPatch } from '../../../src/answers/plan/about.js';
@@ -232,5 +233,36 @@ describe('"Your number": the pot that would be enough, in plain terms', () => {
     expect(sp[1]).toBe('Without a State Pension it would be about £594,000: 50 times a year\'s spending, a starting rate of 2% a year.');
     // stopped already (A's answer, no pots): nothing to say
     expect(yourNumberWords({ ...a, b: { ...a.b, pots: null } })).toEqual([]);
+  });
+});
+
+describe('What if…: the same answer again on changed figures, by hand (Alex, flat: £120,000, £500 a month, stop 60, to 95)', () => {
+  // what the pot could pay a month from 60 to 95 (420 months), to the £10 below (the flat cases above)
+  const spendOf = (r) => r.answer.spend.monthly;
+  it('stop paying in now: the pot stays at £120,000 → £280 a month', () => {
+    expect(spendOf(runWhatIf({ inputs: ALEX, env: FLAT, ask: 'spend', whatIf: 'stopPayingIn' }, deps))).toBe(280);   // 285.71
+  });
+  it('pay in half: £250 a month for 180 months, £165,000 → £390 a month', () => {
+    expect(spendOf(runWhatIf({ inputs: ALEX, env: FLAT, ask: 'spend', whatIf: 'payHalf' }, deps))).toBe(390);
+  });
+  it('a lump sum of £10,000 now lands as £12,500: £222,500 → £520 a month', () => {
+    expect(spendOf(runWhatIf({ inputs: ALEX, env: FLAT, ask: 'spend', whatIf: { id: 'lumpNow', amount: 10000 } }, deps))).toBe(520);
+  });
+  it('one more year: £216,000 over 408 months → £520 a month', () => {
+    const r = runWhatIf({ inputs: ALEX, env: FLAT, ask: 'spend', whatIf: 'oneMoreYear' }, deps);
+    expect(r.answer.numbers.stopAge).toBe(61);
+    expect(spendOf(r)).toBe(Math.floor(216000 / 408 / 10) * 10);
+  });
+  it('part-time: £12,000 a year (under the personal allowance, £1,000 a month) for 10 years from 60 carries £600 a month to 70; £210,000 then covers 25 × 12 × 600 = £180,000', () => {
+    const set = { spend: 600 };
+    // without it: 35 × 12 × 600 = £252,000, more than £210,000
+    expect(runFourNumbers({ inputs: ALEX, env: FLAT, ask: 'chance', set }, deps).b.chance).toBe(0);
+    const r = runWhatIf({ inputs: ALEX, env: FLAT, ask: 'chance', set, whatIf: { id: 'partTime', yearly: 12000, years: 10 } }, deps);
+    expect(r.answer.b.chance).toBe(1);
+    // 5 years is not enough: 30 × 12 × 600 = £216,000
+    expect(runWhatIf({ inputs: ALEX, env: FLAT, ask: 'chance', set, whatIf: { id: 'partTime', yearly: 12000, years: 5 } }, deps).answer.b.chance).toBe(0);
+  });
+  it('stopped already: every what-if says "not now" (nothing paid in, no work, no stop to move)', () => {
+    for (const w of WHAT_IFS) expect(runWhatIf({ inputs: { ...ALEX, stop: { age: 45 } }, env: FLAT, ask: 'chance', whatIf: w === 'lumpNow' ? { id: w, amount: 1000 } : w === 'partTime' ? { id: w, yearly: 1000, years: 1 } : w }, deps).status).toBe('notNow');
   });
 });

@@ -1,12 +1,13 @@
 /**
  * The engine worker's `fourNumbers` job (7.16.0): the four numbers on a plan (read as a saver, B's plan path) or on figures
- * typed with no plan (a quick question), answered by fourNumbers.js on question A and question B. One job, three kinds:
+ * typed with no plan (a quick question), answered by fourNumbers.js on question A and question B. One job, four kinds:
  *
  *   fourNumbersJob({ plan, plans, inputs, today, ask, set, kind, base, futures }, { answerA, answerB, planPath, onProgress })
  *     kind 'answer' (default) → { ok, saved, answer }   saved: the four numbers as read (numbersOf), answer: runFourNumbers
  *     kind 'levers'           → { ok, saved, levers, leversBase }   runLevers at the numbers of `base` (the answer shown),
  *                               the chance at those numbers each change is measured from, and "your number" without
  *                               your State Pension (withoutStatePension: { pots } | null)
+ *     kind 'whatIf'           → { ok, saved, whatIf }   runWhatIf: the same answer on changed figures (fourNumbers.js WHAT_IFS)
  *     → { ok: false, why } for a plan that is not saving ('notSaving' | 'noAim' | 'invalid')
  *
  * The plan's runs are the ones the page already makes: B at src/reading/runs.js SAVER_RUN with the plan read by
@@ -16,7 +17,7 @@
 import { saverInputsOf } from './saverInputs.js';
 import { whenStopOf } from '../../reading/whenStop.js';
 import { SAVER_RUN } from '../../reading/runs.js';
-import { runFourNumbers, runLevers, numbersOf } from './fourNumbers.js';
+import { runFourNumbers, runLevers, numbersOf, runWhatIf } from './fourNumbers.js';
 
 export function fourNumbersJob(payload, { answerA, answerB, planPath, onProgress = null }) {
   const p = payload || {};
@@ -37,6 +38,7 @@ export function fourNumbersJob(payload, { answerA, answerB, planPath, onProgress
   }
   const deps = { answerB, answerA: (i, e) => answerA(i, { ...e, planPath, ...(onProgress ? { onProgress } : {}) }), ...(aEnv ? { aEnv } : {}) };
   const saved = numbersOf(inputs);
+  if (p.kind === 'whatIf') return { ok: true, saved, whatIf: runWhatIf({ inputs, env, ask: p.ask, set: p.set || {}, whatIf: p.whatIf }, deps) };
   if (p.kind === 'levers') { const r = runLevers({ inputs, env, ask: p.ask, set: p.set || {}, base: p.base || null }, deps, onProgress); return { ok: true, saved, levers: r.levers, leversBase: r.base, withoutStatePension: r.withoutStatePension }; }
   return { ok: true, saved, answer: runFourNumbers({ inputs, env, ask: p.ask, set: p.set || {} }, deps) };
 }

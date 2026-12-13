@@ -180,6 +180,44 @@ export function answerHtml(a, levers = null, { prefix = 'fn', useButton = false,
   return html + '</div>';
 }
 
+// ---- What if… (7.16.0) ------------------------------------------------------------------------------------------------
+
+export const WHAT_IF_WORDS = Object.freeze({
+  stopPayingIn: { button: 'Stop paying in now', head: 'If you stopped paying in now (yours, your employer\'s and into savings):' },
+  payHalf: { button: 'Pay in half', head: 'If you paid in half as much (every part of it):' },
+  oneMoreYear: { button: 'One more year', head: 'If you stopped a year later:' },
+  lumpNow: { button: 'A lump sum now', head: (r) => 'If you put ' + pounds(r.amount) + ' of your own into your pension now (it lands as ' + pounds(Math.round(r.amount * 1.25)) + ' with basic-rate tax added back):' },
+  partTime: { button: 'Part-time after you stop', head: (r, n) => 'If you stopped full-time at ' + n.stopAge + ', then earned ' + pounds(r.yearly) + ' a year part-time (before tax) for ' + r.years + (r.years === 1 ? ' year' : ' years') + ':' }
+});
+
+/** The what-if buttons and their boxes, under an answer on the Saving tab. One press each; nothing saved. */
+export function whatIfsHtml({ prefix = 'fn' } = {}) {
+  const b = (id, extra = '') => '<button type="button" class="secondary" data-testid="' + prefix + 'WhatIf-' + id + '" data-on-click="whatIfFourNumbers(\'' + id + '\')">' + esc(WHAT_IF_WORDS[id].button) + '</button>' + extra;
+  const box = (id, label, w = 110) => '<label class="hint" style="display:inline-flex;flex-direction:column;gap:2px;">' + esc(label) + '<input type="number" inputmode="numeric" id="' + prefix + id + '" data-testid="' + prefix + id + '" style="width:' + w + 'px;"></label>';
+  return '<div class="fn-whatifs" style="margin-top:12px;" data-testid="' + prefix + 'WhatIfs"><div class="section-title" style="font-size:14px;">What if…</div>'
+    + '<p class="hint" style="margin:0 0 6px;">The same answer on changed figures, one press each. Nothing here is saved.</p>'
+    + '<div class="row-flex" style="flex-wrap:wrap;gap:8px;align-items:flex-end;">' + b('stopPayingIn') + b('payHalf') + b('oneMoreYear') + '</div>'
+    + '<div class="row-flex" style="flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:8px;">' + box('WiLump', 'Lump sum (£)') + b('lumpNow') + '</div>'
+    + '<div class="row-flex" style="flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:8px;">' + box('WiPtYearly', 'Part-time pay a year (£)') + box('WiPtYears', 'For how many years', 90) + b('partTime') + '</div>'
+    + '<div id="' + prefix + 'WhatIfResult" style="margin-top:8px;" aria-live="polite"></div></div>';
+}
+
+/** One what-if's answer: its heading, the sentence and its range (no "what matters most", no write). */
+export function whatIfResultHtml(r, { prefix = 'fn' } = {}) {
+  if (!r) return '';
+  if (r.status === 'notNow') return '<p class="hint">You have stopped already on these figures, so this does not apply.</p>';
+  if (r.status === 'invalid' || !r.answer) return '<p class="hint">Type the amounts in the boxes beside it first.</p>';
+  const W = WHAT_IF_WORDS[r.whatIf];
+  const head = typeof W.head === 'function' ? W.head(r, r.answer.numbers || {}) : W.head;
+  const w = answerWords(r.answer);
+  return '<div class="fn-whatif-answer" data-testid="' + prefix + 'WhatIfAnswer" style="border-left:3px solid var(--accent);padding-left:10px;">'
+    + '<p class="hint" style="margin:0 0 2px;font-weight:600;">' + esc(head) + '</p>'
+    + '<p style="margin:0 0 4px;">' + esc(w.lead) + '</p>' + w.range.map((t) => '<p class="hint" style="margin:2px 0;">' + esc(t) + '</p>').join('') + '</div>';
+}
+
+/** What the answers here leave out (7.16.0), said on the page. */
+export const NOT_MODELLED = 'Not counted here: Lifetime ISAs, carrying forward unused pension allowance from earlier years, and higher-rate relief claimed back through a tax return (the answers count what lands in your pension).';
+
 /** The answer as plain text: the sentence, its range, what each change does. */
 export function answerText(a, levers = null) {
   const w = answerWords(a);

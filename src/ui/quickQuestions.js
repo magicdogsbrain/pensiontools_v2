@@ -10,7 +10,7 @@
  *   quickInputsOf(q, values)      → { ok, inputs, errors }: the boxes as question B's inputs (one person, the full State
  *                                   Pension, what lands in the pension a month), pure
  *   quickLead(q, answer)          → the question's own lead where it differs from the four numbers' (How much do I need?)
- *   openQuickQuestion(win, doc, id, deps)   the dialog. deps: { runInWorker, today() }
+ *   openQuickQuestion(win, doc, id, deps)   the dialog. deps: { runInWorker, today(), nowIso() }
  */
 import { answerHtml, answerWords, futuresWords } from './fourNumbersView.js';
 import { buildPlanSeed, SEED_KEY } from '../answers/keep/planSeed.js';
@@ -24,7 +24,7 @@ const potWords = (v) => { const a = Math.abs(+v || 0); const step = a < 10000 ? 
 const pounds = (v) => '£' + Math.round(Math.abs(+v || 0)).toLocaleString('en-GB');
 
 const AGE = { id: 'age', label: 'Your age', min: 18, max: 74 };
-const POT = { id: 'pot', label: 'Pensions and savings today (£)', min: 0, max: 10_000_000 };
+const POT = { id: 'pot', label: 'In pensions today (£)', min: 0, max: 10_000_000 };
 const PAY = { id: 'payIn', label: 'Paid into pensions a month (£)', min: 0, max: 10_000, hint: 'What lands each month: yours with tax relief, and your employer\'s.' };
 const SPEND = { id: 'spend', label: 'To spend a month after tax (£)', min: 1, max: 50_000, hint: 'In today\'s money, once you stop.' };
 const STOP = { id: 'stopAge', label: 'Stop work at age', min: 18, max: 75 };

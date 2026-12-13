@@ -1,6 +1,6 @@
 {
   "name": "pensiontools",
-  "version": "7.15.0",
+  "version": "7.16.0",
   "description": "Pension drawdown planning and stress testing tool",
   "type": "module",
   "scripts": {

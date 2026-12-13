@@ -4,20 +4,17 @@
     {
       "scenario": "s02",
       "owner": "VIEWS",
-      "reason": "the question pages are retired; quick questions return inside the planner in 7.16.0",
-      "retired": true
+      "reason": "its route keeps a plan from the retired question pages and reads their pages; not yet rewritten as a quick question, Open my plan and the Saving tab"
     },
     {
       "scenario": "s10",
       "owner": "HOLD",
-      "reason": "the question pages are retired; quick questions return inside the planner in 7.16.0",
-      "retired": true
+      "reason": "its route pastes named gilts and reads an order sheet, both gone in 7.15.0; not yet rewritten for the Transition tab's moving between mixes by class"
     },
     {
       "scenario": "s11",
       "owner": "HOLD",
-      "reason": "the question pages are retired; quick questions return inside the planner in 7.16.0",
-      "retired": true
+      "reason": "its route pastes named holdings and reads an order sheet, both gone in 7.15.0; not yet rewritten for the Transition tab's moving between mixes by class"
     }
   ]
 }

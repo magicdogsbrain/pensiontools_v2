@@ -38,6 +38,50 @@ const gbp = (v) => '£' + Math.round(+v || 0).toLocaleString('en-GB');
 
 export const RELEASES = [
   {
+    version: '7.16.0', date: '2026-12-13', engineVersion: ENGINE_VERSION,
+    title: 'Saving: the four numbers, your number and quick questions',
+    summary: 'The Accumulation tab is now called Saving, and it opens with the four numbers: when you stop, what you spend, what you pay in and how sure you want to be. Fill in three and it works out the fourth, says what would change the answer most, and shows the pot that would be enough. Five quick questions on the front page give the same answers without an account. We also corrected how tax relief is worked out for pay over £100,000 and for large payments, so what lands in your pension can move if you pay in through net pay or salary sacrifice.',
+    changes: [
+      'The four numbers, at the top of the Saving tab: you choose what to work out (how much to pay in, when you can stop, what you could spend, how long the money would last, or your chances) and the rest are read from your plan. The answer is one sentence, with its range and what it assumes beside it.',
+      'What matters most: the same answer after one more year of work, £100 a month more paid in, charges half a point lower, 10% less spending and the State Pension a year later, with the change that moves it most first.',
+      'Your number: the pension that would be enough when you stop, at Careful, Balanced and Bold. It is also shown as so many years of spending and as a starting rate, and without a State Pension.',
+      'What if: stop paying in now, pay in half, stop a year later, put a lump sum into your pension now, or work part-time for a few years after you stop. Each shows the answer again, and nothing is saved.',
+      '“Use these in my plan” saves the four numbers to your plan. On a locked plan it says it cannot, and still shows the answer. Trying figures never saves anything and never makes a plan.',
+      'Quick questions, on the front page and the Saving tab, need no account: Can I retire in X years? When can I stop? How much do I need? How much should I be paying in? Will it last from here? Each asks six things or fewer. Only “Open my plan” makes a plan from your figures.',
+      'The projection on the Saving tab now has a heading that says what it shows: your pots when you stop in a middling, a poor and a good future from past markets, after charges.'
+    ],
+    corrections: [
+      'Between £100,000 and £125,140 of pay, a pension payment gets back 60% (the 40% rate plus the personal allowance it restores). Before, we counted 40%. Net pay and salary sacrifice now put more in the pension for the same take-home cost, and the relief-at-source claim shown is larger.',
+      'A payment that reaches below the higher-rate line now gets the basic rate on the part below it. Before, we gave the whole payment your top rate, which put too much in the pension for large net pay and salary sacrifice payments.'
+    ],
+    effects: {
+      budget: [],
+      stress: ['A plan still saving is priced on the pots it projects when you stop. Those can move if you pay in through net pay or salary sacrifice and either correction applies to you.'],
+      strategies: [],
+      decision: [],
+      accumulation: [
+        'If you pay in through net pay or salary sacrifice, what lands in your pension each month can change: more if your pay is between £100,000 and £125,140, less if your payment reaches below the higher-rate line. Your pots when you stop, your chances and Review’s saving figures move with it.',
+        'If you pay in through relief at source on pay between £100,000 and £125,140, the claim shown is larger. What lands in your pension is unchanged.',
+        'Nothing else on a saved plan moves.'
+      ],
+      household: []
+    },
+    actions: ['If you pay in through net pay or salary sacrifice, you can check what the Saving tab says lands in your pension each month.'],
+    notes: [
+      'We do not count Lifetime ISAs, unused pension allowance carried forward from earlier years, or higher-rate relief claimed back through a tax return. The answers count what lands in your pension.',
+      'A lump sum is counted as paid in now, with basic-rate tax added back. Part-time work is answered as the chance, from the age you stop full-time.'
+    ],
+    affects(scenario) {
+      const a = scenario && scenario.accumulationTool && scenario.accumulationTool.settings;
+      if (!a || typeof a !== 'object') return [];
+      const salary = +a.salary || 0, net = +a.netMonthly || 0, scheme = a.schemeType || 'ras';
+      if (!(net > 0) || !(salary > 0)) return [];
+      if ((scheme === 'netpay' || scheme === 'salsac') && (salary > 100000 || (salary > 50270 && net * 12 / 0.6 > salary - 50270))) return ['You pay in ' + gbp(net) + ' a month through ' + (scheme === 'netpay' ? 'net pay' : 'salary sacrifice') + ' on pay of ' + gbp(salary) + ': what lands in your pension is now worked out band by band, so it and your saving figures can move.'];
+      if (scheme === 'ras' && salary > 100000 && salary <= 125140) return ['On pay of ' + gbp(salary) + ', the relief you can claim back is now larger: the personal allowance it restores is counted.'];
+      return [];
+    }
+  },
+  {
     version: '7.15.0', date: '2026-12-13', engineVersion: ENGINE_VERSION,
     title: 'Your money by class, and a gilt ladder priced from one yield',
     summary: 'The planner now works with your money by class (shares, bonds, cash and other) rather than fund by fund, and it no longer fetches gilt or share prices. A gilt ladder is now income by year, costed from one yield that you can see and change. We made this change because the test never used individual funds, and naming funds and gilts comes close to telling you what to buy. Saved plans keep their figures, with the few exceptions listed under Effects.',

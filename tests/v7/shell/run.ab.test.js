@@ -93,7 +93,9 @@ describe('the answer step: one pass at the step\'s default detail (lead4.md R6: 
     expect(local.mock.calls.map((c) => [c[0], c[2].futures, c[2].detail])).toEqual([['a', 1000, 'chart']]);
     expect(answer()).toMatchObject({ status: 'final', detail: 'chart' });
     expect(answer().result.basis.detail).toBe('chart');
-  });
+  // a real answer of A on 1,000 futures, worked out in the test itself: about a second here, over the default 10 s once on a
+  // GitHub runner (13 Dec 2026), so it carries its own limit
+  }, 60_000);
 });
 
 describe('an optional step: one more pass at 1,000 with more detail', () => {

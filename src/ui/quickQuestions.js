@@ -12,7 +12,7 @@
  *   quickLead(q, answer)          → the question's own lead where it differs from the four numbers' (How much do I need?)
  *   openQuickQuestion(win, doc, id, deps)   the dialog. deps: { runInWorker, today(), nowIso() }
  */
-import { answerHtml, answerWords, futuresWords } from './fourNumbersView.js';
+import { leversWorkingWords, answerHtml, answerWords, futuresWords } from './fourNumbersView.js';
 import { buildPlanSeed, SEED_KEY } from '../answers/keep/planSeed.js';
 import { SAVER_RUN } from '../reading/runs.js';
 import { aInputsOf } from '../answers/plan/fourNumbers.js';
@@ -101,7 +101,7 @@ export function openQuickQuestion(win, doc, id, deps) {
   ov.appendChild(box);
   doc.body.appendChild(ov);
   const values = {};
-  let answer = null, levers = null, token = null, inputs = null;
+  let answer = null, levers = null, token = null, inputs = null, leverProgress = null, leversFailed = false;
   const close = () => { token = null; ov.remove(); doc.removeEventListener('keydown', onKey); };
   const onKey = (e) => { if (e.key === 'Escape') close(); };
   doc.addEventListener('keydown', onKey);
@@ -120,7 +120,7 @@ export function openQuickQuestion(win, doc, id, deps) {
 
   function paintAnswer() {
     const lead = quickLead(q, answer);
-    let html = answerHtml(answer, levers, { prefix: 'qq', openPlan: answer.status === 'ok' });
+    let html = answerHtml(answer, levers, { prefix: 'qq', openPlan: answer.status === 'ok', quick: true, progress: leverProgress, leversFailed });
     if (lead) { const w = answerWords(answer); html = html.replace(esc(w.lead), esc(lead)); }
     box.innerHTML = head() + html + '<div class="row-flex" style="margin-top:8px;"><button type="button" class="secondary" data-qq-back data-testid="qq-back">Change the figures</button></div><p class="hint" id="qq-open-note" style="margin:6px 0 0;"></p>' + others();
     wire();
@@ -138,11 +138,14 @@ export function openQuickQuestion(win, doc, id, deps) {
       const res = await deps.runInWorker('fourNumbers', job);
       if (token !== my) return;
       if (!res || !res.ok) { paintForm({}); return; }
-      answer = res.answer; levers = res.answer && res.answer.status === 'ok' ? null : [];
+      answer = res.answer; levers = res.answer && res.answer.status === 'ok' ? null : []; leverProgress = null; leversFailed = false;
       paintAnswer();
       if (answer.status !== 'ok') return;
-      const lv = await deps.runInWorker('fourNumbers', { ...job, kind: 'levers', base: answer });
+      // (the list says which change it is on, so the page never looks stuck)
+      const lv = await deps.runInWorker('fourNumbers', { ...job, kind: 'levers', base: answer }, (pr) => { if (token === my && pr && pr.n) { leverProgress = pr; const st = doc.getElementById('qqLeversStatus'); if (st) st.textContent = leversWorkingWords(pr); } });
       if (token !== my) return;
+      leverProgress = null;
+      leversFailed = !(lv && lv.ok);
       levers = lv && lv.ok ? lv.levers : [];
       if (lv && lv.ok) answer = { ...answer, leversBase: lv.leversBase, withoutStatePension: lv.withoutStatePension || null };
       paintAnswer();

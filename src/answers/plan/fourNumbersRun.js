@@ -37,7 +37,7 @@ export function fourNumbersJob(payload, { answerA, answerB, planPath, onProgress
     inputs = p.inputs;
     env = { today, ...SAVER_RUN, ...few, planPath };
   }
-  const deps = { answerB, answerA: (i, e) => answerA(i, { ...e, planPath, ...(onProgress ? { onProgress } : {}) }), ...(aEnv ? { aEnv } : {}) };
+  const deps = { answerB, answerA: (i, e) => answerA(i, { ...e, planPath, ...(onProgress && p.kind !== 'levers' ? { onProgress } : {}) }), ...(aEnv ? { aEnv } : {}) };
   const saved = numbersOf(inputs);
   try { return runKind(p, { inputs, env, deps, saved, onProgress }); }
   catch (e) { return { ok: false, why: 'failed', detail: String((e && e.message) || e) }; }   // an answer that cannot be read on this plan: said, never a broken page

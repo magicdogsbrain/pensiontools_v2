@@ -27,7 +27,7 @@ import { checkInputs } from '../shared/validate.js';
 import { payInParts } from '../shared/payIn.js';
 import { LEVEL_FAILS20, SAVING, RULES } from '../shared/rules.js';
 import { CHARGES_LIMITS } from '../../services/Charges.js';
-import { wantWrites, savedWant } from './saving.js';
+import { wantWrites, savedWant, scaledSpendPlan } from './saving.js';
 import { aboutPatch, applyPatch, get, savedAbout } from './about.js';
 import { settingsFromCheckIn } from './checkIn.js';
 import { SAVING_WRITES, SAVING_WANT_WRITES } from './schema.js';
@@ -74,7 +74,9 @@ export function numbersOf(inputs) {
     pension, employer: round2(parts.employer || 0), savingsIn: round2(savingsIn),
     payIn: round2(pension + savingsIn),
     level: LEVELS.includes(inputs && inputs.confidence) ? inputs.confidence : 'balanced',
-    charge: inputs ? inputs.charge : null
+    charge: inputs ? inputs.charge : null,
+    // (a plan whose spending changes later: `spend` is the amount it starts at, every later one kept in proportion)
+    ...(hasLaterSteps(inputs) ? { steps: true } : {})
   };
 }
 
@@ -132,6 +134,9 @@ export function withNumbers(inputs, set = {}, { lever = null } = {}) {
   return out;
 }
 
+/** A plan whose spending has later steps, as B reads it (saverInputs.js spendOf: the steps after the stop). */
+export const hasLaterSteps = (inputs) => !!(inputs && isObj(inputs.spend) && Array.isArray(inputs.spend.steps) && inputs.spend.steps.length);
+
 /** The plan's settings with the State Pension a year (or `years`) later: by its date, else by its year. */
 export function statePensionLater(ss, years = 1) {
   const out = { ...ss };
@@ -148,7 +153,8 @@ export function statePensionLater(ss, years = 1) {
  * (no State Pension to move) is `skip`.
  */
 export function prepare({ inputs, env, set = {}, lever = null }) {
-  const L = lever ? (LEVERS.find((x) => x.id === (lever.id || lever)) || (lever === NO_STATE_PENSION || lever.id === NO_STATE_PENSION.id ? NO_STATE_PENSION : null)) : null;
+  const id = lever ? lever.id || lever : null;
+  const L = id ? LEVERS.find((x) => x.id === id) || (id === NO_STATE_PENSION.id ? NO_STATE_PENSION : null) : null;
   const ins = withNumbers(inputs, set, { lever: L });
   let e = { ...(env || {}) };
   const from = e.fromPlan;
@@ -156,9 +162,20 @@ export function prepare({ inputs, env, set = {}, lever = null }) {
   if (from && isObj(from.plan)) {
     const base = numbersOf(inputs);
     const endMove = isNum(set.endAge) && isNum(base.endAge) ? Math.round(set.endAge) - base.endAge : 0;
-    const needs = endMove !== 0 || (L && (L.id === 'lowerCharges' || L.id === 'statePensionLater' || L.id === 'noStatePension'));
+    // a spend typed, or 10% less, on a plan whose spending has later steps: every step scaled on the copy (the plan's own
+    // writes move only the amount in force at the stop), and the copy's amount handed on so planAtStop reads it as it is
+    const k = hasLaterSteps(inputs) && isNum(base.spend) && base.spend > 0 && isNum(numbersOf(ins).spend) ? numbersOf(ins).spend / base.spend : 1;
+    const scale = Math.abs(k - 1) > 1e-9;
+    const needs = scale || endMove !== 0 || (L && (L.id === 'lowerCharges' || L.id === 'statePensionLater' || L.id === 'noStatePension'));
     if (needs) {
-      const plan = copy(from.plan);
+      let plan = copy(from.plan);
+      let monthly = from.monthly;
+      if (scale) {
+        const sc = scaledSpendPlan(plan, k, { today: e.today, tryOnly: true });
+        if (!sc.ok) return { inputs: ins, env: e, skip: true, why: 'spendShape' };
+        plan = copy(sc.plan);
+        monthly = numbersOf(ins).spend;
+      }
       const ss = isObj(plan.stressTool) && isObj(plan.stressTool.settings) ? plan.stressTool.settings : null;
       if (!ss) return { inputs: ins, env: e, skip: !!L };
       if (endMove !== 0 && isNum(+ss.duration)) ss.duration = Math.max(1, +ss.duration + endMove);
@@ -173,8 +190,14 @@ export function prepare({ inputs, env, set = {}, lever = null }) {
         if (!(+ss.spWeeklyAmount > 0 || +ss.statePension > 0)) return { inputs: ins, env: e, skip: true };
         ss.spWeeklyAmount = 0; ss.statePension = 0;
       }
-      e = { ...e, fromPlan: { ...from, plan, charge } };
+      e = { ...e, fromPlan: { ...from, plan, charge, monthly } };
     }
+    // the searches of an amount (B's most a month) scale the whole shape on such a plan (keep/planPath.js planAtStop)
+    if (hasLaterSteps(inputs)) e = { ...e, fromPlan: { ...e.fromPlan, scaleSteps: true } };
+    // B reads the plan copy on its plan path and the inputs off it (a pension still closed at the stop, a spending
+    // shape, a couple): a State Pension lever goes into both, and each path reads only its own, so it is never put in twice
+    if (L && L.id === 'statePensionLater') e = { ...e, statePensionLater: L.years };
+    if (L && L.id === 'noStatePension') return { inputs: { ...ins, you: { ...ins.you, statePension: { kind: 'none' } } }, env: e, skip: false };
   } else if (L && L.id === 'statePensionLater') {
     const sp = ins.you && ins.you.statePension;
     if (sp && sp.kind === 'none') return { inputs: ins, env: e, skip: true };
@@ -340,19 +363,22 @@ export function runLevers({ inputs, env, ask, set = {}, base = null }, deps, onP
     if (typeof onProgress === 'function') onProgress(i, LEVERS.length);
     if (stopped && (L.id === 'oneMoreYear' || L.id === 'payMore')) return;   // stopped already: no more work, nothing paid in
     const p = prepare({ inputs, env, set: at, lever: L });
+    if (p.skip && p.why === 'spendShape') { out.push({ id: L.id, failed: true, chance: null, delta: null, figure: null }); return; }
     if (p.skip) return;
-    const b = answerAt(p, level, deps, env && env.today);
+    let b = null;
+    // (a change this plan's settings cannot take is named as not worked out, never a broken list)
+    try { b = answerAt(p, level, deps, env && env.today); } catch { out.push({ id: L.id, failed: true, chance: null, delta: null, figure: null }); return; }
     if (!b || !isNum(b.chance)) return;
     const figure = ask === 'payIn' ? b.payInNeeded : ask === 'spend' ? b.spendMonthly : ask === 'lasts' ? (b.runsOut || null) : null;
     out.push({ id: L.id, chance: b.chance, delta: isNum(baseChance) ? b.chance - baseChance : null, figure: ask === 'spend' && L.id === 'spendLess' ? null : figure, numbers: numbersOf(p.inputs) });
   });
-  out.sort((x, y) => (y.delta ?? 0) - (x.delta ?? 0) || LEVERS.findIndex((l) => l.id === x.id) - LEVERS.findIndex((l) => l.id === y.id));
+  out.sort((x, y) => (x.failed ? 1 : 0) - (y.failed ? 1 : 0) || (y.delta ?? 0) - (x.delta ?? 0) || LEVERS.findIndex((l) => l.id === x.id) - LEVERS.findIndex((l) => l.id === y.id));
   // "Your number" without your State Pension: the pots that would be enough with none (one person only; with a partner
   // the household's State Pensions are not one person's to take out)
   let withoutStatePension = null;
   if (!stopped && !(inputs && inputs.household === 'couple')) {
     const p = prepare({ inputs, env, set: at, lever: NO_STATE_PENSION });
-    if (!p.skip) { const b = answerAt(p, level, deps, env && env.today); if (b && b.pots) withoutStatePension = { pots: b.pots }; }
+    if (!p.skip) { let b = null; try { b = answerAt(p, level, deps, env && env.today); } catch { b = null; } if (b && b.pots) withoutStatePension = { pots: b.pots }; }
   }
   return { base: baseChance, levers: out, withoutStatePension };
 }
@@ -435,12 +461,20 @@ export function fourNumbersPlanPatch(plan, set, { today, inputs = null, at = nul
   const patch = {};
   let base = plan;
   const typed = {};
+  // a plan whose spending has later steps: the amount is the whole shape scaled (every step in proportion), as answered
+  const was = inputs ? numbersOf(inputs).spend : null;
+  const scale = isNum(s.spend) && hasLaterSteps(inputs) && isNum(was) && was > 0 && Math.round(s.spend) !== Math.round(was);
   if (isNum(s.stopAge)) typed['want.stopAge'] = String(Math.round(s.stopAge));
-  if (isNum(s.spend)) typed['want.monthly'] = String(Math.round(s.spend));
+  if (isNum(s.spend) && !scale) typed['want.monthly'] = String(Math.round(s.spend));
   if (Object.keys(typed).length) {
     const w = wantWrites(base, typed, { today });
     if (!w.ok) return { ok: false, problem: 'invalid', errors: w.errors };
     Object.assign(patch, w.patch); base = w.plan;
+  }
+  if (scale) {
+    const sc = scaledSpendPlan(base, Math.round(s.spend) / was, { today });
+    if (!sc.ok) return { ok: false, problem: 'invalid', errors: { 'want.monthly': 'notWithSpend' } };
+    Object.assign(patch, sc.patch); base = sc.plan;
   }
   if (isNum(s.endAge)) {
     const saved = savedAbout(base, { today });

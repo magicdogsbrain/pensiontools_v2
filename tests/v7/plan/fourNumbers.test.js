@@ -7,6 +7,9 @@
  *   - Sam, 40: £60,000, £400 a month, the full State Pension; stops at 62 and spends £1,600 a month: the rules that must
  *     always hold, on 40 futures.
  *   - Jo, 33 (tests/v7/plan/saverQuestion.test.js): a plan kept from her answer, read on the Saving tab.
+ *   - Kim, 42: £300,000 in a pension, £120,000 in savings, £1,000 a month in, the full State Pension, £2,400 a month to 95,
+ *     kept as a plan: the State Pension changes, stopping before the pension can be touched and after; and Kim's plan whose
+ *     spending changes over the years (£3,200 a month, then £2,600 from 72 and £2,000 from 82).
  */
 import { yourNumberWords } from '../../../src/ui/fourNumbersView.js';
 import { describe, it, expect } from 'vitest';
@@ -16,6 +19,8 @@ import * as planPath from '../../../src/answers/keep/planPath.js';
 import { runWhatIf, WHAT_IFS } from '../../../src/answers/plan/fourNumbers.js';
 import { runFourNumbers, runLevers, numbersOf, withNumbers, payInFor, prepare, fourNumbersPlanPatch, in20, LEVERS, statePensionLater } from '../../../src/answers/plan/fourNumbers.js';
 import { saverInputsOf } from '../../../src/answers/plan/saverInputs.js';
+import { savedSpend } from '../../../src/answers/plan/spend.js';
+import { nothingMovesWords, answerWords } from '../../../src/ui/fourNumbersView.js';
 import { applyPatch } from '../../../src/answers/plan/about.js';
 import { buildPlanSeed } from '../../../src/answers/keep/planSeed.js';
 import { seedToScenario } from '../../../src/services/PlanFromSeed.js';
@@ -264,5 +269,93 @@ describe('What if…: the same answer again on changed figures, by hand (Alex, f
   });
   it('stopped already: every what-if says "not now" (nothing paid in, no work, no stop to move)', () => {
     for (const w of WHAT_IFS) expect(runWhatIf({ inputs: { ...ALEX, stop: { age: 45 } }, env: FLAT, ask: 'chance', whatIf: w === 'lumpNow' ? { id: w, amount: 1000 } : w === 'partTime' ? { id: w, yearly: 1000, years: 1 } : w }, deps).status).toBe('notNow');
+  });
+});
+
+describe('the State Pension changes reach the answer, on and off the plan path', () => {
+  const ON = '2026-11-16';
+  const ENV = { today: ON, futures: 100, seed: 0, trace: false, detail: 'answer', planPath };
+  const KIM = (stop) => ({ household: 'single', you: { pot: 300000, age: 42, statePension: { kind: 'full' }, finalSalary: { has: false }, payIn: { kind: 'total', total: 1000 } },
+    stop: { age: stop }, spend: { kind: 'amount', amount: 2400 }, endAge: 95, savings: 120000 });
+  const cases = [
+    ['a stop before the pension can be touched (54: B reads the figures, not the plan)', 54, {}],
+    ['the stop moved by the boxes (54 → 63: the plan as moved)', 54, { stopAge: 63 }],
+    ['the ordinary case (a stop at 60, on the plan)', 60, {}]
+  ];
+  for (const [name, stop, set] of cases) {
+    it(name + ': without a State Pension the pot is strictly larger; a year later strictly lowers the chance', () => {
+      const plan = keptPlan(KIM(stop), { id: 'Kim' + stop });
+      const read = saverInputsOf(plan, { today: ON });
+      expect(read.ok).toBe(true);
+      const env = { ...ENV, ...read.env };
+      const run = (lever) => { const p = prepare({ inputs: read.inputs, env, set, lever }); expect(p.skip).toBe(false); return answerB(p.inputs, p.env); };
+      const base = run(null), later = run('statePensionLater'), none = run('noStatePension');
+      expect(later.chance.weighted).toBeLessThan(base.chance.weighted);
+      for (const k of ['careful', 'balanced', 'bold']) expect(none.levels[k].pot).toBeGreaterThan(base.levels[k].pot);
+      expect(none.chance.weighted).toBeLessThan(later.chance.weighted);
+    }, 120000);
+  }
+});
+
+describe('a plan whose spending changes over the years: every step in proportion', () => {
+  const ON = '2026-11-16';
+  const ENV = { today: ON, futures: 100, seed: 0, trace: false, detail: 'answer', planPath };
+  const KIM = (spend) => ({ household: 'single', you: { pot: 300000, age: 42, statePension: { kind: 'full' }, finalSalary: { has: false }, payIn: { kind: 'total', total: 1000 } },
+    stop: { age: 60 }, spend, endAge: 95, savings: 120000 });
+  const STEPPED = { kind: 'amount', amount: 3200, steps: [{ fromAge: 72, perMonth: 2600 }, { fromAge: 82, perMonth: 2000 }] };
+  // the same total over the 35 years from 60, level: (12 × 3,200 + 10 × 2,600 + 13 × 2,000) ÷ 35 = £2,582.86
+  const FLAT = { kind: 'amount', amount: Math.round((12 * 3200 + 10 * 2600 + 13 * 2000) / 35) };
+  const readOf = (spend, id) => { const plan = keptPlan(KIM(spend), { id }); const read = saverInputsOf(plan, { today: ON }); return { plan, read, env: { ...ENV, ...read.env } }; };
+
+  it('10% less: the copy\'s every step is 0.9 of the plan\'s, and the chance moves as it does on a level plan of the same total', () => {
+    const S = readOf(STEPPED, 'KimS');
+    expect(S.read.inputs.spend.steps.length).toBe(2);
+    const p = prepare({ inputs: S.read.inputs, env: S.env, lever: 'spendLess' });
+    const was = savedSpend(S.plan, { today: ON }), now = savedSpend(p.env.fromPlan.plan, { today: ON });
+    expect(Math.abs(now.first.monthly - 0.9 * was.first.monthly)).toBeLessThanOrEqual(1);
+    expect(now.steps.length).toBe(was.steps.length);
+    now.steps.forEach((st, i) => expect(Math.abs(st.monthly - 0.9 * was.steps[i].monthly)).toBeLessThanOrEqual(1));
+    expect(p.env.fromPlan.monthly).toBe(numbersOf(p.inputs).spend);
+    const moved = (r) => { const b0 = answerB(r.read.inputs, prepare({ inputs: r.read.inputs, env: r.env }).env).chance.weighted; const q = prepare({ inputs: r.read.inputs, env: r.env, lever: 'spendLess' }); return answerB(q.inputs, q.env).chance.weighted - b0; };
+    const F = readOf(FLAT, 'KimF');
+    const dS = moved(S), dF = moved(F);
+    expect(dS).toBeGreaterThan(0.02);
+    expect(Math.abs(dS - dF)).toBeLessThan(0.1);
+  }, 180000);
+
+  it('"What could I spend?" works on the whole shape: the amount at first, the later ones in proportion, at the level', () => {
+    const S = readOf(STEPPED, 'KimW');
+    const r = runFourNumbers({ inputs: S.read.inputs, env: S.env, ask: 'spend' }, deps);
+    expect(r.numbers.steps).toBe(true);
+    expect(r.spend.monthly).toBeGreaterThan(0);
+    const back = runFourNumbers({ inputs: S.read.inputs, env: S.env, ask: 'chance', set: { spend: r.spend.monthly } }, deps);
+    expect(in20(back.b.chance)).toBeGreaterThanOrEqual(18);
+    const over = runFourNumbers({ inputs: S.read.inputs, env: S.env, ask: 'chance', set: { spend: r.spend.monthly + 100 } }, deps);
+    expect(in20(over.b.chance)).toBeLessThan(18);
+    // the words say what the plan does: the amount at first, never "£… a month to 95"
+    const w = answerWords(r);
+    expect(w.lead).toContain('a month after tax at first, with your later amounts kept in proportion');
+    expect(w.lead).not.toMatch(/a month to 95/);
+  }, 180000);
+
+  it('"Use these in my plan" writes the shape scaled, every step in proportion', () => {
+    const S = readOf(STEPPED, 'KimU');
+    const w = fourNumbersPlanPatch(S.plan, { spend: 2880 }, { today: ON, inputs: S.read.inputs });
+    expect(w.ok).toBe(true);
+    const after = savedSpend(applyPatch(S.plan, w.patch), { today: ON });
+    expect(Math.abs(after.first.monthly - 2880)).toBeLessThanOrEqual(1);
+    expect(after.steps.map((x) => Math.abs(x.monthly - [2340, 1800][after.steps.indexOf(x)]) <= 1)).toEqual([true, true]);
+  });
+});
+
+describe('when nothing moves the answer, one sentence says what would', () => {
+  const a = { ask: 'chance', level: 'balanced', status: 'ok', b: { chance: 0 }, numbers: {} };
+  it('every change at fewer than 1 future of 20: the two asks that answer it', () => {
+    const lv = ['oneMoreYear', 'payMore', 'spendLess'].map((id) => ({ id, chance: 0.01, delta: 0.01 }));
+    expect(nothingMovesWords(a, lv)).toBe('None of these changes on its own gets there. "How much must I pay in?" and "When can I stop?" work out what would.');
+    expect(nothingMovesWords(a, lv, { quick: true })).toContain('"How much should I be paying in?" and "When can I stop?", the quick questions below,');
+  });
+  it('a change that moves it: the list stays', () => {
+    expect(nothingMovesWords({ ...a, b: { chance: 0.5 } }, [{ id: 'payMore', chance: 0.6, delta: 0.1 }])).toBe('');
   });
 });

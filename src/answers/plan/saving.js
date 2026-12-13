@@ -268,6 +268,27 @@ export function wantWrites(plan, typed, { today, tryOnly = false }) {
 }
 
 /**
+ * The plan with EVERY amount it spends (the first and each later step) scaled by `k`, in What you spend's own write, so a
+ * spending shape keeps its proportions → { ok, patch, plan }. A locked plan is worked on as unlocked and handed back locked
+ * (a try only: `tryOnly`); never written here.
+ */
+export function scaledSpendPlan(plan, k, { today, tryOnly = false } = {}) {
+  if (!Number.isFinite(k) || !(k > 0)) return { ok: false, patch: {}, plan };
+  const locked = isLocked(plan);
+  if (locked && !tryOnly) return { ok: false, patch: {}, plan };
+  const open = locked ? withLock(plan, false) : plan;
+  let sp = null;
+  try { sp = savedSpend(open, { today }); } catch { sp = null; }
+  if (!sp || !sp.first || !(sp.first.monthly > 0)) return { ok: false, patch: {}, plan };
+  const typed = { 'first.amount': String(Math.min(50_000, Math.max(1, Math.round(sp.first.monthly * k)))) };
+  for (const st of sp.steps || []) if (st.monthly > 0) typed['steps.' + st.id + '.amount'] = String(Math.min(50_000, Math.max(1, Math.round(st.monthly * k))));
+  const w = spendPatch(open, typed, { today });
+  if (!w.ok) return { ok: false, patch: {}, plan };
+  const out = applyPatch(open, w.patch);
+  return { ok: true, patch: w.patch, plan: locked ? withLock(out, true) : out };
+}
+
+/**
  * The write (7.12.0): "What you want" and what goes in, ONE write. The want's paths (About's and What you spend's, written by
  * their own builders) and then What you pay in's own (ownSavingPatch, worked on the plan with the want folded on). A path
  * under `accumulationTool.settings` that About keeps in step is dropped when the whole settings object is written: that

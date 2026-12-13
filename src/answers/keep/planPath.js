@@ -66,7 +66,7 @@ import { WEIGHT_ONE, accessAgeOn, RULES, LEVEL_FAILS20 } from '../shared/rules.j
 import { firstOpenAge } from '../shared/household.js';
 import { LEVEL_IDS } from '../shared/levels.js';
 import { RISK_PRESETS } from '../../services/GlidepathService.js';
-import { wantWrites } from '../plan/saving.js';
+import { wantWrites, scaledSpendPlan } from '../plan/saving.js';
 import { stressTestStrategy, pnvFamilyPlan, buysIncome, boughtCostOf, boughtLifeOf, lifeAvailableOf } from '../../strategies/stressTest.js';
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -158,12 +158,25 @@ export function keptPlansAt(source, ins, env, perMonth, { startAge = undefined, 
 export function planAtStop(fromPlan, stopAge, H, today) {
   const m = Math.round(H / 12);
   const typed = {};
+  // (7.16.0) `scaleSteps`, the four numbers' own reading of a plan whose spending has later steps: an amount is the whole
+  // shape scaled (every step in proportion, saving.js scaledSpendPlan), never the amount in force alone; the saver verdict
+  // does not ask for it and reads the plan as before
+  const scale = fromPlan.scaleSteps === true && m !== fromPlan.monthly && fromPlan.monthly > 0;
   if (stopAge !== fromPlan.stopAge) typed['want.stopAge'] = String(stopAge);
-  if (m !== fromPlan.monthly) typed['want.monthly'] = String(m);
-  if (!Object.keys(typed).length) return fromPlan.plan;
-  const w = wantWrites(fromPlan.plan, typed, { today, tryOnly: true });
-  if (!w.ok) throw new Error('planAtStop: the plan cannot be read at ' + JSON.stringify(typed));
-  return w.plan;
+  if (m !== fromPlan.monthly && !scale) typed['want.monthly'] = String(m);
+  if (!Object.keys(typed).length && !scale) return fromPlan.plan;
+  let plan = fromPlan.plan;
+  if (Object.keys(typed).length) {
+    const w = wantWrites(plan, typed, { today, tryOnly: true });
+    if (!w.ok) throw new Error('planAtStop: the plan cannot be read at ' + JSON.stringify(typed));
+    plan = w.plan;
+  }
+  if (scale) {
+    const s = scaledSpendPlan(plan, m / fromPlan.monthly, { today, tryOnly: true });
+    if (!s.ok) throw new Error('planAtStop: the plan cannot be read at ' + JSON.stringify({ ...typed, scale: m / fromPlan.monthly }));
+    plan = s.plan;
+  }
+  return plan;
 }
 
 /**

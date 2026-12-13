@@ -13,7 +13,7 @@
  *   win.copyFourNumbers()   the answer as plain text
  */
 import { savedNumbersOf } from '../answers/plan/fourNumbersRun.js';
-import { numbersFormHtml, answerHtml, answerText, ASK_ORDER, whatIfsHtml, whatIfResultHtml, NOT_MODELLED } from './fourNumbersView.js';
+import { numbersFormHtml, leversWorkingWords, answerHtml, answerText, ASK_ORDER, whatIfsHtml, whatIfResultHtml, NOT_MODELLED } from './fourNumbersView.js';
 import { listScenariosAsync, getActiveScenarioId, saveActiveFourNumbers } from '../storage/ScenarioRepository.js';
 import { entriesOf as entriesOfPlans } from './homeBannerUi.js';
 import { todayOf, dayKeyOf, momentOf } from '../reading/clock.js';
@@ -31,6 +31,7 @@ export const FOUR_WORDS = Object.freeze({
   working: 'Working it out…',
   failed: 'This could not be worked out just now. Try again in a moment.',
   notThisOne: 'This question could not be worked out on this plan\'s figures. The other questions may still answer it.',
+  whatIfNot: 'This what-if was not worked out: this plan\'s settings cannot take that change as they stand.',
   locked: 'This plan is locked, so nothing here is saved to it. The answer above is what these figures would give.',
   saved: 'Saved to your plan.',
   same: 'Your plan already has these figures.',
@@ -113,11 +114,13 @@ export function installFourNumbers(win, doc, deps) {
       const box = ASK_BOX[answer.ask] ? $(P + ASK_BOX[answer.ask]) : null;
       if (box && fig !== null) box.value = String(fig);
       last = { answer, levers: answer.status === 'ok' ? null : [], set: { ...set, ...(answer.ask === 'payIn' && fig !== null ? { payIn: fig } : {}), ...(answer.ask === 'stop' && fig !== null ? { stopAge: fig } : {}), ...(answer.ask === 'spend' && fig !== null ? { spend: fig } : {}) } };
-      const paint = () => { out.innerHTML = answerHtml(last.answer, last.levers, { prefix: P, useButton: answer.status === 'ok' }) + '<p class="rv-noprint" style="margin-top:6px;"><a href="#" data-on-click="copyFourNumbers(); return false;">Copy as text</a></p>' + (answer.status === 'ok' ? whatIfsHtml({ prefix: P }) : ''); };
+      const paint = () => { out.innerHTML = answerHtml(last.answer, last.levers, { prefix: P, useButton: answer.status === 'ok', leversFailed: !!last.leversFailed }) + '<p class="rv-noprint" style="margin-top:6px;"><a href="#" data-on-click="copyFourNumbers(); return false;">Copy as text</a></p>' + (answer.status === 'ok' ? whatIfsHtml({ prefix: P }) : ''); };
       paint();
       if (answer.status !== 'ok') return;
-      const lv = await deps.runInWorker('fourNumbers', { ...job, kind: 'levers', base: answer });
+      // (the list says which change it is on, so the page never looks stuck)
+      const lv = await deps.runInWorker('fourNumbers', { ...job, kind: 'levers', base: answer }, (pr) => { if (alive() && pr && pr.n) { const st = $(P + 'LeversStatus'); if (st) st.textContent = leversWorkingWords(pr); } });
       if (!alive()) return;
+      last.leversFailed = !(lv && lv.ok);
       last.levers = lv && lv.ok ? lv.levers : [];
       if (lv && lv.ok) last.answer = { ...last.answer, leversBase: lv.leversBase, withoutStatePension: lv.withoutStatePension || null };
       paint();
@@ -141,7 +144,7 @@ export function installFourNumbers(win, doc, deps) {
       if (!r || !r.plan) { out.innerHTML = '<p class="hint">' + esc(FOUR_WORDS.notSaving) + '</p>'; return; }
       const res = await deps.runInWorker('fourNumbers', { plan: r.plan, plans: r.plans, today: r.today, ask: last.answer.ask, set: last.set, kind: 'whatIf', whatIf });
       if (wiToken !== my) return;
-      out.innerHTML = res && res.ok ? whatIfResultHtml(res.whatIf, { prefix: P }) : '<p class="hint">' + esc(FOUR_WORDS.failed) + '</p>';
+      out.innerHTML = res && res.ok ? whatIfResultHtml(res.whatIf, { prefix: P }) : '<p class="hint">' + esc(res && res.why === 'failed' ? FOUR_WORDS.whatIfNot : FOUR_WORDS.failed) + '</p>';
     } catch (e) {
       if (wiToken === my) out.innerHTML = '<div class="alert alert-warning">' + esc(FOUR_WORDS.failed) + '</div>';
     }

@@ -49,7 +49,8 @@ const levelPhrase = (level) => { const L = LEVEL_WORDS[level] || LEVEL_WORDS.bal
 function setPhrase(n, { stop = true, spend = true, payIn = true } = {}) {
   const parts = [];
   if (stop && isNum(n.stopAge)) parts.push((n.stopAge <= n.ageNow ? 'stopping now' : 'stopping at ' + n.stopAge));
-  if (spend && isNum(n.spend)) parts.push('spending ' + pounds(n.spend) + ' a month' + (isNum(n.endAge) ? ' to ' + n.endAge : ''));
+  // (a plan whose spending changes later: the amount it starts at, the later amounts in proportion)
+  if (spend && isNum(n.spend)) parts.push('spending ' + pounds(n.spend) + ' a month' + (n.steps ? ' at first' + (isNum(n.endAge) ? ' (later amounts in proportion, to ' + n.endAge + ')' : ' (later amounts in proportion)') : isNum(n.endAge) ? ' to ' + n.endAge : ''));
   else if (isNum(n.endAge)) parts.push('to ' + n.endAge);
   if (payIn && isNum(n.payIn) && !(isNum(n.stopAge) && n.stopAge <= n.ageNow)) parts.push('paying in ' + pounds(n.payIn) + ' a month');
   return parts.join(', ');
@@ -73,9 +74,8 @@ export function yourNumberWords(a) {
   const W = a.withoutStatePension && a.withoutStatePension.pots;
   const here = P[a.level];
   const others = LEVELS_ORDER.filter((k) => k !== a.level && isNum(P[k])).map((k) => potWords(P[k]) + ' at ' + LEVEL_WORDS[k].name);
-  const head = 'To spend ' + pounds(n.spend) + ' a month from ' + n.stopAge + (isNum(n.endAge) ? ' to ' + n.endAge : '') + ', your pension when you stop would need to be about ' + potWords(here) + ' at ' + LEVEL_WORDS[a.level].name;
-  // (a figure no larger than with it means the State Pension could not be taken out of this plan's reading: not shown)
-  if (W && isNum(W[a.level]) && W[a.level] > here * 1.001) {
+  const head = 'To spend ' + pounds(n.spend) + ' a month' + (n.steps ? ' at first (your later amounts in proportion)' : '') + ' from ' + n.stopAge + (isNum(n.endAge) ? ' to ' + n.endAge : '') + ', your pension when you stop would need to be about ' + potWords(here) + ' at ' + LEVEL_WORDS[a.level].name;
+  if (W && isNum(W[a.level])) {
     return [head + (others.length ? ' (' + others.join(', ') + ')' : '') + ', with your State Pension paying its part from its age.',
       'Without a State Pension it would be about ' + potWords(W[a.level]) + ': ' + plain(W[a.level]) + '.'];
   }
@@ -105,7 +105,7 @@ export function answerWords(a) {
       : 'No age up to 75 reaches ' + lv + ' with these figures. Paying in more or spending less can bring one in.';
   } else if (a.ask === 'spend') {
     lead = a.spend && a.spend.monthly > 0
-      ? 'You could spend ' + pounds(a.spend.monthly) + ' a month after tax, ' + setPhrase(n, { spend: false }) + ', at ' + lv + '.'
+      ? 'You could spend ' + pounds(a.spend.monthly) + ' a month after tax' + (n.steps ? ' at first, with your later amounts kept in proportion' : '') + ', ' + setPhrase(n, { spend: false }) + ', at ' + lv + '.'
       : 'At ' + lv + ' these figures leave nothing to spend from your own pots: what comes in anyway is what there is.';
   } else if (a.ask === 'lasts') {
     const L = a.lasts || {};
@@ -122,7 +122,7 @@ export function answerWords(a) {
   const chanceText = (w) => pct(w) + ' of the futures we tried (' + futuresWords(w) + '), counted by how long people live';
   const asks = LEVEL_WORDS[a.level].name + ' asks for ' + LEVEL_WORDS[a.level].need + ' of 20.';
   if (isNum(b.chance) && a.ask === 'payIn') range.push('Paying in ' + pounds(n.payIn) + ' a month, as now, it lasts in ' + chanceText(b.chance) + '. ' + asks);
-  else if (isNum(b.chance) && a.ask === 'spend') range.push('Spending ' + pounds(n.spend) + ' a month, as your figures say now, it lasts in ' + chanceText(b.chance) + '. ' + asks);
+  else if (isNum(b.chance) && a.ask === 'spend') range.push('Spending ' + pounds(n.spend) + ' a month' + (n.steps ? ' at first' : '') + ', as your figures say now, it lasts in ' + chanceText(b.chance) + '. ' + asks);
   else if (isNum(b.chance) && a.ask !== 'stop') range.push('The chance at these figures: ' + chanceText(b.chance) + '. ' + asks);
   if (a.ask === 'stop' && a.stop && isNum(a.stop.chance)) range.push('At ' + a.stop.age + ' the chance is ' + pct(a.stop.chance) + ', counted by how long people live.');
   const stoppedNow = isNum(n.stopAge) && isNum(n.ageNow) && n.stopAge <= n.ageNow;
@@ -136,6 +136,7 @@ export function answerWords(a) {
 /** One line of "What matters most": the change, the chance after it, and the ask's own figure where there is one. */
 export function leverWords(l, a) {
   const name = LEVER_WORDS[l.id] || l.id;
+  if (l.failed) return name + ': not worked out, as this plan\'s settings cannot take that change as they stand.';
   const at = l.id === 'oneMoreYear' && l.numbers && isNum(l.numbers.stopAge) ? ' (stopping at ' + l.numbers.stopAge + ')' : '';
   const moved = isNum(l.delta) ? (Math.abs(l.delta) < 0.0005 ? 'no change' : (l.delta > 0 ? 'up ' : 'down ') + Math.round(Math.abs(l.delta) * 1000) / 10 + (Math.round(Math.abs(l.delta) * 1000) / 10 === 1 ? ' point' : ' points')) : '';
   let figure = '';
@@ -153,7 +154,26 @@ export function oneMoreYearWords(a, levers) {
   return in20(l.chance) > in20(base) ? 'One more year makes it ' + in20(l.chance) + '.' : '';
 }
 
-export function answerHtml(a, levers = null, { prefix = 'fn', useButton = false, openPlan = false } = {}) {
+/** "Working out what each change would do… (2 of 5)": the list's own progress, so the page never looks stuck. */
+export const leversWorkingWords = (pr) => 'Working out what each change would do…' + (pr && isNum(pr.i) && isNum(pr.n) && pr.n > 0 ? ' (' + Math.min(pr.n, pr.i + 1) + ' of ' + pr.n + ')' : '');
+
+/**
+ * When no change on its own moves the answer (or it stays under 1 future of 20 before and after), the list says
+ * nothing a person can use: one sentence instead, pointing at the two asks that do answer it. '' when the list says something.
+ */
+export function nothingMovesWords(a, levers, { quick = false } = {}) {
+  if (!a || !Array.isArray(levers) || !levers.length) return '';
+  const worked = levers.filter((l) => !l.failed && isNum(l.chance));
+  if (!worked.length) return '';
+  const base = a && isNum(a.leversBase) ? a.leversBase : a.ask === 'stop' ? a.stop && a.stop.chance : a.b ? a.b.chance : null;
+  const still = worked.every((l) => isNum(l.delta) && Math.abs(l.delta) < 0.0005);
+  const under = isNum(base) && in20(base) === 0 && worked.every((l) => in20(l.chance) === 0);
+  if (!still && !under) return '';
+  const two = quick ? '"How much should I be paying in?" and "When can I stop?"' : '"How much must I pay in?" and "When can I stop?"';
+  return 'None of these changes on its own gets there. ' + two + (quick ? ', the quick questions below,' : '') + ' work out what would.';
+}
+
+export function answerHtml(a, levers = null, { prefix = 'fn', useButton = false, openPlan = false, quick = false, progress = null, leversFailed = false } = {}) {
   if (!a) return '';
   const w = answerWords(a);
   const more = oneMoreYearWords(a, levers);
@@ -172,8 +192,11 @@ export function answerHtml(a, levers = null, { prefix = 'fn', useButton = false,
   if (yn.length) html += '<div class="fn-number" style="margin-top:10px;" data-testid="' + prefix + 'Number"><div class="section-title" style="font-size:14px;">Your number</div>' + yn.map((t) => '<p class="hint" style="margin:2px 0;">' + esc(t) + '</p>').join('') + '</div>';
   html += '<details style="margin-top:6px;"><summary class="hint">What this assumes</summary><ul class="hint" style="margin:4px 0 0 18px;padding:0;">' + w.assumed.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul></details>';
   html += '<div class="fn-levers" style="margin-top:10px;" data-testid="' + prefix + 'Levers"><div class="section-title" style="font-size:14px;">What matters most</div>';
-  if (levers === null) html += '<p class="hint" role="status">Working out what each change would do…</p>';
+  const none = nothingMovesWords(a, levers, { quick });
+  if (levers === null) html += '<p class="hint" role="status" id="' + prefix + 'LeversStatus">' + esc(leversWorkingWords(progress)) + '</p>';
+  else if (leversFailed) html += '<p class="hint">What each change would do could not be worked out on this plan\'s figures: its settings cannot take those changes as they stand.</p>';
   else if (!levers.length) html += '<p class="hint">' + (a.status === 'ok' ? 'Nothing to compare for these figures.' : 'Nothing to compare until there is an answer: try a later stop, more paid in or less spending.') + '</p>';
+  else if (none) html += '<p class="hint" data-testid="' + prefix + 'NothingMoves">' + esc(none) + '</p>';
   else html += '<p class="hint" style="margin:0 0 4px;">The same answer after each change on its own, the biggest move first. Nothing here is saved.</p><ol style="margin:0 0 0 18px;padding:0;font-size:13px;line-height:1.6;">' + levers.map((l) => '<li>' + esc(leverWords(l, a)) + '</li>').join('') + '</ol>';
   html += '</div>';
   if (useButton) html += '<div class="row-flex" style="margin-top:10px;"><button type="button" data-testid="' + prefix + 'Use" data-on-click="useFourNumbers()">Use these in my plan</button><span class="hint" id="' + prefix + 'UseNote"></span></div>';

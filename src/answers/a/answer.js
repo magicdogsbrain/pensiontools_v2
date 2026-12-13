@@ -678,6 +678,9 @@ export function answerA(inputs, env) {
       if (env.runsOut === true) result.runsOut = runsOutOf(weighing.sf);
     }
     else weighing = { lf: lifeFactsOf(result, sc.at.weigher, weighingPlansOf(sc.sp, sc.runner, ins.endAge).runPlan, ins), sf: null };
+  } else if (env.runsOut === true && status === 'ok' && sc.verdict && Array.isArray(sc.verdict.runOutMonths)) {
+    // (unweighted: a plan-to age the weighing does not move) the same reading, only when asked
+    result.runsOut = runsOutOf(shortfallOf(weighingPlansOf(sc.sp, sc.runner, ins.endAge).wordsPlan, sc.verdict.runOutMonths, sc.spendAYear, { toMonth: sc.at.toMonth }));
   }
   textsFor(result, {
     usedDefault: defaultedFields(ins, env), fullStatePensionAYear: named.fullStatePensionAYear, historyStartYear: historyStartYear(),

@@ -961,6 +961,10 @@ export function answerB(inputs, env) {
       sf: status === 'ok' ? shortfallOf(wp.wordsPlan, whole.runOutMonths, base.H(H), { toMonth: base.at.toMonth, left: leftAtStop(sp, runner, base.H(H), whole.runOutMonths, base.at.toMonth) }) : null };
     // (7.16.0, the four numbers' "How long would it last?") when it runs out paying in as now: the words' own figures, only when asked (env.runsOut: every other answer stays byte for byte)
     if (env.runsOut === true) result.runsOut = runsOutOf(facts.weighing.sf);
+  } else if (env.runsOut === true && status === 'ok' && Array.isArray(whole.runOutMonths)) {
+    // (unweighted: a plan-to age the weighing does not move) the same reading, only when asked
+    const wp = weighingPlansOf(sp, runner, inp.endAge);
+    result.runsOut = runsOutOf(shortfallOf(wp.wordsPlan, whole.runOutMonths, base.H(H), { toMonth: base.at.toMonth }));
   }
   weighWords(weigher.weighted ? { level, couple: facts.couple } : null);
   try {

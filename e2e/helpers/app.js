@@ -874,6 +874,6 @@ export async function drawState(page, state) {
   // Ready only when nothing in the state is still being worked out — whichever question the address shows.
   const held = Object.values((state && state.answers) || {});
   const settled = held.every((a) => !a || a.status === 'idle' || (a.status === 'final' && !a.extending));
-  if (settled) await expect(page.locator('#app')).toHaveAttribute('data-ready', '1', { timeout: 90_000 });   // a settling wait, not a budget (budgets are in the journeys)
+  if (settled) await expect(page.locator('#app')).toHaveAttribute('data-ready', '1', { timeout: 90_000 * CI_FACTOR });   // a settling wait, not a budget (budgets are in the journeys); times CI_FACTOR on GitHub's runners
   await page.evaluate(() => document.fonts.ready.then(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))));
 }

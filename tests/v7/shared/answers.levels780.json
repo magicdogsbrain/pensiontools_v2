@@ -1,5 +1,6 @@
 {
  "why": "The levels (7.8.0): every answer reads the figure it stands behind at levels[level] and gains level, levels, chance and the basis's level block; the count's middling and best-1-in-10 amounts leave it; with SUCCESS.weighted true each level is weighted by how long people live (Balanced 18 times in 20), the runs follow each future on to the 1-in-50 age and the plan-to age is the 1-in-10 age. Every case of each corpus is pinned again here, by index — Node 24 as `hash`, Node 20 in byNode where it differs. Written by V7_PIN_LEVELS=1 (tests/v7/shared/levelMoves.mjs).",
+ "arch": "arm64",
  "sameYear": {
   "0": {
    "hash": "55bf85993e44b30f551b11cc"
@@ -156,7 +157,8 @@
    "hash": "b0ee4c2eb285ea3dfe3c6d81",
    "byNode": {
     "20": "baf87191e2c9f5963da3fa55"
-   }
+   },
+   "lastBit": true
   },
   "49": {
    "hash": "f31518f8da3f137d0a3fe22a"
@@ -291,7 +293,8 @@
    "hash": "97658d85fe3d3ee5e736e648",
    "byNode": {
     "20": "d7f1b652abb2a09f060736d3"
-   }
+   },
+   "lastBit": true
   },
   "92": {
    "hash": "4a9e4ba16e4f162767ecf526"
@@ -450,7 +453,8 @@
    "hash": "397bd16071d11b9274464c9e",
    "byNode": {
     "20": "07341f87b38b4eadfa519dd7"
-   }
+   },
+   "lastBit": true
   },
   "143": {
    "hash": "3b92344ca22c5212d9cf092b"
@@ -513,7 +517,8 @@
    "hash": "84860e314a170165a2cd5766"
   },
   "161": {
-   "hash": "146bc7bab1e48be915af0be4"
+   "hash": "146bc7bab1e48be915af0be4",
+   "lastBit": true
   },
   "162": {
    "hash": "16ff939a17879b1f5f4c118a"
@@ -699,7 +704,8 @@
    "hash": "62785c988f94c4c6bfbf7926",
    "byNode": {
     "20": "0fa24421b0d6f7744ff92d4a"
-   }
+   },
+   "lastBit": true
   },
   "49": {
    "hash": "f7441032b951a26a6b31cb55"
@@ -834,7 +840,8 @@
    "hash": "c426c22ab5b43fa295aca88d",
    "byNode": {
     "20": "0089fe4cb347db30c52390d5"
-   }
+   },
+   "lastBit": true
   },
   "92": {
    "hash": "e39fbc33d0a829d41b6bf4af"
@@ -993,7 +1000,8 @@
    "hash": "e2a722b67285ac58aa2487fa",
    "byNode": {
     "20": "8bfe5df6933df6d3c0048794"
-   }
+   },
+   "lastBit": true
   },
   "143": {
    "hash": "e7b0bcc4751041ee77e4a16c"
@@ -1056,7 +1064,8 @@
    "hash": "de474ae90a9b61921dd653d3"
   },
   "161": {
-   "hash": "f010a90d11d8f5693f2a935e"
+   "hash": "f010a90d11d8f5693f2a935e",
+   "lastBit": true
   },
   "162": {
    "hash": "f5b211c211772a47c3c194b6"

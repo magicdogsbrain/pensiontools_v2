@@ -104,7 +104,7 @@ describe('I-SS1: a flat spend is today\'s answer, byte for byte (the 2028 note t
         if (PIN_LEVELS) LV.record(k, h);
         if (LV.has(k)) {
           if (holdsSavings(q, r) && (q === 'b' || MOVES.has(k))) savings.push(k);
-          if (h !== LV.wanted(k)) moved.push(`case ${k} (${x.from}, levels): ${JSON.stringify(x.inputs)}`);
+          if (LV.holds(k) && h !== LV.wanted(k)) moved.push(`case ${k} (${x.from}, levels, gave ${h}): ${JSON.stringify(x.inputs)}`);
         } else if (q === 'b') {
           // R1 (r1Moves.mjs): every B answer moved on purpose — said straight, with what would be enough — to its R1 pin
           if (holdsSavings(q, r)) savings.push(k);

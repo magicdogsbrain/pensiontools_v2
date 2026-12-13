@@ -100,7 +100,7 @@ describe('same-year couples and single people: today\'s answers, byte for byte',
         if (PIN_LEVELS) LV.record(k, got);
         if (LV.has(k)) {
           if (holdsSavings(q, r) && (q === 'b' || MOVES.has(k))) savings.push(k);
-          if (got !== LV.wanted(k)) moved.push(`case ${k} (levels): ${JSON.stringify(x.inputs)}`);
+          if (LV.holds(k) && got !== LV.wanted(k)) moved.push(`case ${k} (levels, gave ${got}): ${JSON.stringify(x.inputs)}`);
           return;
         }
         if (q === 'b') {

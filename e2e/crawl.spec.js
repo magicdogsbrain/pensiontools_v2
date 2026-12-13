@@ -115,8 +115,9 @@ for (const q of ['a', 'b']) {
       });
 
       test(`${q}/${name}: every address opens over it`, async ({ page }) => {
-        // every address of a couple's state is a run of its own: 60 s here, times CI_FACTOR on GitHub's runners
-        test.setTimeout(60_000 * CI_FACTOR);
+        // every address of a couple's state is a run of its own: 60 s here; on GitHub's runners one address alone has taken
+        // over 90 s (7.15.0's push), so there the limit is five minutes and the settling wait is the one that says which
+        test.setTimeout(CI_FACTOR > 1 ? 300_000 : 60_000);
         const state = readState(name, q);
         const app = v7(page, 'test', q);
         await app.open('#/');

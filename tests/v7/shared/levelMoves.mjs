@@ -12,6 +12,11 @@
  * must equal this pin; the older layers (R1, how savings grow, the 2028 note) are what it moved from.
  *
  *   V7_PIN_LEVELS=1   re-pins every case of the corpus run, on this Node (as `hash` under Node 24, else in byNode)
+ *
+ * The file names the kind of machine its pins were taken on (`arch`). Four cases (couples aged 18 with very large pots or
+ * pensions, three of which already differ between Node 20 and Node 24) work a last bit differently on another kind of
+ * machine and are marked `lastBit`: their hash is held where the pins were taken, and elsewhere (GitHub's x64 runners) they
+ * only have to answer. Every other case is held byte for byte everywhere.
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -29,6 +34,8 @@ export function levelMovesOf(corpus) {
     has: (k) => Object.prototype.hasOwnProperty.call(moves, String(k)),
     keys: () => Object.keys(moves).map(Number),
     wanted: (k) => { const x = moves[String(k)]; return x && ((x.byNode && x.byNode[NODE]) || x.hash); },
+    /** Is this case's hash held on this machine? (a `lastBit` case: only on the kind of machine the pins were taken on) */
+    holds: (k) => { const x = moves[String(k)]; return !(x && x.lastBit) || !all.arch || all.arch === process.arch; },
     record: (k, hash) => {
       const key = String(k);
       const x = moves[key] || {};
@@ -39,7 +46,7 @@ export function levelMovesOf(corpus) {
     save: () => {
       // read again: the other corpus may have written its own pins since (only this corpus's are written here)
       const fresh = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : { sameYear: {}, flat: {} };
-      Object.assign(all, { ...fresh, why: WHY, [corpus]: Object.fromEntries(Object.entries(moves).sort((a, b) => Number(a[0]) - Number(b[0]))) });
+      Object.assign(all, { ...fresh, why: WHY, ...(PIN_LEVELS && NODE === '24' ? { arch: process.arch } : {}), [corpus]: Object.fromEntries(Object.entries(moves).sort((a, b) => Number(a[0]) - Number(b[0]))) });
       writeFileSync(FILE, JSON.stringify(all, null, 1) + '\n');
     }
   };

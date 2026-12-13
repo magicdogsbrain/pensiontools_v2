@@ -14,6 +14,7 @@ import { deriveCompareConfigs } from '../src/strategies/compareRunner.js';
 import { withLadderYield, ladderYieldPinPatch, needsKeptYield } from '../src/reading/ladderYield.js';
 import { whereAmIFor } from '../src/services/PlanReading.js';
 import { monthInputsOf, decideMonth } from '../src/services/MonthDecision.js';
+import { copyOf } from '../src/services/PlanCopy.js';
 
 const NOW = new Date('2026-12-12T10:00:00Z');
 const TODAY = '2026-12-12';
@@ -106,6 +107,28 @@ describe('a saved ladder plan keeps its cost', () => {
     expect(ladderYieldPinPatch(pnv, pnv, { baseSalary: 1 })).toBeNull();
     // a plan made in 7.15.0 or later is never marked
     expect(ladderYieldMarkOf({ ...saved, createdAt: KEPT_YIELD_MADE_BEFORE + 'T08:00:00.000Z' }, ALEX).ladderYieldKeep).toBeUndefined();
+  });
+  it('a copy of a ladder plan made before 7.15.0 is read as its original is: the same mark, the same yield, the same cost', () => {
+    const LATER = new Date('2027-02-03T10:00:00Z');
+    const saved = { id: 'a', createdAt: '2026-06-01T09:00:00.000Z', lastModified: '2026-11-01T09:00:00.000Z', planDetails: { name: 'Alex' }, stressTool: { settings: ALEX } };
+    const stored = (copy, at) => ({ ...copy, id: 'b', createdAt: at.toISOString(), lastModified: at.toISOString() });   // as the store stamps it
+    const copy = stored(copyOf(saved, 'Alex (copy)', { now: LATER }), LATER);
+    expect(copy.madeAt).toBe(saved.createdAt);
+    const a = withLadderYield(ladderYieldMarkOf(saved, saved.stressTool.settings), { now: LATER });
+    const b = withLadderYield(ladderYieldMarkOf(copy, copy.stressTool.settings), { now: LATER });
+    expect(b.ladderYieldFrom).toBe('cost');
+    expect(b.ladderRealYield).toBe(a.ladderRealYield);
+    // a copy of the copy keeps the first plan's day
+    const again = stored(copyOf(copy, 'Alex (copy 2)', { now: LATER }), LATER);
+    expect(again.madeAt).toBe(saved.createdAt);
+    expect(ladderYieldMarkOf(again, again.stressTool.settings).ladderYieldKeep).toBe('full-il-gilt');
+    // a copy of a plan made in 7.15.0 or later reads the assumption, as that plan does
+    const fresh = { ...saved, createdAt: KEPT_YIELD_MADE_BEFORE + 'T08:00:00.000Z' };
+    const freshCopy = stored(copyOf(fresh, 'New (copy)', { now: LATER }), LATER);
+    expect(ladderYieldMarkOf(freshCopy, freshCopy.stressTool.settings).ladderYieldKeep).toBeUndefined();
+    // a plan with no day of its own carries none
+    const { createdAt: _none, ...undated } = saved;
+    expect('madeAt' in copyOf(undated, 'Undated (copy)', { now: LATER })).toBe(false);
   });
   it('the full ladder\'s result is the same at the yield found as on the last prices: what is left over and every year paid', () => {
     const read = withLadderYield(ladderYieldMarkOf({ stressTool: { settings: ALEX } }, ALEX), { now: NOW });

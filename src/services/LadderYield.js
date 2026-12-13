@@ -43,7 +43,7 @@ export const KEPT_YIELD_MADE_BEFORE = '2026-12-13';
 
 /**
  * The plan's settings as read, marked for a kept yield (fix round, 7.15.0; worked out in reading/ladderYield.js): a plan made
- * before 7.15.0 (its `createdAt`, or none) whose SAVED way buys a ladder and holds no yield nor mark of its own gets
+ * before 7.15.0 (its `createdAt`, or none; a copy's `madeAt`, the day its original was made) whose SAVED way buys a ladder and holds no yield nor mark of its own gets
  * `ladderYieldKeep: <that way>`, in memory only. Anything else is returned as given. Engine-free.
  */
 export function ladderYieldMarkOf(scenario, settings) {
@@ -54,7 +54,9 @@ export function ladderYieldMarkOf(scenario, settings) {
   const stored = scenario && scenario.stressTool && scenario.stressTool.settings && typeof scenario.stressTool.settings === 'object' ? scenario.stressTool.settings : null;
   const saved = (stored && stored.strategyId) || s.strategyId;
   if (!usesLadder(saved) || saved !== s.strategyId) return s;
-  const made = scenario && typeof scenario.createdAt === 'string' ? scenario.createdAt.slice(0, 10) : null;
+  // a copy carries the day its original was first made (`madeAt`, services/PlanCopy.js): it is read as its original is
+  const madeOn = scenario ? [scenario.madeAt, scenario.createdAt].find((v) => typeof v === 'string' && v) : null;
+  const made = madeOn ? madeOn.slice(0, 10) : null;
   if (made && made >= KEPT_YIELD_MADE_BEFORE) return s;
   return { ...s, ladderYieldKeep: saved };
 }

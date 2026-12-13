@@ -54,11 +54,11 @@ export const RELEASES = [
     effects: {
       budget: [],
       stress: [
-        'A full gilt ladder saved before keeps the cost it had. It is given the one yield at which its ladder cost what it did on the last gilt prices we used, and that yield is shown beside the ladder. A locked plan keeps its figures as locked.',
+        'A full gilt ladder saved before keeps the cost it had. It is given the one yield at which its ladder cost what it did on the last gilt prices we used, and that yield is shown beside the ladder. A copy of such a plan is priced the same way. A locked plan keeps its figures as locked.',
         'Ladder & Ratchet, Floor to an age and Gilt rotation buy rungs while the test runs. Those rungs are now priced at the one yield rather than a curve of gilt prices, so their chance and outcomes can move a little: by up to about four points in the chance, more in the poor-case outcomes for a few small plans.',
         'A full gilt ladder that could not be priced before, because no gilt was in issue for some of its years, can now be priced and tested.'
       ],
-      strategies: ['A plan whose mix came from a list of funds keeps that mix exactly as saved. The list is no longer shown, and choosing a risk level replaces the mix.', 'When you try or compare a way your plan does not use that buys a ladder or a floor, it is now priced at your plan’s one yield: our dated assumption, or the yield that keeps your own ladder’s cost. Those what-if figures can move from before, the cost by up to about a tenth, and they no longer change when you switch to that way.'],
+      strategies: ['A plan whose mix came from a list of funds keeps that mix exactly as saved. The list is no longer shown, and choosing a risk level replaces the mix.', 'When you try or compare a way your plan does not use that buys a ladder or a floor, it is now priced at your plan’s one yield: our dated assumption, or the yield that keeps your own ladder’s cost. Those what-if figures can move from before (the cost by up to about an eighth, and the chance and what is left with it), and they no longer change when you switch to that way.'],
       decision: ['Months already recorded are unchanged. New records also keep the amounts by class.'],
       accumulation: ['If you had chosen how many years the move takes (Review), the saving test now moves your mix over those years rather than ten, so its figures can move.'],
       household: []

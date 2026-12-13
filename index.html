@@ -4169,7 +4169,7 @@
       deleteScenario,
       unlockPatchesOf
     } from './src/storage/ScenarioRepository.js';
-    import { chargesFieldState, chargesForSave, paintChargesField, chargesPctOf, DEFAULT_CHARGES_PCT } from './src/ui/chargesSetting.js'; import { paintLadderYieldField, ladderYieldForSave } from './src/ui/ladderYieldSetting.js';   // fund and platform charges (6.19.0); the ladder's yield (7.15.0)
+    import { chargesFieldState, chargesForSave, paintChargesField, chargesPctOf, DEFAULT_CHARGES_PCT } from './src/ui/chargesSetting.js'; import { paintLadderYieldField, ladderYieldForSave } from './src/ui/ladderYieldSetting.js'; import { LADDER_DEFAULTS } from './src/strategies/GiltLadderPlan.js';   // fund and platform charges (6.19.0); the ladder's yield (7.15.0); the full ladder's default cash years (applyStrategyToUI)
     import { isaGrowthFieldState, isaGrowthForSave, readIsaGrowthChoice, paintIsaGrowthField, unlockNotesHtml, isaAssumptionsRow, drawdownIsaNoteHtml } from './src/ui/isaGrowthSetting.js';   // how the ISA and savings grow (6.22.0)
     import { ON_COURSE_SHARE, ON_COURSE_PCT, onCourseAlertClass, jointVerdictHtml, isOnCourse } from './src/services/OnCourse.js';   // one bar: "on course" = lasts in 9 futures out of 10 (6.22.0)
     import { accumulationBandHtml, mpaaOf, accumulationBoxes } from './src/ui/accumulationProjection.js'; import { paintSaverAnswer, savingChanceFor } from './src/ui/saverAnswerUi.js';   // 7.12.0: "Am I on course?" is the simple view's answer block

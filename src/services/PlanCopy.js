@@ -5,6 +5,8 @@
  *
  *   copyOf(plan, name, { carryHistory, now }) → the plan document to create
  *     - the stored id and stamps left off (the store gives new ones); the name as given; never the open plan (isActive false);
+ *     - the day the original was first made is carried as `madeAt` (7.15.0), so a copy of a plan made before a release is
+ *       read as that plan is where the release keeps a figure for older plans (the ladder's kept yield);
  *     - the record of what is held travels with it (the copy is the same person), normalised to today's shape;
  *     - the copy starts as a draft: not locked, no plan of record, no plan document, no archives (the copy writes its own
  *       when it locks); without the records (`carryHistory: false`) the monthly history is emptied;
@@ -55,7 +57,11 @@ export function hasRecords(plan) {
 export function copyOf(source, name, { carryHistory = true, now } = {}) {
   if (!(now instanceof Date)) throw new Error('copyOf: the moment comes in as `now`');
   const { id, createdAt, lastModified, ...data } = JSON.parse(JSON.stringify(source));
-  void id; void createdAt; void lastModified;
+  void id; void lastModified;
+  // a copy is the same plan carried on: it keeps the day its original was first made (`madeAt`; a copy of a copy keeps the
+  // first one's), so what a release keeps for the plans made before it is kept for their copies too (7.15.0: the ladder's
+  // kept yield, services/LadderYield.js ladderYieldMarkOf)
+  { const made = [data.madeAt, createdAt].find((v) => typeof v === 'string' && v); if (made) data.madeAt = made; else delete data.madeAt; }
   const wasExample = data.example === true;
   delete data.example;
   for (const key of [...CLOSE_KEYS, ...SUCCESSOR_KEYS]) delete data[key];

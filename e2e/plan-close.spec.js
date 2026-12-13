@@ -131,6 +131,9 @@ test.describe('Move to a new plan, without an account', () => {
     await page.evaluate(() => document.querySelector('.sub-tab[data-decisiontab="entry"]').click());
     await expect(page.locator('#decision-entry')).toBeVisible({ timeout: 45_000 });
     await page.locator('#entryMonth').fill('2026-11');
+    // the month's fill reads the records first: the boxes are typed once it has landed (a GitHub run, 13 Dec 2026: typed
+    // before it, they were written over and the refusal never came)
+    await expect(page.locator('#entryMonth')).toHaveAttribute('data-prefilled-for', '2026-11', { timeout: 15_000 });
     await page.locator('#entryPlatTotal').fill('600000');
     await page.locator('#entryPlatCash').fill('60000');
     await page.locator('#entryIsa').fill('17000');

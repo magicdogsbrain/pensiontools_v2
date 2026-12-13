@@ -84,8 +84,8 @@ export function rule2028Of(settings, now) {
     ageThen,
     words: 'You ' + (ahead ? 'will be ' : 'were ') + ageThen + ' on 6 April 2028, the day the earliest age a pension can be taken rises from '
       + PENSION_ACCESS.before + ' to ' + PENSION_ACCESS.from + '. As the rules stand, a pension already being drawn before then can carry on, but nothing new can be taken until '
-      + PENSION_ACCESS.from + ' by anyone who had not started. Your plan takes your pension from ' + PENSION_ACCESS.before + ', so it assumes that what you draw before '
-      + PENSION_ACCESS.from + ' is already being drawn by then. The rules for the change were still being set out as this was written (tax year 2026/27).'
+      + PENSION_ACCESS.from + ' by anyone who had not started. Your plan reads your pension as open from ' + PENSION_ACCESS.before + ', so it assumes that anything you draw before '
+      + PENSION_ACCESS.from + ' has started by then. Your provider can tell you what applies to you. The rules for the change were still being set out as this was written (tax year 2026/27).'
   };
 }
 

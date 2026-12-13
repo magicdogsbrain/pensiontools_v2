@@ -46,7 +46,7 @@ export function payInOf(p) {
   return { total, own, employer };
 }
 
-function person(who, p, stopWork, savingsIn) {
+function person(who, p, stopWork, savingsIn, later = 0) {
   const sp = p.statePension || { kind: 'full' };
   const fs = p.finalSalary || { has: false };
   return {
@@ -54,7 +54,7 @@ function person(who, p, stopWork, savingsIn) {
     age: p.age,
     ...(typeof p.sex === 'string' ? { sex: p.sex } : {}),   // 7.8.0: which life tables (weigh.js), only when given
     pots: { pension: p.pot || 0 },
-    statePension: sp.kind === 'full' ? {} : { amountPerYear: sp.kind === 'none' ? 0 : sp.yearly },
+    statePension: { ...(sp.kind === 'full' ? {} : { amountPerYear: sp.kind === 'none' ? 0 : sp.yearly }), ...(later > 0 ? { laterYears: later } : {}) },
     finalSalary: fs.has ? [{ amountPerYear: fs.yearly, startAge: fs.fromAge, increases: 'pricesCapped5' }] : [],
     stopWork,
     saving: { payIn: payInOf(p), savingsIn, alreadyDrawing: Boolean(p.alreadyDrawing) },
@@ -71,8 +71,10 @@ export function toHousehold(inputs, env, stopAge) {
   // a kept plan that takes every pound taxed (env.taxFreeTaken, its access method: answers/plan/saverInputs.js) is read as
   // "already had the tax-free part", whatever the boxes asked (step F2, lead4.md D6)
   const you = env && env.taxFreeTaken === true ? { ...inputs.you, taxFreeTaken: true } : inputs.you;
-  const people = [person('you', you, stopWork[0], shares[0])];
-  if (couple) people.push(person('partner', inputs.partner, stopWork[1], shares[1]));
+  // (7.16.0, "what matters most": env.statePensionLater) every State Pension that many whole years later; none when not asked
+  const later = env && Number.isFinite(env.statePensionLater) ? env.statePensionLater : 0;
+  const people = [person('you', you, stopWork[0], shares[0], later)];
+  if (couple) people.push(person('partner', inputs.partner, stopWork[1], shares[1], later));
   const spending = inputs.spend.kind === 'level'
     ? { kind: 'lifestyle', level: inputs.spend.level }
     : { kind: 'amount', perMonthTakeHome: inputs.spend.amount };

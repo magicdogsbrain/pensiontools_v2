@@ -143,7 +143,7 @@ export function keptPlanAt(source, ins, env, perMonth, startAge = undefined, sav
 export function keptPlansAt(source, ins, env, perMonth, { startAge = undefined, saver = null, phases = [] } = {}) {
   const result = resultAt(source, ins, env, perMonth, startAge, saver, phases);
   const tryWork = source === 'd' && !!(ins.work && ins.work.has);
-  const seed = buildPlanSeed({ source, result, env: { today: env.today, appVersion: '' }, name: null, createdAt: env.today + 'T00:00:00.000Z', tryWork });
+  const seed = buildPlanSeed({ source, result, env: { today: env.today, appVersion: '', ...(Number.isFinite(env.statePensionLater) ? { statePensionLater: env.statePensionLater } : {}) }, name: null, createdAt: env.today + 'T00:00:00.000Z', tryWork });
   if (!seed) return null;
   return seedToScenario(seed, env.today);
 }

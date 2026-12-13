@@ -71,7 +71,7 @@ export function namedStopAge(inputs) {
   return stop.kind === 'age' && isNum(stop.age) ? stop.age : inputs.you.age;
 }
 
-function person(who, p, inputs, stopWork, savingsInShare) {
+function person(who, p, inputs, stopWork, savingsInShare, later = 0) {
   const sp = p.statePension || { kind: 'full' };
   const fs = p.finalSalary || { has: false };
   return {
@@ -79,7 +79,7 @@ function person(who, p, inputs, stopWork, savingsInShare) {
     age: p.age,
     ...(typeof p.sex === 'string' ? { sex: p.sex } : {}),   // 7.8.0: which life tables (weigh.js), only when given
     pots: { pension: p.pot || 0 },
-    statePension: sp.kind === 'full' ? {} : { amountPerYear: sp.kind === 'none' ? 0 : sp.yearly },
+    statePension: { ...(sp.kind === 'full' ? {} : { amountPerYear: sp.kind === 'none' ? 0 : sp.yearly }), ...(later > 0 ? { laterYears: later } : {}) },
     finalSalary: fs.has ? [{ amountPerYear: fs.yearly, startAge: fs.fromAge, increases: 'pricesCapped5' }] : [],
     // Each stops on their own date; not answered, the partner stops in your year (step 4 brief, conflict 17).
     stopWork,
@@ -96,8 +96,10 @@ export function toHousehold(inputs, env, stopAge = namedStopAge(inputs)) {
   const savingsIn = isNum(inputs.savingsIn) ? inputs.savingsIn : 0;
   const shares = savingsInShares(savingsIn, stops, couple);
   const stopWork = stopWorksOf(inputs, stops);
-  const people = [person('you', inputs.you, inputs, stopWork[0], shares[0])];
-  if (couple) people.push(person('partner', inputs.partner, inputs, stopWork[1], shares[1]));
+  // (7.16.0, "what matters most": env.statePensionLater) every State Pension that many whole years later; none when not asked
+  const later = env && Number.isFinite(env.statePensionLater) ? env.statePensionLater : 0;
+  const people = [person('you', inputs.you, inputs, stopWork[0], shares[0], later)];
+  if (couple) people.push(person('partner', inputs.partner, inputs, stopWork[1], shares[1], later));
 
   // Part-time work: the first person only, from your stop, for a whole number of years (conflict 22).
   const pt = inputs.partTime || { has: false };

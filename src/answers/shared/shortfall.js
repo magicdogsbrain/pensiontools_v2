@@ -136,3 +136,14 @@ export function shortfallOf(plan, months, H, { toMonth = Infinity, left = null }
   const floor = { age: typical, yearly: f.yearly, survivor: f.survivor, sp: f.sp, fs: f.fs, spAge: f.yearly > 0 ? null : spStartAfter(plan, fy) };
   return { when, howLong, howMuch, floor, ...(leftSaid ? { left: leftSaid } : {}) };
 }
+
+/**
+ * (7.16.0) When the money runs out, as a result carries it for the four numbers: { typical, worst, worstLasts } from
+ * shortfallOf's `when` (the middle of the futures that ran out; the worst 1 in 10 of all of them), or { none: true } when
+ * no future ran out. Null with no shortfall worked out.
+ */
+export function runsOutOf(sf) {
+  if (!sf) return null;
+  if (!sf.when) return { none: true, typical: null, worst: null, worstLasts: true };
+  return { none: false, typical: sf.when.typical, worst: sf.when.worst, worstLasts: !!sf.when.worstLasts };
+}

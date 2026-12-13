@@ -116,8 +116,9 @@ const shownStopOf = (source, result) => (source === 'a' ? result.shown.age : sou
  * The household the answer was worked out for, at the stop it shows (the answer's own mapping), and each person's whole
  * years from today until their own stop (household.js stopsOf). `apart`: the two of a couple stop in different years.
  */
-function householdOf(source, result, today, who) {
-  const household = TO_HOUSEHOLD[source](result.inputs, { today }, shownStopOf(source, result)).household;
+function householdOf(source, result, today, who, later = 0) {
+  // (7.16.0, "what matters most": a try with every State Pension a year later, env.statePensionLater; never kept)
+  const household = TO_HOUSEHOLD[source](result.inputs, { today, ...(later > 0 ? { statePensionLater: later } : {}) }, shownStopOf(source, result)).household;
   const S = {};
   for (const s of stopsOf(household, today)) S[s.who] = s.S;
   return { household, S, apart: who.length > 1 && new Set(who.map((w) => S[w])).size > 1 };
@@ -411,7 +412,7 @@ export function buildPlanSeed({ source, result: asked, env, name, budget = null,
   if (!checked.ok) return null;
 
   const who = couple ? ['you', 'partner'] : ['you'];
-  const { household, S, apart } = householdOf(source, result, today, who);
+  const { household, S, apart } = householdOf(source, result, today, who, Number.isFinite(env.statePensionLater) ? env.statePensionLater : 0);
   const { endAge, stop, years } = lengthOf(source, result, who, S, apart);
   // Each person's own: the household's in the same year; apart, their own stop and the years from it to the same end.
   const ownStop = (w) => (apart ? { kind: S[w] > 0 ? 'later' : 'now', yearsFromNow: S[w] } : stop);

@@ -39,7 +39,7 @@ import { savingRows } from '../shared/saving.js';
 import { stopAtPlan, createStopRunner, verdictAt, bandAt, phasesAt, coverAt, leftAtStop, weighingPlansOf, coversGapOf } from '../shared/stopAt.js';
 import { weigherOf, runToAgeOfInputs } from '../shared/weigh.js';
 import { lifeFactsOf } from '../shared/lastsWords.js';
-import { shortfallOf } from '../shared/shortfall.js';
+import { shortfallOf, runsOutOf } from '../shared/shortfall.js';
 import { LEVEL_IDS, levelOfInputs, levelBasis, chanceBlock, horizonRuleOf, passesLevel } from '../shared/levels.js';
 import { apartOf, before2028, payKeepsPensions } from '../shared/apart.js';
 import { shapeOfAnswer, markShapeMoves } from '../shared/shapeAnswer.js';
@@ -674,6 +674,8 @@ export function answerA(inputs, env) {
       // (on the plan path the kept plan's run and words plan, as C and D read them: shared/stopAt.js weighingPlansOf)
       const wp = weighingPlansOf(sc.sp, sc.runner, ins.endAge);
       weighing = { lf: lifeFactsOf(result, sc.at.weigher, wp.runPlan, ins), sf: shortfallOf(wp.wordsPlan, sc.verdict.runOutMonths, sc.spendAYear, { toMonth: sc.at.toMonth, left }) };
+      // (7.16.0, the four numbers' "How long would it last?") when it runs out at the shown stop: the words' own figures, only when asked (env.runsOut: every other answer stays byte for byte)
+      if (env.runsOut === true) result.runsOut = runsOutOf(weighing.sf);
     }
     else weighing = { lf: lifeFactsOf(result, sc.at.weigher, weighingPlansOf(sc.sp, sc.runner, ins.endAge).runPlan, ins), sf: null };
   }

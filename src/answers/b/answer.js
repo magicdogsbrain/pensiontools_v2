@@ -58,7 +58,7 @@ import { savingRows } from '../shared/saving.js';
 import { stopAtPlan, stopPlanAtPayIns, createStopRunner, verdictAt, bandAt, phasesAt, savingsNeeded, potNeededAt, potNeeded,
   lastsWithin, verdictAtPayIns, countsAtPayIns, leastPayIn, coverAt, lastsWithinWeighted, potNeededWeighted, verdictAtPot, leftAtStop,
   potRunners, leastPotsOf, weighingPlansOf, coversGapOf } from '../shared/stopAt.js';
-import { shortfallOf } from '../shared/shortfall.js';
+import { shortfallOf, runsOutOf } from '../shared/shortfall.js';
 import { gridToShow, spendLevelAMonth, handOverToC, askedAbout, stopYearsOf, payInParts } from '../shared/schemaParts.js';
 import { apartOf, before2028, payKeepsPensions } from '../shared/apart.js';
 import { shapeOfAnswer, markShapeMoves } from '../shared/shapeAnswer.js';
@@ -959,6 +959,8 @@ export function answerB(inputs, env) {
     const wp = weighingPlansOf(sp, runner, inp.endAge);
     facts.weighing = { lf: lifeFactsOf(result, weigher, wp.runPlan, inp),
       sf: status === 'ok' ? shortfallOf(wp.wordsPlan, whole.runOutMonths, base.H(H), { toMonth: base.at.toMonth, left: leftAtStop(sp, runner, base.H(H), whole.runOutMonths, base.at.toMonth) }) : null };
+    // (7.16.0, the four numbers' "How long would it last?") when it runs out paying in as now: the words' own figures, only when asked (env.runsOut: every other answer stays byte for byte)
+    if (env.runsOut === true) result.runsOut = runsOutOf(facts.weighing.sf);
   }
   weighWords(weigher.weighted ? { level, couple: facts.couple } : null);
   try {

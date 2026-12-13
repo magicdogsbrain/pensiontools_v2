@@ -334,6 +334,8 @@ export function expandHousehold(short, now) {
       startAge = bornGiven ? statePensionAge(born) : { years: wholeStatePensionAge(born), months: 0 };
       if (amountPerYear > 0) note('state-pension-age', who);
     }
+    // (7.16.0, "what matters most") the State Pension a whole number of years later than its age: only when asked
+    if (isNum(spIn.laterYears) && spIn.laterYears > 0) startAge = { years: startAge.years + Math.round(spIn.laterYears), months: startAge.months || 0 };
     const statePension = { amountPerYear, startAge: { years: startAge.years, months: startAge.months || 0 }, source: amountGiven ? 'entered' : 'default' };
     if (spIn.startDate) statePension.startDate = spIn.startDate;
 

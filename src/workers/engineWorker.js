@@ -24,11 +24,14 @@ import { runForDocument } from '../answers/plan/lastsRun.js';
 // the plan path (answers/index.js envFor, 7.12.0): questions A and B run their drawing years on the plan keeping would write,
 // and a saved plan's verdict on that plan's own (env.fromPlan) — static here, as every import of this one-file worker is
 import * as PLAN_PATH from '../answers/keep/planPath.js';
+import { fourNumbersJob } from '../answers/plan/fourNumbersRun.js';
 const onPlanPath = (env) => ({ ...(env || {}), planPath: PLAN_PATH });
 
 // The page's one clock (src/reading/clock.js), handed in with every job (engineClient.runInWorker): the plan is seen from the
 // same day as every other figure on the page, never from the worker's own clock.
 let jobNow;
+/** The page's day as YYYY-MM-DD (its own local date). */
+const dayOf = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 // The plan is built by the one builder both views' workers use (src/reading/gather.js enginePlanOf): from the settings and the
 // page's day, the engine config made here from them — never a config sent beside them.
 function plan(settings, cfg, essentialsAnnual) {
@@ -72,6 +75,8 @@ self.onmessage = async (e) => {
       post({ id, result: cloneSafe(runForDocument(payload.plan, { today: payload.today, essentials: payload.essentials })) });
     } else if (type === 'whenStop') {   // "When could I retire?" (lead4.md D11): answer A on the plan's figures (src/reading/whenStop.js), as the simple view runs it
       post({ id, result: cloneSafe(answerA(payload.inputs, { ...payload.env, planPath: PLAN_PATH, onProgress: (i, n) => self.postMessage({ id, progress: { i, n, name: '' } }) })) });
+    } else if (type === 'fourNumbers') {   // the four numbers (7.16.0): the Saving tab's block and every quick question, on A and B
+      post({ id, result: cloneSafe(fourNumbersJob({ ...payload, today: payload.today || (jobNow ? dayOf(jobNow) : undefined) }, { answerA, answerB, planPath: PLAN_PATH, onProgress: (i, n) => self.postMessage({ id, progress: { i, n, name: '' } }) })) });
     } else {
       throw new Error('unknown job ' + type);
     }

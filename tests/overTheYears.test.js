@@ -45,7 +45,7 @@ describe('Over the years, worked by hand', () => {
     const h = overTheYearsHtml(o, { names: {} });
     expect(h).toContain('(2025/26: August 2025)');
     expect(h).toContain('The latest tax year has no record after it yet');
-    expect(h).toContain('April 2026 so far');
+    expect(h).toContain('April 2026, the months recorded');
   });
 
   it('quarterly with an ISA: October to April is six months; pension and ISA both compared; the investments added £1,600', () => {

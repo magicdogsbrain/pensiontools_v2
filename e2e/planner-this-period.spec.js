@@ -85,6 +85,6 @@ test.describe('Living on it, without an account', () => {
     const oty = page.locator('#overTheYears');
     await expect(oty).toContainText('Over the years', { timeout: 30_000 * CI_FACTOR });
     await expect(oty.locator('[data-oty-lead]')).toContainText('From your first record (June 2026) to your latest (November 2026)');
-    await expect(oty.locator('[data-oty-row="2026/27"]')).toContainText('June 2026 to November 2026 so far');
+    await expect(oty.locator('[data-oty-row="2026/27"]')).toContainText('From June 2026 to November 2026, the months recorded');
   });
 });

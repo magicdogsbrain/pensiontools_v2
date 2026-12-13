@@ -68,7 +68,7 @@ function pictureHtml(o, names) {
   let marks = '';
   for (const c of o.changes) {
     const x = left + slot * c.at;
-    marks += '<line x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + top + '" y2="' + (top + plotH) + '" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 3"/><text x="' + (x + 3).toFixed(1) + '" y="' + (top + 10) + '" font-size="10" fill="currentColor">' + esc('way changed') + '</text>';
+    marks += '<line x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + top + '" y2="' + (top + plotH) + '" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 3"/><text x="' + (x > W - 90 ? x - 3 : x + 3).toFixed(1) + '" y="' + (top + 10) + '" font-size="10" text-anchor="' + (x > W - 90 ? 'end' : 'start') + '" fill="currentColor">' + esc('way changed') + '</text>';
   }
   // the month under the first, the last and a few between
   const every = Math.max(1, Math.ceil(E.length / 5));
@@ -93,7 +93,7 @@ const keysWords = (keys) => { const w = keys.map((k) => (k === 'pension' ? 'pens
 
 function rowSpanWords(r) {
   const aprilToApril = r.from.slice(5, 7) === '04' && r.to && r.to === (r.taxYear + 1) + '-04';
-  if (r.open) return (r.from === r.recordedTo ? monthWords(r.from) : 'From ' + monthWords(r.from) + ' to ' + monthWords(r.recordedTo)) + ' so far';
+  if (r.open) return (r.from === r.recordedTo ? monthWords(r.from) : 'From ' + monthWords(r.from) + ' to ' + monthWords(r.recordedTo)) + ', the months recorded';
   if (aprilToApril) return null;
   return 'From ' + monthWords(r.from) + ' to ' + monthWords(r.to) + ' (' + r.months + (r.months === 1 ? ' month' : ' months') + ')';
 }
@@ -112,7 +112,7 @@ function tableHtml(o) {
   notes.push('What the investments did is the change in the pots with what was taken put back, after charges. Your records keep what was taken out, not money paid in, so anything you paid in is counted in that figure.');
   const withGaps = rows.filter((r) => !r.open && r.gaps.length);
   if (withGaps.length) notes.push('A dash under what the investments did means a month between had no record, so what was taken that month is not known' + (withGaps.length === 1 ? ' (' + withGaps[0].label + ': ' + withGaps[0].gaps.map(monthWords).join(', ') + ').' : '.'));
-  if (rows.some((r) => r.open)) notes.push('The latest tax year has no record after it yet, so it has no end figure and no split: its taken and income are for the months recorded so far' + (rows.find((r) => r.open).gaps.length ? ', with ' + monthCount(rows.find((r) => r.open).gaps.length) + ' unrecorded.' : '.'));
+  if (rows.some((r) => r.open)) notes.push('The latest tax year has no record after it yet, so it has no end figure and no split: its taken and income are for the months recorded' + (rows.find((r) => r.open).gaps.length ? ', with ' + monthCount(rows.find((r) => r.open).gaps.length) + ' unrecorded.' : '.'));
   return '<div class="rv-tablewrap"><table class="rv-table oty-table" data-oty-table="1"><thead><tr><th>Tax year</th><th>Pots at start</th><th>Pots at end</th><th>Taken</th><th>What the investments did</th><th>Income after tax</th></tr></thead><tbody>' + body + '</tbody></table></div>'
     + notes.map((t) => p(t, ' class="hint"')).join('');
 }

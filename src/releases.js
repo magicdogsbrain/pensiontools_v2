@@ -38,6 +38,40 @@ const gbp = (v) => '£' + Math.round(+v || 0).toLocaleString('en-GB');
 
 export const RELEASES = [
   {
+    version: '7.18.0', date: '2026-12-13', engineVersion: ENGINE_VERSION,
+    title: 'Living on your plan: this period beside each month, and your years so far',
+    summary: 'When you record a month on a plan you are drawing on, a new part beside it, This period, says what has changed since your record before, where you stand from today’s figures, and what other amounts would do, with none chosen for you. History now opens with your years so far: your pots at each record and a row for each tax year. Notes on the month’s card can be put away. Nothing here changes what a month pays or what is saved in a record.',
+    changes: [
+      'This period, on Monthly Entry for a plan you are drawing on: how your pots moved since your record before, split into what the investments did and what was taken out, the price rise over the same months, and anything dated in your plan in the next twelve months.',
+      'Where you stand: your plan tested from today’s figures for the years left, beside the same test when the plan was locked and at your record before, and where your pots sit in the range your plan expected.',
+      'What you can do: a table of other amounts, each with a month after tax and the chance from today’s figures: your plan’s amount, this year’s rise skipped, 10% less, the most at Careful, Balanced and Bold, and your plan’s own cut in a slump at its size. A way of drawing that pays fixed sums says paid in full or falls short. These are the same figures as the Review, which is a click away.',
+      'Over the years, at the top of History: your pots at each record, stacked by where they are held (the pension’s shares, bonds and cash, the ISA, a taxable account), with a mark where the way of drawing changed, and a table with a row for each tax year: pots at the start and end, what was taken, what the investments did and the income that reached you.',
+      'Notes on the month’s card, such as an ISA that could cover a cut, can be hidden until next month or put away for good on that plan.'
+    ],
+    corrections: [
+      'Skipping this year’s rise with prices leaves every later year lower by a little less than the rise itself (a 4% rise skipped leaves 3.8% less). The Review said the rise itself; it now says the true share. The chance beside it does not move.',
+      'Between two records, what was taken now counts only the pots compared at both ends. Before, money taken from an ISA whose balance was not recorded was counted as taken from the pots compared, so what the investments did read higher than it was.'
+    ],
+    effects: {
+      budget: [],
+      stress: [],
+      strategies: [],
+      decision: [
+        'Nothing in a saved record or a month’s figures moves.',
+        'On the Review, what the investments did between your last two records can move if you took money from your ISA in those months but did not record its balance: it is now lower by that amount.',
+        'On Monthly Entry, where your pots sit in your plan’s range is said once, in This period, so the where-you-are line beside the month no longer repeats it.'
+      ],
+      accumulation: [],
+      household: []
+    },
+    actions: [],
+    notes: [
+      'Records keep what was taken out, not money paid in, so anything you paid into your pots is counted in what the investments did.',
+      'What the investments did is left blank where a month between two records has no record, because what was taken that month is not known.',
+      'This period and Over the years read your records and your plan and save nothing.'
+    ]
+  },
+  {
     version: '7.17.0', date: '2026-12-13', engineVersion: ENGINE_VERSION,
     title: 'Moving: your life on one line, the years before your State Pension, and when to start moving your mix',
     summary: 'The Transition tab is now called Moving. It opens with your life on one line: the dates that matter, what pays each year and what each stretch needs from your pots. It then shows the years before your State Pension, with what they need, what is on course to pay them and ways to cover a gap, each with your plan’s chance. How many years before you stop your mix starts to move is now one setting that every figure reads, and a short list of facts to know before you stop sits at the end. Saved plans keep their figures unless you had chosen how many years the move takes and it was not ten.',

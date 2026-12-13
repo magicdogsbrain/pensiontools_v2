@@ -34,7 +34,7 @@ import { applyPatch } from '../answers/plan/about.js';
 import { contextFor } from '../reading/context.js';
 import { lastsInputOf } from '../reading/gather.js';
 import { tryStartOf } from '../reading/tryStart.js';
-import { dayKeyOf } from '../reading/clock.js';
+import { dayKeyOf, momentOf } from '../reading/clock.js';
 import { getDefaultStressSettings } from '../storage/stressDefaults.js';
 import { reviewRunsOf, runnersOf, lastsFromWords, atLockOf } from './periodRuns.js';
 import { wayChangeStepHtml, WAY_CHANGE_WORDS } from './wayChangeView.js';
@@ -92,7 +92,7 @@ export function installWayChange(win, doc, deps) {
 
   /** What the step says of a change, from the plan as stored (the copy the write is checked against). */
   function describe(stored, r) {
-    const now = new Date().toISOString();
+    const now = momentOf().toISOString();
     const w = wayChangePatch(stored, { ...r, at: now, defaults: defaults() });
     const was = wayOf(stressOf(stored, defaults()));
     if (!w.ok) return { nothing: true, wayFrom: was.strategyId, wayTo: was.strategyId, mixFrom: mixWordsOf(was.mix), mixTo: mixWordsOf(was.mix), why: w.why };
@@ -186,7 +186,7 @@ export function installWayChange(win, doc, deps) {
     const refuse = (why) => { if (token !== my) return; st.phase = 'refused'; st.why = why; paint(); };
     try {
       const stored = await d.getActiveScenarioAsStored();
-      const at = new Date().toISOString();
+      const at = momentOf().toISOString();
       const t = st.test;
       const tested = t.was.state === 'done' && t.now.state === 'done' ? { was: { chance: t.was.chance, one: t.was.one }, now: { chance: t.now.chance, one: t.now.one }, from: st.from || null } : null;
       const w = wayChangePatch(stored, { ...req, at, defaults: defaults(), tested });

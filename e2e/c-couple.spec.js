@@ -11,11 +11,12 @@
  * Chromium on 30 September 2026 (scratch benchmark: reference path 13.9 s) — times three, plus half a second for
  * a cold worker. The whole journey asks for three answers.
  */
-import { test, expect, v7, waitsFor, fixtureTyping, drawnValues, BUILT, FINAL_ENV } from './helpers/app.js';
+import { test, expect, v7, waitsFor, fixtureTyping, drawnValues, BUILT, FINAL_ENV, CI_FACTOR } from './helpers/app.js';
 import { money } from '../src/answers/shared/format.js';
 
 const MEASURED_COUPLE_MS = 1_400;                        // first + final figure, processor slowed four times
-const ANSWER_MS = MEASURED_COUPLE_MS * 3 + 500;          // one answer's wait: 4.7 s
+// (on GitHub's runners the same wait times CI_FACTOR, as the other limits are: 13 Dec 2026, one run of three overran 4.7 s)
+const ANSWER_MS = (MEASURED_COUPLE_MS * 3 + 500) * CI_FACTOR;   // one answer's wait: 4.7 s
 const JOURNEY_MS = 3 * ANSWER_MS + 15_000;               // three answers, the typing and the screens between: ~29 s
 
 /** A money box, once left, shows whole pounds with their commas: "400000" typed reads "400,000". */

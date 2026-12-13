@@ -110,8 +110,12 @@ export async function typeUntilItHolds(page, boxes) {
 
 /** "Save to History" for the month on the entry form. */
 export async function saveMonth(page) {
+  // this month's own message: the one from the month before stays on the page for three seconds, and a wait that took it
+  // for this month's would read the stored plan before this month's record is in it
+  const saved = page.locator('.toast-notification .toast-message').filter({ hasText: /saved to history|^Saved, with|^Batch saved/i });
+  await expect(saved).toHaveCount(0, { timeout: 15_000 });
   await page.locator('#saveBtn').click();
-  await expect(page.getByText(/saved to history|^Saved, with|^Batch saved/i).first()).toBeVisible({ timeout: 30_000 });
+  await expect(saved.first()).toBeVisible({ timeout: 30_000 });
 }
 
 /**

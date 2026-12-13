@@ -350,7 +350,7 @@ export function runLasts(plan, { today, onProgress = null, weighted = undefined 
   const history = a
     ? { worst: worstStarts(r.histWindows, 5), named: namedStartRows(strategyId, p) }
     : { worst: [], named: [] };
-  const stored = storedR && doc.strategy.id === strategyId ? { a: oneAnswer(storedR, doc.strategy.p || {}), note: earlierTestNote(storedR, r), ...(weigh ? { success: docSuccess } : {}) } : null;
+  const stored = storedR && doc.strategy.id === strategyId ? { a: oneAnswer(storedR, doc.strategy.p || {}), note: earlierTestNote(storedR, r, { changedOn: doc.changedAt ? new Date(doc.changedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/London' }) : null }), ...(weigh ? { success: docSuccess } : {}) } : null;
   const cfg = (p && p.pnvCfg) || {};
   const closed = closedOf(p);
   return plain({

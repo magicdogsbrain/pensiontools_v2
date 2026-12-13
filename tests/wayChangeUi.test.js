@@ -44,7 +44,8 @@ const STEPS = {
   back: { kind: 'back', phase: 'ask', today: '2027-01-20', backTo: '2026-12-13', wayFrom: 'pots-and-valves', wayTo: 'full-il-gilt', test: { was: done(91), now: done(100, true) } },
   saving: { kind: 'way', phase: 'saving', today: '2026-12-13', wayFrom: 'full-il-gilt', wayTo: 'pots-and-valves', test: { was: done(100, true), now: done(91) } },
   done: { kind: 'way', phase: 'done', at: '2026-12-13', wayFrom: 'full-il-gilt', wayTo: 'pots-and-valves', mixChanged: false },
-  refused: { kind: 'way', phase: 'refused', why: WAY_CHANGE_WORDS.unaffordable }
+  refused: { kind: 'way', phase: 'refused', why: WAY_CHANGE_WORDS.unaffordable },
+  cannot: { kind: 'way', phase: 'ask', today: '2026-12-13', wayFrom: 'pots-and-valves', wayTo: 'full-il-gilt', test: { was: done(80), now: { state: 'failed', unaffordable: true, why: 'it costs more than the pot' } } }
 };
 
 describe('the step\'s controls and words', () => {
@@ -73,9 +74,15 @@ describe('the step\'s controls and words', () => {
     expect(handlersOf(wayChangeStepHtml(STEPS.mixAsk, {}))).toEqual(expect.arrayContaining(['wayChangeMixPick()']));
     expect(handlersOf(wayChangeStepHtml(STEPS.done, {}))).toEqual(expect.arrayContaining(['wayChangeBack()', 'wayChangeLeave()']));
   });
+  it('a way that cannot be paid for from today\'s figures is not offered, and says why', () => {
+    const html = wayChangeStepHtml(STEPS.cannot, { names: STRATEGY_NAMES });
+    expect(handlersOf(html)).not.toContain('wayChangeGo()');
+    expect(textOf(html)).toContain('Cannot be paid for from the pots: it costs more than the pot');
+    expect(textOf(html)).toContain(WAY_CHANGE_WORDS.unaffordableNow);
+  });
   it('a mix in words, as the Settings page names it', () => {
     expect(mixText(STEPS.mixAsk.mixTo)).toBe('Cautious: 30% shares, 45% bonds, 25% cash, with the bond tent');
-    expect(mixText({ key: 'balanced', custom: true, shares: { shares: 55, bonds: 30, other: 10, cash: 5 }, tent: false })).toBe('Your own split: 55% shares, 30% bonds, 10% diversifiers, 5% cash');
+    expect(mixText({ key: 'balanced', custom: true, shares: { shares: 55, bonds: 30, other: 10, cash: 5 }, tent: false })).toBe('your own split: 55% shares, 30% bonds, 10% diversifiers, 5% cash');
   });
   it('after the change: saved, from when, and "Change it back"', () => {
     const t = textOf(wayChangeStepHtml(STEPS.done, { names: STRATEGY_NAMES }));

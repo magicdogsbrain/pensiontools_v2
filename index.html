@@ -7029,7 +7029,7 @@
         if ((s.strategyId || 'pots-and-valves') !== doc.strategy.id) return;
         const { r } = await oneTestFor(s);
         const el = document.getElementById('pdEarlierTest');
-        if (el && window._planDocLast === doc) el.innerHTML = earlierTestNoteHtml(earlierTestNote(stored, r));
+        if (el && window._planDocLast === doc) el.innerHTML = earlierTestNoteHtml(earlierTestNote(stored, r, { changedOn: doc.changedAt ? dayWords(doc.changedAt) : null }));
       } catch (e) { /* the document stands on its own */ }
     }
     window.showArchivedPlanDocument = async function (idx) {

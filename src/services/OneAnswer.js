@@ -440,7 +440,7 @@ export function worstStarts(histWindows, n = 5) {
  * plan gives a different figure, the page says so in one line. '' when they agree (within a tenth of a point on the
  * chance, and within half a percent on what is typically left) or either side is missing.
  */
-export function earlierTestNote(storedR, liveR) {
+export function earlierTestNote(storedR, liveR, { changedOn = null } = {}) {
   if (!storedR || !liveR || !storedR.affordable || !liveR.affordable || !storedR.ruin || !liveR.ruin) return '';
   const a = oneAnswer(storedR, {}), b = oneAnswer(liveR, {});
   const chanceMoved = Math.abs(a.chancePct - b.chancePct) >= 0.1;
@@ -448,10 +448,11 @@ export function earlierTestNote(storedR, liveR) {
   if (!chanceMoved && !leftMoved) return '';
   const gbp = (v) => '£' + Math.round(v).toLocaleString('en-GB');
   const pc = (v) => pctText(v, 0, CHANCE_BARS);
-  let s = 'This figure was worked out under the earlier test, when the plan was locked: ' + pc(a.chancePct) + ' (' + a.outOfTen.words + ')';
+  // 7.19.0: a document written again after a change of the way of drawing or the mix keeps the figure of that day
+  let s = 'This figure was worked out under the earlier test, ' + (changedOn ? 'on ' + changedOn + ', when the way of drawing or the mix last changed' : 'when the plan was locked') + ': ' + pc(a.chancePct) + ' (' + a.outOfTen.words + ')';
   if (chanceMoved) s += '; today\'s test gives ' + pc(b.chancePct) + ' (' + b.outOfTen.words + ')';
   if (leftMoved) s += '; then typically ' + gbp(a.typicalLeft) + ' left, today ' + gbp(b.typicalLeft);
-  s += '. The document keeps the figure it was locked with; the market data and the test have moved since.';
+  s += changedOn ? '. The document keeps the figure of that day; the market data and the test have moved since.' : '. The document keeps the figure it was locked with; the market data and the test have moved since.';
   return s;
 }
 

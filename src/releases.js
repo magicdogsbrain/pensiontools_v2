@@ -38,6 +38,35 @@ const gbp = (v) => '£' + Math.round(+v || 0).toLocaleString('en-GB');
 
 export const RELEASES = [
   {
+    version: '7.19.0', date: '2026-12-13', engineVersion: ENGINE_VERSION,
+    title: 'A locked plan: change the way of drawing or your mix without unlocking',
+    summary: 'On a locked plan you can now change the way of drawing and your mix without unlocking it. A step on the page says what changes and what does not, and tests your plan from today’s figures as it is and with the change, side by side. Your recorded months, your income, your dates and the day the plan was locked stay as they are. Each change is dated and listed, and can be changed back.',
+    changes: [
+      'Where a locked plan used to refuse a new way of drawing (a way’s own page under Strategies, Try a strategy), and from Stress tester → Settings with Change your mix…, a step opens on the page: what changes, what does not, and the chance of being paid in full from today’s figures as it is and with the change. For a way of drawing that pays fixed sums it says paid in full or falls short. Nothing changes until you press Change it.',
+      'After a change, the plan document is written again with it and the one before it is kept under previous versions. Months you record from then on are worked out with the change.',
+      'Change it back puts back the way of drawing and mix you had before the latest change, as one more dated change.',
+      'The changes are listed with their dates, newest first, on the plan document and on History under Over the years, which also marks them on its picture. This period and the Review set the chance on the day of the latest change beside the one from when the plan was locked.'
+    ],
+    corrections: [],
+    effects: {
+      budget: [],
+      stress: [],
+      strategies: [],
+      decision: [
+        'Nothing in a saved record or a month’s figures moves, and no recorded month is marked as recorded under other settings.',
+        'A plan that has not changed its way of drawing or mix reads exactly as before.'
+      ],
+      accumulation: [],
+      household: []
+    },
+    actions: [],
+    notes: [
+      'Everything else a locked plan holds stays held: to change your income, its dates or your pots, unlocking or a copy of the plan is still the way.',
+      'A way of drawing that cannot be paid for from your pots is not offered.',
+      '“Start moving” on the Moving tab stays as it is on a locked plan until you unlock it.'
+    ]
+  },
+  {
     version: '7.18.0', date: '2026-12-13', engineVersion: ENGINE_VERSION,
     title: 'Living on your plan: this period beside each month, and your years so far',
     summary: 'When you record a month on a plan you are drawing on, a new part beside it, This period, says what has changed since your record before, where you stand from today’s figures, and what other amounts would do, with none chosen for you. History now opens with your years so far: your pots at each record and a row for each tax year. Notes on the month’s card can be put away. Nothing here changes what a month pays or what is saved in a record.',

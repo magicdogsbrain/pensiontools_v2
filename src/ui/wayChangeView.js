@@ -39,6 +39,7 @@ export const WAY_CHANGE_WORDS = Object.freeze({
   nothing: 'That is the plan as it is: choose something different to change.',
   closed: 'A closed plan is kept as it was: its way of drawing and its mix do not change.',
   unaffordable: 'This way of drawing cannot be paid for from the pots, so nothing was changed.',
+  unaffordableNow: 'From today\'s figures this way of drawing cannot be paid for from the pots, so the plan cannot change to it as it stands.',
   noRun: 'The plan could not be worked out with the change, so nothing was changed.',
   stale: 'This plan was changed in another window or on another device after this page read it, so nothing was changed. The page now shows the plan as stored: you can look again and change it from there.',
   failed: 'The change could not be saved, so nothing was changed.'
@@ -50,7 +51,7 @@ export function mixText(w) {
   const parts = [pc(w.shares.shares) + ' shares', pc(w.shares.bonds) + ' bonds'];
   if (w.shares.other > 0) parts.push(pc(w.shares.other) + ' diversifiers');
   parts.push(pc(w.shares.cash) + ' cash');
-  return (w.custom ? 'Your own split' : (LEVEL_WORDS[w.key] || 'Your own split')) + ': ' + parts.join(', ') + (w.tent ? ', with the bond tent' : '');
+  return (w.custom ? 'your own split' : (LEVEL_WORDS[w.key] || 'your own split')) + ': ' + parts.join(', ') + (w.tent ? ', with the bond tent' : '');
 }
 
 const nameOf = (names, id) => (names && names[id]) || id || 'another way';
@@ -80,7 +81,7 @@ export function wayChangesListHtml(plan, { names = {}, lockedOn = null, closed =
 /** A test's figure in a cell: a percentage, or for a test with one future, paid in full or where it falls short. */
 function cellOf(t) {
   if (!t || t.state === 'working') return esc(WAY_CHANGE_WORDS.working);
-  if (t.state === 'failed') return esc(t.why || 'The test could not run on these figures.');
+  if (t.state === 'failed') return esc((t.unaffordable ? 'Cannot be paid for from the pots: ' : '') + (t.why || 'The test could not run on these figures.'));
   if (t.one) return t.short ? esc('Falls short at age ' + t.shortAge) : 'Paid in full';
   return esc(pc(t.chance)) + '<br><span class="hint">' + esc('of ' + t.futures.toLocaleString('en-GB') + ' futures paid in full') + '</span>';
 }
@@ -134,9 +135,12 @@ export function wayChangeStepHtml(st, { names = {} } = {}) {
     h += '<div class="rv-tablewrap"><table class="rv-table" data-wc-test="1"><thead><tr><th>' + esc(one ? 'Paid in full?' : 'Chance of being paid in full') + '</th><th>As it is</th><th>With the change</th></tr></thead><tbody><tr><td>' + esc('From today\'s figures' + (st.endAge ? ', to age ' + st.endAge : '')) + '</td><td data-wc-was="1">' + cellOf(st.test.was) + '</td><td data-wc-now="1">' + cellOf(st.test.now) + '</td></tr></tbody></table></div>'
       + '<p class="hint" style="margin:4px 0 12px;">' + esc('Both from ' + (st.from || 'today\'s figures') + ', with the plan\'s own income for the years left: the test This period runs on the Decision Tool. A way of drawing that pays fixed sums has one future, not a range: it is paid in full or it falls short.') + '</p>';
   }
+  // a way that cannot be paid for from today's figures is not offered (the write refuses one the plan's own figures cannot pay for)
+  const cannot = !st.nothing && st.test && st.test.now && st.test.now.unaffordable;
+  if (cannot) h += '<p data-wc-cannot="1">' + esc(W.unaffordableNow) + '</p>';
   const busy = st.phase === 'saving';
   h += busy ? '<p data-wc-saving="1">' + esc(W.saving) + '</p>' : '';
   h += '<div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;"><button type="button" class="risk-btn" data-on-click="wayChangeLeave()"' + (busy ? ' disabled' : '') + '>' + esc(W.leave) + '</button>'
-    + (st.nothing ? '' : '<button type="button" class="risk-btn" id="wcGo" data-on-click="wayChangeGo()"' + (busy ? ' disabled' : '') + '>' + esc(st.kind === 'back' ? W.back : W.ok) + '</button>') + '</div>';
+    + (st.nothing || cannot ? '' : '<button type="button" class="risk-btn" id="wcGo" data-on-click="wayChangeGo()"' + (busy ? ' disabled' : '') + '>' + esc(st.kind === 'back' ? W.back : W.ok) + '</button>') + '</div>';
   return h;
 }

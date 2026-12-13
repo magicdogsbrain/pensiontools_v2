@@ -218,7 +218,8 @@ export function planDocumentHtml(doc, r = {}) {
     const rr = d.strategy.r || {};
     st = '<p><strong>' + esc(strategyNameOf(d.strategy)) + '</strong>' + (rr.ruin ? ' — ran out or was cut in ' + esc(pctShare(+rr.ruin.mc || 0, 1)) + ' of simulated futures; income guaranteed: ' + esc(guaranteeSaid(rr, d.strategy.p) || '—') + '.' : '.') + '</p>';
   }
-  h += section('2. Strategy — ' + strategyNameOf(d.strategy), st, { sub: 'the verdict, the cones, and the shopping list as they stood at lock' });
+  // 7.19.0: a document written again after a change of the way of drawing or the mix says so
+  h += section('2. Strategy — ' + strategyNameOf(d.strategy), st, { sub: d.changedAt ? 'the verdict, the cones, and the shopping list as worked out on ' + dateGB(d.changedAt) + ', when the way of drawing or the mix last changed' : 'the verdict, the cones, and the shopping list as they stood at lock' });
 
   // Portfolio: what you HELD (the holdings record) first; then the pots and funds the strategy was TESTED on —
   // the two are different things and the document never presents the second as the first (6.13.0).
@@ -287,7 +288,7 @@ export function planDocumentHtml(doc, r = {}) {
   if (Array.isArray(d.journey) && d.journey.length) {
     h += section('5. Journey', table(['When', 'Stage', 'Note'], d.journey.map((j) => [esc(dateGB(j.at)), esc(j.stage === 'bridge' ? 'Retired' : (j.label || j.stage || '')), esc(j.note || '')])) + '<p class="hint">Stages are worked out from your age, the plan start and the lock — never chosen by hand — and each change is dated here.</p>');
   }
-  h += '<p class="hint" style="margin-top:12px;">Illustration, not advice. This document records the plan as it was when it was locked; it does not change when markets or the app move. Compare it with the live Decision tool each month.</p>';
+  h += '<p class="hint" style="margin-top:12px;">Illustration, not advice. ' + (d.changedAt ? 'This document records the plan as it was on ' + esc(dateGB(d.changedAt)) + ', after its latest change to the way of drawing or the mix (the plan was locked on ' + esc(dateGB(d.lockedAt)) + ')' : 'This document records the plan as it was when it was locked') + '; it does not change when markets or the app move. Compare it with the live Decision tool each month.</p>';
   h += '</div>';
   return h;
 }

@@ -140,7 +140,7 @@ export const FROZEN_WHEN_CLOSED = Object.freeze(['decisionTool', 'holdings', 'tr
 export function writeTouchesClosedParts(data) { return FROZEN_WHEN_CLOSED.some((k) => reaches(data, k)); }
 /** Does a write reach Month by month (where the plan that carries one on keeps its first month)? */
 export function writeTouchesMonths(data) { return reaches(data, 'decisionTool'); }
-/** Does a write reach a saver's own months — the Accumulation planner's pot records and the check-ins (a saving spell's)? */
+/** Does a write reach a saver's own months — the Saving tab's pot records and the check-ins (a saving spell's)? */
 export function writeTouchesSaverMonths(data) { return reaches(data, 'accumulationTool'); }
 
 /**
@@ -209,7 +209,7 @@ export function closedPlanRefusal(plan, data) {
   return bad.length ? bad : null;
 }
 
-/** The entries a write adds to a list under the Accumulation planner ('history' or 'checkIns'), as addedRecords does. */
+/** The entries a write adds to a list under the Saving tab ('history' or 'checkIns'), as addedRecords does. */
 function addedSaverEntries(plan, data, key) {
   const before = isObj(plan && plan.accumulationTool) ? plan.accumulationTool : {};
   const at = rootAfter(plan, data, 'accumulationTool');
@@ -223,7 +223,7 @@ function addedSaverEntries(plan, data, key) {
  * months are recorded on the previous plan, and Month by month's gate (decisionEntryAllowed) says so; this is the store's
  * rule behind it, for every write that adds records (a fill, a batch). Either reason: a saving spell after a drawing plan
  * (back to work) records no month before its first either — not on Month by month, and not as a saver's own months, the
- * Accumulation planner's pot records and the check-ins (a change-over set up ahead: until it comes, the months are the
+ * Saving tab's pot records and the check-ins (a change-over set up ahead: until it comes, the months are the
  * drawing plan's, and the saving plan says when it begins). Null for a plan with no `before` of a known kind.
  * @returns {string[]|null}  the parts refused ('decisionTool.history', 'accumulationTool.history', 'accumulationTool.checkIns')
  */

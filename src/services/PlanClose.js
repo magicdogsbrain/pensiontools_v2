@@ -298,7 +298,7 @@ export function workingStopOf(plan, { month, stop, now }) {
  * The saving spell's own keys, laid over a new plan made the way a new plan is (successorOf): not retired, the second stop,
  * its year 0 and start age as the timing derives them for a saver, the length that keeps the closed plan's last age, the pots
  * at the stop projected as the planner's Save projects a saver's (PlanTiming.projectedPotAtRetirement, from the Accumulation
- * figures below); the budget's copy of the ages; and the Accumulation planner's figures to start from — the age today, the
+ * figures below); the budget's copy of the ages; and the Saving tab's figures to start from — the age today, the
  * age it stops at and the pension pot today — with this month's pot record from the pots given, once the spell has begun
  * (a change-over still to come has no month of its own yet). Nothing is guessed of what goes in: "What you pay in" asks it.
  * The plan's record of the answer it was kept from describes the spell before, so it is not carried.

@@ -300,7 +300,7 @@ export function holdingsCardHtml({ holdings = null, offer = null, keep = null } 
   const rec = holdings || {};
   const lines = Array.isArray(rec.lines) ? rec.lines : [];
   let h = '<div class="card" id="holdingsCard"><h2>What you hold</h2>';   // the shell scrolls here from "what you hold" links elsewhere
-  h += '<p class="hint">Your actual holdings, by wrapper — what this tab, the Accumulation planner and the plan document read. Not the funds a strategy is tested on.'
+  h += '<p class="hint">Your actual holdings, by wrapper — what this tab, the Saving tab and the plan document read. Not the funds a strategy is tested on.'
     + (rec.updatedAt ? ' Recorded ' + esc(dateGB(rec.updatedAt)) + (SOURCE_TEXT[rec.source] ? ', ' + esc(SOURCE_TEXT[rec.source]) : '') + '.' : '') + '</p>';
   // No offer to copy the Stress tester's fund list (6.13.1): that list is the portfolio a strategy is TESTED on and is
   // never a candidate for what you hold — even as a question. The record starts empty; paste or type it.
@@ -493,7 +493,7 @@ export function transitionHtml(a) {
 
 /**
  * The mix held, as one marked line (step F6): the one reader of the mix (heldMixOf) and of the total (holdingsTotalsOf), in the
- * simple view's words (HOLD.mix.line). The full view's What you hold card and its Accumulation tab both draw this; '' when
+ * simple view's words (HOLD.mix.line). The full view's What you hold card and its Saving tab both draw this; '' when
  * nothing with a value is held.
  */
 export function heldMixLineHtml(rec, { id = '', cls = '', charge = false } = {}) {

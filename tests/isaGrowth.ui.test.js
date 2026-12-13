@@ -8,7 +8,7 @@
  *    those funds decide.
  *  - The line above Monte Carlo, History and Scenarios says how the ISA grows; the Assumptions page states the setting.
  *  - The plan document records the choice at lock; a document from before says its ISA grew at a fixed 3%.
- *  - The Accumulation planner has a box for what goes into ISAs and savings each month, and an ISA line that agrees with
+ *  - The Saving tab has a box for what goes into ISAs and savings each month, and an ISA line that agrees with
  *    the Timing block's ISA at retirement.
  *  - A plan made from a V7 answer carries the answer's choice ("Mostly cash" when it has none) and its savings pay-in.
  */
@@ -219,7 +219,7 @@ describe('the plan document records the choice', () => {
   });
 });
 
-describe('the Accumulation planner: "Into ISAs and savings" and the ISA line', () => {
+describe('the Saving tab: "Into ISAs and savings" and the ISA line', () => {
   it('the box is there, read, saved and loaded', () => {
     const box = doc.querySelector('#accumulation-content #acIsaMonthly');
     expect(box).not.toBeNull();

@@ -6,7 +6,7 @@
  *   pot.today    the simple plan page, "Your pots and tax", "What you pay in"; the full view's Timing line
  *   isa.today    the simple plan page and "Your pots and tax"
  *   pot.atStop   (with its bad and good cases) the simple plan page, "Your pots and tax", "What you pay in"; the full view's
- *                Timing line and its Accumulation table
+ *                Timing line and its Saving table
  *   age.today    the simple plan page; the saver's facts both views read
  *   yearsToGo    "What you pay in"; the full view's chip and its Timing summary
  *   stage        the plan's home words; the full view's chip (the same reader)
@@ -128,7 +128,7 @@ describe('each F1 fact has one value whoever asks, for every parity fixture', ()
     const facts = saverFacts(plan, ss, { now: NOW });
     if (facts.age != null) expect(facts.age).toBe(R.age);
 
-    // the full view: the Timing line and the Accumulation table draw the reading's pot at the stop, and its pension today
+    // the full view: the Timing line and the Saving table draw the reading's pot at the stop, and its pension today
     if (R.atStop) {
       const line = potsAtRetirementLine(R.atStop);
       expect(marked(line, 'pot.atStop')).toEqual([moneyK(R.atStop.middle)]);

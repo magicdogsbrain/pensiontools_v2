@@ -3,7 +3,7 @@
  * our decision (A) of 2 Oct 2026: "make a saver's locked plan trustworthy").
  *
  * A plan locked while still saving keeps a saving path in its plan document (`planDocument.accumulation`). Each month the
- * saver records a pot on the Accumulation tab, and the "where you are" strip reads it against the path. Until 6.22.0 the
+ * saver records a pot on the Saving tab, and the "where you are" strip reads it against the path. Until 6.22.0 the
  * reading had three faults — 6.20.1 had fixed the same ones for a RETIRED person's reading, not for a saver's:
  *
  *  - the pounds: the path is in prices of the day it was drawn (projectAccumulation took 2.5% a year off every row), the
@@ -180,7 +180,7 @@ export function figureOrNull(v) {
 }
 
 /**
- * One month's pot record from the Accumulation tab's boxes (index.html recordAccumulationMonth). The pension and the
+ * One month's pot record from the Saving tab's boxes (index.html recordAccumulationMonth). The pension and the
  * taxable boxes read blank as £0, as they always have; the ISA box keeps a blank as no figure (`isa: null`), and a typed
  * figure — £0 included — is marked `isaEntered: true`, because a record saved before 6.22.0 holds £0 for a blank box and
  * cannot be told from a typed £0 otherwise (saverPotOf). Null when no box holds a figure above £0 (nothing to record).
@@ -204,7 +204,7 @@ export function recordIsaOf(r) {
 }
 
 /**
- * The pot a reading is made from, and the month it is of: the latest monthly pot record (Accumulation tab), else the pot
+ * The pot a reading is made from, and the month it is of: the latest monthly pot record (Saving tab), else the pot
  * the caller already has for today, else the SIPP (and ISA) lines under What you hold, dated by the record.
  * @returns {{ source: 'record'|'today'|'holdings'|null, at: 'YYYY-MM'|null, recordedAt: string|null, pension: number|null, isa: number|null }}
  */

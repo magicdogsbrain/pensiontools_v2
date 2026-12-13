@@ -32,7 +32,7 @@ describe('the line above the runs', () => {
     const html = startSummaryHtml(S, { fromAnswer: plan.fromAnswer, atStop: at });
     const text = plain(html);
     expect(text).toContain(`Starting balances at retirement (age 60), as every run uses them: your Settings split of shares, bonds and cash, grown to the middling case (pension £341,000) · ISA £${(Math.round(cfg.isaBalance / 1000) * 1000).toLocaleString('en-GB')}.`);
-    expect(text).toContain('Worked out from your pension today (£250,000) and £900 a month going in. Change what goes in on the Accumulation tab.');
+    expect(text).toContain('Worked out from your pension today (£250,000) and £900 a month going in. Change what goes in on the Saving tab.');
     expect(html).toContain('data-fact="pot.atStop">£341,000<');
     expect(html).toContain('data-fact="pot.today">£250,000<');
     expect(text).not.toContain(fmt(cfg.equityStart));
@@ -60,7 +60,7 @@ describe('the line above the runs', () => {
 describe('the Timing block\'s line (step F1: the reading\'s pot at the stop, never the boxes)', () => {
   const worked = { middle: 473935, low: 378650, high: 594021, isa: 36702, age: 62, source: 'worked', from: { pot: 250000, monthly: 900 } };
   it('worked out: the middle to £1,000 with its bad and good cases, from the pension today and what goes in', () => {
-    expect(plain(potsAtRetirementLine(worked))).toBe('Pots when you stop, in today\'s money: pension £474,000 in a middling case (£379,000 at the low end, £594,000 at the high end) · ISAs and savings £37,000. Worked out from your pension today (£250,000) and £900 a month going in, to age 62, over the same futures as every test. Every strategy is priced on these; they follow what you pay in, on the Accumulation tab.');
+    expect(plain(potsAtRetirementLine(worked))).toBe('Pots when you stop, in today\'s money: pension £474,000 in a middling case (£379,000 at the low end, £594,000 at the high end) · ISAs and savings £37,000. Worked out from your pension today (£250,000) and £900 a month going in, to age 62, over the same futures as every test. Every strategy is priced on these; they follow what you pay in, on the Saving tab.');
   });
   it('locked: the pots it was locked with, with the day, and nothing worked out today beside them', () => {
     expect(plain(potsAtRetirementLine({ middle: 603941, isa: 54126, source: 'locked', lockedAt: '2026-10-01T09:00:00.000Z' }))).toBe('Your plan was locked with £604,000 in your pension and £54,000 in ISAs and savings when you stop work (the middling case then, on 1 October 2026). Every strategy is priced on these.');

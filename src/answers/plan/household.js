@@ -573,7 +573,7 @@ export function householdOf(entries, id, { today, typed = null, H = null, source
   const partnerView = partner ? {
     id: String(partner.id), name: names.b, locked: saved.partnerLocked, lockedOn: saved.partnerLockedOn, readonly: !!(pe.newer || pe.failed),
     // their line by their plan's phase (7.10.0, read.js theirLineOf), never a placing it has left
-    // can be tested (7.12.0: figures on the Accumulation tab count; a missing pot or income is named)
+    // can be tested (7.12.0: figures on the Saving tab count; a missing pot or income is named)
     line: theirLineOf(partner, now, saved.ssB), configured: testReadyOf(partner, saved.ssB).ready, missing: testReadyOf(partner, saved.ssB).missing,
     linkedBy: linkedByOf(plan, partner)
   } : null;

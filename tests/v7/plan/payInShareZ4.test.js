@@ -1,7 +1,7 @@
 /**
  * Ruling Z4: a saver's answer says the pay-in as a share of pay as well as in pounds whenever the plan knows the pay — what
  * goes in now and what would be enough, in all and the person's own part — in BOTH views, from ONE reading
- * (src/v7/state/saverBlock.js payInSharesOf): the home and the full view's Accumulation tab (saverBlockOf) and the simple
+ * (src/v7/state/saverBlock.js payInSharesOf): the home and the full view's Saving tab (saverBlockOf) and the simple
  * view's "What you pay in" (planSavingView). A kept plan whose pay-in is held in pounds still says the share.
  *
  * Made up by hand: Jo earns £35,000 a year. £300 a month from take-home pay lands as £375 with the basic-rate tax added
@@ -29,7 +29,7 @@ describe('the one reading of a pay-in as a share of pay', () => {
     expect(fillWords(s.now)).toBe('In all that is 15.9% of your pay (you 12.9%).');
     expect(fillWords(s.enough)).toBe('That is 33.3% of your pay in all (you 30.3%).');
   });
-  it('the block (home, the full view\'s Accumulation tab) draws exactly these lines', () => {
+  it('the block (home, the full view\'s Saving tab) draws exactly these lines', () => {
     const lines = saverBlockOf(verdict, { status: 'final', result }).lines;
     const s = payInSharesOf(verdict, result);
     expect(lines.find((l) => l.id === 'nowShare')).toEqual(s.now);

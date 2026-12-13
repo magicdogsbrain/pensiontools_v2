@@ -53,7 +53,7 @@ describe('the Timing block\'s pots at retirement (projectedPotAtRetirement)', ()
   const pre = { currentAge: 50, currentAgeAsOf: '2026-09-09', retired: false, retireAge: 60, equityMin: 300000, bondMin: 150000, cashTarget: 50000, isaBalance: 40000, chargesPct: 0.5 };
   const acc = { netMonthly: 800, salary: 60000, schemeType: 'ras', employerMonthly: 400, escalationPct: 2, isaMonthly: 250 };
 
-  it('no choice: today\'s figures, the ISA box ignored (nothing paid in), whatever the Accumulation planner says', () => {
+  it('no choice: today\'s figures, the ISA box ignored (nothing paid in), whatever the Saving tab says', () => {
     const { isaMonthly, ...accWithout } = acc;
     void isaMonthly;
     const a = projectedPotAtRetirement(pre, accWithout, NOW);

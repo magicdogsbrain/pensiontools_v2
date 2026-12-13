@@ -1,6 +1,6 @@
 /**
  * One chance per plan while it is still saving (7.12.0, lead decision 3): the chance its money lasts as long as you do is
- * the one "What you pay in", the home and the full view's Accumulation tab work out (question B on the plan's own figures:
+ * the one "What you pay in", the home and the full view's Saving tab work out (question B on the plan's own figures:
  * each future saves its own pot, then draws from it). The plan's own test — "Does it last?" and the full view's "Will it
  * last?" — starts from the middling pot when work stops, so its own chance is a different measure (higher: it leaves out
  * the saving years' ups and downs). Both screens put the saving chance in the headline and its verdict, and say that every

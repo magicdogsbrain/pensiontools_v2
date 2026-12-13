@@ -18,9 +18,9 @@
  *              when it is so) the way the plan draws when that is not pots and valves or buckets
  *     why      'notSaving' (no saving years: retired, or no age to stop at) | 'noAim' (no income set) | 'invalid'
  *
- * What it reads (4.4): the age today and the age to stop from the Timing block (else the Accumulation tab's ages, when the
+ * What it reads (4.4): the age today and the age to stop from the Timing block (else the Saving tab's ages, when the
  * plan is placed by them, LifeStage 4.6); the pot from the check-in being read, else the newest pot record, else the
- * pension lines under What you hold, else the Accumulation tab's pot today; what goes in from the check-in, else the
+ * pension lines under What you hold, else the Saving tab's pot today; what goes in from the check-in, else the
  * Accumulation settings — a share of pay while it agrees with the pounds (services/SaverPayIn.js), else your part and your
  * employer's in pounds as they land (AccumulationEngine.contributionBreakdown) — read as rising with prices, B's rule; the
  * State Pension and a final-salary pension from the plan's settings; ISAs and savings and what goes into them; the plan's
@@ -197,7 +197,7 @@ export function saverInputsOf(plan, { today, checkIn = null, plans = [] } = {}) 
   const facts = saverFacts(plan, ss, { now, checkIn: ci });
   if (!facts.saving) return { ok: false, why: 'notSaving' };
   // Two ages: the plan's own clock (its year 0's age, which its years and its last age count from) and the age its income
-  // is read at. With the Timing block's ages they are one, the start. A plan placed by the Accumulation tab's ages (4.6)
+  // is read at. With the Timing block's ages they are one, the start. A plan placed by the Saving tab's ages (4.6)
   // still runs on its old clock — "About you and when" shows its last age from it — while the person stops at the
   // Accumulation stop, so the income is read there: confirming the ages unchanged on About then changes nothing here.
   const age = facts.age, stopAge = facts.stopAge;

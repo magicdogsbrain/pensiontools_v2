@@ -6,7 +6,7 @@
  * Until 6.22.0 the path was the FCA's three fixed rates (2/5/8% nominal), pension only, in the prices of the day it was
  * drawn (PlanDocument.buildAccumulationPath — still used to READ the documents locked before; services/SaverReading.js).
  * This one:
- *  - counts the pension AND the ISA, and what goes into each every month (the Accumulation planner's contributions,
+ *  - counts the pension AND the ISA, and what goes into each every month (the Saving tab's contributions,
  *    grossed up, and "Into ISAs and savings"), both raised each year by the planner's "Raise contributions by";
  *  - grows them on 1,000 futures, one per life (V7's lives, seed 0 — the same lives V7's question B uses), month by
  *    month: the pension at the saving mix (what you hold, diversifiers counted with bonds; else the plan's allocation),

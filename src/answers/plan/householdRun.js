@@ -75,7 +75,7 @@ export function runHousehold(plan, partner, { today, limit = null, need = null, 
   const now = contextFor(plan, { today }).now;
   const tell = (done, total) => { if (typeof onProgress === 'function') onProgress(done, total); };
   const names = namesOf(plan, partner, now);
-  // a household answer is never run on a plan's starting defaults: a plan with no figures (Settings or the Accumulation tab), or
+  // a household answer is never run on a plan's starting defaults: a plan with no figures (Settings or the Saving tab), or
   // with no pot or no income as read, is refused by name, saying which is missing (7.12.0)
   const s = settingsOf(plan, partner, now);
   const ready = { a: testReadyOf(plan, s.a), b: testReadyOf(partner, s.b) };

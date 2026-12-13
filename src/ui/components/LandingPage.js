@@ -9,6 +9,15 @@ import { GUEST_RULE } from '../../services/GuestMeter.js';
 import { LAYOUT } from '../../appLayout.js';
 import { CLASSIC_NAME } from '../classicName.js';
 
+/** The quick questions offered here (src/ui/quickQuestions.js QUICK: the same ids and titles). */
+export const QUICK_LIST = Object.freeze([
+  { id: 'retireIn', title: 'Can I retire in X years?' },
+  { id: 'whenStop', title: 'When can I stop?' },
+  { id: 'howMuch', title: 'How much do I need?' },
+  { id: 'payIn', title: 'How much should I be paying in?' },
+  { id: 'lasts', title: 'Will it last from here?' }
+]);
+
 let landingPageElement = null;
 
 /**
@@ -24,7 +33,7 @@ export function initLandingPage(container, callbacks) {
 /**
  * Render the landing page content
  */
-function renderLandingPage({ onGetStarted, onSignIn, onTryGuest, onLookAround }) {
+function renderLandingPage({ onGetStarted, onSignIn, onTryGuest, onLookAround, onQuickQuestion }) {
   if (!landingPageElement) return;
   // A tab that already holds plans made without an account (from a V7 answer, or earlier in the tab): the button carries
   // on with them (index.html → NewPlanFromSeed tryWithoutAccount) and says so — "nothing saved" would read as "gone".
@@ -40,6 +49,15 @@ function renderLandingPage({ onGetStarted, onSignIn, onTryGuest, onLookAround })
           <h1>${CLASSIC_NAME}</h1>
           <p class="landing-tagline">Plan your retirement with confidence</p>
           <p class="landing-subtitle">Free tools to work out what your retirement will actually cost, stress-test whether your pension can pay for it, and decide where to draw from each month.</p>
+        </div>
+
+        <!-- Quick questions (7.16.0): answers in a couple of minutes, no account, nothing saved -->
+        <div class="landing-section landing-quick" data-testid="landingQuick">
+          <h2>Quick questions</h2>
+          <p>A few boxes each, an answer in a sentence, and what would change it. No account needed and nothing is saved.</p>
+          <div class="landing-quick-list">
+            ${QUICK_LIST.map((q) => '<button type="button" class="landing-btn secondary" data-quick="' + q.id + '">' + q.title + '</button>').join('')}
+          </div>
         </div>
 
         <!-- The flow in one line -->
@@ -74,10 +92,9 @@ function renderLandingPage({ onGetStarted, onSignIn, onTryGuest, onLookAround })
 
         <div class="landing-section">
           <h2>Still saving? There's a tool for that too</h2>
-          <p>The <strong>Accumulation Planner</strong> works the same net-first way for the years
-          before retirement: say what you can spare from take-home pay, and it works out the gross
-          pension purchase under your scheme's tax relief, projects your pot, and checks whether
-          you're on course for your own budget-derived target — not a rule of thumb.</p>
+          <p>The <strong>Saving</strong> tab works the same net-first way for the years before you stop:
+          when you stop, what you spend, what you pay in and how sure you want to be. Fix the others and
+          it works one out, with what would change it most.</p>
         </div>
 
         <!-- Why use this -->
@@ -124,6 +141,7 @@ function renderLandingPage({ onGetStarted, onSignIn, onTryGuest, onLookAround })
   document.getElementById('landingSignIn').addEventListener('click', onSignIn);
   const g = document.getElementById('landingTryGuest'); if (g && onTryGuest) g.addEventListener('click', onTryGuest);
   const ex = document.getElementById('landingLookAround'); if (ex && onLookAround) ex.addEventListener('click', onLookAround);
+  if (onQuickQuestion) landingPageElement.querySelectorAll('[data-quick]').forEach((b) => b.addEventListener('click', () => onQuickQuestion(b.getAttribute('data-quick'))));
 }
 
 /**
@@ -168,6 +186,9 @@ export function getLandingPageStyles() {
       width: 100%;
     }
 
+
+    .landing-quick-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .landing-quick-list .landing-btn { flex: 1 1 220px; }
 
     .landing-guest-note {
       font-size: 13px;

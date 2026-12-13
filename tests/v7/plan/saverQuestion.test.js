@@ -305,7 +305,7 @@ describe('the full view\'s "Am I on course?" says the same as the plan\'s home, 
     render(h(App, { state: held, dispatch: () => {} }), el);
     return [...el.querySelectorAll('[data-testid="plan.home.saver"] [data-line]')].map((x) => [x.getAttribute('data-line'), x.textContent]);
   };
-  /** The full view's Accumulation tab after "Work it out", as index.html calls it. */
+  /** The full view's Saving tab after "Work it out", as index.html calls it. */
   const fullLines = async (plan) => {
     document.body.innerHTML = '<div id="acOnTrack"></div>';
     const block = await paintSaverAnswer(document, { listScenariosAsync: async () => [copy(plan)], getActiveScenarioId: async () => plan.id, now: () => noon(READ_ON) });

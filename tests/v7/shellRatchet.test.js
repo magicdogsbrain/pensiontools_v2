@@ -20,7 +20,7 @@ import { resolve } from 'node:path';
 // Budget's income-shape arithmetic (src/services/BudgetToPlan.js) — and the script ends 52 lines shorter: 10,531.
 // 6.22.0 (how the ISA grows, a saver's lock that reads true, one bar for "on course") put its logic in modules — the
 // setting's words and state (src/ui/isaGrowthSetting.js), the saver's reading (src/services/SaverReading.js) and path
-// (src/services/SavingPath.js, loaded by src/ui/savingPathForLock.js), the Accumulation planner's table and "Am I on
+// (src/services/SavingPath.js, loaded by src/ui/savingPathForLock.js), the Saving tab's table and "Am I on
 // course?" (src/ui/accumulationProjection.js), the bar and its words (src/services/OnCourse.js) — and the script ends
 // 30 lines shorter: 10,501.
 // 6.23 (the monthly entry asks what a platform shows; every pasted line counts) moved the entry card's helpers — the
@@ -78,7 +78,7 @@ import { resolve } from 'node:path';
 // One home in both views (7.11.0): the banner's three steps moved to src/ui/homeBannerUi.js updateHomeBanner, and the
 // opening tab reads the plan's phase there (openingTabOf); the plan menu redraws the banner from its existing line: 7 lines
 // shorter: 9,036.
-// One saver, one set of facts (7.12.0): the Accumulation tab opens from the saver's facts (accumulationProjection.js
+// One saver, one set of facts (7.12.0): the Saving tab opens from the saver's facts (accumulationProjection.js
 // accumulationBoxes) and saves through one repository call that also records a new pot today: 10 lines shorter: 9,026.
 // The pots when you stop worked out from the saver's facts (7.12.0): the Timing block calls PotsAtStop.timingPotsAtStop
 // in place of the fixed-rate projection, and no longer reads the Accumulation settings itself: 1 line shorter: 9,025.
@@ -98,9 +98,9 @@ import { resolve } from 'node:path';
 // The ladder box reads one need (7.12.0, LadderPosition.ladderCheckWords): its "parked" alert went, and the check is one line: 8,848.
 // The Stress tester's sub-tabs moved to src/ui/stressSubTabs.js (7.12.0, the race hunt): Settings pressed while open is not
 // drawn again: 8,827.
-// Settings and the Accumulation tab save as they change (7.12.0, src/ui/settingsAutosave.js), and Settings' order moved to
+// Settings and the Saving tab save as they change (7.12.0, src/ui/settingsAutosave.js), and Settings' order moved to
 // src/ui/settingsLayout.js: 8,820.
-// No default figure as the person's (7.12.0): the Accumulation tab's reader moved to src/ui/settingsAutosave.js, Try a
+// No default figure as the person's (7.12.0): the Saving tab's reader moved to src/ui/settingsAutosave.js, Try a
 // strategy's refill to src/ui/tryBoxes.js: 8,810.
 // The household check reads one rule for "can be tested" (7.12.0, PlanFigures.testReadyOf), naming what is missing: 8,807.
 // One reading, one repaint (step S, lead4.md R2): the plan's state in src/ui/planState.js, the repaint after any change of

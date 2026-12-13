@@ -85,7 +85,7 @@ function whereSection(rv) {
       h += '<p data-rv-path="' + where + '">' + esc(where === 'start' ? 'The saving path has only just begun.' : 'Your pots sit ' + (where === 'within' ? 'within' : where) + ' the saving path\'s range for this month (' + range + ').') + '</p>';
     }
   }
-  const link = rv.phase === 'saving' ? go('accumulation', '', 'Your saving on the Accumulation tab') : rv.hasRecords ? go('decision', 'history', 'Your records on the Decision Tool') : go('stress', 'stresssettings', 'The plan\'s figures in Settings');
+  const link = rv.phase === 'saving' ? go('accumulation', '', 'Your saving on the Saving tab') : rv.hasRecords ? go('decision', 'history', 'Your records on the Decision Tool') : go('stress', 'stresssettings', 'The plan\'s figures in Settings');
   return h + link;
 }
 
@@ -147,7 +147,7 @@ function changedSection(rv) {
   const due = (rv.comingUp || []).length;
   let h = lead(first, ' data-rv-changed="1"') + blocks.join('');
   if (due) h += '<p>' + esc(due === 1 ? 'One date from your plan falls in the next twelve months; it is listed under Coming up.' : due + ' dates from your plan fall in the next twelve months; they are listed under Coming up.') + '</p>';
-  return h + (rv.hasRecords ? go('decision', 'history', 'Your records on the Decision Tool') : rv.phase === 'saving' ? go('accumulation', '', 'Your check-ins on the Accumulation tab') : '');
+  return h + (rv.hasRecords ? go('decision', 'history', 'Your records on the Decision Tool') : rv.phase === 'saving' ? go('accumulation', '', 'Your check-ins on the Saving tab') : '');
 }
 
 // ---- 4. Will it last? ----------------------------------------------------------------------------------------------------

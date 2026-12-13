@@ -813,7 +813,7 @@ function handleAction(action) {
     case 'start-budget':
     case 'start-stress':
     case 'start-decision':
-    // a saver's door (research/saving-enough-and-check-in.md 4.6): straight to the Accumulation planner, never the monthly drawing tool
+    // a saver's door (research/saving-enough-and-check-in.md 4.6): straight to the Saving tab, never the monthly drawing tool
     case 'start-accumulation':
       wizardData.startAt = action.replace('start-', '');
       finishWizard();

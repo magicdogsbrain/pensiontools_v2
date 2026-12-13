@@ -196,7 +196,7 @@ describe('pots at retirement (future mode)', () => {
     expect(potScaleOf({ ...pre, retired: true, potAtRetirement: { sipp: 1000000 } })).toEqual({ sipp: 1, isa: 1 });
     expect(potScaleOf({ ...pre, potAtRetirement: { sipp: 1000000, isa: 150000 } })).toEqual({ sipp: 2, isa: 1.5 });
   });
-  it('projects from the Accumulation planner inputs at the middle band, in today\'s money', () => {
+  it('projects from the Saving tab inputs at the middle band, in today\'s money', () => {
     const p = projectedPotAtRetirement(pre, { netMonthly: 800, salary: 60000, schemeType: 'ras', employerMonthly: 400 }, NOW);
     expect(p.source).toBe('accumulation');
     expect(p.years).toBe(10);

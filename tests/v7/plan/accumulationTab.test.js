@@ -1,5 +1,5 @@
 /**
- * The full view's Accumulation tab keeps what is typed (7.12.0, lead decision 1; the second walk: a stop age typed as 62
+ * The full view's Saving tab keeps what is typed (7.12.0, lead decision 1; the second walk: a stop age typed as 62
  * moved only the projection table, the answer on the same card still said 60, and nothing was saved). Its boxes are saved
  * as they change through ONE write built by the simple view's own builders, so the boxes ARE what is stored: read back,
  * they show what was typed. Fictional: Jo, 33, earns £38,000, £22,000 in a workplace pension, paying 5% with 3% from the
@@ -33,7 +33,7 @@ function joPlan() {
 /** The boxes as the tab shows them (index.html loadAccumulationUI), as text. */
 const shown = (plan) => Object.fromEntries(Object.entries(accumulationBoxes(plan, null, noon(READ_ON)).values).map(([k, v]) => [k, v == null ? '' : String(v)]));
 
-describe('the Accumulation tab, saved as typed', () => {
+describe('the Saving tab, saved as typed', () => {
   it('the boxes as they open write nothing', () => {
     const plan = joPlan();
     const r = accumulationTabPatch(plan, shown(plan), { today: READ_ON });

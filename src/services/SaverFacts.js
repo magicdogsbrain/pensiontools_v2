@@ -1,6 +1,6 @@
 /**
  * One reader of a saver's facts (7.12.0): the age today, the age and month work stops, the pension and savings today, and
- * what goes in. "Are you paying in enough?", the boxes and table on "What you pay in", the full view's Accumulation tab and
+ * what goes in. "Are you paying in enough?", the boxes and table on "What you pay in", the full view's Saving tab and
  * the pot at the stop all read them here, so the same page can no longer say two ages or two pots.
  *
  *   saverFacts(plan, settings, { now, checkIn }) →
@@ -13,7 +13,7 @@
  * `settings` are the plan's Stress settings already brought up to date (PlanReading.effectiveStressSettings): this module
  * never calls PlanReading, which reads it, so there is no import cycle.
  *
- * Ages: the Timing block's when it has both (deriveTiming), else the Accumulation tab's own when the plan is placed by them
+ * Ages: the Timing block's when it has both (deriveTiming), else the Saving tab's own when the plan is placed by them
  * (LifeStage 4.6). Pay-in: a share of pay while it agrees with the pounds (SaverPayIn.payInShareOf), else your part and your
  * employer's in pounds as they land (AccumulationEngine.contributionBreakdown), else one figure. `b` is the same as question
  * B's pay-in input.

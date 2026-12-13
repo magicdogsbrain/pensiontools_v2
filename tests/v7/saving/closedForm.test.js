@@ -126,7 +126,7 @@ describe('CF-S5 the slide moves weights, never value', () => {
   });
 });
 
-describe('CF-S8 today\'s Accumulation tab, while it exists (the two conventions differ)', () => {
+describe('CF-S8 today\'s Saving tab, while it exists (the two conventions differ)', () => {
   it('the FCA rates 2 / 5 / 8% with prices at 2.5%: within 2% of projectAccumulation at 60, and why', () => {
     // The two conventions: here, a twelfth root of the year's return a month, the payment at the START of the month,
     // rising with prices once a year; projectAccumulation: r/12 a month, the payment at the END of the month, rising

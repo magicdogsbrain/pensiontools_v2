@@ -141,7 +141,7 @@ describe('index.html: the box in Stress tester → Settings', () => {
     expect(r).toContain('planIsLocked()');
     expect(fnBody('window.refreshStressLock = async function', 2500)).toContain('renderChargesField(');
   });
-  it('the Accumulation planner takes the plan\'s charge (step F1: through the one model, which the plan\'s settings feed)', () => {
+  it('the Saving tab takes the plan\'s charge (step F1: through the one model, which the plan\'s settings feed)', () => {
     const acc = fnBody('window.recalcAccumulation = async function', 6500);
     expect(acc).not.toMatch(/projectAccumulation\(/);
     expect(acc).toContain('accumulationBandHtml(band, { chargesPct: acCharges');

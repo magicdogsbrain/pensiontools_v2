@@ -105,7 +105,7 @@ export const ABOUT_WRITES = Object.freeze([
   'budgetTool.settings.currentAgeAsOf',
   'budgetTool.settings.retired',
   'budgetTool.settings.retirementAge',
-  // the Accumulation tab's ages, kept in step with the stop when the plan has saving figures (about.js accumulationWant)
+  // the Saving tab's ages, kept in step with the stop when the plan has saving figures (about.js accumulationWant)
   'accumulationTool.settings.currentAge',
   'accumulationTool.settings.retirementAge'
 ]);
@@ -817,7 +817,7 @@ export const isSavingPath = (path) => SAVING_PATHS.includes(String(path)) || SAV
 /**
  * The ONLY field paths "What you pay in" may change: the whole `accumulationTool.settings` object as ONE field (the planner's
  * saveActiveAccumulation writes it whole), the whole monthly pot record list (saveActiveAccumulationHistory: a record added,
- * never one deleted), and the stamp. Both outside the lock (LockedPlanGuard.js: the Accumulation planner and its record).
+ * never one deleted), and the stamp. Both outside the lock (LockedPlanGuard.js: the Saving tab and its record).
  */
 export const SAVING_WRITES = Object.freeze(['accumulationTool.settings', 'accumulationTool.history', 'lastModified']);
 /** What "What you want" may write beside them (7.12.0): About's and What you spend's own paths, never on a locked plan. */
@@ -854,7 +854,7 @@ export const CHECKIN_FIELDS = Object.freeze([
 export const CHECKIN_PATHS = Object.freeze(CHECKIN_FIELDS.map((f) => f.path));
 export const isCheckInPath = (path) => CHECKIN_PATHS.includes(String(path));
 /**
- * The ONLY field paths a check-in may write (5.8): the check-ins, the month's pot record (the Accumulation planner's own
+ * The ONLY field paths a check-in may write (5.8): the check-ins, the month's pot record (the Saving tab's own
  * list: one ledger for pot values), how often, and on an unlocked plan the saving path it is read against and the paths it
  * replaced — each a whole field, with the stamp. "Use these in my plan" (5.6) writes What you pay in's own settings
  * (SAVING_WRITES). LockedPlanGuard.CHECK_IN_KEYS names the same keys, and which a locked plan's check-in may write.

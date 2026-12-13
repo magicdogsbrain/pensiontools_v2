@@ -124,7 +124,7 @@ describe('step 1: one reader of a saver\'s facts', () => {
     expect(savingPatch(plan, {}, { today: READ_ON }).patch).toEqual({});
   }, 30000);
 
-  it('the full view\'s Accumulation tab opens on the same age and pot', () => {
+  it('the full view\'s Saving tab opens on the same age and pot', () => {
     const plan = samPlan();
     const box = accumulationBoxes(plan, null, noon(READ_ON));
     expect(box.values.acAge).toBe(45);

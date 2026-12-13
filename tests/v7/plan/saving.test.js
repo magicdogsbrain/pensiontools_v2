@@ -116,7 +116,7 @@ describe('"What you pay in" — the writes', () => {
     expect(next).toEqual({ ...SAVER.accumulationTool.settings, escalationPct: 2.5, isaMonthly: 0 });
     expect(p.previous['accumulationTool.settings']).toEqual(SAVER.accumulationTool.settings);
     // the rows are the one model's (step F1): what goes in is raised each year as the plan says (lead4.md D16), so a yearly
-    // rise typed moves the pot at the stop, here and on the full view's Accumulation tab alike
+    // rise typed moves the pot at the stop, here and on the full view's Saving tab alike
     const after = applyPatch(plan, p.patch);
     const before = savingOf([{ plan }], SAVER.id, { today: TODAY }).rows;
     const then = savingOf([{ plan: after }], SAVER.id, { today: TODAY }).rows;

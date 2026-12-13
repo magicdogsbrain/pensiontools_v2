@@ -217,7 +217,7 @@ describe('a saver\'s line names the phase, never the placing\'s own five years (
     expect(seen.saving).toBeGreaterThan(5);
     expect(seen.moving).toBeGreaterThan(5);
   });
-  it('a plan placed only by the Accumulation tab\'s ages, two years from its stop: the stop has no date, so it reads Saving and says "Still saving."', () => {
+  it('a plan placed only by the Saving tab\'s ages, two years from its stop: the stop has no date, so it reads Saving and says "Still saving."', () => {
     const today = '2026-10-02';
     const raw = C['01-fresh-default'];
     const plan = { ...raw, accumulationTool: { ...(raw.accumulationTool || {}), settings: { ...((raw.accumulationTool || {}).settings || {}), currentAge: 63, retirementAge: 65 } } };

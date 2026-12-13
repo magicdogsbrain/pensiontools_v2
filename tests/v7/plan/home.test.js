@@ -71,7 +71,7 @@ describe('the three words (stageOf): derived from the facts, nothing stored', ()
     expect(st(placing('committed-saving', { locked: true, startMonth: '2027-10' }))).toMatchObject({ key: 'moving', window: { monthsLeft: 12, state: 'inside' } });
     expect(st(placing('approaching', { startMonth: '2026-09' }))).toMatchObject({ key: 'moving', confirmStop: true, window: { state: 'after', monthsLeft: 0 } });
     expect(st(placing('running', { locked: true, startMonth: '2026-09' }))).toMatchObject({ key: 'drawing', confirmStop: false, window: { state: 'after' } });
-    // ages from the Accumulation tab (no date): Saving, with no window said
+    // ages from the Saving tab (no date): Saving, with no window said
     expect(st(placing('approaching', { timingMode: 'legacy', startMonth: '2027-04', fromAccumulation: true }))).toMatchObject({ key: 'saving', window: null });
     // the invitation is gone: the window opening is the invitation
     expect('invite' in st(placing('committed-saving', { locked: true, monthsToStart: 12, startMonth: '2027-10' }))).toBe(false);

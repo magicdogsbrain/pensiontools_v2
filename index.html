@@ -2294,7 +2294,7 @@
           <button class="tab" data-tab="stress">Stress Tester</button>
           <button class="tab" data-tab="strategies">Strategies</button>
           <button class="tab active" data-tab="decision">Decision Tool</button>
-          <button class="tab" data-tab="accumulation">Accumulation</button>
+          <button class="tab" data-tab="accumulation">Saving</button>
           <button class="tab" data-tab="transition">Transition</button>
           <button class="tab" data-tab="household">Household</button>
         </nav>
@@ -3713,8 +3713,13 @@
       </div>
 
       <div id="accumulation-content" class="tab-content">
+        <div class="card" id="fourNumbersCard">
+          <h2>The four numbers <span style="font-weight:normal;color:var(--text-muted);font-size:14px;">— when you stop, what you spend, what you pay in, how sure</span></h2>
+          <div id="fourNumbersBody"><p class="hint">Loading…</p></div>
+          <p class="hint" style="margin:12px 0 0;" data-testid="fnQuick">Quick questions, on figures you type (nothing saved): <a href="#" data-on-click="openQuickQuestion('retireIn'); return false;">Can I retire in X years?</a> · <a href="#" data-on-click="openQuickQuestion('whenStop'); return false;">When can I stop?</a> · <a href="#" data-on-click="openQuickQuestion('howMuch'); return false;">How much do I need?</a> · <a href="#" data-on-click="openQuickQuestion('payIn'); return false;">How much should I be paying in?</a> · <a href="#" data-on-click="openQuickQuestion('lasts'); return false;">Will it last from here?</a></p>
+        </div>
         <div class="card">
-          <h2>Accumulation Planner <span style="font-weight:normal;color:var(--text-muted);font-size:14px;">— am I saving enough?</span></h2>
+          <h2>Your saving <span style="font-weight:normal;color:var(--text-muted);font-size:14px;">— what goes in, and am I on course?</span></h2>
           <p style="font-size:13px;color:var(--text-muted);">
             Net-first, like everything here: say what you can spare from take-home pay and this
             works out the gross pension purchase under your scheme's tax relief, projects the pot
@@ -3751,7 +3756,7 @@
           </div>
 
           <div class="settings-section">
-            <div class="section-title">Projection <span style="font-weight:normal;color:var(--text-muted);font-size:12px;">(today's money; FCA 2% / 5% / 8% nominal, CPI 2.5%)</span></div>
+            <div class="section-title">Projection <span style="font-weight:normal;color:var(--text-muted);font-size:12px;">(today's money: your pots by when you stop, in a middling, a poor and a good future from past markets, after charges)</span></div>
             <div id="acWarnings"></div>
             <div id="acProjection" style="overflow-x:auto;"></div>
           </div>
@@ -4150,7 +4155,7 @@
     } from './src/app.js';
 
     // Import additional services
-    import { whenStopOf } from './src/reading/whenStop.js'; import { whenStopHtml, whenStopNotAsked } from './src/ui/whenStopHtml.js'; import { entriesOf as entriesOfPlans } from './src/ui/homeBannerUi.js';   // "When could I retire?", both views (lead4.md D11)
+    import { whenStopOf } from './src/reading/whenStop.js'; import { whenStopHtml, whenStopNotAsked } from './src/ui/whenStopHtml.js'; import { entriesOf as entriesOfPlans } from './src/ui/homeBannerUi.js'; import { installSavingPage } from './src/ui/fourNumbersUi.js';   // "When could I retire?", both views (lead4.md D11)
     import { yearTablesOf, yearTablesText } from './src/reading/yearTable.js'; import { yearTableHtml, whatIfOf, whatIfLineHtml, fillWhatIf } from './src/ui/yearTableHtml.js';   // the year tables, both views (lead4.md D9)
     import { RISK_PRESETS, DIVERSIFIER_PRESETS, nearestPresetKey, mixFromLevel, levelOfMix, equityGlideFromRisk, equityGlideFromStart, tentGlideForSettings, targetMixForYear } from './src/services/GlidepathService.js';   // the mix as a level and back, lifted pure (6.41.0)
     import { resetStressSettings, invalidateStressCache } from './src/storage/StressRepository.js';
@@ -4245,7 +4250,7 @@
     import { installFromHere } from './src/ui/fromHereUi.js'; import { installReview } from './src/ui/reviewUi.js';   // "From here" (7.13.0); the Review (7.14.0)
     import { familiesCardHtml } from './src/ui/familiesView.js';   // the three kinds of strategy (7.13.0)
     window.setFamilyAnswer = (k, v) => { window._famQ = { ...(window._famQ || {}), [k]: v }; const el = document.getElementById('familiesCard'); if (el) el.outerHTML = familiesCardHtml({ ...window._famQ, names: STRATEGY_NAMES, active: window._famActive }); };
-    import { installStressSubTabs } from './src/ui/stressSubTabs.js'; import { installStressSettingsAutosave, installAccumulationAutosave, accumulationInputsOf, SAVE_WORDS, SAVE_OUTCOME_WORDS, saveOutcomeToast } from './src/ui/settingsAutosave.js'; import { orderStressSettingsSections, refreshSettingsSummaries } from './src/ui/settingsLayout.js'; import { tryFillKeyOf, tryNeedsFill, watchTryTouched, paintTryPotWords } from './src/ui/tryBoxes.js';   // the Stress tester's sub-tabs (Settings pressed while open is not drawn again); Settings and the Accumulation tab save as they change; Settings' order (7.12.0)
+    import { installStressSubTabs } from './src/ui/stressSubTabs.js'; import { installStressSettingsAutosave, installAccumulationAutosave, accumulationInputsOf, SAVE_WORDS, SAVE_OUTCOME_WORDS, saveOutcomeToast } from './src/ui/settingsAutosave.js'; import { orderStressSettingsSections, refreshSettingsSummaries } from './src/ui/settingsLayout.js'; import { tryFillKeyOf, tryNeedsFill, watchTryTouched, paintTryPotWords } from './src/ui/tryBoxes.js';   // the Stress tester's sub-tabs (Settings pressed while open is not drawn again); Settings and the Saving tab save as they change; Settings' order (7.12.0)
     import { updateHomeBanner, installHomeBanner, openingTabOf, pressOpeningSub } from './src/ui/homeBannerUi.js'; import { installHouseholdTab, newPartnerPlanTyped } from './src/ui/householdTabUi.js';   // the next-step banner is the plan home's first thing due, else the life stage's sentence (7.10.0; 6.20.2); the opening tab reads the plan's phase (7.11.0)
     import { moreSheetHtml, MORE_TABS } from './src/ui/mobileMenu.js';
     import { proportions as holdingsProportions } from './src/services/Holdings.js';
@@ -4813,7 +4818,7 @@
      */
     // Arriving from guest mode's "create an account" button: straight to sign-up.
     try { const q = new URLSearchParams(location.search); if (q.get('signup') === '1') setTimeout(() => { hideLandingPage(); showAuthScreenWithTab('signup'); }, 50); else if (q.get('signin') === '1') setTimeout(() => { hideLandingPage(); showAuthScreenWithTab('signin'); }, 50); } catch (e) { /* ignore */ }
-    initLandingPage(document.getElementById('landingPage'), {
+    initLandingPage(document.getElementById('landingPage'), { onQuickQuestion: (id) => window.openQuickQuestion && window.openQuickQuestion(id),   // the quick questions (7.16.0): no account, no plan made
       onGetStarted: () => {
         hideLandingPage();
         showAuthScreenWithTab('signup');
@@ -8370,7 +8375,7 @@
 
       h += '<details><summary>6 · Tax</summary>' + table([
         row('Bands', 'Personal allowance ' + gbp(TAX_DEFAULTS.PERSONAL_ALLOWANCE) + ', basic-rate limit ' + gbp(TAX_DEFAULTS.BASIC_RATE_LIMIT) + ', higher-rate limit ' + gbp(TAX_DEFAULTS.HIGHER_RATE_LIMIT) + '; PA tapers above ' + gbp(TAX_DEFAULTS.PA_TAPER_THRESHOLD), 'Rates 20/40/45%. Frozen (default) or inflating thresholds — your choice in Settings. Scottish bands not modelled.'),
-        row('Pension access', 'Flexi-access drawdown or UFPLS (25% tax-free per withdrawal), PCLS option', 'Minimum pension age 57 from April 2028; MPAA £10,000 warning in the Accumulation planner.'),
+        row('Pension access', 'Flexi-access drawdown or UFPLS (25% tax-free per withdrawal), PCLS option', 'Minimum pension age 57 from April 2028; MPAA £10,000 warning in the Saving tab.'),
         row('Taxable account (GIA)', 'Dividend allowance £500 (8.75% / 33.75%), savings allowance £1,000 / £500, CGT exemption £3,000 (18% / 24%); gilts CGT-free', 'Drawn before the ISA; a lump sum lands here once the £20,000 ISA allowance and the pension room (MPAA £10,000; £3,600 floor with no earnings) are used. Bed-and-ISA £20,000 a year when switched on.'),
         row('Not modelled', 'National Insurance in retirement, tax on the estate, CGT loss carry-forward', 'The ISA is tax-free; pension withdrawals are income.')
       ]) + '</details>';
@@ -9030,7 +9035,7 @@
         if (!own) { out.innerHTML = ''; return; }
         const ownSettings = effectiveStressSettings(own, { now });
         // Both plans as their own tools read them (6.42.0; this plan's too from 7.12.0, as the simple view reads it): the Budget's age folded in, brought up to date
-        const partnerSettings = partner ? effectiveStressSettings(partner, { now }) : null, unset = [[own, ownSettings], [partner, partnerSettings]].map(([p, st]) => ({ p, r: testReadyOf(p, st) })).find((x) => !x.r.ready);   // never run on defaults; the Accumulation tab's figures count, and what is missing is named (7.12.0)
+        const partnerSettings = partner ? effectiveStressSettings(partner, { now }) : null, unset = [[own, ownSettings], [partner, partnerSettings]].map(([p, st]) => ({ p, r: testReadyOf(p, st) })).find((x) => !x.r.ready);   // never run on defaults; the Saving tab's figures count, and what is missing is named (7.12.0)
         if (unset) { out.innerHTML = '<div class="alert alert-warning">' + budEsc(householdNotSetWords(unset.p ? readingPlanName(unset.p, { now: todayOf() }) : '', unset.r.missing)) + '</div>'; return; }
         // The run is the simple view's (answers/plan/householdRun.js runHousehold, lead4.md D20): the two plans and the day, in the
         // engine worker; the names, the offsets, the timeline and the figures are its. The split below is read by the same function
@@ -9201,7 +9206,7 @@
       } finally { hideLoading(); }
     };
 
-    // ---- Accumulation tab -----------------------------------------------------------------
+    // ---- Saving tab -----------------------------------------------------------------
     const readAccumulationInputs = () => accumulationInputsOf(document);   // the tab's nine figures (src/ui/settingsAutosave.js)
 
     window.loadAccumulationUI = async function () {
@@ -9215,9 +9220,9 @@
         recalcAccumulation();
         renderAccumulationRecords().catch(() => {});
         if (window._acAutosave) await window._acAutosave.loaded();
-        window.runOnTrackCheck();   // "Am I on course?" runs when the tab opens, in the worker, as the simple view's home does (lead4.md R6)
+        window.runOnTrackCheck(); window.loadFourNumbers && window.loadFourNumbers();   // "Am I on course?" runs when the tab opens, in the worker, as the simple view's home does (lead4.md R6); the four numbers' boxes (7.16.0)
       } catch (e) { console.error('Accumulation load error:', e); }
-    };
+    }; installSavingPage(window, document, { runInWorker, showToast, flush: async () => { if (window._acAutosave) await window._acAutosave.flush(); }, ready: () => window._marketReady, afterSave: async () => { await repaintAfterWrite('save'); await window.loadAccumulationUI(); } });   // the four numbers and the quick questions (7.16.0, src/ui/fourNumbersUi.js)
 
     window.saveAccumulationUI = async function () {   // the same write as a box changing (7.12.0): the ages through the plan's own, a new pot today this month's record
       try { const a = window._acAutosave; if (!a.checkNow()) return; const t = saveOutcomeToast(await a.run(), 'Accumulation plan'); showToast(t.words, t.kind, t.kind === 'success' ? 3000 : 6000); } catch (e) { showToast('Could not save: ' + e.message, 'error'); }   // "Saved" only when something was written; a refusal says why

@@ -1,5 +1,5 @@
 /**
- * The full view's Accumulation tab changes what you want there (7.12.0): the amount a month from the stop and the age you
+ * The full view's Saving tab changes what you want there (7.12.0): the amount a month from the stop and the age you
  * stop, in two boxes with Save, sent through the same one write as What you pay in (deps.saveWant →
  * ScenarioRepository.saveActiveWant → saving.js savingPatch). Fictional: Jo, 33, keeps a plan stopping at 60 on £2,000 a
  * month; on the tab she types £2,500 from 65 and presses Save.
@@ -26,7 +26,7 @@ function joPlan() {
   return upgradeScenario(JSON.parse(JSON.stringify(made)), { now: noon(READ_ON) }).scenario;
 }
 
-describe('what you want, on the Accumulation tab', () => {
+describe('what you want, on the Saving tab', () => {
   it('two boxes hold £2,000 and 60; Save sends £2,500 and 65 through the one write, which What you pay in reads back', async () => {
     const plan = joPlan();
     document.body.innerHTML = '<div id="acOnTrack"></div>';

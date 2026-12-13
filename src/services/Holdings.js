@@ -5,7 +5,7 @@
  * wrapper, ticker or name, value, `ocf` % and `contribution` £/month. Every function here takes that record
  * or its `lines` array. It is NOT the Stress tester's `taggedFunds` — that list is the funds a strategy is
  * TESTED on, a strategy input, and is never read as holdings. This module turns the ledger into what the
- * Accumulation planner and the plan document need: the proportions by bucket and wrapper, the value-weighted
+ * Saving tab and the plan document need: the proportions by bucket and wrapper, the value-weighted
  * cost, the mix's expected real return, and where new money goes. It never models a fund's own return — a
  * world tracker is a world tracker.
  *
@@ -96,7 +96,7 @@ export function describeMix(p) {
   return parts.join(' · ') + '; cost ' + (p.weightedOcf * 100).toFixed(2) + '%/yr; about ' + (p.expectedReal * 100).toFixed(1) + '% a year real after costs at long-run assumptions';
 }
 
-/** Ledger total for the pension pot the Accumulation planner projects (SIPP-wrapped holdings). */
+/** Ledger total for the pension pot the Saving tab projects (SIPP-wrapped holdings). */
 export function pensionPotFromHoldings(holdings) {
   return holdingsLines(holdings).reduce((t, h) => t + ((h && (h.wrapper || 'SIPP').toUpperCase() === 'SIPP') ? num(h.value) : 0), 0);
 }

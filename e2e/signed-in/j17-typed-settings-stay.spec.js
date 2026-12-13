@@ -52,7 +52,7 @@ test('a way of drawing pressed and figures typed on a new plan\'s Settings are s
   expect(s.strategyParams.cashYears).toBe(3);
 });
 
-// ---- 7.12.0, lead decision 1: on a plan not locked, Settings and the Accumulation tab save as they change ----------------
+// ---- 7.12.0, lead decision 1: on a plan not locked, Settings and the Saving tab save as they change ----------------
 
 /** A new plan from the full view's own wizard (fictional ages), on its first screen. */
 async function newPlan(page, { age, retired, retireAge, start }) {
@@ -163,7 +163,7 @@ test('a box with a problem says what beside it, the heading says "Not saved yet"
   expect(s.spStartDate).toBe('6 August 2040');
 });
 
-test('the Accumulation tab keeps what is typed: the stop age and the pot today, after a reload, and Settings says the same stop', async ({ page }) => {
+test('the Saving tab keeps what is typed: the stop age and the pot today, after a reload, and Settings says the same stop', async ({ page }) => {
   test.setTimeout(240_000);
   const { uid } = await makeAccount(ALEX);
   await putSettings(uid, { lastSeenVersion: VERSION, view: 'full' });
@@ -189,14 +189,14 @@ test('the Accumulation tab keeps what is typed: the stop age and the pot today, 
   await expect(page.locator('#tmRetireAge')).toHaveValue('62');
 });
 
-test('a saver\'s pension typed on Settings is the pension today on the Accumulation tab, and the pot at the stop follows', async ({ page }) => {
+test('a saver\'s pension typed on Settings is the pension today on the Saving tab, and the pot at the stop follows', async ({ page }) => {
   test.setTimeout(240_000);
   const { uid } = await makeAccount(ALEX);
   await putSettings(uid, { lastSeenVersion: VERSION, view: 'full' });
   await openAt(page, '#/account');
   await signIn(page, ALEX);
   await expect(page.getByTestId('account.signIn')).toHaveCount(0, { timeout: 30_000 });
-  // Pat (fictional), 52, stopping at 63: £45,000 on the Accumulation tab, then £52,000 typed on Settings
+  // Pat (fictional), 52, stopping at 63: £45,000 on the Saving tab, then £52,000 typed on Settings
   await newPlan(page, { age: 52, retired: false, retireAge: 63, start: 'start-accumulation' });
   await page.evaluate(() => window.switchToTab('accumulation'));
   await typeIn(page, page.locator('#acSalary'), '31000');

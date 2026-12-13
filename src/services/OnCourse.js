@@ -40,7 +40,7 @@ export function jointVerdictHtml(share) {
   return 'At risk: the money lasted for both of you in just ' + pct(share) + ' of 1,000 possible market futures (on course is 9 in 10).';
 }
 
-// ---- "Am I on course?" (the Accumulation planner) ----
+// ---- "Am I on course?" (the Saving tab) ----
 
 /**
  * While "Am I on course?" works: what it looks for, in words that hold whichever test it runs (7.8.0: at the level chosen,

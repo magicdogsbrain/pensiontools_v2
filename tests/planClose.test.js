@@ -156,7 +156,7 @@ describe('a closed plan: no month after the close, and none of the frozen writes
 });
 
 describe('the life stage', () => {
-  it('a closed plan is `closed`: leads nothing, Stress, Strategies, the move and Month by month read-only, the Accumulation planner hidden', () => {
+  it('a closed plan is `closed`: leads nothing, Stress, Strategies, the move and Month by month read-only, the Saving tab hidden', () => {
     const st = deriveStage(CLOSED, NOW);
     expect(st.key).toBe('closed');
     expect(st.leads).toEqual([]);

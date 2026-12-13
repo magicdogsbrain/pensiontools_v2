@@ -30,7 +30,7 @@ import { laterStartEffects } from './services/PlanMove.js';
 export const TOOL_IDS = ['budget', 'stress', 'strategies', 'decision', 'accumulation', 'household'];
 export const TOOL_LABELS = {
   budget: 'Budget Planner', stress: 'Stress Tester', strategies: 'Strategies (compare & switch)',
-  decision: 'Decision tool (monthly)', accumulation: 'Accumulation planner', household: 'Household (couples)'
+  decision: 'Decision tool (monthly)', accumulation: 'Saving', household: 'Household (couples)'
 };
 
 const pctText = (v) => String(Math.round((+v || 0) * 100) / 100);

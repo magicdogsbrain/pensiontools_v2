@@ -152,7 +152,7 @@ export function isaGrowthAssumptionText(A) {
 }
 
 /**
- * The Accumulation planner's ISA line: how it grows here, in words, for the note under the table. `kind` null: a plan
+ * The Saving tab's ISA line: how it grows here, in words, for the note under the table. `kind` null: a plan
  * without the choice (projected as the Timing block does for it: the middle rate, nothing paid in); 'funds': the ISA funds
  * in the saved list of funds decide in the runs, and the line here is the middle rate (PlanTiming.isaProjectionOf).
  */

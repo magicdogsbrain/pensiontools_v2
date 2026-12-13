@@ -5,7 +5,7 @@
  *  - A LOCKED plan: its stage's sentence (LifeStage.STAGES), or nothing once it is running (the where-am-I strip
  *    speaks). Its settings are frozen, so "open Settings" would mislead.
  *  - Otherwise the onboarding chain: the budget → the target → the Stress tester's settings → then the life stage's own
- *    sentence (a saver: the Accumulation planner; within five years: stress-test and lock; a retiree's draft: lock it
+ *    sentence (a saver: the Saving tab; within five years: stress-test and lock; a retiree's draft: lock it
  *    from the Stress tester). Until 6.20.2 the last step told everyone, a saver included, to "set up the monthly
  *    Decision Tool" — and recording a Decision month locks the plan. Only a plan the app cannot place (no age today)
  *    keeps that step.
@@ -31,7 +31,7 @@ export const NEXT_STEP_WORDS = Object.freeze({
   decisionBtn: 'Open the Decision Tool',
   // A plan from a V7 answer: the saver's sentence without "set the income you will want (Budget)" — the income is the
   // amount they chose; the budget is a guide beside it.
-  savingFromAnswer: 'You are saving. Check you are on course for the income you chose (Accumulation planner). The Stress tester can price the plan on the pots you will have at retirement.',
+  savingFromAnswer: 'You are saving. Check you are on course for the income you chose (the Saving tab). The Stress tester can price the plan on the pots you will have at retirement.',
   guideAlone: 'Your budget is a guide: walk through what retirement costs (about 10 minutes) to see it beside the amount you chose. It changes nothing unless you choose to.',
   guideBtn: 'Open the budget walk-through',
   // A closed plan whose successor is not here (deleted since, 6.56.0): kept to read, its months the way on.

@@ -199,7 +199,7 @@ function changedOf(plan, ctx, { history, settings }) {
 function saverChangedOf(plan, { monthly = null } = {}) {
   const cis = safe(() => checkInsOf(plan), []);
   if (cis.length < 2) {
-    // the pot records of the Accumulation tab: the move between the last two, what went in taken as the plan says it
+    // the pot records of the Saving tab: the move between the last two, what went in taken as the plan says it
     const recs = (plan && plan.accumulationTool && Array.isArray(plan.accumulationTool.history) ? plan.accumulationTool.history : []).filter((r) => r && /^\d{4}-\d{2}/.test(String(r.date)) && Number.isFinite(+r.sipp)).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
     if (recs.length < 2) return null;
     const a = recs[recs.length - 2], b = recs[recs.length - 1];

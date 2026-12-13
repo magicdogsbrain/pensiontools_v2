@@ -11,7 +11,7 @@
  * with dates) is persisted, so a corrected age or start year can never strand anyone.
  *
  * A closed plan (6.56.0, research/plan-start.md §2 I; services/PlanClosed.js) has one stage of its own, `closed`, whatever
- * its dates say, once its last month has passed: it leads nothing, everything in it is read-only, the Accumulation planner
+ * its dates say, once its last month has passed: it leads nothing, everything in it is read-only, the Saving tab
  * is hidden, and its banner says it carries on in a new plan. Until then (a change-over up to a year ahead) it keeps its
  * stage, and its banner says when it closes. Month by month refuses a month after the close, and on the plan that carries
  * it on a month before its first (decisionEntryAllowed).
@@ -33,19 +33,19 @@ export const APPROACHING_YEARS = WINDOW.def;
 export const CLOSING_TEXT = 'This plan closes at the end of {closed}: record the months until then here, and the months after it on the plan that carries it on.';
 
 export const STAGES = Object.freeze({
-  // A saver's tools (research/saving-enough-and-check-in.md 4.3, 4.6, release step R2): the Accumulation planner leads,
+  // A saver's tools (research/saving-enough-and-check-in.md 4.3, 4.6, release step R2): the Saving tab leads,
   // so a saver opens on it; what they hold, the move and the lock come when they are ready, never as the next step.
   saving: {
     key: 'saving', label: 'Saving', chip: 'saving',
     leads: ['accumulation', 'budget'], readOnly: [], hidden: [],
-    banner: { text: 'You are saving. Set the income you will want (Budget), then check you are on course for it (Accumulation planner). The Stress tester can price the plan on the pots you will have at retirement.', btn: 'Open the Accumulation planner', tab: 'accumulation' }
+    banner: { text: 'You are saving. Set the income you will want (Budget), then check you are on course for it (the Saving tab). The Stress tester can price the plan on the pots you will have at retirement.', btn: 'Open the Saving tab', tab: 'accumulation' }
   },
   approaching: {
     key: 'approaching', label: 'Approaching retirement', chip: 'approaching',
     leads: ['stress', 'strategies', 'accumulation'], readOnly: [], hidden: [],
     // the words only changed (4.3): the button still opens the Stress tester, the tab this stage opens on (openingTab);
     // {window} is the plan's move window ("3 years", "1 year": 7.10.0)
-    banner: { text: 'Within {window} of the month you stop work. Check you are on course (Accumulation), then stress-test the plan you will draw on; locking it and moving your mix come when you are ready.', btn: 'Open the Stress tester', tab: 'stress' }
+    banner: { text: 'Within {window} of the month you stop work. Check you are on course (the Saving tab), then stress-test the plan you will draw on; locking it and moving your mix come when you are ready.', btn: 'Open the Stress tester', tab: 'stress' }
   },
   'committed-saving': {
     key: 'committed-saving', label: 'Committed, still saving', chip: 'to go',
@@ -53,7 +53,7 @@ export const STAGES = Object.freeze({
     // A locked saver keeps paying in and checks in once a year (7.10.0: the yearly review, never a monthly pot); buying the
     // plan's mix years ahead was never the next step.
     // `nearText` is added inside the move window (Phases.windowYearsOf), when moving what you hold starts to matter.
-    banner: { text: 'Your plan is locked and you stop work in {stop}. Keep paying in, and check in once a year on the Accumulation planner; the Decision tool opens when you stop.', nearText: 'Moving your mix to the plan\'s can start now, if you want to (Transition).', btn: 'Open the Accumulation planner', tab: 'accumulation' }
+    banner: { text: 'Your plan is locked and you stop work in {stop}. Keep paying in, and check in once a year on the Saving tab; the Decision tool opens when you stop.', nearText: 'Moving your mix to the plan\'s can start now, if you want to (Transition).', btn: 'Open the Saving tab', tab: 'accumulation' }
   },
   running: {
     key: 'running', label: 'Running the plan', chip: 'running',
@@ -105,7 +105,7 @@ export function deriveStage(scenario, now = new Date()) {
   const reasons = [];
   let key;
   // One placing for both apps (research/saving-enough-and-check-in.md 4.6): an unlocked plan whose ages are typed only on
-  // the Accumulation tab is placed by those ages, so the planner's banner, its next step, V7's rail and its next sentence
+  // the Saving tab is placed by those ages, so the planner's banner, its next step, V7's rail and its next sentence
   // all see a saver — before, it was "Getting started" and was told to set up the Decision tool. The ages carry no date,
   // so they are read as typed (V7 asks once to confirm them). A locked plan with no Timing age stays running: it has records.
   const acc = accumulationAgesOf(s);
@@ -115,7 +115,7 @@ export function deriveStage(scenario, now = new Date()) {
   if (t.mode === 'legacy' && !locked && acc) {
     fromAccumulation = true;
     key = acc.years > yw ? 'saving' : 'approaching';
-    reasons.push('ages from the Accumulation tab');
+    reasons.push('ages from the Saving tab');
   } else if (t.mode === 'legacy') {
     // No age today: the app cannot place them, and the implicit "next April" start means nothing here.
     // A locked legacy plan has records — it is running; a draft is simply getting started.
@@ -162,7 +162,7 @@ export function deriveStage(scenario, now = new Date()) {
     yearsToStart: fromAccumulation ? acc.years : t.yearsToStart, monthsToStart, beforeStart, hasRecords, hasDocument, reasons,
     // the close (PlanClosed.js): the last month a closed plan covers and the plan that carries it on; on that plan, its first month
     closedAt: closedAt || null, nextPlanId: closedAt ? nextPlanIdOf(s) : null, closing, beforeFrom: before ? before.from : null,
-    // placed by the Accumulation tab's ages (4.6): their ages, as typed, for the readers that ask to confirm them
+    // placed by the Saving tab's ages (4.6): their ages, as typed, for the readers that ask to confirm them
     ...(fromAccumulation ? { fromAccumulation: true, accumulationAges: { currentAge: acc.currentAge, retirementAge: acc.retirementAge } } : {})
   };
 }
@@ -174,7 +174,7 @@ export function deriveStage(scenario, now = new Date()) {
  *
  *   Inputs
  *     the window (Phases.windowOf on the stop below): before (now < from), inside (from <= now < stop), after (now >= stop);
- *       none with no stop month — and for a plan placed by the Accumulation tab's ages, which carry no date (it reads
+ *       none with no stop month — and for a plan placed by the Saving tab's ages, which carry no date (it reads
  *       Saving until the ages are confirmed on "About you and when")
  *     A: the Moving agreement (phases.moving.agreed), belonging to the plan and made for the strategy it draws by
  *        (Phases.agreementOf). Holdings never void it; no other write can make one
@@ -226,7 +226,7 @@ export function stageOf(plan, now = new Date(), { placing = null, settings = nul
   return { key, placing: p, locked: !!st.locked, stop, since, by, window, agreed: key === null || key === 'closed' ? null : agreed, confirmStop };
 }
 
-/** The Accumulation tab's own ages, when both are typed and the stop is later: { currentAge, retirementAge, years }; else null. */
+/** The Saving tab's own ages, when both are typed and the stop is later: { currentAge, retirementAge, years }; else null. */
 export function accumulationAgesOf(scenario) {
   const a = scenario && scenario.accumulationTool && scenario.accumulationTool.settings;
   const cur = a && Number.isFinite(+a.currentAge) ? +a.currentAge : 0;
@@ -289,7 +289,7 @@ export function decisionEntryAllowed(stage, entryMonth) {
     if (!/^\d{4}-\d{2}$/.test(key) || key < gate) {
       const [y, m] = gate.split('-').map(Number);
       const mon = MONTHS[m - 1];
-      return { ok: false, reason: 'This plan is locked and you retire in ' + mon + ' ' + y + ' (plan year 0 is ' + stage.startLabel + '). Monthly entries open then — until then you are still saving, so record your pot on the Accumulation planner instead.' };
+      return { ok: false, reason: 'This plan is locked and you retire in ' + mon + ' ' + y + ' (plan year 0 is ' + stage.startLabel + '). Monthly entries open then — until then you are still saving, so record your pot on the Saving tab instead.' };
     }
   }
   // (step F5, lead4.md D17) a plan not locked whose person is still saving is not led into a month as if drawing: a month
@@ -298,7 +298,7 @@ export function decisionEntryAllowed(stage, entryMonth) {
     const key = String(entryMonth || '').slice(0, 7);
     if (!/^\d{4}-\d{2}$/.test(key) || key < stage.startMonth) {
       const [y, m] = stage.startMonth.split('-').map(Number);
-      return { ok: false, reason: 'This plan says you are still saving until ' + MONTHS[m - 1] + ' ' + y + '. Monthly entries open from then. Until then you can record your pot on the Accumulation planner; nothing is locked.' };
+      return { ok: false, reason: 'This plan says you are still saving until ' + MONTHS[m - 1] + ' ' + y + '. Monthly entries open from then. Until then you can record your pot on the Saving tab; nothing is locked.' };
     }
   }
   return { ok: true };
@@ -334,7 +334,7 @@ export function decisionLockQuestion(stage) {
       paragraphs: [
         'Your plan says you are still saving until ' + when + '. Recording a month in the Decision tool locks the plan.',
         'Locking copies your Stress tester settings across to the Decision tool and freezes both until you unlock; it writes the plan document, which follows your saving month by month; and the Decision tool takes no more months until you stop saving.',
-        'While you are saving, record your pot each month on the Accumulation tab instead. That does not lock anything.',
+        'While you are saving, record your pot each month on the Saving tab instead. That does not lock anything.',
         '"Not now" leaves this month unrecorded. How often you draw, your records, the mix you have today and the Budget stay changeable either way.'
       ],
       okLabel: 'Lock the plan and carry on',

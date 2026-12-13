@@ -41,7 +41,7 @@ const itemWords = (it) => {
 /**
  * "Are you paying in enough?" on a saving plan's home (7.12.0), the first thing under the headline: what you want, what goes
  * in now, whether that is enough and how sure, and what would be enough — the lines of answers/plan/saverBlock.js, the same
- * reader as the full view's Accumulation tab, from the same run as "What you pay in" (effects/saver.js). Drawn only.
+ * reader as the full view's Saving tab, from the same run as "What you pay in" (effects/saver.js). Drawn only.
  */
 function saverLineText(l) {
   if (l.s) return null;

@@ -392,7 +392,7 @@ function positionOf(firstTaxYear, now) {
 export { sippTodayOf, potScaleOf, isaAtRetirementOf } from './PotsAtRetirement.js';
 
 /**
- * How the projections to retirement grow the ISA (the Timing block, the Accumulation planner's column, the age spin):
+ * How the projections to retirement grow the ISA (the Timing block, the Saving tab's column, the age spin):
  *   { kind, payIns, fromFunds } — `kind` the growth line ('cash' | 'invested', or null: the line used before the choice);
  *   `payIns` whether what goes into ISAs and savings each month is paid in.
  *  - no choice (a plan locked before it): the line used before, nothing paid in;
@@ -416,7 +416,7 @@ export function isaProjectionOf(settings) {
  *   - 'invested' ("Invested like my pension"): the pension's middle band, less charges.
  * With a choice, what goes into ISAs and savings each month (accumulation.isaMonthly) is paid in, rising with the
  * planner's "Raise contributions by" as the pension's payments do. The Timing block's ISA at retirement is the last row;
- * the Accumulation planner's "ISA and savings" line shows them all (src/ui/accumulationProjection.js), so the two agree.
+ * the Saving tab's "ISA and savings" line shows them all (src/ui/accumulationProjection.js), so the two agree.
  */
 export function projectedIsaRows(stress, accumulation, years, isaToday, chargesPct = chargesPctOf(stress)) {
   const a = accumulation || {};
@@ -431,7 +431,7 @@ function projectedIsa(stress, a, years, isaToday, chargesPct) {
 }
 
 /**
- * Projected pots at retirement in TODAY'S money, from the Accumulation planner's saved inputs
+ * Projected pots at retirement in TODAY'S money, from the Saving tab's saved inputs
  * (contributions, escalation) at the FCA middle band, less the plan's fund and platform charges (stress.chargesPct,
  * 6.19.0; none on a plan without the setting). With no contributions saved the pots simply
  * grow at the middle band — the UI says so. The ISA follows the plan's ISA choice (6.22.0; projectedIsa).

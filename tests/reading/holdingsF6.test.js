@@ -125,7 +125,7 @@ describe('what is held and the plan\'s mix: one reader each', () => {
     const m = heldMixOf(plan);
     expect(Object.keys(m)).toEqual(['shares', 'bonds', 'diversifiers', 'cash']);
     expect(holdingsTotalsOf(plan).total).toBeGreaterThan(0);
-    // the full view's What you hold card and its Accumulation tab draw the one line, its figures marked (heldMixLineHtml)
+    // the full view's What you hold card and its Saving tab draw the one line, its figures marked (heldMixLineHtml)
     const line = heldMixLineHtml(plan.holdings, { charge: true });
     for (const b of ['shares', 'bonds', 'diversifiers', 'cash']) expect(line).toContain('data-fact="mix.held.' + b + '">' + m[b] + '<');
     expect(line).toContain('Yearly charge, weighted:');
@@ -193,7 +193,7 @@ describe('a partner\'s plan made in the full view (lead4.md D2, D20)', () => {
   });
 });
 
-describe('the Accumulation tab never fills a box from What you hold (R2; nothing must be pressed for a holding to count)', () => {
+describe('the Saving tab never fills a box from What you hold (R2; nothing must be pressed for a holding to count)', () => {
   it('renderAccumulationHoldings draws the held mix and writes no box: the pension today reads the holdings itself', async () => {
     const src = readFileSync('index.html', 'utf8');
     const at = src.indexOf('window.renderAccumulationHoldings = async function');

@@ -1,5 +1,5 @@
 /**
- * The full view's "Am I on course?" on the Accumulation tab (7.12.0, research P2.4): the same answer block as the simple
+ * The full view's "Am I on course?" on the Saving tab (7.12.0, research P2.4): the same answer block as the simple
  * view's plan home — the same reader (v7/state/saverBlock.js saverBlockOf) on the same reading of the plan
  * (answers/plan/saving.js saverVerdictOf: question B on the plan's own figures) and the same run (question B once, at the
  * futures and seed of src/reading/runs.js SAVER_RUN, as the simple view's runner asks it; in the engine worker, deps.run,
@@ -31,7 +31,7 @@ export const SAVER_ENV = SAVER_RUN;
 
 /**
  * (7.12.0) One run per plan as it stands: question B's answer on the plan's figures, kept for the page's life by what it
- * was run on, so the Accumulation tab's answer and the Stress tester's "Will it last?" read the same run (one chance).
+ * was run on, so the Saving tab's answer and the Stress tester's "Will it last?" read the same run (one chance).
  * `run(inputs, env)` is the page's (index.html: the engine worker's 'saver' job, else B on the page); by default B on the
  * page, loaded when first needed.
  */
@@ -53,7 +53,7 @@ function keptRun(run = onPage) {
 
 /**
  * (7.12.0, lead decision 3) The chance a plan still saving lasts as long as you do — the one What you pay in, the home and
- * the Accumulation tab say — for the full view's "Will it last?" to lead with. Null for a plan not saving, one that cannot
+ * the Saving tab say — for the full view's "Will it last?" to lead with. Null for a plan not saving, one that cannot
  * be read, or one whose own way of drawing buys its income (`family`: the run draws from pots, as the plan's way must).
  */
 export async function savingChanceFor(plans, id, now, { family = true, run = undefined } = {}) {
@@ -138,7 +138,7 @@ export function saverBlockHtml(block, planId, form = '') {
 }
 
 /**
- * index.html: the Accumulation tab's answer, drawn when the tab opens. `deps`: listScenariosAsync, getActiveScenarioId, now
+ * index.html: the Saving tab's answer, drawn when the tab opens. `deps`: listScenariosAsync, getActiveScenarioId, now
  * and run (optional: B in the engine worker; without it B runs on the page, loaded only when needed).
  */
 export async function paintSaverAnswer(doc, deps, problem = null) {

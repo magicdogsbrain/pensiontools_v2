@@ -262,7 +262,7 @@ describe('holdingsAtLock — what you HELD, apart from what the strategy was tes
     const bare = planDocumentHtml(buildPlanDocument({ settings, p, r, now: NOW }));
     expect(bare).toContain('No holdings were listed when the plan was locked, and you do not need to list them.');
     expect(bare).not.toContain('What you hold, on the Transition tab');
-    expect(bare).not.toContain('Accumulation planner → what you hold');
+    expect(bare).not.toContain('Saving tab → what you hold');
   });
 });
 

@@ -22,7 +22,7 @@ import { seedA } from './integration/fixtures/planSeeds.js';
 const NOW = new Date(2026, 10, 16, 12);
 const potsOf = (s) => (+s.equityMin || 0) + (+s.bondMin || 0) + (+s.cashTarget || 0) + (+s.diversifierStart || 0);
 
-/** Sam: a plan straight from the full view's wizard (its Stress pots the defaults), £150,000 typed on the Accumulation tab. */
+/** Sam: a plan straight from the full view's wizard (its Stress pots the defaults), £150,000 typed on the Saving tab. */
 function sam(potNow = 150000) {
   const plan = getDefaultScenario('Sam');
   plan.id = 'sam';
@@ -31,7 +31,7 @@ function sam(potNow = 150000) {
 }
 
 describe('a plan with no figures reads no default as a figure', () => {
-  it('Sam: the pots are the pension typed on the Accumulation tab, split as stored (before: the defaults, £500,000)', () => {
+  it('Sam: the pots are the pension typed on the Saving tab, split as stored (before: the defaults, £500,000)', () => {
     const stored = sam().stressTool.settings;
     expect(stored.configured).not.toBe(true);
     // the stored split is 250,000 / 200,000 / 50,000: a half, two fifths and a tenth

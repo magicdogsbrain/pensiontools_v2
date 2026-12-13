@@ -5,7 +5,7 @@
  * in pounds?" Then five changes of mind in a row — the amount (£2,500), the age (58), a lump (£10,000), back again, a
  * different age (65) — each followed at once by every figure, the plan's name, the rail and the pot table: on the guest
  * answer, the kept plan's What you pay in (left box by box, never a Save pressed), its home, and the full view's
- * Accumulation tab and Stress tester. The round-3 walks (walkers 1, 2, 9 and 10) read these screens. Worked by hand:
+ * Saving tab and Stress tester. The round-3 walks (walkers 1, 2, 9 and 10) read these screens. Worked by hand:
  *   a share T% of pay in all   Jo's own part is T − 3 (the employer's 3% as given); T × 38,000 ÷ 1200 a month in all;
  *                              (T − 3)% × 38,000 ÷ 12 × 0.8 from take-home pay
  *   a lump of £10,000          lands as 10,000 × 1.25 = £12,500 with the tax added back
@@ -132,7 +132,7 @@ test('s26 · Jo, 33, says what she wants, then changes her mind five times, as a
     q.reach('the plan\'s name after Use says 58 and £2,500', usedName.includes('Stop at 58 · £2,500 a month'), { did: usedName, owner: 'FACTS' });
 
     // the full view: Retiring at 60 typed and left — the plan menu's name and Stress tester's starting balances follow
-    await q.step('the full view\'s Accumulation tab: Retiring at 60', async () => { await fullPage(page, 'accumulation'); await typeBox(page, '#acRetireAge', 60); });
+    await q.step('the full view\'s Saving tab: Retiring at 60', async () => { await fullPage(page, 'accumulation'); await typeBox(page, '#acRetireAge', 60); });
     q.reach('"Saved" by the Accumulation heading', await savedLine(page, 'accumulation.saveState'), { owner: 'VIEWS' });
     await expect(page.locator('#scenarioActiveName')).toContainText('Stop at 60', { timeout: 30_000 }).catch(() => {});
     const menu = (await page.locator('#scenarioActiveName').innerText().catch(() => '')).trim();

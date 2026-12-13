@@ -62,7 +62,7 @@ describe('the parity fixtures', () => {
       expect(from && to && from !== to, s.key).toBe(true);
       for (const p of plans) expect(upgradeScenario(JSON.parse(JSON.stringify(p)), { now: noon(PARITY_DAY) }).error || null).toBeNull();
     }
-    // the two savers are not one plan twice: what they pay in differs, so the Accumulation tab's boxes differ
+    // the two savers are not one plan twice: what they pay in differs, so the Saving tab's boxes differ
     const [jo, sam] = SWITCH_FIXTURES.find((f) => f.key === 'two-savers').plans();
     expect(jo.isActive).toBe(true);
     expect(sam.isActive).toBe(false);

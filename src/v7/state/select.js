@@ -1322,7 +1322,7 @@ export function homeSaverView(state) {
   if (!v.ok) return { verdict: v, run: null, block: saverBlockOf(v, null) };
   const S = state.saver;
   const run = S && S.key === v.key ? { status: S.status === 'idle' ? 'working' : S.status, result: S.result, reason: S.reason } : { status: 'working', result: null, reason: null };
-  // the block's lines, the same reader as the full view's Accumulation tab (answers/plan/saverBlock.js)
+  // the block's lines, the same reader as the full view's Saving tab (answers/plan/saverBlock.js)
   return { verdict: v, run, block: saverBlockOf(v, run) };
 }
 /** "What you pay in" (road-to-7.md step 11b): the same reading as an editing step's (page.saving), plus the record's write under way. */

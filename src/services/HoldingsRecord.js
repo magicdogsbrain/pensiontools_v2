@@ -10,7 +10,7 @@
  *   expected (7.6.0, present only when there is any): [{ id, label, wrapper, amount, by: 'YYYY-MM'|null }] — money expected
  *     later (a pension elsewhere to be transferred in, say), not certain.
  *
- * It is what the Transition tool diffs against the plan document, what the Accumulation planner projects
+ * It is what the Transition tool diffs against the plan document, what the Saving tab projects
  * from, what the plan document snapshots at lock (`holdingsAtLock`) and what the retire sweep starts from.
  * It is NOT the Stress tester's `taggedFunds`: that list is a strategy INPUT ("the funds to test"), and the
  * portfolio a strategy is tested on must never be assumed to be what the person holds (our ruling, 16 Sep

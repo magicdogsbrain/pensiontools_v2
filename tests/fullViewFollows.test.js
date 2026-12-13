@@ -1,6 +1,6 @@
 /**
  * The full view follows a change saved on one of its tabs everywhere it shows the plan (7.12.0, lead decision 9; the round-3
- * walk of Jo, 33: "Retiring at" 58 and "You pay" £500 saved on the Accumulation tab, yet the plan menu still said
+ * walk of Jo, 33: "Retiring at" 58 and "You pay" £500 saved on the Saving tab, yet the plan menu still said
  * ‘Stop at 65 · £2,000 a month’ and Stress tester → "Will it last?" still said "Starting balances at retirement (age 65)
  * … £253 a month going in"). Source pins on index.html's one inline script:
  *  - Stress tester's load draws the starting-balances lines from the settings it has just read, not the page's first ones;
@@ -27,7 +27,7 @@ describe('the full view follows a saved change', () => {
     const mod = readFileSync(resolve(process.cwd(), 'src/ui/repaintPlan.js'), 'utf8');
     expect(mod.slice(mod.indexOf('async function repaintAfterWrite('), mod.indexOf('async function noteJourney('))).toMatch(/renderScenarioSelector/);
   });
-  it('a save as the Accumulation tab changes draws the plan menu again', () => {
+  it('a save as the Saving tab changes draws the plan menu again', () => {
     expect(line('window._acAutosave = installAccumulationAutosave(')).toMatch(/afterSave: async \(\) => \{[^}]*repaintAfterWrite\('save'\)/);
   });
 });

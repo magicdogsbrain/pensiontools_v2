@@ -34,7 +34,7 @@ describe('decisionLockQuestion: who is asked', () => {
     expect(words).toContain('locks the plan');
     expect(words).toContain('copies your Stress tester settings across to the Decision tool');
     expect(words).toContain('writes the plan document');
-    expect(words).toContain('record your pot each month on the Accumulation tab');
+    expect(words).toContain('record your pot each month on the Saving tab');
     expect(words).toContain('"Not now" leaves this month unrecorded');
   });
   it('a retired plan that is not locked is asked too (decision 3: everyone), in words that say what the lock does and keeps', () => {
@@ -72,7 +72,7 @@ describe('decisionEntryAllowed: an unlocked saver is not led into a month as if 
     const g = decisionEntryAllowed(st, '2026-10');
     expect(g.ok).toBe(false);
     expect(g.reason).toMatch(/^This plan says you are still saving until [A-Z][a-z]+ \d{4}\. Monthly entries open from then\./);
-    expect(g.reason).toContain('record your pot on the Accumulation planner; nothing is locked');
+    expect(g.reason).toContain('record your pot on the Saving tab; nothing is locked');
     expect(decisionEntryAllowed(st, st.startMonth).ok).toBe(true);
   });
   it('a retired plan not locked is let through (its month is worked out at once, on Calculate)', () => {

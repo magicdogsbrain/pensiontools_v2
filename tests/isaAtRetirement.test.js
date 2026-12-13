@@ -46,7 +46,7 @@ import * as frozenV7 from './v7/keep/seed.v1/v7Seed.js';
 
 const plain = (html) => html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#39;/g, '\'');
 const NOW = new Date('2026-10-02T12:00:00Z');
-// (step F1, lead4.md D4) the age spin and the Accumulation table read the plan's saving lives (PotsAtStop): a plan of the
+// (step F1, lead4.md D4) the age spin and the Saving table read the plan's saving lives (PotsAtStop): a plan of the
 // settings and saving inputs these tests use
 const planOf = (st, acc) => ({ stressTool: { settings: st }, accumulationTool: { settings: acc || {} } });
 // the saving lives' ISA at the stop (the one model of the pot at the stop, step F1; the age spin that read it went in step F3)
@@ -137,7 +137,7 @@ describe('2. a plan made from a V7 answer with no savings today: today\'s £0 is
       expect(v).toBeGreaterThan(v7AtStop * 0.6);
     }
   });
-  it('the Accumulation table\'s ISA column starts at £0', () => {
+  it('the Saving table\'s ISA column starts at £0', () => {
     const rows = potsAtStopOf(planOf(S, A), S, { now: day }).rows;
     expect(rows[0].isa).toBe(0);
     expect(rows[rows.length - 1].isa).toBeGreaterThan(0);
@@ -251,7 +251,7 @@ describe('3. an ISA held in the ISA funds of the saved list of funds: the projec
     expect(was).toBeGreaterThan(120000);   // the reviewers' £127,417 (6.22.0 before this fix: £83,711)
   });
   // (step F1) the age spin's own ISA rule (6.21.0's 2% a year) is gone: it reads the plan's saving lives, which follow the funds
-  it('the Accumulation table names the funds when they decide how the ISA grows', () => {
+  it('the Saving table names the funds when they decide how the ISA grows', () => {
     const band = potsAtStopOf(planOf(migrated, acc), migrated, { now: NOW });
     const html = plain(accumulationBandHtml({ ...band, middle: band.sipp, low: band.sippLow, high: band.sippHigh, age: 62, source: 'worked' }, { stress: migrated }));
     if (band.rows.some((r) => r.isa > 0)) expect(html).toMatch(/ISA funds in your saved list of funds/);

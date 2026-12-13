@@ -4,7 +4,7 @@
  * Before: once the budget, the target and the Stress settings were done, the banner told everyone — a saver 12 years
  * from retiring included — to "set up the monthly Decision Tool"; the stage's own advice waited behind it. A plan made
  * from a V7 answer with no budget was told "Start here: walk through what retirement will actually cost".
- * Now: the onboarding chain's last step is the stage's own sentence (a saver → the Accumulation planner); only a plan
+ * Now: the onboarding chain's last step is the stage's own sentence (a saver → the Saving tab); only a plan
  * the app cannot place (no age today) keeps the Decision tool step. A plan from a V7 answer gets its budget offered as a
  * guide, never "Start here", and is never offered "use the budget as the start of the income shape".
  */
@@ -43,10 +43,10 @@ describe('the onboarding chain (a plan made in today\'s app): unchanged until it
 });
 
 describe('the last step follows the life stage, not "set up the Decision tool"', () => {
-  it('a saver is pointed at the Accumulation planner', () => {
+  it('a saver is pointed at the Saving tab', () => {
     const s = nextStepFor({ ...DONE, stage: stage('saving') });
     expect(text(s)).toBe(STAGES.saving.banner.text);
-    expect(s.btn).toBe('Open the Accumulation planner');
+    expect(s.btn).toBe('Open the Saving tab');
     expect(s.action).toEqual({ kind: 'tab', tab: 'accumulation' });
     expect(text(s)).not.toMatch(/Decision Tool/i);
   });
@@ -55,7 +55,7 @@ describe('the last step follows the life stage, not "set up the Decision tool"',
     // only the words changed: the button is the Stress tester's, as before, the tab this stage opens on
     expect(s.btn).toBe('Open the Stress tester');
     expect(s.action).toEqual({ kind: 'tab', tab: 'stress' });
-    expect(text(s)).toContain('Check you are on course (Accumulation)');
+    expect(text(s)).toContain('Check you are on course (the Saving tab)');
     expect(text(s)).toContain('locking it and moving your mix come when you are ready');
     expect(text(s)).not.toMatch(/then lock the plan|start moving your holdings/);
   });
@@ -76,7 +76,7 @@ describe('the last step follows the life stage, not "set up the Decision tool"',
     expect(nextStepFor({ ...DONE, decision: { configured: true }, stage: stage('unknown') })).toBeNull();
   });
   it('the stage still speaks once the Decision tool is set up (a saver who set it up anyway)', () => {
-    expect(nextStepFor({ ...DONE, decision: { configured: true }, stage: stage('saving') }).btn).toBe('Open the Accumulation planner');
+    expect(nextStepFor({ ...DONE, decision: { configured: true }, stage: stage('saving') }).btn).toBe('Open the Saving tab');
   });
 });
 
@@ -84,7 +84,7 @@ describe('a locked plan: its stage speaks, or nothing (as before)', () => {
   it('locked while saving → the stage\'s sentence, whatever the chain would say', () => {
     const s = nextStepFor({ budget: budgetWith(0), stress: {}, decision: {}, stage: stage('committed-saving') });
     expect(text(s)).toBe(STAGES['committed-saving'].banner.text.replace(/\{start\}/g, '2037/38'));
-    // a locked saver keeps paying in and recording the pot: the Accumulation planner, never "buying the target portfolio"
+    // a locked saver keeps paying in and recording the pot: the Saving tab, never "buying the target portfolio"
     expect(s.action).toEqual({ kind: 'tab', tab: 'accumulation' });
     expect(text(s)).not.toMatch(/target portfolio/);
   });
@@ -100,7 +100,7 @@ describe('a plan made from a V7 answer: the budget is a guide, never "Start here
     expect(text(s)).toContain(NEXT_STEP_WORDS.savingFromAnswer);
     expect(text(s)).toContain('Your budget is a guide');
     expect(text(s)).not.toContain('Set the income you will want (Budget)');
-    expect(s.btn).toBe('Open the Accumulation planner');
+    expect(s.btn).toBe('Open the Saving tab');
     expect(s.html).toContain('data-on-click="switchToTab(\'budget\'); setTimeout(() => openBudgetWizard(), 400); return false;"');
   });
   it('the guide link is a handler the page can run', () => {

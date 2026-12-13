@@ -119,7 +119,7 @@ describe('the saving plan that carries a drawing plan on (back to work)', () => 
     expect(made.decisionTool.settings.duration).toBe(s.duration);
     expect(made.decisionTool.settings.locked).toBe(false);
   });
-  it('linked back with the reason, the Accumulation planner\'s figures to start from, the pots projected as the planner\'s Save does', () => {
+  it('linked back with the reason, the Saving tab\'s figures to start from, the pots projected as the planner\'s Save does', () => {
     expect(made.before).toEqual({ kind: 'working', from: '2026-11' });
     expect(made.previousPlanId).toBe(LADDER.id);
     expect(made.accumulationTool.settings).toEqual({ currentAge: 63, retirementAge: 67, potNow: 429700 });
@@ -134,7 +134,7 @@ describe('the saving plan that carries a drawing plan on (back to work)', () => 
     const now = successorOf(LADDER, { month: '2026-10', name: 'Saving', now: NOW, reason: 'working', stop: { month: '2030-06' } });
     expect(now.accumulationTool.history).toEqual([expect.objectContaining({ date: '2026-10', sipp: 429700, isa: 15030, isaEntered: true })]);
   });
-  it('its stage is a saver\'s: it leads with the Accumulation planner and takes a check-in', () => {
+  it('its stage is a saver\'s: it leads with the Saving tab and takes a check-in', () => {
     const st = deriveStage(made, NOW);
     expect(SAVER_STAGE_KEYS).toContain(st.key);
     expect(checkInAllowed(st).ok).toBe(true);

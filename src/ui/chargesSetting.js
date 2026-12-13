@@ -73,7 +73,7 @@ export function chargesRunLine(settings, { locked = null } = {}) {
 
 /**
  * Beside the box: what the person's holdings' own fund charges (OCF, weighted by value) come to, so they add the
- * platform's fee — the plan's one setting replaces the funds' own charges on the Accumulation planner's "your mix" line.
+ * platform's fee — the plan's one setting replaces the funds' own charges on the Saving tab's "your mix" line.
  * @param {number} weightedOcf - a fraction (0.0018 = 0.18%), Holdings.proportions().weightedOcf
  */
 export function holdingsChargesHint(weightedOcf) {
@@ -115,7 +115,7 @@ export function chargesUnlockNoteHtml(pct) {
     + 'Change it in Stress tester → Settings.</li>';
 }
 
-/** The note under the Accumulation planner's table. `mixOn`: the "your mix" line is shown. */
+/** The note under the Saving tab's table. `mixOn`: the "your mix" line is shown. */
 export function accumulationChargesNoteHtml(pct, mixOn = false) {
   const words = pct > 0
     ? 'After fund and platform charges of ' + formatChargesPct(pct) + '% a year (your plan\'s setting in Stress tester → Settings)' + (mixOn ? '; the "your mix" line takes this in place of your funds\' own charges' : '') + '.'

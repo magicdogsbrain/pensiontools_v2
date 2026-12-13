@@ -23,8 +23,8 @@ export function planHasFigures(plan) {
 }
 
 /**
- * Whether the Accumulation planner holds figures someone typed (7.12.0): a pension today or a pay above nothing. A saver who
- * came in by the saver's door types there only; the full view then opens on the Accumulation planner, never on "no figures
+ * Whether the Saving tab holds figures someone typed (7.12.0): a pension today or a pay above nothing. A saver who
+ * came in by the saver's door types there only; the full view then opens on the Saving tab, never on "no figures
  * yet" (LifeStage.openingTab). Ages alone are not figures.
  */
 export function planHasSavingFigures(plan) {
@@ -51,7 +51,7 @@ export function figuresMissingOf(settings) {
 
 /**
  * Whether a plan can be tested, as the household check asks (7.12.0, decision 12): figures given anywhere — Stress settings
- * saved, kept from an answer, locked, or a pension or pay on the Accumulation tab — and, as read, a pot and an income.
+ * saved, kept from an answer, locked, or a pension or pay on the Saving tab — and, as read, a pot and an income.
  * → { ready, missing: null | 'both' | 'pot' | 'income' }
  */
 export function testReadyOf(plan, settings) {

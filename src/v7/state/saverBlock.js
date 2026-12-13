@@ -1,6 +1,6 @@
 /**
  * "Are you paying in enough?" said as one block (7.12.0): the same lines, in the same order, on the plan's home and on the
- * full view's Accumulation tab, so the two can never say different things. From the plan's verdict reading
+ * full view's Saving tab, so the two can never say different things. From the plan's verdict reading
  * (answers/plan/saving.js saverVerdictOf: question B's inputs on the plan's figures, the aim, the stop age and what goes in now) and the
  * run held for its key (question B's own result):
  *
@@ -29,7 +29,7 @@ export const pctOf = (monthly, salary) => String(Math.round((monthly * 12 / sala
 /**
  * (ruling Z4) A pay-in as a share of pay, ONE reading for both views: what goes in now and what would be enough, in all and
  * the person's own part (with the tax added back), whenever the plan knows the pay — the home and the full view's
- * Accumulation tab (saverBlockOf) and the simple view's "What you pay in" (state/select.js planSavingView) draw these lines.
+ * Saving tab (saverBlockOf) and the simple view's "What you pay in" (state/select.js planSavingView) draw these lines.
  * `now` only when what goes in now is said in pounds (a share is said as a share already); `enough` only when what would be
  * enough is said in pounds and within reach (shared/shown.js payInWithinReach).
  *   payInSharesOf(verdict, result) → { now: { id: 'nowShare', slots: { pct, ownPct } } | null, enough: { id: 'enoughShare', … } | null }

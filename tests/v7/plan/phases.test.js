@@ -416,7 +416,7 @@ describe('the stage: agreements first, then facts — the truth table, and not o
     }
   }
   const saver = (extra = {}) => sc({}, {}, { accumulationTool: { settings: { currentAge: 60, retirementAge: 62 } }, ...extra });
-  it('a saver placed by the Accumulation tab\'s ages (no date: state none): Saving; with an agreement Moving by agreement; a month recorded, Drawing', () => {
+  it('a saver placed by the Saving tab\'s ages (no date: state none): Saving; with an agreement Moving by agreement; a month recorded, Drawing', () => {
     expect(deriveStage(saver(), NOW).fromAccumulation).toBe(true);
     const plain = read(deepFreeze(saver()));
     expect([plain.key, plain.window]).toEqual(['saving', null]);

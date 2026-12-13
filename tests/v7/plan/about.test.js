@@ -95,7 +95,7 @@ describe('E1 — the reading, on every corpus plan at three dates', () => {
       'stressTool.settings.duration': 33,
       'decisionTool.settings.firstTaxYear': 2030,
       'budgetTool.settings.retirementAge': 63,
-      // the Accumulation tab's stop kept in step (release step R2: one stop on "What you pay in"); its age today already agrees
+      // the Saving tab's stop kept in step (release step R2: one stop on "What you pay in"); its age today already agrees
       'accumulationTool.settings.retirementAge': 63
     });
     expect(p.previous).toEqual({
@@ -429,7 +429,7 @@ describe('E3 — the sub-step tables', () => {
   it('the fields and their words line up; the declared writes are the planner\'s timing keys', () => {
     for (const f of ABOUT_FIELDS) { expect(ABOUT.fields[f.path].label, f.path).toBeTypeOf('string'); if (f.type === 'choice') for (const o of f.options) expect(ABOUT.fields[f.path].options[o], `${f.path}.${o}`).toBeTypeOf('string'); }
     for (const p of ABOUT_WRITES) expect(p).toMatch(/^(stressTool|decisionTool|budgetTool|accumulationTool)\.settings\.[a-zA-Z]+$/);
-    // of the Accumulation tab's settings, only its two ages (kept in step with the stop; the rest is "What you pay in"'s)
+    // of the Saving tab's settings, only its two ages (kept in step with the stop; the rest is "What you pay in"'s)
     expect(ABOUT_WRITES.filter((p) => p.startsWith('accumulationTool.'))).toEqual(['accumulationTool.settings.currentAge', 'accumulationTool.settings.retirementAge']);
     // the second step's declared list sits between this step's and the stamp (editing-in-v7.md 7.3)
     expect(ALL_WRITES.slice(0, ABOUT_WRITES.length)).toEqual([...ABOUT_WRITES]);

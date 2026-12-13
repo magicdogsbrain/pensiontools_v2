@@ -35,7 +35,7 @@ test('a new plan from the wizard: no income, no ticked bed-and-ISA, empty what-i
   await signIn(page, ALEX);
   await expect(page.getByTestId('account.signIn')).toHaveCount(0, { timeout: 30_000 });
 
-  // Sam, saving: £120,000 typed on the Accumulation tab, no income given
+  // Sam, saving: £120,000 typed on the Saving tab, no income given
   await page.goto(PROD + CLASSIC_PATH);
   await wizard(page, { age: 61, retired: false, retireAge: 63, start: 'start-accumulation' });
   await page.evaluate(() => window.switchToTab('accumulation'));

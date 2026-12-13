@@ -36,7 +36,7 @@ describe('deriveStage — the persona matrix', () => {
     // 7.10.0: the words say the plan's move window, not a fixed five years
     expect(st.banner.text).toMatch(/^Within 3 years of the month you stop work\. /);
     // on course first, the lock and the move when ready — never the next step (release step R2, saving-enough-and-check-in.md 4.3)
-    expect(st.banner.text).toMatch(/Check you are on course \(Accumulation\)/);
+    expect(st.banner.text).toMatch(/Check you are on course \(the Saving tab\)/);
     expect(st.banner.text).toMatch(/locking it and moving your mix come when you are ready/);
     expect(st.banner.text).not.toMatch(/start moving your holdings/);
   });
@@ -174,17 +174,17 @@ describe('journeyAppend', () => {
 });
 
 /**
- * Release step R2 (research/saving-enough-and-check-in.md 4.3, 4.6): one placing for both apps from the Accumulation tab's
+ * Release step R2 (research/saving-enough-and-check-in.md 4.3, 4.6): one placing for both apps from the Saving tab's
  * ages; the planner's opening tab for the saver stages only; the committed saver's banner far from and near the stop.
  */
 describe('a saver, placed and opened as a saver (release step R2)', () => {
   const acc = (currentAge, retirementAge) => ({ accumulationTool: { settings: { currentAge, retirementAge, potNow: 40000, netMonthly: 200, employerMonthly: 150, salary: 30000, schemeType: 'ras', escalationPct: 0, isaMonthly: 0 } } });
-  it('ages typed only on the Accumulation tab place an unlocked plan by them: saving, or approaching inside the move window (3 years)', () => {
+  it('ages typed only on the Saving tab place an unlocked plan by them: saving, or approaching inside the move window (3 years)', () => {
     const far = deriveStage(sc({}, {}, acc(30, 67)), NOW);
     expect(far.key).toBe('saving');
     expect(far.fromAccumulation).toBe(true);
     expect(far.accumulationAges).toEqual({ currentAge: 30, retirementAge: 67 });
-    expect(far.reasons).toContain('ages from the Accumulation tab');
+    expect(far.reasons).toContain('ages from the Saving tab');
     expect(far.yearsToStart).toBe(37);
     expect(far.banner.tab).toBe('accumulation');
     // retaken in 7.10.0: one clock, the move window (3 years by default): four years out is saving, three is approaching
@@ -235,7 +235,7 @@ describe('a saver, placed and opened as a saver (release step R2)', () => {
     const far = deriveStage(sc({ currentAge: 50, currentAgeAsOf: '2026-09-10', retired: false, retireAge: 60 }, { locked: true }), NOW);
     expect(far.key).toBe('committed-saving');
     expect(far.banner.text).not.toMatch(/Moving what you hold/);
-    expect(far.banner.text).toMatch(/Keep paying in, and check in once a year on the Accumulation planner/);
+    expect(far.banner.text).toMatch(/Keep paying in, and check in once a year on the Saving tab/);
     for (const key of Object.keys(STAGES)) if (STAGES[key].banner) expect(STAGES[key].banner.text + (STAGES[key].banner.nearText || '')).not.toMatch(/target portfolio|buying/);
   });
 });
@@ -281,10 +281,10 @@ describe('the first screen by stage (7.12.0): each plan opens where its next thi
   const plan = (id, stress, decision = {}, extra = {}) => ({ id, planDetails: { name: id }, isActive: true, ...sc(stress, decision, extra) });
   const rows = [
     ['no figures yet', plan('p1', {}), { tab: 'stress', sub: 'stresssettings' }],
-    // a saver who came in by the saver's door and typed what they pay in and their pension on the Accumulation planner
+    // a saver who came in by the saver's door and typed what they pay in and their pension on the Saving tab
     // only: those are figures someone gave the plan, so it opens where they were typed, never on "no figures yet"
-    ['saving, its figures typed on the Accumulation planner only', plan('p10', {}, {}, { accumulationTool: { settings: { currentAge: 30, retirementAge: 67, salary: 31000, potNow: 9000, netMonthly: 100, schemeType: 'ras', employerMonthly: 93 } } }), { tab: 'accumulation', sub: null }],
-    ['a wizard plan with ages and the Accumulation planner\'s boxes empty', plan('p11', {}, {}, { accumulationTool: { settings: { currentAge: 30, retirementAge: 67, salary: 0, potNow: 0 } } }), { tab: 'stress', sub: 'stresssettings' }],
+    ['saving, its figures typed on the Saving tab only', plan('p10', {}, {}, { accumulationTool: { settings: { currentAge: 30, retirementAge: 67, salary: 31000, potNow: 9000, netMonthly: 100, schemeType: 'ras', employerMonthly: 93 } } }), { tab: 'accumulation', sub: null }],
+    ['a wizard plan with ages and the Saving tab\'s boxes empty', plan('p11', {}, {}, { accumulationTool: { settings: { currentAge: 30, retirementAge: 67, salary: 0, potNow: 0 } } }), { tab: 'stress', sub: 'stresssettings' }],
     ['saving, not locked', plan('p2', working(45, 62)), { tab: 'accumulation', sub: null }],
     ['inside the move window, not locked', plan('p3', working(58, 60)), { tab: 'stress', sub: null }],
     ['locked, still working, before the move window', plan('p4', working(50, 60), LOCK), { tab: 'accumulation', sub: null }],

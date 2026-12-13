@@ -1,5 +1,5 @@
 /**
- * Settings that save as they change (7.12.0, lead decision 1). The full view's Stress tester → Settings and Accumulation tab
+ * Settings that save as they change (7.12.0, lead decision 1). The full view's Stress tester → Settings and Saving tab
  * used to keep what was typed only on screen until a button far below was pressed; leaving the tab, switching plan or
  * reloading lost it, with nothing said. Now, on a plan not locked, a box saves when it changes and is valid (a person's own
  * change or press, a moment later, through the page's existing save), with a quiet "Saved" by the heading. A box with a
@@ -346,7 +346,7 @@ export function installStressSettingsAutosave(win, doc, deps) {
   });
 }
 
-/** The Accumulation tab's own boxes (the plan's ages, pay, pot today and what goes in); not the quick spin's, not a record's. */
+/** The Saving tab's own boxes (the plan's ages, pay, pot today and what goes in); not the quick spin's, not a record's. */
 export const ACCUMULATION_BOX_IDS = Object.freeze(['acAge', 'acRetireAge', 'acSalary', 'acPotNow', 'acNetMonthly', 'acScheme', 'acEmployerMonthly', 'acEscalation', 'acIsaMonthly']);
 const AC_AGES = ['acAge', 'acRetireAge'];
 const AC_MONEY = ['acSalary', 'acPotNow', 'acNetMonthly', 'acEmployerMonthly', 'acIsaMonthly'];
@@ -373,7 +373,7 @@ export function accumulationBoxesTyped(doc) {
 }
 
 /**
- * The Accumulation tab. deps: saveTab(boxes) (ScenarioRepository.saveActiveAccumulationTab → { ok, errors }), planIsLocked,
+ * The Saving tab. deps: saveTab(boxes) (ScenarioRepository.saveActiveAccumulationTab → { ok, errors }), planIsLocked,
  * isLoggedIn, getActiveScenarioId, errorWords(id, error) → the words for a refused box, afterSave.
  */
 export function installAccumulationAutosave(win, doc, deps) {

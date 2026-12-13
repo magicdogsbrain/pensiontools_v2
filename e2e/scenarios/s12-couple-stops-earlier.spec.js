@@ -139,9 +139,9 @@ test('s12 · Kim and Sam in the full view: what each types stays, and Will it la
     q.exact('Try a strategy\'s pension pot, Kim\'s', Number(await page.locator('#tryPot').inputValue()), KIM66.pot, { byHand: 'Kim\'s pension as typed', owner: 'VIEWS' });
     q.exact('Try a strategy\'s ISA, Kim\'s', Number(await page.locator('#tryIsa').inputValue()), KIM66.isa, { byHand: 'Kim\'s ISA as typed', owner: 'VIEWS' });
 
-    // Sam: a saver's plan from the same wizard, filled in on the Accumulation tab
+    // Sam: a saver's plan from the same wizard, filled in on the Saving tab
     await q.step('Sam\'s plan: the wizard > I\'m still saving', () => fullWizard(page, { age: SAM61.age, retired: false, retireAge: SAM61.stopAge, start: 'start-accumulation' }));
-    await q.step('the Accumulation tab: pay, pot, what goes in', async () => {
+    await q.step('the Saving tab: pay, pot, what goes in', async () => {
       await fullPage(page, 'accumulation');
       await typeBox(page, '#acSalary', SAM61.pay); await typeBox(page, '#acPotNow', SAM61.pot);
       await typeBox(page, '#acNetMonthly', SAM61.fromTakeHome); await typeBox(page, '#acEmployerMonthly', SAM61.employer);
@@ -151,7 +151,7 @@ test('s12 · Kim and Sam in the full view: what each types stays, and Will it la
     await q.step('Settings: what Sam wants a year', async () => { await fullPage(page, 'stress settings'); await typeBox(page, '#incomeStepsEditor input[data-step-amount]', 1300); });
     q.reach('"Saved" by the Settings heading', await savedLine(page, 'settings.saveState'), { did: await visibleText(page, 'settings.saveState'), byHand: '(16,358 − 12,570) × 20% = 757.60 tax; 16,358 − 757.60 = 15,600.40 a year = £1,300 a month', owner: 'VIEWS' });
     await q.step('Will it last?', () => fullPage(page, 'will it last'));
-    q.exact('Try a strategy\'s pension pot on Sam\'s plan: Sam\'s, never Kim\'s or a default', Number(await page.locator('#tryPot').inputValue()), SAM61.pot, { byHand: 'Sam\'s pension today, as typed on the Accumulation tab', owner: 'VIEWS' });
+    q.exact('Try a strategy\'s pension pot on Sam\'s plan: Sam\'s, never Kim\'s or a default', Number(await page.locator('#tryPot').inputValue()), SAM61.pot, { byHand: 'Sam\'s pension today, as typed on the Saving tab', owner: 'VIEWS' });
     // the second walk (walker 8, high 5): the box said "SIPP / pension pot" under a line giving the pension when work stops,
     // so one page showed two pots for Sam with nothing to say which; it is the pension today, and says so, with the other
     const tryLabel = await visibleText(page, '#tryPotLabel');

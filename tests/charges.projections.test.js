@@ -1,6 +1,6 @@
 /**
  * Fund and platform charges in the saving-years projections and the deterministic tables (research/charges-setting.md
- * T5, R4, D6): projectAccumulation (the Accumulation planner, the Timing block's pots at retirement, the plan document's
+ * T5, R4, D6): projectAccumulation (the Saving tab, the Timing block's pots at retirement, the plan document's
  * accumulation path, the retire-at-what-age sweep), the sweep's ISA, and the drawdown schedule's ISA line.
  *
  *   - Without a charge (absent or 0) every projection is today's, row for row.

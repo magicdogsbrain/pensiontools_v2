@@ -99,7 +99,7 @@ describe('Account → "Reset" with a locked plan open (guest)', () => {
 });
 
 describe('(d) the phone menu has Transition', () => {
-  it('the More sheet lists it after the Accumulation planner, with a handler the page can run', () => {
+  it('the More sheet lists it after the Saving tab, with a handler the page can run', () => {
     const sheet = moreSheetHtml({ version: '6.20.2', householdVisible: false });
     const acc = sheet.indexOf("mobileGo('accumulation')"), tr = sheet.indexOf("mobileGo('transition')");
     expect(acc).toBeGreaterThan(0);
@@ -118,7 +118,7 @@ describe('(d) the phone menu has Transition', () => {
     const i = html.indexOf('window.openMobileMore = function');
     expect(html.slice(i, i + 400)).toContain('moreSheetHtml(');
   });
-  it('the stage that hides the Accumulation tab on the desktop hides it from the phone\'s More too (the walk: a retiree was offered it)', () => {
+  it('the stage that hides the Saving tab on the desktop hides it from the phone\'s More too (the walk: a retiree was offered it)', () => {
     const sheet = moreSheetHtml({ version: '7.11.1', householdVisible: false, accumulationVisible: false });
     expect(sheet).not.toContain("mobileGo('accumulation')");
     expect(sheet).toContain("mobileGo('transition')");

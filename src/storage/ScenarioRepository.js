@@ -40,6 +40,8 @@ import { PlanLockedError, lockedWriteRefusal, isLockedSettings, isPlanLockedErro
 import { taskPatch } from '../answers/plan/tasks.js';
 import { savingPatch } from '../answers/plan/saving.js';
 import { accumulationTabPatch } from '../answers/plan/accumulationTab.js';
+import { fourNumbersPlanPatch } from '../answers/plan/fourNumbers.js';
+import { saverInputsOf } from '../answers/plan/saverInputs.js';
 import { localDay } from '../answers/plan/dates.js';
 import { upgradeScenario } from '../firebase/scenarioMigration.js';
 import { getDefaultStressSettings } from './stressDefaults.js';
@@ -778,7 +780,7 @@ export async function saveActiveTransition(transition) {
 
 /**
  * Holdings record (6.13.0): what the person ACTUALLY holds — the one ledger for the Transition tool, the
- * Accumulation planner, the plan document's holdings snapshot and the retire sweep. Stored at the scenario
+ * Saving tab, the plan document's holdings snapshot and the retire sweep. Stored at the scenario
  * root (services/HoldingsRecord.js has the shape). It is never derived from the Stress tester's `taggedFunds`:
  * that list is a strategy input — the funds a strategy is tested on are not assumed to be what the person
  * holds (our ruling, 16 Sep 2026). Absent → the empty record, not a fallback.
@@ -828,7 +830,7 @@ export async function saveActivePhases(phases, { now = new Date() } = {}) {
 }
 
 /**
- * "What you want" from the full view's Accumulation tab (7.12.0): the amount to spend a month from the stop and the age you
+ * "What you want" from the full view's Saving tab (7.12.0): the amount to spend a month from the stop and the age you
  * stop, written as the simple view's What you pay in writes them — answers/plan/saving.js savingPatch on the stored plan,
  * ONE write of its paths with the stamp. Only `want.monthly` and `want.stopAge` are read from `typed`. Returns
  * { ok, errors }; nothing is written when a box has a problem or nothing changed. A locked plan's want is never boxed.
@@ -845,6 +847,29 @@ export async function saveActiveWant(typed, { now = new Date() } = {}) {
   await saveScenario(active.id, p.patch);
   invalidateScenarioCache();
   return { ok: true, errors: {}, written: true };
+}
+
+/**
+ * "Use these in my plan" from the four numbers (7.16.0): the stop age, the amount a month, the plan-to age, what goes in and
+ * the level, written by the plan's own builders (answers/plan/fourNumbers.js fourNumbersPlanPatch: What you want, About,
+ * the check-in's settings, the plan's level) on the stored plan, ONE write. A locked plan refuses it: { ok: false, problem:
+ * 'locked' }, nothing written. Returns { ok, written } or { ok: false, problem, errors? }.
+ */
+export async function saveActiveFourNumbers(set, { now = new Date() } = {}) {
+  const active = await getActiveScenarioAsync();
+  if (!active) throw new Error('No active scenario');
+  const stored = (await loadScenario(active.id)) || active;
+  const plan = upgradeScenario(JSON.parse(JSON.stringify(stored)), { now }).scenario;
+  const today = localDay(now);
+  let read = null;
+  try { read = saverInputsOf(plan, { today }); } catch (e) { read = null; }
+  const p = fourNumbersPlanPatch(plan, set, { today, inputs: read && read.ok ? read.inputs : null, at: now.toISOString() });
+  if (!p.ok) return p;
+  if (!Object.keys(p.patch).length) return { ok: true, written: false };
+  if (p.patch.phases) { const refused = phaseWriteRefusal(stored, { phases: p.patch.phases }, { now }); if (refused) return { ok: false, problem: 'locked' }; }
+  await saveScenario(active.id, p.patch);
+  invalidateScenarioCache();
+  return { ok: true, written: true };
 }
 
 /**
@@ -962,7 +987,7 @@ export async function setHouseholdPartnerId(partnerScenarioId) {
 
 /** Save accumulation settings to the active scenario. */
 /**
- * The Accumulation tab's Save (7.12.0): the boxes as typed, with the keys only V7 writes kept (SaverPayIn.withV7Keys), and —
+ * The Saving tab's Save (7.12.0): the boxes as typed, with the keys only V7 writes kept (SaverPayIn.withV7Keys), and —
  * when the pot today typed is not the one read (services/PensionToday.js) — this month's pot record in the same write, so
  * the newest figure given is the one every screen reads.
  */
@@ -981,7 +1006,7 @@ export async function saveActiveAccumulationInputs(inputs, now = new Date()) {
 }
 
 /**
- * The full view's Accumulation tab as its boxes stand (7.12.0, answers/plan/accumulationTab.js): the ages through About's write,
+ * The full view's Saving tab as its boxes stand (7.12.0, answers/plan/accumulationTab.js): the ages through About's write,
  * what goes in and the pot today through What you pay in's, ONE write; nothing when the boxes say what is stored. A box with a
  * problem writes nothing and comes back by its id: { ok: false, errors: { acRetireAge: 'stop-before-age' } }.
  */
@@ -1000,8 +1025,8 @@ export async function saveActiveAccumulationTab(boxes, { now = new Date() } = {}
 
 /**
  * A saver's pension typed on Stress tester → Settings is the pension today everywhere (7.12.0; the second walk: the Settings
- * pot moved to £52,000 while the Accumulation tab and the pot at the stop still read £45,000): the same write as the
- * Accumulation tab's pot box (PensionToday.pensionTodayPatch: the saving settings' potNow and this month's pot record).
+ * pot moved to £52,000 while the Saving tab and the pot at the stop still read £45,000): the same write as the
+ * Saving tab's pot box (PensionToday.pensionTodayPatch: the saving settings' potNow and this month's pot record).
  * Nothing when it is already the pension today, or the plan is locked.
  */
 export async function saveActivePensionToday(value, { now = new Date() } = {}) {

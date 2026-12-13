@@ -1,5 +1,5 @@
 /**
- * The full view's Accumulation tab, saved as its boxes change (7.12.0, lead decision 1): ONE write of what the boxes show,
+ * The full view's Saving tab, saved as its boxes change (7.12.0, lead decision 1): ONE write of what the boxes show,
  * built by the same builders the simple view uses, so "Work it out", the answer block, the projection table and Stress
  * tester → Settings all read the figures the boxes show.
  *

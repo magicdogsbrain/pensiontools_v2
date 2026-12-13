@@ -265,7 +265,7 @@ export function lastsOf(entries, id, { today, typed = null } = {}) {
   if (!entry) return { found: false, id: String(id || '') };
   const plan = entry.plan;
   const readonly = !!(entry.newer || entry.failed);
-  const noFigures = !planHasFigures(plan);   // a pension typed on the Accumulation tab is not an income (7.12.0: never the default £30,000)
+  const noFigures = !planHasFigures(plan);   // a pension typed on the Saving tab is not an income (7.12.0: never the default £30,000)
   const saved = savedLasts(plan, { today });
   const editable = !saved.locked && !readonly;
   const boxes = boxesOf(plan, { today });

@@ -38,7 +38,7 @@ describe('a plan from the full view\'s wizard reads no income nobody gave', () =
     expect(s.incomeNotSet).toBeUndefined();
   });
 
-  it('Sam (saving, £120,000 typed on the Accumulation tab, no income given): "Am I on course?" has no aim, never "You want £2,210"', () => {
+  it('Sam (saving, £120,000 typed on the Saving tab, no income given): "Am I on course?" has no aim, never "You want £2,210"', () => {
     const plan = fresh('Sam', { currentAge: 61, retirementAge: 63, salary: 38000, potNow: 120000, netMonthly: 300, schemeType: 'ras', employerMonthly: 200, escalationPct: 0, isaMonthly: 0 });
     plan.stressTool.settings = { ...plan.stressTool.settings, currentAge: 61, currentAgeAsOf: '2026-11-17', retired: false, retireAge: 63 };
     expect(saverInputsOf(plan, { today: '2026-11-17' })).toEqual({ ok: false, why: 'noAim' });
@@ -87,7 +87,7 @@ describe('Try a strategy\'s boxes follow the plan open', () => {
   });
 });
 
-describe('the household check counts the Accumulation tab\'s figures, and names what is missing (decision 12)', async () => {
+describe('the household check counts the Saving tab\'s figures, and names what is missing (decision 12)', async () => {
   const { testReadyOf } = await import('../src/services/PlanFigures.js');
   const { householdNotSetWords } = await import('../src/ui/householdView.js');
   const read = (plan) => testReadyOf(plan, effectiveStressSettings(plan, { now: NOW }));
@@ -96,7 +96,7 @@ describe('the household check counts the Accumulation tab\'s figures, and names 
   it('no figures anywhere: not ready, both missing (before: the same, read from "configured" alone)', () => {
     expect(read(fresh('Kim'))).toEqual({ ready: false, missing: 'both' });
   });
-  it('Sam, £120,000 on the Accumulation tab and no income: not ready, the income missing (before: "no figures saved")', () => {
+  it('Sam, £120,000 on the Saving tab and no income: not ready, the income missing (before: "no figures saved")', () => {
     expect(read(fresh('Sam', saver))).toEqual({ ready: false, missing: 'income' });
     expect(householdNotSetWords('Sam', 'income')).toBe('‘Sam’ has no income set yet. Open it, say what it is to pay a year, and come back.');
   });

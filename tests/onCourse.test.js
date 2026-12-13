@@ -53,7 +53,7 @@ describe('the one number', () => {
   });
 });
 
-describe('"Am I on course?" on the Accumulation planner', () => {
+describe('"Am I on course?" on the Saving tab', () => {
   // (7.8.0: on course is the level's test, said in the answer; the words before it never define it as one count)
   it('the heading and its words say on course and how it is counted is said with the answer; 85% is gone', () => {
     const titles = [...doc.querySelectorAll('#accumulation-content .section-title')].map((e) => e.textContent.trim());

@@ -10,7 +10,7 @@
  *     month or a tax year; the steps kept "For later" are addressable and unmarked; a plan locked while saving that never
  *     chose how often keeps today's sentence (P.pot, then P.working) word for word, month by month; the retired stages'
  *     rails are as they were;
- *   - one placing from the Accumulation tab's ages (4.6): V7's rail places it as the planner does, asks once to confirm the
+ *   - one placing from the Saving tab's ages (4.6): V7's rail places it as the planner does, asks once to confirm the
  *     ages, and "About you and when" starts from them;
  *   - "What you pay in" draws the verdict from B's own sentences, with no banned word.
  */
@@ -382,7 +382,7 @@ describe('the rail: a saver is never pushed off saving (4.1, 4.2)', () => {
   });
 });
 
-describe('one placing from the Accumulation tab\'s ages (4.6)', () => {
+describe('one placing from the Saving tab\'s ages (4.6)', () => {
   /** Alex, 30, with ages typed only in the saving figures (fictional): no age in the plan's timing. */
   function alex() {
     const p = copy(C['01-fresh-default']);
@@ -428,8 +428,8 @@ describe('one placing from the Accumulation tab\'s ages (4.6)', () => {
   });
 });
 
-describe('one stop on the page: "About you and when" keeps the Accumulation tab\'s ages in step', () => {
-  it('the stop moved: the verdict, the pot table and the planner\'s Accumulation tab all name the new stop', () => {
+describe('one stop on the page: "About you and when" keeps the Saving tab\'s ages in step', () => {
+  it('the stop moved: the verdict, the pot table and the planner\'s Saving tab all name the new stop', () => {
     const { plan } = kept(sam({ kind: 'total', total: 400 }));
     expect(plan.accumulationTool.settings.retirementAge).toBe(63);
     const p = aboutPatch(plan, { ...aboutBoxes(plan, { today: KEPT_ON }), stopAge: '66' }, { today: KEPT_ON });

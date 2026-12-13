@@ -18,7 +18,7 @@ import { monthsOf } from './PaidYear.js';
 import { targetMixForYear, equityGlideFromRisk } from './GlidepathService.js';
 import { projectAccumulation, contributionBreakdown } from './AccumulationEngine.js';
 import { saverReading, saverPotOf } from './SaverReading.js';
-/** The monthly pot record the saver's reading reads (index.html's Accumulation tab writes it through potRecordOf and shows its
+/** The monthly pot record the saver's reading reads (index.html's Saving tab writes it through potRecordOf and shows its
  *  ISA through recordIsaOf, so a box left blank reads as no figure on the table and in the strip alike; review of 6.22.0). */
 export { potRecordOf, recordIsaOf } from './SaverReading.js';
 import { chargesPctOf } from './Charges.js';

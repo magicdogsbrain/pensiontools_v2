@@ -122,7 +122,7 @@ export function startSummaryHtml(settings, { fromAnswer = null, locked = null, a
     } else {
       const from = at.from || {};
       text += `your <strong>Settings</strong> split of shares, bonds${(+s.diversifierStart || 0) > 0 ? ', diversifiers' : ''} and cash, grown to the middling case (pension ${markFact('pot.atStop', moneyK(at.middle))}) · ISA ${moneyK(at.isa)}. `
-        + `Worked out from your pension today (${markFact('pot.today', money(from.pot))}) and ${money(from.monthly)} a month going in. Change what goes in on the Accumulation tab.`;
+        + `Worked out from your pension today (${markFact('pot.today', money(from.pot))}) and ${money(from.monthly)} a month going in. Change what goes in on the Saving tab.`;
     }
   } else {
     const div = (+s.diversifierStart || 0) > 0 ? ` · Diversifiers ${fmt(s.diversifierStart * k.sipp)}` : '';
@@ -170,5 +170,5 @@ export function potsAtRetirementLine(p) {
   const from = p.from || {};
   return 'Pots when you stop, in today\'s money: pension <strong>' + markFact('pot.atStop', moneyK(p.middle)) + '</strong> in a middling case ('
     + markFact('pot.atStop.low', moneyK(p.low)) + ' at the low end, ' + markFact('pot.atStop.high', moneyK(p.high)) + ' at the high end) · ISAs and savings <strong>' + moneyK(p.isa) + '</strong>. '
-    + 'Worked out from your pension today (' + markFact('pot.today', money(from.pot)) + ') and ' + money(from.monthly) + ' a month going in, to age ' + p.age + ', over the same futures as every test. Every strategy is priced on these; they follow what you pay in, on the Accumulation tab.';
+    + 'Worked out from your pension today (' + markFact('pot.today', money(from.pot)) + ') and ' + money(from.monthly) + ' a month going in, to age ' + p.age + ', over the same futures as every test. Every strategy is priced on these; they follow what you pay in, on the Saving tab.';
 }

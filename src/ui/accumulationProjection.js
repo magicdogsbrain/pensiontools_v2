@@ -1,5 +1,5 @@
 /**
- * The Accumulation planner's projection table and its "Am I on course?" answer, as HTML (moved out of index.html's
+ * The Saving tab's projection table and its "Am I on course?" answer, as HTML (moved out of index.html's
  * recalcAccumulation and runOnTrackCheck in 6.22.0, so the shell's script shrinks while the table gains a line).
  *
  * The table (step F1): the one pot at the stop both views draw — the saving lives every test uses (src/reading/atStop.js),
@@ -61,7 +61,7 @@ export function accumulationBandHtml(band, { chargesPct = 0, stress = {}, isaMon
 
 
 /**
- * The Accumulation tab's boxes as it opens (7.12.0): the saver's facts (services/SaverFacts.js), so the tab says the same
+ * The Saving tab's boxes as it opens (7.12.0): the saver's facts (services/SaverFacts.js), so the tab says the same
  * age and pot today as "What you pay in" — the age rolled forward from the Timing block, the pot as read (the newest
  * record, What you hold, the pot saved, the plan's own pension total) — and the line under the pot box that says where the
  * pot comes from. With no ages in the plan, the tab's own, else the Budget's. `values` maps each box's id to its figure

@@ -156,7 +156,7 @@ export function boxesOf(plan, { today }) {
   if (v.stopMonth) out.stopMonth = monthWords(v.stopMonth);
   if (v.startWhen) out.startWhen = v.startWhen;
   if (Number.isFinite(v.endAge)) out.endAge = String(v.endAge);
-  // a plan placed by the Accumulation tab's ages alone (LifeStage 4.6): those ages start the boxes, so Save writes them
+  // a plan placed by the Saving tab's ages alone (LifeStage 4.6): those ages start the boxes, so Save writes them
   // into the Timing block through the one write path — the next sentence asks for exactly this (P.agesFromSaving)
   if (v.age == null && !s.locked) {
     const acc = accumulationAgesOf(plan);
@@ -337,7 +337,7 @@ function budgetWant(plan, next, timing) {
 }
 
 /**
- * The Accumulation tab's copy of the ages, kept in step the same way (research/saving-enough-and-check-in.md 4.4): "What
+ * The Saving tab's copy of the ages, kept in step the same way (research/saving-enough-and-check-in.md 4.4): "What
  * you pay in" draws what the pot could be by the stop from those ages, and the plan's verdict reads the stop from the
  * timing, so a stop moved here and not there showed two stops on one page. Only on a plan that has the section, and only
  * while work is still ahead: once the plan says work has stopped, the saving figures are left as they were.

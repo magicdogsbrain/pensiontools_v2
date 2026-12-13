@@ -41,7 +41,7 @@ import { householdStartWords } from '../services/PlanSeed.js';
 import { budgetSharedFromOf } from '../services/PlanCommit.js';
 import { contextFor } from '../reading/context.js';
 import { dayKeyOf, todayOf } from '../reading/clock.js';
-import { readingPlanName } from '../reading/timing.js';
+import { planName as readingPlanName } from '../reading/timing.js';
 import { splitSectionHtml, splitNoneHtml, splitDismissedHtml, verdictSectionHtml, waysNoteHtml, timelineSectionHtml, wealthSectionHtml, whatToDoHtml, survivorCareHtml, budgetShareHtml, householdNotSetWords, needSectionHtml, needLinesHtml, needButtonsHtml } from './householdView.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

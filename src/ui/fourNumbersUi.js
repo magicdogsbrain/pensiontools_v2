@@ -111,7 +111,7 @@ export function installFourNumbers(win, doc, deps) {
       const fig = workedFigure(answer);
       const box = ASK_BOX[answer.ask] ? $(P + ASK_BOX[answer.ask]) : null;
       if (box && fig !== null) box.value = String(fig);
-      last = { answer, levers: null, set: { ...set, ...(answer.ask === 'payIn' && fig !== null ? { payIn: fig } : {}), ...(answer.ask === 'stop' && fig !== null ? { stopAge: fig } : {}), ...(answer.ask === 'spend' && fig !== null ? { spend: fig } : {}) } };
+      last = { answer, levers: answer.status === 'ok' ? null : [], set: { ...set, ...(answer.ask === 'payIn' && fig !== null ? { payIn: fig } : {}), ...(answer.ask === 'stop' && fig !== null ? { stopAge: fig } : {}), ...(answer.ask === 'spend' && fig !== null ? { spend: fig } : {}) } };
       const paint = () => { out.innerHTML = answerHtml(last.answer, last.levers, { prefix: P, useButton: answer.status === 'ok' }) + '<p class="rv-noprint" style="margin-top:6px;"><a href="#" data-on-click="copyFourNumbers(); return false;">Copy as text</a></p>' + (answer.status === 'ok' ? whatIfsHtml({ prefix: P }) : ''); };
       paint();
       if (answer.status !== 'ok') return;

@@ -138,7 +138,7 @@ export function openQuickQuestion(win, doc, id, deps) {
       const res = await deps.runInWorker('fourNumbers', job);
       if (token !== my) return;
       if (!res || !res.ok) { paintForm({}); return; }
-      answer = res.answer; levers = null;
+      answer = res.answer; levers = res.answer && res.answer.status === 'ok' ? null : [];
       paintAnswer();
       if (answer.status !== 'ok') return;
       const lv = await deps.runInWorker('fourNumbers', { ...job, kind: 'levers', base: answer });

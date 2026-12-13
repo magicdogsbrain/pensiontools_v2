@@ -172,7 +172,7 @@ export function answerHtml(a, levers = null, { prefix = 'fn', useButton = false,
   html += '<details style="margin-top:6px;"><summary class="hint">What this assumes</summary><ul class="hint" style="margin:4px 0 0 18px;padding:0;">' + w.assumed.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul></details>';
   html += '<div class="fn-levers" style="margin-top:10px;" data-testid="' + prefix + 'Levers"><div class="section-title" style="font-size:14px;">What matters most</div>';
   if (levers === null) html += '<p class="hint" role="status">Working out what each change would do…</p>';
-  else if (!levers.length) html += '<p class="hint">Nothing to compare for these figures.</p>';
+  else if (!levers.length) html += '<p class="hint">' + (a.status === 'ok' ? 'Nothing to compare for these figures.' : 'Nothing to compare until there is an answer: try a later stop, more paid in or less spending.') + '</p>';
   else html += '<p class="hint" style="margin:0 0 4px;">The same answer after each change on its own, the biggest move first. Nothing here is saved.</p><ol style="margin:0 0 0 18px;padding:0;font-size:13px;line-height:1.6;">' + levers.map((l) => '<li>' + esc(leverWords(l, a)) + '</li>').join('') + '</ol>';
   html += '</div>';
   if (useButton) html += '<div class="row-flex" style="margin-top:10px;"><button type="button" data-testid="' + prefix + 'Use" data-on-click="useFourNumbers()">Use these in my plan</button><span class="hint" id="' + prefix + 'UseNote"></span></div>';

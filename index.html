@@ -4251,7 +4251,7 @@
     import { proportions as holdingsProportions } from './src/services/Holdings.js';
     import { tickMove, untickMove } from './src/services/TransitionPlanner.js';   // the move's target, diff and schedule are the one reading's (step F6: keepHoldingsUi.transitionHeld → moveOf)
     import { transitionHtml, heldMixLineHtml } from './src/ui/components/TransitionView.js';
-    import { movingOf, heldListByClass } from './src/services/MovingByClass.js'; import { movingHtml, heldListCsv } from './src/ui/movingByClassView.js'; import { usesLadder } from './src/services/LadderYield.js';
+    import { movingOf, heldListByClass } from './src/services/MovingByClass.js'; import { movingHtml, heldListCsv } from './src/ui/movingByClassView.js'; import { usesLadder } from './src/services/LadderYield.js'; import { boughtForMoving, planPayInOf } from './src/services/MovingInputs.js';
     import { typedLineOf, ordersOf as holdOrdersOf } from './src/answers/plan/hold.js';   // "Add a line" and the paste's orders: the simple view's readers (step F6)
     import { installKeepHandlers, transitionHeld, nameTransitionTab, installKeepTestHandlers, transitionKeepTest, keepLineHtml } from './src/ui/keepHoldingsUi.js'; import { installStressPanel } from './src/ui/stressPanelUi.js'; import { markFact, markWithin, tableAttr, cellAttr, asWhatIf } from './src/reading/mark.js'; import { markFieldBoxes, fieldAttrOf } from './src/reading/fields.js'; import { trackBusy } from './src/reading/busy.js';   // "Try the bad years" on the Scenarios page (7.9.0)
     import { parsePaste, matchRows, mergeLedger, categorise, applyPaste } from './src/services/HoldingsPaste.js';
@@ -7124,8 +7124,13 @@
         if (['full-il-gilt', 'gilt-rotation', 'floor-the-schedule'].includes(sid)) {
           try { await ladderPositionForPlan(settings); ladder = planState.ladderPos ? planState.ladderPos.plan : null; } catch (e) { ladder = null; }
         } else if (usesLadder(sid)) ladderKind = 'This way of drawing buys its ladder inside the test, year by year, so its years are on its own page (Strategies) rather than here.';
-        const M = movingOf(plan, { now, settings, ladder, yields });
+        // a way that buys a ladder or floor: what it holds at the stop, from its own test at the plan's middle pot (a saver)
+        let B = { bought: null, spareInvested: false }, planPayIn = null;
+        try { if (usesLadder(sid)) B = boughtForMoving(sid, strategyPlanFor(settings), { saving: deriveTiming(settings, now).mode === 'future' }); } catch (e) { console.error('transition bought', e); }
+        try { planPayIn = planPayInOf(plan, settings, { now }); } catch (e) { planPayIn = null; }
+        const M = movingOf(plan, { now, settings, ladder, yields, bought: B.bought, planPayIn, spareInvested: B.spareInvested });
         const locked = !!(plan.decisionTool && plan.decisionTool.settings && plan.decisionTool.settings.locked);
+        window._mvFundingRows = M.funding ? M.funding.rows.map((r) => ({ Y: r.Y, need: r.need })) : [];
         box.innerHTML = movingHtml(M, { listed: heldListByClass(plan.holdings), yields, ladderKind, locked });
       } catch (e) { console.error('transition', e); box.innerHTML = '<p class="hint">Could not build this page: ' + budEsc(e.message) + '</p>'; }
     };
@@ -7145,7 +7150,12 @@
       return saveTransitionPart((tr) => { tr.mixToday = { ...v, asOf: dayKeyOf(todayOf()) }; }, 'Saved: the mix today.');
     };
     window.clearMixToday = function () { return saveTransitionPart((tr) => { delete tr.mixToday; }, 'Cleared.'); };
-    window.saveNewMoney = function (val) { const n = Math.max(0, Math.round(+val || 0)); return saveTransitionPart((tr) => { if (n > 0) tr.newMoney = n; else delete tr.newMoney; }); };
+    // typed wins, 0 included; an emptied box goes back to the plan's own figure
+    const typedOrNull = (val) => (String(val == null ? '' : val).trim() === '' ? null : Math.max(0, Math.round(+val || 0)));
+    window.saveNewMoney = function (val) { const n = typedOrNull(val); return saveTransitionPart((tr) => { if (n != null) tr.newMoney = n; else delete tr.newMoney; }); };
+    window.saveRungMoney = function (val) { const n = typedOrNull(val); return saveTransitionPart((tr) => { if (n != null) tr.rungMoney = n; else delete tr.rungMoney; }); };
+    window.fillEveryRung = function () { const rows = window._mvFundingRows || []; if (rows.length) return saveTransitionPart((tr) => { tr.funded = Object.fromEntries(rows.map((r) => [r.Y, Math.round(r.need)])); }, 'Saved: a rung for every year. Each one can still be changed.'); };
+    window.clearFunded = function () { return saveTransitionPart((tr) => { delete tr.funded; }, 'Cleared.'); };
     window.setKeepMix = function (on) { return saveTransitionPart((tr) => { if (on) tr.keepMix = { at: dayKeyOf(todayOf()) }; else delete tr.keepMix; }, on ? 'Saved: you keep your mix as it is.' : 'Taken back.'); };
     window.saveFunded = function (Y, val) {
       const n = Math.max(0, Math.round(+val || 0));
@@ -7791,7 +7801,7 @@
     // in a hurry. See research/rotation-plan-aug-2026.md.
     // Rotation watch — the plan's ONE discretionary decision, kept visible so it is never made
     // in a hurry. Everything is derived: the block from the plan of record (splitLadderAtAge),
-    // the trigger status from the nightly equity feed. See research/rotation-plan-aug-2026.md.
+    // the trigger status (7.15.0: no equity feed is fetched, so it reads the built-in index only). See research/rotation-plan-aug-2026.md.
     function rotationWatchHtml(planArg) {
       const plan = planArg || (planState.ladderPos && planState.ladderPos.plan);
       const cutAge = planState.rotCutAge || 75;
@@ -8372,7 +8382,7 @@
         + '<li>Historical data is US equity with a world haircut — Japan from 1989 or UK-only 1965–1980 would look worse.</li>'
         + '<li>Zero spending flexibility in the comparisons unless you switch cuts on — pessimistic on purpose.</li>'
         + '</ul></details>';
-      h += '<p class="hint" style="margin-top:14px;">Source code and data files: <a href="https://github.com/magicdogsbrain/pensiontools_v2" target="_blank" rel="noopener">github.com/magicdogsbrain/pensiontools_v2</a> — the market-data build ' + gh('scripts/build-market-data.mjs', 'script') + ', the nightly gilt fetch ' + gh('scripts/fetch-gilt-data.mjs', 'script') + ' and the ' + gh('research/market-data-audit-aug-2026.md', 'market-data audit') + '.</p>';
+      h += '<p class="hint" style="margin-top:14px;">Source code and data files: <a href="https://github.com/magicdogsbrain/pensiontools_v2" target="_blank" rel="noopener">github.com/magicdogsbrain/pensiontools_v2</a> — the market-data build ' + gh('scripts/build-market-data.mjs', 'script') + ' and the ' + gh('research/market-data-audit-aug-2026.md', 'market-data audit') + '.</p>';
       return h + '</div>';
     }
     window.showStrategyPage = async function (id) {
@@ -8733,7 +8743,7 @@
         decades: () => '',
         shines: ['Never triggers → identical to the full ladder: every year bought, nothing to decide', 'The dry powder is not cash — it earns its real yield while it waits, so waiting costs nothing', 'Buying equities 30%+ down has beaten holding the long rungs in every historical trigger episode fired before 65 (16 of 16; 14 of 16 fired later — both failures are 1929–30)'],
         fails: ['A 1929-scale collapse arriving after 65: the sleeve never recovers and the rotated years are cut (the floor and State Pension still pay)', 'The rule only works if it is followed — selling the floor early, or not selling on the day, are both worse than either pure strategy', 'Bootstrapped futures, which cannot see the trigger, put the cut risk near the untriggered odds — treat that as the honest floor'],
-        doWhat: ['<strong>Once:</strong> buy the full ladder (the same years as the plain ladder)', '<strong>Monthly:</strong> nothing — the March routine is the ladder\'s', '<strong>The one watch:</strong> is the market 30% below its high? The app tracks it nightly', '<strong>On the day:</strong> sell the block by phone, buy the equity fund, switch the plan — the app prints the sell ticket'],
+        doWhat: ['<strong>Once:</strong> buy the full ladder (the same years as the plain ladder)', '<strong>Monthly:</strong> nothing — the March routine is the ladder\'s', '<strong>The one watch:</strong> is the market 30% below its high? The planner follows no prices, so this one is yours to check', '<strong>On the day:</strong> sell the block by phone, buy the equity fund, switch the plan — the app prints the sell ticket'],
         exit: ['Before the trigger: sell any rung at market, as with the plain ladder', 'After it: the sleeve is a fund — sell any day; or rebuy the rungs if yields and the sleeve ever make it cheap']
       },
       'ladder-and-ratchet': {

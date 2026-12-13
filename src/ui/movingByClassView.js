@@ -3,12 +3,13 @@
  * share or gilt is named and nothing is said about what to hold or buy: the page says where the mix is, where the plan's
  * path is, what this year's step would be, and for a ladder which years are funded. Pure: HTML strings; the handlers it
  * names are index.html's (window.saveMixToday, clearMixToday, saveNewMoney, setMoveWindow, setKeepMix, saveFunded,
- * downloadHeldList).
+ * saveRungMoney, fillEveryRung, clearFunded, downloadHeldList).
  *
  *   movingHtml(M, { listed, yields, ladderKind, locked })
  */
 import { CLASSES, CLASS_WORDS, WINDOW_LIMITS } from '../services/MovingByClass.js';
 import { yieldWords, GILTS_IN_ISSUE_URL, discount } from '../services/LadderYield.js';
+import { yieldFromWords } from './ladderScheduleView.js';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const gbp = (v) => '£' + Math.round(+v || 0).toLocaleString('en-GB');
@@ -31,9 +32,12 @@ function mixTodayHtml(M, { locked }) {
   const t = M.today;
   let h = '<div class="settings-section" id="mvToday"><div class="section-title">The mix today</div>';
   h += '<p class="hint" style="margin:0 0 8px;">Your pension by class, ' + esc(mixSourceWords(t)) + '. Today’s money.</p>';
-  h += '<div class="table-scroll-container"><table><thead><tr><th>Class</th><th>Today</th><th>Share</th><th>Your plan’s mix</th></tr></thead><tbody>';
-  for (const c of CLASSES) h += '<tr><td>' + CLASS_WORDS[c] + '</td><td>' + gbp(t.amounts[c]) + '</td><td>' + pct(t.shares[c]) + '</td><td>' + pct(M.target[c]) + '</td></tr>';
-  h += '<tr><td><strong>Total</strong></td><td><strong>' + gbp(t.total) + '</strong></td><td></td><td></td></tr></tbody></table></div>';
+  const tg = M.target;
+  const head = M.targetFrom === 'bought' ? 'Your plan at the stop' : 'Your plan’s mix';
+  h += '<div class="table-scroll-container"><table><thead><tr><th>Class</th><th>Today</th><th>Share</th>' + (tg ? '<th>' + head + '</th>' : '') + '</tr></thead><tbody>';
+  for (const c of CLASSES) h += '<tr><td>' + CLASS_WORDS[c] + '</td><td>' + gbp(t.amounts[c]) + '</td><td>' + pct(t.shares[c]) + '</td>' + (tg ? '<td>' + pct(tg[c]) + '</td>' : '') + '</tr>';
+  h += '<tr><td><strong>Total</strong></td><td><strong>' + gbp(t.total) + '</strong></td><td></td>' + (tg ? '<td></td>' : '') + '</tr></tbody></table></div>';
+  if (M.boughtAt) h += '<p class="hint" style="margin:6px 0 0;">' + esc(boughtWords(M.boughtAt)) + '</p>';
   h += '<details style="margin-top:8px;"' + (t.source === 'plan' ? ' open' : '') + '><summary style="cursor:pointer;font-size:13px;">Type the mix you have today</summary>';
   h += '<p class="hint" style="margin:6px 0;">Four amounts from your provider’s summary: shares, bonds, cash and anything else (gold, property funds, commodities). A record of a month you save later is read in its place when it is newer.</p>';
   h += '<div class="form-grid">';
@@ -45,14 +49,43 @@ function mixTodayHtml(M, { locked }) {
   return h + '</div>';
 }
 
+/** Where a ladder way's mix at the stop comes from, with the pounds. */
+export function boughtWords(B) {
+  const parts = ['the ladder or floor at its cost at your plan’s yield, ' + gbp(B.amounts.bonds) + ' (bonds)'];
+  if (B.cash >= 0.5) parts.push('its cash years, ' + gbp(B.cash) + ' (cash)');
+  if (B.left >= 0.5) parts.push('the ' + gbp(B.left) + ' left ' + (B.invested ? 'invested (shares)' : 'kept (cash)'));
+  return 'At the stop the test buys, out of the ' + gbp(B.pot) + ' pot your plan projects (the middle one): ' + parts.join('; ') + '. Today’s money.';
+}
+
+/** A way that buys a ladder or floor, work stopped: one paragraph in place of the path, the step and keep-my-mix. */
+function ladderStoppedHtml(M) {
+  let t = 'Your plan pays from a ladder held to its end dates, so this page sets no mix to move to and works out nothing to sell.';
+  if (M.investsPart) t += ' The part your plan keeps invested is tested in shares, whatever the split in Settings.';
+  return '<div class="settings-section" id="mvPath"><div class="section-title">Your plan’s mix</div><p>' + t + '</p></div>';
+}
+
+/** A way that buys a ladder or floor, still saving, whose cost at the stop could not be set against the pot. */
+function ladderNoTargetHtml(M) {
+  const c = M.boughtCost;
+  const t = c ? 'At the stop your plan buys a ladder or floor that costs about ' + gbp(c.cost) + ' at your plan’s yield' + (c.pot > 0 && c.cost > c.pot ? ', more than the ' + gbp(c.pot) + ' pot it projects (the middle one)' : '') + '. This page sets no mix to move to until that is worked out.'
+    : 'At the stop your plan buys a ladder or floor. Its cost at your plan’s yield is worked out on the Stress tab; this page sets no mix to move to until then.';
+  return '<div class="settings-section" id="mvPath"><div class="section-title">Your plan at the stop</div><p>' + esc(t) + '</p></div>';
+}
+
 function pathHtml(M) {
   let h = '<div class="settings-section" id="mvPath"><div class="section-title">The path to your plan’s mix</div>';
+  if (M.stopped) {
+    h += '<p>Work has stopped, so the path is your plan’s mix itself.</p>';
+    return h + driftHtml(M) + '</div>';
+  }
   const opts = [];
   for (let n = WINDOW_LIMITS.min; n <= WINDOW_LIMITS.max; n++) opts.push('<option value="' + n + '"' + (n === M.window ? ' selected' : '') + '>' + (n === 0 ? 'At the stop, all at once' : yearsWords(n)) + '</option>');
   h += '<div class="form-group" style="max-width:320px;"><label for="mvWindow">Years the move takes before you stop</label><select id="mvWindow" data-on-change="setMoveWindow(+this.value)">' + opts.join('') + '</select></div>';
-  h += '<p class="hint" style="margin:4px 0 8px;">' + (M.windowChosen ? 'Your choice.' : 'Ten years unless you choose.') + ' The saving test moves the mix over the same years, so the test and this path agree.</p>';
-  if (M.stopped) {
-    h += '<p>Work has stopped, so the path is your plan’s mix itself.</p>';
+  h += '<p class="hint" style="margin:4px 0 8px;">' + (M.windowChosen ? 'Your choice.' : 'Ten years unless you choose.') + (M.targetFrom === 'bought'
+    ? ' The saving test moves the mix over the same years towards the split in Settings; at the stop it buys the ladder or floor from the whole pot.'
+    : ' The saving test moves the mix over the same years, so the test and this path agree.') + '</p>';
+  if (M.sameMix) {
+    h += '<p>Your mix while saving and your plan’s mix are the same, so the path holds it every year.</p>';
   } else {
     const rows = M.path.years;
     const opens = rows.findIndex((r) => r.moved > 0);
@@ -62,12 +95,15 @@ function pathHtml(M) {
     for (const r of shown) h += '<tr><td>' + (r.year === 1 ? 'This year' : 'Year ' + r.year) + '</td>' + CLASSES.map((c) => '<td>' + pct(r.mix[c]) + '</td>').join('') + '</tr>';
     h += '</tbody></table></div>';
   }
-  // where today sits against the path now
+  return h + driftHtml(M) + '</div>';
+}
+
+/** Where today sits against the path now. */
+function driftHtml(M) {
   const off = CLASSES.filter((c) => Math.abs(M.drift.by[c]) >= 2);
-  h += '<p style="margin-top:8px;"><strong>Against the path today:</strong> ' + (off.length
+  return '<p style="margin-top:8px;"><strong>Against the path today:</strong> ' + (off.length
     ? off.map((c) => CLASS_WORDS[c] + ' ' + Math.round(Math.abs(M.drift.by[c])) + ' points ' + (M.drift.by[c] > 0 ? 'above' : 'below')).join('; ') + '.'
     : 'within 2 points in every class.') + '</p>';
-  return h + '</div>';
 }
 
 function stepHtml(M) {
@@ -77,7 +113,9 @@ function stepHtml(M) {
     h += '<button type="button" class="risk-btn" data-on-click="setKeepMix(false)">Take this back</button>';
     return h + '</div>';
   }
-  h += '<div class="form-group" style="max-width:320px;"><label for="mvNewMoney">New money going in this year (£)</label><input type="number" min="0" step="100" id="mvNewMoney" value="' + (M.newMoney ? Math.round(M.newMoney) : '') + '" data-on-change="saveNewMoney(this.value)"></div>';
+  h += '<div class="form-group" style="max-width:320px;"><label for="mvNewMoney">New money going in this year (£)</label><input type="number" min="0" step="100" id="mvNewMoney" value="' + (M.newMoneyFrom ? Math.round(M.newMoney) : '') + '" data-on-change="saveNewMoney(this.value)"></div>';
+  if (M.newMoneyFrom === 'plan') h += '<p class="hint" style="margin:0 0 6px;">Your plan’s own pay-in for a year, yours and your employer’s (' + gbp(M.planPayIn) + '), until you type another figure.</p>';
+  else if (M.newMoneyFrom === 'typed' && M.planPayIn > 0) h += '<p class="hint" style="margin:0 0 6px;">As you typed it. Your plan’s own pay-in for a year is ' + gbp(M.planPayIn) + '; empty the box to use it.</p>';
   const s = M.step;
   h += '<div class="table-scroll-container"><table><thead><tr><th>Class</th><th>Now</th><th>From new money</th><th>Moved in</th><th>Moved out</th><th>After</th></tr></thead><tbody>';
   for (const r of s.rows) h += '<tr><td>' + CLASS_WORDS[r.cls] + '</td><td>' + gbp(r.now) + '</td><td>' + (r.fromNewMoney >= 0.5 ? gbp(r.fromNewMoney) : '—') + '</td><td>' + (r.bought >= 0.5 ? gbp(r.bought) : '—') + '</td><td>' + (r.sold >= 0.5 ? gbp(r.sold) : '—') + '</td><td>' + gbp(r.after) + '</td></tr>';
@@ -95,7 +133,11 @@ function fundingHtml(M, { yields, ladderKind }) {
     return '<div class="settings-section" id="mvLadder"><div class="section-title">Your ladder’s years</div><p class="hint">' + esc(ladderKind) + '</p></div>';
   }
   let h = '<div class="settings-section" id="mvLadder"><div class="section-title">Your ladder’s years: funded and gaps</div>';
-  h += '<p class="hint" style="margin:0 0 8px;">Each year is paid by an index-linked gilt ending in or just before it (the gilts in issue are on the <a href="' + GILTS_IN_ISSUE_URL + '" target="_blank" rel="noopener">UK Debt Management Office’s public list</a>). Type what the rung you have for a year will pay, in today’s money, and the year counts as funded. Gaps are costed at ' + esc(yieldWords(F.y, 1)) + ' a year above inflation' + (yields && yields.realFrom === 'plan' ? ', your plan’s own yield' : ', the yield your plan uses') + '.</p>';
+  h += '<p class="hint" style="margin:0 0 8px;">Each year is paid by an index-linked gilt ending in or just before it (the gilts in issue are on the <a href="' + GILTS_IN_ISSUE_URL + '" target="_blank" rel="noopener">UK Debt Management Office’s public list</a>). Type what the rung you have for a year will pay, in today’s money, and the year counts as funded. Gaps are costed at ' + esc(yieldWords(F.y, 1)) + ' a year above inflation (' + esc(yieldFromWords(yields || {})) + '). You can change it in Settings.</p>';
+  if (F.cashYears && F.cashYears.length) {
+    const a = Math.min(...F.cashYears), b = Math.max(...F.cashYears);
+    h += '<p class="hint" style="margin:0 0 8px;">' + (a === b ? ty(a) + ' is' : ty(a) + ' to ' + ty(b) + ' are') + ' paid from your plan’s cash years, so ' + (a === b ? 'it is' : 'they are') + ' not in this table.</p>';
+  }
   h += '<div class="table-scroll-container"><table><thead><tr><th>Tax year</th><th>It pays <span class="hint">(today’s money)</span></th><th>Your rung will pay</th><th></th><th>Gap costs today</th></tr></thead><tbody>';
   for (const r of F.rows) {
     h += '<tr><td>' + ty(r.Y) + '</td><td>' + gbp(r.need) + '</td><td><input type="number" min="0" step="100" style="max-width:120px;" aria-label="What your rung for ' + ty(r.Y) + ' will pay" value="' + (r.pays > 0 ? Math.round(r.pays) : '') + '" data-on-change="saveFunded(' + r.Y + ', this.value)"></td>'
@@ -105,16 +147,20 @@ function fundingHtml(M, { yields, ladderKind }) {
   const hi = F.rows.reduce((t, r) => t + (r.funded ? 0 : r.gap * discount(F.y + 0.005, r.yearsAway)), 0);
   h += '</tbody></table></div>';
   h += '<p style="margin-top:8px;"><strong>' + F.fundedYears.length + ' of ' + F.rows.length + ' years funded.</strong> ' + (F.gapYears.length ? 'The gaps cost about ' + gbp(F.gapCost) + ' today (' + gbp(hi) + ' at half a point higher, ' + gbp(lo) + ' at half a point lower).' : 'No gaps.') + '</p>';
+  h += '<p class="hint" style="margin:0 0 6px;">The planner does not know which years your bonds cover until you say.</p>';
+  h += '<div class="row-flex" style="gap:8px;margin-bottom:8px;"><button type="button" class="risk-btn" data-on-click="fillEveryRung()">I hold a rung for every year</button>' + (F.typed ? '<button type="button" class="risk-btn" data-on-click="clearFunded()">Clear what I typed</button>' : '') + '</div>';
   if (F.gapYears.length) {
     const O = F.orders;
-    h += '<div class="section-title" style="font-size:13px;margin-top:10px;">What this year’s step would fund</div>';
-    if (!(F.budget >= 1)) h += '<p class="hint">This year’s step puts nothing into bonds, so it funds no year.</p>';
+    h += '<div class="form-group" style="max-width:320px;margin-top:10px;"><label for="mvRungMoney">Money for rungs this year (£)</label><input type="number" min="0" step="100" id="mvRungMoney" value="' + (M.rungMoney != null ? Math.round(M.rungMoney) : '') + '" data-on-change="saveRungMoney(this.value)"></div>';
+    if (M.rungMoneyFrom === 'step') h += '<p class="hint" style="margin:0 0 6px;">The bonds part of this year’s step, until you type another figure.</p>';
+    h += '<div class="section-title" style="font-size:13px;margin-top:10px;">What that would fund</div>';
+    if (!(F.budget >= 1)) h += '<p class="hint">Type an amount above to see which years it would fund.</p>';
     else {
       const near = O.nearest.map((x) => ty(x.Y) + (x.share < 0.999 ? ' (' + Math.round(x.share * 100) + '% of it)' : '')).join(', ');
-      h += '<p class="hint" style="margin:0 0 6px;">This year’s step puts ' + gbp(F.budget) + ' into bonds. Three orders of buying, as arithmetic, not a recommendation:</p><ul style="margin:0 0 0 18px;">';
+      h += '<p class="hint" style="margin:0 0 6px;">' + gbp(F.budget) + ' for rungs. Three orders of buying, as arithmetic, not a recommendation:</p><ul style="margin:0 0 0 18px;">';
       h += '<li><strong>Nearest years first:</strong> ' + (near || 'none') + '.</li>';
       h += '<li><strong>Spread evenly:</strong> ' + Math.round(O.even.share * 100) + '% of each of the ' + O.even.years.length + ' years not funded.</li>';
-      h += '<li><strong>All at once:</strong> the years not funded cost ' + gbp(O.allAtOnce.cost) + ' today; ' + (O.allAtOnce.covered ? 'this year’s step covers them.' : 'this year’s step covers ' + Math.round(Math.min(1, F.budget / Math.max(1, O.allAtOnce.cost)) * 100) + '% of that.') + '</li></ul>';
+      h += '<li><strong>All at once:</strong> the years not funded cost ' + gbp(O.allAtOnce.cost) + ' today; ' + (O.allAtOnce.covered ? 'that covers them.' : 'that covers ' + Math.round(Math.min(1, F.budget / Math.max(1, O.allAtOnce.cost)) * 100) + '% of it.') + '</li></ul>';
     }
   }
   return h + '</div>';
@@ -134,7 +180,8 @@ function listedHtml(listed) {
 export function movingHtml(M, { listed = null, yields = null, ladderKind = null, locked = false } = {}) {
   let h = '<h2 style="margin-top:0;">Moving between mixes</h2>';
   h += '<p class="hint">Your pension by class (shares, bonds, cash, other), your plan’s mix, and the path between them before you stop. No fund, share or gilt is named: which ones, if any, is your decision.</p>';
-  h += mixTodayHtml(M, { locked }) + pathHtml(M) + stepHtml(M) + fundingHtml(M, { yields, ladderKind }) + listedHtml(listed);
+  const middle = !M.ladderWay ? pathHtml(M) + stepHtml(M) : M.stopped ? ladderStoppedHtml(M) : M.target ? pathHtml(M) + stepHtml(M) : ladderNoTargetHtml(M);
+  h += mixTodayHtml(M, { locked }) + middle + fundingHtml(M, { yields, ladderKind }) + listedHtml(listed);
   return h;
 }
 

@@ -163,3 +163,147 @@ describe('movingOf: a plan that has stopped work without saying when', () => {
     expect(M.stopped).toBe(true);
   });
 });
+
+// ---- the fix round: the plan's mix is what the plan's way really holds ----
+import { boughtMixAtStop, readsSplit, investsPart } from '../src/services/MovingByClass.js';
+import { LADDER_STRATEGY_IDS } from '../src/services/LadderYield.js';
+
+const NOW = new Date('2026-12-12T12:00:00');
+// Kim has stopped work (aged 66, drawing since this tax year); Jo is 50 and stops in April 2034
+const STOPPED = { currentAge: 66, firstTaxYear: 2026, shapeAgeNow: 66 };
+const SAVING = { currentAge: 50, retired: false, retireAge: 58, firstTaxYear: 2034, shapeAgeNow: 58 };
+const SPLIT = { equityMin: 120000, bondMin: 270000, cashTarget: 40000 };   // 28% / 63% / 9%, the split in Settings
+// a ladder holder's pension, all bonds and cash, read from a record
+const LADDER_RECORD = { decisionTool: { history: [{ date: '2026-11', equity: 0, bond: 380000, cash: 50000 }] } };
+
+describe('the plan\'s mix, by what the way holds', () => {
+  it('two ways read the split; the seven that buy a ladder or floor do not', () => {
+    expect(readsSplit('pots-and-valves')).toBe(true);
+    expect(readsSplit('buckets-in-order')).toBe(true);
+    expect(readsSplit(undefined)).toBe(true);
+    for (const id of LADDER_STRATEGY_IDS) expect(readsSplit(id)).toBe(false);
+    expect(LADDER_STRATEGY_IDS.length).toBe(7);
+  });
+
+  it('Pots & Valves, stopped: the split is the target, as built', () => {
+    const M = movingOf({ ...LADDER_RECORD, stressTool: { settings: { ...STOPPED, ...SPLIT, strategyId: 'pots-and-valves' } } }, { now: NOW, settings: { ...STOPPED, ...SPLIT, strategyId: 'pots-and-valves' } });
+    expect(M.stopped).toBe(true);
+    expect(Math.round(M.target.bonds * 100)).toBe(63);
+    expect(M.step).not.toBe(null);
+  });
+
+  it('a full ladder, stopped: no plan\'s mix, no path, no step, no keep; one paragraph', () => {
+    const settings = { ...STOPPED, ...SPLIT, strategyId: 'full-il-gilt' };
+    const M = movingOf({ ...LADDER_RECORD, stressTool: { settings } }, { now: NOW, settings });
+    expect([M.target, M.path, M.step, M.keep]).toEqual([null, null, null, null]);
+    const html = movingHtml(M);
+    expect(html).toContain('Your plan pays from a ladder held to its end dates, so this page sets no mix to move to and works out nothing to sell.');
+    expect(html).not.toContain('Your plan’s mix</th>');
+    expect(html).not.toContain('This year’s step');
+    expect(html).not.toContain('I’ll keep my mix as it is');
+    expect(html).not.toContain('Years the move takes before you stop');
+    expect(html).not.toContain('invested is tested in shares');   // the full ladder keeps its left-over unless set to shares
+  });
+
+  it('Ladder & Ratchet, stopped: the paragraph adds that the invested part is tested in shares', () => {
+    const settings = { ...STOPPED, ...SPLIT, strategyId: 'ladder-and-ratchet' };
+    const html = movingHtml(movingOf({ ...LADDER_RECORD, stressTool: { settings } }, { now: NOW, settings }));
+    expect(html).toContain('The part your plan keeps invested is tested in shares, whatever the split in Settings.');
+  });
+
+  it('no ladder way ever shows a step moving money out of bonds for a person who has stopped', () => {
+    for (const strategyId of LADDER_STRATEGY_IDS) {
+      for (const transition of [{}, { newMoney: 0 }, { keepMix: { at: '2026-12-01' } }, { mixToday: { shares: 10000, bonds: 300000, cash: 20000, other: 0 } }]) {
+        const settings = { ...STOPPED, ...SPLIT, strategyId };
+        const M = movingOf({ ...LADDER_RECORD, transition, stressTool: { settings } }, { now: NOW, settings, bought: { pot: 430000, cost: 300000, cash: 40000 } });
+        expect(M.step, strategyId).toBe(null);
+        expect(movingHtml(M), strategyId).not.toContain('Moved out');
+      }
+    }
+  });
+
+  it('a saver on the full ladder: the target is what the ladder holds at the stop, from its own figures', () => {
+    // by hand: pot at the stop 500,000; the ladder costs 380,000 of which the cash years 60,000; left 120,000, kept (cash)
+    //   bonds 320,000 = 64%; cash 60,000 + 120,000 = 180,000 = 36%; shares 0
+    const B = boughtMixAtStop({ strategyId: 'full-il-gilt', pot: 500000, cost: 380000, cash: 60000 });
+    expect(B.amounts).toEqual({ shares: 0, bonds: 320000, cash: 180000, other: 0 });
+    expect(B.shares.bonds).toBeCloseTo(0.64, 10);
+    // the left-over set to shares: 120,000 = 24% shares
+    expect(boughtMixAtStop({ strategyId: 'full-il-gilt', pot: 500000, cost: 380000, cash: 60000, spareInvested: true }).shares.shares).toBeCloseTo(0.24, 10);
+    const settings = { ...SAVING, ...SPLIT, strategyId: 'full-il-gilt' };
+    const M = movingOf({ stressTool: { settings } }, { now: NOW, settings, bought: { pot: 500000, cost: 380000, cash: 60000, affordable: true } });
+    expect(M.targetFrom).toBe('bought');
+    expect(M.target.bonds).toBeCloseTo(0.64, 10);
+    expect(M.path).not.toBe(null);
+    const html = movingHtml(M);
+    expect(html).toContain('Your plan at the stop');
+    expect(html).toContain('At the stop the test buys, out of the £500,000 pot your plan projects (the middle one): the ladder or floor at its cost at your plan’s yield, £320,000 (bonds); its cash years, £60,000 (cash); the £120,000 left kept (cash).');
+  });
+
+  it('a saver on Floor & Flex: the floor is bonds, the rest is shares', () => {
+    // by hand: pot 400,000, floor 150,000: bonds 37.5%, shares 62.5%
+    const B = boughtMixAtStop({ strategyId: 'floor-and-flex', pot: 400000, cost: 150000 });
+    expect(B.shares.bonds).toBeCloseTo(0.375, 10);
+    expect(B.shares.shares).toBeCloseTo(0.625, 10);
+    expect(investsPart('floor-and-flex')).toBe(true);
+    expect(investsPart('full-il-gilt')).toBe(false);
+  });
+
+  it('a saver whose way costs more than the pot projected: no target, path or step; what it buys and what it costs', () => {
+    const settings = { ...SAVING, ...SPLIT, strategyId: 'full-il-gilt' };
+    const M = movingOf({ stressTool: { settings } }, { now: NOW, settings, bought: { pot: 300000, cost: 380000, cash: 60000, affordable: false } });
+    expect([M.target, M.path, M.step]).toEqual([null, null, null]);
+    const html = movingHtml(M);
+    expect(html).toContain('At the stop your plan buys a ladder or floor that costs about £380,000 at your plan’s yield, more than the £300,000 pot it projects (the middle one).');
+    expect(html).not.toContain('This year’s step');
+  });
+});
+
+describe('the ladder\'s years: money for rungs, a rung for every year, the cash years', () => {
+  const ladder = { years: [{ Y: 2026, need: 20000, from: 'cash' }, { Y: 2027, need: 20000, from: 'cash' }, { Y: 2028, need: 20000, from: 'rung-2028', matures: '2028-03-31' }, { Y: 2029, need: 20000, from: 'rung-2029', matures: '2029-03-31' }] };
+  const settings = { ...STOPPED, strategyId: 'full-il-gilt' };
+  it('a person who has stopped can type money for rungs and see what it would fund', () => {
+    const M = movingOf({ ...LADDER_RECORD, transition: { rungMoney: 19000 }, stressTool: { settings } }, { now: NOW, settings, ladder, yields: { real: 0.02 } });
+    expect(M.rungMoneyFrom).toBe('typed');
+    expect(M.funding.budget).toBe(19000);
+    expect(M.funding.cashYears).toEqual([2026, 2027]);
+    const html = movingHtml(M, { yields: { real: 0.02 } });
+    expect(html).toContain('Money for rungs this year (£)');
+    expect(html).toContain('What that would fund');
+    expect(html).toContain('2026/27 to 2027/28 are paid from your plan’s cash years, so they are not in this table.');
+    expect(html).toContain('The planner does not know which years your bonds cover until you say.');
+    expect(html).toContain('I hold a rung for every year');
+  });
+  it('with nothing typed and no step, the box is empty and says how to use it', () => {
+    const M = movingOf({ ...LADDER_RECORD, stressTool: { settings } }, { now: NOW, settings, ladder, yields: { real: 0.02 } });
+    expect(M.rungMoney).toBe(null);
+    expect(movingHtml(M, { yields: { real: 0.02 } })).toContain('Type an amount above to see which years it would fund.');
+  });
+});
+
+describe('savers: the plan\'s own pay-in, and one mix the same as the other', () => {
+  const settings = { ...SAVING, equityMin: 300000, bondMin: 150000, cashTarget: 50000, strategyId: 'pots-and-valves' };
+  it('new money starts from the plan\'s own pay-in for a year and says so; typed wins, 0 included', () => {
+    const M = movingOf({ stressTool: { settings } }, { now: NOW, settings, planPayIn: 9600 });
+    expect([M.newMoney, M.newMoneyFrom]).toEqual([9600, 'plan']);
+    expect(movingHtml(M)).toContain('Your plan’s own pay-in for a year, yours and your employer’s (£9,600), until you type another figure.');
+    const T = movingOf({ stressTool: { settings }, transition: { newMoney: 0 } }, { now: NOW, settings, planPayIn: 9600 });
+    expect([T.newMoney, T.newMoneyFrom]).toEqual([0, 'typed']);
+  });
+  it('no pay-in for someone who has stopped', () => {
+    const s2 = { ...STOPPED, ...SPLIT };
+    expect(movingOf({ ...LADDER_RECORD, stressTool: { settings: s2 } }, { now: NOW, settings: s2, planPayIn: 9600 }).newMoneyFrom).toBe(null);
+  });
+});
+
+describe('a saver whose mix while saving is the plan\'s mix', () => {
+  it('says so in one line and draws no table of identical rows', () => {
+    // the split 60/30/10 is both the mix while saving (nothing else chosen) and the plan's mix
+    const settings = { currentAge: 50, retired: false, retireAge: 58, firstTaxYear: 2034, shapeAgeNow: 58, equityMin: 300000, bondMin: 150000, cashTarget: 50000 };
+    const M = movingOf({ stressTool: { settings } }, { now: new Date('2026-12-12T12:00:00'), settings });
+    expect(M.sameMix).toBe(true);
+    const html = movingHtml(M);
+    expect(html).toContain('Your mix while saving and your plan’s mix are the same, so the path holds it every year.');
+    expect(html).not.toContain('<th>End of year</th>');
+  });
+});

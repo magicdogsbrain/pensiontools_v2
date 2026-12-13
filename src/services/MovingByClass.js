@@ -19,7 +19,7 @@
  * Pure: no storage, no DOM, no clock of its own. Pounds are today's money.
  */
 import { moveYearsOf, stopMonthOf, windowChosenOf } from './Phases.js';
-import { discount, yearsBetween } from './LadderYield.js';
+import { discount, yearsBetween, usesLadder } from './LadderYield.js';
 import { holdingsLines, normaliseWrapper, numOrNull } from './HoldingsRecord.js';
 import { SUB_ASSET_PROFILES } from './SubAssetModel.js';
 import { savingPathMixes } from './SavingPath.js';
@@ -49,6 +49,34 @@ export const splitOfSettings = (s) => ({ shares: num(s && s.equityMin), bonds: n
 
 /** The plan's mix as shares of the whole. */
 export function targetMixOf(settings) { return mixOfAmounts(splitOfSettings(settings)).shares; }
+
+/**
+ * Which ways hold the split in Settings (shares, bonds, cash, other): Pots & Valves and Buckets in order. The other seven
+ * buy a ladder or a floor (LadderYield.usesLadder) and hold what that costs, whatever the split says.
+ */
+export const readsSplit = (strategyId) => !usesLadder(strategyId || 'pots-and-valves');
+
+/** The ways that buy a ladder or floor and run the rest invested: the test runs that part in shares, whatever the split. */
+const INVESTS_REST = Object.freeze(['ladder-and-ratchet', 'bridge-and-engine', 'floor-and-flex', 'floor-the-schedule', 'floor-to-age']);
+/** Whether a way that buys its income keeps a part invested (the full ladder and the rotation only when the left-over is set to shares). */
+export function investsPart(strategyId, { spareInvested = false } = {}) {
+  return INVESTS_REST.includes(strategyId) || ((strategyId === 'full-il-gilt' || strategyId === 'gilt-rotation') && !!spareInvested);
+}
+
+/**
+ * What a way that buys its income holds at the stop, from its own test's figures: the ladder or floor at its cost at the
+ * plan's yield as bonds, the ladder's cash years as cash, what is left as shares when the way invests it, else as cash; as
+ * shares of the pot the test uses at the stop (`pot`: the plan's middle projection). null when the pot does not buy it.
+ * @param {{ strategyId: string, pot: number, cost: number, cash?: number, spareInvested?: boolean }} o  `cost` includes `cash`
+ */
+export function boughtMixAtStop({ strategyId, pot, cost, cash = 0, spareInvested = false }) {
+  if (!(num(pot) > 0) || !(num(cost) > 0) || num(cost) > num(pot) + 0.5) return null;
+  const c = Math.max(0, Math.min(num(cash), num(cost)));
+  const left = Math.max(0, num(pot) - num(cost));
+  const invested = investsPart(strategyId, { spareInvested });
+  const amounts = { shares: invested ? left : 0, bonds: num(cost) - c, cash: c + (invested ? 0 : left), other: 0 };
+  return { amounts, shares: mixOfAmounts(amounts).shares, pot: num(pot), cost: num(cost), cash: c, left, invested };
+}
 
 /** The latest record with pots in it, by date. */
 function latestRecord(plan) {
@@ -229,48 +257,78 @@ function retiredMode(s, now) {
   try { return deriveTiming(s, now).mode === 'retired'; } catch { return false; }
 }
 
+/** Whether two mixes are the same to the half point in every class. */
+const sameMixes = (a, b) => !!a && !!b && CLASSES.every((k) => Math.abs(num(a[k]) - num(b[k])) < 0.005);
+
 /**
- * The Transition tab's reading (7.15.0), by class and by year: the mix today, the plan's target and the path between them
- * over the moving window, where today sits against the path, this year's step in pounds (new money first), the choice to
- * keep the mix as it is, and for a ladder each year funded or not with what the gaps cost and what this year's step would
- * fund under each order of buying.
+ * The Transition tab's reading (7.15.0), by class and by year.
+ *   - A way that reads the split (Pots & Valves, Buckets in order): the mix today, the plan's mix and the path between them
+ *     over the moving window, where today sits against the path, this year's step in pounds (new money first), the choice
+ *     to keep the mix as it is.
+ *   - A way that buys a ladder or floor, work stopped: no mix to move to and nothing worked out to sell (`target` null).
+ *   - A way that buys a ladder or floor, still saving: the target is what the way holds at the stop (`bought`, from its own
+ *     test: boughtMixAtStop); without it, no target, and `boughtAt` null with `boughtCost` saying what it would cost.
+ *   - For a ladder: each year funded or not, what the gaps cost, and what the money for rungs this year would fund under
+ *     each order of buying (typed, else the bonds part of this year's step).
  * @param {object} plan  the stored plan
- * @param {{ now: Date, settings?: object, ladder?: object|null, yields?: { real: number }|null }} o
+ * @param {{ now: Date, settings?: object, ladder?: object|null, yields?: { real: number }|null,
+ *   bought?: { pot: number, cost: number, cash?: number, spareInvested?: boolean, affordable?: boolean }|null,
+ *   planPayIn?: number|null, spareInvested?: boolean }} o
  */
-export function movingOf(plan, { now, settings = null, ladder = null, yields = null } = {}) {
+export function movingOf(plan, { now, settings = null, ladder = null, yields = null, bought = null, planPayIn = null, spareInvested = false } = {}) {
   const s = settings || (plan && plan.stressTool && plan.stressTool.settings) || {};
   const tr = plan && isObj(plan.transition) ? plan.transition : {};
+  const strategyId = s.strategyId || 'pots-and-valves';
+  const ladderWay = !readsSplit(strategyId);
   const today = mixTodayOf(plan, { settings: s });
-  const target = targetMixOf(s);
+  const stop = stopMonthOf(plan, { now, settings: s });
+  const monthsToStop = stop && monthIndex(stop) != null ? monthIndex(stop) - monthIndex(monthOfDate(now)) : null;
+  // stopped: the stop month has come, or the plan says work has stopped without saying when (deriveTiming's 'retired')
+  const stopped = (monthsToStop != null && monthsToStop <= 0) || retiredMode(s, now);
+  const yearsToStop = stopped || monthsToStop == null ? 0 : Math.max(0, monthsToStop / 12);
+  let target = targetMixOf(s), targetFrom = 'split', boughtAt = null;
+  if (ladderWay) {
+    boughtAt = !stopped && bought && bought.affordable !== false ? boughtMixAtStop({ strategyId, ...bought }) : null;
+    target = boughtAt ? boughtAt.shares : null;
+    targetFrom = boughtAt ? 'bought' : 'none';
+  }
   let saving = target;
   try { saving = savingPathMixes(s, null, plan && plan.accumulationTool && plan.accumulationTool.settings, plan && plan.phases).saving; } catch { saving = target; }
-  const from = { shares: num(saving.equity), bonds: num(saving.bond), cash: num(saving.cash), other: 0 };
+  const from = saving ? { shares: num(saving.equity), bonds: num(saving.bond), cash: num(saving.cash), other: 0 } : zero();
   const sum = CLASSES.reduce((t, k) => t + from[k], 0);
   const fromMix = sum > 0 ? from : target;
   const window = windowOfPlan(plan);
-  const stop = stopMonthOf(plan, { now, settings: s });
-  const monthsToStop = stop && monthIndex(stop) != null ? monthIndex(stop) - monthIndex(monthOfDate(now)) : null;
-  const yearsToStop = monthsToStop == null ? 0 : Math.max(0, monthsToStop / 12);
-  const path = pathOf({ from: fromMix, target, yearsToStop, window });
-  const aim = path.years[0].mix;
-  const drift = driftOf(today.shares, path.now);
-  const keep = isObj(tr.keepMix) && typeof tr.keepMix.at === 'string' ? { at: tr.keepMix.at.slice(0, 10) } : null;
-  const newMoney = Math.max(0, num(tr.newMoney));
-  const step = keep ? null : stepThisYear({ amounts: today.amounts, aim, newMoney });
+  const path = target ? pathOf({ from: fromMix, target, yearsToStop, window }) : null;
+  const aim = path ? path.years[0].mix : null;
+  const drift = path ? driftOf(today.shares, path.now) : null;
+  const keep = target && isObj(tr.keepMix) && typeof tr.keepMix.at === 'string' ? { at: tr.keepMix.at.slice(0, 10) } : null;
+  // new money this year: what the person typed (0 included), else the plan's own pay-in for a year while saving
+  const typedNew = tr.newMoney != null && Number.isFinite(+tr.newMoney);
+  const payIn = !stopped && num(planPayIn) > 0 ? num(planPayIn) : 0;
+  const newMoney = typedNew ? Math.max(0, num(tr.newMoney)) : payIn;
+  const newMoneyFrom = typedNew ? 'typed' : payIn > 0 ? 'plan' : null;
+  const step = target && !keep ? stepThisYear({ amounts: today.amounts, aim, newMoney }) : null;
+  const bondsRow = step ? step.rows.find((r) => r.cls === 'bonds') : null;
+  const stepToBonds = bondsRow ? bondsRow.fromNewMoney + bondsRow.bought : 0;
+  const typedRung = tr.rungMoney != null && Number.isFinite(+tr.rungMoney);
+  const rungMoney = typedRung ? Math.max(0, num(tr.rungMoney)) : stepToBonds >= 1 ? Math.round(stepToBonds) : null;
+  const rungMoneyFrom = typedRung ? 'typed' : rungMoney != null ? 'step' : null;
   let funding = null;
+  const cashYears = ladder && Array.isArray(ladder.years) ? ladder.years.filter((r) => r && r.from === 'cash').map((r) => +r.Y).filter(Number.isFinite) : [];
   if (ladder && yields && Number.isFinite(+yields.real)) {
     const todayIso = monthOfDate(now) + '-' + String(now.getDate()).padStart(2, '0');
     const rows = ladderYearsOf(ladder, { todayIso });
     if (rows.length) {
       const f = ladderFunding(rows, isObj(tr.funded) ? tr.funded : {}, { y: +yields.real });
-      const budget = step ? step.rows.find((r) => r.cls === 'bonds') : null;
-      const toBonds = budget ? budget.fromNewMoney + budget.bought : 0;
-      funding = { ...f, y: +yields.real, budget: toBonds, orders: fundingOrders(f.rows.filter((r) => !r.funded), toBonds) };
+      const budget = rungMoney || 0;
+      funding = { ...f, y: +yields.real, budget, orders: fundingOrders(f.rows.filter((r) => !r.funded), budget), cashYears, typed: isObj(tr.funded) && Object.keys(tr.funded).length > 0 };
     }
   }
   return {
-    today, target, from: fromMix, window, windowChosen: windowChosenOf(plan), stop, yearsToStop, path, aim, drift, keep, newMoney, step, funding,
-    // stopped: the stop month has come, or the plan says work has stopped without saying when (deriveTiming's 'retired')
-    stopped: (monthsToStop != null && monthsToStop <= 0) || retiredMode(s, now)
+    strategyId, ladderWay, investsPart: ladderWay && investsPart(strategyId, { spareInvested: bought ? bought.spareInvested : spareInvested }),
+    today, target, targetFrom, boughtAt, boughtCost: ladderWay && !stopped && bought && num(bought.cost) > 0 ? { cost: num(bought.cost), pot: num(bought.pot) } : null,
+    from: fromMix, sameMix: !stopped && !!target && sameMixes(fromMix, target),
+    window, windowChosen: windowChosenOf(plan), stop, yearsToStop, path, aim, drift, keep,
+    newMoney, newMoneyFrom, planPayIn: payIn, step, rungMoney, rungMoneyFrom, funding, stopped
   };
 }

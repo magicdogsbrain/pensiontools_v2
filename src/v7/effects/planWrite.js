@@ -193,7 +193,7 @@ import { withLaterDraft } from '../../answers/plan/moveStart.js';
 import { dateOf, monthWords } from '../../answers/plan/dates.js';
 import { wayPatch } from '../../answers/plan/way.js';
 import { mixPatch, useMixPatch } from '../../answers/plan/mix.js';
-import { partnerOf, linkPatch, dismissPatch, splitPatches, shareBudgetPatches, whoPaysPatches } from '../../answers/plan/household.js';
+import { partnerOf, linkPatch, dismissPatch, splitPatches, shareBudgetPatches, whoPaysPatches, needPatches, checkHousehold } from '../../answers/plan/household.js';
 import { holdPatch } from '../../answers/plan/hold.js';
 import { tickPatch } from '../../answers/plan/move.js';
 import { amendPatch, withdrawPatch } from '../../answers/plan/keepTest.js';
@@ -612,7 +612,7 @@ export function startPlanWrite(store, { win = null, session = null, local = null
     } else if (op === 'review' || op === 'phase' || op === 'agree') {
       // a review saved or a choice made, put back (7.10.0): the phases as they were, past the guard and the phases' own refusal
       if (lockedRefusal(plan, asSent) || phaseWriteRefusal(plan, asSent, { now: now() })) { fail(planId, 'locked'); return; }
-    } else if (op === 'link' || op === 'dismiss' || op === 'budgetShare' || op === 'split' || op === 'whoPays' || op === 'hold' || op === 'tick' || op === 'amend' || op === 'budget' || op === 'saving' || op === 'potRecord' || op === 'stale' || op === 'recordMonths') {
+    } else if (op === 'link' || op === 'dismiss' || op === 'need' || op === 'budgetShare' || op === 'split' || op === 'whoPays' || op === 'hold' || op === 'tick' || op === 'amend' || op === 'budget' || op === 'saving' || op === 'potRecord' || op === 'stale' || op === 'recordMonths') {
       // the household's writes (road-to-7.md step 9), the record and the tick-offs (step 10), the budget, "What you pay in", the pot record and
       // "Leave it" (step 11b) go where the planner's go: the guard alone decides — by the write's own mark, never by the step the person has since moved to
       if (lockedRefusal(plan, asSent)) { fail(planId, 'locked'); return; }
@@ -716,6 +716,26 @@ export function startPlanWrite(store, { win = null, session = null, local = null
     const p = !share && readsTheirs ? shareBudgetPatches(partner, plan, false, { source: partner }) : shareBudgetPatches(plan, partner, share, { source: plan });
     if (!p.ok) { fail(planId, 'problems'); return; }
     await sendAll(place, planId, p.writes, { line: p.line, op: 'budgetShare' });
+  }
+
+  /**
+   * (7.20.0) "Keep … as what you need" / "Clear the figure kept": the figure typed (household.js checkHousehold), kept on this
+   * plan for this partner with the partner's copy for the pair cleared (needPatches) — `household.need` only, never an income.
+   */
+  async function keepNeed(planId, keep) {
+    const got = await placed(planId);
+    if (!got) return;
+    const { place, plan, state } = got;
+    const partner = partnerIn(state, plan);
+    if (!partner) { fail(planId, 'noPartner'); return; }
+    const pd = state.draft.plan && state.draft.plan.id === String(planId) ? state.draft.plan : null;
+    const c = checkHousehold(plan, partner, pd ? pd.values : {}, { today: state.env.today });
+    const amount = keep ? (c.values['need.amount'] != null ? c.values['need.amount'] : null) : null;
+    if (keep && (amount == null || c.errors['need.amount'])) { fail(planId, 'problems'); return; }
+    const p = needPatches(plan, partner, amount);
+    if (!p.ok) { fail(planId, 'problems'); return; }
+    if (!p.writes.length) { fail(planId, 'same'); return; }
+    await sendAll(place, planId, p.writes, { line: p.line, op: 'need' });
   }
 
   /** The budget's who-pays (the planner's saveBudget): the step's own save, written where the lines live. */
@@ -1904,6 +1924,7 @@ export function startPlanWrite(store, { win = null, session = null, local = null
     else if (action.type === A.PLAN_LINK && s.kind === 'link') run(() => link(s.planId, s.partnerId));
     else if (action.type === A.PLAN_SPLIT && s.kind === 'split') run(() => useSplit(s.planId));
     else if (action.type === A.PLAN_DISMISS && s.kind === 'dismiss') run(() => dismiss(s.planId, s.dismiss !== false));
+    else if (action.type === A.PLAN_NEED && s.kind === 'need') run(() => keepNeed(s.planId, s.keep !== false));
     else if (action.type === A.PLAN_BUDGET_SHARE && s.kind === 'budgetShare') run(() => shareBudget(s.planId, s.share !== false));
     else if (action.type === A.PLAN_HOLD && s.kind === 'hold') run(() => saveHold(s.planId, s.change));
     else if (action.type === A.PLAN_TICK && s.kind === 'tick') run(() => tick(s.planId, s.key, s.done !== false));

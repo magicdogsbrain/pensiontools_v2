@@ -336,15 +336,18 @@ describe('the rule of section 9 (§9.6): the default limit, the fast split, ever
     }), { numRuns: 60 });
   });
 
-  it('a typed need (§9.3): the household\'s net equals it in every year both plans draw; the own draws scale to it before the fill; the "as written" column stays as written; the baseline says both', () => {
+  it('a typed need (§9.3): the household\'s net equals it in every year both plans draw, both ways (7.20.0: each drawing for their own plan is scaled to it too, so the two columns pay the same spending); "as written" is kept beside them; the baseline says both', () => {
     const s = split(planA(), planB({ baseSalary: 20000, accessMethod: 'drawdown' }), { need: 50000 });
     expect(s.need).toBe(50000);
-    for (const r of s.rows.filter((x) => x.activeA && x.activeB && !x.fallback)) expect(Math.abs(sumNet(r.together) - 50000)).toBeLessThan(1);
+    for (const r of s.rows.filter((x) => x.activeA && x.activeB && !x.fallback)) {
+      expect(Math.abs(sumNet(r.together) - 50000)).toBeLessThan(1);
+      expect(Math.abs(sumNet(r.own) - 50000)).toBeLessThan(1);
+    }
     expect(Math.round(s.baseline.net)).toBe(50000);
     expect(s.baseline.typed).toBe(50000);
-    expect(Math.round(s.baseline.written)).toBe(Math.round(s.rows[0].own.netA + s.rows[0].own.netB));
+    expect(Math.round(s.baseline.written)).toBe(Math.round(s.rows[0].written.netA + s.rows[0].written.netB));
     expect(s.baseline.written).toBeGreaterThan(50000);
-    expect(Math.round(s.rows[0].own.grossA)).toBe(64100);                    // as written
+    expect(s.rows[0].own.grossA).toBeLessThan(64100);                        // each for their own plan, at the need
     expect(s.rows[0].together.grossA).toBeLessThan(64100);
     // a need above the two plans' take-home raises both; none typed is the two plans' own
     const up = split(planA(), planB(), { need: 70000 });
@@ -456,8 +459,9 @@ describe('the rule of section 9 (§9.6): the default limit, the fast split, ever
   });
 
   it('"Use this split" under a typed need (§9.3): the steps it writes deliver the typed need — planDrawdown on each plan\'s first step nets £50,000 between them — and the writes are the five keys of the income shape', () => {
-    const a = planA(), b = planB({ baseSalary: 20000, accessMethod: 'drawdown' });
+    const a = planA(), b = planB({ baseSalary: 5000, accessMethod: 'drawdown' });
     const s = split(a, b, { need: 50000 });
+    expect(s.applies).toBe(true);
     const dA = planDrawdown({ targetGross: s.steps.a[0].amount, fixedIncome: 6100, ...BANDS, isaBalance: 0, strategy: 'hold', taxFreeFraction: 0 });
     const dB = planDrawdown({ targetGross: s.steps.b[0].amount, fixedIncome: 0, ...BANDS, isaBalance: 0, strategy: 'hold', taxFreeFraction: 0 });
     expect(Math.abs(dA.net + dB.net - 50000)).toBeLessThan(2);           // the steps are rounded to the pound

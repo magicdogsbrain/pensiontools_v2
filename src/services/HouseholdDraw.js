@@ -25,14 +25,14 @@
 
 import { planDrawdown } from './DrawdownStrategy.js';
 import { grossToNet, netToGross, calculateTax, taxKinks } from './TaxCalculator.js';
-import { targetForYear, startOffset, spFor, isRetired } from './HouseholdService.js';
+import { targetForYear, startOffset, spFor } from './HouseholdService.js';
 import { sippTodayOf, potScaleOf, isaTodayOrAtRetirement } from './PotsAtRetirement.js';
 import { ISA_STRATEGIES } from './IsaDrawdown.js';
 import { currentAgeNow } from '../utils/StatePensionUtils.js';
 import { taxYearStartOf, deriveTiming } from './PlanTiming.js';
 import { pensionLockOf } from './PensionLock.js';
 import { simpleHash } from '../utils/MathUtils.js';
-import { withoutPotsAsOf } from './PlanFromToday.js';
+import { withoutPotsAsOf, runPositionOf } from './PlanFromToday.js';
 import { futuresOutOfTen } from './OneAnswer.js';
 import { PENSION_ACCESS } from './PensionAge.js';
 
@@ -71,8 +71,9 @@ export function personProfile(settings, { now = new Date(), years } = {}) {
   const rows = [];
   for (let c = 0; c <= yearsN; c++) {
     const y = c - off;
-    const working = y < 0 && !isRetired(s);
-    const active = !working && y <= dur;
+    // (7.20.0) nothing is drawn before the plan's year 0 (its first tax year, startOffset): someone retired whose plan starts
+    // in a later tax year draws nothing in the household's count until then, as their own plan's pages show
+    const active = y >= 0 && y <= dur;
     const planYear = Math.max(0, y);
     const target = active ? targetForYear(s, planYear) : 0;
     const spNow = active && (y >= sp.startYear || sp.paidNow) ? sp.annual : 0;   // a State Pension already being paid counts this year (7.12.0)
@@ -86,8 +87,11 @@ export function personProfile(settings, { now = new Date(), years } = {}) {
     const spNow = y >= sp.startYear ? sp.annual : 0, db = +s.dbAmount > 0 && y >= (+s.dbStartYear || 0) ? +s.dbAmount : 0, other = +s.other || 0;
     return { y, target: targetForYear(s, y), fixed: spNow + db + other };
   }) : null;
+  // the plan years its own test starts after (PlanFromToday.runPositionOf): its cone's year 0 is plan year runFrom
+  let runFrom = 0;
+  try { runFrom = runPositionOf(s, deriveTiming(s, now)).elapsedYears; } catch { runFrom = 0; }
   return {
-    rows, dur, off, startAge, bands: bandsOf(s), isaStrategy: s.isaDrawdownStrategy || ISA_STRATEGIES.TAX_EFFICIENT, sp,
+    rows, dur, off, runFrom, startAge, bands: bandsOf(s), isaStrategy: s.isaDrawdownStrategy || ISA_STRATEGIES.TAX_EFFICIENT, sp,
     ...(lived ? { lived } : {}),
     pot: potOf(s), isa: Math.max(0, +isaTodayOrAtRetirement(s) || 0),
     spAge: Number.isFinite(sp.startYear) && sp.annual > 0 ? startAge + sp.startYear : null,
@@ -268,44 +272,62 @@ function countSplit(PA, PB, years, { limit, need }) {
   const smaller = (PB.pot + PB.isa) <= (PA.pot + PA.isa) ? 'b' : 'a';
   const Psmall = smaller === 'b' ? PB : PA;
   const state = { potLeft: { a: PA.pot, b: PB.pot }, isaLeft: { a: PA.isa, b: PB.isa }, smaller };
-  let isaOwnA = PA.isa, isaOwnB = PB.isa;
+  let isaOwnA = PA.isa, isaOwnB = PB.isa, isaWrittenA = PA.isa, isaWrittenB = PB.isa;
   const rows = [];
   const schedTogether = { a: [], b: [] }, schedOwn = { a: [], b: [] };
   // the years a started plan has already lived: its own figures, the same both ways (nothing can move in the past)
   for (const [P, k] of [[PA, 'a'], [PB, 'b']]) for (const l of P.lived || []) { schedOwn[k][l.y] = l.target; schedTogether[k][l.y] = l.target; }
   const fixedNetOf = (P, r) => grossToNet(r.fixed, P.bands.pa, P.bands.brl, P.bands.hrl);
-  const anchorsOf = (rA, rB, ownA, ownB, N) => {   // where each person starts: their own draw, or (§9.3) the draws scaled to the typed need in proportion to their nets
-    const asIs = (own, r) => ({ taxable: Math.max(0, own.taxable - r.fixed), isa: own.isa });
-    if (need == null) return [asIs(ownA, rA), asIs(ownB, rB)];
+  const grossOf = (P, net) => Math.max(0, netToGross(net, P.bands.pa, P.bands.brl, P.bands.hrl));
+  /**
+   * (§9.3; 7.20.0) Each plan drawing for itself at the household's need: the pots' share of the need (what is left after the
+   * money that comes anyway) split in proportion to what each plan's own pots pay as written. This is the "each draws for
+   * their own plan" column when a need is set, so both columns pay the same spending and the difference between them is tax
+   * alone (until 7.20.0 that column stayed as written, so a lower need was counted as a tax saving).
+   */
+  const scaledNets = (rA, rB, wA, wB, N) => {
     const fixedA = fixedNetOf(PA, rA), fixedB = fixedNetOf(PB, rB);
-    const drawA = Math.max(0, ownA.net - fixedA), drawB = Math.max(0, ownB.net - fixedB);
+    const drawA = Math.max(0, wA.net - fixedA), drawB = Math.max(0, wB.net - fixedB);
     const x = Math.max(0, N - fixedA - fixedB);                                   // what the pots must pay after the money that comes anyway
     const shareA = drawA + drawB > 0 ? drawA / (drawA + drawB) : (smaller === 'b' ? 1 : 0);
-    const at = (P, r, net, isaLeft) => { const d = drawFor(P, r, Math.max(0, netToGross(net, P.bands.pa, P.bands.brl, P.bands.hrl)), isaLeft); return { taxable: Math.max(0, d.taxable - r.fixed), isa: d.isa }; };
-    return [rA.active ? at(PA, rA, fixedA + x * shareA, isaOwnA) : asIs(ownA, rA), rB.active ? at(PB, rB, fixedB + x * (1 - shareA), isaOwnB) : asIs(ownB, rB)];
+    return { a: fixedA + x * shareA, b: fixedB + x * (1 - shareA) };
   };
+  const asIs = (own, r) => ({ taxable: Math.max(0, own.taxable - r.fixed), isa: own.isa });
   for (let c = 0; c <= years; c++) {
     const rA = PA.rows[c], rB = PB.rows[c];
-    const ownA = drawFor(PA, rA, rA.target, isaOwnA), ownB = drawFor(PB, rB, rB.target, isaOwnB);
-    const written = ownA.net + ownB.net;
-    const N = need != null ? need : written;
-    const [anchorA, anchorB] = anchorsOf(rA, rB, ownA, ownB, N);
-    const split = N > 0 ? togetherYear(PA, PB, rA, rB, ownA, ownB, anchorA, anchorB, state, limit) : null;
+    // the two plans as written, every year (what "the two plans as written pay" says, whatever need is set)
+    const wA = drawFor(PA, rA, rA.target, isaWrittenA), wB = drawFor(PB, rB, rB.target, isaWrittenB);
+    isaWrittenA = wA.isaLeft; isaWrittenB = wB.isaLeft;
+    const written = wA.net + wB.net;
+    // a need set applies in the years both plans draw (7.20.0): before the second plan begins, or after one has reached its
+    // last age, each plan pays as it is written — a wage or a plan's end is not the household's need to share
+    const typedHere = need != null && rA.active && rB.active;
+    const N = typedHere ? need : written;
+    let grossOwnA = rA.target, grossOwnB = rB.target, ownA, ownB;
+    if (typedHere) {
+      const nets = scaledNets(rA, rB, wA, wB, N);
+      grossOwnA = grossOf(PA, nets.a); grossOwnB = grossOf(PB, nets.b);
+      ownA = drawFor(PA, rA, grossOwnA, isaOwnA); ownB = drawFor(PB, rB, grossOwnB, isaOwnB);
+    } else {
+      ownA = drawFor(PA, rA, rA.target, isaOwnA); ownB = drawFor(PB, rB, rB.target, isaOwnB);
+    }
+    const split = N > 0 ? togetherYear(PA, PB, rA, rB, ownA, ownB, asIs(ownA, rA), asIs(ownB, rB), state, limit) : null;
     isaOwnA = ownA.isaLeft; isaOwnB = ownB.isaLeft;
     // a person whose net is their own plan's keeps their own target (the gross-equivalent of a net below the guaranteed income is not a draw)
-    const targetA = split ? (Math.abs(split.netA - ownA.net) < 0.005 ? rA.target : Math.max(0, netToGross(split.netA, PA.bands.pa, PA.bands.brl, PA.bands.hrl))) : rA.target;
-    const targetB = split ? (Math.abs(split.netB - ownB.net) < 0.005 ? rB.target : Math.max(0, netToGross(split.netB, PB.bands.pa, PB.bands.brl, PB.bands.hrl))) : rB.target;
+    const targetA = split ? (Math.abs(split.netA - ownA.net) < 0.005 ? grossOwnA : grossOf(PA, split.netA)) : grossOwnA;
+    const targetB = split ? (Math.abs(split.netB - ownB.net) < 0.005 ? grossOwnB : grossOf(PB, split.netB)) : grossOwnB;
     // the smaller pension empty in the count (§9.5): its plan's draw is the ISA's while that lasts and the other pension's for the rest
     const emptied = split && Psmall.pot > 0 && state.potLeft[smaller] <= 1e-9;
     const togA = emptied && smaller === 'a' ? isaOnlyDraw(PA, rA, split.isaA, state.isaLeft.a) : drawFor(PA, rA, targetA, state.isaLeft.a);
     const togB = emptied && smaller === 'b' ? isaOnlyDraw(PB, rB, split.isaB, state.isaLeft.b) : drawFor(PB, rB, targetB, state.isaLeft.b);
     state.isaLeft.a = togA.isaLeft; state.isaLeft.b = togB.isaLeft;
     state.potLeft.a = Math.max(0, state.potLeft.a - togA.sipp); state.potLeft.b = Math.max(0, state.potLeft.b - togB.sipp);
-    const own = { netA: ownA.net, netB: ownB.net, taxA: ownA.tax, taxB: ownB.tax, drawA: ownA.sipp, drawB: ownB.sipp, isaA: ownA.isa, isaB: ownB.isa, grossA: rA.target, grossB: rB.target, taxableA: ownA.taxable, taxableB: ownB.taxable };
+    const own = { netA: ownA.net, netB: ownB.net, taxA: ownA.tax, taxB: ownB.tax, drawA: ownA.sipp, drawB: ownB.sipp, isaA: ownA.isa, isaB: ownB.isa, grossA: grossOwnA, grossB: grossOwnB, taxableA: ownA.taxable, taxableB: ownB.taxable };
     const together = { netA: togA.net, netB: togB.net, taxA: togA.tax, taxB: togB.tax, drawA: togA.sipp, drawB: togB.sipp, isaA: togA.isa, isaB: togB.isa, grossA: targetA, grossB: targetB, taxableA: togA.taxable, taxableB: togB.taxable };
-    rows.push({ year: c, ageA: rA.age, ageB: rB.age, activeA: rA.active, activeB: rB.active, own, together, saving: (own.taxA + own.taxB) - (together.taxA + together.taxB), fallback: !split, left: { a: state.potLeft.a, b: state.potLeft.b } });
-    if (rA.y >= 0 && rA.y <= PA.dur) { schedOwn.a[rA.y] = rA.target; schedTogether.a[rA.y] = targetA; }
-    if (rB.y >= 0 && rB.y <= PB.dur) { schedOwn.b[rB.y] = rB.target; schedTogether.b[rB.y] = targetB; }
+    rows.push({ year: c, ageA: rA.age, ageB: rB.age, activeA: rA.active, activeB: rB.active, own, together, written: { netA: wA.net, netB: wB.net, taxA: wA.tax, taxB: wB.tax }, typed: typedHere,
+      fixed: { a: rA.fixed, b: rB.fixed }, saving: (own.taxA + own.taxB) - (together.taxA + together.taxB), fallback: !split, left: { a: state.potLeft.a, b: state.potLeft.b } });
+    if (rA.y >= 0 && rA.y <= PA.dur) { schedOwn.a[rA.y] = grossOwnA; schedTogether.a[rA.y] = targetA; }
+    if (rB.y >= 0 && rB.y <= PB.dur) { schedOwn.b[rB.y] = grossOwnB; schedTogether.b[rB.y] = targetB; }
   }
   const fill = (arr, len) => Array.from({ length: len + 1 }, (_, y) => (arr[y] == null ? 0 : arr[y]));
   const schedules = { own: { a: fill(schedOwn.a, PA.dur), b: fill(schedOwn.b, PB.dur) }, together: { a: fill(schedTogether.a, PA.dur), b: fill(schedTogether.b, PB.dur) } };
@@ -369,7 +391,10 @@ export function householdDrawSplit(a, b, { limit = null, need = null, now = new 
   // the baseline (§9.1): the couple's take-home a year, the same both ways unless a need was typed; and what the smaller pension's figure is made of
   const base = first || rows.find((r) => r.activeA || r.activeB) || rows[0];
   const S = smaller.toUpperCase(), L = (smaller === 'b' ? 'a' : 'b').toUpperCase();
-  const baseline = base ? { year: base.year, net: base.together.netA + base.together.netB, written: base.own.netA + base.own.netB, typed } : { year: 0, net: 0, written: 0, typed };
+  // (7.20.0) "the two plans as written pay": the first year both plans draw (else the first either draws), the same whatever
+  // need is typed — until 7.20.0 it was read from the first year the split saved, which moved with the need typed
+  const both = rows.find((r) => r.activeA && r.activeB) || rows.find((r) => r.activeA || r.activeB) || rows[0];
+  const baseline = both ? { year: both.year, net: both.together.netA + both.together.netB, written: both.written.netA + both.written.netB, typed, bothDraw: !!(both.activeA && both.activeB) } : { year: 0, net: 0, written: 0, typed, bothDraw: false };
   const madeOf = base ? { year: base.year, pays: base.together['draw' + S], own: base.own['draw' + S], moved: base.together['draw' + S] - base.own['draw' + S], stops: base.own['draw' + L] - base.together['draw' + L] } : null;
   return {
     names: { a: nameA, b: nameB }, smaller, larger: smaller === 'b' ? 'a' : 'b', untilAge, untilC,
@@ -385,6 +410,9 @@ export function householdDrawSplit(a, b, { limit = null, need = null, now = new 
       together: { a: needByYear(schedules.together.a, PA), b: needByYear(schedules.together.b, PB) }
     },
     unused: first ? unusedWords(first, PA, PB, smaller) : null,
+    // (7.20.0) the tax year the rows count from, every year's figures in a compact form (the table "Who draws what, year by
+    // year" shows them), and the figures the sentence explaining a saving is made of — all from the rows, nothing new
+    thisTaxYear: taxYearStartOf(now), years: yearRowsOf(rows), why: first ? whyOf(first, PA, PB, smaller) : null,
     note2028: pensionAgeNote(rows, { a: sA, b: sB }, { a: nameA, b: nameB }, now),
     ladderNote: ladderNote({ a: PA, b: PB }, { a: nameA, b: nameB }),
     fingerprint: splitFingerprint(sA, sB)
@@ -428,6 +456,38 @@ export function settingsWithSchedule(settings, schedule, steps) {
 function needByYear(schedule, P) {
   // a year a started plan has already lived (y + off < 0) is read from its own lived figures
   return schedule.map((v, y) => { const r = (y + P.off < 0 && P.lived ? P.lived[y] : null) || P.rows[y + P.off] || P.rows[P.rows.length - 1]; return Math.max(0, v - (r ? r.fixed : 0)); });
+}
+
+/**
+ * Every year of the count in a compact form (7.20.0), the years either plan draws: what each draws from the pension and the ISA,
+ * the tax each pays and what each has after tax — each drawing for their own plan (`own`: as written, or scaled to the need
+ * set) and drawn as a couple, tax first (`together`) — with the tax the household saves. The money that comes anyway is the
+ * same both ways (`fixed`). Every figure is the row's own.
+ */
+function yearRowsOf(rows) {
+  const way = (w) => ({ drawA: w.drawA, drawB: w.drawB, isaA: w.isaA, isaB: w.isaB, taxA: w.taxA, taxB: w.taxB, netA: w.netA, netB: w.netB });
+  return rows.filter((r) => r.activeA || r.activeB).map((r) => ({ year: r.year, ageA: r.ageA, ageB: r.ageB, activeA: r.activeA, activeB: r.activeB, typed: !!r.typed,
+    fixed: { a: r.fixed.a, b: r.fixed.b }, own: way(r.own), together: way(r.together), written: { netA: r.written.netA, netB: r.written.netB }, saving: r.saving }));
+}
+
+/**
+ * What the sentence explaining a saving is made of (7.20.0), from the first year that saves (each drawing for their own plan
+ * against drawn together, the same spending both ways): the larger pension's top rate and how much of its draw is taxed at it,
+ * what of the smaller one's tax-free allowance and 20% band its own plan leaves unused, how much more the smaller pension pays
+ * drawn together, the household's take-home that year and the tax saved. A clause with nothing in it is left out by the words.
+ */
+function whyOf(first, PA, PB, smaller) {
+  const big = smaller === 'b' ? 'a' : 'b', S = smaller.toUpperCase(), B = big.toUpperCase();
+  const Pb = big === 'a' ? PA : PB, Ps = smaller === 'a' ? PA : PB;
+  const tb = first.own['taxable' + B], ts = first.own['taxable' + S];
+  const over = Math.max(0, tb - Pb.bands.brl), basic = Math.max(0, Math.min(tb, Pb.bands.brl) - Pb.bands.pa);
+  return {
+    year: first.year,
+    bigRate: over > 0.5 ? 40 : basic > 0.5 ? 20 : 0, bigOn: over > 0.5 ? over : basic,
+    allowance: Math.max(0, Ps.bands.pa - ts), band: Math.max(0, Ps.bands.brl - Math.max(Ps.bands.pa, ts)),
+    moved: Math.max(0, first.together['draw' + S] - first.own['draw' + S]),
+    net: first.together.netA + first.together.netB, saving: first.saving
+  };
 }
 
 function unusedWords(first, PA, PB, smaller) {
@@ -506,7 +566,7 @@ const at = (arr, i) => (Array.isArray(arr) && arr.length ? arr[Math.max(0, Math.
  * already behind it has no figure.
  */
 export function potAtAge(r, P, age) {
-  const lived = Math.max(0, -(P.off || 0));
+  const lived = Math.max(0, +P.runFrom || 0);
   const y = age - P.startAge - lived;
   if (y < 0 || !r || !r.cones || !r.cones.wealth) return null;
   return at(r.cones.wealth.p50, Math.min(y, P.dur - lived));

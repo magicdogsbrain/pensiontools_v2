@@ -25,7 +25,7 @@
 import { householdStartsOf, startsWords, startsSlotsOf } from '../../services/HouseholdStarts.js';
 import { settingsForScreen } from '../../services/PlanReading.js';
 import { testReadyOf } from '../../services/PlanFigures.js';
-import { personProfile, splitFingerprint, SPLIT_HEADLINE_MIN, settingsWithSchedule, noSplitWords } from '../../services/HouseholdDraw.js';
+import { personProfile, splitFingerprint, SPLIT_HEADLINE_MIN, settingsWithSchedule, noSplitWords, householdDrawSplit } from '../../services/HouseholdDraw.js';
 import { isLockedPlan, splitWriteMode, shapeWords, splitCopyNames, SPLIT_KEYS } from '../../services/HouseholdSplitApply.js';
 import { budgetSharedFromOf, shareBudgetWrite, stopSharingWrite, sharedBudgetView, ownSideOf } from '../../services/PlanCommit.js';
 import { summariseBudget } from '../../services/BudgetModel.js';
@@ -42,7 +42,7 @@ import { pounds } from './income.js';
 import { HOUSEHOLD_FIELDS, HOUSEHOLD_WRITES, PAID_BYS, LATER_DRAFT_WRITES } from './schema.js';
 import { laterDraftPatch } from './moveStart.js';
 import { dateOf, dayWords } from './dates.js';
-import { planEndAgeOf } from '../../services/PlanTiming.js';
+import { planEndAgeOf, taxYearLabel, taxYearStartOf } from '../../services/PlanTiming.js';
 import { shownPlanNameOn } from '../../services/PlanName.js';
 
 /**
@@ -115,7 +115,7 @@ export function boxesOf(plan, partner, { today }) {
   const read = readBudget(plan, partner ? [{ plan: partner }] : []);
   return {
     'link.choice': '',
-    'need.amount': '',
+    'need.amount': (() => { const k = storedNeedOf(plan, partner); return k ? String(k.amount) : ''; })(),   // the need kept for the pair (7.20.0)
     'limit.kind': 'none', 'limit.age': String(s.spAge[s.smaller] || 67), 'limit.amount': '',
     'survivor.who': 'a', 'survivor.atAge': String(ageOf('a') + CHECK_DEFAULTS.survivorInYears), 'survivor.spendPct': String(CHECK_DEFAULTS.spendPct), 'survivor.dbPct': String(CHECK_DEFAULTS.dbPct),
     'care.who': 'a', 'care.fromAge': String(ageOf('a') + CHECK_DEFAULTS.careInYears), 'care.years': String(CHECK_DEFAULTS.careYears), 'care.cost': String(CHECK_DEFAULTS.careCost),
@@ -213,12 +213,19 @@ export function checkHousehold(plan, partner, typed, { today }) {
   const limit = kind === 'fast' ? { kind: 'none' }
     : kind === 'untilAge' && values['limit.age'] != null ? { kind: 'untilAge', who: s.smaller, age: values['limit.age'] }
       : kind === 'keepAtLeast' && values['limit.amount'] != null ? { kind: 'keepAtLeast', who: s.smaller, amount: values['limit.amount'] } : null;
-  const need = values['need.amount'] != null ? values['need.amount'] : null;
+  // (7.20.0) the need typed (a draft until it is kept), else the one kept for the pair, else the shared budget's, else none
+  // the box starts from the one kept (boxesOf), so a blank box is the shared budget's figure or the plans as written
+  const kept = storedNeedOf(plan, partner);
+  const fromBudget = budgetNeedOf(plan, partner);
+  const typedNeed = values['need.amount'] != null ? values['need.amount'] : null;
+  const need = typedNeed != null ? typedNeed : fromBudget;
+  const hn = { kept: kept ? kept.amount : null, budget: fromBudget, typed: typedNeed, from: typedNeed != null ? (kept && kept.amount === typedNeed ? 'kept' : 'typed') : fromBudget != null ? 'budget' : 'written',
+    dirty: (typedNeed == null ? null : typedNeed) !== (kept ? kept.amount : null) };
   const survivor = ['survivor.who', 'survivor.atAge', 'survivor.spendPct', 'survivor.dbPct'].every((k) => values[k] != null)
     ? { who: values['survivor.who'], atAge: values['survivor.atAge'], spendPct: values['survivor.spendPct'], dbPct: values['survivor.dbPct'] } : null;
   const care = ['care.who', 'care.fromAge', 'care.years', 'care.cost'].every((k) => values[k] != null)
     ? { who: values['care.who'], fromAge: values['care.fromAge'], years: values['care.years'], cost: values['care.cost'] } : null;
-  return { ok, values, errors, applies: app, cards, read, run: { limit, need, survivor, care }, boxes, shown };
+  return { ok, values, errors, applies: app, cards, read, run: { limit, need, survivor, care }, boxes, shown, need: hn };
 }
 
 // ---- the writes -------------------------------------------------------------------------------------------------------------
@@ -234,6 +241,67 @@ export function linkPatch(plan, partnerId) {
   if (was === next) return { ok: true, errors: {}, patch: {}, previous: {}, line: null };
   const previous = { 'household.partnerScenarioId': plan.household && 'partnerScenarioId' in plan.household ? copy(plan.household.partnerScenarioId) : undefined };
   return { ok: true, errors: {}, patch: declared({ 'household.partnerScenarioId': next }), previous, line: { id: next ? 'linked' : 'unlinked', slots: {} } };
+}
+
+/**
+ * (7.20.0) What the two of you need, after tax, a year, in today's money: one figure for the pair, kept once. It is kept on the
+ * plan it was typed on as { amount, partnerScenarioId } and read either way (this plan's for this partner, else the partner's
+ * naming this plan), so both views and both plans' pages read the same figure. `storedNeedOf` → { amount, on: 'mine'|'theirs' }
+ * or null.
+ */
+export function storedNeedOf(plan, partner) {
+  if (!plan || !partner) return null;
+  const of = (p, other) => {
+    const n = p && p.household && isObj(p.household.need) ? p.household.need : null;
+    const amount = n ? Math.round(+n.amount) : NaN;
+    return n && String(n.partnerScenarioId) === String(other.id) && amount >= 1 && amount <= 50000000 ? amount : null;
+  };
+  const mine = of(plan, partner);
+  if (mine != null) return { amount: mine, on: 'mine' };
+  const theirs = of(partner, plan);
+  return theirs != null ? { amount: theirs, on: 'theirs' } : null;
+}
+
+/**
+ * (7.20.0) Where the household's need starts from, when none is kept: the shared budget (the household's total after tax a year,
+ * BudgetModel.summariseBudget), when the two plans share one; else null — the two plans as written pay what they pay.
+ */
+export function budgetNeedOf(plan, partner, entries = null) {
+  if (!plan || !partner) return null;
+  const shared = budgetSharedFromOf(plan) === String(partner.id) || budgetSharedFromOf(partner) === String(plan.id);
+  if (!shared) return null;
+  const holder = budgetSharedFromOf(plan) === String(partner.id) ? partner : plan;
+  const b = holder.budgetTool && isObj(holder.budgetTool.settings) ? holder.budgetTool.settings : null;
+  if (!b) return null;
+  let total = null;
+  try { total = summariseBudget(b).householdComfortableAnnual; } catch (e) { total = null; }
+  void entries;
+  return Number.isFinite(+total) && +total >= 1 ? Math.round(+total) : null;
+}
+
+/** The household's need: what is kept, else the shared budget's, else null (the plans as written), with where it came from. */
+export function householdNeedOf(plan, partner) {
+  const kept = storedNeedOf(plan, partner);
+  if (kept) return { amount: kept.amount, from: 'kept', on: kept.on };
+  const b = budgetNeedOf(plan, partner);
+  return b != null ? { amount: b, from: 'budget', on: null } : { amount: null, from: 'written', on: null };
+}
+
+/**
+ * (7.20.0) "Keep this as what you need" (amount) or "Go back to …" (null): the figure kept on this plan for this partner, the
+ * partner's copy for this pair cleared so the pair keeps one. Writes `household.need` and nothing else; never a plan's income.
+ */
+export function needPatches(plan, partner, amount) {
+  if (!plan || !partner) return { ok: false, errors: { plan: 'noPartner' }, writes: [] };
+  const n = amount == null ? null : Math.round(+amount);
+  if (n != null && !(n >= 1 && n <= 50000000)) return { ok: false, errors: { 'need.amount': 'tooLow' }, writes: [] };
+  const was = (p) => (p.household && 'need' in p.household ? copy(p.household.need) : undefined);
+  const names = (p, other) => !!(p.household && isObj(p.household.need) && String(p.household.need.partnerScenarioId) === String(other.id));
+  const writes = [];
+  const mineNext = n == null ? null : { amount: n, partnerScenarioId: String(partner.id) };
+  if (n != null || names(plan, partner)) writes.push({ planId: String(plan.id), patch: declared({ 'household.need': mineNext }), previous: { 'household.need': was(plan) } });
+  if (names(partner, plan)) writes.push({ planId: String(partner.id), patch: declared({ 'household.need': null }), previous: { 'household.need': was(partner) } });
+  return { ok: true, errors: {}, writes, line: { id: n == null ? 'needCleared' : 'needKept', slots: { need: n == null ? '' : pounds(n) } } };
 }
 
 /** "Keep things as they are" (HouseholdSplitApply.dismissalFor) on this plan, or "Show it again" (null), as the planner writes it. */
@@ -375,17 +443,19 @@ const endAgeOf = (ss, now) => (ss ? planEndAgeOf(ss, now) : null);
  */
 export function householdYearsOf(timeline, thisYear) {
   const rows = Array.isArray(timeline) ? timeline : [];
-  const said = (r) => [!!r.workingA, !!r.workingB, !!r.endedA, !!r.endedB, pounds((+r.spA || 0) + (+r.spB || 0)), pounds((+r.db || 0) + (+r.other || 0))].join('|');
+  const said = (r) => [!!r.workingA, !!r.workingB, !!r.endedA, !!r.endedB, !!r.beforeA, !!r.beforeB, pounds((+r.spA || 0) + (+r.spB || 0)), pounds((+r.db || 0) + (+r.other || 0))].join('|');
   return rows.map((r, i) => ({
-    year: String(r.calendarYear != null ? r.calendarYear : thisYear + r.year), shown: i % 5 === 0 || (i > 0 && said(r) !== said(rows[i - 1])),
-    beforeStatePension: !!r.beforeStatePension, workingA: !!r.workingA, workingB: !!r.workingB, endedA: !!r.endedA, endedB: !!r.endedB,
+    // (7.20.0) the tax year, with each person's age in it as their own plan's page has it
+    year: r.taxYear != null ? taxYearLabel(r.taxYear) : String(r.calendarYear != null ? r.calendarYear : thisYear + r.year), taxYear: r.taxYear != null ? r.taxYear : null,
+    ages: r.ageA != null && r.ageB != null ? r.ageA + ' / ' + r.ageB : '', shown: i % 5 === 0 || (i > 0 && said(r) !== said(rows[i - 1])),
+    beforeStatePension: !!r.beforeStatePension, workingA: !!r.workingA, workingB: !!r.workingB, endedA: !!r.endedA, endedB: !!r.endedB, beforeA: !!r.beforeA, beforeB: !!r.beforeB,
     needA: pounds(r.needA), needB: pounds(r.needB), sp: pounds((+r.spA || 0) + (+r.spB || 0)), other: pounds((+r.db || 0) + (+r.other || 0)), draw: pounds(r.drawNeed)
   }));
 }
 
 /** "What you would have left, combined": every fifth year of the pooled fan, in pounds (both views; step F6). */
-export function householdLeftOf(potFan, thisYear) {
-  return r5(potFan).map((f) => ({ year: String(thisYear + f.year), p10: pounds(f.p10), p50: pounds(f.p50), p90: pounds(f.p90) }));
+export function householdLeftOf(potFan, thisYear, taxYear0 = null) {
+  return r5(potFan).map((f) => ({ year: taxYear0 != null && Number.isFinite(+taxYear0) ? taxYearLabel(+taxYear0 + f.year) : String(thisYear + f.year), p10: pounds(f.p10), p50: pounds(f.p50), p90: pounds(f.p90) }));
 }
 
 export { householdMarksOf, HOUSEHOLD_SLOT_MARKS, householdSlotMarks, householdRowFact } from '../../reading/sentenceMarks.js';
@@ -396,7 +466,7 @@ export { householdMarksOf, HOUSEHOLD_SLOT_MARKS, householdSlotMarks, householdRo
  * plan is tested (7.12.0); when one plan fell short and the other paid, said per side in that plan's owner's ages.
  * Both views read it (step F6): the full view hands the pooled run as `{ combined }`.
  */
-export function householdVerdictOf(res, names, offsets, ends) { return verdictView(res, names, offsets, ends); }
+export function householdVerdictOf(res, names, offsets, ends, need = null) { return verdictView(res, names, offsets, ends, need); }
 /**
  * The household's own figure (the lead's ruling 9): the two kept plans' reading (householdRun.js householdLastsOf, carried on
  * runHousehold's result as `lasts`) — the weighted chance when the plans are weighed, else the share that lasted. Null when
@@ -417,7 +487,7 @@ export function personNameOf(name) {
   if (!t || t.length > 30 || NOT_PEOPLE.has(t.toLowerCase())) return null;
   return /^[A-Z][a-z’'-]+(?: [A-Z][a-z’'-]+)?$/.test(t) ? t : null;
 }
-function verdictView(res, names, offsets, ends) {
+function verdictView(res, names, offsets, ends, need = null) {
   const c = res && res.combined;
   if (!c) return null;
   // (ruling Z5c) the sentences about a person say the person's name when both plans are named as people, else you / your partner
@@ -436,10 +506,13 @@ function verdictView(res, names, offsets, ends) {
     : null;
   return {
     head: headOf(share), share, pct: pct(share), words: inTen(share), pooled: !!c.pooled, covered, tested,
+    counts: own != null ? 'weighted' : 'pooled', need: need != null ? pounds(need) : null,
     rows: [
       { id: 'household', words: inTen(share), pct: pct(share) },
-      { id: 'a', name: names.a, words: inTen(c.successA), pct: pct(c.successA) },
-      { id: 'b', name: names.b, words: inTen(c.successB), pct: pct(c.successB) },
+      // (7.20.0) a plan alone is the count its own page gives ("{pct}% of 1,000 futures … to {age}"), said with the age it is
+      // counted to; at a need set it is that plan drawing for itself at the need, said beside it
+      { id: 'a', name: names.a, words: inTen(c.successA), pct: pct(c.successA), to: ends && ends.a != null ? String(ends.a) : null },
+      { id: 'b', name: names.b, words: inTen(c.successB), pct: pct(c.successB), to: ends && ends.b != null ? String(ends.b) : null },
       { id: 'both', words: inTen(c.jointSuccess), pct: pct(c.jointSuccess) }
     ],
     // a plan that begins later (a positive offset); a started plan's negative offset is not a later start (6.50.0)
@@ -457,9 +530,8 @@ function verdictView(res, names, offsets, ends) {
  * or too little to show) when it would earn the comparison itself; with what it does by the State Pension age, which is where
  * the years after the pension is empty are paid for.
  */
-function splitView(split, fig, names, saved, mode) {
+export function splitView(split, fig, names, saved, mode) {
   if (!split) return null;
-  const u = split.unused || {};
   const small = split.smaller, big = split.larger;
   const fastMore = split.fast && split.limitDefaulted ? split.fast.saving.year - split.saving.year : 0;
   const fastUntil = split.fast ? Math.round(split.fast.saving.until - split.saving.until) : 0;
@@ -467,27 +539,80 @@ function splitView(split, fig, names, saved, mode) {
   const ages = (fig && fig.ages) || [67, 75, 90];
   const cell = (v) => (v == null ? '—' : pounds(v));
   const way = (w) => (w ? { a: w.potA.map(cell).join(' / '), b: w.potB.map(cell).join(' / '), lasts: w.lasts ? w.lasts.household.words : '…', left: w.left90 ? pounds(w.left90.p50) + ' / ' + pounds(w.left90.p10) : '…' } : null);
+  // (7.20.0) the tax years the rows count from: every year said as a tax year
+  const ty0 = Number.isFinite(+split.thisTaxYear) ? +split.thisTaxYear : null;
+  const tyOf = (c) => (ty0 == null ? String(c) : taxYearLabel(ty0 + c));
+  const years = Array.isArray(split.years) ? split.years : [];
+  const saves = years.filter((r) => Math.abs(r.saving) >= 0.5);
+  const total = years.reduce((t, r) => t + (+r.saving || 0), 0);
+  const firstYear = split.tax && split.tax.firstYear ? split.tax.firstYear.year : saves.length ? saves[0].year : null;
+  const w = split.why;
+  const unusedList = w ? [w.allowance >= 1 ? 'allowance' : null, w.band >= 1 ? 'band' : null].filter(Boolean) : [];
+  const typed = split.need != null;
+  const pair = (o, t) => ({ own: pounds(o), together: pounds(t), same: Math.abs(o - t) < 0.5 });
+  const sum = (sel) => years.reduce((t, r) => t + (+sel(r) || 0), 0);
   return {
     applies: !!split.applies, unchanged: !!split.unchanged, dismissed: saved.dismissed,
     // "nothing to move", said once in both views (HouseholdDraw.noSplitWords, 7.12.0)
     noneWords: (() => { const n = noSplitWords(split); return { id: n.id, slots: { small: names[small] } }; })(), fingerprint: split.fingerprint, mode, lockedNames: saved.lockedNames,
     smallerName: names[small], biggerName: names[big], untilAge: String(split.untilAge),
     noBridge: split.untilC === 0,   // the smaller's State Pension already in payment when the count begins: no "by the time … is 68"
-    limitKind: split.limit && split.limit.kind ? split.limit.kind : 'none', limitDefaulted: !!split.limitDefaulted, need: split.need == null ? null : pounds(split.need),
-    baseline: split.baseline ? { net: pounds(split.baseline.net), written: pounds(split.baseline.written), typed: split.baseline.typed != null } : null,
+    limitKind: split.limit && split.limit.kind ? split.limit.kind : 'none', limitDefaulted: !!split.limitDefaulted, need: typed ? pounds(split.need) : null, typed,
+    // the baseline (9.1; 7.20.0): what the two plans as written pay in the first year both draw, whatever is typed
+    baseline: split.baseline ? { net: pounds(split.baseline.net), written: pounds(split.baseline.written), year: tyOf(split.baseline.year), typed: split.baseline.typed != null } : null,
     madeOf: split.madeOf && split.madeOf.moved > 0.5
       ? { pays: pounds(split.madeOf.pays), own: pounds(split.madeOf.own), moved: pounds(split.madeOf.moved), none: split.madeOf.own < 0.5, stops: split.madeOf.stops > 0.5 ? pounds(split.madeOf.stops) : null }
       : null,
     fast: fastShown ? { more: pounds(fastMore), until: { kind: fastUntil > 0 ? 'more' : fastUntil < 0 ? 'less' : 'same', amount: pounds(Math.abs(fastUntil)) }, goneAt: split.fast.goneAt != null ? String(split.fast.goneAt) : null } : null,
     saving: { year: pounds(split.saving.year), until: pounds(split.saving.until), whole: pounds(split.saving.whole) },
+    // (7.20.0) the headline: the sum of the year table's last column, over the years it saves
+    headline: saves.length ? { total: pounds(total), from: tyOf(saves[0].year), to: tyOf(saves[saves.length - 1].year), one: saves.length === 1 || saves[0].year === saves[saves.length - 1].year,
+      first: pounds(split.saving.year), firstYear: firstYear == null ? '' : tyOf(firstYear) } : null,
+    // (7.20.0) why it saves, from the first year that saves: only the clauses with something in them
+    why: w ? { year: tyOf(w.year), big: names[big], small: names[small], rate: String(w.bigRate), on: pounds(w.bigOn), plain: !(w.bigRate > 0), unused: unusedList,
+      allowance: pounds(w.allowance), band: pounds(w.band), moved: pounds(w.moved), net: pounds(w.net), saving: pounds(w.saving) } : null,
     pots: { a: pounds(split.pots.a), b: pounds(split.pots.b) },
-    unused: { over: pounds(u.over || 0), allowance: pounds(u.allowanceUnused || 0), band: u.bandMost ? 'most' : pounds(u.bandUnused || 0) },
-    cost: fig && fig.cost && fig.cost.together != null && fig.cost.own != null ? { together: pounds(fig.cost.together), own: pounds(fig.cost.own) } : null,
+    cost: fig && fig.cost && fig.cost.together != null && fig.cost.own != null ? { together: pounds(fig.cost.together), own: pounds(fig.cost.own), isCost: fig.cost.together < fig.cost.own - 0.5 } : null,
     betterOff: fig && fig.betterOff90 != null ? { amount: pounds(Math.abs(fig.betterOff90)), better: fig.betterOff90 >= 0 } : null,
-    tax: { firstYear: split.tax.firstYear ? { own: pounds(split.tax.firstYear.own), together: pounds(split.tax.firstYear.together) } : null, until: { own: pounds(split.tax.until.own), together: pounds(split.tax.until.together) }, whole: { own: pounds(split.tax.whole.own), together: pounds(split.tax.whole.together) } },
+    tax: { firstYear: split.tax.firstYear ? { own: pounds(split.tax.firstYear.own), together: pounds(split.tax.firstYear.together), year: tyOf(split.tax.firstYear.year) } : null, until: { own: pounds(split.tax.until.own), together: pounds(split.tax.until.together) }, whole: { own: pounds(split.tax.whole.own), together: pounds(split.tax.whole.together) } },
+    // (7.20.0) every year: what each draws before tax and pays in tax, both ways, and the tax saved; the totals are the columns' sums
+    years: years.map((r) => ({
+      year: tyOf(r.year), ageA: String(r.ageA), ageB: String(r.ageB), activeA: !!r.activeA, activeB: !!r.activeB,
+      drawA: pair(r.own.drawA + r.own.isaA, r.together.drawA + r.together.isaA), drawB: pair(r.own.drawB + r.own.isaB, r.together.drawB + r.together.isaB),
+      taxA: pair(r.own.taxA, r.together.taxA), taxB: pair(r.own.taxB, r.together.taxB),
+      taxOwn: pounds(r.own.taxA + r.own.taxB), taxTogether: pounds(r.together.taxA + r.together.taxB), saving: pounds(r.saving)
+    })),
+    yearsTotal: years.length ? {
+      drawA: pair(sum((r) => r.own.drawA + r.own.isaA), sum((r) => r.together.drawA + r.together.isaA)), drawB: pair(sum((r) => r.own.drawB + r.own.isaB), sum((r) => r.together.drawB + r.together.isaB)),
+      taxA: pair(sum((r) => r.own.taxA), sum((r) => r.together.taxA)), taxB: pair(sum((r) => r.own.taxB), sum((r) => r.together.taxB)),
+      taxOwn: pounds(sum((r) => r.own.taxA + r.own.taxB)), taxTogether: pounds(sum((r) => r.together.taxA + r.together.taxB)), saving: pounds(total)
+    } : null,
     ages: ages.join(' / '), own: fig ? way(fig.own) : null, together: fig ? way(fig.together) : null,
     note2028: split.note2028 || '', ladderNote: split.ladderNote || '',
-    steps: { a: (split.steps.a || []).map((s) => ({ fromAge: String(s.fromAge), amount: pounds(s.amount) })), b: (split.steps.b || []).map((s) => ({ fromAge: String(s.fromAge), amount: pounds(s.amount) })) }
+    steps: { a: (split.steps.a || []).map((x) => ({ fromAge: String(x.fromAge), amount: pounds(x.amount) })), b: (split.steps.b || []).map((x) => ({ fromAge: String(x.fromAge), amount: pounds(x.amount) })) }
+  };
+}
+
+/**
+ * (7.20.0) The household's need, before any check: where it starts from (the shared budget, or what the two plans as written pay
+ * in the first year both draw — HouseholdDraw's own count, the same figure the check's "both ways" line says), what is kept, what
+ * is typed and not kept, and which of the two buttons apply. Both views draw it.
+ */
+export function needView(c, saved, names, now, editable) {
+  const n = c.need || {};
+  let written = null, year = null;
+  if (saved.ssA && saved.ssB && !saved.ssA.readFault && !saved.ssB.readFault) {
+    try {
+      const sp = householdDrawSplit({ settings: saved.ssA, name: names.a }, { settings: saved.ssB, name: names.b }, { now });
+      if (sp.baseline && sp.baseline.written > 0.5) { written = pounds(sp.baseline.written); year = taxYearLabel(sp.thisTaxYear + sp.baseline.year); }
+    } catch (e) { written = null; }
+  }
+  const error = c.errors['need.amount'] || null;
+  return {
+    from: n.from || 'written', kept: n.kept != null ? pounds(n.kept) : null, budget: n.budget != null ? pounds(n.budget) : null,
+    typed: n.typed != null ? pounds(n.typed) : null, dirty: !!n.dirty, written, year, error,
+    amount: c.run.need != null ? pounds(c.run.need) : null,
+    canKeep: !!editable && !error && n.typed != null && !!n.dirty, canClear: !!editable && n.kept != null
   };
 }
 
@@ -593,14 +718,15 @@ export function householdOf(entries, id, { today, typed = null, H = null, source
     status: h ? h.status : 'idle', reason: h && h.status === 'failed' ? h.reason || null : null, ms: h && h.ms != null ? h.ms : null, progress: h ? h.progress : null, stale,
     runs: result && result.basis ? String(result.basis.runs) : null,
     unaffordable: result && !result.ok ? { which: result.which === 'b' ? names.b : names.a, reason: result.reason === 'partnerNotSet' ? null : (result.why || ''), kind: result.reason, missing: result.missing || null } : null,
-    verdict: ok ? verdictView({ ...result.own, lasts: result.lasts || null }, names, result.offsets, { a: endAgeOf(saved.ssA, now), b: endAgeOf(saved.ssB, now) }) : null,
+    verdict: ok ? verdictView({ ...result.own, lasts: result.lasts || null }, names, result.offsets, { a: endAgeOf(saved.ssA, now), b: endAgeOf(saved.ssB, now) }, result.need == null ? null : result.need) : null,
     // what the check starts from (7.12.0, services/HouseholdStarts.js): each plan's pension and ISA at its own start, and the sum
     starts: ok && saved.ssA && saved.ssB ? startsWords(householdStartsOf(saved.ssA, saved.ssB, names, result.offsets || {}, now)) : null,
     startsSlots: ok && saved.ssA && saved.ssB ? startsSlotsOf(householdStartsOf(saved.ssA, saved.ssB, names, result.offsets || {}, now)) : null,
     // the years are calendar years (7.12.0), never a row's count from today; a plan past its last age is said to have ended
     timeline: ok && Array.isArray(result.timeline) ? householdYearsOf(result.timeline, now.getFullYear()) : [],
-    left: ok && result.own && result.own.combined ? householdLeftOf(result.own.combined.potFan, now.getFullYear()) : [],
+    left: ok && result.own && result.own.combined ? householdLeftOf(result.own.combined.potFan, now.getFullYear(), taxYearStartOf(now)) : [],
     split: ok ? splitView(result.split, result.fig, names, saved, saved.mode) : null,
+    need: partner && !(pe.newer || pe.failed) ? needView(c, saved, names, now, !readonly && !closed) : null,
     survivor: survivorView(h ? h.survivor : null, names, sids),
     care: careView(h ? h.care : null, names),
     // the confirm shown and the copies kept belong to the page, not to a run's key (a confirm may open before any run)

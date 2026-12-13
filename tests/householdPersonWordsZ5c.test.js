@@ -20,19 +20,19 @@ describe('a person\'s name, or you and your partner', () => {
   });
   it('plans named otherwise: "Your plan is tested until you are 101; your partner’s until your partner is 97."', () => {
     const v = householdVerdictOf({ combined }, { a: 'Stop at 60 · £1,800 a month', b: 'Sam at 62 plan' }, null, { a: 101, b: 97 });
-    expect(fillWords(C[v.tested.key], v.tested)).toBe('Your plan is tested until you are 101; your partner’s until your partner is 97.');
+    expect(fillWords(C[v.tested.key], v.tested)).toBe('Your plan is tested until you are 101; your partner’s until your partner is 97. After a plan’s last age the household’s figures count nothing more of that person’s: each plan’s page says how likely a longer life is.');
     const x = v.covered[0];
-    expect(fillWords(C[x.key], x)).toBe('In 120 of 1,000 futures your plan fell short and your partner’s paid, typically from when you are 84 (79 at the earliest).');
+    expect(fillWords(C[x.key], x)).toBe('In 120 of 1,000 futures your plan fell short and what your partner’s plan had left paid for it, typically from when you are 84 (79 at the earliest).');
   });
   it('plans named as people keep the names (as before)', () => {
     const v = householdVerdictOf({ combined }, { a: 'Jo', b: 'Sam' }, null, { a: 101, b: 97 });
-    expect(fillWords(C[v.tested.key], v.tested)).toBe('Jo’s plan is tested until Jo is 101; Sam’s until Sam is 97.');
-    expect(fillWords(C[v.covered[0].key], v.covered[0])).toBe('In 120 of 1,000 futures Jo’s plan fell short and Sam’s paid, typically from when Jo is 84 (79 at the earliest).');
+    expect(fillWords(C[v.tested.key], v.tested)).toBe('Jo’s plan is tested until Jo is 101; Sam’s until Sam is 97. After a plan’s last age the household’s figures count nothing more of that person’s: each plan’s page says how likely a longer life is.');
+    expect(fillWords(C[v.covered[0].key], v.covered[0])).toBe('In 120 of 1,000 futures Jo’s plan fell short and what Sam’s plan had left paid for it, typically from when Jo is 84 (79 at the earliest).');
   });
   it('the full view says the same words', () => {
     const setA = null, setB = null;
     const html = householdVerdictHtml(combined, { ownName: 'Stop at 60 · £1,800 a month', pName: 'Sam at 62 plan', setA, setB });
     expect(html).not.toContain('until Stop at 60');
-    expect(html.replace(/<[^>]+>/g, '')).toContain('your plan fell short and your partner’s paid, typically from when you are 84');
+    expect(html.replace(/<[^>]+>/g, '')).toContain('your plan fell short and what your partner’s plan had left paid for it, typically from when you are 84');
   });
 });

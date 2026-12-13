@@ -68,6 +68,8 @@ const PLAN_OPS = [null, 'lock', 'unlock', 'document', 'way', 'mix', 'try',
   'stale',
   // "Your household" (road-to-7.md step 9): the partner link, the split written into both plans, "Keep things as they are", the budget shared
   'link', 'split', 'dismiss', 'budgetShare',
+  // (7.20.0) the household's need kept, or cleared
+  'need',
   // "What you hold" and "Moving to your plan's mix" (step 10): one change of the record, one tick-off
   'hold', 'tick',
   // the budget on a saved plan (step 11b): one change of the whole budget; "What you pay in": its settings saved (outside the lock,
@@ -1488,6 +1490,13 @@ function reduceAction(state, action) {
       if (state.ui.saving) return state;
       const H = state.household || emptyHousehold();
       return { ...state, household: { ...H, pick: null }, ui: { ...state.ui, saving: { planId, kind: 'dismiss', dismiss: action.dismiss !== false }, saveProblem: null, toast: null } };
+    }
+    case A.PLAN_NEED: {
+      const { planId } = action;
+      if (typeof planId !== 'string' || !planId) return refuse('plan/keepNeed: needs a plan id');
+      if (state.ui.saving) return state;
+      const H = state.household || emptyHousehold();
+      return { ...state, household: { ...H, pick: null }, ui: { ...state.ui, saving: { planId, kind: 'need', keep: action.keep !== false }, saveProblem: null, toast: null } };
     }
     case A.PLAN_BUDGET_SHARE: {
       const { planId } = action;

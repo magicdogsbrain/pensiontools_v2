@@ -14,7 +14,7 @@ import { PlanRail, changeAction, EditField, UndoToast, fill, Button, LinkButton,
 import { LOCK_DATE } from '../../components/facts.js';
 import { HOUSEHOLD_CHANCE } from '../../../reading/sentenceMarks.js';
 import { fillMarked, markIn } from '../../components/PlanFigures.jsx';
-import { householdSlotMarks, householdRowFact, HOUSEHOLD_LEAD_FINDS } from '../../../reading/sentenceMarks.js';
+import { householdSlotMarks, householdRowFact, HOUSEHOLD_LEAD_FINDS, householdWhyWords } from '../../../reading/sentenceMarks.js';
 import { TABLES } from '../../../reading/facts.js';
 import { planView, planHouseholdView } from '../../state/select.js';
 import { href } from '../../router/routes.js';
@@ -119,13 +119,13 @@ function Detail({ V, dispatch }) {
       {V.detailOpen && (
         <>
           <h3>{D.timeline.title}</h3>
-          {waiting && <p class="note" data-testid={`${T}.waitingNote`}>{fill(D.timeline.waiting, { year: String(Number(waiting.year) + 1) })}</p>}
+          {waiting && <p class="note" data-testid={`${T}.waitingNote`}>{fill(D.timeline.waiting, { year: waiting.year })}</p>}
           <div class="table-wrap">
             <table class="way-table" data-testid={`${T}.timeline`} data-fact-table={TABLES.HOUSEHOLD_YEARS}>
-              <thead><tr><th>{D.timeline.columns.year}</th><th>{D.timeline.columns.draw}</th><th>{fillMarked(D.timeline.columns.a, { name: V.names.a }, householdSlotMarks('column', { name: V.names.a }, V.names.a))}</th><th>{fillMarked(D.timeline.columns.b, { name: V.names.b }, householdSlotMarks('column', { name: V.names.b }, V.names.a))}</th><th>{D.timeline.columns.sp}</th><th>{D.timeline.columns.other}</th></tr></thead>
+              <thead><tr><th>{D.timeline.columns.year}</th><th>{D.timeline.columns.ages}</th><th>{D.timeline.columns.draw}</th><th>{fillMarked(D.timeline.columns.a, { name: V.names.a }, householdSlotMarks('column', { name: V.names.a }, V.names.a))}</th><th>{fillMarked(D.timeline.columns.b, { name: V.names.b }, householdSlotMarks('column', { name: V.names.b }, V.names.a))}</th><th>{D.timeline.columns.sp}</th><th>{D.timeline.columns.other}</th></tr></thead>
               {/* the rows shown are the one reader's (household.js householdYearsOf `shown`; step F6), as the full view draws them */}
               <tbody>{V.timeline.filter((r) => r.shown !== false).map((r) => (
-                <tr key={r.year} data-year={r.year}><td>{r.year}</td><td data-row={r.year} data-col="draw">{r.draw}</td><td data-row={r.year} data-col="a">{r.workingA ? D.timeline.working : r.endedA ? D.timeline.ended : r.needA}</td><td data-row={r.year} data-col="b">{r.workingB ? D.timeline.working : r.endedB ? D.timeline.ended : r.needB}</td><td data-row={r.year} data-col="sp">{r.sp}</td><td data-row={r.year} data-col="other">{r.other}</td></tr>
+                <tr key={r.year} data-year={r.year}><td>{r.year}</td><td>{r.ages}</td><td data-row={r.year} data-col="draw">{r.draw}</td><td data-row={r.year} data-col="a">{r.workingA ? D.timeline.working : r.beforeA ? D.timeline.before : r.endedA ? D.timeline.ended : r.needA}</td><td data-row={r.year} data-col="b">{r.workingB ? D.timeline.working : r.beforeB ? D.timeline.before : r.endedB ? D.timeline.ended : r.needB}</td><td data-row={r.year} data-col="sp">{r.sp}</td><td data-row={r.year} data-col="other">{r.other}</td></tr>
               ))}</tbody>
             </table>
           </div>
@@ -140,6 +140,36 @@ function Detail({ V, dispatch }) {
           </div>
         </>
       )}
+    </section>
+  );
+}
+
+/**
+ * (7.20.0) What the two of you need: one figure for the household, kept once for the pair. Shown before any check: where it
+ * starts from (the shared budget, or what the two plans as written pay), the box, and "Keep" / "Clear" — which write the figure
+ * kept and nothing else.
+ */
+function Need({ V, dispatch, planId, F }) {
+  const N = W.need;
+  const n = V.need;
+  if (!n) return null;
+  const start = n.from === 'budget' || (n.budget && n.typed == null) ? fill(N.budget, { budget: n.budget })
+    : n.written ? fill(N.written, { written: n.written, year: n.year }) : N.writtenNone;
+  return (
+    <section class="plan-section" data-section="need" data-testid={`${T}.need`} data-from={n.from}>
+      <h2>{W.sections.need}</h2>
+      <p class="note">{N.lead}</p>
+      <p class="line" data-testid={`${T}.need.start`}>{start}</p>
+      {n.kept && <p class="line" data-testid={`${T}.need.kept`}>{fill(N.kept, { need: n.kept })}</p>}
+      {V.editable && F('need.amount')}
+      {n.dirty && n.typed && <p class="note" data-testid={`${T}.need.typed`}>{fill(N.typed, { need: n.typed })}</p>}
+      {V.editable && (n.canKeep || n.canClear) && (
+        <div class="actions-row">
+          {n.canKeep && <Button testid={`${T}.need.keep`} kind="primary" onClick={() => dispatch({ type: 'plan/keepNeed', planId, keep: true })} {...keepFocus}>{fill(N.keep, { need: n.typed })}</Button>}
+          {n.canClear && <Button testid={`${T}.need.clear`} kind="quiet" onClick={() => dispatch({ type: 'plan/keepNeed', planId, keep: false })} {...keepFocus}>{N.clear}</Button>}
+        </div>
+      )}
+      <p class="note">{N.years} {N.changesNone}</p>
     </section>
   );
 }
@@ -173,16 +203,17 @@ function Verdict({ V, dispatch }) {
           <p class="figure" data-testid={`${T}.headline`}>{C.head[v.head]}. {fillMarked(C.headline, { words: v.words }, HOUSEHOLD_CHANCE)}</p>
           {/* the names of this plan and the figures marked as the full view marks them (household.js householdSlotMarks; step F6) */}
           {v.tested && <p class="note" data-testid={`${T}.tested`}>{fillMarked(C[v.tested.key], v.tested, householdSlotMarks('tested', v.tested, V.names.a))}</p>}
-          {V.startsSlots ? <p class="note" data-testid={`${T}.starts`}>{fillMarked(C.starts.line, V.startsSlots, householdSlotMarks('starts', V.startsSlots, V.names.a))}</p> : V.starts && <p class="note" data-testid={`${T}.starts`}>{V.starts}</p>}
+          {V.startsSlots ? <p class="note" data-testid={`${T}.starts`}>{fillMarked(C.starts[V.startsSlots.key], V.startsSlots, householdSlotMarks('starts', V.startsSlots, V.names.a))}</p> : V.starts && <p class="note" data-testid={`${T}.starts`}>{V.starts}</p>}
           {v.pooled && <p class="note" data-testid={`${T}.pooled`}>{C.pooled}</p>}
           {v.covered.map((x) => <p class="note" key={x.side} data-testid={`${T}.covered`} data-side={x.side}>{fillMarked(C[x.key], x, householdSlotMarks('covered', x, V.names.a))}</p>)}
           <div class="table-wrap">
             <table class="way-table household-rows" data-testid={`${T}.rows`}>
               <tbody>{v.rows.map((r) => (
-                <tr key={r.id} data-row={r.id} data-pct={r.pct}><th scope="row">{fillMarked(C.rows[r.id], { name: r.name || '' }, householdSlotMarks('row', { name: r.name || '' }, V.names.a))}</th><td>{r.id === 'household' ? fill(C.cellHousehold, { words: r.words }) : fillMarked(C.cell.replace('{pct}%', '{pct}'), { words: r.words, pct: r.pct + '%' }, { pct: householdRowFact(r.id) })}</td></tr>
+                <tr key={r.id} data-row={r.id} data-pct={r.pct}><th scope="row">{fillMarked(r.to && C.rowsTo[r.id] ? C.rowsTo[r.id] : C.rows[r.id], { name: r.name || '', age: r.to || '' }, householdSlotMarks('row', { name: r.name || '' }, V.names.a))}</th><td>{r.id === 'household' ? fill(C.cellHousehold, { words: r.words }) : fillMarked(C.cell.replace('{pct}%', '{pct}'), { words: r.words, pct: r.pct + '%' }, { pct: householdRowFact(r.id) })}</td></tr>
               ))}</tbody>
             </table>
           </div>
+          <p class="note" data-testid={`${T}.counts`}>{C.counts[v.counts]}{v.need ? ' ' + fill(C.counts.need, { need: v.need }) : ''}</p>
           {(() => { const ws = { wayA: WAY.names[V.sids.a] || V.sids.a, wayB: WAY.names[V.sids.b] || V.sids.b, a: V.names.a, b: V.names.b }; return <p class="note">{fillMarked(C.ways, ws, householdSlotMarks('ways', ws, V.names.a))}{v.shifted ? ' ' + C.shifted : ''}</p>; })()}
           <p class="note">{C.same}</p>
           {v.weak && <p class="note" data-testid={`${T}.whatToDo`}>{fill(C.whatToDo, v.weak)}</p>}
@@ -213,13 +244,12 @@ function Split({ V, dispatch, planId, F }) {
   const limitBoxes = (
     <div class="plan-section" data-section="limit">
       {limitShown && <h3>{fill(S.limit.title, { small: s.smallerName })}</h3>}
-      {F('need.amount')}
       {limitShown && <p class="note">{fill(S.limit.lead, { small: s.smallerName })}</p>}
       {limitShown && F('limit.kind', { nested: { untilAge: F('limit.age'), keepAtLeast: F('limit.amount') } })}
       {V.stale && <div class="actions-row"><Button testid={`${T}.rerun`} kind="primary" onClick={rerun} {...keepFocus}>{W.verdict.rerun}</Button></div>}
     </div>
   );
-  const baseline = s.baseline && <p class="line" data-testid={`${T}.split.baseline`}>{fill(s.baseline.typed ? S.baselineTyped : S.baseline, { net: s.baseline.net, written: s.baseline.written })}</p>;
+  const baseline = s.baseline && <p class="line" data-testid={`${T}.split.baseline`}>{fill(s.baseline.typed ? S.baselineTyped : S.baseline, { net: s.baseline.net, written: s.baseline.written, year: s.baseline.year })}</p>;
   // the fast split's line (9.2) from the count alone, with its button; what it does by the State Pension age counts the years after the pension is empty (9.5)
   const fastNotice = s.fast && (
     <div class="notice" data-testid={`${T}.split.fast`}>
@@ -264,15 +294,15 @@ function Split({ V, dispatch, planId, F }) {
     <section class="plan-section" data-section="split" data-testid={`${T}.split`} data-applies="1" data-mode={s.mode} data-limit-kind={s.limitKind}>
       <h2>{W.sections.split}</h2>
       {baseline}
-      <p class="figure" data-testid={`${T}.split.headline`}>{fill(s.noBridge ? S.headlineWhole : S.headline, { year: s.saving.year, until: s.saving.until, whole: s.saving.whole, small: s.smallerName, untilAge: s.untilAge })}</p>
-      <p class="note" data-testid={`${T}.split.why`}>{fill(S.why, { a: s.pots.a, b: s.pots.b, big: s.biggerName, small: s.smallerName, over: s.unused.over, allowance: s.unused.allowance, band: s.unused.band === 'most' ? S.bandMost : s.unused.band })}</p>
-      <p class="note" data-testid={`${T}.split.cost`}>{s.cost ? fill(S.cost, { small: s.smallerName, together: s.cost.together, own: s.cost.own, untilAge: s.untilAge }) : fill(S.costShort, { small: s.smallerName })}</p>
+      {s.headline && <p class="figure" data-testid={`${T}.split.headline`}>{fill(s.headline.one ? S.headlineOne : S.headline, s.headline)}</p>}
+      {s.why && <p class="note" data-testid={`${T}.split.why`}>{householdWhyWords(s.why, S)}</p>}
+      <p class="note" data-testid={`${T}.split.cost`}>{s.cost ? fill(s.cost.isCost ? S.cost : S.costNone, { small: s.smallerName, together: s.cost.together, own: s.cost.own, untilAge: s.untilAge }) : fill(S.costShort, { small: s.smallerName })}</p>
       <div class="table-wrap">
         <table class="way-table" data-testid={`${T}.split.table`}>
-          <thead><tr><th>{S.columns.what}</th><th>{S.columns.own}</th><th>{S.columns.together}</th></tr></thead>
+          <thead><tr><th>{S.columns.what}</th><th>{s.typed ? fill(S.columns.ownAt, { need: s.need }) : S.columns.own}</th><th>{S.columns.together}</th></tr></thead>
           <tbody>
-            <tr data-row="taxYear"><th scope="row">{S.rows.taxYear}</th><td>{s.tax.firstYear ? s.tax.firstYear.own : '—'}</td><td>{s.tax.firstYear ? s.tax.firstYear.together : '—'}</td></tr>
-            <tr data-row="taxUntil"><th scope="row">{fill(S.rows.taxUntil, { small: s.smallerName, untilAge: s.untilAge })}</th><td>{fill(S.both, { own: s.tax.until.own, together: s.tax.whole.own })}</td><td>{fill(S.both, { own: s.tax.until.together, together: s.tax.whole.together })}</td></tr>
+            <tr data-row="taxYear"><th scope="row">{fill(S.rows.taxYear, { year: s.tax.firstYear ? s.tax.firstYear.year : '' })}</th><td>{s.tax.firstYear ? s.tax.firstYear.own : '—'}</td><td>{s.tax.firstYear ? s.tax.firstYear.together : '—'}</td></tr>
+            <tr data-row="taxUntil"><th scope="row">{S.rows.taxUntil}</th><td>{s.yearsTotal ? s.yearsTotal.taxOwn : '—'}</td><td>{s.yearsTotal ? s.yearsTotal.taxTogether : '—'}</td></tr>
             <tr data-row="potA"><th scope="row">{fill(S.rows.potA, { name: V.names.a, ages: s.ages })}</th><td>{s.own ? s.own.a : '…'}</td><td>{s.together ? s.together.a : '…'}</td></tr>
             <tr data-row="potB"><th scope="row">{fill(S.rows.potB, { name: V.names.b, ages: s.ages })}</th><td>{s.own ? s.own.b : '…'}</td><td>{s.together ? s.together.b : '…'}</td></tr>
             <tr data-row="lasts"><th scope="row">{S.rows.lasts}</th><td>{s.own ? s.own.lasts : '…'}</td><td>{s.together ? s.together.lasts : '…'}</td></tr>
@@ -280,6 +310,7 @@ function Split({ V, dispatch, planId, F }) {
           </tbody>
         </table>
       </div>
+      <SplitYears s={s} V={V} />
       {s.madeOf && <p class="line" data-testid={`${T}.split.madeOf`}>{fill(s.madeOf.none ? S.madeOfNone : S.madeOf, { small: s.smallerName, pays: s.madeOf.pays, own: s.madeOf.own, moved: s.madeOf.moved })}{s.madeOf.stops ? ' ' + fill(S.madeOfStops, { big: s.biggerName, stops: s.madeOf.stops }) : ''}</p>}
       <p class="note" data-testid={`${T}.split.closing`}>{s.betterOff ? fill(S.closing, { small: s.smallerName, amount: s.betterOff.amount, better: s.betterOff.better ? S.better.yes : S.better.no }) : fill(S.closingShort, { small: s.smallerName })} <strong>{S.choice}</strong></p>
       {fastNotice}
@@ -306,6 +337,38 @@ function Split({ V, dispatch, planId, F }) {
           onYes={() => dispatch({ type: 'plan/useSplit', planId })} onNo={() => pick(null)} />
       )}
     </section>
+  );
+}
+
+/**
+ * (7.20.0) Who draws what, year by year: what each draws from the pension and ISA before tax and pays in tax, each pair "each for
+ * their own plan → as a couple", the household's tax both ways and the tax saved; the last row is each column's sum (the
+ * headline's figure).
+ */
+function SplitYears({ s, V }) {
+  const Y = W.split.years;
+  if (!s.years || !s.years.length) return null;
+  const P = (x) => (x.same ? x.own : fill(Y.pair, x));
+  const own = s.typed ? Y.ownShortAt : Y.ownShort;
+  return (
+    <>
+      <h3>{Y.title}</h3>
+      <p class="note">{fill(Y.lead, { own: s.typed ? Y.leadOwnAt : Y.leadOwn })}</p>
+      <div class="table-wrap">
+        <table class="way-table" data-testid={`${T}.split.years`}>
+          <thead><tr><th>{Y.columns.year}</th><th>{Y.columns.ages}</th><th>{fill(Y.columns.drawA, { name: V.names.a })}</th><th>{fill(Y.columns.drawB, { name: V.names.b })}</th><th>{fill(Y.columns.taxA, { name: V.names.a })}</th><th>{fill(Y.columns.taxB, { name: V.names.b })}</th><th>{fill(Y.columns.taxOwn, { own })}</th><th>{Y.columns.taxTogether}</th><th>{Y.columns.saving}</th></tr></thead>
+          <tbody>
+            {s.years.map((r) => (
+              <tr key={r.year} data-year={r.year}><td>{r.year}</td><td>{r.ageA} / {r.ageB}</td>
+                <td data-col="drawA">{r.activeA ? P(r.drawA) : Y.notDrawing}</td><td data-col="drawB">{r.activeB ? P(r.drawB) : Y.notDrawing}</td>
+                <td data-col="taxA">{P(r.taxA)}</td><td data-col="taxB">{P(r.taxB)}</td>
+                <td data-col="taxOwn">{r.taxOwn}</td><td data-col="taxTogether">{r.taxTogether}</td><td data-col="saving">{r.saving}</td></tr>
+            ))}
+            {s.yearsTotal && <tr data-year="total"><th scope="row">{Y.total}</th><td></td><td data-col="drawA">{P(s.yearsTotal.drawA)}</td><td data-col="drawB">{P(s.yearsTotal.drawB)}</td><td data-col="taxA">{P(s.yearsTotal.taxA)}</td><td data-col="taxB">{P(s.yearsTotal.taxB)}</td><td data-col="taxOwn">{s.yearsTotal.taxOwn}</td><td data-col="taxTogether">{s.yearsTotal.taxTogether}</td><td data-col="saving">{s.yearsTotal.saving}</td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 
@@ -495,6 +558,7 @@ export function HouseholdScreen(state, dispatch) {
         {V.partner && !V.runKey && !V.readonly && <p class="notice" role="status" data-testid={`${T}.notRun`}>{W.notRun}</p>}
         <form class="ask about-form income-form" noValidate onSubmit={onSubmit} data-region="plan-household" data-editable={V.editable ? '1' : '0'}>
           <Partner V={V} dispatch={dispatch} planId={planId} />
+          <Need V={V} dispatch={dispatch} planId={planId} F={F} />
           <Verdict V={V} dispatch={dispatch} />
           <Detail V={V} dispatch={dispatch} />
           <Split V={V} dispatch={dispatch} planId={planId} F={F} />

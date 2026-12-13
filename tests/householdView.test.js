@@ -10,6 +10,10 @@ import { combineHouseholdStrategies } from '../src/services/HouseholdService.js'
 import { splitSectionHtml, splitNoneHtml, splitDismissedHtml, splitConfirmHtml, verdictSectionHtml, householdVerdictHtml, timelineSectionHtml, wealthSectionHtml, whatToDoHtml, survivorCareHtml, budgetShareHtml, budgetSharedLineHtml } from '../src/ui/householdView.js';
 import { householdIncomeTimeline } from '../src/services/HouseholdService.js';
 import { splitChanges } from '../src/services/HouseholdSplitApply.js';
+import { splitView } from '../src/answers/plan/household.js';
+import { HOUSEHOLD } from '../src/v7/copy/household.js';
+import { householdWhyWords } from '../src/reading/sentenceMarks.js';
+const fill = (t, x) => String(t).replace(/\{(\w+)\}/g, (m, k) => (x && x[k] != null ? String(x[k]) : m));
 
 const NOW = new Date('2026-10-17T10:00:00Z');
 const BANDS = { pa: 12570, brl: 50270, hrl: 125140 };
@@ -37,37 +41,37 @@ describe('the headline section', () => {
   const html = splitSectionHtml({ split, fig, mode: 'write' });
   const t = text(html);
 
-  it('leads with the saving a year and until the smaller pot\'s owner is 67, in the design\'s words', () => {
-    // 6.45.0 (household-draw-split.md 9.2, 9.4): the default limit keeps Sam's pot until 67 (£23,125 a year), and every pound is compared,
-    // so Sam's quarter-tax-free pounds in the band replace Alex's taxed ones: £8,045 a year, £64,362 by 67
-    expect(t).toMatch(/^Who draws what: drawing together, tax first Drawing together saves about £8,000 a year in tax — about £64,000 by the time Sam is 67\./);
-    expect(t).toContain('Your pots are very unequal (£910,000 and £190,000). When each of you draws for your own plan, Alex pays 40% on £13,800 a year while £12,570 of Sam’s tax-free allowance and most of Sam’s 20% band go unused.');
+  // 7.20.0: the full view says the simple view's words, from the one reading (household.js splitView): the headline is the sum
+  // of the year table's last column, said over the years it saves; the sentence explaining it is the first saving year's row
+  const v = splitView(split, fig, split.names, { dismissed: false, lockedNames: [] }, 'write');
+  const yearRows = () => [...doc(html).querySelectorAll('#hhSplitYears tbody tr')].map((tr) => [...tr.children].map((td) => td.textContent.trim()));
+  const money = (t) => +String(t).replace(/[£,]/g, '');
+
+  it('leads with the tax saved over the years it saves, as the simple view says it, and why — the first saving year\'s own figures', () => {
+    expect(t).toMatch(/^Who draws what /);
+    expect(t).toContain(fill(HOUSEHOLD.split.headline, v.headline));
+    expect(t).toContain(householdWhyWords(v.why, HOUSEHOLD.split));
+    expect(t).not.toMatch(/about £/);
   });
 
-  it('the headline equals the table: the yearly figure is the first-year row, the total is the until-67 row', () => {
-    const d = doc(html);
-    const rows = [...d.querySelectorAll('#hhSplitTable tbody tr')].map((tr) => [...tr.children].map((td) => td.textContent.trim()));
-    const first = rows.find((r) => r[0].startsWith('Tax a year'));
-    const until = rows.find((r) => r[0].startsWith('Tax until Sam is 67'));
-    const own1 = +first[1].replace(/[£,]/g, ''), tog1 = +first[2].replace(/[£,]/g, '');
-    expect(about(own1 - tog1)).toBe(about(split.saving.year));
-    expect(t).toContain('saves about ' + about(own1 - tog1) + ' a year');
-    const ownU = +until[1].split(' / ')[0].replace(/[£,]/g, ''), togU = +until[2].split(' / ')[0].replace(/[£,]/g, '');
-    expect(about(ownU - togU)).toBe(about(split.saving.until));
-    expect(t).toContain('about ' + about(ownU - togU) + ' by the time Sam is 67');
-    expect(own1).toBe(13072);
-    expect(Math.abs(tog1 - 5027)).toBeLessThan(5);   // under the default limit: Sam's £23,125 a year, its pounds cheaper than Alex's
+  it('the headline equals the table: its total is the sum of the year table\'s "Tax saved" column; the first-year row is that year\'s', () => {
+    const rows = yearRows();
+    const total = rows.find((r) => r[0] === 'In all');
+    const sum = rows.filter((r) => r[0] !== 'In all').reduce((a, r) => a + money(r[8]), 0);
+    expect(Math.abs(money(total[8]) - sum)).toBeLessThanOrEqual(rows.length);   // each cell rounded to the pound
+    expect(t).toContain('Drawing together saves ' + total[8] + ' in tax');
+    const first = [...doc(html).querySelectorAll('#hhSplitTable tbody tr')].map((tr) => [...tr.children].map((td) => td.textContent.trim())).find((r) => r[0].startsWith('Tax in '));
+    expect(money(first[1]) - money(first[2])).toBeCloseTo(Math.round(split.tax.firstYear.own) - Math.round(split.tax.firstYear.together), -1);
   });
 
-  it('the cost to the smaller pot, each pot at 67/75/90, lasts in N of 10, left at 90 middling and bad case, the closing line', () => {
-    expect(t).toContain('The cost: Sam’s pot is spent in the years to the State Pension: about ' + about(fig.cost.together) + ' at 67 in a middling case, instead of about ' + about(fig.cost.own) + ' if each of you draws for your own plan.');
-    expect(t).toContain('Alex\'s pot at 67 / 75 / 90 (middling)');
-    expect(t).toContain('Sam\'s pot at 67 / 75 / 90 (middling)');
-    const lastsRow = [...doc(html).querySelectorAll('#hhSplitTable tbody tr')].find((tr) => tr.children[0].textContent.startsWith('The money lasts for the household (9 in 10 is on course)'));
-    expect(lastsRow.children[1].textContent).toBe(fig.own.lasts.household.words.replace(/^in /, ''));
-    expect(lastsRow.children[2].textContent).toBe(fig.together.lasts.household.words.replace(/^in /, ''));
-    expect(t).toContain('Left for the household when Alex is 90, today\'s prices (middling / bad case)');
-    expect(t).toContain('Paying the tax keeps Sam’s pot, and your money more separate. Drawing together leaves the household about ' + about(fig.betterOff90) + (fig.betterOff90 >= 0 ? ' better off' : ' worse off') + ' at 90. This is your choice; neither is wrong.');
+  it('the cost to the smaller pot, each pot at 67/75/90, the count of futures, left at 90, the closing line — in the simple view\'s words', () => {
+    expect(t).toContain(fill(v.cost.isCost ? HOUSEHOLD.split.cost : HOUSEHOLD.split.costNone, { small: 'Sam', together: v.cost.together, own: v.cost.own, untilAge: v.untilAge }));
+    expect(t).toContain(fill(HOUSEHOLD.split.rows.potA, { name: 'Alex', ages: v.ages }));
+    expect(t).toContain(fill(HOUSEHOLD.split.rows.potB, { name: 'Sam', ages: v.ages }));
+    const lastsRow = [...doc(html).querySelectorAll('#hhSplitTable tbody tr')].find((tr) => tr.children[0].textContent === HOUSEHOLD.split.rows.lasts);
+    expect(lastsRow.children[1].textContent).toBe(v.own.lasts);
+    expect(lastsRow.children[2].textContent).toBe(v.together.lasts);
+    expect(t).toContain(HOUSEHOLD.split.choice);
   });
 
   it('the two columns are "As the two plans are written" and "Paid as a couple, tax first" (household-draw-split.md 9.1)', () => {
@@ -95,8 +99,8 @@ describe('the headline section', () => {
 
   it('before the runs are in, the headline stands on the split and the table says the figures are coming', () => {
     const early = text(splitSectionHtml({ split, fig: null, mode: 'write', running: true }));
-    expect(early).toContain('Drawing together saves about £8,000 a year in tax');
-    expect(early).toContain('The runs are still going…');
+    expect(early).toContain(fill(HOUSEHOLD.split.headline, v.headline));
+    expect(early).toContain(HOUSEHOLD.verdict.working);
     expect(early).toContain('…');
   });
 
@@ -161,19 +165,19 @@ describe('one budget for the household', () => {
   });
 });
 
-describe('the full view\'s year table for Kim and Sam (7.12.0): real years, the pots second, a plan that has ended', async () => {
+describe('the full view\'s year table for Kim and Sam (7.12.0; 7.20.0: tax years, with each person\'s age): the pots second, a plan that has ended', async () => {
   const { kimSettings, samSettings } = await import('./fixtures/kimAndSam.js');
   const rows = householdIncomeTimeline(kimSettings(), samSettings(), null, new Date(2026, 10, 16, 12));
   const d = doc(timelineSectionHtml(rows, 'Kim', 'Sam', 2026));
   it('the waiting note names the real year; the columns put what the pots find second', () => {
-    expect(d.querySelector('#hhWaitingNote').textContent).toBe('Until 2032 at least one of you is still waiting for a State Pension: those are the years when the pots do the most work.');
-    expect([...d.querySelectorAll('#hhTimeline th')].map((th) => th.textContent)).toEqual(['Year', 'From the pots', 'Kim needs', 'Sam needs', 'State Pensions', 'Other income that comes anyway']);
+    expect(d.querySelector('#hhWaitingNote').textContent).toBe('To the end of the 2031/32 tax year at least one of you is still waiting for a State Pension: those are the years when the pots do the most work.');
+    expect([...d.querySelectorAll('#hhTimeline th')].map((th) => th.textContent)).toEqual(['Tax year', 'Ages', 'From the pots', 'Kim needs', 'Sam needs', 'State Pensions', 'Other income that comes anyway']);
   });
-  it('every year is a four-figure year; 2056 reads £4,498 from the pots, Kim\'s plan ended, Sam £16,000, one State Pension £11,502, nothing else', () => {
-    for (const tr of d.querySelectorAll('#hhTimeline tbody tr')) expect(tr.firstChild.textContent).toMatch(/^20\d\d$/);
-    const r = [...d.querySelector('#hhTimeline tr[data-year="2056"]').children].map((td) => td.textContent);
-    expect(r).toEqual(['2056', '£4,498', 'plan ended', '£16,000', '£11,502', '£0']);
-    expect(d.body.textContent).toContain('After a plan reaches its last age, nothing of that person\'s is counted');
+  it('every year is a tax year; 2056/57 reads £4,498 from the pots, Kim\'s plan ended, Sam £16,000, one State Pension £11,502, nothing else', () => {
+    for (const tr of d.querySelectorAll('#hhTimeline tbody tr')) expect(tr.firstChild.textContent).toMatch(/^20\d\d\/\d\d$/);
+    const r = [...d.querySelector('#hhTimeline tr[data-year="2056/57"]').children].map((td) => td.textContent);
+    expect(r).toEqual(['2056/57', '96 / 91', '£4,498', 'plan ended', '£16,000', '£11,502', '£0']);
+    expect(d.body.textContent).toContain('After a plan reaches its last age, nothing of that person’s is counted');
   });
 });
 
@@ -183,9 +187,10 @@ describe('the full view\'s verdict says the simple view\'s sentences (7.12.0)', 
   const d = doc(verdictSectionHtml({ r, ownName: 'Kim', pName: 'Sam', setA: kimSettings(), setB: samSettings() }));
   it('until when, whose plan fell short in whose ages, and the figure beside its words', () => {
     expect(d.querySelector('#hhHouseholdVerdict').textContent).toBe('On course together. The household’s money lasts in more than 9 futures out of 10. Each plan is tested until its owner is 95. '
-      + 'When one plan falls short, the other pays that share; the household falls short only when both have. In 37 of 1,000 futures Sam’s plan fell short and Kim’s paid, typically from when Sam is 93 (87 at the earliest).');
+      + 'When one plan falls short, the other pays that share; the household falls short only when both have. In 37 of 1,000 futures Sam’s plan fell short and what Kim’s plan had left paid for it, typically from when Sam is 93 (87 at the earliest).');
     const cells = [...d.querySelectorAll('tbody tr')].map((tr) => [tr.children[0].textContent, tr.children[1].textContent]);
-    expect(cells).toEqual([['The household together', 'more than 9 futures out of 10'], ['Kim’s plan on its own', 'more than 9 futures out of 10 (97%)'], ['Sam’s plan on its own', '9 futures out of 10 (94.9%)'], ['Both plans, each lasting on its own', '9 futures out of 10 (93%)']]);
+    // (7.20.0) each plan alone says the age it is counted to, as its own page does
+    expect(cells).toEqual([['The household together', 'more than 9 futures out of 10'], ['Kim’s plan on its own, counted to 95', 'more than 9 futures out of 10 (97%)'], ['Sam’s plan on its own, counted to 95', '9 futures out of 10 (94.9%)'], ['Both plans, each lasting on its own', '9 futures out of 10 (93%)']]);
   });
 });
 

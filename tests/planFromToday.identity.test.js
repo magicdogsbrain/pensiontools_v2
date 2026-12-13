@@ -118,6 +118,11 @@ const ADDED_AFTER_THE_PINS = Object.freeze({
  * costs from one yield, not the curve), fullGiltTest (the full ladder of a plan that is not a ladder, at the assumption;
  * rungs by year, not gilts) and, for 07 (gilt rotation) and 20 (full ladder), buildPlanDocument (rungs by year in the
  * document; the full ladder's cost and headline held). Every other output came out byte-identical before the retake.
+ * Each person's own years (7.20.0) retook 32 fixture × clock entries on Node 24, the household split only (no other output
+ * moved, byte for byte): a plan is placed in the household at its own first tax year (HouseholdService.startOffset is that
+ * year less this one, the year its own pages count from), never at an offset rounded from two ages or at 0 for anyone
+ * retired; nothing is drawn before a plan's year 0; and with a need set, each plan drawing for itself is scaled to it, so
+ * both columns pay the same spending (HouseholdDraw countSplit). The split's rows also carry what each plan as written pays.
  */
 const NODE = String(process.versions.node).split('.')[0];
 // One pins file per Node major, each taken on the code before the change with that Node: simulated money can differ in

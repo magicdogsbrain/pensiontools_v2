@@ -60,20 +60,20 @@ export function kimSamPage({ on = KIM_ID, run = {}, open = ['hhDetail'], extra =
 }
 export const one = (root, id) => root.querySelector(`[data-testid="${id}"]`);
 
-describe('the year table (7.12.0): real years, the pots second, a plan that has ended', () => {
-  it('the waiting note names 2032, never a row count; every year is a calendar year', () => {
+describe('the year table (7.12.0; 7.20.0: tax years, with each person\'s age): the pots second, a plan that has ended', () => {
+  it('the waiting note names the tax year, never a row count; every year is a tax year', () => {
     const { root } = kimSamPage();
-    expect(one(root, `${T}.waitingNote`).textContent).toBe('Until 2032 at least one of you is still waiting for a State Pension: those are the years when the pots do the most work.');
+    expect(one(root, `${T}.waitingNote`).textContent).toBe('To the end of the 2031/32 tax year at least one of you is still waiting for a State Pension: those are the years when the pots do the most work.');
     const years = [...one(root, `${T}.timeline`).querySelectorAll('tbody tr')].map((tr) => tr.firstChild.textContent);
-    for (const y of years) expect(y).toMatch(/^20\d\d$/);
-    expect(years[0]).toBe('2026');
-    for (const tr of one(root, `${T}.left`).querySelectorAll('tbody tr')) expect(tr.firstChild.textContent).toMatch(/^20\d\d$/);
+    for (const y of years) expect(y).toMatch(/^20\d\d\/\d\d$/);
+    expect(years[0]).toBe('2026/27');
+    for (const tr of one(root, `${T}.left`).querySelectorAll('tbody tr')) expect(tr.firstChild.textContent).toMatch(/^20\d\d\/\d\d$/);
   });
-  it('2056: £4,498 from the pots (Sam\'s £16,000 less Sam\'s £11,502.40 State Pension), Kim\'s plan ended, nothing else', () => {
+  it('2056/57: £4,498 from the pots (Sam\'s £16,000 less Sam\'s £11,502.40 State Pension), Kim\'s plan ended, nothing else', () => {
     const { root } = kimSamPage();
-    const row = one(root, `${T}.timeline`).querySelector('tr[data-year="2056"]');
-    expect([...row.children].map((td) => td.textContent)).toEqual(['2056', '£4,498', 'plan ended', '£16,000', '£11,502', '£0']);
-    expect([...one(root, `${T}.timeline`).querySelectorAll('thead th')].map((th) => th.textContent)).toEqual(['Year', 'From the pots', 'Kim needs', 'Sam needs', 'State Pensions', 'Other income that comes anyway']);
+    const row = one(root, `${T}.timeline`).querySelector('tr[data-year="2056/57"]');
+    expect([...row.children].map((td) => td.textContent)).toEqual(['2056/57', '96 / 91', '£4,498', 'plan ended', '£16,000', '£11,502', '£0']);
+    expect([...one(root, `${T}.timeline`).querySelectorAll('thead th')].map((th) => th.textContent)).toEqual(['Tax year', 'Ages', 'From the pots', 'Kim needs', 'Sam needs', 'State Pensions', 'Other income that comes anyway']);
   });
 });
 
@@ -84,7 +84,7 @@ describe('the verdict (7.12.0): until when, whose age, and a figure that agrees 
     expect(one(root, `${T}.headline`).textContent).toBe('On course together. The household’s money lasts in more than 9 futures out of 10.');
     expect(one(root, `${T}.tested`).textContent).toBe('Each plan is tested until its owner is 95.');
     expect(one(root, `${T}.pooled`).textContent).toBe('When one plan falls short, the other pays that share; the household falls short only when both have.');
-    expect(one(root, `${T}.covered`).textContent).toBe('In 37 of 1,000 futures Sam’s plan fell short and Kim’s paid, typically from when Sam is 93 (87 at the earliest).');
+    expect(one(root, `${T}.covered`).textContent).toBe('In 37 of 1,000 futures Sam’s plan fell short and what Kim’s plan had left paid for it, typically from when Sam is 93 (87 at the earliest).');
     expect(text).not.toMatch(/from age \d/);
   });
   it('94.9% reads "in 9 futures out of 10 (94.9%)", never 95% beside words that say under it', () => {
@@ -94,7 +94,7 @@ describe('the verdict (7.12.0): until when, whose age, and a figure that agrees 
   });
   it('two different end ages are said per plan: Sam\'s plan cut to 27 years runs to 63 + 27 = 90', () => {
     const { root } = kimSamPage({ run: { pooled }, edit: (kim, sam) => { sam.stressTool.settings.duration = 27; } });
-    expect(one(root, `${T}.tested`).textContent).toBe('Kim’s plan is tested until Kim is 95; Sam’s until Sam is 90.');
+    expect(one(root, `${T}.tested`).textContent).toBe('Kim’s plan is tested until Kim is 95; Sam’s until Sam is 90. After a plan’s last age the household’s figures count nothing more of that person’s: each plan’s page says how likely a longer life is.');
   });
 });
 
@@ -133,7 +133,7 @@ describe('who draws what and the survivor (7.12.0)', () => {
     expect(lines[1]).toMatch(/^From Kim’s plan: £[\d,]+ in a middling case, £[\d,]+ in a bad case\.$/);
     expect(lines[2]).toBe('50% of Kim’s final-salary pension: £3,000 a year.');
     expect(lines[3]).toBe('One State Pension, from Sam’s plan: £11,502 a year from 67.');
-    expect(root.querySelector('[data-line="survivor.spend"]').textContent).toMatch(/^What Sam would spend: £[\d,]+ a year after tax \(£[\d,]+ before tax\)\. That is 70% of what you both spend after tax now\.$/);
+    expect(root.querySelector('[data-line="survivor.spend"]').textContent).toMatch(/^What Sam would spend: £[\d,]+ a year after tax \(£[\d,]+ before tax\)\. That is 70% of what the two of you spend after tax in that year\.$/);
   }, 120000);
 });
 

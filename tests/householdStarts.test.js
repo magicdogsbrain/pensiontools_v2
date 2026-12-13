@@ -15,9 +15,14 @@ describe('what the household check starts from', () => {
   it('a retired plan starts from its pension and ISA now: 180,000 + 80,000 + 20,000 + 40,000 = 320,000', () => {
     expect(startPotsOf(kim, now).amount).toBe(320000);
   });
-  it('the sentence names each side, when it starts, and the sum', () => {
+  it('the sentence names each side and when it starts; the sum only when both are counted at the same date', () => {
+    const both = { total: 640000, a: { name: 'Kim', amount: 320000, age: 66, later: false }, b: { name: 'Jo', amount: 320000, age: 66, later: false } };
+    expect(startsWords(both)).toBe('The check starts from £640,000 in pensions and ISAs: £320,000 in ‘Kim’ now, and £320,000 in ‘Jo’ now.');
+  });
+  it('two pots counted at two dates are never added up (a pot at a stop years ahead beside one now): the line says the two dates instead', () => {
     const starts = { total: 482000, a: { name: 'Sam', amount: 162000, age: 62, later: true }, b: { name: 'Kim', amount: 320000, age: 66, later: false } };
-    expect(startsWords(starts)).toBe('The check starts from £482,000 in pensions and ISAs: £162,000 in ‘Sam’ from the month work stops, and £320,000 in ‘Kim’ now.');
+    expect(startsWords(starts)).toBe('The check starts from £162,000 in pensions and ISAs in ‘Sam’ from the month work stops, and £320,000 in ‘Kim’ now: two dates, so the two are not added up.');
+    expect(startsWords(starts)).not.toContain('£482,000');
   });
   it('the sum is the two sides\' figures', () => {
     const s = householdStartsOf(kim, kim, { a: 'Kim', b: 'Kim too' }, { a: 0, b: 0 }, now);

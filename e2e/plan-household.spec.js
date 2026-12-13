@@ -17,6 +17,7 @@ import { HOUSEHOLD_WRITES } from '../src/answers/plan/schema.js';
 import { applyPatch } from '../src/answers/plan/about.js';
 import { pctBesideWords } from '../src/services/OneAnswer.js';
 import { householdShareOf } from '../src/answers/plan/household.js';
+import { taxYearLabel } from '../src/services/PlanTiming.js';
 
 test.use({ outside: 'block' });
 
@@ -97,7 +98,12 @@ test.describe('"Your household", without an account', () => {
       await expect(page.getByTestId(`${T}.ran`)).toHaveText(/^Tried in 4 runs \(\d+(\.\d)? s\)\.$/);
       const split = node.pooled.split;
       await expect(page.getByTestId(`${T}.split`)).toHaveAttribute('data-applies', '1');
-      await expect(page.getByTestId(`${T}.split.headline`)).toHaveText(`Drawing together saves ${pounds(split.saving.year)} a year in tax — ${pounds(split.saving.until)} by the time Sam’s plan is ${split.untilAge}.`);
+      // (7.20.0) the headline is the year table's "Tax saved" column summed, over the tax years it saves
+      const ty = (c) => taxYearLabel(split.thisTaxYear + c);
+      const saves = split.years.filter((r) => Math.abs(r.saving) >= 0.5);
+      const total = split.years.reduce((a, r) => a + r.saving, 0);
+      await expect(page.getByTestId(`${T}.split.headline`)).toHaveText(`Drawing together saves ${pounds(total)} in tax from ${ty(saves[0].year)} to ${ty(saves[saves.length - 1].year)}: ${pounds(split.saving.year)} in ${ty(split.tax.firstYear.year)}, the first year it saves.`);
+      await expect(page.locator(`[data-testid="${T}.split.years"] tr[data-year="total"] td[data-col="saving"]`)).toHaveText(pounds(total));
       await expect(page.locator(`[data-testid="${T}.split.table"] tr[data-row="taxYear"]`)).toContainText(pounds(split.tax.firstYear.together));
       const fig = node.pooled.fig;
       await expect(page.locator(`[data-testid="${T}.split.table"] tr[data-row="lasts"]`)).toContainText(fig.together.lasts.household.words);
@@ -124,6 +130,24 @@ test.describe('"Your household", without an account', () => {
       await page.getByTestId(`${T}.survivor.close`).click();
       await expect(result).toHaveCount(0);
       expect(await stored(page), 'a question writes nothing').toBe(planted);
+    });
+
+    await test.step('what the two of you need (7.20.0): typed, nothing written; "Keep" writes household.need on this plan and nothing else; Undo byte for byte', async () => {
+      const box = page.getByTestId(`${T}.need.amount`);
+      await expect(page.getByTestId(`${T}.need.start`)).toContainText('To start with it is what the two plans as written pay between them');
+      await box.fill('60,000');
+      await expect(page.getByTestId(`${T}.need.typed`)).toContainText('Typed, not kept: £60,000');
+      expect(await stored(page), 'typing writes nothing').toBe(planted);
+      await page.getByTestId(`${T}.need.keep`).click();
+      await expect(page.getByTestId(`${T}.need.kept`)).toHaveText('Kept for the two of you: £60,000 a year after tax.', { timeout: 30_000 });
+      const kept = JSON.parse(await stored(page)), before = JSON.parse(planted);
+      expect(kept[0].household.need).toEqual({ amount: 60000, partnerScenarioId: 'HhSam02' });
+      expect(stripped(kept[0], ['household.need'])).toBe(stripped(before[0], ['household.need']));
+      expect(stripped(kept[1], [])).toBe(stripped(before[1], []));
+      await page.getByTestId(`${T}.undo`).click();
+      await expect(page.getByTestId(`${T}.toast`)).toContainText('Put back as it was.', { timeout: 60_000 });
+      expect(await stored(page), 'Undo puts the text back byte for byte').toBe(planted);
+      await box.fill('');
     });
 
     await test.step('"Use this split", confirmed: BOTH window plans folded with the Node patches, nothing else touched; Undo puts the text back byte for byte', async () => {

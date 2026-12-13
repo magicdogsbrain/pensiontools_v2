@@ -27,8 +27,9 @@ describe('the household check says what it starts from', () => {
     render(h(App, { state, dispatch: () => {} }), root);
     const line = root.querySelector('[data-testid="plan.household.starts"]');
     expect(line).not.toBe(null);
-    const m = /^The check starts from (£[\d,]+) in pensions and ISAs: (£[\d,]+) in ‘.+?’ .+?, and (£[\d,]+) in ‘.+?’ .+\.$/.exec(visibleText(line).trim());
+    // (7.20.0) one plan here starts later (the saver's pots are at its stop): two dates, so the two are said apart, never added up
+    const m = /^The check starts from (£[\d,]+) in pensions and ISAs in ‘.+?’ now, and (£[\d,]+) in ‘.+?’ from the month work stops: two dates, so the two are not added up\.$/.exec(visibleText(line).trim());
     expect(m).not.toBe(null);
-    expect(money(m[1])).toBe(money(m[2]) + money(m[3]));
+    expect(visibleText(line)).not.toMatch(new RegExp('£' + (money(m[1]) + money(m[2])).toLocaleString('en-GB')));
   });
 });

@@ -174,6 +174,7 @@ export const A = Object.freeze({
   PLAN_LINK:       'plan/linkPartner',    // { planId, partnerId }            link (an id) or unlink (null): saving { kind: 'link', partnerId }
   PLAN_SPLIT:      'plan/useSplit',       // { planId }                       "Use this split" confirmed: saving { kind: 'split' } (two writes, or two copies)
   PLAN_DISMISS:    'plan/keepAsIs',       // { planId, dismiss }              "Keep things as they are" (true) / "Show it again" (false): saving { kind: 'dismiss', dismiss }
+  PLAN_NEED:       'plan/keepNeed',       // { planId, keep }                 (7.20.0) "Keep … as what you need" (true) / "Clear the figure kept" (false): saving { kind: 'need', keep }
   PLAN_BUDGET_SHARE: 'plan/shareBudget',  // { planId, share }                "Share this plan's budget" (true) / "Keep a separate budget" (false): saving { kind: 'budgetShare', share }
   SPLIT_KEPT:      'household/splitKept', // { planId, ids: { a, b }, names: { a, b }, where }   the copies are made (in the account, or this window)
 

@@ -34,10 +34,11 @@ export function startsSlotsOf(starts) {
   if (!starts || !starts.a || !starts.b) return null;
   const W = HOUSEHOLD.verdict.starts;
   const when = (x) => (x.later && x.age != null ? fill(W.later, { name: x.name, age: x.age }) : W.now);
-  return { total: pounds(starts.total), a: starts.a.name, potA: pounds(starts.a.amount), whenA: when(starts.a), b: starts.b.name, potB: pounds(starts.b.amount), whenB: when(starts.b) };
+  // (7.20.0) two pots counted at two dates (one plan starts later) are not added up: the line says the two dates instead
+  return { key: starts.a.later || starts.b.later ? 'lineApart' : 'line', total: pounds(starts.total), a: starts.a.name, potA: pounds(starts.a.amount), whenA: when(starts.a), b: starts.b.name, potB: pounds(starts.b.amount), whenB: when(starts.b) };
 }
 
 export function startsWords(starts) {
   const slots = startsSlotsOf(starts);
-  return slots ? fill(HOUSEHOLD.verdict.starts.line, slots) : '';
+  return slots ? fill(HOUSEHOLD.verdict.starts[slots.key], slots) : '';
 }

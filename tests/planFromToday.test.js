@@ -28,8 +28,8 @@ import { deriveCompareConfigs } from '../src/strategies/compareRunner.js';
 import { buildPlanDocument, whereAmI, bandAt, pricesSinceStart } from '../src/services/PlanDocument.js';
 import { planOfRecordFor, seedDecisionFromStress } from '../src/services/PlanCommit.js';
 import { householdDrawSplit, splitFingerprint } from '../src/services/HouseholdDraw.js';
-import { startOffset, householdIncomeTimeline } from '../src/services/HouseholdService.js';
-import { deriveTiming, taxYearMonthsGone } from '../src/services/PlanTiming.js';
+import { startOffset, runStartOf, householdIncomeTimeline } from '../src/services/HouseholdService.js';
+import { deriveTiming, taxYearMonthsGone, taxYearStartOf } from '../src/services/PlanTiming.js';
 import { planAsSeenFromToday, settingsAsSeenFromToday, ladderAsSeenFromToday, lockedPotsAsOf, potsAsOfFor, withoutPotsAsOf, runPositionOf, POTS_TODAY } from '../src/services/PlanFromToday.js';
 import { glideShareForYear } from '../src/services/GlidepathService.js';
 import { livedYearRowHtml, yearRowHtml } from '../src/ui/planStartUi.js';
@@ -482,7 +482,10 @@ describe('the document, the plan of record and the household read the offset', (
   it('the household: a started plan\'s offset is negative, its calendar years are its plan years from today, and "Use this split" never writes a £0 first step', () => {
     const partner = at(now, () => settingsOf(read('10-couple-b'), now));
     expect(startOffset(s, now)).toBe(-2);
-    expect(startOffset(settingsOf(ALEX, now), now)).toBe(0);   // locked in its year 0: as committed, as before
+    // (7.20.0) a plan locked in an earlier year 0 is placed at its own first tax year (as its own pages place it); run as
+    // committed, its run starts at that year 0 too (no years counted from today's pots)
+    expect(startOffset(settingsOf(ALEX, now), now)).toBe(deriveTiming(settingsOf(ALEX, now), now).firstTaxYear - taxYearStartOf(now));
+    expect(runStartOf(settingsOf(ALEX, now), now)).toBe(startOffset(settingsOf(ALEX, now), now));
     expect(startOffset(partner, now)).toBeGreaterThanOrEqual(0);
     const split = householdDrawSplit({ settings: s, name: 'Alex' }, { settings: partner, name: 'Sam' }, { now });
     expect(split.profiles.a.off).toBe(-2);

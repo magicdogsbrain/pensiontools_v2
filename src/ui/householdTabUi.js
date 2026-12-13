@@ -16,6 +16,12 @@
  *                                         made with a stop age nobody gave: planStartUi.partnerPlanSettingsOf asks for one.
  *
  * Writes keep the repository's rule: the link is written on this plan only (ScenarioRepository.setHouseholdPartnerId).
+ *
+ * (7.20.0) The household check moved here from index.html's inline script, with what the two of you need (#hhNeed): the simple
+ * view's reading of the tab (answers/plan/household.js householdOf) gives the need — kept, typed, or where it starts from — and
+ * the check runs at it (runHousehold's `need`, the split's own). win.runHouseholdCheck, win.rerunHouseholdSplit,
+ * win.typeHouseholdNeed (repaints the lines, never the box), win.keepHouseholdNeed / win.clearHouseholdNeed (deps.setHouseholdNeed:
+ * `household.need` only). More deps: runInWorker, setHouseholdNeed, getHouseholdSplitDismissed, marketReady().
  */
 import { partnerOf, linkedByOf } from '../services/HouseholdLink.js';
 import { partnerCandidates, isClosedPlan } from '../services/PlanClosed.js';
@@ -24,6 +30,19 @@ import { entriesOf } from './homeBannerUi.js';
 import { HOUSEHOLD } from '../v7/copy/household.js';
 import { PLAN } from '../v7/copy/plan.js';
 import { shownPlanName } from '../services/PlanName.js';
+import { householdOf } from '../answers/plan/household.js';
+import { runHousehold, householdNamesOf } from '../answers/plan/householdRun.js';
+import { householdDrawSplit, limitFrom } from '../services/HouseholdDraw.js';
+import { splitWriteMode, isSplitDismissed } from '../services/HouseholdSplitApply.js';
+import { effectiveStressSettings } from '../services/PlanReading.js';
+import { testReadyOf } from '../services/PlanFigures.js';
+import { deriveTiming, taxYearStartOf } from '../services/PlanTiming.js';
+import { householdStartWords } from '../services/PlanSeed.js';
+import { budgetSharedFromOf } from '../services/PlanCommit.js';
+import { contextFor } from '../reading/context.js';
+import { dayKeyOf, todayOf } from '../reading/clock.js';
+import { readingPlanName } from '../reading/timing.js';
+import { splitSectionHtml, splitNoneHtml, splitDismissedHtml, verdictSectionHtml, waysNoteHtml, timelineSectionHtml, wealthSectionHtml, whatToDoHtml, survivorCareHtml, budgetShareHtml, householdNotSetWords, needSectionHtml, needLinesHtml, needButtonsHtml } from './householdView.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fill = (text, slots) => String(text || '').replace(/\{(\w+)\}/g, (m, k) => (slots && slots[k] != null ? String(slots[k]) : m));
@@ -106,7 +125,106 @@ export function installHouseholdTab(win, doc, deps) {
       put('hhTheirLine', lines.theirLine);
       if (deps.getBudgetAsync) { let b = null; try { b = await deps.getBudgetAsync(); } catch (e) { b = null; } fillNewPartnerBoxes(doc, b); }
       forgetOtherPair(activeId, lines.partnerId);
+      paintNeed(entries, activeId, now, true);
     } catch (e) { console.error('Household load error:', e); }
+  };
+
+  // ---- what the two of you need (7.20.0) ----------------------------------------------------------------------------------
+  let needState = { entries: null, id: null, now: null };
+  const typedNeed = () => { const el = doc.getElementById('hhNeedAmount'); return el ? { 'need.amount': el.value } : {}; };
+  /** The tab's reading (householdOf) with what is in the box: the need, and the figure the check runs at. */
+  function readTab(typed) {
+    const { entries, id, now } = needState;
+    if (!entries || id == null) return null;
+    try { return householdOf(entries, id, { today: dayKeyOf(now), typed }); } catch (e) { return null; }
+  }
+  /** Paints #hhNeed: the whole section on a load (`whole`), else only the lines and the buttons (the box keeps its focus). */
+  function paintNeed(entries, id, now, whole) {
+    if (entries) needState = { entries, id, now };
+    const box = doc.getElementById('hhNeed');
+    if (!box) return;
+    const V = readTab(whole ? {} : typedNeed());
+    const n = V && V.found ? V.need : null;
+    if (!n) { box.innerHTML = ''; return; }
+    if (whole) { box.innerHTML = needSectionHtml(n, { boxValue: V.fields.find((f) => f.path === 'need.amount').shown || '' }); return; }
+    const lines = doc.getElementById('hhNeedLines'), buttons = doc.getElementById('hhNeedButtons');
+    if (lines) lines.innerHTML = needLinesHtml(n);
+    if (buttons) buttons.innerHTML = needButtonsHtml(n);
+  }
+  win.typeHouseholdNeed = function () { paintNeed(null, null, null, false); };
+  async function writeNeed(keep) {
+    const V = readTab(typedNeed());
+    if (!V || !V.found || !V.partner) return;
+    const amount = keep ? (V.run.need != null && !V.errors['need.amount'] ? V.run.need : null) : null;
+    if (keep && amount == null) { deps.showToast(HOUSEHOLD.problems.problems, 'warning'); return; }
+    try { await deps.setHouseholdNeed(amount, V.partner.id); }
+    catch (e) { deps.showToast(HOUSEHOLD.problems.failed, 'error'); return; }
+    deps.showToast(fill(keep ? HOUSEHOLD.toast.needKept : HOUSEHOLD.toast.needCleared, { need: V.need.typed || '' }), 'success');
+    await win.loadHouseholdUI();
+  }
+  win.keepHouseholdNeed = function () { return writeNeed(true); };
+  win.clearHouseholdNeed = function () { return writeNeed(false); };
+
+  // ---- the household check (moved from index.html, 7.20.0) -----------------------------------------------------------------
+  win.runHouseholdCheck = async function () {
+    if (deps.marketReady) await deps.marketReady();   // the one market (lead4.md R5): never priced on the copy built in while the day's file loads
+    const out = doc.getElementById('hhResults'), top = doc.getElementById('hhSplit');
+    const partnerId = doc.getElementById('hhPartnerSelect').value;
+    if (!partnerId) { deps.showToast('Choose your partner\'s plan first', 'warning'); return; }
+    out.innerHTML = '<p style="font-size:13px;">' + esc(HOUSEHOLD.verdict.working) + '</p>';
+    await new Promise((r) => setTimeout(r, 30));
+    try {
+      const [scenarios, activeId] = await Promise.all([deps.listScenariosAsync(), deps.getActiveScenarioId()]);
+      const own = scenarios.find((sc) => sc.id === activeId), partner = scenarios.find((sc) => sc.id === partnerId);
+      const now = contextFor(own, { now: todayOf(), plans: scenarios }).now;   // the one day both plans are seen from, as the simple view's checks see them
+      if (!own) { out.innerHTML = ''; return; }
+      const ownSettings = effectiveStressSettings(own, { now });
+      // both plans as their own tools read them; never run on defaults, what is missing named (7.12.0)
+      const partnerSettings = partner ? effectiveStressSettings(partner, { now }) : null, unset = [[own, ownSettings], [partner, partnerSettings]].map(([p, st]) => ({ p, r: testReadyOf(p, st) })).find((x) => !x.r.ready);
+      if (unset) { out.innerHTML = '<div class="alert alert-warning">' + esc(householdNotSetWords(unset.p ? readingPlanName(unset.p, { now: todayOf() }) : '', unset.r.missing)) + '</div>'; return; }
+      // the run is the simple view's (householdRun.js runHousehold), at the tab's need (household.js householdOf: typed, kept,
+      // the shared budget's, or none); the split below is read by the same function for its words and for "Use this split"
+      const today = dayKeyOf(now), limit = win._hhLimit || null;
+      needState = { entries: entriesOf(scenarios, now), id: activeId, now };
+      const V = readTab(typedNeed());
+      const need = V && V.found && !V.errors['need.amount'] ? V.run.need : null;
+      const names = householdNamesOf(own, partner, now), ownName = names.a, pName = names.b;
+      const idA = ownSettings.strategyId || 'pots-and-valves', idB = partnerSettings.strategyId || 'pots-and-valves';
+      const split = householdDrawSplit({ settings: ownSettings, name: ownName }, { settings: partnerSettings, name: pName }, { limit, need, now });
+      const dismissed = isSplitDismissed(await deps.getHouseholdSplitDismissed(), partnerId, split.fingerprint);
+      const { mode, locked } = splitWriteMode(own, partner, split.names);
+      top.innerHTML = !split.applies ? splitNoneHtml({ split }) : dismissed ? splitDismissedHtml() : splitSectionHtml({ split, fig: null, mode, locked, running: true });
+      let res;
+      try { res = await deps.runInWorker('household', { plan: own, partner, today, limit, need }); }
+      catch (e) { console.warn('engine worker unavailable, running inline', e); res = runHousehold(own, partner, { today, limit, need }); }
+      if (!res.ok) {
+        top.innerHTML = '';
+        out.innerHTML = '<div class="alert alert-warning">' + (res.reason === 'partnerNotSet'
+          ? esc(householdNotSetWords(res.which === 'b' ? pName : ownName, res.missing))
+          : esc(fill(HOUSEHOLD.verdict.unaffordable, { name: res.which === 'b' ? pName : ownName, reason: res.why ? fill(HOUSEHOLD.verdict.reasonWas, { reason: res.why }) : '' }))) + '</div>';
+        return;
+      }
+      const r = res.own.combined, fig = res.fig, offsets = res.offsets;
+      win._hhLast = { now, today, ownSettings, partnerSettings, ownName, pName, split, fig, own, partner, mode, locked };
+      if (split.applies && !dismissed) top.innerHTML = splitSectionHtml({ split, fig, mode, locked });
+      const stratNote = waysNoteHtml({ sids: { a: idA, b: idB }, ownName, pName, shifted: offsets.a > 0 || offsets.b > 0 });
+      const startsNote = householdStartWords({ offset: offsets.a, firstTaxYear: deriveTiming(ownSettings, now).firstTaxYear }, { offset: offsets.b, firstTaxYear: deriveTiming(partnerSettings, now).firstTaxYear });
+      const thisYear = now.getFullYear();
+      out.innerHTML = verdictSectionHtml({ r, ownName, pName, stratNote, startsNote, setA: ownSettings, setB: partnerSettings, offsets, now, lasts: res.lasts || null, need: res.need == null ? null : res.need })
+        + timelineSectionHtml(res.timeline, ownName, pName, thisYear)
+        + wealthSectionHtml(r.potFan, thisYear, taxYearStartOf(now))
+        + whatToDoHtml(r, ownName, pName)
+        + budgetShareHtml({ ownName, pName, sharedFrom: budgetSharedFromOf(own) === partnerId, sharedTo: budgetSharedFromOf(partner) === activeId })
+        + survivorCareHtml(ownName, pName);
+    } catch (e) {
+      console.error('Household check error:', e);
+      out.innerHTML = '<div class="alert alert-warning">' + esc(HOUSEHOLD.verdict.failed) + '</div>';
+    }
+  };
+  win.rerunHouseholdSplit = function () {
+    const L = win._hhLast;
+    win._hhLimit = limitFrom({ kind: doc.getElementById('hhLimitKind')?.value || '', who: L?.split?.smaller || 'b', age: doc.getElementById('hhLimitAge')?.value, amount: doc.getElementById('hhLimitAmount')?.value });
+    return win.runHouseholdCheck();
   };
 
   win.savePartnerSelection = async function () {

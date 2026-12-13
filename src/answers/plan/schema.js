@@ -681,6 +681,9 @@ export const isHouseholdPath = (path) => HOUSEHOLD_PATHS.includes(String(path)) 
 export const HOUSEHOLD_WRITES = Object.freeze([
   'household.partnerScenarioId',
   'household.splitDismissed',
+  // (7.20.0) what the two of you need, after tax, a year, in today's money: { amount, partnerScenarioId }, kept on one of the two
+  // plans for this pair (household.js needPatches); it changes no income — "Use this split" is the only write of a plan's income
+  'household.need',
   'stressTool.settings.incomeShape',
   'stressTool.settings.incomeSteps',
   'stressTool.settings.targetSchedule',

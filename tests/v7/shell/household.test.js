@@ -413,6 +413,28 @@ describe('the one write file: the link, the dismissal, the budget shared, the sp
     stop();
   });
 
+  it('(7.20.0) what the two of you need: typing writes nothing; "Keep … as what you need" is ONE write of household.need on this plan; "Clear the figure kept" writes null', async () => {
+    const { alex, sam } = couple({ unequal: true });
+    const p = pageOn([alex, sam], alex.id);
+    const f = fakeFb();
+    const stop = started(p, f);
+    p.store.dispatch({ type: A.PLAN_EDIT, planId: alex.id, path: 'need.amount', value: '60,000' });
+    await tick(12);
+    expect(f.writes, 'typing writes nothing').toEqual([]);
+    p.store.dispatch({ type: A.PLAN_NEED, planId: alex.id, keep: true });
+    await tick(12);
+    expect(f.writes).toHaveLength(1);
+    expect(f.writes[0].data).toEqual({ 'household.need': { amount: 60000, partnerScenarioId: sam.id }, lastModified: at.toISOString() });
+    expect(p.store.getState().ui.toast).toMatchObject({ kind: 'saved', op: 'need', line: { id: 'needKept' } });
+    // the plans read again, as the account's are after a save
+    const keptAlex = { ...alex, household: { ...alex.household, need: { amount: 60000, partnerScenarioId: sam.id } } };
+    p.store.dispatch({ type: A.PLANS_SET, list: upgradedList([keptAlex, sam], noon(TODAY)), source: 'account', readAt: '14:04' });
+    p.store.dispatch({ type: A.PLAN_NEED, planId: alex.id, keep: false });
+    await tick(12);
+    expect(f.writes[1].data).toEqual({ 'household.need': null, lastModified: at.toISOString() });
+    stop();
+  });
+
   it('the budget shared: ONE write on the PARTNER\'s plan (budgetTool.sharedFrom and its own side), as the planner\'s shareBudgetWith writes it; the toast carries the partner\'s previous values; Undo puts the partner back; "Keep a separate budget" the reverse write', async () => {
     const { alex, sam } = couple();
     const p = pageOn([alex, sam], alex.id);

@@ -228,3 +228,15 @@ export const HOUSEHOLD_LEAD_FINDS = Object.freeze({
   survivor: Object.freeze([[/about (\d+%) of the joint/, FACT.HOUSEHOLD_SURVIVOR_SPEND]]),
   care: Object.freeze([[/costs (£[\d,]+) to/, factId(FACT.HOUSEHOLD_CARE_COST, 'low')], [/to (£[\d,]+) a year/, factId(FACT.HOUSEHOLD_CARE_COST, 'high')]])
 });
+
+/**
+ * (7.20.0) The sentence explaining a household's tax saving, both views: the words (HOUSEHOLD.split) filled from the answer's
+ * `why` (household.js splitView), a clause with nothing in it left out.
+ */
+export function householdWhyWords(why, W) {
+  if (!why) return '';
+  const f = (t, x) => String(t).replace(/\{(\w+)\}/g, (m, k) => (x[k] != null ? String(x[k]) : m));
+  if (why.plain) return f(W.whyPlain, why);
+  const list = why.unused.map((k) => f(k === 'allowance' ? W.whyAllowance : W.whyBand, why)).join(W.whyAnd);
+  return f(W.why, { ...why, unused: list ? f(W.whyUnused, { list }) : '' });
+}

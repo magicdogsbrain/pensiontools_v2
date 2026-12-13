@@ -11,6 +11,7 @@
  * failed, confirm and single-question states made here from the pinned ones. The states carry the version they were made
  * with, read from src/constants.js, never a literal.
  */
+import { taxYearLabel } from '../../../src/services/PlanTiming.js';
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -160,7 +161,8 @@ describe('the pooled verdict first (2.10), each plan alone second', () => {
     expect(one(root, `${T}.headline`).textContent).toMatch(/^(On course together|Not on course yet, together|At risk, together)\. The household’s money lasts in .* futures out of 10\.$/);
     expect(one(root, `${T}.pooled`).textContent).toBe(HOUSEHOLD.verdict.pooled);
     expect(all(root, `[data-testid="${T}.rows"] tr`).map((tr) => tr.getAttribute('data-row'))).toEqual(['household', 'a', 'b', 'both']);
-    expect(root.querySelector(`[data-testid="${T}.rows"] tr[data-row="a"] th`).textContent).toBe('Alex’s plan’s plan on its own');
+    // (7.20.0) a plan alone says the age it is counted to, as its own page's count does
+    expect(root.querySelector(`[data-testid="${T}.rows"] tr[data-row="a"] th`).textContent).toMatch(/^Alex’s plan’s plan on its own, counted to \d+$/);
     expect(root.querySelector(`[data-testid="${T}.rows"] tr[data-row="a"]`).getAttribute('data-pct')).toBe(String(Math.round((1 - r.own.rA.ruin.mc / 100) * 100)));
     expect(text).toContain('Pots & Valves for Alex’s plan, Pots & Valves for Sam’s plan');
     expect(one(root, `${T}.ran`).textContent).toBe('Tried in 2 runs (1.4 s).');
@@ -245,10 +247,16 @@ describe('who draws what (household-draw-split.md 4), in exact pounds', () => {
     expect(one(root, `${T}.split`).getAttribute('data-mode')).toBe('write');
     expect(one(root, `${T}.split`).getAttribute('data-limit-kind')).toBe('untilAge');
     expect(split.limitDefaulted).toBe(true);
-    expect(one(root, `${T}.split.baseline`).textContent).toBe(`Between you, after tax: ${pounds(split.baseline.net)} a year, both ways. The only question is which pension pays how much of it.`);
-    expect(one(root, `${T}.split.headline`).textContent).toBe(`Drawing together saves ${pounds(split.saving.year)} a year in tax — ${pounds(split.saving.until)} by the time Sam’s plan is ${split.untilAge}.`);
-    expect(one(root, `${T}.split.why`).textContent).toContain(`The two pensions are unequal (${pounds(split.pots.a)} and ${pounds(split.pots.b)}). As the two plans are written, Alex’s plan’s pension pays 40% tax on`);
-    expect(one(root, `${T}.split.cost`).textContent).toMatch(/^The cost: Sam’s plan’s pension is spent/);
+    // (7.20.0) every year said as a tax year; the headline is the sum of the year table's "Tax saved" column, over the years it saves
+    const ty = (c) => taxYearLabel(split.thisTaxYear + c);
+    expect(one(root, `${T}.split.baseline`).textContent).toBe(`Between you, after tax: ${pounds(split.baseline.net)} a year in ${ty(split.baseline.year)}, both ways: what the two plans as written pay. The only question is which pension pays how much of it.`);
+    const saves = split.years.filter((r) => Math.abs(r.saving) >= 0.5);
+    const total = split.years.reduce((a, r) => a + r.saving, 0);
+    expect(one(root, `${T}.split.headline`).textContent).toBe(`Drawing together saves ${pounds(total)} in tax from ${ty(saves[0].year)} to ${ty(saves[saves.length - 1].year)}: ${pounds(split.saving.year)} in ${ty(split.tax.firstYear.year)}, the first year it saves.`);
+    expect(all(root, `[data-testid="${T}.split.years"] tr[data-year="total"] td[data-col="saving"]`)[0].textContent).toBe(pounds(total));
+    expect(one(root, `${T}.split.why`).textContent).toMatch(new RegExp('^In ' + ty(split.why.year).replace('/', '\\/') + ', with each plan drawing for itself, Alex’s plan’s pension pays ' + split.why.bigRate + '% tax on £[\\d,]+ of it'));
+    expect(one(root, `${T}.split.why`).textContent).toContain(`the same ${pounds(split.why.net)} after tax between you, and ${pounds(split.why.saving)} less tax.`);
+    expect(one(root, `${T}.split.cost`).textContent).toMatch(/^(The cost: Sam’s plan’s pension is spent faster|Sam’s plan’s pension at 67)/);
     expect(all(root, `[data-testid="${T}.split.table"] thead th`).map((th) => th.textContent)).toEqual(['', 'As the two plans are written', 'Paid as a couple, tax first']);
     expect(split.madeOf.moved).toBeGreaterThan(0);
     expect(split.madeOf.own).toBeGreaterThan(0);
@@ -322,7 +330,7 @@ describe('who draws what (household-draw-split.md 4), in exact pounds', () => {
     typed.household.result.split.baseline = { ...typed.household.result.split.baseline, net: 40000, typed: 40000 };
     typed.household.result.split.need = 40000;
     const t = further(typed, { type: A.PLAN_EDIT, planId: 'AlexCouple06', path: 'need.amount', value: '40000' });
-    expect(one(t.root, `${T}.split.baseline`).textContent).toBe(`Between you, after tax: £40,000 a year (you typed it; the two plans as written pay ${pounds(s.household.result.split.baseline.written)}).`);
+    expect(one(t.root, `${T}.split.baseline`).textContent).toBe(`Between you, after tax: £40,000 a year, both ways, in every year you both draw (you typed it; the two plans as written pay ${pounds(s.household.result.split.baseline.written)} in ${taxYearLabel(s.household.result.split.thisTaxYear + s.household.result.split.baseline.year)}). The only question is which pension pays how much of it.`);
     expect(one(t.root, `${T}.stale`)).toBe(null);
   });
   it('household-locked: Sam\'s plan locked — "Make copies of both plans with this split", the note that a locked plan is never changed, the confirm for copies; dismissed and kept states from the split by the reducer', () => {
@@ -362,7 +370,7 @@ describe('the survivor and care questions in ages (2.10)', () => {
     const sv = s.household.survivor.result, ca = s.household.care.result;
     expect(one(root, `${T}.survivor.headline`).textContent).toMatch(new RegExp('^If Alex’s plan died at 74, Sam’s plan’s plan lasts in .*, tested until Sam’s plan is ' + sv.has.toAge + '\\. With a bad-case inheritance \\(the worst 1 in 10\\): in .*\\.$'));
     expect(root.querySelector('[data-line="survivor.inherit"]').textContent).toBe(`From Alex’s plan’s plan: ${pounds(sv.inherited.middling.total)} in a middling case, ${pounds(sv.inherited.bad.total)} in a bad case.`);
-    expect(root.querySelector('[data-line="survivor.spend"]').textContent).toBe(`What Sam’s plan would spend: ${pounds(sv.spending.net)} a year after tax (${pounds(sv.spending.gross)} before tax). That is 70% of what you both spend after tax now.`);
+    expect(root.querySelector('[data-line="survivor.spend"]').textContent).toBe(`What Sam’s plan would spend: ${pounds(sv.spending.net)} a year after tax (${pounds(sv.spending.gross)} before tax). That is 70% of what the two of you spend after tax in that year.`);
     expect(one(root, `${T}.survivor.ran`).textContent).toBe('Tried in 3 runs (2.1 s).');
     expect(one(root, `${T}.care.headline`).textContent).toBe(`With Alex’s plan needing care from 79 for 3 years (£90,000 a year after tax, ${pounds(ca.totalCareCost)} in all, at today’s prices): the household’s money lasts ${s.plans.view.page.household.care.result.withWords} — ${s.plans.view.page.household.care.result.withoutWords} without care.`);
     expect(root.querySelector('[data-line="care.both"]').textContent).toContain('Both plans each lasting on its own:');

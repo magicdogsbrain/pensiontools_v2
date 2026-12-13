@@ -3833,11 +3833,9 @@
           <h2>Household <span style="font-weight:normal;color:var(--text-muted);font-size:14px;">— will the money last for <em>both</em> of you?</span></h2>
 
           <div class="alert alert-info" style="margin-bottom:12px;">
-            Your Stress Tester answers "will <strong>my</strong> money last?". If you're a couple,
-            that's only half the question: your incomes start in different years, your pensions are
-            different sizes, and you share the spending. <strong>This tab joins your two plans
-            together</strong> and answers the question neither can answer alone —
-            <em>can we retire, together, and when is the money tight?</em>
+            Each plan answers "will <strong>my</strong> money last?". For a couple that is half the question: incomes
+            start in different years, pensions are different sizes, and the spending is shared. <strong>This tab joins
+            the two plans</strong>: <em>does the money last for both of you, and when is it tight?</em>
           </div>
 
           <div class="settings-section">
@@ -3867,29 +3865,17 @@
             <button type="button" data-on-click="runHouseholdCheck()" style="margin-top:10px;">Run the household check</button>
           </div>
 
+          <div id="hhNeed"></div>
           <div id="hhSplit"></div>
           <div id="hhResults">
             <div class="settings-section">
               <div class="section-title">How it works</div>
               <ol style="font-size:13px; line-height:1.7; margin:6px 0 0 18px; padding:0;">
-                <li><strong>Your plan is already set up</strong> — budget, pots, State Pension, all of it.</li>
-                <li><strong>Give your partner a plan of their own.</strong> Open the plan menu (▾ at the top),
-                    create a plan in their name, and fill in <em>their</em> Stress Tester settings — their pots,
-                    their State Pension date, and their share of the household budget (the Budget tool's
-                    per-person split gives you each side's number).</li>
-                <li><strong>Pick their plan above and run the check.</strong></li>
+                <li>Choose your partner&rsquo;s plan above, or make one with the boxes beside &ldquo;No plan for them yet?&rdquo; (it opens their plan).</li>
+                <li>Say what the two of you need after tax, or leave it as it starts.</li>
+                <li>Run the household check: both plans go through the same 1,000 futures, because a crash hits you both in the same year.</li>
               </ol>
-              <p style="font-size:13px; margin-top:12px;">You'll get three things you can't see from either plan alone:</p>
-              <ul style="font-size:13px; line-height:1.7; margin:6px 0 0 18px; padding:0;">
-                <li><strong>One answer:</strong> the percentage of 1,000 possible market futures in which the money
-                    lasted for <em>both</em> of you — run through the <em>same</em> markets, because a crash hits
-                    you both in the same year.</li>
-                <li><strong>One timeline:</strong> year by year, what the household needs, when each State Pension
-                    starts, and how much has to come out of the pots — including the tight
-                    years before your State Pensions arrive.</li>
-                <li><strong>One number for what's left:</strong> your combined pots over time, in today's money,
-                    if markets are poor, typical, or strong.</li>
-              </ul>
+              <p style="font-size:13px; margin-top:12px;">It shows whether the money lasts for both of you; where the money comes from, tax year by tax year with each of your ages; who draws what each year and the tax that saves; and what happens if one of you dies or needs care.</p>
               <p style="font-size:12px;color:var(--text-muted);margin-top:12px;">
                 Why two plans and not one joint plan? UK pensions, ISAs and tax are strictly individual —
                 two personal allowances, two State Pensions, two sets of pots. Keeping a plan each gets the
@@ -4265,7 +4251,7 @@
     import { splitWriteMode, splitChanges, applySplit, dismissalFor, isSplitDismissed } from './src/services/HouseholdSplitApply.js';
     import { runHousehold, runSurvivor, runCare, householdNamesOf } from './src/answers/plan/householdRun.js'; import { runMixCompare } from './src/answers/plan/mixRun.js'; import { mixCompareView } from './src/answers/plan/mix.js'; import { effectiveStressSettings, whereAmIFor } from './src/services/PlanReading.js';   // the partner's plan read as its own tools read it (6.42.0)
     import { splitSectionHtml, splitNoneHtml, splitDismissedHtml, splitConfirmHtml, verdictSectionHtml, waysNoteHtml, timelineSectionHtml, wealthSectionHtml, whatToDoHtml, survivorCareHtml, survivorResultHtml, careResultHtml, budgetShareHtml, budgetSharedLineHtml, householdNotSetWords } from './src/ui/householdView.js';
-    import { shareBudgetWith, stopSharingBudget, getHouseholdSplitDismissed, setHouseholdSplitDismissed, budgetSharedFromOf } from './src/storage/ScenarioRepository.js';
+    import { shareBudgetWith, stopSharingBudget, getHouseholdSplitDismissed, setHouseholdSplitDismissed, budgetSharedFromOf, setHouseholdNeed } from './src/storage/ScenarioRepository.js';
     import { guestPlanRefusal, isExamplePlanError, DEMO_PLANS, EXAMPLE_PLAN_KEY, EXAMPLE_PLAN_DESCRIPTION } from './src/services/GuestPlans.js';   // three plans without an account; the read-only example (6.23.0)
     import { refreshDraftLines, paintDraftSettingsLine, openStressSettings, blankUnsetPots, missingWords, bedAndIsaTicked, DRAFT_WORDS } from './src/ui/draftPlanLine.js'; window.openStressSettingsTab = () => openStressSettings(window); import { planHasFigures } from './src/services/DraftDecision.js'; import { testReadyOf } from './src/services/PlanFigures.js'; import { sippTodayOf } from './src/services/PotsAtRetirement.js';   // an unlocked plan's own figures (7.12.0)
     import { installFromHere } from './src/ui/fromHereUi.js'; import { installReview } from './src/ui/reviewUi.js'; import { installThisPeriod } from './src/ui/thisPeriodUi.js'; import { overTheYearsOf } from './src/services/OverTheYears.js'; import { overTheYearsHtml } from './src/ui/overTheYearsView.js'; import { installAlertAway } from './src/ui/alertAwayUi.js';   // "From here" (7.13.0); the Review (7.14.0)
@@ -9037,66 +9023,8 @@
     window.rmWindfall = function (i) { window._ssWindfalls.splice(i, 1); renderExtraIncomes(); };
 
     // ---- Household tab (couples view) -------------------------------------------------------
-    installHouseholdTab(window, document, { listScenariosAsync, getActiveScenarioId, setHouseholdPartnerId, showToast, getBudgetAsync });   // the partner read either way, with which plan holds the link and their phase (src/ui/householdTabUi.js, 7.12.0)
+    installHouseholdTab(window, document, { listScenariosAsync, getActiveScenarioId, setHouseholdPartnerId, showToast, getBudgetAsync, runInWorker, setHouseholdNeed, getHouseholdSplitDismissed, marketReady: () => window._marketReady });   // the household check and what the two of you need are the module's (7.20.0)   // the partner read either way, with which plan holds the link and their phase (src/ui/householdTabUi.js, 7.12.0)
 
-    window.runHouseholdCheck = async function () {
-      await window._marketReady;   // the one market (lead4.md R5): never priced on the copy built in while the day's file loads
-      const out = document.getElementById('hhResults'), top = document.getElementById('hhSplit');
-      const partnerId = document.getElementById('hhPartnerSelect').value;
-      if (!partnerId) { showToast('Choose your partner\'s plan first', 'warning'); return; }
-      out.innerHTML = '<p style="font-size:13px;">Running both plans through the same 1,000 possible futures…</p>';
-      await new Promise((r) => setTimeout(r, 30));
-      try {
-        const [scenarios, activeId] = await Promise.all([listScenariosAsync(), getActiveScenarioId()]);
-        const own = scenarios.find((sc) => sc.id === activeId), partner = scenarios.find((sc) => sc.id === partnerId);
-        const now = contextFor(own, { now: todayOf(), plans: scenarios }).now;   // the one day both plans are seen from, as the simple view's household checks see them
-        if (!own) { out.innerHTML = ''; return; }
-        const ownSettings = effectiveStressSettings(own, { now });
-        // Both plans as their own tools read them (6.42.0; this plan's too from 7.12.0, as the simple view reads it): the Budget's age folded in, brought up to date
-        const partnerSettings = partner ? effectiveStressSettings(partner, { now }) : null, unset = [[own, ownSettings], [partner, partnerSettings]].map(([p, st]) => ({ p, r: testReadyOf(p, st) })).find((x) => !x.r.ready);   // never run on defaults; the Saving tab's figures count, and what is missing is named (7.12.0)
-        if (unset) { out.innerHTML = '<div class="alert alert-warning">' + budEsc(householdNotSetWords(unset.p ? readingPlanName(unset.p, { now: todayOf() }) : '', unset.r.missing)) + '</div>'; return; }
-        // The run is the simple view's (answers/plan/householdRun.js runHousehold, lead4.md D20): the two plans and the day, in the
-        // engine worker; the names, the offsets, the timeline and the figures are its. The split below is read by the same function
-        // (HouseholdDraw.householdDrawSplit) for its words and for "Use this split", never for a run.
-        const today = dayKeyOf(now), limit = window._hhLimit || null;
-        const names = householdNamesOf(own, partner, now), ownName = names.a, pName = names.b;
-        const idA = ownSettings.strategyId || 'pots-and-valves', idB = partnerSettings.strategyId || 'pots-and-valves';
-        const split = householdDrawSplit({ settings: ownSettings, name: ownName }, { settings: partnerSettings, name: pName }, { limit, now });
-        const dismissed = isSplitDismissed(await getHouseholdSplitDismissed(), partnerId, split.fingerprint);
-        const { mode, locked } = splitWriteMode(own, partner, split.names);
-        top.innerHTML = !split.applies ? splitNoneHtml({ split }) : dismissed ? splitDismissedHtml() : splitSectionHtml({ split, fig: null, mode, locked, running: true });
-        let res;
-        try { res = await runInWorker('household', { plan: own, partner, today, limit }); }
-        catch (e) { console.warn('engine worker unavailable, running inline', e); res = runHousehold(own, partner, { today, limit }); }
-        if (!res.ok) {
-          top.innerHTML = '';
-          out.innerHTML = '<div class="alert alert-warning">' + (res.reason === 'partnerNotSet'
-            ? budEsc(householdNotSetWords(res.which === 'b' ? pName : ownName, res.missing))
-            : 'One plan\'s strategy is not affordable as configured — ' + budEsc(res.why || '') + '. Fix that plan first.') + '</div>';
-          return;
-        }
-        const r = res.own.combined, fig = res.fig, offsets = res.offsets;
-        window._hhLast = { now, today, ownSettings, partnerSettings, ownName, pName, split, fig, own, partner, mode, locked };
-        if (split.applies && !dismissed) top.innerHTML = splitSectionHtml({ split, fig, mode, locked });
-        const stratNote = waysNoteHtml({ sids: { a: idA, b: idB }, ownName, pName, shifted: offsets.a > 0 || offsets.b > 0 });   // each plan's way of drawing, in the simple view's words (step F6)
-        const startsNote = householdStartWords({ offset: offsets.a, firstTaxYear: deriveTiming(ownSettings, now).firstTaxYear }, { offset: offsets.b, firstTaxYear: deriveTiming(partnerSettings, now).firstTaxYear });   // one plan begins later than the other (couples-different-years.md 7)
-        const thisYear = now.getFullYear();
-        out.innerHTML = verdictSectionHtml({ r, ownName, pName, stratNote, startsNote, setA: ownSettings, setB: partnerSettings, offsets, now, lasts: res.lasts || null })   // the household's figure: the two kept plans' reading (runHousehold `lasts`), as the simple view says it
-          + timelineSectionHtml(res.timeline, ownName, pName, thisYear)
-          + wealthSectionHtml(r.potFan, thisYear)
-          + whatToDoHtml(r, ownName, pName)
-          + budgetShareHtml({ ownName, pName, sharedFrom: budgetSharedFromOf(own) === partnerId, sharedTo: budgetSharedFromOf(partner) === activeId })
-          + survivorCareHtml(ownName, pName);
-      } catch (e) {
-        console.error('Household check error:', e);
-        out.innerHTML = '<div class="alert alert-warning">Could not run the household check: ' + e.message + '</div>';
-      }
-    };
-    window.rerunHouseholdSplit = function () {
-      const L = window._hhLast;
-      window._hhLimit = limitFrom({ kind: document.getElementById('hhLimitKind')?.value || '', who: L?.split?.smaller || 'b', age: document.getElementById('hhLimitAge')?.value, amount: document.getElementById('hhLimitAmount')?.value });
-      return runHouseholdCheck();
-    };
     // "Use this split" (household-draw-split.md §5): after a confirm that lists what changes; a locked plan is never written — copies instead.
     window.useHouseholdSplit = async function () {
       const L = window._hhLast; if (!L || !L.split) return;
@@ -9114,8 +9042,8 @@
         invalidateScenarioCache(); invalidateCache(); invalidateStressCache();
         if (done.mode === 'write') {
           await repaintPlan('split');   // every tab and box follows both plans as written (R2): the Settings boxes show the new shape
-          showUndoToast('Both plans now draw together, tax first: the split is ' + L.ownName + '\'s and ' + L.pName + '\'s income shape.', async () => { await done.undo(); invalidateScenarioCache(); invalidateCache(); invalidateStressCache(); await repaintPlan('split'); showToast('Both plans are back as they were.', 'success'); await runHouseholdCheck(); });
-          await runHouseholdCheck();
+          showUndoToast('Both plans now draw together, tax first: the split is ' + L.ownName + '\'s and ' + L.pName + '\'s income shape.', async () => { await done.undo(); invalidateScenarioCache(); invalidateCache(); invalidateStressCache(); await repaintPlan('split'); showToast('Both plans are back as they were.', 'success'); await window.runHouseholdCheck(); });
+          await window.runHouseholdCheck();
         } else {
           showToast('"' + done.names.a + '" and "' + done.names.b + '" created as unlocked drafts, linked to each other. Your plans are untouched — open the copies from the plan menu.', 'success', 8000);
           await loadHouseholdUI();
@@ -9135,12 +9063,12 @@
     // One budget for the household (decision 5): the partner's plan reads this plan's budget; "who pays" stays its own.
     window.shareHouseholdBudget = async function () {
       const L = window._hhLast; if (!L) return;
-      try { await shareBudgetWith(L.partner.id); invalidateCache(); showToast(L.pName + '\'s plan now reads this plan\'s budget.', 'success'); await runHouseholdCheck(); }
+      try { await shareBudgetWith(L.partner.id); invalidateCache(); showToast(L.pName + '\'s plan now reads this plan\'s budget.', 'success'); await window.runHouseholdCheck(); }
       catch (e) { showToast('Could not share the budget: ' + e.message, 'error'); }
     };
     window.stopSharingHouseholdBudget = async function (theirs) {
       const L = window._hhLast; if (!L) return;
-      try { await stopSharingBudget(theirs ? L.partner.id : L.own.id); invalidateCache(); showToast('Each plan has its own budget again.', 'success'); await runHouseholdCheck(); }
+      try { await stopSharingBudget(theirs ? L.partner.id : L.own.id); invalidateCache(); showToast('Each plan has its own budget again.', 'success'); await window.runHouseholdCheck(); }
       catch (e) { showToast('Could not change that: ' + e.message, 'error'); }
     };
 

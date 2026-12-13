@@ -17,7 +17,7 @@ import { spendingSmileFactor } from './SpendingModel.js';
 import { spSimConfigFromSettings, currentAgeNow, parseStatePensionDate } from '../utils/StatePensionUtils.js';
 import { defaultSpYear, scheduleFromSteps } from '../services/IncomeSchedule.js';
 import { simulationConfigFromSettings } from './SimulationConfig.js';
-import { deriveTiming } from './PlanTiming.js';
+import { deriveTiming, taxYearStartOf } from './PlanTiming.js';
 import { runPositionOf } from './PlanFromToday.js';
 import { grossToNet, netToGross } from './TaxCalculator.js';
 import { oneAnswer } from './OneAnswer.js';
@@ -72,18 +72,21 @@ export function householdIncomeTimeline(setA, setB, labelYears = null, now = new
     const yA = c - offA, yB = c - offB;
     // Before a plan's year 0 the person is "still working" ONLY if the Timing block says they have not retired: someone
     // retired is drawing, and their need counts from today (6.12.5: "Household seems to think I'm still working").
-    const workingA = yA < 0 && !isRetired(setA), workingB = yB < 0 && !isRetired(setB);
+    // (7.20.0) before a plan's year 0 nothing of it is counted: the years its own pages show before it starts. Someone still
+    // saving is "still working" then; someone retired whose plan starts in a later tax year is said to be before it.
+    const beforeA = yA < 0, beforeB = yB < 0;
+    const workingA = beforeA && !isRetired(setA), workingB = beforeB && !isRetired(setB);
     // A person's money counts only while their plan runs (7.12.0): after its last year, nothing of theirs — not their
     // spending, their State Pension, their final-salary pension or their other income. The final-salary pension keeps its
     // own start year (it may pay while they still work); it only gains the end.
     const endedA = yA > durA, endedB = yB > durB;
-    const inA = !workingA && !endedA, inB = !workingB && !endedB;
+    const inA = !beforeA && !endedA, inB = !beforeB && !endedB;
     const targetA = inA ? targetForYear(setA, Math.max(0, yA)) : 0;
     const targetB = inB ? targetForYear(setB, Math.max(0, yB)) : 0;
     const spA = (inA && (yA >= a.startYear || a.paidNow)) ? a.annual : 0;
     const spB = (inB && (yB >= b.startYear || b.paidNow)) ? b.annual : 0;
-    const dbA = setA.dbAmount > 0 && !endedA && yA >= (setA.dbStartYear || 0) ? setA.dbAmount : 0;
-    const dbB = setB.dbAmount > 0 && !endedB && yB >= (setB.dbStartYear || 0) ? setB.dbAmount : 0;
+    const dbA = setA.dbAmount > 0 && !endedA && yA >= Math.max(0, setA.dbStartYear || 0) ? setA.dbAmount : 0;
+    const dbB = setB.dbAmount > 0 && !endedB && yB >= Math.max(0, setB.dbStartYear || 0) ? setB.dbAmount : 0;
     const db = dbA + dbB;
     const otherA = inA ? (setA.other || 0) : 0, otherB = inB ? (setB.other || 0) : 0;
     const other = otherA + otherB;
@@ -94,34 +97,42 @@ export function householdIncomeTimeline(setA, setB, labelYears = null, now = new
     const need = needA + needB;
     const guaranteed = spA + spB + db + other;
     rows.push({
-      year: c, calendarYear: now.getFullYear() + c, needA, needB, targetA, targetB, need, spA, spB, db, other, guaranteed, workingA, workingB, endedA, endedB,
+      year: c, calendarYear: now.getFullYear() + c, taxYear: taxYearStartOf(now) + c,
+      // (7.20.0) each person's age in that tax year, as their own plan's page counts it (the age reached in its year 0, plus the years since)
+      ageA: Number.isFinite(+setA.shapeAgeNow) && setA.shapeAgeNow !== '' && setA.shapeAgeNow != null ? +setA.shapeAgeNow + yA : null,
+      ageB: Number.isFinite(+setB.shapeAgeNow) && setB.shapeAgeNow !== '' && setB.shapeAgeNow != null ? +setB.shapeAgeNow + yB : null, needA, needB, targetA, targetB, need, spA, spB, db, other, guaranteed, workingA, workingB, beforeA: beforeA && !workingA, beforeB: beforeB && !workingB, endedA, endedB,
       drawNeed: Math.max(0, need - guaranteed),
-      beforeStatePension: (!workingA && a.annual > 0 && yA < a.startYear && !a.paidNow) || (!workingB && b.annual > 0 && yB < b.startYear && !b.paidNow)
+      beforeStatePension: (inA && a.annual > 0 && yA < a.startYear && !a.paidNow) || (inB && b.annual > 0 && yB < b.startYear && !b.paidNow)
     });
   }
   return rows;
 }
 
-/** Calendar years until this plan's income starts (0 for someone already retired). */
 /** The Timing block's "I have already retired" (saved as retired: true; older plans may hold the string). */
 export function isRetired(settings) { return settings && (settings.retired === true || settings.retired === 'true'); }
 
 /**
- * Signed (6.50.0, research/plan-start.md §3 "Household"): a plan run from a later plan year than its year 0 (its settings
- * say where its pots belong: PlanFromToday.runPositionOf — a draft whose year 0 is behind it, or a plan locked in a later
- * year) starts −(years lived): calendar year c from today is its plan year c + years lived, and its own test runs from
- * there, so its run's year c is calendar year c. Every other plan — every plan locked in its year 0 or before among them,
- * run as committed — the years until its income starts, by the age rule it always had (0 for someone retired, or in year
- * 0), so nothing moves for it.
+ * Signed: the tax years from this one to the plan's year 0. Positive for a plan that starts later (still saving, or a
+ * retired plan whose first tax year is ahead), 0 for one whose year 0 is this tax year, negative for one whose year 0 is
+ * behind it — calendar year c from this tax year is its plan year c − offset, whichever of those it is.
  */
 export function startOffset(settings, clock = new Date()) {
-  const lived = runPositionOf(settings, deriveTiming(settings || {}, clock)).elapsedYears;
-  if (lived > 0) return -lived;
-  // someone retired is drawing now (7.12.0, walks3 W8-H4): their plan's start age, the age at the end of a tax year, can be
-  // a birthday above today's age, and counting a year until it left this year without their State Pension and pensions
-  if (isRetired(settings)) return 0;
-  const now = currentAgeNow(settings, clock), start = +settings.shapeAgeNow || 0;
-  return (now > 0 && start > now) ? Math.round(start - now) : 0;
+  // (7.20.0) The plan's own clock: its year 0 is its first tax year (PlanTiming.deriveTiming, the one every page of the plan
+  // counts its years by: services/LifeTimeline.js puts plan year y in tax year firstTaxYear + y), so calendar year c from this
+  // tax year is plan year c − (firstTaxYear − this tax year). Until 7.20.0 this was worked out from the ages (the start age
+  // less today's age, rounded) and a retired plan was always given 0: a plan whose first tax year is next year, or one still
+  // saving with a birthday late in the year, sat a year early in the household's years, and its ages with it.
+  return deriveTiming(settings || {}, clock).firstTaxYear - taxYearStartOf(clock);
+}
+
+/**
+ * Where a plan's own test starts, in years from this tax year (7.20.0): its year 0's offset (startOffset) plus the plan years
+ * its run starts after (PlanFromToday.runPositionOf: a draft or a locked plan seen from a later year). A plan run from today
+ * gives 0; one still saving the years until its stop; one run as committed from a year 0 already behind it a negative figure.
+ */
+export function runStartOf(settings, clock = new Date()) {
+  const s = settings || {};
+  return startOffset(s, clock) + runPositionOf(s, deriveTiming(s, clock)).elapsedYears;
 }
 
 // ---- The survivor and care checks: each plan through its own strategy's one test (household sweep, Oct 2026) ----------
@@ -362,8 +373,10 @@ export function combineHouseholdStrategies(rA, rB, opts = {}) {
   // (wrap-up) each row is a calendar year from today: a plan still saving starts its run at its stop (startA / startB, the
   // years from today to its run's year 0), so the rows begin when the later run begins, each plan that many years into its
   // own run — the pots at the stop were said against this year. Both drawing now (no starts): year 0 is this year, as before.
-  const sA = Math.max(0, Math.round(+opts.startA || 0)), sB = Math.max(0, Math.round(+opts.startB || 0));
-  const c0 = Math.max(sA, sB);
+  // (7.20.0) a run that began before today (a plan run as committed from a year 0 already behind it) has a negative start:
+  // row c is its run's year c − start. The rows begin today at the earliest.
+  const sA = Math.round(+opts.startA || 0), sB = Math.round(+opts.startB || 0);
+  const c0 = Math.max(0, sA, sB);
   const lenA = wa[0] ? wa[0].length : 0, lenB = wb[0] ? wb[0].length : 0;
   const end = Math.max(lenA + sA, lenB + sB, years);
   const potFan = [];
@@ -425,11 +438,14 @@ export function compactStrategyResult(r) {
  */
 export function runHouseholdWays(ways, needs, idA, idB, test, starts = null) {
   // (wrap-up) the years from today to each run's year 0 (householdRun's offsets; a plan started earlier runs from today: 0)
-  const startA = starts ? Math.max(0, +starts.a || 0) : 0, startB = starts ? Math.max(0, +starts.b || 0) : 0;
+  // (7.20.0) where each run starts, in years from this tax year: the plan's year 0 (startOffset) plus the plan years its run
+  // starts after (p.yearOffset) — 0 for a plan run from today, the years to the stop for one still saving, negative for one
+  // run as committed from a year 0 already behind it
   const out = {};
   for (const w of Object.keys(ways)) {
     const x = ways[w];
     const A = test(x.settingsA, x.cfgA, idA), B = test(x.settingsB, x.cfgB, idB);
+    const startA = (starts ? +starts.a || 0 : 0) + yearOffsetOf(A.p), startB = (starts ? +starts.b || 0 : 0) + yearOffsetOf(B.p);
     const nd = (needs && needs[w]) || {};
     out[w] = {
       combined: (A.r.affordable && B.r.affordable) ? combineHouseholdStrategies(A.r, B.r, { needA: nd.a, needB: nd.b, startAgeA: A.p.startAge, startAgeB: B.p.startAge, heldA: heldIsaOf(A.p, idA), heldB: heldIsaOf(B.p, idB), yearOffsetA: yearOffsetOf(A.p), yearOffsetB: yearOffsetOf(B.p), startA, startB }) : null,

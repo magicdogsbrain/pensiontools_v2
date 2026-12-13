@@ -342,7 +342,9 @@ describe('the words in src/v7/copy/', () => {
   it('"Your household" (household.js): every string passes in every scope a plan page is shown in — the household\'s own scope too (household-draw-split.md 9.1: never "own", "yours", "hers", "his" or "your pot"); no slot left unfilled; never the planner\'s words for the household', () => {
     // the household step is a plan page (road-to-7.md step 9): a retired person's and a saver's plan alike; its verdict states the answer
     const scopes = ['all', 'record', 'retired', 'saver', 'planner', 'result', 'household'];
-    const slot = (s) => s.replace(/\{date\}/g, '1 July 2026').replace(/\{(words|withWords|withoutWords|middling|bad|bothWith|bothWithout)\}/g, 'in 9 futures out of 10')
+    // (7.20.0) the need, the headline's sum and first year, the why's rate and clauses
+    const slot = (s) => s.replace(/\{(need|budget|first|on|saving)\}/g, '£9,400').replace(/\{firstYear\}/g, '2027/28').replace(/\{rate\}/g, '40').replace(/\{unused\}/g, '')
+      .replace(/\{list\}/g, '£2,000 of Alex’s plan’s tax-free allowance').replace(/\{date\}/g, '1 July 2026').replace(/\{(words|withWords|withoutWords|middling|bad|bothWith|bothWithout)\}/g, 'in 9 futures out of 10')
       .replace(/\{tested\}/g, ', tested until Alex’s plan is 95').replace(/\{(ageA|ageB|toAge)\}/g, '95')
       .replace(/\{(name|a|b|small|big|deceased|survivor|names|wayA|wayB|way|store|where|value|line|from|to|reason|badReason|short|payer)\}/g, 'Alex’s plan')
       .replace(/\{(year|until|whole|over|allowance|band|together|own|amount|cost|total|totalGross|gross|net|inherit|heldIsa|written|pays|moved|more|stops)\}/g, '£12,800')
@@ -362,8 +364,9 @@ describe('the words in src/v7/copy/', () => {
     expect(HOUSEHOLD.verdict.ranUntimed).toBe('Tried in {runs} run{s}.');
     for (const [where, s] of strings(HOUSEHOLD)) expect(s, where).not.toMatch(/about £/);
     // the words of 9.1, letter for letter: the two columns, the baseline, what the smaller pension's figure is made of, the fast split
-    expect(HOUSEHOLD.split.columns).toEqual({ what: '', own: 'As the two plans are written', together: 'Paid as a couple, tax first' });
-    expect(HOUSEHOLD.split.baseline).toBe('Between you, after tax: {net} a year, both ways. The only question is which pension pays how much of it.');
+    // (7.20.0) with a need set, the first column is each plan drawing for itself at it: the same spending both ways
+    expect(HOUSEHOLD.split.columns).toEqual({ what: '', own: 'As the two plans are written', ownAt: 'Each plan drawing for itself, at {need}', together: 'Paid as a couple, tax first' });
+    expect(HOUSEHOLD.split.baseline).toBe('Between you, after tax: {net} a year in {year}, both ways: what the two plans as written pay. The only question is which pension pays how much of it.');
     // the made-of line says both figures, each true: what moved in to the smaller pension, and what the larger one pays less (fewer pounds move in than out, as they are taxed less)
     expect(HOUSEHOLD.split.madeOf).toBe('{small}’s pension pays {pays} a year: the {own} its plan pays plus {moved} more.');
     expect(HOUSEHOLD.split.madeOfNone).toBe('{small}’s pension pays {pays} a year, none of it as its plan is written.');
@@ -371,7 +374,8 @@ describe('the words in src/v7/copy/', () => {
     expect(HOUSEHOLD.split.fast).toMatch(/^Draw \{small\}’s pension faster: saves another \{more\} a year in tax at first, \{until\} by the time \{small\} is \{untilAge\}; \{small\}’s pension gone at about \{age\}\.$/);
     expect(HOUSEHOLD.split.fastUntil).toEqual({ more: 'and {amount} more', less: 'but {amount} less', same: 'and the same' });
     expect(HOUSEHOLD.fields['limit.kind'].options).toEqual({ none: 'Keep it until the State Pension starts', fast: 'Draw it faster: no limit', untilAge: 'Keep it until an age', keepAtLeast: 'Keep at least a sum in it' });
-    expect(HOUSEHOLD.fields['need.amount']).toEqual({ label: 'What the couple needs after tax, a year', help: 'Leave it blank for what the two plans pay between them.' });
+    // (7.20.0) one figure for the two of you; left blank, where it starts from
+    expect(HOUSEHOLD.fields['need.amount']).toEqual({ label: 'What the two of you need after tax, a year', help: 'At today’s prices. Left blank, it is the shared budget’s figure when the two plans share one, else what the two plans as written pay.' });
     expect(strings(HOUSEHOLD).some(([, s]) => /Each for their own|Drawing together$/.test(s))).toBe(false);
   });
   it('"Your household" (household.js) has none of the words the banned list keeps off that page: "own", "yours", "hers", "his", "your pot" (household-draw-split.md 9.6) — the entry itself catches them and lets a plan\'s "its own" through', () => {

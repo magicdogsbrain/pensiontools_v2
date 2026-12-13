@@ -35,7 +35,7 @@ import { effectiveStressSettings } from '../../services/PlanReading.js';
 import { stressTestStrategy } from '../../strategies/stressTest.js';
 import { simulationConfigFromSettings } from '../../services/SimulationConfig.js';
 import { runHouseholdWays, runSurvivorCheck, runCareCheck, householdIncomeTimeline, startOffset } from '../../services/HouseholdService.js';
-import { householdDrawSplit, comparisonFigures } from '../../services/HouseholdDraw.js';
+import { householdDrawSplit, comparisonFigures, settingsWithSchedule, stepsFromSchedule } from '../../services/HouseholdDraw.js';
 import { planFor } from './lastsRun.js';
 import { ageNowOf } from './household.js';
 import { contextFor } from '../../reading/context.js';
@@ -84,7 +84,12 @@ export function runHousehold(plan, partner, { today, limit = null, need = null, 
   const offsets = { a: startOffset(s.a, now), b: startOffset(s.b, now) };
   const split = householdDrawSplit({ settings: s.a, name: names.a }, { settings: s.b, name: names.b }, { limit: limit || null, need: need == null ? null : need, now });
   const cfgOf = (st) => simulationConfigFromSettings({}, st, now);
-  const ways = { own: { settingsA: s.a, cfgA: cfgOf(s.a), settingsB: s.b, cfgB: cfgOf(s.b) } };
+  // (7.20.0) with a need set, "each draws for their own plan" is each plan scaled to it (HouseholdDraw: the same spending both
+  // ways), never the plans as written beside a different spending; with none, the plans as written
+  const typed = split.need != null;
+  const ownOf = (k) => (typed ? settingsWithSchedule(s[k], split.schedules.own[k], stepsFromSchedule(split.schedules.own[k], split.profiles[k].startAge)) : s[k]);
+  const own = { a: ownOf('a'), b: ownOf('b') };
+  const ways = { own: { settingsA: own.a, cfgA: cfgOf(own.a), settingsB: own.b, cfgB: cfgOf(own.b) } };
   if (split.applies) ways.together = { settingsA: split.settings.a, cfgA: cfgOf(split.settings.a), settingsB: split.settings.b, cfgB: cfgOf(split.settings.b) };
   const total = split.applies ? 4 : 2;
   let runs = 0;
@@ -96,8 +101,9 @@ export function runHousehold(plan, partner, { today, limit = null, need = null, 
   if (bad) return plain({ ok: false, reason: 'unaffordable', which: bad[0], why: bad[1].reason || '', names, basis: { today, engine: 'one-test', runs } });
   const fig = split.applies && res.together && res.together.combined ? comparisonFigures(split, res) : null;
   const timeline = householdIncomeTimeline(s.a, s.b, null, now);
-  const lasts = householdLastsOf(plan, partner, { today });
-  return plain({ ok: true, names, offsets, split: compactSplit(split), own: res.own, together: res.together || null, fig, timeline, lasts, basis: { today, engine: 'one-test', runs } });
+  // the two plans' own household reading is for the plans as written: with a need set, the figure is the pooled run's at it
+  const lasts = typed ? null : householdLastsOf(plan, partner, { today });
+  return plain({ ok: true, names, offsets, need: typed ? split.need : null, split: compactSplit(split), own: res.own, together: res.together || null, fig, timeline, lasts, basis: { today, engine: 'one-test', runs } });
 }
 
 /** The two plans' household figure (see the header): the one adapter's run, at the plan's own count of futures unless given. */

@@ -12,19 +12,20 @@
  *    substance.
  */
 
-import { isOnCourse, onCourseAlertClass, jointVerdictHtml, ON_COURSE_WORDS } from '../services/OnCourse.js';
+import { isOnCourse, onCourseAlertClass, jointVerdictHtml } from '../services/OnCourse.js';
 import { markFact, markWithin, fillHtml, tableAttr, cellAttr } from '../reading/mark.js';
 import { TABLES } from '../reading/facts.js';
 import { WAY } from '../v7/copy/way.js';
 import { futuresOutOfTen, pctBesideWords } from '../services/OneAnswer.js';
-import { headlineWords, about, noSplitWords } from '../services/HouseholdDraw.js';
+import { about, noSplitWords } from '../services/HouseholdDraw.js';
 import { HOUSEHOLD } from '../v7/copy/household.js';
 import { planEndAgeOf } from '../services/PlanTiming.js';
 import { householdStartsOf, startsSlotsOf } from '../services/HouseholdStarts.js';
 import { todayOf } from '../reading/clock.js';
-import { householdVerdictOf, householdYearsOf, householdLeftOf } from '../answers/plan/household.js';
+import { householdVerdictOf, householdYearsOf, householdLeftOf, splitView } from '../answers/plan/household.js';
+import { taxYearStartOf } from '../services/PlanTiming.js';
 import { CHECK_DEFAULTS as D } from '../answers/plan/household.js';   // the survivor and care checks' one set of starting figures (step F6)
-import { householdSlotMarks, householdRowFact, HOUSEHOLD_LEAD_FINDS } from '../reading/sentenceMarks.js';   // the survivor and care checks' one set of starting figures (step F6)
+import { householdSlotMarks, householdRowFact, HOUSEHOLD_LEAD_FINDS, householdWhyWords } from '../reading/sentenceMarks.js';   // the survivor and care checks' one set of starting figures (step F6)
 
 export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 export const gbp = (n) => '£' + Math.round(+n || 0).toLocaleString('en-GB');
@@ -67,24 +68,22 @@ export function waysNoteHtml({ sids, ownName, pName, shifted = false }) {
  * The verdict section: the household first, then each plan on its own and the two as separate plans.
  * @param {{ r: object, ownName: string, pName: string, stratNote?: string, startsNote?: string, setA?: object, setB?: object }} o
  */
-export function verdictSectionHtml({ r, ownName, pName, stratNote = '', startsNote = '', setA = null, setB = null, offsets = null, now = null, lasts = null }) {
+export function verdictSectionHtml({ r, ownName, pName, stratNote = '', startsNote = '', setA = null, setB = null, offsets = null, now = null, lasts = null, need = null }) {
   const C = HOUSEHOLD.verdict;
   const names = { a: ownName, b: pName };
-  const v = householdVerdictOf({ combined: r, lasts }, names, offsets, { a: endAgeOf(setA, now || todayOf()), b: endAgeOf(setB, now || todayOf()) });
+  const v = householdVerdictOf({ combined: r, lasts }, names, offsets, { a: endAgeOf(setA, now || todayOf()), b: endAgeOf(setB, now || todayOf()) }, need);
   const share = v ? v.share : (r.pooled ? r.pooled.success : r.jointSuccess);
   let html = '<div class="settings-section"><div class="section-title">The verdict</div>';
   html += '<div class="alert ' + onCourseAlertClass(share) + '" style="font-size:15px;" id="hhHouseholdVerdict">' + householdVerdictHtml(r, { ownName, pName, setA, setB, offsets, now: now || todayOf(), lasts }) + '</div>';
   // each plan on its own and both: the simple view's rows, the chance of each marked (household.#.chance)
   const cell = (x) => '<strong>' + esc(String(x.words).replace(/^in /, '')) + '</strong>' + (x.id === 'household' ? '' : ' <span class="hint">(' + markFact(householdRowFact(x.id), esc(x.pct + '%')) + ')</span>');
   html += '<table><tbody>'
-    + (v ? v.rows : []).map((x) => { const slots = { name: x.name || '' }; return '<tr data-row="' + esc(x.id) + '"><td>' + fillHtml(C.rows[x.id], slots, householdSlotMarks('row', slots, ownName)) + '</td><td>' + cell(x) + '</td></tr>'; }).join('')
-    + '</tbody></table>' + stratNote + (startsNote ? '<p class="hint" id="hhStartsNote" style="margin:6px 0 0;">' + esc(startsNote) + '</p>' : '');
+    + (v ? v.rows : []).map((x) => { const slots = { name: x.name || '', age: x.to || '' }; return '<tr data-row="' + esc(x.id) + '"><td>' + fillHtml(x.to && C.rowsTo[x.id] ? C.rowsTo[x.id] : C.rows[x.id], slots, householdSlotMarks('row', slots, ownName)) + '</td><td>' + cell(x) + '</td></tr>'; }).join('')
+    + '</tbody></table>' + (v ? '<p class="hint" id="hhCounts" style="margin:6px 0 0;">' + esc(C.counts[v.counts] + (v.need ? ' ' + fill(C.counts.need, { need: v.need }) : '')) + '</p>' : '') + stratNote + (startsNote ? '<p class="hint" id="hhStartsNote" style="margin:6px 0 0;">' + esc(startsNote) + '</p>' : '');
   // what the check starts from (7.12.0): the simple view's sentence, from the same settings, its figures marked
   const st = setA && setB ? startsSlotsOf(householdStartsOf(setA, setB, names, offsets || {}, now || todayOf())) : null;
-  if (st) html += '<p class="hint" id="hhStarts" style="margin:6px 0 0;">' + fillHtml(C.starts.line, st, householdSlotMarks('starts', st, ownName)) + '</p>';
-  html += '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">'
-    + 'Both plans face the <em>same</em> markets, so a bad decade hits you both at once: this check runs you both through '
-    + 'identical futures instead of treating your plans as unrelated. On course ' + esc(ON_COURSE_WORDS) + '.</p></div>';
+  if (st) html += '<p class="hint" id="hhStarts" style="margin:6px 0 0;">' + fillHtml(C.starts[st.key], st, householdSlotMarks('starts', st, ownName)) + '</p>';
+  html += '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">' + esc(C.same) + '</p></div>';
   return html;
 }
 
@@ -99,28 +98,28 @@ export function timelineSectionHtml(rows, ownName, pName, thisYear) {
   let html = '<div class="settings-section"><div class="section-title">Where the money comes from, year by year</div>';
   const lastWaiting = years.filter((row) => row.beforeStatePension).pop();
   if (lastWaiting) {
-    html += '<div class="alert alert-info" id="hhWaitingNote">Until <strong>' + (Number(lastWaiting.year) + 1) + '</strong> at least one of you is still waiting for a State Pension: those are the years when the pots do the most work.</div>';
+    html += '<div class="alert alert-info" id="hhWaitingNote">' + esc(fill(T.waiting, { year: lastWaiting.year })) + '</div>';
   }
   // the simple view's column words, as written (not in capitals: a plan's name is shown as it is spelt, step F6)
   const th = (k, name) => '<th style="text-transform:none;">' + (name == null ? esc(T.columns[k]) : fillHtml(T.columns[k], { name }, householdSlotMarks('column', { name }, ownName))) + '</th>';
-  html += '<div style="overflow-x:auto;"><table id="hhTimeline"' + tableAttr(TABLES.HOUSEHOLD_YEARS) + '><thead><tr>' + th('year') + th('draw') + th('a', ownName) + th('b', pName) + th('sp') + th('other') + '</tr></thead><tbody>';
-  const need = (working, ended, v) => (working ? '<span class="hint">' + esc(T.working) + '</span>' : ended ? '<span class="hint">' + esc(T.ended) + '</span>' : esc(v));
+  html += '<div style="overflow-x:auto;"><table id="hhTimeline"' + tableAttr(TABLES.HOUSEHOLD_YEARS) + '><thead><tr>' + th('year') + th('ages') + th('draw') + th('a', ownName) + th('b', pName) + th('sp') + th('other') + '</tr></thead><tbody>';
+  const need = (working, ended, v, before = false) => (working ? '<span class="hint">' + esc(T.working) + '</span>' : before ? '<span class="hint">' + esc(T.before) + '</span>' : ended ? '<span class="hint">' + esc(T.ended) + '</span>' : esc(v));
   const td = (row, col, inner) => '<td' + cellAttr(row.year, col) + '>' + inner + '</td>';
   for (const row of years.filter((x) => x.shown)) {
-    html += '<tr data-year="' + esc(row.year) + '"><td>' + esc(row.year) + '</td>' + td(row, 'draw', '<strong>' + esc(row.draw) + '</strong>') + td(row, 'a', need(row.workingA, row.endedA, row.needA)) + td(row, 'b', need(row.workingB, row.endedB, row.needB))
+    html += '<tr data-year="' + esc(row.year) + '"><td>' + esc(row.year) + '</td><td>' + esc(row.ages) + '</td>' + td(row, 'draw', '<strong>' + esc(row.draw) + '</strong>') + td(row, 'a', need(row.workingA, row.endedA, row.needA, row.beforeA)) + td(row, 'b', need(row.workingB, row.endedB, row.needB, row.beforeB))
       + td(row, 'sp', esc(row.sp)) + td(row, 'other', esc(row.other)) + '</tr>';
   }
   html += '</tbody></table></div>'
-    + '<p style="font-size:11px;color:var(--text-muted);margin-top:6px;">At today\'s prices, a year. Rows where something changes, and every fifth year. After a plan reaches its last age, nothing of that person\'s is counted: not their spending, their State Pension or their other income. "If one of you dies first", below, tries that properly.</p></div>';
+    + '<p style="font-size:11px;color:var(--text-muted);margin-top:6px;">' + esc(T.note) + '</p></div>';
   return html;
 }
 
 /** What you'd have left, combined (the potFan): every fifth year, the one reader's (householdLeftOf; step F6), marked as household.left. */
-export function wealthSectionHtml(potFan, thisYear) {
+export function wealthSectionHtml(potFan, thisYear, taxYear0 = null) {
   const L = HOUSEHOLD.detail.left;   // the simple view's title, words and columns (step F6)
   let html = '<div class="settings-section"><div class="section-title">' + esc(L.title) + '</div><p class="hint">' + esc(L.lead) + '</p>';
   html += '<div style="overflow-x:auto;"><table' + tableAttr(TABLES.HOUSEHOLD_LEFT) + '><thead><tr>' + ['year', 'p10', 'p50', 'p90'].map((c) => '<th>' + esc(L.columns[c]) + '</th>').join('') + '</tr></thead><tbody>';
-  for (const f of householdLeftOf(potFan, thisYear)) {
+  for (const f of householdLeftOf(potFan, thisYear, taxYear0)) {
     html += '<tr><td>' + esc(f.year) + '</td>' + ['p10', 'p50', 'p90'].map((c) => '<td' + cellAttr(f.year, c) + '>' + esc(f[c]) + '</td>').join('') + '</tr>';
   }
   html += '</tbody></table></div></div>';
@@ -227,43 +226,96 @@ export function budgetShareHtml({ ownName, pName, sharedFrom, sharedTo }) {
   return '<div class="settings-section" id="hhBudgetShare"><div class="section-title">One budget for the household</div><p style="font-size:13px;margin:0 0 8px;">' + line + '</p>' + button + '</div>';
 }
 
-const cell = (v) => (v == null ? '—' : about(v));
-const potCells = (vals) => vals.map(cell).join(' / ');
-const lasts = (w) => (w && w.lasts ? w.lasts.household.words.replace(/^in /, '') : '…');
-
 /**
- * The headline section (household-draw-split.md §4). `fig` is null until the runs are in: the headline and the "why"
- * stand on the split alone, the table says "…" where a figure is still to come.
+ * The split section (household-draw-split.md §4; 7.20.0): the simple view's reading (household.js splitView) in the same words —
+ * the baseline, the headline (the sum of the year table's last column, over the years it saves), why it saves, the cost, the
+ * summary table, every year's draws and tax, the choices. `fig` is null until the runs are in: the table says "…" for its figures.
  * @param {{ split: object, fig: object|null, mode: 'write'|'copies', locked?: string[], running?: boolean }} o
  */
 export function splitSectionHtml({ split, fig = null, mode = 'write', locked = [], running = false }) {
-  const w = headlineWords(split, fig);
-  const nm = split.names, small = split.smaller;
-  const ages = (fig && fig.ages) || [67, 75, 90];
-  const own = fig ? fig.own : null, tog = fig ? fig.together : null;
-  const left = (x) => (x && x.left90 ? about(x.left90.p50) + ' / ' + about(x.left90.p10) : '…');
-  let html = '<div class="alert alert-info" id="hhSplitHeadline" style="font-size:15px;line-height:1.5;margin-bottom:8px;"><strong>' + esc(w.headline) + '</strong><br><span style="font-size:13px;">' + esc(w.why) + '</span></div>';
-  html += '<p style="font-size:14px;margin:0 0 10px;"><strong>The cost:</strong> ' + esc(w.cost.replace(/^The cost: /, '')) + '</p>';
-  html += '<div style="overflow-x:auto;"><table id="hhSplitTable"><thead><tr><th></th><th>As the two plans are written</th><th>Paid as a couple, tax first</th></tr></thead><tbody>'
-    + '<tr><td>Tax a year (first full year)</td><td>' + (split.tax.firstYear ? gbp(split.tax.firstYear.own) : '—') + '</td><td>' + (split.tax.firstYear ? gbp(split.tax.firstYear.together) : '—') + '</td></tr>'
-    + '<tr><td>Tax until ' + esc(nm[small]) + ' is ' + split.untilAge + ' / over the whole plan</td><td>' + gbp(split.tax.until.own) + ' / ' + gbp(split.tax.whole.own) + '</td><td>' + gbp(split.tax.until.together) + ' / ' + gbp(split.tax.whole.together) + '</td></tr>'
-    + '<tr><td>' + esc(nm.a) + '\'s pot at ' + ages.join(' / ') + ' (middling)</td><td>' + (own ? potCells(own.potA) : '…') + '</td><td>' + (tog ? potCells(tog.potA) : '…') + '</td></tr>'
-    + '<tr><td>' + esc(nm.b) + '\'s pot at ' + ages.join(' / ') + ' (middling)</td><td>' + (own ? potCells(own.potB) : '…') + '</td><td>' + (tog ? potCells(tog.potB) : '…') + '</td></tr>'
-    + '<tr><td>The money lasts for the household (9 in 10 is on course)</td><td>' + lasts(own) + '</td><td>' + lasts(tog) + '</td></tr>'
-    + '<tr><td>Left for the household when ' + esc(nm.a) + ' is 90, today\'s prices (middling / bad case)</td><td>' + left(own) + '</td><td>' + left(tog) + '</td></tr>'
+  const S = HOUSEHOLD.split;
+  const nm = split.names;
+  const s = splitView(split, fig, nm, { dismissed: false, lockedNames: locked }, mode);
+  let html = '';
+  if (s.baseline) html += '<p style="font-size:14px;margin:0 0 8px;" id="hhSplitBaseline">' + esc(fill(s.baseline.typed ? S.baselineTyped : S.baseline, s.baseline)) + '</p>';
+  html += '<div class="alert alert-info" id="hhSplitHeadline" style="font-size:15px;line-height:1.5;margin-bottom:8px;"><strong>' + esc(s.headline ? fill(s.headline.one ? S.headlineOne : S.headline, s.headline) : '') + '</strong>'
+    + (s.why ? '<br><span style="font-size:13px;" id="hhSplitWhy">' + esc(householdWhyWords(s.why, S)) + '</span>' : '') + '</div>';
+  html += '<p style="font-size:14px;margin:0 0 10px;" id="hhSplitCost">' + esc(s.cost ? fill(s.cost.isCost ? S.cost : S.costNone, { small: s.smallerName, together: s.cost.together, own: s.cost.own, untilAge: s.untilAge }) : fill(S.costShort, { small: s.smallerName })) + '</p>';
+  const dots = (w, k) => (w ? esc(w[k]) : '…');
+  html += '<div style="overflow-x:auto;"><table id="hhSplitTable"><thead><tr><th></th><th>' + esc(s.typed ? fill(S.columns.ownAt, { need: s.need }) : S.columns.own) + '</th><th>' + esc(S.columns.together) + '</th></tr></thead><tbody>'
+    + '<tr><td>' + esc(fill(S.rows.taxYear, { year: s.tax.firstYear ? s.tax.firstYear.year : '' })) + '</td><td>' + (s.tax.firstYear ? esc(s.tax.firstYear.own) : '—') + '</td><td>' + (s.tax.firstYear ? esc(s.tax.firstYear.together) : '—') + '</td></tr>'
+    + '<tr><td>' + esc(S.rows.taxUntil) + '</td><td>' + (s.yearsTotal ? esc(s.yearsTotal.taxOwn) : '—') + '</td><td>' + (s.yearsTotal ? esc(s.yearsTotal.taxTogether) : '—') + '</td></tr>'
+    + '<tr><td>' + esc(fill(S.rows.potA, { name: nm.a, ages: s.ages })) + '</td><td>' + dots(s.own, 'a') + '</td><td>' + dots(s.together, 'a') + '</td></tr>'
+    + '<tr><td>' + esc(fill(S.rows.potB, { name: nm.b, ages: s.ages })) + '</td><td>' + dots(s.own, 'b') + '</td><td>' + dots(s.together, 'b') + '</td></tr>'
+    + '<tr><td>' + esc(S.rows.lasts) + '</td><td>' + dots(s.own, 'lasts') + '</td><td>' + dots(s.together, 'lasts') + '</td></tr>'
+    + '<tr><td>' + esc(fill(S.rows.left, { name: nm.a })) + '</td><td>' + dots(s.own, 'left') + '</td><td>' + dots(s.together, 'left') + '</td></tr>'
     + '</tbody></table></div>';
-  html += '<p style="font-size:14px;margin:10px 0 6px;">' + esc(w.closing).replace('This is your choice; neither is wrong.', '<strong>This is your choice; neither is wrong.</strong>') + '</p>';
-  if (w.note2028) html += '<div class="alert alert-warning" style="font-size:13px;">' + esc(w.note2028) + '</div>';
-  if (w.ladderNote) html += '<p class="hint" style="margin:6px 0;">' + esc(w.ladderNote) + '</p>';
-  html += '<p class="hint" style="margin:6px 0;">Every figure is from the runs: the tax from the planner\'s own tax sums on each year\'s draws in today\'s prices; the pots, the chance and what is left from both plans through the same 1,000 futures each way.' + (running ? ' The runs are still going…' : '') + '</p>';
+  html += splitYearsHtml(s, nm);
+  if (s.madeOf) html += '<p style="font-size:14px;margin:10px 0 6px;" id="hhSplitMadeOf">' + esc(fill(s.madeOf.none ? S.madeOfNone : S.madeOf, { small: s.smallerName, pays: s.madeOf.pays, own: s.madeOf.own, moved: s.madeOf.moved }) + (s.madeOf.stops ? ' ' + fill(S.madeOfStops, { big: s.biggerName, stops: s.madeOf.stops }) : '')) + '</p>';
+  html += '<p style="font-size:14px;margin:10px 0 6px;">' + esc(s.betterOff ? fill(S.closing, { small: s.smallerName, amount: s.betterOff.amount, better: s.betterOff.better ? S.better.yes : S.better.no }) : fill(S.closingShort, { small: s.smallerName })) + ' <strong>' + esc(S.choice) + '</strong></p>';
+  if (s.note2028) html += '<div class="alert alert-warning" style="font-size:13px;">' + esc(s.note2028) + '</div>';
+  if (s.ladderNote) html += '<p class="hint" style="margin:6px 0;">' + esc(s.ladderNote) + '</p>';
+  html += '<p class="hint" style="margin:6px 0;">' + esc(S.figures) + (running ? ' ' + esc(HOUSEHOLD.verdict.working) : '') + '</p>';
   html += limitControlsHtml(split);
-  // the choices
-  const useLabel = mode === 'copies' ? 'Make copies of both plans with this split' : 'Use this split';
   html += '<div class="row-flex" style="margin-top:12px;gap:10px;">'
-    + '<button type="button" data-on-click="useHouseholdSplit()" id="hhUseSplit">' + useLabel + '</button>'
-    + '<button type="button" class="risk-btn" data-on-click="keepHouseholdAsIs()" id="hhKeepAsIs">Keep things as they are</button></div>';
-  if (mode === 'copies') html += '<p class="hint" style="margin:6px 0 0;">' + esc(locked.join(' and ')) + (locked.length > 1 ? ' are locked plans' : ' is a locked plan') + ': a locked plan is never changed. The copies are unlocked drafts, linked to each other; your plans stay exactly as they are.</p>';
-  return '<div class="settings-section" id="hhSplitSection"><div class="section-title">Who draws what: drawing together, tax first</div>\n' + html + '</div>';
+    + '<button type="button" data-on-click="useHouseholdSplit()" id="hhUseSplit">' + esc(mode === 'copies' ? S.useCopies : S.use) + '</button>'
+    + '<button type="button" class="risk-btn" data-on-click="keepHouseholdAsIs()" id="hhKeepAsIs">' + esc(S.keep) + '</button></div>';
+  if (mode === 'copies') html += '<p class="hint" style="margin:6px 0 0;">' + esc(fill(S.lockedNote, { names: locked.join(' and '), is: locked.length > 1 ? S.areTwo : S.isOne })) + '</p>';
+  return '<div class="settings-section" id="hhSplitSection"><div class="section-title">' + esc(HOUSEHOLD.sections.split) + '</div>\n' + html + '</div>';
+}
+
+/** (7.20.0) Who draws what, year by year: the simple view's table (household.js splitView `years`), the same cells. */
+export function splitYearsHtml(s, nm) {
+  const Y = HOUSEHOLD.split.years;
+  if (!s.years || !s.years.length) return '';
+  const P = (x) => esc(x.same ? x.own : fill(Y.pair, x));
+  const own = s.typed ? Y.ownShortAt : Y.ownShort;
+  const th = (t) => '<th style="text-transform:none;">' + esc(t) + '</th>';
+  let html = '<div class="section-title" style="margin-top:12px;">' + esc(Y.title) + '</div><p class="hint">' + esc(fill(Y.lead, { own: s.typed ? Y.leadOwnAt : Y.leadOwn })) + '</p>';
+  html += '<div style="overflow-x:auto;"><table id="hhSplitYears"><thead><tr>' + th(Y.columns.year) + th(Y.columns.ages) + th(fill(Y.columns.drawA, { name: nm.a })) + th(fill(Y.columns.drawB, { name: nm.b }))
+    + th(fill(Y.columns.taxA, { name: nm.a })) + th(fill(Y.columns.taxB, { name: nm.b })) + th(fill(Y.columns.taxOwn, { own })) + th(Y.columns.taxTogether) + th(Y.columns.saving) + '</tr></thead><tbody>';
+  for (const r of s.years) {
+    html += '<tr data-year="' + esc(r.year) + '"><td>' + esc(r.year) + '</td><td>' + esc(r.ageA + ' / ' + r.ageB) + '</td><td>' + (r.activeA ? P(r.drawA) : esc(Y.notDrawing)) + '</td><td>' + (r.activeB ? P(r.drawB) : esc(Y.notDrawing)) + '</td>'
+      + '<td>' + P(r.taxA) + '</td><td>' + P(r.taxB) + '</td><td>' + esc(r.taxOwn) + '</td><td>' + esc(r.taxTogether) + '</td><td>' + esc(r.saving) + '</td></tr>';
+  }
+  const t = s.yearsTotal;
+  if (t) html += '<tr data-year="total"><td><strong>' + esc(Y.total) + '</strong></td><td></td><td>' + P(t.drawA) + '</td><td>' + P(t.drawB) + '</td><td>' + P(t.taxA) + '</td><td>' + P(t.taxB) + '</td><td>' + esc(t.taxOwn) + '</td><td>' + esc(t.taxTogether) + '</td><td><strong>' + esc(t.saving) + '</strong></td></tr>';
+  return html + '</tbody></table></div>';
+}
+
+/**
+ * (7.20.0) What the two of you need (household.js needView): where it starts from, what is kept, the box and the two buttons —
+ * the simple view's section in its words. The handlers (typeHouseholdNeed, keepHouseholdNeed, clearHouseholdNeed) are
+ * householdTabUi.js's.
+ */
+export function needSectionHtml(n, { boxValue = '' } = {}) {
+  const N = HOUSEHOLD.need, Fd = HOUSEHOLD.fields['need.amount'];
+  if (!n) return '';
+  return '<div class="settings-section" id="hhNeedSection"><div class="section-title">' + esc(HOUSEHOLD.sections.need) + '</div>'
+    + '<p class="hint">' + esc(N.lead) + '</p>'
+    + '<div id="hhNeedLines">' + needLinesHtml(n) + '</div>'
+    + '<label class="hint" style="display:flex;flex-direction:column;gap:2px;max-width:320px;">' + esc(Fd.label)
+    + '<input type="text" inputmode="decimal" id="hhNeedAmount" value="' + esc(boxValue) + '" data-on-input="typeHouseholdNeed()" style="max-width:160px;"></label>'
+    + '<p class="hint" style="margin:2px 0 0;">' + esc(Fd.help) + '</p>'
+    + '<div id="hhNeedButtons">' + needButtonsHtml(n) + '</div>'
+    + '<p class="hint" style="margin:6px 0 0;">' + esc(N.years + ' ' + N.changesNone) + '</p></div>';
+}
+/** The lines above the box: where the need starts from, what is kept, what is typed and not kept, a problem with the box. */
+export function needLinesHtml(n) {
+  const N = HOUSEHOLD.need;
+  const start = n.from === 'budget' || (n.budget && n.typed == null) ? fill(N.budget, { budget: n.budget }) : n.written ? fill(N.written, { written: n.written, year: n.year }) : N.writtenNone;
+  return '<p style="font-size:13px;margin:0 0 4px;" id="hhNeedStart">' + esc(start) + '</p>'
+    + (n.kept ? '<p style="font-size:13px;margin:0 0 4px;" id="hhNeedKept">' + esc(fill(N.kept, { need: n.kept })) + '</p>' : '')
+    + (n.dirty && n.typed ? '<p class="hint" style="margin:0 0 4px;" id="hhNeedTyped">' + esc(fill(N.typed, { need: n.typed })) + '</p>' : '')
+    + (n.error ? '<p class="hint" style="margin:0 0 4px;color:var(--danger,#b91c1c);" id="hhNeedError">' + esc(HOUSEHOLD.errors['need.amount'][n.error] || '') + '</p>' : '');
+}
+/** "Keep … as what you need" and "Clear the figure kept", when they apply. */
+export function needButtonsHtml(n) {
+  const N = HOUSEHOLD.need;
+  return (n.canKeep || n.canClear ? '<div class="row-flex" style="gap:10px;margin-top:6px;">'
+    + (n.canKeep ? '<button type="button" id="hhNeedKeep" data-on-click="keepHouseholdNeed()">' + esc(fill(N.keep, { need: n.typed })) + '</button>' : '')
+    + (n.canClear ? '<button type="button" class="risk-btn" id="hhNeedClear" data-on-click="clearHouseholdNeed()">' + esc(N.clear) + '</button>' : '')
+    + '</div>' : '');
 }
 
 /** The limit controls (household-draw-split.md 9.2): the default keeps the smaller pot until its State Pension age and shows as such; "None" is the fast split. */
@@ -278,7 +330,7 @@ function limitControlsHtml(split) {
     + '<option value="keepAtLeast"' + (lim.kind === 'keepAtLeast' ? ' selected' : '') + '>Keep at least £X in ' + esc(nm[small]) + '\'s pot</option></select></label>'
     + '<label class="hint" style="display:flex;flex-direction:column;gap:2px;">Until age<input type="number" id="hhLimitAge" value="' + (lim.age || smallP.spAge || 67) + '" min="55" max="100" style="width:80px;"></label>'
     + '<label class="hint" style="display:flex;flex-direction:column;gap:2px;">Keep at least (£)<input type="number" id="hhLimitAmount" value="' + (lim.amount || 0) + '" step="10000" min="0" style="width:120px;"></label>'
-    + '<button type="button" class="risk-btn" style="padding:8px 14px;" data-on-click="rerunHouseholdSplit()">Re-run with this limit</button></div>';
+    + '<button type="button" class="risk-btn" style="padding:8px 14px;" data-on-click="rerunHouseholdSplit()">' + esc(HOUSEHOLD.verdict.rerun) + '</button></div>';
 }
 
 /**

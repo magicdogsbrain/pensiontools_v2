@@ -14,6 +14,7 @@ export const HOUSEHOLD = {
   source: { saved: 'From your plan, saved {date}', savedUndated: 'As saved in the plan', locked: 'Fixed when you locked the plan on {date}.' },
   sections: {
     partner: 'Your partner’s plan',
+    need: 'What the two of you need',
     verdict: 'Does the money last for both of you?',
     detail: 'Year by year',
     split: 'Who draws what',
@@ -46,39 +47,63 @@ export const HOUSEHOLD = {
     store: { account: 'account', 'window': 'window' }
   },
   /** The pooled verdict first (2.10), then each plan alone. */
+  /**
+   * (7.20.0) The household's need: one figure, after tax, a year, in today's money, kept once for the pair. It starts from the
+   * shared budget when the two plans share one, else from what the two plans as written pay. Keeping it changes no plan.
+   */
+  need: {
+    lead: 'One figure for the household: what the two of you spend between you, after tax, a year, at today’s prices. Everything below reads it.',
+    written: 'To start with it is what the two plans as written pay between them: {written} in {year}.',
+    writtenNone: 'To start with it is what the two plans as written pay between them, year by year.',
+    budget: 'To start with it is your shared budget: {budget} a year after tax.',
+    kept: 'Kept for the two of you: {need} a year after tax.',
+    typed: 'Typed, not kept: {need} a year after tax. The figures below read it until the page is left.',
+    keep: 'Keep {need} as what you need',
+    clear: 'Clear the figure kept',
+    changesNone: 'Keeping it changes neither plan: each plan’s page still reads that plan as written. “Use this split” is the only button here that changes what a plan draws.',
+    years: 'It is the household’s spending in the years you both draw. Before both plans draw, and after a plan’s last age, each plan pays as it is written.'
+  },
   verdict: {
     button: 'Check the two plans together',
     again: 'Check again',
-    rerun: 'Check again with this limit',
+    rerun: 'Check again with these figures',
     working: 'Running both plans through the one test, each as it is and drawing together…',
     progress: 'How far the working has got',
     failed: 'Sorry, the two plans could not be checked. Nothing has changed.',
     noWorker: 'This browser cannot run the test in the background, so the two plans cannot be checked here.',
     ran: 'Tried in {runs} run{s} ({ms} s).',
     ranUntimed: 'Tried in {runs} run{s}.',
-    stale: 'The limit has changed since this was checked.',
+    stale: 'The figures in the boxes have changed since this was checked.',
     head: { yes: 'On course together', close: 'Not on course yet, together', no: 'At risk, together' },
     headline: 'The household’s money lasts {words}.',
     tested: 'Each plan is tested until its owner is {age}.',
-    testedTwo: '{a}’s plan is tested until {a} is {ageA}; {b}’s until {b} is {ageB}.',
+    testedTwo: '{a}’s plan is tested until {a} is {ageA}; {b}’s until {b} is {ageB}. After a plan’s last age the household’s figures count nothing more of that person’s: each plan’s page says how likely a longer life is.',
     // (ruling Z5c) plans not named as people: never a plan's name as a person
-    testedTwoYou: 'Your plan is tested until you are {ageA}; your partner’s until your partner is {ageB}.',
+    testedTwoYou: 'Your plan is tested until you are {ageA}; your partner’s until your partner is {ageB}. After a plan’s last age the household’s figures count nothing more of that person’s: each plan’s page says how likely a longer life is.',
     /** What the check starts from (7.12.0, services/HouseholdStarts.js): each plan's pension and ISA at its own start, and the sum. */
-    starts: { line: 'The check starts from {total} in pensions and ISAs: {potA} in ‘{a}’ {whenA}, and {potB} in ‘{b}’ {whenB}.', now: 'now', later: 'from the month work stops' },
+    starts: { line: 'The check starts from {total} in pensions and ISAs: {potA} in ‘{a}’ {whenA}, and {potB} in ‘{b}’ {whenB}.', lineApart: 'The check starts from {potA} in pensions and ISAs in ‘{a}’ {whenA}, and {potB} in ‘{b}’ {whenB}: two dates, so the two are not added up.', now: 'now', later: 'from the month work stops' },
     pooled: 'When one plan falls short, the other pays that share; the household falls short only when both have.',
-    covered: 'In {n} of {of} futures {short}’s plan fell short and {payer}’s paid, typically from when {short} is {from}.',
-    coveredEarliest: 'In {n} of {of} futures {short}’s plan fell short and {payer}’s paid, typically from when {short} is {from} ({earliest} at the earliest).',
-    coveredYou: 'In {n} of {of} futures your plan fell short and your partner’s paid, typically from when you are {from}.',
-    coveredYouEarliest: 'In {n} of {of} futures your plan fell short and your partner’s paid, typically from when you are {from} ({earliest} at the earliest).',
-    coveredPartner: 'In {n} of {of} futures your partner’s plan fell short and your plan paid, typically from when your partner is {from}.',
-    coveredPartnerEarliest: 'In {n} of {of} futures your partner’s plan fell short and your plan paid, typically from when your partner is {from} ({earliest} at the earliest).',
+    covered: 'In {n} of {of} futures {short}’s plan fell short and what {payer}’s plan had left paid for it, typically from when {short} is {from}.',
+    coveredEarliest: 'In {n} of {of} futures {short}’s plan fell short and what {payer}’s plan had left paid for it, typically from when {short} is {from} ({earliest} at the earliest).',
+    coveredYou: 'In {n} of {of} futures your plan fell short and what your partner’s plan had left paid for it, typically from when you are {from}.',
+    coveredYouEarliest: 'In {n} of {of} futures your plan fell short and what your partner’s plan had left paid for it, typically from when you are {from} ({earliest} at the earliest).',
+    coveredPartner: 'In {n} of {of} futures your partner’s plan fell short and what your plan had left paid for it, typically from when your partner is {from}.',
+    coveredPartnerEarliest: 'In {n} of {of} futures your partner’s plan fell short and what your plan had left paid for it, typically from when your partner is {from} ({earliest} at the earliest).',
     rows: { household: 'The household together', a: '{name}’s plan on its own', b: '{name}’s plan on its own', both: 'Both plans, each lasting on its own' },
+    /** (7.20.0) a plan alone, with the age it is counted to: the same count as on that plan's page ("{pct}% of 1,000 futures … to {age}") */
+    rowsTo: { a: '{name}’s plan on its own, counted to {age}', b: '{name}’s plan on its own, counted to {age}' },
+    /** (7.20.0) what the household's figure counts, said beside it */
+    counts: {
+      weighted: 'The household’s figure counts how long either of you is likely to live, as each plan’s page counts one person.',
+      pooled: 'The household’s figure counts the futures to the age each plan is tested to.',
+      need: 'It is for {need} a year after tax between you, the figure the household reads: each plan drawing for itself at that figure.'
+    },
     cell: '{words} ({pct}%)',
     cellHousehold: '{words}',
-    ways: 'Run with each plan’s way of drawing: {wayA} for {a}, {wayB} for {b} — paired future for future on the same markets. “Lasts” means paid in full (for Floor to an age and Gilt ladder + rotation: never cut; for Floor & Flex: no lean year).',
-    shifted: 'One of you starts drawing later than the other. A plan not yet begun is not year-shifted under a way that buys its income, so the figure together is a rough guide for the years before it begins.',
+    ways: 'Run with each plan’s way of drawing: {wayA} for {a}, {wayB} for {b} — paired future for future on the same markets. A plan lasts in a future, here as on its page, when its money does not run out before the age it is tested to (for Floor to an age and Gilt ladder + rotation: never cut; for Floor & Flex: no lean year). A year with some income cut still counts as lasting: each plan’s page counts the cuts.',
+    shifted: 'One of you starts drawing later than the other. Each plan’s futures begin in the year it starts, so a bad year in the markets is not always the same year for both of you.',
     same: 'Both plans face the same markets, so a bad decade hits you both at once: this check runs you both through identical futures instead of treating your plans as unrelated.',
-    whatToDo: 'The weaker side is {name}’s plan ({pct}% on its own). Open that plan and try a slightly lower spending figure, stopping a little later, the bond tent, or a different share of the budget between you — then check again here.',
+    whatToDo: 'The weaker side is {name}’s plan ({pct}% on its own). You can open that plan and try a slightly lower spending figure, stopping a little later, the bond tent, or a different share of the budget between you, then check again here.',
     unaffordable: '{name}’s way of drawing cannot be bought with its pots as set{reason}. Change that plan first.',
     reasonWas: ' ({reason})'
   },
@@ -86,26 +111,34 @@ export const HOUSEHOLD = {
   detail: {
     open: 'Show the years',
     close: 'Hide the years',
-    timeline: { title: 'Where the money comes from', waiting: 'Until {year} at least one of you is still waiting for a State Pension: those are the years when the pots do the most work.',
-      columns: { year: 'Year', draw: 'From the pots', a: '{name} needs', b: '{name} needs', sp: 'State Pensions', other: 'Other income that comes anyway' }, working: 'still working', ended: 'plan ended',
+    timeline: { title: 'Where the money comes from', waiting: 'To the end of the {year} tax year at least one of you is still waiting for a State Pension: those are the years when the pots do the most work.',
+      columns: { year: 'Tax year', ages: 'Ages', draw: 'From the pots', a: '{name} needs', b: '{name} needs', sp: 'State Pensions', other: 'Other income that comes anyway' }, working: 'still working', ended: 'plan ended', before: 'plan not begun',
       note: 'At today’s prices, a year. Rows where something changes, and every fifth year. After a plan reaches its last age, nothing of that person’s is counted: not their spending, their State Pension or their other income. “If one of you dies first”, below, tries that properly.' },
-    left: { title: 'What you would have left, combined', lead: 'Everything both plans hold — pensions, ISAs, gilts not yet repaid — at today’s prices.', columns: { year: 'Year', p10: 'In a bad case (the worst 1 in 10)', p50: 'Middling', p90: 'In a good case (the best 1 in 10)' } }
+    left: { title: 'What you would have left, combined', lead: 'Everything both plans hold — pensions, ISAs, gilts not yet repaid — at today’s prices.', columns: { year: 'Tax year', p10: 'In a bad case (the worst 1 in 10)', p50: 'Middling', p90: 'In a good case (the best 1 in 10)' } }
   },
   /**
    * Who draws what (household-draw-split.md 4 and 9.1), in exact pounds. What is held fixed is the couple's take-home, and
    * the page says so; the two pensions are named by their plans' names, never by whose they are (banned.js scope `household`).
    */
   split: {
-    baseline: 'Between you, after tax: {net} a year, both ways. The only question is which pension pays how much of it.',
-    baselineTyped: 'Between you, after tax: {net} a year (you typed it; the two plans as written pay {written}).',
-    headline: 'Drawing together saves {year} a year in tax — {until} by the time {small} is {untilAge}.',
-    headlineWhole: 'Drawing together saves {year} a year in tax — {whole} over the whole plan.',
-    why: 'The two pensions are unequal ({a} and {b}). As the two plans are written, {big}’s pension pays 40% tax on {over} a year while {allowance} of {small}’s tax-free allowance and {band} of {small}’s 20% band go unused.',
+    baseline: 'Between you, after tax: {net} a year in {year}, both ways: what the two plans as written pay. The only question is which pension pays how much of it.',
+    baselineTyped: 'Between you, after tax: {net} a year, both ways, in every year you both draw (you typed it; the two plans as written pay {written} in {year}). The only question is which pension pays how much of it.',
+    /** (7.20.0) the headline is the sum of the year table's last column, over the years it saves */
+    headline: 'Drawing together saves {total} in tax from {from} to {to}: {first} in {firstYear}, the first year it saves.',
+    headlineOne: 'Drawing together saves {total} in tax in {from}.',
+    /** (7.20.0) why it saves, from the first year that saves; a clause with nothing in it is left out */
+    why: 'In {year}, with each plan drawing for itself, {big}’s pension pays {rate}% tax on {on} of it{unused}. Drawn together, {small}’s pension pays {moved} more that year and {big}’s less: the same {net} after tax between you, and {saving} less tax.',
+    whyPlain: 'In {year}, drawn together, {small}’s pension pays {moved} more and {big}’s less: the same {net} after tax between you, and {saving} less tax.',
+    whyUnused: ', while {list} go unused',
+    whyAllowance: '{allowance} of {small}’s tax-free allowance',
+    whyBand: '{band} of {small}’s 20% band',
+    whyAnd: ' and ',
     bandMost: 'most',
     madeOf: '{small}’s pension pays {pays} a year: the {own} its plan pays plus {moved} more.',
     madeOfNone: '{small}’s pension pays {pays} a year, none of it as its plan is written.',
     madeOfStops: '{big}’s pension pays {stops} a year less than its plan is written to.',
-    cost: 'The cost: {small}’s pension is spent as the years before the State Pension are paid from it — {together} left at {untilAge} in a middling case, instead of {own} as the two plans are written.',
+    cost: 'The cost: {small}’s pension is spent faster — {together} left at {untilAge} in a middling case, against {own} with each plan drawing for itself.',
+    costNone: '{small}’s pension at {untilAge}, in a middling case: {together} drawn together, {own} with each plan drawing for itself.',
     costShort: 'The cost: {small}’s pension is spent as the years before the State Pension are paid from it.',
     closing: 'Paying the tax keeps {small}’s pension, and the two plans more separate. Drawing together leaves the household {amount} {better} at 90.',
     closingShort: 'Paying the tax keeps {small}’s pension, and the two plans more separate.',
@@ -121,10 +154,21 @@ export const HOUSEHOLD = {
     noneKept: 'Keeping {small}’s pension until the State Pension starts leaves little to move: less than £1,000 a year in tax.',
     dismissed: 'You chose to keep things as they are: each plan draws as it is written.',
     showAgain: 'Show the comparison again',
-    columns: { what: '', own: 'As the two plans are written', together: 'Paid as a couple, tax first' },
+    columns: { what: '', own: 'As the two plans are written', ownAt: 'Each plan drawing for itself, at {need}', together: 'Paid as a couple, tax first' },
+    /** (7.20.0) every year of the split, not only the first */
+    years: {
+      title: 'Who draws what, year by year',
+      lead: 'Before tax, a year, at today’s prices. Each pair of figures is {own} → paid as a couple, tax first. A plan’s draw is what it takes from its pension and ISA; the money that comes anyway (State Pensions and other income) is the same both ways.',
+      leadOwn: 'as the two plans are written', leadOwnAt: 'each plan drawing for itself at the need',
+      columns: { year: 'Tax year', ages: 'Ages', drawA: '{name} draws', drawB: '{name} draws', taxA: '{name} pays in tax', taxB: '{name} pays in tax', taxOwn: 'Tax between you, {own}', taxTogether: 'Tax between you, as a couple', saving: 'Tax saved' },
+      ownShort: 'as written', ownShortAt: 'each for itself',
+      pair: '{own} → {together}',
+      total: 'In all',
+      notDrawing: 'not drawing'
+    },
     rows: {
-      taxYear: 'Tax a year (first full year)',
-      taxUntil: 'Tax until {small} is {untilAge} / over the whole plan',
+      taxYear: 'Tax in {year}, the first year it saves',
+      taxUntil: 'Tax over the years in the table below',
       potA: '{name}’s pot at {ages} (middling)',
       potB: '{name}’s pot at {ages} (middling)',
       lasts: 'The money lasts for the household (9 futures out of 10 is on course)',
@@ -134,7 +178,7 @@ export const HOUSEHOLD = {
     steps: { title: 'What each plan would draw', one: '{name}: {steps}.', step: '{amount} a year before tax from {fromAge}' },
     figures: 'Every figure is from the runs: the tax from the same tax sums the plans use, on each year’s draws at today’s prices; the pots, the count of futures and what is left from both plans through the same 1,000 futures each way.',
     limit: {
-      title: 'What the couple needs, and a limit on {small}’s pension',
+      title: 'A limit on {small}’s pension',
       lead: 'To start with, {small}’s pension is kept until the State Pension starts, drawn evenly to then. You can draw it faster with no limit, keep it until an age you choose, or keep at least a sum in it.'
     },
     use: 'Use this split',
@@ -179,7 +223,7 @@ export const HOUSEHOLD = {
       pension: '{pct}% of {deceased}’s final-salary pension: {amount} a year.',
       statePension: 'One State Pension, from {survivor}’s plan: {amount} a year from {fromAge}.',
       statePensionPaid: 'One State Pension, from {survivor}’s plan: {amount} a year, already paid.',
-      spend: 'What {survivor} would spend: {net} a year after tax ({gross} before tax). That is {pct}% of what you both spend after tax now.'
+      spend: 'What {survivor} would spend: {net} a year after tax ({gross} before tax). That is {pct}% of what the two of you spend after tax in that year.'
     },
     note: 'A check, not advice. Simplifications: the pension inherited is added to {survivor}’s pension and taxed with it as it is drawn (after a death before 75 the law takes no tax from it; after 75 all of it is taxed); the ISA goes across as ISA (the spouse’s extra allowance); the inheritance is split between pension and ISA in the shares {deceased}’s plan held at the start; gilts still held count at the value they would reach if interest rates did not move; the bad case sets {deceased}’s worst 1 in 10 against every one of {survivor}’s futures, not future by future.'
   },
@@ -239,7 +283,7 @@ export const HOUSEHOLD = {
   },
   /** The boxes of the questions, in ages. */
   fields: {
-    'need.amount':  { label: 'What the couple needs after tax, a year', help: 'Leave it blank for what the two plans pay between them.' },
+    'need.amount':  { label: 'What the two of you need after tax, a year', help: 'At today’s prices. Left blank, it is the shared budget’s figure when the two plans share one, else what the two plans as written pay.' },
     'limit.kind':   { label: 'A limit on the smaller pension', options: { none: 'Keep it until the State Pension starts', fast: 'Draw it faster: no limit', untilAge: 'Keep it until an age', keepAtLeast: 'Keep at least a sum in it' } },
     'limit.age':    { label: 'Until age' },
     'limit.amount': { label: 'Keep at least, in pounds' },
@@ -279,6 +323,8 @@ export const HOUSEHOLD = {
     unlinked: 'Saved. The plans are no longer linked.',
     split: 'Saved. Both plans now draw together, tax first: the split is {a}’s and {b}’s income shape. “Does it last?” runs again on each.',
     kept: 'Saved. You chose to keep things as they are.',
+    needKept: 'Saved. {need} a year after tax is kept as what the two of you need. Neither plan has changed.',
+    needCleared: 'Saved. The figure kept is cleared. Neither plan has changed.',
     shownAgain: 'Saved. The comparison is shown again.',
     shared: 'Saved. ‘{b}’ now reads this plan’s budget.',
     separate: 'Saved. Each plan has its own budget again.',
@@ -296,6 +342,7 @@ export const HOUSEHOLD = {
     problems: 'Have a look at the boxes marked above.',
     noRun: 'The two plans have not been checked as saved: check them again, then choose.',
     noPartner: 'No partner’s plan is linked. Link one first.',
+    same: 'That figure is kept already. Nothing has changed.',
     full: 'This browser window holds its three plans already; the two copies need room. Sign in to keep more.',
     unverified: 'Your email address is not confirmed yet, so nothing can be made in the account.',
     readonly: 'This plan is shown as it was saved and cannot be changed here. Nothing has been lost.'

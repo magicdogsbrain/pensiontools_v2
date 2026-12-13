@@ -41,6 +41,7 @@ import { taskPatch } from '../answers/plan/tasks.js';
 import { savingPatch } from '../answers/plan/saving.js';
 import { accumulationTabPatch } from '../answers/plan/accumulationTab.js';
 import { fourNumbersPlanPatch } from '../answers/plan/fourNumbers.js';
+import { needPatches } from '../answers/plan/household.js';
 import { saverInputsOf } from '../answers/plan/saverInputs.js';
 import { localDay } from '../answers/plan/dates.js';
 import { upgradeScenario } from '../firebase/scenarioMigration.js';
@@ -997,6 +998,24 @@ export async function setHouseholdSplitDismissed(value) {
 }
 
 /** Persist the partner-plan selection on the active scenario. */
+/**
+ * (7.20.0) The household's need kept for the pair (answers/plan/household.js needPatches: on this plan for this partner, the
+ * partner's copy for the pair cleared), or cleared (amount null). `household.need` only: neither plan's income moves.
+ */
+export async function setHouseholdNeed(amount, partnerScenarioId) {
+  const scenario = await getActiveScenarioAsync();
+  if (!scenario) throw new Error('No active scenario');
+  refuseClosedHousehold(scenario);
+  const list = await listScenariosAsync();
+  const partner = (Array.isArray(list) ? list : []).find((sc) => sc && String(sc.id) === String(partnerScenarioId));
+  if (!partner) throw new Error('No partner plan');
+  const p = needPatches(scenario, partner, amount == null ? null : amount);
+  if (!p.ok) throw new Error('Not a figure that can be kept');
+  for (const w of p.writes) await saveScenario(w.planId, w.patch);
+  invalidateScenarioCache();
+  return p;
+}
+
 export async function setHouseholdPartnerId(partnerScenarioId) {
   const scenario = await getActiveScenarioAsync();
   if (!scenario) throw new Error('No active scenario');

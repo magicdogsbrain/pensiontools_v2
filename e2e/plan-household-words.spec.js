@@ -14,12 +14,23 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, PROD, REPO, FIXED_NOW, V7_PATH } from './helpers/app.js';
 import { householdInNode } from './helpers/householdInNode.js';
+import { taxYearLabel } from '../src/services/PlanTiming.js';
 
 test.use({ outside: 'block' });
 
 const GUEST_KEY = 'pt_guest_scenarios';
 const v7 = (hash) => PROD + V7_PATH + hash;
 const TODAY = FIXED_NOW.slice(0, 10);
+/** (7.20.0) a year of the split as its tax year, and the headline: the year table's "Tax saved" column summed, over the years it saves. */
+const ty = (split, c) => taxYearLabel(split.thisTaxYear + c);
+function headlineOf(split) {
+  const saves = split.years.filter((r) => Math.abs(r.saving) >= 0.5);
+  const total = split.years.reduce((a, r) => a + r.saving, 0);
+  const from = ty(split, saves[0].year), to = ty(split, saves[saves.length - 1].year);
+  const pounds = (n) => '£' + Math.round(n).toLocaleString('en-GB');
+  return from === to ? `Drawing together saves ${pounds(total)} in tax in ${from}.`
+    : `Drawing together saves ${pounds(total)} in tax from ${from} to ${to}: ${pounds(split.saving.year)} in ${ty(split, split.tax.firstYear.year)}, the first year it saves.`;
+}
 
 function couple() {
   const alex = JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'plans', '09-couple-a.json'), 'utf8'));
@@ -73,14 +84,14 @@ test.describe('"Who draws what", the words of 27 Oct 2026, without an account', 
       testInfo.annotations.push({ type: 'household-ms', description: `${Date.now() - t0} ms` });
       await expect(page.getByTestId(`${T}.split`)).toHaveAttribute('data-applies', '1');
       await expect(page.getByTestId(`${T}.split`)).toHaveAttribute('data-limit-kind', 'untilAge');
-      await expect(page.getByTestId(`${T}.split.baseline`)).toHaveText(`Between you, after tax: ${pounds(split.baseline.net)} a year, both ways. The only question is which pension pays how much of it.`);
-      await expect(page.getByTestId(`${T}.split.headline`)).toHaveText(`Drawing together saves ${pounds(split.saving.year)} a year in tax — ${pounds(split.saving.until)} by the time Sam’s plan is ${split.untilAge}.`);
+      await expect(page.getByTestId(`${T}.split.baseline`)).toHaveText(`Between you, after tax: ${pounds(split.baseline.net)} a year in ${ty(split, split.baseline.year)}, both ways: what the two plans as written pay. The only question is which pension pays how much of it.`);
+      await expect(page.getByTestId(`${T}.split.headline`)).toHaveText(headlineOf(split));
       await expect(page.locator(`[data-testid="${T}.split.table"] thead th`)).toHaveText(['', 'As the two plans are written', 'Paid as a couple, tax first']);
       expect(split.madeOf.own).toBeGreaterThan(0);
       await expect(page.getByTestId(`${T}.split.madeOf`)).toHaveText(`Sam’s plan’s pension pays ${pounds(split.madeOf.pays)} a year: the ${pounds(split.madeOf.own)} its plan pays plus ${pounds(split.madeOf.moved)} more. Alex’s plan’s pension pays ${pounds(split.madeOf.stops)} a year less than its plan is written to.`);
-      await expect(page.locator('label[for="plan.household.need.amount"]')).toHaveText('What the couple needs after tax, a year');
+      await expect(page.locator('label[for="plan.household.need.amount"]')).toHaveText('What the two of you need after tax, a year');
       await expect(page.getByTestId('plan.household.need.amount')).toHaveValue('');
-      await expect(page.locator('[id="plan.household.need.amount.help"]')).toHaveText('Leave it blank for what the two plans pay between them.');
+      await expect(page.locator('[id="plan.household.need.amount.help"]')).toHaveText('At today’s prices. Left blank, it is the shared budget’s figure when the two plans share one, else what the two plans as written pay.');
       await expect(page.locator('input[name="plan.household.limit.kind"]')).toHaveCount(4);
       await expect(page.getByTestId('plan.household.limit.kind.none')).toBeChecked();
       await expect(page.locator('label[for="plan.household.limit.kind.none"]')).toHaveText('Keep it until the State Pension starts');
@@ -108,16 +119,16 @@ test.describe('"Who draws what", the words of 27 Oct 2026, without an account', 
       await expect(page.getByTestId(`${T}.split.fast`)).toHaveCount(0);
       const f = fastNode.pooled.split;
       expect(f.limit).toEqual({ kind: 'none' });
-      await expect(page.getByTestId(`${T}.split.headline`)).toHaveText(`Drawing together saves ${pounds(f.saving.year)} a year in tax — ${pounds(f.saving.until)} by the time Sam’s plan is ${f.untilAge}.`);
-      await expect(page.getByTestId(`${T}.split.baseline`)).toHaveText(`Between you, after tax: ${pounds(f.baseline.net)} a year, both ways. The only question is which pension pays how much of it.`);
+      await expect(page.getByTestId(`${T}.split.headline`)).toHaveText(headlineOf(f));
+      await expect(page.getByTestId(`${T}.split.baseline`)).toHaveText(`Between you, after tax: ${pounds(f.baseline.net)} a year in ${ty(f, f.baseline.year)}, both ways: what the two plans as written pay. The only question is which pension pays how much of it.`);
       await expect(page.getByTestId(`${T}.stale`)).toHaveCount(0);
       expect(await stored(page), 'the second check writes nothing').toBe(planted);
     });
 
-    await test.step('a need typed marks the result stale and "Check again with this limit" is offered; the box keeps what was typed; nothing written', async () => {
+    await test.step('a need typed marks the result stale and "Check again with these figures" is offered; the box keeps what was typed; nothing written', async () => {
       await page.getByTestId('plan.household.need.amount').fill('40,000');
-      await expect(page.getByTestId(`${T}.stale`)).toHaveText('The limit has changed since this was checked.');
-      await expect(page.getByTestId(`${T}.rerun`)).toHaveText('Check again with this limit');
+      await expect(page.getByTestId(`${T}.stale`)).toHaveText('The figures in the boxes have changed since this was checked.');
+      await expect(page.getByTestId(`${T}.rerun`)).toHaveText('Check again with these figures');
       await expect(page.getByTestId('plan.household.need.amount')).toHaveValue('40,000');
       expect(await stored(page), 'typing writes nothing').toBe(planted);
       expect(new URL(page.url()).hash).toBe('#/plan/HwAlex01/household');

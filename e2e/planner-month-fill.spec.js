@@ -23,7 +23,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, PROD, REPO, FIXED_NOW, V7_PATH, CLASSIC_PATH } from './helpers/app.js';
+import { test, expect, PROD, REPO, FIXED_NOW, V7_PATH, CLASSIC_PATH, plannerDrawn } from './helpers/app.js';
 import { OPEN_PLACE_KEY, makeRequest } from '../src/services/OpenPlace.js';
 
 test.use({ outside: 'block' });
@@ -70,6 +70,7 @@ test.describe('Month by month, without an account', () => {
     await expect(page.locator('#openPlaceNote')).toContainText(/^Opened ‘.+’\./);   // 7.13.0: one planner, the note names the plan opened (no "from the simple view")
     const entry = page.locator('#decision-entry');
     await expect(entry).toBeVisible({ timeout: 45_000 });
+    await plannerDrawn(page);   // the plan's own fill of the form has landed before anything is typed
     // 7.12.0: the box opens on the month to record, the first one missed; September is chosen, as a person records this month
     await expect(page.locator('#entryMonth')).toHaveValue('2026-07');
     await page.locator('#entryMonth').fill('2026-09');
@@ -179,6 +180,7 @@ test.describe('Month by month, without an account', () => {
 
     // a failed Calculate stays on the page: back on Monthly Entry, the next month (nothing to fill), a figure the engine refuses
     await page.locator('.sub-tab[data-decisiontab="entry"]').click();
+    await plannerDrawn(page);
     await page.locator('#entryMonth').fill('2026-10');
     await expect(line).toHaveText('Changed since the last calculation: press Calculate again.');
     await expect(fillBox).toBeHidden();
@@ -227,6 +229,9 @@ test.describe('Month by month, without an account', () => {
     await page.goto(PROD + CLASSIC_PATH);
     await expect(page.locator('#mainApp')).toBeVisible({ timeout: 45_000 });
     await expect(page.locator('#decision-entry')).toBeVisible({ timeout: 45_000 });
+    // the plan's own fill of the form lands when the page has finished opening: typed before it, the figures were filled over
+    // (a GitHub run, 13 Dec 2026: the total blanked after it was typed, and the refusal read "the parts add up to more")
+    await plannerDrawn(page);
 
     const saveBtn = page.locator('#saveBtn');
     const line = page.locator('#saveStateNote');

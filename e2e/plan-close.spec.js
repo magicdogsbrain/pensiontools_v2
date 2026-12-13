@@ -21,7 +21,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, PROD, REPO, V7_PATH, CLASSIC_PATH } from './helpers/app.js';
+import { test, expect, PROD, REPO, V7_PATH, CLASSIC_PATH, plannerDrawn } from './helpers/app.js';
 import { OPEN_PLACE_KEY, makeRequest } from '../src/services/OpenPlace.js';
 
 test.use({ outside: 'block' });
@@ -130,6 +130,7 @@ test.describe('Move to a new plan, without an account', () => {
     await page.evaluate(() => switchToTab('decision'));
     await page.evaluate(() => document.querySelector('.sub-tab[data-decisiontab="entry"]').click());
     await expect(page.locator('#decision-entry')).toBeVisible({ timeout: 45_000 });
+    await plannerDrawn(page);   // the new plan's own fill of the form has landed before anything is typed
     await page.locator('#entryMonth').fill('2026-11');
     // the month's fill reads the records first: the boxes are typed once it has landed (a GitHub run, 13 Dec 2026: typed
     // before it, they were written over and the refusal never came)

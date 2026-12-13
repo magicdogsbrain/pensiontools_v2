@@ -703,6 +703,16 @@ export const REVIEW_BUDGET = 1_500 * SLOWDOWN * CI_FACTOR;
 export const KEY_DELAY = 120;        // one key at a time, as a person types (catches a box that loses its place)
 
 /**
+ * The planner has finished drawing the plan open: its root carries the busy mark (`data-busy`, src/reading/busy.js) from
+ * the moment it opens or a plan changes until every form is filled and no run is in flight. A form typed into before then
+ * is filled over when the plan's own fill lands (the month form on a slow runner, GitHub's runs of 13 Dec 2026), so a test
+ * waits for the mark to go, as a person waits for the page to finish opening. A settling wait, not a budget.
+ */
+export async function plannerDrawn(page, timeout = 45_000) {
+  await expect(page.locator('html:not([data-busy])')).toHaveCount(1, { timeout: timeout * CI_FACTOR });
+}
+
+/**
  * What the hand-over `from → to` puts into the target's draft, worked out from what was typed (the declared map,
  * src/v7/state/carry.js — the same data the reducer reads). A figure from the source answer is carried as text.
  */

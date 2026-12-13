@@ -98,6 +98,6 @@ export function installThisPeriod(win, doc, deps) {
       el.innerHTML = '<div class="alert alert-warning">' + esc('This period could not be read: ' + (e && e.message ? e.message : e)) + '</div>';
     }
   };
-  win.stopThisPeriodUI = () => { token = null; tp = null; win._thisPeriodBand = null; };
+  win.stopThisPeriodUI = () => { token = null; tp = null; win._thisPeriodBand = null; if (typeof d.onPlan === 'function') d.onPlan(null); };
   win._thisPeriodState = () => tp;
 }

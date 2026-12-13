@@ -156,10 +156,12 @@ test.describe('Say when you stopped work, without an account', () => {
     expect(await page.locator('#nextStepBanner').innerText()).not.toMatch(/set to start in April 2027/);
     noOldWords(await page.locator('.pd').innerText());
     // the Transition page names no months before the plan either (7.3.3: its "You have stopped work … until then" note is gone)
-    // 7.15.0: the tab reads by class; work has stopped, so the path is the plan's mix itself — never a schedule of moves
+    // 7.15.0: the tab reads by class. This draft's way is the full ladder and work has stopped, so the page sets no mix to
+    // move to and works out nothing to sell (its fix round) — never a schedule of moves
     await page.evaluate(() => switchToTab('transition'));
     const transition = page.locator('#transitionPage');
-    await expect(transition).toContainText('Work has stopped, so the path is your plan’s mix itself.', { timeout: 45_000 });
+    await expect(transition).toContainText('Your plan pays from a ladder held to its end dates, so this page sets no mix to move to and works out nothing to sell.', { timeout: 45_000 });
+    await expect(transition).not.toContainText('This year’s step');
     await expect(page.locator('.tab[data-tab="transition"]')).toHaveText('Your plan’s mix');
     const tt = await transition.innerText();
     expect(tt).not.toMatch(/Target:|>Sell<|Totals: buy/);

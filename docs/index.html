@@ -2221,7 +2221,7 @@
     .assump .assump-kv .note { color: var(--text-muted); font-size: 12px; grid-column: 2; }
     @media (max-width: 700px) { .assump .assump-kv > div { grid-template-columns: 1fr; } .assump .assump-kv .note { grid-column: 1; } }
     </style>
-  <script type="module" crossorigin src="./assets/main-tP6rL5E3.js"></script>
+  <script type="module" crossorigin src="./assets/main-BZBgs1mf.js"></script>
 </head>
 <body>
   <!-- Global Loading Overlay -->
@@ -3834,11 +3834,9 @@
           <h2>Household <span style="font-weight:normal;color:var(--text-muted);font-size:14px;">— will the money last for <em>both</em> of you?</span></h2>
 
           <div class="alert alert-info" style="margin-bottom:12px;">
-            Your Stress Tester answers "will <strong>my</strong> money last?". If you're a couple,
-            that's only half the question: your incomes start in different years, your pensions are
-            different sizes, and you share the spending. <strong>This tab joins your two plans
-            together</strong> and answers the question neither can answer alone —
-            <em>can we retire, together, and when is the money tight?</em>
+            Each plan answers "will <strong>my</strong> money last?". For a couple that is half the question: incomes
+            start in different years, pensions are different sizes, and the spending is shared. <strong>This tab joins
+            the two plans</strong>: <em>does the money last for both of you, and when is it tight?</em>
           </div>
 
           <div class="settings-section">
@@ -3868,29 +3866,17 @@
             <button type="button" data-on-click="runHouseholdCheck()" style="margin-top:10px;">Run the household check</button>
           </div>
 
+          <div id="hhNeed"></div>
           <div id="hhSplit"></div>
           <div id="hhResults">
             <div class="settings-section">
               <div class="section-title">How it works</div>
               <ol style="font-size:13px; line-height:1.7; margin:6px 0 0 18px; padding:0;">
-                <li><strong>Your plan is already set up</strong> — budget, pots, State Pension, all of it.</li>
-                <li><strong>Give your partner a plan of their own.</strong> Open the plan menu (▾ at the top),
-                    create a plan in their name, and fill in <em>their</em> Stress Tester settings — their pots,
-                    their State Pension date, and their share of the household budget (the Budget tool's
-                    per-person split gives you each side's number).</li>
-                <li><strong>Pick their plan above and run the check.</strong></li>
+                <li>Choose your partner&rsquo;s plan above, or make one with the boxes beside &ldquo;No plan for them yet?&rdquo; (it opens their plan).</li>
+                <li>Say what the two of you need after tax, or leave it as it starts.</li>
+                <li>Run the household check: both plans go through the same 1,000 futures, because a crash hits you both in the same year.</li>
               </ol>
-              <p style="font-size:13px; margin-top:12px;">You'll get three things you can't see from either plan alone:</p>
-              <ul style="font-size:13px; line-height:1.7; margin:6px 0 0 18px; padding:0;">
-                <li><strong>One answer:</strong> the percentage of 1,000 possible market futures in which the money
-                    lasted for <em>both</em> of you — run through the <em>same</em> markets, because a crash hits
-                    you both in the same year.</li>
-                <li><strong>One timeline:</strong> year by year, what the household needs, when each State Pension
-                    starts, and how much has to come out of the pots — including the tight
-                    years before your State Pensions arrive.</li>
-                <li><strong>One number for what's left:</strong> your combined pots over time, in today's money,
-                    if markets are poor, typical, or strong.</li>
-              </ul>
+              <p style="font-size:13px; margin-top:12px;">It shows whether the money lasts for both of you; where the money comes from, tax year by tax year with each of your ages; who draws what each year and the tax that saves; and what happens if one of you dies or needs care.</p>
               <p style="font-size:12px;color:var(--text-muted);margin-top:12px;">
                 Why two plans and not one joint plan? UK pensions, ISAs and tax are strictly individual —
                 two personal allowances, two State Pensions, two sets of pots. Keeping a plan each gets the

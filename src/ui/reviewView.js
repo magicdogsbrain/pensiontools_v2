@@ -35,7 +35,7 @@ const table = (head, rows, attrs = '') => '<div class="rv-tablewrap"><table clas
 
 // ---- 2. Where you are now ------------------------------------------------------------------------------------------------
 
-function figuresLead(rv) {
+export function figuresLead(rv) {
   const F = rv.figures;
   if (!F || !F.pots.length) return null;
   const total = pounds(F.total);
@@ -46,7 +46,7 @@ function figuresLead(rv) {
   return (rv.hasRecords ? 'No pot has been recorded since the plan was locked' : 'There are no records yet') + ', so these are the plan\'s own starting figures: ' + total + ' in all.';
 }
 
-function bandWords(b) {
+export function bandWords(b) {
   if (!b) return null;
   if (b.verdict === 'start') return 'The plan has only just begun, so there is no range to set today\'s figures against yet.';
   if (b.verdict === 'not-open') return 'The plan\'s range has not opened up yet: its bad and middle lines are still the same figure.';
@@ -92,13 +92,13 @@ function whereSection(rv) {
 
 // ---- 3. What has changed -------------------------------------------------------------------------------------------------
 
-function spanWords(sp, opening) {
+export function spanWords(sp, opening) {
   const m = sp.move;
   const what = sp.keys.length > 1 ? 'your pots' : 'your pension';
   const dir = Math.abs(m.moved) < 0.5 ? ' stayed the same' : (m.moved > 0 ? ' rose by ' : ' fell by ') + pounds(m.moved);
   const lines = [opening + ', ' + what + dir + ' (' + pounds(m.from) + ' to ' + pounds(m.to) + ').'];
   if (sp.gaps.length) lines.push(sp.gaps.length + (sp.gaps.length === 1 ? ' month' : ' months') + ' in between ' + (sp.gaps.length === 1 ? 'has' : 'have') + ' no record, so the move is not split into what was taken and what the investments did.');
-  else lines.push(pounds(m.taken) + ' was taken out before tax over ' + sp.months + (sp.months === 1 ? ' month' : ' months') + '; the investments ' + (m.investments >= 0 ? 'added ' : 'took away ') + pounds(m.investments) + ', after charges.');
+  else lines.push(pounds(m.taken) + ' was taken out before tax over ' + sp.months + (sp.months === 1 ? ' month' : ' months') + '; the investments ' + (m.investments >= 0 ? 'added ' : 'took away ') + pounds(m.investments) + ', after charges' + (m.paidIn > 0 ? ' and the ' + pounds(m.paidIn) + ' paid in.' : ' (your records do not keep money paid in, so any you added is counted in this).'));
   if (sp.prices && sp.prices.months > 0) lines.push('Prices rose about ' + d1(sp.prices.pct) + '% over those months (' + (sp.prices.entered === sp.prices.months ? 'on the price rise you entered for each tax year' : sp.prices.entered > 0 ? 'partly on the price rise you entered, partly on the plan\'s assumption' : 'on the plan\'s assumption') + ').');
   return lines;
 }
@@ -154,16 +154,43 @@ function changedSection(rv) {
 // ---- 4. Will it last? ----------------------------------------------------------------------------------------------------
 
 /** A test with one future (a way of drawing that pays fixed sums, as a gilt ladder): paid in full or not, never a range. */
-const oneFuture = (rv) => !!(rv && rv.lasts && rv.lasts.futures === 1);
+export const oneFuture = (rv) => !!(rv && rv.lasts && rv.lasts.futures === 1);
 const fullOrShort = (c) => (c >= 99.95 ? 'Paid in full' : 'Falls short');
 /** A chance as the page says it: a percentage, or for a test with one future, paid in full or not. */
-const chanceText = (rv, c) => (oneFuture(rv) ? fullOrShort(c) : pc(c));
+export const chanceText = (rv, c) => (oneFuture(rv) ? fullOrShort(c) : pc(c));
 /** The change a row makes: points, or for a test with one future, whether that changes. */
 const changeText = (rv, c, base) => {
   if (!oneFuture(rv)) return points(c - base);
   const a = c >= 99.95, b = base >= 99.95;
   return a === b ? 'no change' : a ? 'now paid in full' : 'now falls short';
 };
+
+/** The count from today's figures, as one sentence (a plan being drawn): "From today's figures, to age 95: of 1,000 futures, …". */
+export function lastsSentenceOf(rv) {
+  const d = rv.lasts;
+  if (oneFuture(rv)) return d.short ? 'From today\'s figures the plan falls short at age ' + d.timing.ages.earliest + ', before ' + d.endAge + '.' : 'From today\'s figures the plan pays in full for all ' + d.years + ' years, to age ' + d.endAge + '.';
+  return 'From today\'s figures, to age ' + d.endAge + ': ' + countSentenceOf(d).replace(/^Of/, 'of');
+}
+
+/** The line under the count: the share of the futures, the ages and the figures it starts from (or, for one future, why one). */
+export function lastsHintOf(rv) {
+  const d = rv.lasts;
+  const saving = rv.phase === 'saving';
+  return oneFuture(rv)
+    ? 'This way of drawing pays fixed sums, so the test has one future, not a range: it is paid in full or it is not. From age ' + d.startAge + ' to ' + d.endAge + (saving ? '.' : ', on ' + (rv.lastsFrom || 'today\'s figures') + '.')
+    : 'That is ' + pc(d.chance) + ' of the futures, from age ' + d.startAge + ' to ' + d.endAge + (saving ? '' : ', on ' + (rv.lastsFrom || 'today\'s figures')) + '. On average ' + yearsPaidWords(d) + ' are paid in full.';
+}
+
+/** The same figure when the plan was locked and at the record before, beside today's: a table, or '' when neither exists. */
+export function directionTableOf(rv) {
+  const d = rv.lasts;
+  if (!d) return '';
+  const cmp = [];
+  if (rv.compare && rv.compare.lock) cmp.push('<tr><td>' + esc('When the plan was locked (' + dayWords(rv.compare.lock.on) + ')') + '</td><td>' + esc(chanceText(rv, rv.compare.lock.chance)) + '</td></tr>');
+  if (rv.compare && rv.compare.record) cmp.push('<tr><td>' + esc('At your record for ' + monthWords(rv.compare.record.month)) + '</td><td>' + esc(chanceText(rv, rv.compare.record.chance)) + '</td></tr>');
+  if (!cmp.length) return '';
+  return table(['When', oneFuture(rv) ? 'Paid in full?' : 'Chance of being paid in full'], [...cmp, '<tr class="rv-total"><td>' + esc(testWordsOf(rv).row) + '</td><td>' + esc(chanceText(rv, d.chance)) + '</td></tr>'], ' data-rv-direction="1"');
+}
 
 function lastsSection(rv) {
   if (rv.lastsState === 'failed') return lead(rv.lastsWhy || 'The test could not run on these figures.') + go('stress', 'fromhere', 'The test from here on the Stress Tester');
@@ -181,11 +208,10 @@ function lastsSection(rv) {
   const S0 = saving ? rv.lastsStart : null;
   // the drawing years on their own: said as what they are, from the pots the run itself starts from (the run's own plan)
   const atStop = S0 && S0.total > 0 ? (S0.lives ? 'with your pots carried to ' + d.startAge + ' as the plan projects (a middle of ' + rounded(S0.total) + ' in today\'s money)' : 'if your pots reach ' + d.startAge + ' as the plan projects (' + rounded(S0.total) + ' in today\'s money)') : null;
-  const sentence = one
-    ? (saving ? T.row + (atStop ? ', ' + atStop : '') + ': ' + (d.short ? 'the plan falls short at age ' + d.timing.ages.earliest + ', before ' + d.endAge + '.' : 'the plan pays in full for all ' + d.years + ' years, to age ' + d.endAge + '.')
-      : (d.short ? 'From today\'s figures the plan falls short at age ' + d.timing.ages.earliest + ', before ' + d.endAge + '.' : 'From today\'s figures the plan pays in full for all ' + d.years + ' years, to age ' + d.endAge + '.'))
-    : saving ? T.row + (atStop ? ', ' + atStop : ', from ' + d.startAge + ' to ' + d.endAge) + ': ' + countSentenceOf(d).replace(/^Of/, 'of')
-      : 'From today\'s figures, to age ' + d.endAge + ': ' + countSentenceOf(d).replace(/^Of/, 'of');
+  const sentence = saving
+    ? (one ? T.row + (atStop ? ', ' + atStop : '') + ': ' + (d.short ? 'the plan falls short at age ' + d.timing.ages.earliest + ', before ' + d.endAge + '.' : 'the plan pays in full for all ' + d.years + ' years, to age ' + d.endAge + '.')
+      : T.row + (atStop ? ', ' + atStop : ', from ' + d.startAge + ' to ' + d.endAge) + ': ' + countSentenceOf(d).replace(/^Of/, 'of'))
+    : lastsSentenceOf(rv);
   h += st ? '<p data-rv-lasts="1"><strong>' + esc(sentence) + '</strong></p>' : lead(sentence, ' data-rv-lasts="1"');
   if (d.closedShort) h += '<p class="notice" data-rv-closed-short="1">' + esc(closedShortWords(d)) + '</p>';
   if (S0 && S0.total > 0) {
@@ -193,14 +219,9 @@ function lastsSection(rv) {
       ? 'Each future carries your pots to ' + d.startAge + ' on its own markets, so ' + rounded(S0.total) + ' is their middle. This count is not weighted by how long people live; the test above is.'
       : 'The saving years here are one middle path, not ' + n0(d.futures) + (d.futures === 1 ? ' future' : ' futures') + ': every future starts from ' + rounded(S0.total) + ' at ' + d.startAge + '.') + '</p>';
   }
-  h += one
-    ? '<p class="hint">' + esc('This way of drawing pays fixed sums, so the test has one future, not a range: it is paid in full or it is not. From age ' + d.startAge + ' to ' + d.endAge + (saving ? '.' : ', on ' + (rv.lastsFrom || 'today\'s figures') + '.')) + '</p>'
-    : '<p class="hint">' + esc('That is ' + pc(d.chance) + ' of the futures, from age ' + d.startAge + ' to ' + d.endAge + (saving ? '' : ', on ' + (rv.lastsFrom || 'today\'s figures')) + '. On average ' + yearsPaidWords(d) + ' are paid in full.') + '</p>';
+  h += '<p class="hint">' + esc(lastsHintOf(rv)) + '</p>';
   // the direction: the same figure at the lock and at the record before, when those exist
-  const cmp = [];
-  if (rv.compare && rv.compare.lock) cmp.push('<tr><td>' + esc('When the plan was locked (' + dayWords(rv.compare.lock.on) + ')') + '</td><td>' + esc(chanceText(rv, rv.compare.lock.chance)) + '</td></tr>');
-  if (rv.compare && rv.compare.record) cmp.push('<tr><td>' + esc('At your record for ' + monthWords(rv.compare.record.month)) + '</td><td>' + esc(chanceText(rv, rv.compare.record.chance)) + '</td></tr>');
-  if (cmp.length) h += table(['When', one ? 'Paid in full?' : 'Chance of being paid in full'], [...cmp, '<tr class="rv-total"><td>' + esc(T.row) + '</td><td>' + esc(chanceText(rv, d.chance)) + '</td></tr>'], ' data-rv-direction="1"');
+  h += directionTableOf(rv);
   if (d.short > 0) {
     const t = d.timing;
     h += '<p>' + esc('When they fall short: the earliest at age ' + t.ages.earliest + '; half of them had fallen short by age ' + t.ages.middle + '. The futures that fell short lasted ' + d1(t.meanLasted) + ' years on average.') + '</p>';
@@ -399,6 +420,16 @@ export function reviewHtml(rv) {
     return '<div class="rv-doc">' + top + '<section class="rv-section" data-rv="missing"><p class="rv-lead">' + esc(rv.missing) + '</p><p>' + esc('The Review reads your plan once it has the figures to test.') + '</p>' + go('stress', 'stresssettings', 'Add them in Settings') + '</section></div>';
   }
   return '<div class="rv-doc">' + top + sectionsOf(rv).map((s) => '<section class="rv-section" data-rv="' + s.id + '"><h2>' + esc(s.title) + '</h2>' + s.html + '</section>').join('') + '</div>';
+}
+
+/**
+ * This year's rise skipped, in words (services/Review.js noRiseOf): the rise, where it comes from, and the share every year
+ * after it is lower by in today's money (1 − 1/(1 + rise): a 4.0% rise skipped leaves 3.8% less), never caught up unless chosen.
+ */
+export function noRiseWords(nr) {
+  const pct = (v) => (Math.round(v * 10) / 10).toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
+  return 'Your income does not rise with prices this year (' + (nr.entered ? 'the rise of ' + pct(nr.cpi * 100) + ' you entered for ' + nr.label : 'the plan\'s assumed rise of ' + pct(nr.cpi * 100) + ' a year')
+    + '), so this year and every year after it is about ' + pct(nr.lowerPct) + ' lower in today\'s money, unless you catch it up later.';
 }
 
 /** The levels table's rows before any run: every level working. */

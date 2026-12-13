@@ -499,7 +499,7 @@ export function strategyNameOf(st) {
  * incomeStepsOf: each step a year before tax as it is taken), and `year`, this tax year's lines already drawn
  * (src/ui/thisYearHtml.js: `plan` the year as set up, `changed` the line when the plan's figure differs).
  */
-export function whereAmIHtml(w, g = null, { steps = null, year = null } = {}) {
+export function whereAmIHtml(w, g = null, { steps = null, year = null, pot = true } = {}) {
   if (!w) return '';
   const parts = [];
   if (w.saving && w.beforeStart) {
@@ -538,7 +538,9 @@ export function whereAmIHtml(w, g = null, { steps = null, year = null } = {}) {
   if (year && year.plan) parts.push(year.plan);
   const income = incomeThisYearText(w.incomeThisYear);
   if (income) parts.push(income);
-  const potText = whereAmIPotText(w.pot);
+  // `pot: false` (7.18.0): the page says where the pots sit in the plan's range elsewhere (This period on the Decision Tool), so
+  // the strip leaves that sentence out; a pot it cannot set against the range (a figure missing) is still said here
+  const potText = pot || !(w.pot && w.pot.verdict) ? whereAmIPotText(w.pot) : '';
   if (potText) parts.push(potText);
   // a gilt ladder's month: the one sentence both views say, the month's figure once (step F5, src/reading/where.js)
   const lad = ladderSentence(w, { yearSaid: !!(year && year.plan) });

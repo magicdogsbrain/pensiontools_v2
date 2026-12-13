@@ -1857,6 +1857,22 @@
     .rv-basis summary { cursor: pointer; font-weight: 600; margin-bottom: 6px; }
     .rv-tablewrap { overflow-x: auto; }
     .rv-chart { overflow-x: auto; }
+    /* 7.18.0: This period (Decision Tool entry) and Over the years (Decision Tool history) */
+    .decision-side { min-width: 0; }
+    .decision-side > * + * { margin-top: 12px; }
+    .tp-card h2 { font-size: 18px; margin: 0 0 4px; }
+    .tp-part { border-top: 1px solid var(--border); padding: 12px 0 4px; }
+    .tp-part h3 { font-size: 15px; margin: 0 0 6px; }
+    .tp-part p { margin: 0 0 8px; }
+    .tp-table td:first-child { min-width: 11em; }
+    .oty-card h3 { margin: 0 0 6px; }
+    .oty-card h4 { font-size: 15px; margin: 14px 0 6px; }
+    .oty-key { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 0; margin: 6px 0 8px; font-size: 13px; }
+    .oty-key li { display: flex; align-items: center; gap: 5px; }
+    .oty-figures summary { cursor: pointer; font-size: 13px; margin: 4px 0; }
+    #overTheYears:empty { display: none; }
+    .card-alert-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .card-alert-actions button { font-size: 12px; padding: 4px 8px; }
     @media (max-width: 700px) {
       .rv-table th, .rv-table td { padding: 6px 4px; }
       .rv-table td:not(:first-child), .rv-table th:not(:first-child) { white-space: normal; width: 26%; }
@@ -2439,17 +2455,20 @@
               </form>
             </div>
 
-            <!-- Output Panel -->
+            <!-- Output Panel: the month's figures, then This period (7.18.0: what has changed, where you stand, what you can do) -->
+            <div class="decision-side" id="decisionSide">
             <div id="whereAmILine"></div>
             <div id="decisionOutput">
-              <div class="card">
+              <div class="card decision-placeholder">
                 <div class="loading">
                   <p>Enter your fund values and click Calculate to see this month's figures.</p>
                 </div>
               </div>
             </div>
+            <div id="thisPeriod" hidden></div>
             <!-- 7.13.0: the years left, tested from the pots as they are now (Stress Tester → From here) -->
             <p style="margin:10px 0 0;" id="decisionFromHere"><button type="button" class="secondary" data-on-click="openFromHere()">Test the years left from here</button> <span class="hint">the same test as the plan's, from your money today</span></p>
+            </div>
           </div>
         </div>
 
@@ -2709,6 +2728,7 @@
         </div>
         <div id="decision-history" class="decision-subtab hidden">
           <div class="history-full-page">
+            <div id="overTheYears"></div>   <!-- 7.18.0: the pots at each record and a row per tax year, from the records only -->
             <div id="planVsActual"></div>
             <!-- History header with actions -->
             <div class="history-header">
@@ -4247,7 +4267,7 @@
     import { shareBudgetWith, stopSharingBudget, getHouseholdSplitDismissed, setHouseholdSplitDismissed, budgetSharedFromOf } from './src/storage/ScenarioRepository.js';
     import { guestPlanRefusal, isExamplePlanError, DEMO_PLANS, EXAMPLE_PLAN_KEY, EXAMPLE_PLAN_DESCRIPTION } from './src/services/GuestPlans.js';   // three plans without an account; the read-only example (6.23.0)
     import { refreshDraftLines, paintDraftSettingsLine, openStressSettings, blankUnsetPots, missingWords, bedAndIsaTicked, DRAFT_WORDS } from './src/ui/draftPlanLine.js'; window.openStressSettingsTab = () => openStressSettings(window); import { planHasFigures } from './src/services/DraftDecision.js'; import { testReadyOf } from './src/services/PlanFigures.js'; import { sippTodayOf } from './src/services/PotsAtRetirement.js';   // an unlocked plan's own figures (7.12.0)
-    import { installFromHere } from './src/ui/fromHereUi.js'; import { installReview } from './src/ui/reviewUi.js';   // "From here" (7.13.0); the Review (7.14.0)
+    import { installFromHere } from './src/ui/fromHereUi.js'; import { installReview } from './src/ui/reviewUi.js'; import { installThisPeriod } from './src/ui/thisPeriodUi.js'; import { overTheYearsOf } from './src/services/OverTheYears.js'; import { overTheYearsHtml } from './src/ui/overTheYearsView.js'; import { setAlertAwayCheck } from './src/ui/components/DecisionPanel.js'; import { isPutOff as alertPutOff } from './src/answers/plan/tasks.js';   // "From here" (7.13.0); the Review (7.14.0)
     import { familiesCardHtml } from './src/ui/familiesView.js';   // the three kinds of strategy (7.13.0)
     window.setFamilyAnswer = (k, v) => { window._famQ = { ...(window._famQ || {}), [k]: v }; const el = document.getElementById('familiesCard'); if (el) el.outerHTML = familiesCardHtml({ ...window._famQ, names: STRATEGY_NAMES, active: window._famActive }); };
     import { installStressSubTabs } from './src/ui/stressSubTabs.js'; import { installStressSettingsAutosave, installAccumulationAutosave, accumulationInputsOf, SAVE_WORDS, SAVE_OUTCOME_WORDS, saveOutcomeToast } from './src/ui/settingsAutosave.js'; import { orderStressSettingsSections, refreshSettingsSummaries } from './src/ui/settingsLayout.js'; import { tryFillKeyOf, tryNeedsFill, watchTryTouched, paintTryPotWords } from './src/ui/tryBoxes.js';   // the Stress tester's sub-tabs (Settings pressed while open is not drawn again); Settings and the Saving tab save as they change; Settings' order (7.12.0)
@@ -4379,7 +4399,8 @@
       if (entryContent) entryContent.classList.remove('hidden');
       // A different plan: the previous plan's recommendation and typed fund values must not linger.
       const out = document.getElementById('decisionOutput');
-      if (out) out.innerHTML = '<div class="card"><div class="loading"><p>Enter your fund values and click Calculate to see this month’s figures.</p></div></div>';
+      if (out) out.innerHTML = '<div class="card decision-placeholder"><div class="loading"><p>Enter your fund values and click Calculate to see this month’s figures.</p></div></div>';
+      { const tp = document.getElementById('thisPeriod'); if (tp) { tp.innerHTML = ''; tp.hidden = true; } if (window.stopThisPeriodUI) window.stopThisPeriodUI(); alertAwayPlan = null; }   // This period is drawn for the plan open (7.18.0)
       ['entryEquity', 'entryBond', 'entryCash', 'entryIsa', 'entryDiversifier', 'entryGia', 'entryGiaBasis'].forEach((id) => { const e = document.getElementById(id); if (e) e.value = ''; });
       { const w = document.getElementById('whereAmILine'); if (w) w.innerHTML = ''; }   // the strip is drawn for the plan open, at Calculate
       currentDecision = null; monthEntry.reset(); monthEntry.setState('none');   // nothing calculated for this plan yet: Save off, and the line says so (3 Nov 2026)
@@ -5573,6 +5594,7 @@
       await renderHistory();  // Refresh history display (a fill that stopped, or a write that failed part-way, has records to show too)
       try { await updatePlanLockChip(); } catch (e) { /* cosmetic */ }   // the first record locks the plan
       monthEntry.refreshOffer(); renderWhereAmILine().catch(() => {});   // the strip was drawn at Calculate, before this month was on record: drawn again so it counts it
+      if (window.loadThisPeriodUI) window.loadThisPeriodUI();   // This period read again from the month just recorded (7.18.0; not awaited: its runs follow the page)
     };
 
     // Render the read-only "starting from Settings" summary on the stress sub-tabs, and default
@@ -5932,7 +5954,23 @@
       } catch (e) { showToast('Could not switch: ' + e.message, 'error'); }
     };
     // "From here" (7.13.0): the one test on the years left, from today's pots (src/ui/fromHereUi.js); nothing is saved
-    installFromHere(window, document, { flushSettings, getActiveScenarioAsync, listScenariosAsync, contextFor, todayOf, dayKeyOf, lastsInputOf, strategyPlanFor, tryStartOf, potAtStop, tryIncomeStartOf, tryIncomeYearOf, runInWorker, stressTestStrategy, names: STRATEGY_NAMES, refreshNumberOverlays, asWhatIf, switchToTab: (t) => switchToTab(t) }); installReview(window, document, { flushSettings, getActiveScenarioAsync, listScenariosAsync, todayOf, strategyPlanFor, runInWorker, stressTestStrategy, names: STRATEGY_NAMES, switchToTab: (t) => switchToTab(t), showToast, saverRun });
+    installFromHere(window, document, { flushSettings, getActiveScenarioAsync, listScenariosAsync, contextFor, todayOf, dayKeyOf, lastsInputOf, strategyPlanFor, tryStartOf, potAtStop, tryIncomeStartOf, tryIncomeYearOf, runInWorker, stressTestStrategy, names: STRATEGY_NAMES, refreshNumberOverlays, asWhatIf, switchToTab: (t) => switchToTab(t) }); installReview(window, document, { flushSettings, getActiveScenarioAsync, listScenariosAsync, todayOf, strategyPlanFor, runInWorker, stressTestStrategy, names: STRATEGY_NAMES, switchToTab: (t) => switchToTab(t), showToast, saverRun }); installThisPeriod(window, document, { getActiveScenarioAsync, listScenariosAsync, todayOf, strategyPlanFor, runInWorker, stressTestStrategy, names: STRATEGY_NAMES, onPlan: (sc) => { alertAwayPlan = sc; alertsShowAll = false; } });   // This period on the Decision Tool (7.18.0)
+    // (7.18.0) alerts on the month's card put away on the plan open: "Hide for now" until next month, "Don't show again" for
+    // good (stored with the plan's put-away to-dos, ScenarioRepository.saveActivePlanTasks); never changes the month's figures
+    var alertAwayPlan = null, alertsShowAll = false;   // var: read by the plan switch above, which can run before this line
+    setAlertAwayCheck((key) => !alertsShowAll && !!alertAwayPlan && alertPutOff(alertAwayPlan, key, { now: todayOf() }));
+    const redrawMonthCard = () => { const el = document.getElementById('decisionOutput'); if (currentDecision && el) renderDecisionPanel(currentDecision, el); };
+    window.putAlertAway = async function (key, kind) {
+      try {
+        const tasks = await saveActivePlanTasks(key, { kind: kind === 'done' ? 'done' : 'notNow', now: todayOf() });
+        const sc = await getActiveScenarioAsync().catch(() => null);
+        alertAwayPlan = sc ? { ...sc, tasks } : alertAwayPlan ? { ...alertAwayPlan, tasks } : null;
+      } catch (e) { showToast('That note could not be put away: ' + (e && e.message ? e.message : e), 'error'); return; }
+      alertsShowAll = false;
+      redrawMonthCard();
+      showToast(kind === 'done' ? 'That note will not show again on this plan.' : 'That note is put away until next month.', 'success');
+    };
+    window.putAlertsBack = function () { alertsShowAll = true; redrawMonthCard(); };
     const PNV_FAMILY = ['pots-and-valves', 'buckets-in-order'];   // both run the Pots & Valves engine (buckets: ordered sourcing)
     window.runMonteCarloUI = async function () {
       await flushSettings(); const s = await getStressSettingsAsync();   // what is typed is saved first, so the test reads what the boxes show (7.12.0)
@@ -7026,7 +7064,9 @@
       try {
         const doc = await getActivePlanDocument(); if (!doc) { el.innerHTML = ''; return; }
         const w = await whereAmINow();
-        el.innerHTML = w ? (await planNoticeHtml()) + whereAmIHtml(w, null, await whereExtrasNow()).replace('</p>', ' <a href="#" data-on-click="openPlanDocument(); return false;">Open the plan document</a></p>') : '';
+        // (7.18.0) This period says where the pots sit in the plan's range: the strip on this page then leaves that sentence out
+        const potSaid = !!(window._thisPeriodBand && window._thisPeriodBand.id === await getActiveScenarioId().catch(() => null));
+        el.innerHTML = w ? (await planNoticeHtml()) + whereAmIHtml(w, null, { ...(await whereExtrasNow()), pot: !potSaid }).replace('</p>', ' <a href="#" data-on-click="openPlanDocument(); return false;">Open the plan document</a></p>') : '';
       } catch (e) { el.innerHTML = ''; }
     };
 
@@ -11490,6 +11530,7 @@
       // the labels' year 0 before any record is drawn (plan vs actual is not awaited; a start moved since the page opened, 6.53.0)
       try { window._decisionAnchor = decisionAnchorYear(await getDecisionSettingsAsync(), historyTaxYears || {}, null, await getStressSettingsAsync()) || null; } catch (e) { window._decisionAnchor = null; }   // this plan's year 0, or none: never the plan open before
       renderPlanVsActual(allHistoryData);
+      { const el = document.getElementById('overTheYears'); if (el) { try { el.innerHTML = overTheYearsHtml(overTheYearsOf(allHistoryData), { names: STRATEGY_NAMES }); } catch (e) { console.warn('over the years', e); el.innerHTML = ''; } } }   // 7.18.0: read from the records only
       // Entries recorded under previous settings (only possible once the plan has been unlocked and
       // re-saved — same rule as PlanLock.planDependents). Kept, but said so.
       try {

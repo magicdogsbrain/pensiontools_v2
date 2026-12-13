@@ -56,6 +56,7 @@ const JOURNEYS_APART = ['a-already-stopped'];
 // the one run on the held mix equal to Node).
 // … and the plan menu, the account page and What's new (road-to-7.md step 11): plans-actions and whats-new, at 390 and 1440.
 // … and "Who draws what" in the words of 27 Oct 2026 (household-draw-split.md 9): plan-household-words, at 390 and 1440.
+// … and living on it (7.18.0): This period on Monthly Entry, the month card's notes put away, Over the years on History: planner-this-period, at 390 and 1440.
 // … and Month by month's missed months filled in, the line under Calculate / Save and a failed Calculate kept on the page (reported 3 Nov 2026): planner-month-fill, at 390 and 1440.
 // … and the month work stopped (research/plan-start.md §7, cases a, c, e): plan-stopped-work, at 390 and 1440.
 // … and a saver's check-in (research/saving-enough-and-check-in.md 5, release step R3): plan-checkin, at 390 and 1440.
@@ -71,7 +72,7 @@ const JOURNEYS_APART = ['a-already-stopped'];
 // "Try the bad years" under C's and D's answers (7.9.0): answer-bad-years, at 390 and 1440 (in JOURNEYS_PHONE and JOURNEYS_DESKTOP).
 // … and "Your review" (7.10.0): a Moving review's test and "I accept this as my plan" within its budget, a Living-on-it review saved,
 // locked and unlocked, each one write: plan-review, at 390 and 1440.
-const JOURNEYS_PLAN = ['plan-keep', 'plan-stress', 'plan', 'plan-home', 'plan-about', 'plan-income', 'plan-spend', 'plan-pots', 'plan-lasts', 'plan-lock', 'plan-levers', 'plan-way', 'plan-mix', 'plan-try', 'plan-household', 'plan-household-words', 'plan-hold', 'plan-move', 'plan-budget', 'plan-saving', 'plan-stale-lumps', 'plans-actions', 'whats-new', 'planner-month-fill', 'moving-tab', 'plan-stopped-work', 'plan-close', 'plan-checkin', 'plan-back-to-work', 'plan-try-not-copy', 'plan-month', 'plan-no-runup-words', 'plan-review'];
+const JOURNEYS_PLAN = ['plan-keep', 'plan-stress', 'plan', 'plan-home', 'plan-about', 'plan-income', 'plan-spend', 'plan-pots', 'plan-lasts', 'plan-lock', 'plan-levers', 'plan-way', 'plan-mix', 'plan-try', 'plan-household', 'plan-household-words', 'plan-hold', 'plan-move', 'plan-budget', 'plan-saving', 'plan-stale-lumps', 'plans-actions', 'whats-new', 'planner-month-fill', 'moving-tab', 'plan-stopped-work', 'plan-close', 'plan-checkin', 'plan-back-to-work', 'plan-try-not-copy', 'plan-month', 'plan-no-runup-words', 'plan-review', 'planner-this-period'];
 // The slider on an answer moves the answer it sits on (reported 16 Nov 2026): C's read through at the slider's amount and back,
 // B's and D's moving theirs — c-slider, at 390 and 1440.
 // A tab opened before a deploy (reported 16 Nov 2026): it loads itself again once and answers, or says so in plain words —

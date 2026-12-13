@@ -13,20 +13,18 @@
  * deps (the page's own): flushSettings, getActiveScenarioAsync, listScenariosAsync, todayOf, strategyPlanFor, runInWorker,
  * stressTestStrategy, names (strategy id → name), switchToTab, showToast, saverRun(inputs, env)
  */
-import { fromHereSettingsOf, fromHereOf, scaleIncomeOf, fromHereStartOf, FROM_HERE_STEPS } from '../services/FromHere.js';
-import { headlineChanceOf } from '../services/FutureTiming.js';
-import { reviewBaseOf, levelSearch, LONGER_YEARS, SPEND_LESS, SPEND_MORE, SAVER_MORE_MONTHLY } from '../services/Review.js';
-import { potEntriesOf } from '../services/WhatsChanged.js';
-import { historyAscending, effectiveStressSettings } from '../services/PlanReading.js';
-import { DECISION_ASSUMED_CPI } from '../services/InflationModel.js';
+import { fromHereSettingsOf, fromHereOf, FROM_HERE_STEPS } from '../services/FromHere.js';
+import { reviewBaseOf, noRiseOf, LONGER_YEARS, SPEND_LESS, SPEND_MORE, SAVER_MORE_MONTHLY } from '../services/Review.js';
+import { effectiveStressSettings } from '../services/PlanReading.js';
 import { contextFor } from '../reading/context.js';
-import { lastsInputOf, enginePlanOf } from '../reading/gather.js';
+import { lastsInputOf } from '../reading/gather.js';
+import { reviewRunsOf, runnersOf, chanceAtOf, lockCompareOf, recordBeforeOf, levelsOf, AMOUNT_STEPS, lastsFromWords } from './periodRuns.js';
 import { tryStartOf } from '../reading/tryStart.js';
 import { incomeStepsOf } from '../reading/income.js';
 import { dayKeyOf } from '../reading/clock.js';
 import { missingWords } from './draftPlanLine.js';
 import { incomeLayersRows } from './incomeLayersGraphic.js';
-import { reviewHtml, levelsWorking } from './reviewView.js';
+import { reviewHtml, levelsWorking, noRiseWords } from './reviewView.js';
 import { entriesOf } from './homeBannerUi.js';
 import { saverVerdictOf } from '../answers/plan/saving.js';
 import { SAVER_ENV } from './saverAnswerUi.js';
@@ -35,23 +33,14 @@ import { householdNamesOf } from '../answers/plan/householdRun.js';
 import { FALL_AT_START, LOWER_RETURNS_PCT, PRICES_FASTER } from '../answers/plan/stressPanel.js';
 import { lifeTimelineOf } from '../services/LifeTimeline.js';
 
-const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const pounds = (v) => '£' + Math.round(Math.abs(+v || 0)).toLocaleString('en-GB');
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const plainOf = (html) => String(html || '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, '\'').replace(/\s+/g, ' ').trim();
 
-/**
- * The From here box and settings the Review runs: today's figures, the years left, the plan's own steps. `start` is
- * tryStartOf's; `planOf(settings)` builds the engine's plan on the day (FromHere.fromHereStartOf, as the From here tab).
- */
-export function reviewRunsOf(s, start, planOf) {
-  const at = fromHereStartOf(s, start, planOf);
-  const box = { way: s.strategyId || 'pots-and-valves', pot: start && start.pot != null ? +start.pot : 0, isa: start ? +start.isa || 0 : 0, years: Math.max(1, Math.min(45, Math.round(+at.yearsLeft || 1))), lived: at.lived, mode: 'steps', today: at.today };
-  return { box, settings: fromHereSettingsOf(s, box) };
-}
+/** The From here box and settings the Review runs (src/ui/periodRuns.js, shared with This period on the Decision Tool). */
+export { reviewRunsOf };
 
 /** Where today's figures come from, said beside the chance. */
-const lastsFromWords = (start) => (start && start.rec ? 'your record for ' + start.rec.pension.month : 'the plan\'s own figures');
 
 export function installReview(win, doc, deps) {
   const d = deps || {};
@@ -60,18 +49,7 @@ export function installReview(win, doc, deps) {
   let token = null;
   const paint = () => { const el = $('reviewBody'); if (el && rv) el.innerHTML = reviewHtml(rv); };
 
-  const run = async (settings, extra = {}) => {
-    try { return await d.runInWorker('strategy', { settings, strategyId: settings.strategyId, essentialsAnnual: undefined, ...extra }); }
-    catch (e) {
-      console.warn('engine worker unavailable, running inline', e);
-      const p = extra.now ? enginePlanOf({ settings, now: extra.now }) : d.strategyPlanFor(settings);
-      return { p, r: d.stressTestStrategy(settings.strategyId, p) };
-    }
-  };
-  const runRow = async (plan, today, row, settings) => {
-    try { return await d.runInWorker('stressRow', { plan, today, row, settings, weighted: false }); }
-    catch (e) { const m = await import('../answers/plan/stressPanelRun.js'); return m.runStressRow(plan, { today, row, settings, weighted: false }); }
-  };
+  const { run, runRow } = runnersOf(d);
 
   win.reviewGo = (tab, sub) => {
     if (tab === 'stress' && sub === 'fromhere' && typeof win.openFromHere === 'function') { win.openFromHere({ mode: 'steps' }); return; }
@@ -165,9 +143,7 @@ export function installReview(win, doc, deps) {
       rv.outcomes = { wealth: one.r.cones && one.r.cones.wealth, startAge: lasts.startAge, layers };
       ladder.find((x) => x.pc === 0).chance = lasts.chance;
       // the same figure when the plan was locked (its document's own test, from its starting figures)
-      const docR = sc.planDocument && sc.planDocument.strategy && sc.planDocument.strategy.r;
-      const isLockedPlan = !!(sc.decisionTool && sc.decisionTool.settings && sc.decisionTool.settings.locked);
-      rv.compare = { lock: isLockedPlan && docR && docR.ruin ? { chance: headlineChanceOf(docR), on: String(sc.planDocument.lockedAt || '').slice(0, 10) } : null, record: null };
+      rv.compare = { lock: lockCompareOf(sc), record: null };
       paint();
 
       // 4: a plan still saving — the Accumulation answer (question B on the plan's figures), which leads In short and Will it last?
@@ -186,31 +162,22 @@ export function installReview(win, doc, deps) {
       }
 
       const points = [{ f: 1, chance: lasts.chance }];
-      const chanceAt = async (f) => {
-        const hit = points.find((x) => Math.abs(x.f - f) < 1e-9);
-        if (hit) return hit.chance;
-        const res = await run(scaleIncomeOf(c, f));
-        const dd = fromHereOf(res.r, res.p);
-        const ch = dd ? dd.chance : 0;
-        points.push({ f, chance: ch });
-        return ch;
-      };
+      const chanceAt = chanceAtOf(points, run, c);
       // 5: other amounts (−10%, +10%, −20%, +20%), as "From here" runs them in "the plan's own steps"
-      for (const pc of [-10, 10, -20, 20]) {
+      for (const pc of AMOUNT_STEPS) {
         const ch = await chanceAt(1 + pc / 100);
         if (!alive()) return;
         ladder.find((x) => x.pc === pc).chance = ch; paint();
       }
       // 7: what each choice does — 10% less, 10% more (the ladder's own rows) and no rise this year
-      const thisTY = (() => { const k = sc.decisionTool && isObj(sc.decisionTool.taxYears) ? sc.decisionTool.taxYears : {}; const y = today.slice(5, 7) >= '04' ? +today.slice(0, 4) : +today.slice(0, 4) - 1; const key = String(y % 100).padStart(2, '0') + '/' + String((y + 1) % 100).padStart(2, '0'); return { cpi: +(k[key] && k[key].cpi) || 0, label: y + '/' + String((y + 1) % 100).padStart(2, '0') }; })();
-      const cpi = thisTY.cpi > 0 ? thisTY.cpi : DECISION_ASSUMED_CPI;
-      const fNoRise = Math.round((1 / (1 + cpi)) * 10000) / 10000;
+      const noRise = noRiseOf(sc, today);
+      const fNoRise = noRise.f;
       // a plan still saving draws nothing yet: its rows run on the drawing years, from the stop, and "no rise this year" is not one
       const saving = base.phase === 'saving';
       const fromWhen = saving ? 'from when you stop work' : 'from today';
       rv.choices = [
         { id: 'less', title: 'Spending 10% less', what: 'Every year\'s income 10% lower, ' + fromWhen + '.', base: lasts.chance, chance: points.find((x) => Math.abs(x.f - SPEND_LESS) < 1e-9)?.chance ?? null },
-        ...(saving ? [] : [{ id: 'norise', title: 'No rise this year', what: 'Your income does not rise with prices this year, so every later year is about ' + (Math.round(cpi * 1000) / 10) + '% lower in today\'s money (' + (thisTY.cpi > 0 ? 'the price rise you entered for ' + thisTY.label : 'the plan\'s assumed ' + (Math.round(cpi * 1000) / 10) + '% a year') + ').', base: lasts.chance, chance: null }]),
+        ...(saving ? [] : [{ id: 'norise', title: 'No rise this year', what: noRiseWords(noRise), base: lasts.chance, chance: null }]),
         { id: 'more', title: 'Spending 10% more', what: 'Every year\'s income 10% higher, ' + fromWhen + '.', base: lasts.chance, chance: points.find((x) => Math.abs(x.f - SPEND_MORE) < 1e-9)?.chance ?? null }
       ];
       paint();
@@ -249,20 +216,11 @@ export function installReview(win, doc, deps) {
       }
 
       // 4: the same figure at the record before the latest (today's figures are the latest), from that record's pots and day
-      const entriesRec = potEntriesOf(historyAscending(sc));
-      if (isLockedPlan && entriesRec.length >= 2) {
-        try {
-          const e0 = entriesRec[entriesRec.length - 2];
-          const then = new Date(+e0.month.slice(0, 4), +e0.month.slice(5, 7) - 1, 15, 12, 0, 0, 0);
-          const ctx0 = contextFor(sc, { now: then, plans });
-          const s0 = lastsInputOf(sc, ctx0).settings;
-          const r0 = reviewRunsOf(s0, { pot: e0.pension, isa: e0.isa != null ? e0.isa : box.isa, rec: { pension: { month: e0.month } } }, (x) => enginePlanOf({ settings: x, now: then.toISOString() }));
-          const res = await run(r0.settings, { now: then.toISOString() });
-          if (!alive()) return;
-          const dd = fromHereOf(res.r, res.p);
-          if (dd) { rv.compare.record = { chance: dd.chance, month: e0.month }; paint(); }
-        } catch (e) { console.warn('review: the record before', e); }
-      }
+      try {
+        const rec = await recordBeforeOf(sc, plans, box, run);
+        if (!alive()) return;
+        if (rec) { rv.compare.record = rec; paint(); }
+      } catch (e) { console.warn('review: the record before', e); }
 
       // 7: a plan still saving — two choices on its own test (working one more year, paying in more)
       if (saverWanted && baseS != null) {
@@ -307,18 +265,8 @@ export function installReview(win, doc, deps) {
       }
 
       // 5: the most the plan's income can be at each level of sureness (a halving search over the same copy)
-      const levels = levelsWorking();
-      rv.levels = levels; paint();
-      for (const lv of levels) {
-        for (let k = 0; k < 10; k++) {
-          const step = levelSearch(points, lv.need);
-          if (step.done) { lv.f = step.f; lv.below = !!step.below; lv.above = !!step.above; break; }
-          await chanceAt(step.next);
-          if (!alive()) return;
-        }
-        if (lv.f == null && !lv.below) { const st = levelSearch(points, lv.need, { tol: 0.1 }); lv.f = st.done ? st.f : null; lv.below = !!st.below; }
-        paint();
-      }
+      const levels = await levelsOf(points, chanceAt, { alive, onStep: (lv) => { rv.levels = lv; paint(); } });
+      if (!levels) return;
     } catch (e) {
       if (!alive()) return;
       console.error('Review error:', e);

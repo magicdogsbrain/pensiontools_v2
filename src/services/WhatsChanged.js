@@ -5,13 +5,15 @@
  *   potEntriesOf(history)              the dated pot figures of the Decision records, oldest first: a batch (the same pots
  *                                      saved under consecutive months: a quarter or a year recorded at once) is ONE entry,
  *                                      dated from its first month (DrawingPot.decisionPotRecordOf's rule); each entry has
- *                                      { month, pension, isa|null, gia|null, months: [the months it covers] }
- *   takenOf(rec)                       what one month's record took out of the pots before tax: from the pension, the ISA
- *                                      and the taxable account, less what went back into the ISA from the pension
+ *                                      { month, pension, isa|null, gia|null, months: [the months it covers], equity, bond,
+ *                                      cash (the pension's three parts), strategyId (the way of drawing it was recorded under) }
+ *   takenOf(rec, keys)                 what one month's record took out of the pots before tax: from the pension, the ISA
+ *                                      and the taxable account, less what went back into the ISA from the pension; with
+ *                                      `keys`, only from the pots counted (7.18.0)
  *   potMoveOf({ from, to, taken, paidIn })  the move of the pots split in two: { moved, taken, paidIn, investments } where
  *                                      moved = to − from and investments = moved + taken − paidIn (what the investments did
  *                                      is what is left of the move once the money taken out and paid in is put back)
- *   betweenOf(history, from, to)       the money taken in the months [from.month, to.month) and the months in that span with
+ *   betweenOf(history, from, to, keys) the money taken in the months [from.month, to.month) and the months in that span with
  *                                      no record (`gaps`): a split is only said when there are none
  *   pricesBetween(fromYm, toYm, { taxYears, assumed })  the rise in prices over the months, from the price rise the person
  *                                      entered for each tax year (the Decision tool's tax-year set-ups), else the plan's own
@@ -44,15 +46,22 @@ export function potEntriesOf(history) {
       last.months.push(m); last.recs.push(r);
       continue;
     }
-    out.push({ month: m, rec: r, recs: [r], months: [m], pension: Math.round(pensionOf(r)), isa: num(r.isaBalance), gia: num(r.gia) });
+    out.push({ month: m, rec: r, recs: [r], months: [m], pension: Math.round(pensionOf(r)), isa: num(r.isaBalance), gia: num(r.gia),
+      equity: Math.round(+r.equity || 0), bond: Math.round(+r.bond || 0), cash: Math.round(+r.cash || 0), strategyId: r.strategyId || null });
   }
   return out.map(({ rec, ...e }) => e);
 }
 
-/** What one record took out of the pots before tax (a month's draw from the pension, the ISA and the taxable account). */
-export function takenOf(rec) {
+/**
+ * What one record took out of the pots before tax (a month's draw from the pension, the ISA and the taxable account). With
+ * `keys` (the pots counted at both ends: 'pension', 'isa', 'gia'), only what left those pots: an ISA draw is not counted when
+ * the ISA's balance is not, and money moved from the pension into the ISA is taken out of the pension unless the ISA is counted.
+ */
+export function takenOf(rec, keys = null) {
   if (!rec) return 0;
-  const out = (num(rec.sipp) || 0) + (num(rec.isa) || 0) + (num(rec.giaDraw) || 0) - (num(rec.recycleNet) || 0);
+  const has = (k) => !keys || keys.includes(k);
+  const out = (has('pension') ? num(rec.sipp) || 0 : 0) + (has('isa') ? num(rec.isa) || 0 : 0) + (has('gia') ? num(rec.giaDraw) || 0 : 0)
+    - (has('pension') && has('isa') ? num(rec.recycleNet) || 0 : 0);
   return Math.max(0, out);
 }
 
@@ -65,7 +74,7 @@ export function potMoveOf({ from, to, taken = 0, paidIn = 0 } = {}) {
 }
 
 /** The money taken in the months from `from` up to (not including) `to` ('YYYY-MM'), and the months with no record. */
-export function betweenOf(history, from, to) {
+export function betweenOf(history, from, to, keys = null) {
   const recs = (Array.isArray(history) ? history : []).filter((h) => h && ymOf(h.date));
   const byMonth = new Map();
   for (const r of recs) { const m = ymKey(ymOf(r.date)); if (!byMonth.has(m)) byMonth.set(m, r); }
@@ -76,7 +85,7 @@ export function betweenOf(history, from, to) {
   for (let i = 0; i < n; i++) {
     const m = addMonths(from, i);
     const r = byMonth.get(m);
-    if (r) taken += takenOf(r); else gaps.push(m);
+    if (r) taken += takenOf(r, keys); else gaps.push(m);
   }
   return { taken: Math.round(taken), months: n, gaps };
 }

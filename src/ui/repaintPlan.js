@@ -82,7 +82,7 @@ export function installRepaint(win, doc, d) {
   /** A Decision page drawn from the plan open now (its press, and every repaint of the open tab). */
   async function drawDecisionSub(sub) {
     if (sub === 'decisionsettings') await d.loadDecisionSettings();
-    if (sub === 'entry') await win.loadCadenceUI();
+    if (sub === 'entry') { await win.loadCadenceUI(); if (win.loadThisPeriodUI) win.loadThisPeriodUI(); }   // This period (7.18.0): not awaited, its runs follow the page
     if (sub === 'history') await d.renderHistory();
     if (sub === 'plandoc') await win.renderPlanDocumentPage();
     if (sub === 'taxyears') await d.renderTaxYears();

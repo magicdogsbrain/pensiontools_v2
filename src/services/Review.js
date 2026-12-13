@@ -149,6 +149,24 @@ function paysOf(plan, ctx, { steps, ageNow, planAge, history, phase }) {
   };
 }
 
+/**
+ * This year's rise skipped (the Review's "No rise this year", This period's row): this tax year's price rise as the person
+ * entered it in its set-up, else the plan's assumption, and the share of the plan's income every later year keeps when the
+ * rise is skipped and never caught up: f = 1 / (1 + rise), so the income is lower by 1 − f of itself (a 4% rise skipped
+ * leaves every later year 3.85% lower, not 4%). `today` is 'YYYY-MM-DD'.
+ * @returns {{ cpi: number, entered: boolean, label: string, f: number, lowerPct: number }}
+ */
+export function noRiseOf(plan, today) {
+  const k = plan && plan.decisionTool && isObj(plan.decisionTool.taxYears) ? plan.decisionTool.taxYears : {};
+  const t = String(today || '');
+  const y = t.slice(5, 7) >= '04' ? +t.slice(0, 4) : +t.slice(0, 4) - 1;
+  const key = String(y % 100).padStart(2, '0') + '/' + String((y + 1) % 100).padStart(2, '0');
+  const typed = +(k[key] && k[key].cpi) || 0;
+  const cpi = typed > 0 ? typed : DECISION_ASSUMED_CPI;
+  const f = Math.round((1 / (1 + cpi)) * 10000) / 10000;
+  return { cpi, entered: typed > 0, label: y + '/' + String((y + 1) % 100).padStart(2, '0'), f, lowerPct: (1 - 1 / (1 + cpi)) * 100 };
+}
+
 /** This year's month after tax with every income figure × f, on the plan's own bands (reading/income.js stepFiguresOf's rule). */
 export function monthAt(pays, f) {
   if (!pays || pays.stored == null || !pays.bands) return null;
@@ -164,7 +182,7 @@ function changedOf(plan, ctx, { history, settings }) {
   const total = (e, keys) => keys.reduce((t, k) => t + (k === 'pension' ? e.pension : (e[k] || 0)), 0);
   const keysBoth = (a, b) => ['pension', ...['isa', 'gia'].filter((k) => a[k] != null && b[k] != null)];
   const span = (fromMonth, toMonth, from, to, keys) => {
-    const b = betweenOf(history, fromMonth, toMonth);
+    const b = betweenOf(history, fromMonth, toMonth, keys);   // only what left the pots counted at both ends (7.18.0)
     const move = potMoveOf({ from, to, taken: b.taken, paidIn: 0 });
     return { from: fromMonth, to: toMonth, keys, move, gaps: b.gaps, months: b.months, prices: pricesBetween(fromMonth, toMonth, { taxYears, assumed }) };
   };

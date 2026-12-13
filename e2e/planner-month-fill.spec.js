@@ -263,7 +263,10 @@ test.describe('Month by month, without an account', () => {
     const where = page.locator('#whereAmILine');
     // 7.12.0: what was taken is set against what each record's own month said, the year's plan as set up (living-record step 1)
     await expect(where).toContainText('1 month recorded in 2026/27: £2,600 taken before tax, as your plan said.');
-    await expect(where).toContainText('recorded September 2026');
+    // (7.18.0) where the pots sit against the plan's range, with the month they were recorded, is said once: in This period
+    const figures = page.locator('#thisPeriod [data-tp-figures]');
+    await expect(figures).toContainText('your record for September 2026', { timeout: 45_000 });
+    await expect(where).not.toContainText('Your pot:');
 
     // the offer: nothing after the latest record to fill, so the quiet line alone, no ready tick
     const fillBox = page.locator('#monthFillBox');
@@ -325,8 +328,8 @@ test.describe('Month by month, without an account', () => {
     // month as the year's plan said it)
     await expect(where).toContainText('7 months recorded in 2026/27 (April 2026 to August 2026 are filled in from your tax-year set-up): £16,200 taken before tax, as your plan said.');
     await expect(where).not.toContainText('gross so far');
-    await expect(where).toContainText('recorded September 2026');
-    await expect(where).not.toContainText('recorded April 2026');
+    await expect(figures).toContainText('your record for September 2026');
+    await expect(figures).not.toContainText('April 2026');
 
     // the History view: the mark on the five months, and where a filled-in month's income and tax came from
     await page.locator('.sub-tab[data-decisiontab="history"]').click();

@@ -45,6 +45,18 @@ function planMoves(d) {
   return (d.alerts || []).map(moveOfAlert).filter(Boolean);
 }
 
+/**
+ * Alerts on the month's card that can be put away (7.18.0): "Hide for now" until next month, "Don't show again" for good on
+ * this plan, stored with the plan's other put-away to-dos (answers/plan/tasks.js) under 'alert.<type>'. The page hands in
+ * the check (is this alert put away on the plan open?); with none, every alert shows. Putting away never changes the
+ * month's figures: only whether the note is shown.
+ */
+let alertAway = null;
+export function setAlertAwayCheck(fn) { alertAway = typeof fn === 'function' ? fn : null; }
+/** The key an alert is put away under: 'alert.' and its type in one word ('isa-bridge' → 'alert.isaBridge'). */
+export const alertKeyOf = (type) => 'alert.' + String(type || 'note').toLowerCase().replace(/[^a-z-]/g, '').replace(/-+([a-z])/g, (m, c) => c.toUpperCase()).replace(/-/g, '');
+const isAway = (a) => { try { return !!(alertAway && alertAway(alertKeyOf(a.type))); } catch { return false; } };
+
 export function renderDecisionPanel(decision, container) {
   const html = buildDecisionHTML(decision);
   container.innerHTML = html;
@@ -261,13 +273,21 @@ export function buildDecisionHTML(decision) {
   // Contract strategies: the P&V cash/rebalance alerts do not apply (nothing is sold from pots).
   // the pot moves and the low-cash alert are said once, as the plan's rule, under the recommendation (planMoves)
   const topAlerts = (d.alerts || []).filter((a) => !(a.type === 'low-cash' || a.type === 'rebalance' || a.type === 'cash-replenish'));
-  if (topAlerts.length > 0) {
+  const shown = topAlerts.filter((a) => !isAway(a));
+  if (shown.length > 0) {
     html += '<div class="alerts">';
-    for (const alert of topAlerts) {
+    for (const alert of shown) {
       const alertClass = getAlertClass(alert.severity);
-      html += `<div class="alert ${alertClass}">${alert.message}</div>`;
+      const key = alertKeyOf(alert.type);
+      // put away (7.18.0): only where the page can store it on the plan
+      const actions = alertAway ? `<div class="card-alert-actions"><button type="button" class="secondary" data-alert-away="${esc(key)}" data-on-click="putAlertAway('${esc(key)}','notNow')">Hide for now</button><button type="button" class="secondary" data-alert-never="${esc(key)}" data-on-click="putAlertAway('${esc(key)}','done')">Don't show again</button></div>` : '';
+      html += `<div class="alert ${alertClass}" data-alert="${esc(key)}">${alert.message}${actions}</div>`;
     }
     html += '</div>';
+  }
+  if (topAlerts.length > shown.length) {
+    const n = topAlerts.length - shown.length;
+    html += `<p class="hint" data-alerts-away="${n}">${n === 1 ? 'One note for this month is put away.' : n + ' notes for this month are put away.'} <a href="#" data-on-click="putAlertsBack(); return false;">Show ${n === 1 ? 'it' : 'them'} again</a></p>`;
   }
 
   // Main recommendation card

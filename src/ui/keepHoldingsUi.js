@@ -10,6 +10,7 @@ import { GAPS } from '../v7/copy/gaps.js';
 import { windowYearsOf } from '../services/Phases.js';
 import { phaseChoicePatch } from '../answers/plan/review.js';
 import { REVIEW } from '../v7/copy/review.js';
+import { lockedWindowRefusal } from './movingPageUi.js';
 import { moveOf } from '../answers/plan/move.js';
 import { keepTestOf, amendPatch, withdrawPatch, sayKeep } from '../answers/plan/keepTest.js';
 import { sayHeldPatch, agreeWithdrawPatch } from '../answers/plan/agree.js';
@@ -206,23 +207,32 @@ export function keepLineHtml(scenario) {
 /** The full view's confirm for "This is how I want to hold it" (7.12.0): page memory only, for the plan it was opened on. */
 const sayHeldMemory = { open: false, planId: null };
 
+/** The words once "Start moving" is saved (7.17.0). */
+export const movedWindowWords = (years) => years === 0 ? 'Saved: you keep your saving mix to the stop.' : 'Saved: start moving ' + (years === 1 ? 'one year' : years + ' years') + ' before you stop.';
+
 /** The moment a write is stamped with (a record's time, never handed to a sum). */
 const stampNow = () => new Date().toISOString();
 
-export function installKeepTestHandlers(w, { scenario, persist, rerender, toast, persistPhases = null, run = runInWorker, canRun = workerAvailable, marketReady = () => w._marketReady, today = () => dayKeyOf(todayOf()) }) {
+export function installKeepTestHandlers(w, { scenario, persist, rerender, toast, persistPhases = null, repaint = null, run = runInWorker, canRun = workerAvailable, marketReady = () => w._marketReady, today = () => dayKeyOf(todayOf()) }) {
   // "This is how I want to hold it" and "Take this back" (7.12.0): the same one write as V7 (agree.js), the shell's save of `phases`
   const dayIso = today;   // the one clock (src/reading/clock.js)
   w.askSayHeld = async () => { const sc = await scenario(); sayHeldMemory.open = true; sayHeldMemory.planId = sc ? String(sc.id) : null; rerender(); };
   w.cancelSayHeld = () => { sayHeldMemory.open = false; rerender(); };
-  // the move window's length (step F6): the simple view's review choice, its one write and its words
+  // "Start moving N years before you stop" (step F6; 7.17.0 the one setting, 0 = keep the saving mix to the stop): the one
+  // handler, from the Moving page's box, its "I'll keep my mix" button and the waiting section's box. A locked plan refuses it
+  // in words; otherwise the one write (review.js phaseChoicePatch part "window"), the saved words, the other tabs repainted.
   w.setMoveWindow = async (value) => {
     try {
       const sc = await scenario();
       if (!sc || !persistPhases) return;
-      const p = phaseChoicePatch(sc, 'window', +value, { at: stampNow(), today: dayIso() });
+      const refusal = lockedWindowRefusal(sc);
+      if (refusal) { toast(refusal, 'warning'); await rerender(); return; }
+      const years = Math.round(+value);
+      const p = phaseChoicePatch(sc, 'window', years, { at: stampNow(), today: dayIso() });
       if (!p.ok) { toast(REVIEW.problems[p.problem] || REVIEW.problems.failed, 'error'); await rerender(); return; }
       await persistPhases(p.patch.phases);
-      toast(REVIEW.toast.moveWindow.replace('{n}', REVIEW.moveWindow.options[+value]), 'success');
+      if (repaint) { try { await repaint(); } catch (e) { /* the other tabs redraw on their next open */ } }
+      toast(movedWindowWords(years), 'success');
     } catch (e) { toast(REVIEW.problems.failed, 'error'); }
     await rerender();
   };

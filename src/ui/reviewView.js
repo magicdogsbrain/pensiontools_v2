@@ -10,7 +10,7 @@
  *   levelWords(lv, rv)        the words of one level of sureness
  */
 import { inShortOf, monthWords, dayWords, monthAt, LEVELS, testWordsOf, saverSentenceOf, roundMoney } from '../services/Review.js';
-import { countSentenceOf, yearsPaidWords } from './fromHereView.js';
+import { countSentenceOf, yearsPaidWords, closedShortWords } from './fromHereView.js';
 import { pctText, CHANCE_BARS, leftText } from '../services/OneAnswer.js';
 import { barChartSvg, lineChartSvg, linesChartSvg } from './lineChart.js';
 import { incomeLayersSvg } from './incomeLayersGraphic.js';
@@ -187,6 +187,7 @@ function lastsSection(rv) {
     : saving ? T.row + (atStop ? ', ' + atStop : ', from ' + d.startAge + ' to ' + d.endAge) + ': ' + countSentenceOf(d).replace(/^Of/, 'of')
       : 'From today\'s figures, to age ' + d.endAge + ': ' + countSentenceOf(d).replace(/^Of/, 'of');
   h += st ? '<p data-rv-lasts="1"><strong>' + esc(sentence) + '</strong></p>' : lead(sentence, ' data-rv-lasts="1"');
+  if (d.closedShort) h += '<p class="notice" data-rv-closed-short="1">' + esc(closedShortWords(d)) + '</p>';
   if (S0 && S0.total > 0) {
     h += '<p class="hint" data-rv-stop-pots="' + roundMoney(S0.total) + '">' + esc(S0.lives
       ? 'Each future carries your pots to ' + d.startAge + ' on its own markets, so ' + rounded(S0.total) + ' is their middle. This count is not weighted by how long people live; the test above is.'

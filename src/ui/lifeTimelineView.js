@@ -105,7 +105,7 @@ export function timelineSvg(T, { id = 'lt', compact = false } = {}) {
   // below the line: each stretch with what it needs from the pots a year (full only)
   if (!compact) {
     T.stretches.forEach((st, i) => {
-      const x0 = x(st.fromY) + 1, x1 = x(st.toY) - 1, yb = axisY + 22 + (i % 2) * 18;
+      const x0 = x(st.fromAt ?? st.fromY) + 1, x1 = x(st.toAt ?? st.toY) - 1, yb = axisY + 22 + (i % 2) * 18;
       out += '<path d="M' + x0.toFixed(1) + ',' + (yb - 4) + ' v4 H' + x1.toFixed(1) + ' v-4" fill="none" stroke="currentColor" stroke-width="0.8"/>';
       const label = String.fromCharCode(65 + i) + (x1 - x0 > 46 ? ' ' + gbpK(st.needYear) + '/yr' : '');
       out += '<text x="' + ((x0 + x1) / 2).toFixed(1) + '" y="' + (yb + 10) + '" text-anchor="middle" font-size="8.5" fill="currentColor">' + esc(label) + '</text>';
@@ -126,7 +126,7 @@ export function timelineKeyHtml(T, { id = 'lt' } = {}) {
   return '<ul class="lt-key" style="list-style:none;padding:0;margin:6px 0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;">' + keys.map((k) => '<li>' + sw(k) + esc(words[k]) + '</li>').join('') + '</ul>';
 }
 
-const BOUND_WORDS = { today: 'today', stop: 'stopping work', pensionOpens: 'your pension opening', finalSalary: 'your final-salary pension starting', statePension: 'your State Pension starting', end: 'the age your plan is tested to' };
+const BOUND_WORDS = { today: 'today', yearStart: 'the start of this tax year', stop: 'stopping work', pensionOpens: 'your pension opening', finalSalary: 'your final-salary pension starting', statePension: 'your State Pension starting', end: 'the age your plan is tested to' };
 /** A length in years and months: "8 years", "7 years and 4 months", "4 months". */
 export const lengthWords = (months) => {
   const y = Math.floor(months / 12), m = Math.round(months - y * 12);

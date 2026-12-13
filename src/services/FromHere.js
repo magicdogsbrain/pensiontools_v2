@@ -11,7 +11,7 @@
  *   ladderStepsOf(amount)            the five amounts: −20%, −10%, as asked, +10%, +20%
  *   fromHereOf(r, p, { meta })       everything the page says, as data
  */
-import { trySettingsOf } from '../answers/plan/lastsRun.js';
+import { trySettingsOf, closedOf } from '../answers/plan/lastsRun.js';
 import { POTS_TODAY } from './PlanFromToday.js';
 import { worstStarts } from './OneAnswer.js';
 import { dataMeta } from '../strategies/ladderEngine.js';
@@ -104,6 +104,16 @@ export function fromHereOf(r, p, { meta = dataMeta() } = {}) {
     stillGoing: stillGoingOf(r, N),
     left: range ? { low: range.p10, middle: range.p50, high: range.p90 } : null,
     history: histN > 0 ? { stretches: histN, short: histShort, worstYears: worst, from: meta ? yearOf(meta.start) : null, to: meta ? yearOf(meta.end) : null, fromYm: meta ? meta.start : null, toYm: meta ? meta.end : null } : null,
-    cut: !!r.ruinLabel
+    cut: !!r.ruinLabel,
+    // the years the pension is still closed and the money outside it cannot pay in full (the plan home's reading:
+    // PensionLock.closedYearsShort): their income is cut, never counted as running out, so the count says so beside it
+    closedShort: closedShortOf(p)
   };
+}
+
+/** The closed years left unpaid, for the words: { age, amount, years } (closedOf's), or null. */
+function closedShortOf(p) {
+  let c = null;
+  try { c = closedOf(p); } catch { c = null; }
+  return c && c.short ? { age: c.age, amount: c.short.perYear, years: c.short.years } : null;
 }

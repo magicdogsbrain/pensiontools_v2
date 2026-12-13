@@ -36,12 +36,24 @@ export function bridgeNeedWords(B) {
     if (m && (N.gap.poor > 0 || N.gap.middling > 0)) {
       const of = now > 0 ? ' Of the ' + gbp(now) + ' a month going in now, ' + gbp(N.payIn.pension) + ' goes into your pension and ' + gbp(N.payIn.outside) + ' outside it.' : '';
       if (m.poor === null) out.push('No amount a month up to the saving test\'s limit would close the gap in 9 futures out of 10 before you stop.' + of);
-      else out.push('About ' + gbp(m.poor) + ' a month more into ISAs or savings from now would close it in 9 futures out of 10' + (isNum(m.middling) && m.middling !== m.poor ? ', ' + gbp(m.middling) + ' in half of them' : '') + '. That money could come out of what goes into your pension.' + of);
+      else out.push('About ' + gbp(m.poor) + ' a month more into ISAs or savings from now would close it in 9 futures out of 10' + (isNum(m.middling) && m.middling !== m.poor ? ', ' + gbp(m.middling) + ' in half of them' : '') + '.' + ownWords(N.payIn, m.poor) + of);
     }
   } else {
     out.push('In ISAs and savings at the start, as your plan has it: ' + gbp(N.have.middling) + '. ' + (N.gap.middling > 0 ? 'That leaves ISAs and savings short by ' + gbp(N.gap.middling) + ', so your plan cuts some of those years\' income.' : 'That is enough, with ' + gbp(N.surplus.middling) + ' over.'));
   }
   return out;
+}
+
+/**
+ * Where the extra a month could come from: the part of the pension's pay-in that is the person's own (never the employer's)
+ * covers it, part of it, or none; said only when the person's own pay-in is known.
+ */
+export function ownWords(payIn, monthly) {
+  const own = payIn && payIn.own != null ? +payIn.own : null;
+  if (own == null || !(monthly > 0)) return '';
+  if (own >= monthly) return ' You pay ' + gbp(own) + ' a month into your pension from your own pay, so that money could come out of it.';
+  if (own > 0) return ' You pay ' + gbp(own) + ' a month into your pension from your own pay: that could cover ' + gbp(own) + ' of it, and the rest would be new money.';
+  return payIn.pension > 0 ? ' None of what goes into your pension comes from your own pay, so it would be new money.' : ' It would be new money.';
 }
 
 /** The section: the stretches before the State Pension, the closed years' figures, the facts, and the ways (saving plans). */
@@ -52,7 +64,7 @@ export function bridgeHtml(B, T) {
     h += '<p class="hint">' + esc(isNum(B.spAge) && isNum(B.stopAge) && B.stopAge >= B.spAge ? 'Your plan has no years to pay before your State Pension: it has started by the time you stop.' : 'Your plan has no years to pay before your State Pension starts.') + '</p></div>';
     return h;
   }
-  h += '<p class="hint">The years from when you stop to when your State Pension starts: what they need, and who pays. Before tax unless said, today\'s money, as your plan stands.</p>';
+  h += '<p class="hint">The years ' + (B.saving ? 'from when you stop' : 'from today') + ' to when your State Pension starts: what they need, and who pays. Before tax unless said, today\'s money, as your plan stands.</p>';
   h += '<ul style="margin:0 0 8px 20px;padding:0;">' + B.stretches.map((st) => '<li>' + esc(stretchWords(st, T.stretches.indexOf(st), T)) + '</li>').join('') + '</ul>';
   const words = bridgeNeedWords(B);
   if (words.length) h += words.map((t) => '<p style="margin:4px 0;">' + esc(t) + '</p>').join('');

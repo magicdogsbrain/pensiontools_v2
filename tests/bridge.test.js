@@ -50,7 +50,7 @@ describe('bridgeNeedOf, by hand', () => {
     const one = bridgeNeedOf({ costs: COSTS, outside: [18000, ...new Array(9).fill(24000)], perPound });
     expect(one.have.poor).toBe(24000);
     expect(one.monthly).toEqual({ poor: 50, middling: 50 });
-    expect(b.payIn).toEqual({ pension: 500, outside: 0 });
+    expect(b.payIn).toEqual({ pension: 500, outside: 0, own: null });
   });
 
   it('the pay-in is rounded up to the whole £10 that gets there: £12,000 ÷ 120 = £100; £12,001 needs £110', () => {
@@ -140,6 +140,19 @@ describe('spending less until the pension opens: a copy, never saved', () => {
     }
   });
 
+  it('a first row typed at a later age than the plan now starts (its stop moved earlier) is still in force from the start, and is cut', () => {
+    const plan = keptPlan(KIM({ kind: 'amount', amount: 3000, steps: [{ fromAge: 70, perMonth: 2500 }] }), { id: 'KimE' });
+    const was = savedSpend(plan, { today: ON });
+    // the first row as typed at 60, the plan now starting earlier
+    const moved = JSON.parse(JSON.stringify(plan));
+    moved.stressTool.settings.incomeSteps = moved.stressTool.settings.incomeSteps.map((r, i) => (i === 0 ? { ...r, fromAge: 60 } : r));
+    const r = spendLessUntilPlan(moved, 57, { today: ON });
+    expect(r.ok).toBe(true);
+    expect(r.rows[0].fromAge).toBe(was.ageNow);                                   // from the plan's start
+    expect(r.rows[0].amount).toBe(Math.round(was.first.amount * SPEND_LESS_SHARE)); // 90%
+    expect(r.rows[1].fromAge).toBe(57);
+  });
+
   it('no years before the pension opens: no copy', () => {
     const plan = keptPlan(KIM({ kind: 'amount', amount: 2400 }, 60), { id: 'KimN' });
     expect(spendLessUntilPlan(plan, 40, { today: ON }).ok).toBe(false);
@@ -170,4 +183,17 @@ describe('the State Pension a year later, as a what-if: the lever\'s own answer'
     expect(w.answer.b.chance).toBe(lever);
     expect(lever).toBeLessThan(base);
   }, 120000);
+});
+
+describe('where the extra a month could come from: the person\'s own pension pay-in, never the employer\'s', () => {
+  it('own pay covers it, part of it, none of it, or is not known', async () => {
+    const { ownWords } = await import('../src/ui/bridgeView.js');
+    // Sam pays £400 a month from pay (£650 lands with the tax relief and the employer's part): the £300 needed is covered
+    expect(ownWords({ pension: 650, outside: 0, own: 400 }, 300)).toBe(' You pay £400 a month into your pension from your own pay, so that money could come out of it.');
+    // £540 needed, £225 his own: £225 of it, the rest new money
+    expect(ownWords({ pension: 375, outside: 400, own: 225 }, 540)).toBe(' You pay £225 a month into your pension from your own pay: that could cover £225 of it, and the rest would be new money.');
+    expect(ownWords({ pension: 150, outside: 0, own: 0 }, 200)).toBe(' None of what goes into your pension comes from your own pay, so it would be new money.');
+    expect(ownWords({ pension: 150, outside: 0, own: null }, 200)).toBe('');
+    for (const w of [ownWords({ pension: 375, own: 225 }, 540), ownWords({ pension: 650, own: 400 }, 300)]) expect(w).not.toMatch(/should|must|could come out of what goes into/i);
+  });
 });

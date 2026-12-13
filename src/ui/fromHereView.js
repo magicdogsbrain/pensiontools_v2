@@ -41,6 +41,17 @@ export function countSentenceOf(d) {
   return 'Of ' + n0(d.futures) + ' futures, ' + n0(d.full) + ' pay in full for ' + all + '; ' + n0(d.short) + ' fall short.';
 }
 
+/**
+ * Beside the count, for a plan whose closed years leave income unpaid: how much a year and in which years (the plan home's
+ * words), and that the count is of the pension not running out — so "paid in full" is never said of those years unread.
+ */
+export function closedShortWords(d) {
+  const c = d && d.closedShort;
+  if (!c) return '';
+  return 'Before ' + c.age + ' your plan can’t take money from your pension, and your other savings run short by £' + Math.round(c.amount).toLocaleString('en-GB')
+    + ' a year in ' + c.years + ': this count is of your pension not running out, so it does not count that unpaid income as falling short.';
+}
+
 const section = (title, body) => '<div style="margin-top:14px;"><div class="section-title" style="font-size:13px;">' + esc(title) + '</div>' + body + '</div>';
 
 /**
@@ -50,6 +61,7 @@ const section = (title, body) => '<div style="margin-top:14px;"><div class="sect
 function oneFutureHtml(d) {
   const sentence = d.short ? 'From these figures the plan falls short at age ' + d.timing.ages.earliest + ', before ' + d.endAge + '.' : 'From these figures the plan pays in full for all ' + yrs(d.years) + ', to age ' + d.endAge + '.';
   let h = '<p style="font-size:16px;margin:4px 0 6px;" data-fh-count="1"><strong>' + esc(sentence) + '</strong></p>';
+  if (d.closedShort) h += '<p class="notice" style="margin:4px 0;" data-fh-closed-short="1">' + esc(closedShortWords(d)) + '</p>';
   h += '<p class="hint" style="margin:0;" data-fh-one="1">This way of drawing pays fixed sums, so the test has one future, not a range: it is paid in full or it is not. From age ' + d.startAge + ' to ' + d.endAge + '.</p>';
   if (d.left) h += section('Left at the end, today\'s money', '<p style="margin:0;" data-fh-left="1">About ' + esc(leftText(d.left.middle)) + ' is left at ' + d.endAge + ' (the test has one future).</p>');
   return h;
@@ -61,6 +73,7 @@ export function fromHereHtml(d) {
   let h = '<div class="card" data-from-here="1"><h2>From here: the next ' + yrs(d.years) + ' <span class="hint" style="font-weight:normal;font-size:13px;">— a what-if, nothing is saved</span></h2>';
   if (d.futures === 1) return h + oneFutureHtml(d) + '<div id="fromHereLadder" data-fh-ladder="1"></div></div>';
   h += '<p style="font-size:16px;margin:4px 0 6px;" data-fh-count="1"><strong>' + esc(countSentenceOf(d)) + '</strong></p>';
+  if (d.closedShort) h += '<p class="notice" style="margin:4px 0;" data-fh-closed-short="1">' + esc(closedShortWords(d)) + '</p>';
   h += '<p class="hint" style="margin:0;">That is ' + pctText(d.chance, 1, CHANCE_BARS) + ' of the futures, from age ' + d.startAge + ' to ' + d.endAge + '.</p>';
   // 2: when the ones that fell short did so
   if (d.short > 0) {

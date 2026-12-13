@@ -7,7 +7,7 @@
  * No arithmetic is the timeline's own: each mark is checked against the dates the test itself uses (planFromSettings).
  */
 import { describe, it, expect } from 'vitest';
-import { lifeTimelineOf, stretchesOf, rule2028Of } from '../src/services/LifeTimeline.js';
+import { lifeTimelineOf, stretchesOf, rule2028Of, splitYear } from '../src/services/LifeTimeline.js';
 import { getStressSettings, createSimulationConfigFromSettings } from '../src/storage/StressRepository.js';
 import { planFromSettings } from '../src/strategies/stressTest.js';
 import { planEndAgeOf, accessAgeOf, deriveTiming } from '../src/services/PlanTiming.js';
@@ -188,5 +188,58 @@ describe('the bridge on the timeline', () => {
     const B = bridgeOfTimeline(T, s);
     expect(B.none).toBe(true);
     expect(bridgeHtml(B, T)).toMatch(/Your plan has no years to pay before your State Pension/);
+  });
+});
+
+describe('the stretch that ends at the State Pension runs to the month it starts (worked by hand)', () => {
+  // a plan year: twelve months, £24,000 spent, nothing else coming in but the State Pension (£12,000 a year)
+  const yr = (Y, extra = {}) => ({ Y, age: 60 + (Y - 2030), phase: 'plan', months: 12, spending: 24000, statePension: 0, finalSalary: 0, other: 0, outside: 0, short: 0, fromPots: 24000, pension: 24000, closed: false, ...extra });
+  // its first tax year: paid from December, four months (December to March) of £12,000 = £4,000; the pots pay £20,000
+  const spYear = yr(2032, { statePension: 4000, fromPots: 20000, pension: 20000 });
+  const after = yr(2033, { statePension: 12000, fromPots: 12000, pension: 12000 });
+  it('a year cut at December: eight months before (the pots pay (£20,000 + £4,000) × 8/12 = £16,000), four from it (£4,000)', () => {
+    const [b, f] = splitYear(spYear, 8);
+    expect([b.months, b.fromPots, b.statePension, b.spending]).toEqual([8, 16000, 0, 16000]);
+    expect([f.months, f.fromPots, f.statePension, f.spending]).toEqual([4, 4000, 4000, 8000]);
+    expect(b.fromPots + f.fromPots).toBe(spYear.fromPots);
+    expect(splitYear(spYear, 0)).toBeNull();
+    expect(splitYear(spYear, 12)).toBeNull();
+  });
+  it('mid-year: 12 + 12 + 8 = 32 months at £24,000 a year (£64,000), then 4 + 12 = 16 months at £12,000 a year (£16,000), £16,000 coming in anyway', () => {
+    const [A, B] = stretchesOf([yr(2030), yr(2031), spYear, after], [2032], { Y: 2032, before: 8 });
+    expect([A.months, A.needAll, A.needYear, A.even, A.comesAnyway]).toEqual([32, 64000, 24000, true, 0]);
+    expect([B.months, B.needAll, B.needYear, B.even, B.comesAnyway]).toEqual([16, 16000, 12000, true, 16000]);
+    expect(A.toAt).toBeCloseTo(2032 + 8 / 12, 12);
+    expect(B.fromAt).toBeCloseTo(2032 + 8 / 12, 12);
+  });
+  it('a State Pension from a tax year\'s start (its share 1): nothing moves; the cut stays at the year', () => {
+    const whole = yr(2032, { statePension: 12000, fromPots: 12000, pension: 12000 });
+    const [A, B] = stretchesOf([yr(2030), yr(2031), whole, after], [2032], null);
+    expect([A.months, A.needAll, B.months, B.needAll]).toEqual([24, 48000, 24, 24000]);
+  });
+  it('stopping and the State Pension in one tax year: four months from December, the State Pension from February (two months, £2,000)', () => {
+    // the first year: December to March, £8,000 spent, £2,000 of State Pension, so the pots pay £6,000; before it: two months, (£6,000 + £2,000) × 2/4 = £4,000
+    const y0 = yr(2032, { months: 4, spending: 8000, statePension: 2000, fromPots: 6000, pension: 6000 });
+    const st = stretchesOf([y0, after], [2032], { Y: 2032, before: 2 });
+    expect(st.map((x) => [x.months, x.needAll])).toEqual([[2, 4000], [14, 14000]]);
+    expect(st[0].fromY).toBe(2031);   // a stretch of its own before the plan's first year's cut
+  });
+  it('Alex: stops in March 2046, the State Pension from 1 March 2064: the stretch before it ends at the month, the next starts there', () => {
+    const s = ALEX();
+    const T = lifeTimelineOf(plan(s), { now: NOW, settings: s });
+    expect(T.split).toEqual({ Y: 2063, before: 11 });   // April 2063 to February 2064
+    const [A, B, C] = T.stretches;
+    expect(A.months).toBe(85);                           // March 2046 to April 2053: 7 years and a month
+    expect(B.months).toBe(131);                          // April 2053 to March 2064: 10 years and 11 months
+    expect(A.months + B.months + C.months).toBe(T.years.filter((y) => y.phase === 'plan').reduce((t, y) => t + y.months, 0));
+    const all = T.years.filter((y) => y.phase === 'plan').reduce((t, y) => t + y.fromPots, 0);
+    expect(A.needAll + B.needAll + C.needAll).toBeCloseTo(all, -1);
+  });
+  it('Pat, already drawing (the year counted whole, as the plan counts it): from the start of this tax year to May 2030 is 4 years and a month', () => {
+    const s = PAT();
+    const T = lifeTimelineOf(plan(s), { now: NOW, settings: s });
+    expect(T.split).toEqual({ Y: 2030, before: 1 });     // April 2030, then the State Pension from May
+    expect(T.stretches[0].months).toBe(49);
+    expect(T.stretches[0].from.kind).toBe('yearStart');
   });
 });

@@ -29,7 +29,8 @@ export function spendLessUntilPlan(plan, openAge, { today, share = SPEND_LESS_SH
   if (!s || !s.first || !(s.first.amount > 0)) return { ok: false, why: 'noSpend' };
   const ageNow = s.ageNow;
   if (!(openAge > ageNow)) return { ok: false, why: 'noBridge' };
-  const rows = [s.first, ...(s.steps || [])].map((r) => ({ fromAge: +r.fromAge, amount: +r.amount, decline: +r.decline || 0, glideToNext: !!r.glideToNext }))
+  // (the first row is in force from the plan's start, whatever age it was typed at: a plan whose stop moved earlier keeps it)
+  const rows = [s.first, ...(s.steps || [])].map((r, i) => ({ fromAge: i === 0 ? Math.min(+r.fromAge, ageNow) : +r.fromAge, amount: +r.amount, decline: +r.decline || 0, glideToNext: !!r.glideToNext }))
     .sort((a, b) => a.fromAge - b.fromAge);
   const before = rows.filter((r) => r.fromAge < openAge);
   const from = rows.filter((r) => r.fromAge >= openAge);

@@ -34,26 +34,63 @@ export const SOURCE_WORDS = Object.freeze({
   other: 'Other income and lump sums', outside: 'ISAs and savings', pension: 'Your pots (pension, and what is left in ISAs and savings)'
 });
 
-/** The stretches between consecutive cuts (tax years), over the plan's years: each with the years it holds and what it needs. */
-export function stretchesOf(years, cuts) {
+/**
+ * A plan year cut at the month the State Pension starts (7.17.0): the months before it and the months from it, each with
+ * its share of the year's figures. The year's spending is the same each month, so the months before the State Pension
+ * spend `before/months` of it, and the pots pay that less the other income in them (the State Pension paid that year all
+ * falls in the months from it). The halves add up to the year, to the penny. `split` = { Y, before } (whole months).
+ */
+export function splitYear(y, before) {
+  const m = num(y.months), b = Math.max(0, Math.min(m, Math.round(num(before))));
+  if (!(m > 0) || b <= 0 || b >= m) return null;
+  const q = b / m;
+  const potsBefore = Math.max(0, Math.min(y.fromPots, (y.fromPots + num(y.statePension)) * q));
+  const k = y.fromPots > 0 ? potsBefore / y.fromPots : q;
+  const part = (w, kk, extra) => ({ ...y, ...extra, months: w, spending: y.spending * (w / m), finalSalary: y.finalSalary * (extra.q), other: y.other * (extra.q),
+    outside: y.outside * kk, short: y.short * kk });
+  const first = part(b, k, { q, half: 'before', statePension: 0, fromPots: potsBefore, pension: y.closed ? 0 : potsBefore });
+  const rest = part(m - b, 1 - k, { q: 1 - q, half: 'from', statePension: num(y.statePension), fromPots: y.fromPots - potsBefore, pension: y.closed ? 0 : y.fromPots - potsBefore });
+  delete first.q; delete rest.q;
+  return [first, rest];
+}
+
+/**
+ * The stretches between consecutive cuts (tax years), over the plan's years: each with the years it holds and what it needs.
+ * With `split` ({ Y, before }: the State Pension's first tax year and the whole months in it before it starts), the stretch
+ * that ends at that cut runs to the month the State Pension starts, and the next one starts there. A stretch of no months
+ * is not listed. `fromAt`/`toAt` are where each starts and ends on the line, in tax years (a fraction inside a split year).
+ */
+export function stretchesOf(years, cuts, split = null) {
   const plan = years.filter((y) => y.phase === 'plan');
   if (!plan.length) return [];
   const first = plan[0].Y, after = plan[plan.length - 1].Y + 1;
-  const at = [...new Set([first, ...cuts.filter((c) => c > first && c < after), after])].sort((a, b) => a - b);
+  // (a State Pension starting part-way through the plan's first year: the months before it are a stretch of their own)
+  const lo = split && split.Y === first ? first - 1 : first;
+  const at = [...new Set([lo, ...cuts.filter((c) => c > lo && c < after), after])].sort((a, b) => a - b);
+  // the pieces: each plan year whole, or the split year in its two halves (the half before belongs to the stretch before)
+  const pieces = [];
+  for (const y of plan) {
+    const halves = split && y.Y === split.Y && at.includes(y.Y) ? splitYear(y, split.before) : null;
+    if (halves) { pieces.push({ ...halves[0], slot: y.Y - 1, pos: y.Y }); pieces.push({ ...halves[1], slot: y.Y, pos: y.Y + halves[0].months / 12 }); }
+    else pieces.push({ ...y, slot: y.Y, pos: y.Y });
+  }
   const out = [];
   for (let i = 0; i + 1 < at.length; i++) {
-    const ys = plan.filter((y) => y.Y >= at[i] && y.Y < at[i + 1]);
+    const ys = pieces.filter((y) => y.slot >= at[i] && y.slot < at[i + 1] && y.months > 0);
     if (!ys.length) continue;
     const fromPots = ys.reduce((t, y) => t + y.fromPots, 0);
     const outside = ys.reduce((t, y) => t + y.outside, 0);
     const short = ys.reduce((t, y) => t + y.short, 0);
     const closed = ys.every((y) => y.closed);
     const months = ys.reduce((t, y) => t + y.months, 0);
-    const rates = ys.filter((y) => y.months > 0).map((y) => y.fromPots * 12 / y.months);
+    if (!(months > 0)) continue;
+    const rates = ys.map((y) => y.fromPots * 12 / y.months);
     const even = !rates.length || Math.max(...rates) - Math.min(...rates) <= 0.01 * Math.max(1, ...rates);
+    const last = ys[ys.length - 1];
     out.push({
-      fromY: at[i], toY: at[i + 1], fromAge: ys[0].age, toAge: ys[ys.length - 1].age + 1, years: ys.length, months,
-      closed, even, needAll: r0(fromPots), needYear: months > 0 ? r0(fromPots * 12 / months) : 0, outside: r0(outside), short: r0(short),
+      fromY: at[i], toY: at[i + 1], fromAt: ys[0].pos, toAt: last.pos + last.months / 12,
+      fromAge: ys[0].age, toAge: last.age + 1, years: new Set(ys.map((y) => y.Y)).size, months,
+      closed, even, needAll: r0(fromPots), needYear: r0(fromPots * 12 / months), outside: r0(outside), short: r0(short),
       comesAnyway: r0(ys.reduce((t, y) => t + y.statePension + y.finalSalary + y.other, 0))
     });
   }
@@ -196,10 +233,23 @@ export function lifeTimelineOf(plan, { now = new Date(), settings = null, partne
   marks.sort((a, b) => a.Y - b.Y || MARK_ORDER.indexOf(a.kind) - MARK_ORDER.indexOf(b.kind));
   // the stretches: cut at the pension opening, a final-salary pension and the State Pension starting
   const cuts = marks.filter((m) => m.who === 'you' && ['pensionOpens', 'finalSalary', 'statePension'].includes(m.kind)).map((m) => m.Y);
-  const stretches = stretchesOf(years, cuts).map((st, i) => ({ ...st, from: boundOf(marks, st.fromY, i === 0 ? (saving ? 'stop' : 'today') : null), to: boundOf(marks, st.toY, null) }));
+  // the State Pension's first tax year, cut at the month it starts (its share of that year, the test's own: PaidYear.spIn)
+  let split = null;
+  const sy = Math.round(num(n.spStartYear));
+  if (n.spAnnual > 0 && sy >= 0 && sy < D) {
+    const m = monthsOf(paid, sy), r = num(n.spFirstYearRatioTaxYear ?? 1);
+    const before = m - Math.min(m, Math.round(12 * Math.max(0, Math.min(1, r))));
+    if (before > 0 && before < m) split = { Y: runY + sy, before };
+  }
+  // the first stretch of a plan already drawing starts today, or — when its pots are the tax year's (the year counted whole,
+  // twelve months) — at the start of this tax year
+  const firstPlan = years.find((y) => y.phase === 'plan');
+  const yearStart = !saving && firstPlan && firstPlan.Y === thisY && firstPlan.months === 12 && !(now.getMonth() === 3 && now.getDate() <= 6)
+    ? { kind: 'yearStart', age: firstPlan.age } : null;
+  const stretches = stretchesOf(years, cuts, split).map((st, i) => ({ ...st, from: i === 0 && yearStart ? yearStart : boundOf(marks, st.fromY, i === 0 ? (saving ? 'stop' : 'today') : null), to: boundOf(marks, st.toY, null) }));
   return {
     ok: true, saving: !!saving, stopped: !saving, ageNow, stopAge, stopMonth: own ? own.stopMonth : null, startAge, endAge, thisY, firstY, runY,
-    years, marks, stretches, cuts, lock, isaAtStart: r0(n.isa), potAtStart: r0(n.pot), partner: partnerOut,
+    years, marks, stretches, cuts, split, lock, isaAtStart: r0(n.isa), potAtStart: r0(n.pot), partner: partnerOut,
     // what each closed year takes from the ISA and savings, the test's own (PlanNeed closedCostByYear): the bridge's need
     closedCost: (n.closedCostByYear || []).slice(0, n.closed).map((v) => Math.max(0, num(v))),
     // the 2028 words only for a plan that draws on the pension before 57 (its run starts before then)

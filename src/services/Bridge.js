@@ -38,7 +38,8 @@ function atLeast(values, share) {
  *   outside   what is outside the pension when the bridge starts: one figure (someone who has stopped: the ISA and savings
  *             today) or each life's (someone still saving)
  *   perPound  each life's value at the stop of £1 a month more into ISAs and savings from now (with `outside` by life)
- *   payIn     what goes in a month now: into the pension and outside it (for the words)
+ *   payIn     what goes in a month now: into the pension and outside it, and of the pension's the person's own from their
+ *             pay (`own`, null when not known) (for the words)
  * @returns {{ years: number, need: number, have: { poor: number, middling: number }, gap: { poor: number, middling: number },
  *   surplus: { poor: number, middling: number }, monthly: { poor: number|null, middling: number|null }|null, payIn }}
  *   monthly: the least whole £10 a month more into ISAs and savings that pays the bridge in that share of lives (0 when
@@ -61,7 +62,7 @@ export function bridgeNeedOf({ costs = [], outside = 0, perPound = null, payIn =
   return {
     years, need: r(need), have: { poor: r(have.poor), middling: r(have.middling) }, gap: { poor: r(gap.poor), middling: r(gap.middling) },
     surplus: { poor: r(surplus.poor), middling: r(surplus.middling) }, monthly,
-    payIn: { pension: r(num(payIn.pension)), outside: r(num(payIn.outside)) }
+    payIn: { pension: r(num(payIn.pension)), outside: r(num(payIn.outside)), own: payIn.own == null ? null : r(num(payIn.own)) }
   };
 }
 
@@ -86,7 +87,7 @@ export function perPoundOf(core, count, env = {}) {
  * on the ISA and savings at the start for someone who has stopped. Null when the timeline could not be read.
  * → { none, stretches, need, saving, byLife, openAge, stopAge, spAge, bridgeYears }
  */
-export function bridgeOfTimeline(T, settings, { count = 1000, env = {} } = {}) {
+export function bridgeOfTimeline(T, settings, { count = 1000, env = {}, ownMonthly = null } = {}) {
   if (!T || !T.ok) return null;
   const sp = T.marks.find((m) => m.who === 'you' && m.kind === 'statePension');
   const spY = sp ? sp.Y : null;
@@ -97,7 +98,7 @@ export function bridgeOfTimeline(T, settings, { count = 1000, env = {} } = {}) {
   if (closed.length) {
     const per = T.saving && at ? perPoundOf(at, count, env) : null;
     need = per
-      ? bridgeNeedOf({ costs: closed, outside: per.outside, perPound: per.perPound, payIn: { pension: num(at.totalMonthly), outside: num(at.isaMonthly) } })
+      ? bridgeNeedOf({ costs: closed, outside: per.outside, perPound: per.perPound, payIn: { pension: num(at.totalMonthly), outside: num(at.isaMonthly), own: Number.isFinite(+ownMonthly) && ownMonthly !== null ? Math.max(0, +ownMonthly) : null } })
       : bridgeNeedOf({ costs: closed, outside: T.isaAtStart });
   }
   const opens = T.marks.find((m) => m.kind === 'pensionOpens');

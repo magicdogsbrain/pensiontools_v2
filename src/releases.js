@@ -48,11 +48,13 @@ export const RELEASES = [
       'Ways to cover those years, each with your plan’s chance and none chosen for you: your plan as it stands, stopping a year later, part-time work until your pension opens, spending 10% less until your pension opens, and your State Pension starting a year later. Trying them saves nothing.',
       '“Start moving N years before you stop” (none, or 1 to 15 years, ten unless you choose) is one setting. The saving test, the four numbers, the saving verdict and the path on the Moving tab all read it. “I’ll keep my mix to the stop” sets it to none and is recorded as your choice.',
       'Three paths side by side: the one your plan has, starting half as many years before, and keeping your saving mix to the stop. For each you see your pension when you stop in a poor and a middling case, and the chance your whole plan lasts. None is chosen for you, and a locked plan still sees the comparison.',
-      'Before you stop: when your pension opens, taking tax-free cash at once or in stages, the £10,000 limit on paying in once you take taxable money, tax on the first payment, your State Pension forecast and National Insurance record, and who your pension passes to. Each has the tax year its rule is true for and a gov.uk page. You can tick each one or put it away for good, and that is saved with your plan.'
+      'Before you stop: when your pension opens, taking tax-free cash at once or in stages, the £10,000 limit on paying in once you take taxable money, tax on the first payment, your State Pension forecast and National Insurance record, and who your pension passes to. Each has the tax year its rule is true for and a gov.uk page. You can tick each one or put it away for good, and that is saved with your plan.',
+      'Where the test’s count of futures is shown for a plan whose ISAs and savings cannot pay every year before the pension opens, a sentence beside it now says how much a year is not paid and in which years: the count is of your pension not running out, so it does not count that unpaid income.'
     ],
     corrections: [
       'If you had chosen how many years the move takes, the four numbers and the saving verdict still moved your mix over ten years while your plan’s own test used your choice. They now use your choice too, so the figures agree.',
-      'When you stop part-way through this year, the Moving tab’s new money for this year now counts only the months left before you stop. Before, it counted a whole year’s pay-in.'
+      'When you stop part-way through this year, the Moving tab’s new money for this year now counts only the months left before you stop. Before, it counted a whole year’s pay-in.',
+      'Choosing how many years before you stop your mix starts to move, in the box on the Moving tab, did not save before. It now saves, says so, and every figure that reads it follows.'
     ],
     effects: {
       budget: [],
@@ -68,7 +70,8 @@ export const RELEASES = [
     actions: ['If you are still saving, you can look at the years before your State Pension on the Moving tab to see whether your ISAs and savings are on course to pay the years before your pension opens.'],
     notes: [
       'A protected pension age (lower than 55 in some older schemes) is not something your plan can hold yet, so the timeline uses the usual age. Your provider can tell you yours.',
-      'The years before your State Pension are worked out in today’s money, the way your plan’s test pays them. Money needed within about eight years is commonly held in cash or index-linked gilts rather than shares.'
+      'The years before your State Pension are worked out in today’s money, the way your plan’s test pays them. Money needed within about eight years is commonly held in cash or index-linked gilts rather than shares.',
+      'Question B opened from a plan still moves the mix over ten years before the stop, whatever you chose here.'
     ],
     affects(scenario) {
       const w = scenario && scenario.phases && scenario.phases.moving && scenario.phases.moving.window;

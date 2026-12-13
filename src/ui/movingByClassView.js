@@ -80,7 +80,7 @@ function pathHtml(M) {
   }
   const opts = [];
   for (let n = WINDOW_LIMITS.min; n <= WINDOW_LIMITS.max; n++) opts.push('<option value="' + n + '"' + (n === M.window ? ' selected' : '') + '>' + (n === 0 ? 'None: keep my saving mix to the stop' : yearsWords(n) + ' before') + '</option>');
-  h += '<div class="form-group" style="max-width:340px;"><label for="mvWindow">Start moving … before you stop</label><select id="mvWindow" data-testid="mvWindow" data-on-change="setMoveWindow(+this.value)"' + (M.locked ? ' disabled' : '') + '>' + opts.join('') + '</select></div>';
+  h += '<div class="form-group" style="max-width:340px;"><label for="mvWindow">Start moving … before you stop</label><select id="mvWindow" data-testid="mvWindow" data-on-change="setMoveWindow(this.value)"' + (M.locked ? ' disabled' : '') + '>' + opts.join('') + '</select></div>';
   h += '<p class="hint" style="margin:4px 0 8px;">' + (M.locked ? 'Your plan is locked, so this stays at ' + (M.window === 0 ? 'none' : yearsWords(M.window)) + ' until you unlock it; the comparison below still runs.' : M.windowChosen ? 'Your choice.' : 'Ten years unless you choose.') + (M.targetFrom === 'bought'
     ? ' One setting: the saving test moves the mix over the same years towards the split in Settings; at the stop it buys the ladder or floor from the whole pot.'
     : ' One setting: the saving test moves the mix over the same years, so the test and this path agree.') + '</p>';

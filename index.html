@@ -4256,7 +4256,7 @@
     import { proportions as holdingsProportions } from './src/services/Holdings.js';
     import { tickMove, untickMove } from './src/services/TransitionPlanner.js';   // the move's target, diff and schedule are the one reading's (step F6: keepHoldingsUi.transitionHeld → moveOf)
     import { transitionHtml, heldMixLineHtml } from './src/ui/components/TransitionView.js';
-    import { movingOf, heldListByClass } from './src/services/MovingByClass.js'; import { heldListCsv } from './src/ui/movingByClassView.js'; import { movingPageHtml, installMovingPage, lockedWindowRefusal } from './src/ui/movingPageUi.js'; import { installBridgeWays } from './src/ui/bridgeUi.js'; import { installMixPathCompare } from './src/ui/mixPathUi.js'; import { usesLadder } from './src/services/LadderYield.js'; import { boughtForMoving, planPayInOf } from './src/services/MovingInputs.js';
+    import { movingOf, heldListByClass } from './src/services/MovingByClass.js'; import { heldListCsv } from './src/ui/movingByClassView.js'; import { movingPageHtml, installMovingPage } from './src/ui/movingPageUi.js'; import { installBridgeWays } from './src/ui/bridgeUi.js'; import { installMixPathCompare } from './src/ui/mixPathUi.js'; import { usesLadder } from './src/services/LadderYield.js'; import { boughtForMoving, planPayInOf } from './src/services/MovingInputs.js';
     import { typedLineOf, ordersOf as holdOrdersOf } from './src/answers/plan/hold.js';   // "Add a line" and the paste's orders: the simple view's readers (step F6)
     import { installKeepHandlers, transitionHeld, nameTransitionTab, installKeepTestHandlers, transitionKeepTest, keepLineHtml } from './src/ui/keepHoldingsUi.js'; import { installStressPanel } from './src/ui/stressPanelUi.js'; import { markFact, markWithin, tableAttr, cellAttr, asWhatIf } from './src/reading/mark.js'; import { markFieldBoxes, fieldAttrOf } from './src/reading/fields.js'; import { trackBusy } from './src/reading/busy.js';   // "Try the bad years" on the Scenarios page (7.9.0)
     import { parsePaste, matchRows, mergeLedger, categorise, applyPaste } from './src/services/HoldingsPaste.js';
@@ -7166,14 +7166,6 @@
       const n = Math.max(0, Math.round(+val || 0));
       return saveTransitionPart((tr) => { const f = tr.funded && typeof tr.funded === 'object' ? tr.funded : {}; if (n > 0) f[Y] = n; else delete f[Y]; tr.funded = f; });
     };
-    window.setMoveWindow = async function (years) {
-      const sc = await getActiveScenarioAsStored().catch(() => null); if (lockedWindowRefusal(sc)) { showToast(lockedWindowRefusal(sc), 'warning'); await loadTransitionUI(); return; }   // 7.17.0: a locked plan keeps it
-      const p = sc ? phaseChoicePatch(sc, 'window', years, { at: new Date().toISOString(), today: dayKeyOf(todayOf()) }) : { ok: false, problem: 'notHere' };
-      if (!p.ok) { showToast('The move’s years cannot be changed on this plan now.', 'error'); return; }
-      try { await saveActivePhases(p.patch.phases); } catch (e) { showToast(isPlanLockedError(e) ? 'This plan is locked: the move’s years stay as they are.' : 'Could not save: ' + e.message, 'error'); return; }
-      await repaintAfterWrite('save'); showToast(years === 0 ? 'Saved: you keep your saving mix to the stop.' : 'Saved: start moving ' + (years === 1 ? 'one year' : years + ' years') + ' before you stop.', 'success');
-      await loadTransitionUI();
-    };
     window.downloadHeldList = async function () {
       const sc = await getActiveScenarioAsStored().catch(() => null);
       const blob = new Blob([heldListCsv(sc && sc.holdings)], { type: 'text/csv' });
@@ -7202,7 +7194,7 @@
     // "Keep this" and money expected later (7.6.0): each one save of the record, as V7 changes it (src/ui/keepHoldingsUi.js)
     installKeepHandlers(window, { draft: () => window._holdingsDraft, persist: (rec) => persistHoldings(rec), toast: showToast });
     // "Test what you keep against your plan" and "I accept this risk" (7.7.0): the test on its button, the agreement one save of the whole list
-    installKeepTestHandlers(window, { scenario: () => getActiveScenarioAsStored(), persist: (list) => saveActivePlanAmendments(list), persistPhases: (ph) => saveActivePhases(ph), rerender: () => window.loadTransitionUI(), toast: showToast }); installStressPanel(window, { scenario: () => getActiveScenarioAsStored(), persist: (list) => saveActivePlanAmendments(list), toast: showToast, named: (shown) => window.runScenariosUI(shown), today: () => dayKeyOf(todayOf()) });   // "Try the bad years": the same list of agreements, the same one save (7.9.0)
+    installKeepTestHandlers(window, { scenario: () => getActiveScenarioAsStored(), persist: (list) => saveActivePlanAmendments(list), persistPhases: (ph) => saveActivePhases(ph), repaint: () => repaintAfterWrite('save'), rerender: () => window.loadTransitionUI(), toast: showToast }); installStressPanel(window, { scenario: () => getActiveScenarioAsStored(), persist: (list) => saveActivePlanAmendments(list), toast: showToast, named: (shown) => window.runScenariosUI(shown), today: () => dayKeyOf(todayOf()) });   // "Try the bad years": the same list of agreements, the same one save (7.9.0)
     window.removeHolding = async function (i) { const d = window._holdingsDraft; if (!d || !d.lines || !d.lines[i]) return; await persistHoldings(holdingsWith(d, { kind: 'remove', index: i }, { today: new Date() })); };
     window.addHoldingLine = async function () {
       // The card's inline add row (hlTicker/hlName/hlWrapper/hlValue/hlUnits) when filled in; else an empty editable row.

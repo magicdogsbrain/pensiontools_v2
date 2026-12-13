@@ -74,7 +74,8 @@ export function yourNumberWords(a) {
   const here = P[a.level];
   const others = LEVELS_ORDER.filter((k) => k !== a.level && isNum(P[k])).map((k) => potWords(P[k]) + ' at ' + LEVEL_WORDS[k].name);
   const head = 'To spend ' + pounds(n.spend) + ' a month from ' + n.stopAge + (isNum(n.endAge) ? ' to ' + n.endAge : '') + ', your pension when you stop would need to be about ' + potWords(here) + ' at ' + LEVEL_WORDS[a.level].name;
-  if (W && isNum(W[a.level]) && W[a.level] > 0) {
+  // (a figure no larger than with it means the State Pension could not be taken out of this plan's reading: not shown)
+  if (W && isNum(W[a.level]) && W[a.level] > here * 1.001) {
     return [head + (others.length ? ' (' + others.join(', ') + ')' : '') + ', with your State Pension paying its part from its age.',
       'Without a State Pension it would be about ' + potWords(W[a.level]) + ': ' + plain(W[a.level]) + '.'];
   }
@@ -148,7 +149,7 @@ export function leverWords(l, a) {
 export function oneMoreYearWords(a, levers) {
   const l = Array.isArray(levers) ? levers.find((x) => x.id === 'oneMoreYear') : null;
   const base = a && isNum(a.leversBase) ? a.leversBase : a && a.ask === 'stop' ? a.stop && a.stop.chance : a && a.b ? a.b.chance : null;
-  if (!l || !isNum(base) || !isNum(l.chance)) return '';
+  if (!l || !isNum(base) || !isNum(l.chance) || !a || (a.ask !== 'chance' && a.ask !== 'stop')) return '';   // the chance's own asks: a worked pay-in or amount sits at the level already
   return in20(l.chance) > in20(base) ? 'One more year makes it ' + in20(l.chance) + '.' : '';
 }
 

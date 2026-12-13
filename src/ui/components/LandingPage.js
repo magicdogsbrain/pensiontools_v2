@@ -51,10 +51,10 @@ function renderLandingPage({ onGetStarted, onSignIn, onTryGuest, onLookAround, o
           <p class="landing-subtitle">Free tools to work out what your retirement will actually cost, stress-test whether your pension can pay for it, and decide where to draw from each month.</p>
         </div>
 
-        <!-- Quick questions (7.16.0): answers in a couple of minutes, no account, nothing saved -->
+        <!-- Quick questions (7.16.0): answers in a couple of minutes, no account, no plan made until asked -->
         <div class="landing-section landing-quick" data-testid="landingQuick">
           <h2>Quick questions</h2>
-          <p>A few boxes each, an answer in a sentence, and what would change it. No account needed and nothing is saved.</p>
+          <p>A few boxes each, an answer in a sentence, and what would change it. No account needed, and no plan is made until you ask for one.</p>
           <div class="landing-quick-list">
             ${QUICK_LIST.map((q) => '<button type="button" class="landing-btn secondary" data-quick="' + q.id + '">' + q.title + '</button>').join('')}
           </div>

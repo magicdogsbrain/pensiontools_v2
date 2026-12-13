@@ -8,7 +8,8 @@
  *                               the chance at those numbers each change is measured from, and "your number" without
  *                               your State Pension (withoutStatePension: { pots } | null)
  *     kind 'whatIf'           → { ok, saved, whatIf }   runWhatIf: the same answer on changed figures (fourNumbers.js WHAT_IFS)
- *     → { ok: false, why } for a plan that is not saving ('notSaving' | 'noAim' | 'invalid')
+ *     → { ok: false, why } for a plan that is not saving ('notSaving' | 'noAim' | 'invalid'), or 'failed' (detail: the
+ *       error) when an answer cannot be read on this plan
  *
  * The plan's runs are the ones the page already makes: B at src/reading/runs.js SAVER_RUN with the plan read by
  * saverInputs.js (the saver's verdict, the Review's saver figure), A on src/reading/whenStop.js's env ("When could I
@@ -38,6 +39,11 @@ export function fourNumbersJob(payload, { answerA, answerB, planPath, onProgress
   }
   const deps = { answerB, answerA: (i, e) => answerA(i, { ...e, planPath, ...(onProgress ? { onProgress } : {}) }), ...(aEnv ? { aEnv } : {}) };
   const saved = numbersOf(inputs);
+  try { return runKind(p, { inputs, env, deps, saved, onProgress }); }
+  catch (e) { return { ok: false, why: 'failed', detail: String((e && e.message) || e) }; }   // an answer that cannot be read on this plan: said, never a broken page
+}
+
+function runKind(p, { inputs, env, deps, saved, onProgress }) {
   if (p.kind === 'whatIf') return { ok: true, saved, whatIf: runWhatIf({ inputs, env, ask: p.ask, set: p.set || {}, whatIf: p.whatIf }, deps) };
   if (p.kind === 'levers') { const r = runLevers({ inputs, env, ask: p.ask, set: p.set || {}, base: p.base || null }, deps, onProgress); return { ok: true, saved, levers: r.levers, leversBase: r.base, withoutStatePension: r.withoutStatePension }; }
   return { ok: true, saved, answer: runFourNumbers({ inputs, env, ask: p.ask, set: p.set || {} }, deps) };

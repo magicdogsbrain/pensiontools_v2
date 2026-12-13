@@ -30,6 +30,7 @@ export const FOUR_WORDS = Object.freeze({
   noAim: 'Add what you want to spend a year (Stress tester → Settings, "Your income shape") and the four numbers can be worked out.',
   working: 'Working it out…',
   failed: 'This could not be worked out just now. Try again in a moment.',
+  notThisOne: 'This question could not be worked out on this plan\'s figures. The other questions may still answer it.',
   locked: 'This plan is locked, so nothing here is saved to it. The answer above is what these figures would give.',
   saved: 'Saved to your plan.',
   same: 'Your plan already has these figures.',
@@ -89,7 +90,7 @@ export function installFourNumbers(win, doc, deps) {
       doc.querySelectorAll('input[name="' + P + 'Ask"]').forEach((x) => x.addEventListener('change', markAsk));
       markAsk();
       last = null;
-    } catch (e) { el.innerHTML = '<p class="hint">' + esc(FOUR_WORDS.failed) + '</p>'; }
+    } catch (e) { console.error('four numbers', e); el.innerHTML = '<p class="hint">' + esc(FOUR_WORDS.failed) + '</p>'; }
   };
 
   win.workFourNumbers = async function () {
@@ -106,7 +107,7 @@ export function installFourNumbers(win, doc, deps) {
       const job = { plan: r.plan, plans: r.plans, today: r.today, ask: typed.ask, set };
       const res = await deps.runInWorker('fourNumbers', job, (pr) => { if (alive() && pr && pr.n) out.innerHTML = '<div class="loading" role="status"><div class="spinner"></div>' + esc(FOUR_WORDS.working) + ' (' + (pr.i || 0) + ' of ' + pr.n + ')</div>'; });
       if (!alive()) return;
-      if (!res || !res.ok) { out.innerHTML = '<p class="hint">' + esc(res && res.why === 'noAim' ? FOUR_WORDS.noAim : FOUR_WORDS.notSaving) + '</p>'; return; }
+      if (!res || !res.ok) { out.innerHTML = '<p class="hint">' + esc(res && res.why === 'noAim' ? FOUR_WORDS.noAim : res && res.why === 'failed' ? FOUR_WORDS.notThisOne : FOUR_WORDS.notSaving) + '</p>'; return; }
       const answer = res.answer;
       const fig = workedFigure(answer);
       const box = ASK_BOX[answer.ask] ? $(P + ASK_BOX[answer.ask]) : null;
@@ -121,7 +122,7 @@ export function installFourNumbers(win, doc, deps) {
       if (lv && lv.ok) last.answer = { ...last.answer, leversBase: lv.leversBase, withoutStatePension: lv.withoutStatePension || null };
       paint();
     } catch (e) {
-      if (alive()) out.innerHTML = '<div class="alert alert-warning">' + esc(FOUR_WORDS.failed) + '</div>';
+      console.error('four numbers', e); if (alive()) out.innerHTML = '<div class="alert alert-warning">' + esc(FOUR_WORDS.failed) + '</div>';
     }
   };
 

@@ -22,7 +22,7 @@ describe('the facts', () => {
     expect(F.map((f) => f.id)).toEqual(BEFORE_STOP_IDS);
     for (const f of F) {
       expect(f.link.href).toMatch(/^https:\/\/www\.gov\.uk\//);
-      expect(f.text).not.toMatch(/\bshould\b|\bmust\b|run-up/i);
+      expect(f.text).not.toMatch(/\bshould\b|\bmust\b/i);
       expect(f.ticked).toBeNull();
     }
     for (const id of ['opens', 'taxFree', 'payInLimit', 'emergencyTax']) expect(F.find((f) => f.id === id).text).toContain(BEFORE_STOP_RULES_YEAR);

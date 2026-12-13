@@ -54,8 +54,9 @@ export function numberedMarks(T) {
 export function timelineSvg(T, { id = 'lt', compact = false } = {}) {
   if (!T || !T.ok || !T.years.length) return '';
   const W = 420, padL = 36, padR = 10;
-  const H = compact ? 150 : 210;
-  const top = 24, axisY = compact ? 112 : 150, barTop = top + 4;
+  
+  const stack = Math.max(1, ...[...T.marks.reduce((m, x) => m.set(x.Y, (m.get(x.Y) || 0) + 1), new Map()).values()]);
+  const top = 9 + stack * 14, axisY = top + (compact ? 84 : 120), barTop = top + 2;
   const ys = T.years;
   const Y0 = ys[0].Y, Y1 = Math.max(ys[ys.length - 1].Y + 1, ...T.marks.map((m) => m.Y));
   const span = Math.max(1, Y1 - Y0);
@@ -97,9 +98,9 @@ export function timelineSvg(T, { id = 'lt', compact = false } = {}) {
   for (const { n, m } of numberedMarks(T)) {
     const mx = x(m.Y) + (m.kind === 'end' ? 0 : 0.5);
     const k = seen.get(m.Y) || 0; seen.set(m.Y, k + 1);
-    const by = top - 10 + k * 11;
-    out += '<line x1="' + mx.toFixed(1) + '" y1="' + (by + 5) + '" x2="' + mx.toFixed(1) + '" y2="' + axisY + '" stroke="currentColor" stroke-width="0.8" ' + (m.who === 'partner' ? 'stroke-dasharray="2 2"' : 'stroke-dasharray="4 2"') + ' opacity=".8"/>';
-    out += '<circle cx="' + mx.toFixed(1) + '" cy="' + by + '" r="5.5" fill="var(--card-bg,#fff)" stroke="currentColor" stroke-width="0.8"/><text x="' + mx.toFixed(1) + '" y="' + (by + 3) + '" text-anchor="middle" font-size="7.5" fill="currentColor">' + n + '</text>';
+    const by = 9 + k * 14;
+    out += '<line x1="' + mx.toFixed(1) + '" y1="' + (by + 7) + '" x2="' + mx.toFixed(1) + '" y2="' + axisY + '" stroke="currentColor" stroke-width="0.8" ' + (m.who === 'partner' ? 'stroke-dasharray="2 2"' : 'stroke-dasharray="4 2"') + ' opacity=".8"/>';
+    out += '<circle cx="' + mx.toFixed(1) + '" cy="' + by + '" r="6.5" fill="var(--card,#fff)" stroke="currentColor" stroke-width="0.9"/><text x="' + mx.toFixed(1) + '" y="' + (by + 3.2) + '" text-anchor="middle" font-size="9" font-weight="700" fill="var(--text,#111)">' + n + '</text>';
   }
   // below the line: each stretch with what it needs from the pots a year (full only)
   if (!compact) {
@@ -110,6 +111,7 @@ export function timelineSvg(T, { id = 'lt', compact = false } = {}) {
       out += '<text x="' + ((x0 + x1) / 2).toFixed(1) + '" y="' + (yb + 10) + '" text-anchor="middle" font-size="8.5" fill="currentColor">' + esc(label) + '</text>';
     });
   }
+  const H = axisY + (compact ? 20 : 62);
   const label = 'Your life on one line, from age ' + ys[0].age + ' to ' + T.endAge + ': what pays each year, and the dates that matter. The same is said in words below.';
   return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block;max-width:760px;height:auto;" role="img" aria-label="' + esc(label) + '">' + out + '</svg>';
 }

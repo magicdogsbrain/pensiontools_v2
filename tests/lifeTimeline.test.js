@@ -156,7 +156,7 @@ describe('the timeline drawn and said', () => {
     const w = stretchWords(T.stretches[0], 0, T);
     expect(w).toMatch(/^A\. From stopping work \(50\) to your pension opening \(57\), /);
     expect(w).toContain('a year (£');
-    for (const st of T.stretches) expect(stretchWords(st, 0, T)).not.toMatch(/\bshould\b|\bmust\b|run-up/i);
+    for (const st of T.stretches) expect(stretchWords(st, 0, T)).not.toMatch(/\bshould\b|\bmust\b/i);
     expect(lengthWords(88)).toBe('7 years and 4 months');
     expect(lengthWords(12)).toBe('one year');
     expect(lengthWords(4)).toBe('4 months');

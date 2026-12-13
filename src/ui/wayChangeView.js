@@ -104,7 +104,7 @@ function choiceHtml(st) {
 export function wayChangeStepHtml(st, { names = {} } = {}) {
   const W = WAY_CHANGE_WORDS;
   const title = st.kind === 'mix' ? W.titleMix : st.kind === 'back' ? W.titleBack : W.titleWay;
-  let h = '<h3 style="margin:0 0 10px;">' + esc(title) + '</h3>';
+  let h = '<h3 style="margin:0 0 10px;padding-left:20px;">' + esc(title) + '</h3>';
   if (st.phase === 'refused') {
     return h + '<p data-wc-refused="1">' + esc(st.why) + '</p><div style="display:flex;justify-content:flex-end;"><button type="button" class="risk-btn" data-on-click="wayChangeLeave()">' + esc(W.close) + '</button></div>';
   }
@@ -126,14 +126,14 @@ export function wayChangeStepHtml(st, { names = {} } = {}) {
   if (st.kind === 'back' && st.backTo) changes.unshift('This puts back the plan as it was before the change on ' + dayWords(st.backTo) + '.');
   if (st.nothing) h += '<p data-wc-nothing="1">' + esc(W.nothing) + '</p>';
   else {
-    h += '<p style="margin:0 0 4px;"><strong>' + esc('What changes, from today (' + day + ')') + '</strong></p><ul data-wc-changes="1" style="margin:0 0 10px;">' + [...changes, W.months, W.doc].map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul>';
+    h += '<p style="margin:0 0 4px;"><strong>' + esc('What changes, from today (' + day + ')') + '</strong></p><ul data-wc-changes="1" style="margin:0 0 10px;padding-left:20px;">' + [...changes, W.months, W.doc].map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul>';
   }
-  h += '<p style="margin:0 0 4px;"><strong>What does not change</strong></p><ul data-wc-stays="1" style="margin:0 0 10px;">' + W.stays.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul>';
+  h += '<p style="margin:0 0 4px;"><strong>What does not change</strong></p><ul data-wc-stays="1" style="margin:0 0 10px;padding-left:20px;">' + W.stays.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul>';
   // the test, as it is and with the change, side by side
   if (!st.nothing && st.test) {
     const one = st.test.was && st.test.now && st.test.was.one && st.test.now.one;
     h += '<div class="rv-tablewrap"><table class="rv-table" data-wc-test="1"><thead><tr><th>' + esc(one ? 'Paid in full?' : 'Chance of being paid in full') + '</th><th>As it is</th><th>With the change</th></tr></thead><tbody><tr><td>' + esc('From today\'s figures' + (st.endAge ? ', to age ' + st.endAge : '')) + '</td><td data-wc-was="1">' + cellOf(st.test.was) + '</td><td data-wc-now="1">' + cellOf(st.test.now) + '</td></tr></tbody></table></div>'
-      + '<p class="hint" style="margin:4px 0 12px;">' + esc('Both from ' + (st.from || 'today\'s figures') + ', with the plan\'s own income for the years left: the test This period runs on the Decision Tool. A way of drawing that pays fixed sums has one future, not a range: it is paid in full or it falls short.') + '</p>';
+      + '<p class="hint" style="margin:4px 0 12px;">' + esc('Both from ' + (st.from || 'today\'s figures') + ', with the plan\'s own income for the years left: the test This period runs on the Decision Tool.' + ((st.test.was && st.test.was.one) || (st.test.now && st.test.now.one) ? ' A way of drawing that pays fixed sums has one future, not a range: it is paid in full or it falls short.' : '')) + '</p>';
   }
   // a way that cannot be paid for from today's figures is not offered (the write refuses one the plan's own figures cannot pay for)
   const cannot = !st.nothing && st.test && st.test.now && st.test.now.unaffordable;

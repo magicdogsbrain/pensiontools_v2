@@ -20,7 +20,7 @@ import { runWhatIf, WHAT_IFS } from '../../../src/answers/plan/fourNumbers.js';
 import { runFourNumbers, runLevers, numbersOf, withNumbers, payInFor, prepare, fourNumbersPlanPatch, in20, LEVERS, statePensionLater } from '../../../src/answers/plan/fourNumbers.js';
 import { saverInputsOf } from '../../../src/answers/plan/saverInputs.js';
 import { savedSpend } from '../../../src/answers/plan/spend.js';
-import { nothingMovesWords, answerWords } from '../../../src/ui/fourNumbersView.js';
+import { nothingMovesWords, answerWords, answerHtml } from '../../../src/ui/fourNumbersView.js';
 import { applyPatch } from '../../../src/answers/plan/about.js';
 import { buildPlanSeed } from '../../../src/answers/keep/planSeed.js';
 import { seedToScenario } from '../../../src/services/PlanFromSeed.js';
@@ -150,6 +150,36 @@ describe('rules that always hold', () => {
     expect(byId.statePensionLater.delta).toBeLessThan(0);
     expect(byId.lowerCharges.delta).toBeGreaterThan(0);
   }, 120000);
+});
+
+describe('"Your number" without a State Pension is at the numbers the pots beside it are', () => {
+  const SAM = { household: 'single', you: { age: 40, pot: 60000, payIn: { kind: 'total', total: 400 }, statePension: { kind: 'full' }, finalSalary: { has: false } },
+    stop: { age: 62 }, spend: { kind: 'amount', amount: 1600 }, endAge: 95 };
+  const ENV = { today: TODAY, futures: 40, seed: 0, trace: false, detail: 'answer' };
+  it('"What could I spend?": the pots without a State Pension are the chance ask\'s at the same typed numbers, not at the amount worked out', () => {
+    const set = { spend: 1600 };
+    const sp = runFourNumbers({ inputs: SAM, env: ENV, ask: 'spend', set: {} }, deps);
+    expect(sp.spend.monthly).not.toBe(1600);
+    const R = runLevers({ inputs: SAM, env: ENV, ask: 'spend', set: {}, base: sp }, deps);
+    const ch = runFourNumbers({ inputs: SAM, env: ENV, ask: 'chance', set }, deps);
+    const C = runLevers({ inputs: SAM, env: ENV, ask: 'chance', set, base: ch }, deps);
+    expect(R.withoutStatePension.pots).toEqual(C.withoutStatePension.pots);
+    for (const k of ['careful', 'balanced', 'bold']) expect(R.withoutStatePension.pots[k]).toBeGreaterThan(sp.b.pots[k]);
+  }, 180000);
+});
+
+describe('a plan whose spending changes later, in the words', () => {
+  const A = { ask: 'stop', level: 'balanced', status: 'ok', numbers: { ageNow: 52, stopAge: 60, spend: 3000, endAge: 100, steps: true }, stop: { age: 60, chance: 0.9, rows: [{ age: 59, chance: 0.85, monthly: 2900 }, { age: 60, chance: 0.9, monthly: 3150 }] }, b: { chance: 0.9, pots: { careful: 605000, balanced: 547000, bold: 446000 } }, withoutStatePension: { pots: { careful: 990000, balanced: 886000, bold: 700000 } } };
+  it('the ages table leaves out the amount a month (it would be the first amount alone)', () => {
+    const html = answerHtml(A, []);
+    expect(html).toContain('fnAges');
+    expect(html).not.toContain('£ a month you could spend');
+    expect(answerHtml({ ...A, numbers: { ...A.numbers, steps: undefined } }, [])).toContain('£ a month you could spend');
+  });
+  it('"times your first year\'s spending", the figure counted from the first amount', () => {
+    expect(yourNumberWords(A)[1]).toBe('Without a State Pension it would be about £886,000: 25 times your first year\'s spending, a starting rate of 4.1% a year.');
+    expect(yourNumberWords({ ...A, numbers: { ...A.numbers, steps: undefined } })[1]).toContain('25 times a year\'s spending');
+  });
 });
 
 describe('the numbers in and out', () => {

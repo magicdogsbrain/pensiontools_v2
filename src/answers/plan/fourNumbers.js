@@ -377,7 +377,10 @@ export function runLevers({ inputs, env, ask, set = {}, base = null }, deps, onP
   // the household's State Pensions are not one person's to take out)
   let withoutStatePension = null;
   if (!stopped && !(inputs && inputs.household === 'couple')) {
-    const p = prepare({ inputs, env, set: at, lever: NO_STATE_PENSION });
+    // (at the numbers of the pots "Your number" states beside it: the answer's own B run — the stop worked out, else the
+    // numbers as typed, never the pay-in or the amount worked out)
+    const head = ask === 'stop' ? at : { ...(set || {}) };
+    const p = prepare({ inputs, env, set: head, lever: NO_STATE_PENSION });
     if (!p.skip) { let b = null; try { b = answerAt(p, level, deps, env && env.today); } catch { b = null; } if (b && b.pots) withoutStatePension = { pots: b.pots }; }
   }
   return { base: baseChance, levers: out, withoutStatePension };

@@ -70,7 +70,7 @@ export function yourNumberWords(a) {
   const yearly = n.spend * 12;
   // plain terms: so many times a year's spending, and the starting rate that is (a year's spending ÷ the pot) — said of the
   // pot that pays it all (without a State Pension), where the two say what they seem to
-  const plain = (pot) => Math.round(pot / yearly) + ' times a year\'s spending, a starting rate of ' + Math.round((yearly / pot) * 1000) / 10 + '% a year';
+  const plain = (pot) => Math.round(pot / yearly) + (n.steps ? ' times your first year\'s spending' : ' times a year\'s spending') + ', a starting rate of ' + Math.round((yearly / pot) * 1000) / 10 + '% a year';
   const W = a.withoutStatePension && a.withoutStatePension.pots;
   const here = P[a.level];
   const others = LEVELS_ORDER.filter((k) => k !== a.level && isNum(P[k])).map((k) => potWords(P[k]) + ' at ' + LEVEL_WORDS[k].name);
@@ -182,9 +182,11 @@ export function answerHtml(a, levers = null, { prefix = 'fn', useButton = false,
     + w.range.map((r) => '<p class="hint" style="margin:2px 0;">' + esc(r) + '</p>').join('');
   if (a.ask === 'stop' && a.stop && Array.isArray(a.stop.rows) && a.stop.rows.length && isNum(a.stop.age)) {
     const rows = a.stop.rows.filter((r) => r.age >= a.stop.age - 3 && r.age <= a.stop.age + 4);
+    // (a plan whose spending changes later: the ages' amount is the first one alone, not the shape, so it is left out)
+    const spendCol = !(a.numbers && a.numbers.steps);
     if (rows.length) {
-      html += '<div style="overflow-x:auto;margin-top:6px;"><table class="rv-table" data-testid="' + prefix + 'Ages"><thead><tr><th>Stop at</th><th>Chance</th><th>£ a month you could spend</th></tr></thead><tbody>'
-        + rows.map((r) => '<tr' + (r.age === a.stop.age ? ' style="font-weight:700"' : '') + '><td>' + r.age + (r.age === a.stop.age ? ' (the answer)' : '') + '</td><td>' + esc(isNum(r.chance) ? futuresWords(r.chance) : '') + '</td><td>' + (isNum(r.monthly) ? pounds(r.monthly) : '') + '</td></tr>').join('')
+      html += '<div style="overflow-x:auto;margin-top:6px;"><table class="rv-table" data-testid="' + prefix + 'Ages"><thead><tr><th>Stop at</th><th>Chance</th>' + (spendCol ? '<th>£ a month you could spend</th>' : '') + '</tr></thead><tbody>'
+        + rows.map((r) => '<tr' + (r.age === a.stop.age ? ' style="font-weight:700"' : '') + '><td>' + r.age + (r.age === a.stop.age ? ' (the answer)' : '') + '</td><td>' + esc(isNum(r.chance) ? futuresWords(r.chance) : '') + '</td>' + (spendCol ? '<td>' + (isNum(r.monthly) ? pounds(r.monthly) : '') + '</td>' : '') + '</tr>').join('')
         + '</tbody></table></div><p class="hint" style="margin:2px 0;">Each age as "When could I retire?" works it out; the answer above is checked again on the same figures as every other answer here.</p>';
     }
   }

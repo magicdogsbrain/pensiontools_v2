@@ -120,7 +120,7 @@ export function timelineSvg(T, { id = 'lt', compact = false } = {}) {
 export function timelineKeyHtml(T, { id = 'lt' } = {}) {
   if (!T || !T.ok) return '';
   const present = (k) => T.years.some((y) => (k === 'working' ? y.phase === 'working' || y.phase === 'before' : k === 'gone' ? y.phase === 'gone' : y.phase === 'plan' && (+y[k] || 0) > 0));
-  const words = { ...SOURCE_WORDS, short: 'Not paid: the money outside your pension runs short', working: T.saving ? 'Working (no figure: your earnings pay)' : 'Before your plan starts', gone: 'Years gone' };
+  const words = { ...SOURCE_WORDS, short: 'Not paid: the money outside your pension runs short', working: T.saving ? 'Working (no figure: your earnings pay)' : 'Not counted in your plan yet', gone: 'Years gone' };
   const keys = ['working', 'gone', ...SOURCES, 'short'].filter(present);
   const sw = (k) => '<svg width="14" height="10" aria-hidden="true" style="vertical-align:middle;margin-right:4px;">' + patternsSvg(id + 'k') + '<rect width="14" height="10" fill="' + fillOf(id + 'k', k) + '" stroke="currentColor" stroke-width="0.4"/></svg>';
   return '<ul class="lt-key" style="list-style:none;padding:0;margin:6px 0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;">' + keys.map((k) => '<li>' + sw(k) + esc(words[k]) + '</li>').join('') + '</ul>';

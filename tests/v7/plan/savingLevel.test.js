@@ -50,7 +50,12 @@ describe('the saving level the person chose decides the saving mix; nothing deri
     const windowOnly = { ...plan, ...phasesPatch(plan, 'window', 4, { at: AT }) };
     // (everything but the plan read, env.fromPlan.plan — the plan with its window, which is what the drawing years run on)
     const noPlan = (r) => JSON.stringify({ ...r, env: { ...r.env, fromPlan: { ...r.env.fromPlan, plan: null } } });
-    expect(noPlan(saverInputsOf(windowOnly, { today: TODAY }))).toBe(noPlan(read0));
+    // a chosen "Start moving" length (7.17.0) is the one setting the verdict's path reads too, as env.slideYears; nothing else moves
+    const w = saverInputsOf(windowOnly, { today: TODAY });
+    expect(w.env.slideYears).toBe(4);
+    expect(read0.env.slideYears).toBeUndefined();
+    const { slideYears, ...wEnv } = w.env;
+    expect(noPlan({ ...w, env: wEnv })).toBe(noPlan(read0));
     const other = ['cautious', 'balanced', 'adventurous'].find((l) => l !== read0.inputs.savingRisk) || 'adventurous';
     const read1 = saverInputsOf(withLevel(plan, other), { today: TODAY });
     expect(read1.inputs.savingRisk).toBe(other);

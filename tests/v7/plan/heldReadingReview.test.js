@@ -289,8 +289,8 @@ describe('(11) the full view says it plainly', () => {
   it('the tab is "Moving" for every plan (7.17.0), whatever the phase', () => {
     expect(transitionTabName(alex(), noon(TODAY))).toBe('Moving');
     expect(transitionTabName(sam(), noon(TODAY))).toBe('Moving');
-    expect(moreSheetHtml({ version: '7.17.0', householdVisible: false, transitionName: 'Moving' })).toContain('Moving: your timeline, the bridge and your mix');
-    expect(moreSheetHtml({ version: '7.17.0', householdVisible: false })).toContain('Moving: your timeline, the bridge and your mix');
+    expect(moreSheetHtml({ version: '7.17.0', householdVisible: false, transitionName: 'Moving' })).toContain('Moving: your timeline and your mix');
+    expect(moreSheetHtml({ version: '7.17.0', householdVisible: false })).toContain('Moving: your timeline and your mix');
   });
 
   it('the page names its tab "Moving", with or without a plan to read', async () => {

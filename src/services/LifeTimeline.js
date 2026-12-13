@@ -168,7 +168,10 @@ export function lifeTimelineOf(plan, { now = new Date(), settings = null, partne
     const age = startAge + y;
     const amount = r0(n.spAnnual);
     if (y > 0) add({ kind: 'statePension', Y: runY + y, age, who: 'you', amount, words: 'Your State Pension starts at ' + age + (sp && sp.startWords ? ' (' + sp.startWords + ')' : '') + ': £' + amount.toLocaleString('en-GB') + ' a year before tax, in today\'s money' + (sp && sp.assumed ? ', assumed as none was entered' : '') + '.' });
-    else if (sp && num(sp.startAge) > 0) add({ kind: 'statePension', Y: yOfAge(Math.round(sp.startAge)), age: Math.round(sp.startAge), who: 'you', amount, words: 'Your State Pension started at ' + Math.round(sp.startAge) + ': £' + amount.toLocaleString('en-GB') + ' a year before tax.' });
+    else if (sp && num(sp.startAge) > 0) {
+      const at = Math.round(sp.startAge), Y = yOfAge(at), ahead = Y >= thisY;
+      add({ kind: 'statePension', Y, age: at, who: 'you', amount, words: 'Your State Pension ' + (ahead ? 'starts' : 'started') + ' at ' + at + (ahead && sp.startWords ? ' (' + sp.startWords + ')' : '') + ': £' + amount.toLocaleString('en-GB') + ' a year before tax' + (ahead ? ', in today\'s money' : '') + (sp.assumed ? ', assumed as none was entered' : '') + '.' });
+    }
   }
   // lump sums due: each one the plan counts, in the year it counts it (the taxable account at the start is not one)
   for (const w of Array.isArray(cfg.windfalls) ? cfg.windfalls : []) {
@@ -199,7 +202,8 @@ export function lifeTimelineOf(plan, { now = new Date(), settings = null, partne
     years, marks, stretches, cuts, lock, isaAtStart: r0(n.isa), potAtStart: r0(n.pot), partner: partnerOut,
     // what each closed year takes from the ISA and savings, the test's own (PlanNeed closedCostByYear): the bridge's need
     closedCost: (n.closedCostByYear || []).slice(0, n.closed).map((v) => Math.max(0, num(v))),
-    note2028: rule2028Of(s, now), spAssumed: !!(sp && sp.assumed), monthsGone: n.monthsGone
+    // the 2028 words only for a plan that draws on the pension before 57 (its run starts before then)
+    note2028: startAge < PENSION_ACCESS.from ? rule2028Of(s, now) : null, spAssumed: !!(sp && sp.assumed), monthsGone: n.monthsGone
   };
 }
 

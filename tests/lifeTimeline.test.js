@@ -187,6 +187,6 @@ describe('the bridge on the timeline', () => {
     const T = lifeTimelineOf(plan(s), { now: NOW, settings: s });
     const B = bridgeOfTimeline(T, s);
     expect(B.none).toBe(true);
-    expect(bridgeHtml(B, T)).toMatch(/Your plan has no bridge years/);
+    expect(bridgeHtml(B, T)).toMatch(/Your plan has no years to pay before your State Pension/);
   });
 });

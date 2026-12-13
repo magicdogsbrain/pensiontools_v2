@@ -39,13 +39,13 @@ const gbp = (v) => '£' + Math.round(+v || 0).toLocaleString('en-GB');
 export const RELEASES = [
   {
     version: '7.17.0', date: '2026-12-13', engineVersion: ENGINE_VERSION,
-    title: 'Moving: your life on one line, the bridge years and when to start moving your mix',
-    summary: 'The Transition tab is now called Moving. It opens with your life on one line: the dates that matter, what pays each year and what each stretch needs from your pots. It then shows the bridge years before your State Pension, with what they need, what is on course to pay them and ways to cover a gap, each with your plan’s chance. How many years before you stop your mix starts to move is now one setting that every figure reads, and a short list of facts to know before you stop sits at the end. Saved plans keep their figures unless you had chosen how many years the move takes and it was not ten.',
+    title: 'Moving: your life on one line, the years before your State Pension, and when to start moving your mix',
+    summary: 'The Transition tab is now called Moving. It opens with your life on one line: the dates that matter, what pays each year and what each stretch needs from your pots. It then shows the years before your State Pension, with what they need, what is on course to pay them and ways to cover a gap, each with your plan’s chance. How many years before you stop your mix starts to move is now one setting that every figure reads, and a short list of facts to know before you stop sits at the end. Saved plans keep their figures unless you had chosen how many years the move takes and it was not ten.',
     changes: [
       'Your life on one line, at the top of the Moving tab and on the Review: today, when you stop, when your pension opens, a final-salary pension, your State Pension, lump sums and the age your plan is tested to. Above the line it shows what pays each year, and below it each stretch between two dates with what it needs from your pots, in all and a year. If your plan is linked to a partner’s, their stop and State Pension are on the same line. The same figures are given in words under the picture.',
       'If you are 55 or 56 on 6 April 2028, when the earliest age a pension can be taken rises from 55 to 57, the timeline says what the rules say about a pension already being drawn by then.',
-      'The bridge years: each stretch from when you stop to your State Pension, what it needs and who pays. For the years before your pension opens, it shows what your plan takes from ISAs and savings, what is on course to be there when you stop (in a middling and a poor case), and any gap. While you are saving, it also shows how much a month more going into ISAs or savings rather than your pension would close the gap.',
-      'Ways to cover the bridge, each with your plan’s chance and none chosen for you: your plan as it stands, stopping a year later, part-time work for the bridge years, spending 10% less until your pension opens, and your State Pension starting a year later. Trying them saves nothing.',
+      'The years before your State Pension: each stretch from when you stop to your State Pension, what it needs and who pays. For the years before your pension opens, it shows what your plan takes from ISAs and savings, what is on course to be there when you stop (in a middling and a poor case), and any gap. While you are saving, it also shows how much a month more going into ISAs or savings rather than your pension would close the gap.',
+      'Ways to cover those years, each with your plan’s chance and none chosen for you: your plan as it stands, stopping a year later, part-time work until your pension opens, spending 10% less until your pension opens, and your State Pension starting a year later. Trying them saves nothing.',
       '“Start moving N years before you stop” (none, or 1 to 15 years, ten unless you choose) is one setting. The saving test, the four numbers, the saving verdict and the path on the Moving tab all read it. “I’ll keep my mix to the stop” sets it to none and is recorded as your choice.',
       'Three paths side by side: the one your plan has, starting half as many years before, and keeping your saving mix to the stop. For each you see your pension when you stop in a poor and a middling case, and the chance your whole plan lasts. None is chosen for you, and a locked plan still sees the comparison.',
       'Before you stop: when your pension opens, taking tax-free cash at once or in stages, the £10,000 limit on paying in once you take taxable money, tax on the first payment, your State Pension forecast and National Insurance record, and who your pension passes to. Each has the tax year its rule is true for and a gov.uk page. You can tick each one or put it away for good, and that is saved with your plan.'
@@ -65,10 +65,10 @@ export const RELEASES = [
       ],
       household: []
     },
-    actions: ['If you are still saving, you can look at the bridge years on the Moving tab to see whether your ISAs and savings are on course to pay the years before your pension opens.'],
+    actions: ['If you are still saving, you can look at the years before your State Pension on the Moving tab to see whether your ISAs and savings are on course to pay the years before your pension opens.'],
     notes: [
       'A protected pension age (lower than 55 in some older schemes) is not something your plan can hold yet, so the timeline uses the usual age. Your provider can tell you yours.',
-      'The bridge years are worked out in today’s money, the way your plan’s test pays them. Money needed within about eight years is commonly held in cash or index-linked gilts rather than shares.'
+      'The years before your State Pension are worked out in today’s money, the way your plan’s test pays them. Money needed within about eight years is commonly held in cash or index-linked gilts rather than shares.'
     ],
     affects(scenario) {
       const w = scenario && scenario.phases && scenario.phases.moving && scenario.phases.moving.window;

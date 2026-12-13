@@ -47,9 +47,9 @@ export function bridgeNeedWords(B) {
 /** The section: the stretches before the State Pension, the closed years' figures, the facts, and the ways (saving plans). */
 export function bridgeHtml(B, T) {
   if (!B) return '';
-  let h = '<div class="settings-section" id="mvBridge" data-testid="bridgeYears"><div class="section-title">The bridge years</div>';
+  let h = '<div class="settings-section" id="mvBridge" data-testid="bridgeYears"><div class="section-title">The years before your State Pension</div>';
   if (B.none) {
-    h += '<p class="hint">' + esc(isNum(B.spAge) && isNum(B.stopAge) && B.stopAge >= B.spAge ? 'Your plan has no bridge years: your State Pension has started by the time you stop.' : 'Your plan has no bridge years: nothing has to be paid before your State Pension starts.') + '</p></div>';
+    h += '<p class="hint">' + esc(isNum(B.spAge) && isNum(B.stopAge) && B.stopAge >= B.spAge ? 'Your plan has no years to pay before your State Pension: it has started by the time you stop.' : 'Your plan has no years to pay before your State Pension starts.') + '</p></div>';
     return h;
   }
   h += '<p class="hint">The years from when you stop to when your State Pension starts: what they need, and who pays. Before tax unless said, today\'s money, as your plan stands.</p>';
@@ -59,10 +59,10 @@ export function bridgeHtml(B, T) {
   if (B.need) h += '<p class="hint">' + esc(RELIEF_FACT) + '</p>';
   h += '<p class="hint">' + esc(EIGHT_YEARS) + '</p>';
   if (B.saving && B.need) {
-    h += '<div style="margin-top:10px;" data-testid="bridgeWays"><div class="section-title" style="font-size:14px;">Ways to cover it</div>'
+    h += '<div style="margin-top:10px;" data-testid="bridgeWays"><div class="section-title" style="font-size:14px;">Ways to cover these years</div>'
       + '<p class="hint" style="margin:0 0 6px;">Each tried on your plan as it is, with only that one thing changed: the chance your whole plan lasts, counted by how long people live. None is chosen and nothing is saved.</p>'
       + '<div class="row-flex" style="flex-wrap:wrap;gap:8px;align-items:flex-end;">'
-      + '<label class="hint" style="display:inline-flex;flex-direction:column;gap:2px;">Part-time pay a year, before tax (£), for the bridge years<input type="number" inputmode="numeric" id="bwPartTime" data-testid="bwPartTime" style="width:140px;"></label>'
+      + '<label class="hint" style="display:inline-flex;flex-direction:column;gap:2px;">Part-time pay a year, before tax (£), for the years until your pension opens<input type="number" inputmode="numeric" id="bwPartTime" data-testid="bwPartTime" style="width:140px;"></label>'
       + '<button type="button" class="secondary" data-testid="bwTry" data-on-click="tryBridgeWays()">Try the ways</button></div>'
       + '<div id="bwResult" style="margin-top:8px;" aria-live="polite"></div></div>';
   } else if (!B.saving) {
@@ -88,6 +88,6 @@ export function wayWords(id, r, B, typed = {}) {
 /** The ways' answers: one line each, in order, none marked. */
 export function bridgeWaysHtml(rows, B, typed = {}) {
   if (!Array.isArray(rows) || !rows.length) return '';
-  const missing = !(typed.partTime > 0) ? '<p class="hint" style="margin:4px 0 0;">Type a part-time pay a year above to try part-time work for the bridge years too.</p>' : '';
+  const missing = !(typed.partTime > 0) ? '<p class="hint" style="margin:4px 0 0;">Type a part-time pay a year above to try part-time work until your pension opens too.</p>' : '';
   return '<ul data-testid="bwRows" style="margin:0 0 0 20px;padding:0;">' + rows.map((x) => '<li data-way="' + esc(x.id) + '">' + esc(wayWords(x.id, x, B, typed)) + '</li>').join('') + '</ul>' + missing;
 }

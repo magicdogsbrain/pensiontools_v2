@@ -9,29 +9,14 @@
  *                                                                   write of the plan's `transition` through `save`
  *   lockedWindowRefusal(plan)                                      the words a locked plan says for "Start moving", or null
  */
-import { lifeTimelineOf } from '../services/LifeTimeline.js';
+import { movingReadingOf } from '../services/MovingReading.js';
 import { timelineHtml } from './lifeTimelineView.js';
-import { bridgeOfTimeline } from '../services/Bridge.js';
 import { bridgeHtml } from './bridgeView.js';
 import { beforeStopOf, beforeStopPatch } from '../services/BeforeStop.js';
 import { beforeStopHtml } from './beforeStopView.js';
 import { movingHtml } from './movingByClassView.js';
-import { contextFor } from '../reading/context.js';
-import { effectiveStressSettings } from '../services/PlanReading.js';
 
 const INTRO = 'From working, through the years before a pension or the State Pension starts, to the age your plan is tested to: the dates, what pays each year, and the path of your mix. Everything here is information about your plan; what you do with it is your choice.';
-
-/** The page's reading: the timeline (a linked partner's stop and State Pension on it) and the bridge. */
-export function movingReadingOf(plan, { now, settings, plans = [] }) {
-  let T = null, BR = null;
-  try {
-    const ctx = contextFor(plan, { now, plans });
-    const pp = ctx.partnerPlan ? ((plans || []).find((x) => x && x.id === ctx.partnerPlan.id) || ctx.partnerPlan) : null;
-    T = lifeTimelineOf(plan, { now, settings, partner: pp ? { plan: pp, settings: effectiveStressSettings(pp, { now }) } : null });
-  } catch (e) { console.error('moving: the timeline', e); T = null; }
-  try { BR = T && T.ok ? bridgeOfTimeline(T, settings) : null; } catch (e) { console.error('moving: the bridge', e); BR = null; }
-  return { T, BR };
-}
 
 export function movingPageHtml(plan, M, { now, settings, plans = [], movingOpts = {}, win = typeof window !== 'undefined' ? window : null } = {}) {
   const { T, BR } = movingReadingOf(plan, { now, settings, plans });

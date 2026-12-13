@@ -18,7 +18,7 @@ export function moreSheetHtml({ version, householdVisible, accumulationVisible =
   return '<button type="button" data-on-click="closeMobileSheet(); openWhatsNew();">&#127381; What\'s new (v' + version + ')</button>'
     + (accumulationVisible ? '<button type="button" data-on-click="mobileGo(\'accumulation\')">&#128176; Saving</button>' : '')
     // the Moving tab (7.17.0, keepHoldingsUi.transitionTabName: one name for every plan)
-    + '<button type="button" data-on-click="mobileGo(\'transition\')">&#128260; ' + esc(transitionName || 'Moving') + ': your timeline, the bridge and your mix</button>'
+    + '<button type="button" data-on-click="mobileGo(\'transition\')">&#128260; ' + esc(transitionName || 'Moving') + ': your timeline and your mix</button>'
     + (householdVisible ? '<button type="button" data-on-click="mobileGo(\'household\')">&#128106; Household (couples)</button>' : '')
     + '<button type="button" data-on-click="closeMobileSheet(); switchToTab(\'strategies\'); setTimeout(() => showStrategyPage(\'assumptions\'), 300);">&#128203; Assumptions &amp; data</button>';
 }

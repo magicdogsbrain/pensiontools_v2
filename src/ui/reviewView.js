@@ -379,7 +379,7 @@ export function sectionsOf(rv) {
   const short = inShortOf(rv);
   push('short', 'In short', short.length ? '<div data-rv-short="1">' + short.map((s) => '<p class="rv-lead" data-rv-s="' + esc(s.id) + '">' + esc(s.text) + '</p>').join('') + '</div>' : '');
   push('where', 'Where you are now', whereSection(rv));
-  push('life', 'Your life on one line', rv.timeline && rv.timeline.ok ? timelineHtml(rv.timeline, { id: 'rvlt', compact: true }) + go('transition', '', 'The stretches, the bridge years and your mix, on the Moving tab') : '');
+  push('life', 'Your life on one line', rv.timeline && rv.timeline.ok ? timelineHtml(rv.timeline, { id: 'rvlt', compact: true }) + go('transition', '', 'Each stretch, the years before your State Pension and your mix, on the Moving tab') : '');
   push('changed', 'What has changed', changedSection(rv));
   push('lasts', 'Will it last?', lastsSection(rv));
   push('take', 'What you can take out', takeSection(rv));

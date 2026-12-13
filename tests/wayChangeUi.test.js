@@ -11,7 +11,10 @@ import { parse } from '../src/ui/inlineHandlers.js';
 import { upgradeScenario } from '../src/firebase/scenarioMigration.js';
 import { wayChangePatch, mixOfChoice, logOf, changesOf, latestChangeOf, LOG_ROOT, wayOf } from '../src/services/WayChange.js';
 import { wayChangeStepHtml, wayChangesListHtml, changeLineOf, mixText, WAY_CHANGE_WORDS } from '../src/ui/wayChangeView.js';
-import { installWayChange } from '../src/ui/wayChangeUi.js';
+import { installWayChange, documentKeepingPosition } from '../src/ui/wayChangeUi.js';
+import { runForDocument } from '../src/answers/plan/lastsRun.js';
+import { documentPatch } from '../src/answers/plan/lock.js';
+import { earlierTestNote } from '../src/services/OneAnswer.js';
 import { overTheYearsOf } from '../src/services/OverTheYears.js';
 import { overTheYearsHtml } from '../src/ui/overTheYearsView.js';
 import { atLockOf, lockCompareOf, changeCompareOf } from '../src/ui/periodRuns.js';
@@ -265,5 +268,32 @@ describe('the Settings banner of a locked plan', () => {
     const m = /data-on-click="(openMixChange\(\))"/.exec(src);
     expect(m).not.toBeNull();
     expect(() => parse(m[1])).not.toThrow();
+  });
+});
+
+describe('the document written with a change reads back as the figure it was written with', () => {
+  // corpus 03: a ladder locked in July in its year 0, its document placing the pots in that month; changed in December
+  const g = load('03-gilt-ladder-locked');
+  const w = wayChangePatch(g, { to: { strategyId: 'pots-and-valves' }, at: AT });
+  const after = applyPatch(g, w.patch);
+  const today = '2026-12-13';
+  const run = runForDocument(after, { today });
+  const dp = documentPatch(after, { now: NOW, run, entries: [] });
+  const built = { ...dp.patch.planDocument, changedAt: AT, atLock: atLockOf(g.planDocument) };
+  const kept = documentKeepingPosition(built, after);
+
+  it('a document built today says today\'s month; the one written keeps the month the run read', () => {
+    expect(g.planDocument.pots.asOfPlanYear).toBe(0);
+    expect(built.timing.monthsIntoYear).not.toBe(g.planDocument.timing.monthsIntoYear);
+    expect(kept.timing.monthsIntoYear).toBe(g.planDocument.timing.monthsIntoYear);
+    expect(documentKeepingPosition(kept, after)).toBe(kept);
+  });
+
+  it('the plan as written runs to the same figure, so no earlier-test line shows on the day', () => {
+    const written = applyPatch(after, { ...w.patch, ...dp.patch, planDocument: kept });
+    const again = runForDocument(written, { today });
+    expect(again.r.ruin).toEqual(run.r.ruin);
+    expect(again.r.terminal).toEqual(run.r.terminal);
+    expect(earlierTestNote(run.r, again.r, { changedOn: '13 December 2026' })).toBe('');
   });
 });

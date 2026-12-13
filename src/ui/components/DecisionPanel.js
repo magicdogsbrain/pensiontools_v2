@@ -676,7 +676,7 @@ export function getDecisionPanelStyles() {
     }
 
     .fund-cell {
-      padding: 16px;
+      padding: 16px clamp(8px, 2.5vw, 16px);
       border-radius: 8px;
       text-align: center;
     }

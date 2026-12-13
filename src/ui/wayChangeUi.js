@@ -30,6 +30,7 @@ import { isClosedPlan } from '../services/PlanClosed.js';
 import { levelOfMix } from '../services/GlidepathService.js';
 import { fromHereOf } from '../services/FromHere.js';
 import { documentPatch } from '../answers/plan/lock.js';
+import { lockedPotsAsOf } from '../services/PlanFromToday.js';
 import { applyPatch } from '../answers/plan/about.js';
 import { contextFor } from '../reading/context.js';
 import { lastsInputOf } from '../reading/gather.js';
@@ -40,6 +41,21 @@ import { reviewRunsOf, runnersOf, lastsFromWords, atLockOf } from './periodRuns.
 import { wayChangeStepHtml, WAY_CHANGE_WORDS } from './wayChangeView.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/**
+ * The document written with a change keeps the day its pots belong to. A plan whose pots sit in its year 0 is read from the
+ * month its document says (PlanFromToday.lockedPotsAsOf: `timing.monthsIntoYear` with `pots.asOfPlanYear` 0); the change's
+ * run read the month the document before it said, and a document built today says today's month, so the plan as written
+ * would be read from a later month than its figure was worked out on. The month the run read is kept. `planRun` is the plan
+ * the run was made on; `doc` the document to write. The same object when there is nothing to keep.
+ */
+export function documentKeepingPosition(doc, planRun) {
+  if (!isObj(doc) || !isObj(doc.pots) || doc.pots.asOfPlanYear !== 0) return doc;
+  const pos = lockedPotsAsOf(planRun);
+  if (!pos || +pos.elapsedYears > 0 || !Number.isFinite(+pos.monthsIntoYear)) return doc;
+  const timing = isObj(doc.timing) ? doc.timing : {};
+  return +timing.monthsIntoYear === +pos.monthsIntoYear ? doc : { ...doc, timing: { ...timing, monthsIntoYear: +pos.monthsIntoYear } };
+}
 const lockedOf = (p) => !!(p && p.decisionTool && p.decisionTool.settings && p.decisionTool.settings.locked);
 const closedOf = (p) => !!p && (isClosedPlan(p) || p.closedAt != null);
 const stressOf = (p, defaults) => (p && p.stressTool && isObj(p.stressTool.settings) ? p.stressTool.settings : (defaults || {}));
@@ -200,7 +216,7 @@ export function installWayChange(win, doc, deps) {
       const dp = documentPatch(planAfter, { now: new Date(at), run: runAfter, entries: R.entries });
       if (!dp.ok) return refuse(W.noRun);
       const lockFigure = atLockOf(R.plan.planDocument);
-      const planDocument = { ...dp.patch.planDocument, ...(isObj(req.docExtra) ? req.docExtra : {}), changedAt: at, ...(lockFigure ? { atLock: lockFigure } : {}) };
+      const planDocument = documentKeepingPosition({ ...dp.patch.planDocument, ...(isObj(req.docExtra) ? req.docExtra : {}), changedAt: at, ...(lockFigure ? { atLock: lockFigure } : {}) }, planAfter);
       await d.saveActiveWayChange({ ...w.patch, ...dp.patch, planDocument });
       if (token !== my) return;
       st.phase = 'done'; st.at = at.slice(0, 10);

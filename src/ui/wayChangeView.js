@@ -66,9 +66,9 @@ export function changeLineOf(c, names) {
   return dayWords(c.day) + ': ' + s + '.';
 }
 
-/** The changes, newest first (the plan document page): '' when there are none. */
+/** The changes made under the lock as it stands, newest first (the plan document page): '' when there are none. */
 export function wayChangesListHtml(plan, { names = {}, lockedOn = null, closed = false } = {}) {
-  const list = changesOf(plan);
+  const list = changesOf(plan).filter((c) => c.current);
   if (!list.length) return '';
   const last = latestChangeOf(plan);
   return '<div class="card" data-way-changes="1" style="margin-bottom:12px;"><h3 style="margin-top:0;">Changes since the plan was locked' + (lockedOn ? ' (' + esc(dayWords(lockedOn)) + ')' : '') + '</h3>'

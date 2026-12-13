@@ -559,7 +559,7 @@ export function startPlanWrite(store, { win = null, session = null, local = null
         delete rest.decisionTool.settings.lockedAt; delete rest.decisionTool.settings.lockedBy; delete rest.decisionTool.settings.unlockedAt; delete rest.decisionTool.settings.unlockCount;
         delete rest.decisionTool.planOfRecord; delete rest.decisionTool.planOfRecordArchive;
       }
-      delete rest.planDocument; delete rest.planDocumentArchive; delete rest.journey;
+      delete rest.planDocument; delete rest.planDocumentArchive; delete rest.journey; delete rest.strategyLog;
       const stamp = at.toISOString();
       doc = { plan: readyPlan({ ...rest, createdAt: stamp, lastModified: stamp }, at), name };
     } catch { fail(planId, 'failed'); return; }
@@ -1129,7 +1129,7 @@ export function startPlanWrite(store, { win = null, session = null, local = null
       delete rest.decisionTool.settings.lockedAt; delete rest.decisionTool.settings.lockedBy; delete rest.decisionTool.settings.unlockedAt; delete rest.decisionTool.settings.unlockCount;
       delete rest.decisionTool.planOfRecord; delete rest.decisionTool.planOfRecordArchive;
     }
-    delete rest.planDocument; delete rest.planDocumentArchive; delete rest.journey;
+    delete rest.planDocument; delete rest.planDocumentArchive; delete rest.journey; delete rest.strategyLog;
     delete rest.household;
     const stamp = at.toISOString();
     return readyPlan({ ...rest, createdAt: stamp, lastModified: stamp }, at);

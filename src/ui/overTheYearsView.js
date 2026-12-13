@@ -84,7 +84,7 @@ function pictureHtml(o, names) {
   const loggedWords = loggedHtml(o, names);
   const changeWords = o.changes.map((c) => 'From your record for ' + monthWords(c.month) + ' the way of drawing is ' + (names[c.to] || 'another way') + ' (before it, ' + (names[c.from] || 'another way') + ').');
   const head = ['Record', ...layers.map((L) => L.words), 'Total'];
-  const rows = E.map((e, i) => '<tr><td>' + esc(monthWords(e.month) + (e.months.length > 1 ? ' (with the ' + (e.months.length - 1) + ' months after it)' : '')) + '</td>' + layers.map((L) => '<td>' + esc(e[L.key] == null ? '—' : pounds(e[L.key])) + '</td>').join('') + '<td>' + esc(pounds(totals[i])) + '</td></tr>');
+  const rows = E.map((e, i) => '<tr><td>' + esc(monthWords(e.month) + (e.months.length > 1 ? ' (with ' + monthsAfter(e.months.length - 1) + ')' : '')) + '</td>' + layers.map((L) => '<td>' + esc(e[L.key] == null ? '—' : pounds(e[L.key])) + '</td>').join('') + '<td>' + esc(pounds(totals[i])) + '</td></tr>');
   const figures = '<details class="oty-figures"><summary>The figures in the picture</summary><div class="rv-tablewrap"><table class="rv-table"><thead><tr>' + head.map((h) => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div></details>';
   return '<div class="rv-chart oty-chart">' + svg + '</div>' + key + changeWords.map((t) => p(t, ' class="hint" data-oty-change="1"')).join('') + loggedWords + figures;
 }
@@ -92,8 +92,16 @@ function pictureHtml(o, names) {
 /** The changes the plan's log keeps (7.19.0), newest first, in words: '' when none. */
 function loggedHtml(o, names) {
   const logged = (o.logged || []).slice().reverse();
-  return logged.length ? '<p class="hint" data-oty-logged="1">' + esc(logged.length === 1 ? 'The change made since the plan was locked:' : 'The changes made since the plan was locked, newest first:') + '</p><ul class="hint" data-oty-logged-list="1">' + logged.map((c) => '<li>' + esc(changeLineOf(c, names)) + '</li>').join('') + '</ul>' : '';
+  // a change counts under the lock it was made under (WayChange.countsUnderLock): those made before the plan was last
+  // unlocked are listed apart, as what they are
+  const now = logged.filter((c) => c.current !== false), before = logged.filter((c) => c.current === false);
+  const list = (cs, attrs) => '<ul class="hint"' + attrs + '>' + cs.map((c) => '<li>' + esc(changeLineOf(c, names)) + '</li>').join('') + '</ul>';
+  return (now.length ? '<p class="hint" data-oty-logged="1">' + esc(now.length === 1 ? 'The change made since the plan was locked:' : 'The changes made since the plan was locked, newest first:') + '</p>' + list(now, ' data-oty-logged-list="1"') : '')
+    + (before.length ? '<p class="hint" data-oty-logged-before="1">' + esc(before.length === 1 ? 'A change made before the plan was last unlocked:' : 'Changes made before the plan was last unlocked, newest first:') + '</p>' + list(before, ' data-oty-logged-before-list="1"') : '');
 }
+
+/** The months recorded at once after a record's own: "the month after it", "the 3 months after it". */
+const monthsAfter = (n) => (n === 1 ? 'the month after it' : 'the ' + n + ' months after it');
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const shortMonth = (s) => { const m = /^(\d{4})-(\d{2})/.exec(String(s || '')); return m ? MON[+m[2] - 1] + ' ' + m[1].slice(2) : ''; };
@@ -132,7 +140,7 @@ export function overTheYearsHtml(o, { names = {} } = {}) {
   const head = '<h3>Over the years</h3>';
   const first = o.first, latest = o.latest;
   if (o.entries.length === 1) {
-    return '<div class="card oty-card" data-over-the-years="1">' + head + p('You have one record so far (' + monthWords(first.month) + (first.months.length > 1 ? ' and the ' + (first.months.length - 1) + ' months after it, recorded at once' : '') + '), so there is nothing to compare yet. As you record more, your pots at each record and each tax year\'s figures will show here.', ' class="rv-lead" data-oty-one="1"') + loggedHtml(o, names) + '</div>';
+    return '<div class="card oty-card" data-over-the-years="1">' + head + p('You have one record so far (' + monthWords(first.month) + (first.months.length > 1 ? ' and ' + monthsAfter(first.months.length - 1) + ', recorded at once' : '') + '), so there is nothing to compare yet. As you record more, your pots at each record and each tax year\'s figures will show here.', ' class="rv-lead" data-oty-one="1"') + loggedHtml(o, names) + '</div>';
   }
   const keys = ['pension', ...['isa', 'gia'].filter((k) => first[k] != null && latest[k] != null)];
   const tot = (e) => keys.reduce((t, k) => t + (k === 'pension' ? e.pension : e[k] || 0), 0);

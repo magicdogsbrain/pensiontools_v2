@@ -53,6 +53,29 @@ export function logOf(plan) {
   return Array.isArray(l) ? l.filter((e) => isObj(e)) : [];
 }
 
+/**
+ * Does an entry count under the plan's lock as it stands? An entry belongs to the lock it was made under, and counts — for
+ * the month, for "it was locked with", for the latest-change row and for "Change it back" — only while that lock holds: on a
+ * plan that is not locked, none does; on a locked plan, those made after its last unlock (`unlockedAt`, which every unlock
+ * writes), all of them on a plan never unlocked. A plan said to have been unlocked with no day of it kept counts those made
+ * on or after the day it was locked. The log itself is never cut (the guard reads it whole): older entries stay as history.
+ */
+export function countsUnderLock(plan, entry) {
+  const ds = plan && plan.decisionTool && isObj(plan.decisionTool.settings) ? plan.decisionTool.settings : null;
+  if (!ds || !ds.locked || !isObj(entry)) return false;
+  const at = Date.parse(entry.at);
+  if (!Number.isFinite(at)) return false;
+  if (ds.unlockedAt) { const un = Date.parse(ds.unlockedAt); return Number.isFinite(un) && at > un; }
+  if (!((+ds.unlockCount || 0) > 0)) return true;
+  const from = Date.parse(ds.lockedAt);
+  return Number.isFinite(from) && at >= from;
+}
+
+/** The entries that count under the plan's lock as it stands (countsUnderLock), oldest first. [] when none do. */
+export function lockLogOf(plan) {
+  return logOf(plan).filter((e) => countsUnderLock(plan, e));
+}
+
 /** The way of drawing, its dials and the mix, as a log entry keeps them. */
 export function wayOf(stress) {
   const s = isObj(stress) ? stress : {};
@@ -220,9 +243,9 @@ export function wayChangePatch(plan, { to = null, mix = null, back = null, at, d
   return { ok: true, patch: { 'stressTool.settings': after, strategy, [LOG_ROOT]: [...log.map(copy), entry] }, entry, stressAfter: after };
 }
 
-/** The latest change, and what "Change it back" puts back (its `was`), or null when the plan has no change logged. */
+/** The latest change under the lock as it stands, and what "Change it back" puts back (its `was`); null when none counts. */
 export function latestChangeOf(plan) {
-  const log = logOf(plan);
+  const log = lockLogOf(plan);
   return log.length ? log[log.length - 1] : null;
 }
 
@@ -233,10 +256,11 @@ export function latestChangeOf(plan) {
  * (its checksum marks every record "under these settings"), so it is never written; the month reads, on a copy, the way and
  * the mix the latest entry says, where they differ from those the plan was locked with: the four amounts in the latest
  * mix's proportions of the pension the copy holds, its weights, sleeve and glide, and the way's id and dials. A plan with
- * no log, or one changed and changed back, gets its Decision settings exactly as given (the same object).
+ * no log, or one changed and changed back, gets its Decision settings exactly as given (the same object); so does a plan whose
+ * entries were made under an earlier lock, or one not locked (countsUnderLock).
  */
 export function monthDecisionSettings(decisionSettings, plan) {
-  const log = logOf(plan);
+  const log = lockLogOf(plan);
   if (!log.length || !isObj(decisionSettings)) return decisionSettings;
   const first = log[0].was || {}, latest = log[log.length - 1].now || {};
   let out = null;
@@ -263,13 +287,14 @@ export function monthDecisionSettings(decisionSettings, plan) {
 
 /**
  * The changes, newest first, for the pages (the plan document, History's Over the years): { at, day ('YYYY-MM-DD'), month
- * ('YYYY-MM'), way: { from, to } | null, mix: { from, to } (mixWordsOf) | null, back, tested }.
+ * ('YYYY-MM'), way: { from, to } | null, mix: { from, to } (mixWordsOf) | null, back, tested, current }; `current` when it
+ * counts under the lock as it stands (countsUnderLock), false for one made under an earlier lock.
  */
 export function changesOf(plan) {
   return logOf(plan).map((e) => ({
     at: e.at, day: String(e.at || '').slice(0, 10), month: String(e.at || '').slice(0, 7),
     way: wayChanged(e.was, e.now) ? { from: e.was.strategyId, to: e.now.strategyId, dialsOnly: e.was.strategyId === e.now.strategyId } : null,
     mix: mixChanged(e.was, e.now) ? { from: mixWordsOf(e.was.mix), to: mixWordsOf(e.now.mix) } : null,
-    back: e.back === true, tested: isObj(e.tested) ? e.tested : null
+    back: e.back === true, tested: isObj(e.tested) ? e.tested : null, current: countsUnderLock(plan, e)
   })).reverse();
 }

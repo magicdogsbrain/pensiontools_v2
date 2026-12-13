@@ -35,7 +35,7 @@ import { dismissedOf } from '../answers/plan/tasks.js';
 import { monthlyNet } from '../answers/plan/spend.js';
 import { dbStartAgeOf } from '../ui/dbStartSetting.js';
 import { pctText, CHANCE_BARS } from './OneAnswer.js';
-import { logOf, mixChanged, mixWordsOf } from './WayChange.js';
+import { lockLogOf, mixChanged, mixWordsOf } from './WayChange.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const num = (v) => (v == null || v === '' || !Number.isFinite(+v) ? null : +v);
@@ -246,8 +246,9 @@ function changedOf(plan, ctx, { history, settings }) {
   // since changed (thisYearSentences 'where.yearChanged', the words the Tax Years tab says)
   const plan2 = [];
   // 7.19.0: a locked plan's way of drawing and mix change through its log of changes (WayChange.js), and its document is
-  // written again with each: the way and the mix it was locked with are the first entry's "was"
-  const log = logOf(plan);
+  // written again with each: the way and the mix it was locked with are the first entry's "was" — of the entries made under
+  // the lock as it stands (WayChange.countsUnderLock): one made before an unlock says nothing of this lock
+  const log = lockLogOf(plan);
   const lockedWay = log.length ? log[0].was.strategyId : (doc && doc.strategy && doc.strategy.id);
   const lastDay = (test) => { for (let i = log.length - 1; i >= 0; i--) if (test(log[i].was, log[i].now)) return String(log[i].at || '').slice(0, 10); return null; };
   if (lockedWay && settings && settings.strategyId && lockedWay !== settings.strategyId) plan2.push({ id: 'strategy', was: lockedWay, now: settings.strategyId, on: lastDay((a, b) => a.strategyId !== b.strategyId) });

@@ -43,6 +43,14 @@
  *      `closedAt`, the tax years after it, what you hold and its tick-offs, the plan document, the plan of record and their
  *      archives are refused (PlanClosed.closedPlanRefusal). Its months up to the close stay writable. The plan that carries it
  *      on takes no month before its first, on Month by month or as a saver's pot record or check-in (PlanClosed.successorRefusal).
+ *    - Stress, WITH one new entry in the plan's log of changes and only then (7.19.0, services/WayChange.js): the way of
+ *      drawing and the mix — WayChange.CHANGE_KEYS (the way's id, its dials and put-away inputs; the four amounts, whose
+ *      total may not move, their weights, the sleeve's flag, the mode and the glide), the root `strategy` block to match,
+ *      and the ladder's mark that it reads the dated assumption when the way moves to one that buys a ladder on a plan that
+ *      never had one. The entry's "was" must be the way and mix as stored and its "now" what the write leaves
+ *      (loggedChangeOf): a tab that loaded the plan before a change cannot put the old way back by saving. The log itself
+ *      (`strategyLog`, a root list) is never edited or removed; an entry is added only on a locked plan that is not
+ *      closed, one at a time (logWriteOf). Nothing else rides along: any other key in the same write is refused as ever.
  *    - Decision: the one-off rewrite of the old "Declining with age" spending profile (v6.2.1, made on load by
  *      DecisionRepository.loadDecisionDBAsync and saved with the next tax-year save), and only when it is exactly
  *      that rewrite (isDecliningBake).
@@ -81,13 +89,15 @@
  *    - the saved-plan migrations (storage/migrations.js). They write through FirestoreService directly (not through
  *      saveScenario) and keep their own rules: no key of a locked plan's Decision settings, and from step 2 no key of
  *      its Stress settings.
- *   Refused: everything else, including the strategy switch (ScenarioRepository.setActiveStrategy).
+ *   Refused: everything else, including the strategy switch without its log entry (ScenarioRepository.setActiveStrategy;
+ *   the logged change is ScenarioRepository.saveActiveWayChange).
  */
 import { TIMING_PIN_KEYS } from './PlanTiming.js';
 import { spendingSmileFactor } from './SpendingModel.js';
 import { unlockPatchesOf } from './PlanCommit.js';
 import { isClosedPlan, closesAhead, closureRefusal, closedPlanRefusal, successorRefusal, writeTouchesClosure, writeTouchesClosedParts, writeTouchesMonths, writeTouchesSaverMonths } from './PlanClosed.js';
 import { isExamplePlan } from './GuestPlans.js';
+import { LOG_ROOT, logOf, logWriteOf, loggedChangeOf, writeTouchesLog } from './WayChange.js';
 
 export const PLAN_LOCKED_CODE = 'plan-locked';
 /** What the person is told when a write is refused. Plain, and says where the unlock is. */
@@ -293,7 +303,7 @@ export function writeTouchesLockedParts(data) {
  * plan is open) goes as it always did, with no read of the stored plan's rules.
  */
 export function writeNeedsGuard(storedPlan, data) {
-  return writeTouchesLockedParts(data) || writeTouchesClosure(data) || (!!storedPlan && storedPlan.closedAt != null && writeTouchesClosedParts(data))
+  return writeTouchesLockedParts(data) || writeTouchesLog(data) || writeTouchesClosure(data) || (!!storedPlan && storedPlan.closedAt != null && writeTouchesClosedParts(data))
     || (!!storedPlan && storedPlan.before != null && (writeTouchesMonths(data) || writeTouchesSaverMonths(data)));
 }
 
@@ -331,20 +341,28 @@ export function lockedPlanWriteRefusal(plan, data, stressDefaults, { now = null 
   // The close (PlanClosed.js): its two keys once, on any plan; on a closed plan, nothing it froze.
   const closed = isClosedPlan(plan) || (!!plan && plan.closedAt != null);
   const closure = [...(closureRefusal(plan, data) || []), ...(closed ? closedPlanRefusal(plan, data) || [] : []), ...(successorRefusal(plan, data) || [])];
-  if (!(isLockedSettings(before.decision) || closed) || !writeTouchesLockedParts(data)) return closure.length ? closure : null;
+  // The log of changes (7.19.0, WayChange.js): never edited or removed; one entry more only on a locked plan, not closed.
+  const locked = isLockedSettings(before.decision);
+  const log = logWriteOf(plan, data, { locked, closed });
+  if (log.bad) closure.push(...log.bad);
+  if (!(locked || closed) || !writeTouchesLockedParts(data)) return closure.length ? closure : (log.entry ? [LOG_ROOT] : null);
   const after = lockedPartsAfter(plan, data);
   const orDefaults = (s) => (s === undefined ? stressDefaults : s);
   // With the unlock, and only then: the Stress defaults an unlock gives the plan (unlockPatchesOf), at exactly those values.
   // A closed plan is never unlocked, nor its start moved.
   const onUnlock = !closed && isUnlock(before.decision, after.decision) ? (unlockPatchesOf(orDefaults(before.stress)) || {}) : {};
   const stressNext = orDefaults(after.stress);
-  const stressBad = (lockedWriteRefusal('stress', { locked: true, closed, stored: orDefaults(before.stress), next: stressNext }) || [])
+  // With the one entry added to the log, and only then: the way of drawing and the mix, exactly as the entry says (7.19.0)
+  const change = log.entry ? loggedChangeOf({ before: orDefaults(before.stress), after: stressNext, strategyAfter: after.strategy, entry: log.entry, prev: logOf(plan) }) : null;
+  if (change && !change.ok) closure.push(LOG_ROOT);
+  const also = change && change.ok ? change.also : [];
+  const stressBad = (lockedWriteRefusal('stress', { locked: true, closed, stored: orDefaults(before.stress), next: stressNext, also }) || [])
     .filter((k) => !(k in onUnlock && isObj(stressNext) && text(stressNext[k]) === text(onUnlock[k])));
   const bad = [
     ...closure,
     ...stressBad.map((k) => 'stress.' + k),
     ...(lockedWriteRefusal('decision', { locked: true, closed, stored: before.decision, next: after.decision }) || []).map((k) => 'decision.' + k),
-    ...(text(before.strategy) !== text(after.strategy) ? ['strategy'] : [])
+    ...(text(before.strategy) !== text(after.strategy) && !(change && change.ok) ? ['strategy'] : [])
   ];
   return bad.length ? bad : null;
 }

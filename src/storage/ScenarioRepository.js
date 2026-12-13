@@ -56,6 +56,7 @@ import { pensionTodayPatch, isaTodayPatch } from '../services/PensionToday.js';
 import { isaBoxOf } from '../reading/money.js';
 import { partnerOf } from '../services/HouseholdLink.js';
 import { withV7Keys } from '../services/SaverPayIn.js';
+import { LOG_ROOT, logOf } from '../services/WayChange.js';
 
 /** A closed plan's household is read, not changed (6.56.0, PlanClosed.js): its partner's plan pairs with its successor. */
 function refuseClosedHousehold(scenario) {
@@ -903,6 +904,28 @@ export async function setActiveStrategy(id, params = {}) {
   await saveGuardedWrite(scenario.id, { strategy: block });
   if (cachedActiveScenario) cachedActiveScenario.strategy = block;
   return block;
+}
+
+/**
+ * The one logged change of a locked plan's way of drawing or mix (7.19.0, services/WayChange.js): `patch` is the write
+ * WayChange.wayChangePatch builds (the Stress settings, the strategy block, the log with one entry more), with the plan
+ * document lock.js documentPatch adds. Checked here against the plan as this tab loaded it, by the same rules the store
+ * applies to the plan as stored (LockedPlanGuard.lockedPlanWriteRefusal), and refused unless it adds exactly one entry; then
+ * written through the store, which checks it again. Every copy this tab holds goes after it, so every tab reads it as written.
+ * @returns {Promise<void>} throws PlanLockedError (nothing written) when refused
+ */
+export async function saveActiveWayChange(patch) {
+  const scenario = await getActiveScenarioAsync();
+  if (!scenario) throw new Error('No active scenario');
+  if (isClosedPlan(scenario) || (scenario && scenario.closedAt != null)) throw new PlanLockedError([LOG_ROOT], { closed: true });
+  const asLoaded = await getActiveScenarioAsStored();
+  const before = logOf(asLoaded).length;
+  if (!(patch && Array.isArray(patch[LOG_ROOT]) && patch[LOG_ROOT].length === before + 1) || !isLockedSettings(storedOf(scenario).decision)) throw new PlanLockedError([LOG_ROOT]);
+  const keys = lockedPlanWriteRefusal(asLoaded, patch, getDefaultStressSettings());
+  if (keys) throw new PlanLockedError(keys);
+  await saveGuardedWrite(scenario.id, patch);
+  invalidateScenarioCache();
+  dropStalePlanCopies();
 }
 
 /**

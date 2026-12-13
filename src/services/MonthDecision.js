@@ -40,6 +40,7 @@ import { cadenceMonths, cadenceOf } from './DrawCadence.js';
 import { nextMoneyIn } from '../answers/plan/held.js';
 import { beforeOf, closedAtOf, BEFORE_KINDS } from './PlanClosed.js';
 import { pensionLockOf } from './PensionLock.js';
+import { monthDecisionSettings } from './WayChange.js';
 
 /** The strategy names, as the registry's describe() gives them (equal, name for name: tests/monthDecision.test.js). */
 export const STRATEGY_NAME = Object.freeze({
@@ -184,7 +185,9 @@ export function monthInputsOf(plan, { now = new Date() } = {}) {
  * @param {{ equity, bond, cash, isa?, diversifier?, gia?, giaBasis? }} pots
  */
 export function decideMonth(I, ym, pots, { history = I.history, taxYears = I.taxYears, entered = null, paidAhead = false, draftLadder = null } = {}) {
-  const setup = engineSetup({ decisionSettings: I.settings, stressSettings: I.stressSettings, strategy: I.strategy, ...(I.now ? { now: I.now } : {}) });
+  // after a logged change of the way or the mix (7.19.0, WayChange.monthDecisionSettings): the month reads them on a copy; the
+  // record keeps the checksum of the Decision settings as stored (recordOf below), so no record reads as made under others
+  const setup = engineSetup({ decisionSettings: monthDecisionSettings(I.settings, I.plan), stressSettings: I.stressSettings, strategy: I.strategy, ...(I.now ? { now: I.now } : {}) });
   const spInfo = statePensionInfoFor(I.settings, taxYears, getTaxYearFromDate(ym), I.now);
   const deps = engineDeps(setup, { history, taxYears, spInfo, potsYear: I.potsYear, pots });
   const d = calcDecision(ym, +pots.equity || 0, +pots.bond || 0, +pots.cash || 0, deps);

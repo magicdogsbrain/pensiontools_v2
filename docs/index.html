@@ -1857,6 +1857,23 @@
     .rv-basis summary { cursor: pointer; font-weight: 600; margin-bottom: 6px; }
     .rv-tablewrap { overflow-x: auto; }
     .rv-chart { overflow-x: auto; }
+    /* 7.18.0: This period (Decision Tool entry) and Over the years (Decision Tool history) */
+    .decision-side { min-width: 0; }
+    .decision-side > * + * { margin-top: 12px; }
+    .tp-card h2 { font-size: 18px; margin: 0 0 4px; }
+    .tp-part { border-top: 1px solid var(--border); padding: 12px 0 4px; }
+    .tp-part h3 { font-size: 15px; margin: 0 0 6px; }
+    .tp-part p { margin: 0 0 8px; }
+    .tp-table td:first-child { min-width: 11em; }
+    .oty-card h3 { margin: 0 0 6px; }
+    .oty-card h4 { font-size: 15px; margin: 14px 0 6px; }
+    .oty-key { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 0; margin: 6px 0 8px; font-size: 13px; }
+    .oty-key li { display: flex; align-items: center; gap: 5px; }
+    .oty-figures summary { cursor: pointer; font-size: 13px; margin: 4px 0; }
+    #overTheYears:empty { display: none; }
+    .rv-chart.oty-chart svg { min-width: 0; }   /* the picture scales to a phone: its figures are in the table under it */
+    .card-alert-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .card-alert-actions button { font-size: 12px; padding: 4px 8px; }
     @media (max-width: 700px) {
       .rv-table th, .rv-table td { padding: 6px 4px; }
       .rv-table td:not(:first-child), .rv-table th:not(:first-child) { white-space: normal; width: 26%; }
@@ -2204,7 +2221,7 @@
     .assump .assump-kv .note { color: var(--text-muted); font-size: 12px; grid-column: 2; }
     @media (max-width: 700px) { .assump .assump-kv > div { grid-template-columns: 1fr; } .assump .assump-kv .note { grid-column: 1; } }
     </style>
-  <script type="module" crossorigin src="./assets/main-usjqKr3H.js"></script>
+  <script type="module" crossorigin src="./assets/main-DMS4QUhe.js"></script>
 </head>
 <body>
   <!-- Global Loading Overlay -->
@@ -2440,17 +2457,20 @@
               </form>
             </div>
 
-            <!-- Output Panel -->
+            <!-- Output Panel: the month's figures, then This period (7.18.0: what has changed, where you stand, what you can do) -->
+            <div class="decision-side" id="decisionSide">
             <div id="whereAmILine"></div>
             <div id="decisionOutput">
-              <div class="card">
+              <div class="card decision-placeholder">
                 <div class="loading">
                   <p>Enter your fund values and click Calculate to see this month's figures.</p>
                 </div>
               </div>
             </div>
+            <div id="thisPeriod" hidden></div>
             <!-- 7.13.0: the years left, tested from the pots as they are now (Stress Tester → From here) -->
             <p style="margin:10px 0 0;" id="decisionFromHere"><button type="button" class="secondary" data-on-click="openFromHere()">Test the years left from here</button> <span class="hint">the same test as the plan's, from your money today</span></p>
+            </div>
           </div>
         </div>
 
@@ -2710,6 +2730,7 @@
         </div>
         <div id="decision-history" class="decision-subtab hidden">
           <div class="history-full-page">
+            <div id="overTheYears"></div>   <!-- 7.18.0: the pots at each record and a row per tax year, from the records only -->
             <div id="planVsActual"></div>
             <!-- History header with actions -->
             <div class="history-header">

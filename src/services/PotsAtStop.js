@@ -44,7 +44,7 @@ export const potsAtStopBuilds = () => builds;
 export function savingPathAt({ settings = {}, timing, accumulation = {}, holdings = null, phases = null, explicit, now = new Date(), env = {} } = {}) {
   const s = settings || {};
   const key = JSON.stringify([monthKey(now), timing.currentAge, timing.shapeAgeNow, explicit, (accumulation || {}).escalationPct ?? null, s.chargesPct, s.isaGrowth, s.isaReturn, s.equityMin, s.bondMin, s.cashTarget, s.taggedFunds || null, s.allocMode || null,
-    (accumulation || {}).savingMix || null, phases && phases.saving ? phases.saving : null, holdings, env && env.futureReturns ? 'env' : null]);
+    (accumulation || {}).savingMix || null, phases && phases.saving ? phases.saving : null, phases && phases.moving && phases.moving.window ? phases.moving.window : null, holdings, env && env.futureReturns ? 'env' : null]);
   let path = env && env.futureReturns ? null : MEMO.get(key);
   if (!path) {
     builds++;

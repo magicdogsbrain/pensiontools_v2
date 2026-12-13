@@ -6,6 +6,7 @@
 
 /** The tabs the More sheet holds: the bottom bar's More button lights up while one of them is open. */
 export const MORE_TABS = Object.freeze(['accumulation', 'transition', 'household']);
+const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /**
  * @param {{ version: string, householdVisible: boolean, accumulationVisible?: boolean, transitionName?: string|null }} o  the
@@ -16,8 +17,8 @@ export const MORE_TABS = Object.freeze(['accumulation', 'transition', 'household
 export function moreSheetHtml({ version, householdVisible, accumulationVisible = true, transitionName = null }) {
   return '<button type="button" data-on-click="closeMobileSheet(); openWhatsNew();">&#127381; What\'s new (v' + version + ')</button>'
     + (accumulationVisible ? '<button type="button" data-on-click="mobileGo(\'accumulation\')">&#128176; Saving</button>' : '')
-    // living on the plan (7.11.1, keepHoldingsUi.transitionTabName): the tab by its name then, never "the move"
-    + '<button type="button" data-on-click="mobileGo(\'transition\')">&#128260; ' + (transitionName && transitionName !== 'Transition' ? transitionName + ': what you hold' : 'Transition: what you hold, and the move') + '</button>'
+    // the Moving tab (7.17.0, keepHoldingsUi.transitionTabName: one name for every plan)
+    + '<button type="button" data-on-click="mobileGo(\'transition\')">&#128260; ' + esc(transitionName || 'Moving') + ': your timeline, the bridge and your mix</button>'
     + (householdVisible ? '<button type="button" data-on-click="mobileGo(\'household\')">&#128106; Household (couples)</button>' : '')
     + '<button type="button" data-on-click="closeMobileSheet(); switchToTab(\'strategies\'); setTimeout(() => showStrategyPage(\'assumptions\'), 300);">&#128203; Assumptions &amp; data</button>';
 }

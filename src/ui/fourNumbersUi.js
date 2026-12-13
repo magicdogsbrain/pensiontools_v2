@@ -180,7 +180,7 @@ export function installFourNumbers(win, doc, deps) {
 }
 
 /** The active plan as the block reads it: the plans entered as the planner reads them (homeBannerUi entriesOf), on today. */
-async function activePlanRead() {
+export async function activePlanRead() {
   const [plans, id] = await Promise.all([listScenariosAsync(), getActiveScenarioId()]);
   const now = todayOf();
   const entries = entriesOfPlans(plans, now);

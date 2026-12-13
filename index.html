@@ -2295,7 +2295,7 @@
           <button class="tab" data-tab="strategies">Strategies</button>
           <button class="tab active" data-tab="decision">Decision Tool</button>
           <button class="tab" data-tab="accumulation">Saving</button>
-          <button class="tab" data-tab="transition">Transition</button>
+          <button class="tab" data-tab="transition">Moving</button>
           <button class="tab" data-tab="household">Household</button>
         </nav>
       </div>
@@ -4256,7 +4256,7 @@
     import { proportions as holdingsProportions } from './src/services/Holdings.js';
     import { tickMove, untickMove } from './src/services/TransitionPlanner.js';   // the move's target, diff and schedule are the one reading's (step F6: keepHoldingsUi.transitionHeld → moveOf)
     import { transitionHtml, heldMixLineHtml } from './src/ui/components/TransitionView.js';
-    import { movingOf, heldListByClass } from './src/services/MovingByClass.js'; import { movingHtml, heldListCsv } from './src/ui/movingByClassView.js'; import { usesLadder } from './src/services/LadderYield.js'; import { boughtForMoving, planPayInOf } from './src/services/MovingInputs.js';
+    import { movingOf, heldListByClass } from './src/services/MovingByClass.js'; import { heldListCsv } from './src/ui/movingByClassView.js'; import { movingPageHtml, installMovingPage, lockedWindowRefusal } from './src/ui/movingPageUi.js'; import { installBridgeWays } from './src/ui/bridgeUi.js'; import { installMixPathCompare } from './src/ui/mixPathUi.js'; import { usesLadder } from './src/services/LadderYield.js'; import { boughtForMoving, planPayInOf } from './src/services/MovingInputs.js';
     import { typedLineOf, ordersOf as holdOrdersOf } from './src/answers/plan/hold.js';   // "Add a line" and the paste's orders: the simple view's readers (step F6)
     import { installKeepHandlers, transitionHeld, nameTransitionTab, installKeepTestHandlers, transitionKeepTest, keepLineHtml } from './src/ui/keepHoldingsUi.js'; import { installStressPanel } from './src/ui/stressPanelUi.js'; import { markFact, markWithin, tableAttr, cellAttr, asWhatIf } from './src/reading/mark.js'; import { markFieldBoxes, fieldAttrOf } from './src/reading/fields.js'; import { trackBusy } from './src/reading/busy.js';   // "Try the bad years" on the Scenarios page (7.9.0)
     import { parsePaste, matchRows, mergeLedger, categorise, applyPaste } from './src/services/HoldingsPaste.js';
@@ -7136,7 +7136,7 @@
         const M = movingOf(plan, { now, settings, ladder, yields, bought: B.bought, planPayIn, spareInvested: B.spareInvested });
         const locked = !!(plan.decisionTool && plan.decisionTool.settings && plan.decisionTool.settings.locked);
         window._mvFundingRows = M.funding ? M.funding.rows.map((r) => ({ Y: r.Y, need: r.need })) : [];
-        box.innerHTML = movingHtml(M, { listed: heldListByClass(plan.holdings), yields, ladderKind, locked });
+        box.innerHTML = movingPageHtml(plan, M, { now, settings, plans: await listScenariosAsync().catch(() => []), movingOpts: { listed: heldListByClass(plan.holdings), yields, ladderKind, locked } });   // 7.17.0: timeline, bridge, the path of your mix, before you stop (src/ui/movingPageUi.js)
       } catch (e) { console.error('transition', e); box.innerHTML = '<p class="hint">Could not build this page: ' + budEsc(e.message) + '</p>'; }
     };
     async function saveTransitionPart(change, words) {
@@ -7161,17 +7161,17 @@
     window.saveRungMoney = function (val) { const n = typedOrNull(val); return saveTransitionPart((tr) => { if (n != null) tr.rungMoney = n; else delete tr.rungMoney; }); };
     window.fillEveryRung = function () { const rows = window._mvFundingRows || []; if (rows.length) return saveTransitionPart((tr) => { tr.funded = Object.fromEntries(rows.map((r) => [r.Y, Math.round(r.need)])); }, 'Saved: a rung for every year. Each one can still be changed.'); };
     window.clearFunded = function () { return saveTransitionPart((tr) => { delete tr.funded; }, 'Cleared.'); };
-    window.setKeepMix = function (on) { return saveTransitionPart((tr) => { if (on) tr.keepMix = { at: dayKeyOf(todayOf()) }; else delete tr.keepMix; }, on ? 'Saved: you keep your mix as it is.' : 'Taken back.'); };
+    installMovingPage(window, { save: saveTransitionPart, today: () => dayKeyOf(todayOf()) }); window.setKeepMix = function (on) { return saveTransitionPart((tr) => { if (on) tr.keepMix = { at: dayKeyOf(todayOf()) }; else delete tr.keepMix; }, on ? 'Saved: you keep your mix as it is.' : 'Taken back.'); };
     window.saveFunded = function (Y, val) {
       const n = Math.max(0, Math.round(+val || 0));
       return saveTransitionPart((tr) => { const f = tr.funded && typeof tr.funded === 'object' ? tr.funded : {}; if (n > 0) f[Y] = n; else delete f[Y]; tr.funded = f; });
     };
     window.setMoveWindow = async function (years) {
-      const sc = await getActiveScenarioAsStored().catch(() => null);
+      const sc = await getActiveScenarioAsStored().catch(() => null); if (lockedWindowRefusal(sc)) { showToast(lockedWindowRefusal(sc), 'warning'); await loadTransitionUI(); return; }   // 7.17.0: a locked plan keeps it
       const p = sc ? phaseChoicePatch(sc, 'window', years, { at: new Date().toISOString(), today: dayKeyOf(todayOf()) }) : { ok: false, problem: 'notHere' };
       if (!p.ok) { showToast('The move’s years cannot be changed on this plan now.', 'error'); return; }
       try { await saveActivePhases(p.patch.phases); } catch (e) { showToast(isPlanLockedError(e) ? 'This plan is locked: the move’s years stay as they are.' : 'Could not save: ' + e.message, 'error'); return; }
-      await repaintAfterWrite('save'); showToast('Saved: the move takes ' + (years === 1 ? 'one year' : years + ' years') + ' before you stop.', 'success');
+      await repaintAfterWrite('save'); showToast(years === 0 ? 'Saved: you keep your saving mix to the stop.' : 'Saved: start moving ' + (years === 1 ? 'one year' : years + ' years') + ' before you stop.', 'success');
       await loadTransitionUI();
     };
     window.downloadHeldList = async function () {
@@ -9222,7 +9222,7 @@
         if (window._acAutosave) await window._acAutosave.loaded();
         window.loadFourNumbers && window.loadFourNumbers(); window.runOnTrackCheck();   // "Am I on course?" runs when the tab opens, in the worker, as the simple view's home does (lead4.md R6); the four numbers' boxes first (7.16.0)
       } catch (e) { console.error('Accumulation load error:', e); }
-    }; installSavingPage(window, document, { runInWorker, showToast, flush: async () => { if (window._acAutosave) await window._acAutosave.flush(); }, ready: () => window._marketReady, afterSave: async () => { await repaintAfterWrite('save'); await window.loadAccumulationUI(); } });   // the four numbers and the quick questions (7.16.0, src/ui/fourNumbersUi.js)
+    }; installBridgeWays(window, document, { runInWorker }); installMixPathCompare(window, document, { runInWorker }); installSavingPage(window, document, { runInWorker, showToast, flush: async () => { if (window._acAutosave) await window._acAutosave.flush(); }, ready: () => window._marketReady, afterSave: async () => { await repaintAfterWrite('save'); await window.loadAccumulationUI(); } });   // the four numbers and the quick questions (7.16.0, src/ui/fourNumbersUi.js)
 
     window.saveAccumulationUI = async function () {   // the same write as a box changing (7.12.0): the ages through the plan's own, a new pot today this month's record
       try { const a = window._acAutosave; if (!a.checkNow()) return; const t = saveOutcomeToast(await a.run(), 'Accumulation plan'); showToast(t.words, t.kind, t.kind === 'success' ? 3000 : 6000); } catch (e) { showToast('Could not save: ' + e.message, 'error'); }   // "Saved" only when something was written; a refusal says why

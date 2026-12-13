@@ -11,7 +11,7 @@ describe('loadTransitionUI reads by class', () => {
     const at = src.indexOf('window.loadTransitionUI = async function');
     const body = src.slice(at, src.indexOf('async function saveTransitionPart', at));
     expect(body).toContain('movingOf(');
-    expect(body).toContain('movingHtml(');
+    expect(body).toContain('movingPageHtml(');   // 7.17.0: the Moving tab's page (src/ui/movingPageUi.js), movingHtml inside it
     for (const reader of ['transitionHeld(', 'diffHoldings(', 'transitionGaps(', 'targetHoldings(', 'transitionSequence(', 'getActiveHoldings(']) expect(body.indexOf(reader), reader).toBe(-1);
   });
 });

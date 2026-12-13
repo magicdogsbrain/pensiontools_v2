@@ -98,13 +98,13 @@ describe('Account → "Reset" with a locked plan open (guest)', () => {
   });
 });
 
-describe('(d) the phone menu has Transition', () => {
+describe('(d) the phone menu has the Moving tab (Transition until 7.17.0)', () => {
   it('the More sheet lists it after the Saving tab, with a handler the page can run', () => {
     const sheet = moreSheetHtml({ version: '6.20.2', householdVisible: false });
     const acc = sheet.indexOf("mobileGo('accumulation')"), tr = sheet.indexOf("mobileGo('transition')");
     expect(acc).toBeGreaterThan(0);
     expect(tr).toBeGreaterThan(acc);
-    expect(sheet).toContain('Transition');
+    expect(sheet).toContain('Moving');
     for (const m of sheet.matchAll(/data-on-click="([^"]+)"/g)) expect(() => parse(m[1].replace(/&#39;/g, "'"))).not.toThrow();
     expect(sheet).not.toContain("mobileGo('household')");
     expect(moreSheetHtml({ version: '6.20.2', householdVisible: true })).toContain("mobileGo('household')");

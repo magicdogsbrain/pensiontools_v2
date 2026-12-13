@@ -20,11 +20,14 @@ import { simulationConfigFromSettings } from './SimulationConfig.js';
 
 /** Real-terms per-year other income, extra need and windfalls from the lumpy settings (approximate indexation). */
 export function lumpyByYear(settings, cfg, years, assumedCpi = 0.025) {
-  const otherIncomeByYear = [], extraNeedByYear = [], windfallByYear = [];
+  const otherIncomeByYear = [], extraNeedByYear = [], windfallByYear = [], dbByYear = [];
   const real = (amount, mode, y) => mode === 'level' ? amount / Math.pow(1 + assumedCpi, y) : amount;   // cpi & lpi5 ≈ level in real terms
   for (let y = 0; y <= years; y++) {
     let inc = (cfg.other || settings.other || 0);
-    if ((cfg.dbAmount || 0) > 0 && y >= (cfg.dbStartYear || 0)) inc += real(cfg.dbAmount, cfg.dbIndexation || 'lpi5', y);
+    // (the final-salary part of the other income, kept apart for the life timeline (7.17.0): the same figure, read once)
+    const db = (cfg.dbAmount || 0) > 0 && y >= (cfg.dbStartYear || 0) ? real(cfg.dbAmount, cfg.dbIndexation || 'lpi5', y) : 0;
+    inc += db;
+    dbByYear.push(db);
     for (const s of cfg.extraIncomes || []) if (s.annual > 0 && y >= (s.startYear || 0) && (s.endYear == null || y <= s.endYear)) inc += real(s.annual, s.indexation || 'lpi5', y);
     let need = 0;
     for (const w of cfg.extraWithdrawals || []) { if (!(w.amount > 0) || w.year == null) continue; const runs = Math.max(1, w.years || 1); if (y >= w.year && y < w.year + runs) need += real(w.amount, w.indexation || 'cpi', y); }
@@ -36,7 +39,7 @@ export function lumpyByYear(settings, cfg, years, assumedCpi = 0.025) {
     for (const w of cfg.windfalls || []) if (w.amount > 0 && w.year === y) lump += real(w.amount, w.indexation || 'cpi', y);
     otherIncomeByYear.push(inc); extraNeedByYear.push(need); windfallByYear.push(lump);
   }
-  return { otherIncomeByYear, extraNeedByYear, windfallByYear };
+  return { otherIncomeByYear, extraNeedByYear, windfallByYear, dbByYear };
 }
 
 /**
@@ -102,7 +105,7 @@ export function planNeedOf(settings, cfg, { startAge, now, maxYears = 45 } = {})
   // Other income (DB pension, income streams, 'other') and extra withdrawals (one-off spends), in
   // today's money, per plan year. The P&V engine handles these itself (pnvCfg keeps the raw
   // schedule); the ladder/floor strategies buy the NET need: target + extras − other income.
-  const { otherIncomeByYear: otherBase, extraNeedByYear, windfallByYear } = lumpyByYear(settings, cfg, durationYears);
+  const { otherIncomeByYear: otherBase, extraNeedByYear, windfallByYear, dbByYear } = lumpyByYear(settings, cfg, durationYears);
   const hasWindfall = windfallByYear.some((v) => v > 0);
   const hasLumpy = otherBase.some((v) => v > 0) || extraNeedByYear.some((v) => v > 0) || hasWindfall;
   const needByYear = Array.from({ length: durationYears + 1 }, (_, y) => (rawSchedule ? (rawSchedule[Math.min(y, rawSchedule.length - 1)] ?? target) : target) + extraNeedByYear[y]);
@@ -146,13 +149,20 @@ export function planNeedOf(settings, cfg, { startAge, now, maxYears = 45 } = {})
   // year's rate for its months, as Pots & Valves takes it (the pounds of the months as a rate a year, then their share).
   const bands = { pa: settings.pa ?? 12570, brl: settings.brl ?? 50270, hrl: settings.hrl ?? 125140 };
   const netAt = (g) => grossToNet(Math.max(0, g), bands.pa, bands.brl, bands.hrl);
-  const closedPay = closed > 0 ? payClosedYears(needByYear.map((v, y) => owed(v, y, otherOpen[y])), closed, isa, {
-    costOf: (y, g) => share(y) * (netAt(otherOpen[y] + g / share(y)) - netAt(otherOpen[y])),
+  const costOf = (y, g) => share(y) * (netAt(otherOpen[y] + g / share(y)) - netAt(otherOpen[y]));
+  // what the pots must pay in each year, in pounds for its months, after the income that comes anyway and the lump sums: the
+  // figure every way is asked for (the life timeline and the bridge years read it, 7.17.0; nothing here reads it back)
+  const fromPotsByYear = needByYear.map((v, y) => owed(v, y, otherOpen[y]));
+  const closedPay = closed > 0 ? payClosedYears(fromPotsByYear, closed, isa, {
+    costOf,
     grossFor: (y, m) => share(y) * (netToGross(netAt(otherOpen[y]) + m / share(y), bands.pa, bands.brl, bands.hrl) - otherOpen[y])
   }) : null;
+  // what each closed year costs the money outside the pension when it is paid in full (the bridge years' need, 7.17.0)
+  const closedCostByYear = Array.from({ length: closed }, (_, y) => costOf(y, fromPotsByYear[y]));
   // Other income a year, as the ways read it: the closed years' ISA pays as other income in them (a rate, as above)
   const otherIncomeByYear = closedPay ? otherOpen.map((v, y) => (y < closed ? v + closedPay.paid[y] / share(y) : v)) : otherOpen;
-  return { params, timing, cfg, lived, startAge, pot, isa, target, spAnnual, spStartYear, durationYears, rawSchedule, extraNeedByYear, windfallByYear, hasLumpy, needByYear, windfallUse, otherOpen, otherIncomeByYear, lockRaw, closed, closedPay, monthsGone, y0, y0Sp, spFirstYearRatioTaxYear };
+  return { params, timing, cfg, lived, startAge, pot, isa, target, spAnnual, spStartYear, durationYears, rawSchedule, extraNeedByYear, windfallByYear, hasLumpy, needByYear, windfallUse, otherOpen, otherIncomeByYear, lockRaw, closed, closedPay, monthsGone, y0, y0Sp, spFirstYearRatioTaxYear,
+    otherBase, dbByYear, fromPotsByYear, closedCostByYear };
 }
 
 /** The plan's `pensionLock` from its need (planNeedOf): the access age, the closed years, what was paid and left unpaid in each, and their months. */

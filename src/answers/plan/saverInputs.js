@@ -56,7 +56,7 @@ import { SCHEMA_B } from '../b/schema.js';
 import { checkInputs, draftTextOf } from '../shared/validate.js';
 import { fullStatePensionYearly, SAVING, LEVEL_DEFAULT } from '../shared/rules.js';
 import { keptSexOf, planLevelOf } from './life.js';
-import { planLevelChosen } from '../../services/Phases.js';
+import { planLevelChosen, windowChosenOf, windowYearsOf } from '../../services/Phases.js';
 import { effectiveStressSettings, planStage } from '../../services/PlanReading.js';
 import { deriveTiming } from '../../services/PlanTiming.js';
 import { proportions } from '../../services/Holdings.js';
@@ -253,7 +253,10 @@ export function saverInputsOf(plan, { today, checkIn = null, plans = [] } = {}) 
   // how the tax-free part is taken (step F2, lead4.md D6; src/reading/access.js): the plan's one field — the plan's own test
   // reads it through fromPlan; B opened from the plan carries it as "already had the tax-free part" (saverDraftOf)
   const taxEnv = accessOf(plan).method === 'drawdown' ? { taxFreeTaken: true } : {};
-  const env = { ...(exactLevels ? {} : { mix: mixes.drawing, savingMix: mixes.saving }), ...(scheme ? { scheme } : {}), ...taxEnv, fromPlan };
+  // "Start moving N years before you stop" (7.17.0): ONE setting — the plan's chosen window, as its own saving test reads it
+  // (SavingPath.savingCoreFrom); a plan that never chose hands on nothing, so B's own ten years stand, to the last digit
+  const slideEnv = windowChosenOf(plan) ? { slideYears: windowYearsOf(plan) } : {};
+  const env = { ...(exactLevels ? {} : { mix: mixes.drawing, savingMix: mixes.saving }), ...(scheme ? { scheme } : {}), ...taxEnv, ...slideEnv, fromPlan };
 
   // the answer's own level (7.8.0): the person's only when they chose it (the kept answer row's `levelChosen`); a level
   // stored before 7.8.0 ("9 in 10" was everyone's default) is Balanced. No figure of the plan's, so it stays the answer's

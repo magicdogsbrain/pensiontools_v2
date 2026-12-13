@@ -7,11 +7,9 @@
 import { holdingsWith } from '../services/HoldingsRecord.js';
 import { typedTaxYears, tooEarlyOf } from '../answers/plan/hold.js';
 import { GAPS } from '../v7/copy/gaps.js';
-import { lifeOf } from '../answers/plan/gaps.js';
-import { heldPhase, windowYearsOf } from '../services/Phases.js';
+import { windowYearsOf } from '../services/Phases.js';
 import { phaseChoicePatch } from '../answers/plan/review.js';
 import { REVIEW } from '../v7/copy/review.js';
-import { PLAN } from '../v7/copy/plan.js';
 import { moveOf } from '../answers/plan/move.js';
 import { keepTestOf, amendPatch, withdrawPatch, sayKeep } from '../answers/plan/keepTest.js';
 import { sayHeldPatch, agreeWithdrawPatch } from '../answers/plan/agree.js';
@@ -45,18 +43,20 @@ export function keepOfChoice(value, was, firstYear = null) {
 }
 
 /**
- * The full view's name for its Transition tab (7.11.1): "Your plan’s mix" while the plan is what is held (living on it, or
- * Moving once what is held was accepted: the phase V7's home reads), else "Transition" — a retired person is never shown a
- * move phase by the tab's name.
+ * The full view's name for its Transition tab: "Moving" (7.17.0) for every plan — the life timeline, the bridge years, the
+ * path of the mix and the facts before you stop, whatever the phase. (7.11.1 named it by the phase; one name now.)
  */
+export const TRANSITION_TAB_NAME = 'Moving';
 export function transitionTabName(scenario, today = todayOf()) {
-  try { return scenario && heldPhase(lifeOf(scenario, new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12))) ? PLAN.steps.move.short : 'Transition'; } catch { return 'Transition'; }
+  void scenario; void today;
+  return TRANSITION_TAB_NAME;
 }
 
 /** Names the full view's Transition tab in `doc` by the phase (transitionTabName); `read()` gives the stored plan. The name. */
 export async function nameTransitionTab(doc, read, fallback = null, today = todayOf()) {
   let plan = null; try { plan = (await read()) || fallback; } catch { plan = fallback; }
   const name = transitionTabName(plan, today);
+
   const tb = doc && doc.querySelector ? doc.querySelector('.tab[data-tab="transition"]') : null;
   if (tb) tb.textContent = name;
   return name;

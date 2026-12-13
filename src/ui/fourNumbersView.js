@@ -212,6 +212,7 @@ export const WHAT_IF_WORDS = Object.freeze({
   stopPayingIn: { button: 'Stop paying in now', head: 'If you stopped paying in now (yours, your employer\'s and into savings):' },
   payHalf: { button: 'Pay in half', head: 'If you paid in half as much (every part of it):' },
   oneMoreYear: { button: 'One more year', head: 'If you stopped a year later:' },
+  statePensionLater: { button: 'State Pension a year later', head: 'If your State Pension started a year later:' },
   lumpNow: { button: 'A lump sum now', head: (r) => 'If you put ' + pounds(r.amount) + ' of your own into your pension now (it lands as ' + pounds(Math.round(r.amount * 1.25)) + ' with basic-rate tax added back):' },
   partTime: { button: 'Part-time after you stop', head: (r, n) => 'If you stopped full-time at ' + n.stopAge + ', then earned ' + pounds(r.yearly) + ' a year part-time (before tax) for ' + r.years + (r.years === 1 ? ' year' : ' years') + ':' }
 });

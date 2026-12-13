@@ -286,20 +286,20 @@ describe('(10) the order sheet, where it is', () => {
 });
 
 describe('(11) the full view says it plainly', () => {
-  it('the Transition tab is named by the phase the home reads', () => {
-    expect(transitionTabName(alex(), noon(TODAY))).toBe(PLAN.steps.move.short);
-    expect(transitionTabName(sam(), noon(TODAY))).toBe('Transition');
-    expect(moreSheetHtml({ version: '7.11.1', householdVisible: false, transitionName: PLAN.steps.move.short })).toContain(PLAN.steps.move.short + ': what you hold');
-    expect(moreSheetHtml({ version: '7.11.1', householdVisible: false })).toContain('Transition: what you hold, and the move');
+  it('the tab is "Moving" for every plan (7.17.0), whatever the phase', () => {
+    expect(transitionTabName(alex(), noon(TODAY))).toBe('Moving');
+    expect(transitionTabName(sam(), noon(TODAY))).toBe('Moving');
+    expect(moreSheetHtml({ version: '7.17.0', householdVisible: false, transitionName: 'Moving' })).toContain('Moving: your timeline, the bridge and your mix');
+    expect(moreSheetHtml({ version: '7.17.0', householdVisible: false })).toContain('Moving: your timeline, the bridge and your mix');
   });
 
-  it('the page names its tab from the stored plan, and keeps "Transition" when it cannot read one', async () => {
+  it('the page names its tab "Moving", with or without a plan to read', async () => {
     const doc = document.implementation.createHTMLDocument('tabs');
     doc.body.innerHTML = '<button class="tab" data-tab="transition">Transition</button>';
-    expect(await nameTransitionTab(doc, async () => alex(), null, noon(TODAY))).toBe(PLAN.steps.move.short);
-    expect(doc.querySelector('.tab').textContent).toBe(PLAN.steps.move.short);
-    expect(await nameTransitionTab(doc, async () => { throw new Error('no plan'); }, null, noon(TODAY))).toBe('Transition');
-    expect(doc.querySelector('.tab').textContent).toBe('Transition');
+    expect(await nameTransitionTab(doc, async () => alex(), null, noon(TODAY))).toBe('Moving');
+    expect(doc.querySelector('.tab').textContent).toBe('Moving');
+    expect(await nameTransitionTab(doc, async () => { throw new Error('no plan'); }, null, noon(TODAY))).toBe('Moving');
+    expect(doc.querySelector('.tab').textContent).toBe('Moving');
   });
 
   it('living on the plan, an ISA line is outside the pension — never "left alone" by a move — in both views', () => {

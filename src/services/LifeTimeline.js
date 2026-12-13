@@ -1,0 +1,221 @@
+/**
+ * The life timeline (7.17.0): one line of ages for the open plan — today, the stop, each pension opening, a final-salary
+ * pension starting, the State Pension, lump sums due and the age the plan is tested to — with what pays each year above
+ * it and what each stretch between two marks needs from the pots below it. A linked partner's stop and State Pension age
+ * are marked on the same line.
+ *
+ * No arithmetic of its own: every figure is the plan's own, read where the test reads it — the year-by-year need, the
+ * income that comes anyway, the lump sums and the years the pension is still closed from services/PlanNeed.js planNeedOf
+ * (the first half of every way's plan: strategies/stressTest.js planFromSettings), the ages and dates from the readers both
+ * views use (PlanTiming, reading/timing.js, reading/statePension.js). So the marks are the dates the test itself uses.
+ *
+ *   lifeTimelineOf(plan, { now, settings, partner })  → { ok, ... } (see below), or { ok: false, why }
+ *   stretchesOf(years, cuts)                          the stretches between the cuts, each with its years and what it needs
+ *
+ * The axis is tax years, each labelled by the age reached in it (the plan's own way of counting: PlanTiming.ageInTaxYear).
+ * Pounds are today's money, before tax, for the months each year pays for. Pure: no storage, no DOM, the clock is `now`.
+ */
+import { deriveTiming, taxYearStartOf, taxYearLabel, ageInTaxYear, ageOnDate, accessAgeOf, pensionOpensSentence, monthName } from './PlanTiming.js';
+import { lastDayBeforeChange, PENSION_ACCESS } from './PensionAge.js';
+import { planNeedOf } from './PlanNeed.js';
+import { simulationConfigFromSettings } from './SimulationConfig.js';
+import { spIn, monthsOf } from './PaidYear.js';
+import { statePensionOf } from '../reading/statePension.js';
+
+const num = (v) => (Number.isFinite(+v) ? +v : 0);
+const r0 = (v) => Math.round(num(v));
+
+/** The kinds of mark, in the order they are listed when two fall in the same year. */
+export const MARK_ORDER = Object.freeze(['today', 'stop', 'partnerStop', 'pensionOpens', 'finalSalary', 'statePension', 'partnerSp', 'lump', 'end']);
+/** What pays a year, in the order the bars stack (bottom up). */
+export const SOURCES = Object.freeze(['statePension', 'finalSalary', 'other', 'outside', 'pension']);
+export const SOURCE_WORDS = Object.freeze({
+  earnings: 'Earnings (you are working)', statePension: 'State Pension', finalSalary: 'Final-salary pension',
+  other: 'Other income and lump sums', outside: 'ISAs and savings', pension: 'Your pots (pension, and what is left in ISAs and savings)'
+});
+
+/** The stretches between consecutive cuts (tax years), over the plan's years: each with the years it holds and what it needs. */
+export function stretchesOf(years, cuts) {
+  const plan = years.filter((y) => y.phase === 'plan');
+  if (!plan.length) return [];
+  const first = plan[0].Y, after = plan[plan.length - 1].Y + 1;
+  const at = [...new Set([first, ...cuts.filter((c) => c > first && c < after), after])].sort((a, b) => a - b);
+  const out = [];
+  for (let i = 0; i + 1 < at.length; i++) {
+    const ys = plan.filter((y) => y.Y >= at[i] && y.Y < at[i + 1]);
+    if (!ys.length) continue;
+    const fromPots = ys.reduce((t, y) => t + y.fromPots, 0);
+    const outside = ys.reduce((t, y) => t + y.outside, 0);
+    const short = ys.reduce((t, y) => t + y.short, 0);
+    const closed = ys.every((y) => y.closed);
+    const months = ys.reduce((t, y) => t + y.months, 0);
+    const rates = ys.filter((y) => y.months > 0).map((y) => y.fromPots * 12 / y.months);
+    const even = !rates.length || Math.max(...rates) - Math.min(...rates) <= 0.01 * Math.max(1, ...rates);
+    out.push({
+      fromY: at[i], toY: at[i + 1], fromAge: ys[0].age, toAge: ys[ys.length - 1].age + 1, years: ys.length, months,
+      closed, even, needAll: r0(fromPots), needYear: months > 0 ? r0(fromPots * 12 / months) : 0, outside: r0(outside), short: r0(short),
+      comesAnyway: r0(ys.reduce((t, y) => t + y.statePension + y.finalSalary + y.other, 0))
+    });
+  }
+  return out;
+}
+
+/** A plan's own ages: today, the stop, the State Pension, the end, as its readers give them (for a partner's marks). */
+function agesOf(plan, settings, now) {
+  let t = null;
+  try { t = deriveTiming(settings, now); } catch { t = null; }
+  if (!t || t.mode === 'legacy' || !(t.currentAge > 0)) return null;
+  const sp = (() => { try { return statePensionOf(plan, { now }); } catch { return null; } })();
+  const stopAge = t.mode === 'future' ? num(t.retireAge) || null : t.stoppedWork ? ageOnDate(settings, new Date(+t.stoppedWork.slice(0, 4), +t.stoppedWork.slice(5, 7) - 1, 15), now) : null;
+  return { ageNow: Math.floor(t.currentAge), stopAge, stopMonth: t.mode === 'future' ? t.startMonth : t.stoppedWork || null, saving: t.mode === 'future',
+    spAge: sp && sp.kind !== 'none' && num(sp.startAge) > 0 ? Math.round(sp.startAge) : null };
+}
+
+/**
+ * The 2028 rule for someone it reaches part-way (PensionAge.js): 55 or 56 on 6 April 2028, so the plan reads their
+ * access age as 55 and assumes what they draw before 57 is already being drawn by then. The rule's own words, said as
+ * the rules stand; null for everyone else.
+ */
+export function rule2028Of(settings, now) {
+  const ageThen = ageOnDate(settings, lastDayBeforeChange(), now);
+  if (ageThen == null || !(ageThen >= PENSION_ACCESS.before && ageThen < PENSION_ACCESS.from)) return null;
+  const ahead = now < new Date(2028, 3, 6);
+  return {
+    ageThen,
+    words: 'You ' + (ahead ? 'will be ' : 'were ') + ageThen + ' on 6 April 2028, the day the earliest age a pension can be taken rises from '
+      + PENSION_ACCESS.before + ' to ' + PENSION_ACCESS.from + '. As the rules stand, a pension already being drawn before then can carry on, but nothing new can be taken until '
+      + PENSION_ACCESS.from + ' by anyone who had not started. Your plan takes your pension from ' + PENSION_ACCESS.before + ', so it assumes that what you draw before '
+      + PENSION_ACCESS.from + ' is already being drawn by then. The rules for the change were still being set out as this was written (tax year 2026/27).'
+  };
+}
+
+/**
+ * The open plan's timeline.
+ * @param {object} plan  the stored plan
+ * @param {{ now: Date, settings: object, partner?: { plan: object, settings: object, name?: string }|null, name?: string }} o
+ *   `settings`: the plan's effective Stress settings (reading/gather.js lastsInputOf: the ones its test reads)
+ * @returns {{ ok: true, saving, stopped, ageNow, stopAge, stopMonth, endAge, thisY, firstY, years, marks, stretches,
+ *   cuts, lock, isaAtStart, note2028 } | { ok: false, why: 'noAge'|'noLength' }}
+ *   years: [{ Y, age, phase: 'gone'|'working'|'plan', months, spending, statePension, finalSalary, other, outside, short,
+ *            pension, fromPots, closed }]  (figures for 'plan' years only)
+ *   marks: [{ kind, Y, age, words, amount?, who }]
+ */
+export function lifeTimelineOf(plan, { now = new Date(), settings = null, partner = null } = {}) {
+  const s = settings || (plan && plan.stressTool && plan.stressTool.settings) || {};
+  let t = null;
+  try { t = deriveTiming(s, now); } catch { t = null; }
+  if (!t || t.mode === 'legacy' || !(t.currentAge > 0)) return { ok: false, why: 'noAge' };
+  if (!(num(s.duration) > 0)) return { ok: false, why: 'noLength' };
+  const n = planNeedOf(s, simulationConfigFromSettings({}, s, now), { now, startAge: +s.shapeAgeNow || 57 });
+  const thisY = taxYearStartOf(now);
+  const runY = t.firstTaxYear + n.lived;          // the tax year the run's first year is (seen from today when years in)
+  const startAge = n.startAge;                    // the age reached in it
+  const D = n.durationYears;
+  const endAge = startAge + D;
+  const saving = t.mode === 'future' && num(t.monthsToStop) > 0;
+  const ageNow = Math.floor(t.currentAge);
+  const own = agesOf(plan, s, now);
+  const stopAge = own ? own.stopAge : null;
+  const paid = { year0Months: n.y0 < 12 ? n.y0 : undefined, spAnnual: n.spAnnual, spStartYear: n.spStartYear, spFirstYearRatioTaxYear: n.spFirstYearRatioTaxYear };
+  const years = [];
+  // before the run: the years gone (a plan drawing for years) or the working years (a plan still saving), no figures
+  const firstY = Math.min(thisY, runY, t.firstTaxYear);
+  for (let Y = firstY; Y < runY; Y++) years.push({ Y, age: ageInTaxYear(s, Y, now), phase: Y < thisY ? 'gone' : saving ? 'working' : 'before', months: 12 });
+  const wf = n.windfallUse ? n.windfallUse.usedByYear : null;
+  for (let y = 0; y < D; y++) {
+    const months = monthsOf(paid, y), share = months / 12;
+    const db = num(n.dbByYear[y]) * share;
+    const closed = y < n.closed;
+    const fromPots = num(n.fromPotsByYear[y]);
+    const outside = closed && n.closedPay ? num(n.closedPay.paid[y]) : 0;
+    const short = closed && n.closedPay ? num(n.closedPay.unpaid[y]) : 0;
+    years.push({
+      // (a run that starts in a year already gone — a plan drawing from its own year 0 — keeps those years' figures, shown as gone)
+      Y: runY + y, age: startAge + y, phase: runY + y < thisY ? 'gone' : 'plan', months,
+      spending: num(n.needByYear[y]) * share,
+      statePension: spIn(paid, y), finalSalary: db, other: Math.max(0, num(n.otherBase[y]) * share - db) + (wf ? num(wf[y]) : 0),
+      outside, short, pension: closed ? 0 : fromPots, fromPots, closed
+    });
+  }
+  const yOfAge = (age) => runY + (age - startAge);
+  const marks = [];
+  const add = (m) => { if (m.Y >= firstY && m.Y <= runY + D) marks.push(m); };
+  add({ kind: 'today', Y: thisY, age: ageNow, who: 'you', words: 'Today you are ' + ageNow + '.' });
+  if (own && own.stopAge) {
+    const sm = own.stopMonth ? String(own.stopMonth).slice(0, 7) : null;
+    add({ kind: 'stop', Y: own.saving ? t.firstTaxYear : Math.min(thisY, sm ? taxYearOfMonth(sm) : t.firstTaxYear), age: own.stopAge, who: 'you',
+      words: (own.saving ? 'You stop work at ' : 'You stopped work at ') + own.stopAge + (sm ? ', in ' + monthName(sm) : '') + '.' });
+  } else if (!saving) add({ kind: 'stop', Y: t.firstTaxYear, age: ageInTaxYear(s, t.firstTaxYear, now), who: 'you', words: 'Your plan started in ' + taxYearLabel(t.firstTaxYear) + '.' });
+  // a pension opening: the plan's own first open year when it is still closed (PensionLock), else the age it could first be taken
+  const hasPension = num(n.pot) > 0 || (n.lockRaw != null);
+  const accessAge = accessAgeOf(s, now);
+  let lock = null;
+  if (n.lockRaw) {
+    lock = { accessAge: n.lockRaw.accessAge, opensTaxYear: n.lockRaw.opensTaxYear, years: n.closed, fromTaxYear: n.lockRaw.fromTaxYear };
+    add({ kind: 'pensionOpens', Y: n.lockRaw.opensTaxYear, age: n.lockRaw.accessAge, who: 'you', accessAge: n.lockRaw.accessAge,
+      words: pensionOpensSentence({ accessAge: n.lockRaw.accessAge, opensTaxYear: n.lockRaw.opensTaxYear }) });
+  } else if (hasPension && accessAge != null && accessAge > ageNow) {
+    add({ kind: 'pensionOpens', Y: yOfAge(accessAge) , age: accessAge, who: 'you', accessAge, words: 'You can take money from your pension from ' + accessAge + '.' });
+  }
+  const cfg = n.cfg || {};
+  if (num(cfg.dbAmount) > 0) {
+    const y = Math.max(0, Math.round(num(cfg.dbStartYear)));
+    if (y > 0 || runY >= thisY) add({ kind: 'finalSalary', Y: runY + y, age: startAge + y, who: 'you', amount: r0(cfg.dbAmount), words: 'Your final-salary pension starts' + (y > 0 ? ' at ' + (startAge + y) : '') + ': £' + r0(cfg.dbAmount).toLocaleString('en-GB') + ' a year before tax, as entered.' });
+  }
+  const sp = (() => { try { return statePensionOf(plan, { now }); } catch { return null; } })();
+  if (n.spAnnual > 0 && n.spStartYear < 99) {
+    const y = Math.round(n.spStartYear);
+    const age = startAge + y;
+    const amount = r0(n.spAnnual);
+    if (y > 0) add({ kind: 'statePension', Y: runY + y, age, who: 'you', amount, words: 'Your State Pension starts at ' + age + (sp && sp.startWords ? ' (' + sp.startWords + ')' : '') + ': £' + amount.toLocaleString('en-GB') + ' a year before tax, in today\'s money' + (sp && sp.assumed ? ', assumed as none was entered' : '') + '.' });
+    else if (sp && num(sp.startAge) > 0) add({ kind: 'statePension', Y: yOfAge(Math.round(sp.startAge)), age: Math.round(sp.startAge), who: 'you', amount, words: 'Your State Pension started at ' + Math.round(sp.startAge) + ': £' + amount.toLocaleString('en-GB') + ' a year before tax.' });
+  }
+  // lump sums due: each one the plan counts, in the year it counts it (the taxable account at the start is not one)
+  for (const w of Array.isArray(cfg.windfalls) ? cfg.windfalls : []) {
+    if (!w || !(num(w.amount) > 0) || !Number.isFinite(+w.year) || +w.year < 0 || +w.year >= D) continue;
+    const y = +w.year;
+    const label = typeof w.label === 'string' && w.label.trim() ? w.label.trim().slice(0, 60) : '';
+    add({ kind: 'lump', Y: runY + y, age: startAge + y, who: 'you', amount: r0(w.amount), words: 'A lump sum of £' + r0(w.amount).toLocaleString('en-GB') + (label ? ' (' + label + ')' : '') + ' is expected at ' + (startAge + y) + ', as entered.' });
+  }
+  add({ kind: 'end', Y: runY + D, age: endAge, who: 'you', words: 'Your plan is tested to ' + endAge + '.' });
+  // a linked partner's stop and State Pension, at the age you will be then
+  let partnerOut = null;
+  if (partner && partner.plan) {
+    const pa = agesOf(partner.plan, partner.settings || (partner.plan.stressTool && partner.plan.stressTool.settings) || {}, now);
+    if (pa) {
+      const gap = ageNow - pa.ageNow;
+      const nm = partner.name || 'Your partner';
+      partnerOut = { name: nm, ageNow: pa.ageNow, gap };
+      if (pa.stopAge && pa.saving) add({ kind: 'partnerStop', Y: thisY + (pa.stopAge - pa.ageNow), age: pa.stopAge + gap, who: 'partner', partnerAge: pa.stopAge, words: nm + ' stops work at ' + pa.stopAge + ', when you are about ' + (pa.stopAge + gap) + '.' });
+      if (pa.spAge && pa.spAge > pa.ageNow) add({ kind: 'partnerSp', Y: thisY + (pa.spAge - pa.ageNow), age: pa.spAge + gap, who: 'partner', partnerAge: pa.spAge, words: nm + '\'s State Pension starts at ' + pa.spAge + ', when you are about ' + (pa.spAge + gap) + '.' });
+    }
+  }
+  marks.sort((a, b) => a.Y - b.Y || MARK_ORDER.indexOf(a.kind) - MARK_ORDER.indexOf(b.kind));
+  // the stretches: cut at the pension opening, a final-salary pension and the State Pension starting
+  const cuts = marks.filter((m) => m.who === 'you' && ['pensionOpens', 'finalSalary', 'statePension'].includes(m.kind)).map((m) => m.Y);
+  const stretches = stretchesOf(years, cuts).map((st, i) => ({ ...st, from: boundOf(marks, st.fromY, i === 0 ? (saving ? 'stop' : 'today') : null), to: boundOf(marks, st.toY, null) }));
+  return {
+    ok: true, saving: !!saving, stopped: !saving, ageNow, stopAge, stopMonth: own ? own.stopMonth : null, startAge, endAge, thisY, firstY, runY,
+    years, marks, stretches, cuts, lock, isaAtStart: r0(n.isa), potAtStart: r0(n.pot), partner: partnerOut,
+    // what each closed year takes from the ISA and savings, the test's own (PlanNeed closedCostByYear): the bridge's need
+    closedCost: (n.closedCostByYear || []).slice(0, n.closed).map((v) => Math.max(0, num(v))),
+    note2028: rule2028Of(s, now), spAssumed: !!(sp && sp.assumed), monthsGone: n.monthsGone
+  };
+}
+
+/** The mark that bounds a stretch at tax year Y (the plan's own, never a partner's or a lump sum's): { kind, age } or null. */
+const BOUNDS = ['stop', 'pensionOpens', 'finalSalary', 'statePension', 'end'];
+function boundOf(marks, Y, first) {
+  const m = marks.find((x) => x.who === 'you' && x.Y === Y && BOUNDS.includes(x.kind)) || (first ? marks.find((x) => x.kind === first) : null);
+  return m ? { kind: m.kind, age: m.age } : null;
+}
+
+/** The tax year a 'YYYY-MM' month falls in (April onwards is that year's). */
+function taxYearOfMonth(ym) {
+  const m = /^(\d{4})-(\d{2})/.exec(String(ym || ''));
+  return m ? (+m[2] >= 4 ? +m[1] : +m[1] - 1) : null;
+}
+
+/** The stretch a year falls in (for the words under the graphic). */
+export const stretchAt = (T, Y) => (T && Array.isArray(T.stretches) ? T.stretches.find((x) => Y >= x.fromY && Y < x.toY) || null : null);
+

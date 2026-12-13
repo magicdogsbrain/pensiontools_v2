@@ -434,7 +434,7 @@ function savingOf(ctx, c) {
       payIn: { total: typed.total, own: typed.own, employer: typed.employer, savings: round2(apart ? p.payIn.savings : couple ? inputs.savingsIn / 2 : inputs.savingsIn) },
       potAtStop: { pension: spreadOf(q.pension), savings: spreadOf(q.savings), total: spreadOf(total) },
       paidIn: { total: Math.round(typed.total * 12 * S * 100) / 100 },
-      mix: { saving: inputs.savingRisk, drawing: inputs.risk, slideYears: inputs.savingRisk !== inputs.risk ? 10 : 0 },
+      mix: { saving: inputs.savingRisk, drawing: inputs.risk, slideYears: inputs.savingRisk !== inputs.risk ? (sp.saving.slideWindow ?? 10) : 0 },   // 7.17.0: the plan's "Start moving" when it chose one
       chargeAYear: inputs.charge / 100
     };
   });

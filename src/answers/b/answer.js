@@ -794,7 +794,7 @@ export function answerB(inputs, env) {
       payIn: { total: payIns[p].total, own: payIns[p].own, employer: payIns[p].employer, savings: plan.apart ? sp.saving.people[p].payIn.savings : savingsInNow / whos.length },
       potAtStop: { pension: spread(pension), savings: spread(savingsAt), total: spread(pension.map((v, i) => v + savingsAt[i])) },
       paidIn: { total: round2(payIns[p].total * 12 * mine) },
-      mix: { saving: inp.savingRisk, drawing: inp.risk, slideYears: inp.savingRisk === inp.risk ? 0 : SAVING.slideYears },
+      mix: { saving: inp.savingRisk, drawing: inp.risk, slideYears: inp.savingRisk === inp.risk ? 0 : (sp.saving.slideWindow ?? SAVING.slideYears) },   // 7.17.0: the plan's "Start moving" when it chose one
       chargeAYear: inp.charge / 100                    // the one charge as a share a year (0.05% → 0.0005: no rounding to tenths)
     };
   });

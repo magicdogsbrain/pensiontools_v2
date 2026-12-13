@@ -33,6 +33,7 @@ import { SAVER_ENV } from './saverAnswerUi.js';
 import { householdVerdictHtml } from './householdView.js';
 import { householdNamesOf } from '../answers/plan/householdRun.js';
 import { FALL_AT_START, LOWER_RETURNS_PCT, PRICES_FASTER } from '../answers/plan/stressPanel.js';
+import { lifeTimelineOf } from '../services/LifeTimeline.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const pounds = (v) => '£' + Math.round(Math.abs(+v || 0)).toLocaleString('en-GB');
@@ -143,7 +144,13 @@ export function installReview(win, doc, deps) {
       const { box, settings: c } = reviewRunsOf(s, start, d.strategyPlanFor);
       const ladder = FROM_HERE_STEPS.map((pc) => ({ pc, chance: null }));
       const saverWanted = !!(v && v.ok && typeof d.saverRun === 'function');
-      rv = { ...base, names, stepsWords, lastsState: 'working', lastsFrom: lastsFromWords(start), ladder, levels: levelsWorking(), hurts: [], choices: [], compare: null, saverWanted };
+      // the life timeline, compact (7.17.0): read from the plan where its test reads it; no run
+      let timeline = null;
+      try {
+        const pp = ctx.partnerPlan ? ((plans || []).find((x) => x && x.id === ctx.partnerPlan.id) || ctx.partnerPlan) : null;
+        timeline = lifeTimelineOf(sc, { now: ctx.now, settings: s, partner: pp ? { plan: pp, settings: effectiveStressSettings(pp, { now: ctx.now }) } : null });
+      } catch (e) { console.warn('review: the timeline', e); timeline = null; }
+      rv = { ...base, names, stepsWords, timeline, lastsState: 'working', lastsFrom: lastsFromWords(start), ladder, levels: levelsWorking(), hurts: [], choices: [], compare: null, saverWanted };
       paint();
 
       // 4: the one test from today's figures, the plan's own steps for the years left

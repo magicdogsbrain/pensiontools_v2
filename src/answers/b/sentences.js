@@ -948,8 +948,12 @@ export function assumedFor(result, facts) {
   line('risk-saving', 'savingRisk', src('savingRisk'), inputs.savingRisk, ['While saving: ', LEVEL_NAME[inputs.savingRisk], ', ', LEVEL_WORDS[inputs.savingRisk], '.']);
   line('risk-drawing', 'risk', src('risk'), inputs.risk, ['Once stopped: ', LEVEL_NAME[inputs.risk], ', ', LEVEL_WORDS[inputs.risk], '.']);
   if (inputs.savingRisk !== inputs.risk) {
-    line('slide', null, 'rule', SAVING.slideYears, [ap ? 'Over the ten years before each of you stops, the mix moves step by step from the one while saving to the one once stopped.'
-      : 'Over the ten years before you stop, the mix moves step by step from the one while saving to the one once stopped.']);
+    // the years the mix moves over (7.17.0): the plan's "Start moving" when it chose one, else ten
+    const sy = result.saving && result.saving[0] && result.saving[0].mix && Number.isInteger(result.saving[0].mix.slideYears) ? result.saving[0].mix.slideYears : SAVING.slideYears;
+    const over = sy === 10 ? 'the ten years' : sy === 1 ? 'the year' : 'the ' + sy + ' years';
+    line('slide', null, 'rule', sy, sy === 0 ? ['The mix stays the one while saving until ' + (ap ? 'each of you stops' : 'you stop') + ', then moves to the one once stopped, all at once.']
+      : [ap ? 'Over ' + over + ' before each of you stops, the mix moves step by step from the one while saving to the one once stopped.'
+        : 'Over ' + over + ' before you stop, the mix moves step by step from the one while saving to the one once stopped.']);
   }
   // the one fund and platform charge (6.19.0), with Change: while saving and once stopped
   line('charges', 'charge', src('charge'), inputs.charge, chargesParts(inputs.charge));

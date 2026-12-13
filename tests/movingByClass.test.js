@@ -200,8 +200,8 @@ describe('the plan\'s mix, by what the way holds', () => {
     expect(html).toContain('Your plan pays from a ladder held to its end dates, so this page sets no mix to move to and works out nothing to sell.');
     expect(html).not.toContain('Your plan’s mix</th>');
     expect(html).not.toContain('This year’s step');
-    expect(html).not.toContain('I’ll keep my mix as it is');
-    expect(html).not.toContain('Years the move takes before you stop');
+    expect(html).not.toContain('I’ll keep my mix to the stop');
+    expect(html).not.toContain('Start moving … before you stop');
     expect(html).not.toContain('invested is tested in shares');   // the full ladder keeps its left-over unless set to shares
   });
 

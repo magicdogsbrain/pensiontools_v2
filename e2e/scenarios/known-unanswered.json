@@ -9,12 +9,12 @@
     {
       "scenario": "s10",
       "owner": "HOLD",
-      "reason": "its route pastes named gilts and reads an order sheet, both gone in 7.15.0; not yet rewritten for the Transition tab's moving between mixes by class"
+      "reason": "its route pastes named gilts and reads an order sheet, both gone in 7.15.0; not yet rewritten for the Moving tab (7.17.0: the life timeline, the bridge years and the path of the mix by class)"
     },
     {
       "scenario": "s11",
       "owner": "HOLD",
-      "reason": "its route pastes named holdings and reads an order sheet, both gone in 7.15.0; not yet rewritten for the Transition tab's moving between mixes by class"
+      "reason": "its route pastes named holdings and reads an order sheet, both gone in 7.15.0; not yet rewritten for the Moving tab (7.17.0: the life timeline, the bridge years and the path of the mix by class)"
     }
   ]
 }

@@ -162,7 +162,7 @@ test.describe('Say when you stopped work, without an account', () => {
     const transition = page.locator('#transitionPage');
     await expect(transition).toContainText('Your plan pays from a ladder held to its end dates, so this page sets no mix to move to and works out nothing to sell.', { timeout: 45_000 });
     await expect(transition).not.toContainText('This year’s step');
-    await expect(page.locator('.tab[data-tab="transition"]')).toHaveText('Your plan’s mix');
+    await expect(page.locator('.tab[data-tab="transition"]')).toHaveText('Moving');
     const tt = await transition.innerText();
     expect(tt).not.toMatch(/Target:|>Sell<|Totals: buy/);
     expect(tt).not.toMatch(/You have stopped work|set aside|before the plan/);

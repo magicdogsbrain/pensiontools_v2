@@ -73,17 +73,17 @@ function ladderNoTargetHtml(M) {
 }
 
 function pathHtml(M) {
-  let h = '<div class="settings-section" id="mvPath"><div class="section-title">The path to your plan’s mix</div>';
+  let h = '<div class="settings-section" id="mvPath"><div class="section-title">The path of your mix</div>';
   if (M.stopped) {
     h += '<p>Work has stopped, so the path is your plan’s mix itself.</p>';
     return h + driftHtml(M) + '</div>';
   }
   const opts = [];
-  for (let n = WINDOW_LIMITS.min; n <= WINDOW_LIMITS.max; n++) opts.push('<option value="' + n + '"' + (n === M.window ? ' selected' : '') + '>' + (n === 0 ? 'At the stop, all at once' : yearsWords(n)) + '</option>');
-  h += '<div class="form-group" style="max-width:320px;"><label for="mvWindow">Years the move takes before you stop</label><select id="mvWindow" data-on-change="setMoveWindow(+this.value)">' + opts.join('') + '</select></div>';
-  h += '<p class="hint" style="margin:4px 0 8px;">' + (M.windowChosen ? 'Your choice.' : 'Ten years unless you choose.') + (M.targetFrom === 'bought'
-    ? ' The saving test moves the mix over the same years towards the split in Settings; at the stop it buys the ladder or floor from the whole pot.'
-    : ' The saving test moves the mix over the same years, so the test and this path agree.') + '</p>';
+  for (let n = WINDOW_LIMITS.min; n <= WINDOW_LIMITS.max; n++) opts.push('<option value="' + n + '"' + (n === M.window ? ' selected' : '') + '>' + (n === 0 ? 'None: keep my saving mix to the stop' : yearsWords(n) + ' before') + '</option>');
+  h += '<div class="form-group" style="max-width:340px;"><label for="mvWindow">Start moving … before you stop</label><select id="mvWindow" data-testid="mvWindow" data-on-change="setMoveWindow(+this.value)"' + (M.locked ? ' disabled' : '') + '>' + opts.join('') + '</select></div>';
+  h += '<p class="hint" style="margin:4px 0 8px;">' + (M.locked ? 'Your plan is locked, so this stays at ' + (M.window === 0 ? 'none' : yearsWords(M.window)) + ' until you unlock it; the comparison below still runs.' : M.windowChosen ? 'Your choice.' : 'Ten years unless you choose.') + (M.targetFrom === 'bought'
+    ? ' One setting: the saving test moves the mix over the same years towards the split in Settings; at the stop it buys the ladder or floor from the whole pot.'
+    : ' One setting: the saving test moves the mix over the same years, so the test and this path agree.') + '</p>';
   if (M.sameMix) {
     h += '<p>Your mix while saving and your plan’s mix are the same, so the path holds it every year.</p>';
   } else {
@@ -95,7 +95,16 @@ function pathHtml(M) {
     for (const r of shown) h += '<tr><td>' + (r.year === 1 ? 'This year' : 'Year ' + r.year) + '</td>' + CLASSES.map((c) => '<td>' + pct(r.mix[c]) + '</td>').join('') + '</tr>';
     h += '</tbody></table></div>';
   }
+  if (!M.sameMix) h += compareBlockHtml();
   return h + driftHtml(M) + '</div>';
+}
+
+/** Three paths tested side by side (src/ui/mixPathUi.js runs them): none chosen. */
+function compareBlockHtml() {
+  return '<div style="margin-top:10px;" data-testid="mvCompare"><div class="section-title" style="font-size:14px;">Three paths side by side</div>'
+    + '<p class="hint" style="margin:0 0 6px;">Your plan with only this one setting changed: on this path, starting half as many years before, and keeping your saving mix to the stop. For each, your pension when you stop and the chance your whole plan lasts.</p>'
+    + '<button type="button" class="secondary" data-testid="mvCompareRun" data-on-click="comparePathWays()">Test the three</button>'
+    + '<div id="mvCompareResult" style="margin-top:8px;" aria-live="polite"></div></div>';
 }
 
 /** Where today sits against the path now. */
@@ -114,15 +123,17 @@ function stepHtml(M) {
     return h + '</div>';
   }
   h += '<div class="form-group" style="max-width:320px;"><label for="mvNewMoney">New money going in this year (£)</label><input type="number" min="0" step="100" id="mvNewMoney" value="' + (M.newMoneyFrom ? Math.round(M.newMoney) : '') + '" data-on-change="saveNewMoney(this.value)"></div>';
-  if (M.newMoneyFrom === 'plan') h += '<p class="hint" style="margin:0 0 6px;">Your plan’s own pay-in for a year, yours and your employer’s (' + gbp(M.planPayIn) + '), until you type another figure.</p>';
-  else if (M.newMoneyFrom === 'typed' && M.planPayIn > 0) h += '<p class="hint" style="margin:0 0 6px;">As you typed it. Your plan’s own pay-in for a year is ' + gbp(M.planPayIn) + '; empty the box to use it.</p>';
+  const forWhen = M.payInMonths < 12 ? 'for the ' + (M.payInMonths === 1 ? 'one month' : M.payInMonths + ' months') + ' left before you stop' : 'for a year';
+  if (M.newMoneyFrom === 'plan') h += '<p class="hint" style="margin:0 0 6px;">Your plan’s own pay-in ' + forWhen + ', yours and your employer’s (' + gbp(M.planPayIn) + '), until you type another figure.</p>';
+  else if (M.newMoneyFrom === 'typed' && M.planPayIn > 0) h += '<p class="hint" style="margin:0 0 6px;">As you typed it. Your plan’s own pay-in ' + forWhen + ' is ' + gbp(M.planPayIn) + '; empty the box to use it.</p>';
   const s = M.step;
   h += '<div class="table-scroll-container"><table><thead><tr><th>Class</th><th>Now</th><th>From new money</th><th>Moved in</th><th>Moved out</th><th>After</th></tr></thead><tbody>';
   for (const r of s.rows) h += '<tr><td>' + CLASS_WORDS[r.cls] + '</td><td>' + gbp(r.now) + '</td><td>' + (r.fromNewMoney >= 0.5 ? gbp(r.fromNewMoney) : '—') + '</td><td>' + (r.bought >= 0.5 ? gbp(r.bought) : '—') + '</td><td>' + (r.sold >= 0.5 ? gbp(r.sold) : '—') + '</td><td>' + gbp(r.after) + '</td></tr>';
   h += '</tbody></table></div>';
   h += '<p class="hint" style="margin-top:6px;">This takes the mix to where the path is at the end of this year. New money goes first to the classes below it; only what new money cannot cover is moved out of the classes above'
     + (s.sold >= 0.5 ? ' (' + gbp(s.sold) + ' this year)' : ' (nothing this year)') + '. Today’s money; costs and tax on a sale outside a pension are not counted here.</p>';
-  h += '<button type="button" class="risk-btn" data-on-click="setKeepMix(true)">I’ll keep my mix as it is</button>';
+  if (M.window === 0 && M.windowChosen) h += '<p class="hint">You chose to keep your saving mix to the stop (“Start moving” is none), so this year’s step only keeps it there. The move to your plan’s mix comes at the stop, all at once.</p>';
+  else if (!M.locked) h += '<button type="button" class="risk-btn" data-on-click="setMoveWindow(0)">I’ll keep my mix to the stop</button> <span class="hint">(this sets “Start moving” to none; you can change it back above)</span>';
   return h + '</div>';
 }
 
@@ -180,6 +191,7 @@ function listedHtml(listed) {
 export function movingHtml(M, { listed = null, yields = null, ladderKind = null, locked = false } = {}) {
   let h = '<h2 style="margin-top:0;">Moving between mixes</h2>';
   h += '<p class="hint">Your pension by class (shares, bonds, cash, other), your plan’s mix, and the path between them before you stop. No fund, share or gilt is named: which ones, if any, is your decision.</p>';
+  M = { ...M, locked: !!locked };
   const middle = !M.ladderWay ? pathHtml(M) + stepHtml(M) : M.stopped ? ladderStoppedHtml(M) : M.target ? pathHtml(M) + stepHtml(M) : ladderNoTargetHtml(M);
   h += mixTodayHtml(M, { locked }) + middle + fundingHtml(M, { yields, ladderKind }) + listedHtml(listed);
   return h;

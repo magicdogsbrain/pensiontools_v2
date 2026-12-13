@@ -397,9 +397,11 @@ export function runLevers({ inputs, env, ask, set = {}, base = null }, deps, onP
  *   lumpNow        { amount }: a one-off sum of your own into your pension now, landing with basic-rate tax added back (B's
  *                  "you.lump")
  *   partTime       { yearly, years }: part-time pay (before tax, £ a year) for so many years from the stop age (A's partTime)
+ *   statePensionLater  the State Pension a year later (7.17.0, the bridge years' ways): the lever of the same name, answered
+ *                  as a what-if
  * A change to what you pay in under "How much must I pay in?", and a year later under "When can I stop?", ask the chance.
  */
-export const WHAT_IFS = Object.freeze(['stopPayingIn', 'payHalf', 'oneMoreYear', 'lumpNow', 'partTime']);
+export const WHAT_IFS = Object.freeze(['stopPayingIn', 'payHalf', 'oneMoreYear', 'lumpNow', 'partTime', 'statePensionLater']);
 
 export function runWhatIf({ inputs, env, ask, set = {}, whatIf }, deps) {
   const id = whatIf && (whatIf.id || whatIf);
@@ -414,6 +416,14 @@ export function runWhatIf({ inputs, env, ask, set = {}, whatIf }, deps) {
   // only be worked out again; those ask the chance instead
   ask = (ask === 'payIn' && (id === 'stopPayingIn' || id === 'payHalf')) || (ask === 'stop' && id === 'oneMoreYear') ? 'chance' : ask;
   if (id === 'oneMoreYear') return { whatIf: id, answer: runFourNumbers({ inputs, env, ask, set: { ...set, stopAge: n.stopAge + 1 } }, deps) };
+  if (id === 'statePensionLater') {
+    // the lever "State Pension a year later" (prepare: on a plan's copy, by its date or its year), the chance at it
+    const p = prepare({ inputs, env, set, lever: LEVERS.find((x) => x.id === 'statePensionLater') });
+    if (p.skip) return { whatIf: id, status: 'none' };
+    const b = answerAt(p, n.level, deps, env && env.today);
+    if (!b) return { whatIf: id, status: 'invalid' };
+    return { whatIf: id, answer: { ask: 'chance', level: n.level, numbers: numbersOf(p.inputs), status: 'ok', b } };
+  }
   if (id === 'stopPayingIn' || id === 'payHalf') {
     const k = id === 'stopPayingIn' ? 0 : 0.5;
     const typed = withNumbers(inputs, set);

@@ -13,7 +13,12 @@ import { stressTestStrategy } from '../src/strategies/stressTest.js';
 import { installReview } from '../src/ui/reviewUi.js';
 import { installThisPeriod } from '../src/ui/thisPeriodUi.js';
 import { periodRowsOf, cutRuleOf, periodShown } from '../src/services/ThisPeriod.js';
-import { noRiseOf } from '../src/services/Review.js';
+import { noRiseOf, reviewBaseOf, monthsAt, monthAt } from '../src/services/Review.js';
+import { tookOf, tookShareOf, tookPlanAmount } from '../src/services/ThisPeriod.js';
+import { thisTaxYearOf } from '../src/reading/thisYear.js';
+import { contextFor } from '../src/reading/context.js';
+import { lastsInputOf } from '../src/reading/gather.js';
+import { levelShareWords } from '../src/ui/reviewView.js';
 import { thisPeriodHtml, periodRowWords } from '../src/ui/thisPeriodView.js';
 import { noRiseWords } from '../src/ui/reviewView.js';
 
@@ -108,9 +113,9 @@ describe('This period: invariants on the rows', () => {
   it('a higher level never pays more, and 10% less never has a lower chance than the plan\'s amount', () => {
     const rows = periodRowsOf({ base, points: [...points, { f: 0.88, chance: 90 }, { f: 1.14, chance: 66 }], levels, lasts: { chance: 80, futures: 1000 }, noRise: { f: 0.9634, cpi: 0.038, entered: false, label: '2026/27', lowerPct: 3.66 }, cut: null });
     const lv = rows.filter((r) => r.id === 'level');
-    for (let i = 1; i < lv.length; i++) expect(lv[i - 1].month).toBeLessThanOrEqual(lv[i].month);
+    for (let i = 1; i < lv.length; i++) { expect(lv[i - 1].after).toBeLessThanOrEqual(lv[i].after); expect(lv[i - 1].before).toBeLessThanOrEqual(lv[i].before); }
     expect(rows.find((r) => r.id === 'less').chance).toBeGreaterThanOrEqual(rows.find((r) => r.id === 'plan').chance);
-    expect(rows.find((r) => r.id === 'less').month).toBeLessThan(rows.find((r) => r.id === 'plan').month);
+    expect(rows.find((r) => r.id === 'less').after).toBeLessThan(rows.find((r) => r.id === 'plan').after);
   });
 
   it('a 10% cut rule is the 10% less row, named; a 20% one is a row of its own; a way that buys its income has none', () => {
@@ -164,5 +169,83 @@ describe('This period: one record', () => {
     expect(h).toContain('This is your first record (November 2026), so there is nothing before it to compare with yet.');
     expect(h).toContain('Running the test from today');
     expect(h).toContain('data-on-click="reviewGo(\'review\',\'\'); return false;"');
+  });
+});
+
+describe('This tax year\'s money (7.18.0): the same figures as the tax year set-up and the records', () => {
+  const baseOf = (plan) => { const ctx = contextFor(plan, { now: NOW, plans: [plan] }); return { ctx, base: reviewBaseOf(plan, ctx, { settings: lastsInputOf(plan, ctx).settings }) }; };
+
+  it('fixture 13 (the locked ladder takes its plan\'s amount): before tax is the set-up\'s month, after tax is what its latest record says reached the person', () => {
+    const plan = planOf('13-stopped-drawing-since');
+    const { ctx, base } = baseOf(plan);
+    const t = thisTaxYearOf(plan, ctx);
+    const m = monthsAt(base.pays, 1);
+    expect(m.year).toBe('2026/27');
+    expect(m.before).toBe(Math.round(t.setUp.perMonth));
+    const recs = plan.decisionTool.history.filter((h) => h.taxYear === t.key).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    const last = recs[recs.length - 1];
+    expect(Math.abs(m.after - last.monthlyNet)).toBeLessThanOrEqual(1);
+    // the first year's prices are still what the plan holds; this tax year's are higher (moved up by the rises since)
+    expect(m.after).toBeGreaterThan(monthAt(base.pays, 1));
+    // the record took the plan's amount: no row of its own, the first row says so
+    const took = tookOf(plan.decisionTool.history, plan);
+    expect(tookPlanAmount(took)).toBe(true);
+  });
+
+  it('fixture 04 (in its first tax year): with its set-up holding the plan\'s own step, the same figures as before; as stored, its set-up\'s', () => {
+    const plan = planOf('04-buckets-running');
+    const { ctx, base } = baseOf(plan);
+    // as stored, its 2026/27 was set up before 7.12.0 and grown by a year's prices (£31,200, not the step's £30,000): the
+    // figures follow the set-up, which is what the strip says the plan takes and what the records show reached the person
+    expect(monthsAt(base.pays, 1).before).toBe(Math.round(thisTaxYearOf(plan, ctx).setUp.perMonth));
+    const recs = plan.decisionTool.history.filter((h) => h.taxYear === '26/27');
+    expect(Math.abs(monthsAt(base.pays, 1).after - recs[recs.length - 1].monthlyNet)).toBeLessThanOrEqual(1);
+    // a first year set up on the step itself: nothing moves
+    const own = JSON.parse(JSON.stringify(plan));
+    own.decisionTool.taxYears['26/27'].confirmedSalary = base.pays.stored;
+    const b2 = baseOf(own).base;
+    expect(monthsAt(b2.pays, 1).after).toBe(monthAt(b2.pays, 1));
+    expect(monthsAt(b2.pays, 0.9).after).toBe(monthAt(b2.pays, 0.9));
+  });
+
+  it('with no tax year set up: the step moved up by each tax year\'s rise since the first (the plan\'s assumption where none is entered)', () => {
+    const pays = { year: null, stored: 24000, bands: { pa: 12570, brl: 50270, hrl: 125140 } };
+    expect(monthsAt(pays, 1)).toEqual({ before: 2000, after: monthAt(pays, 1), year: null });
+  });
+});
+
+describe('What the record took (7.18.0), worked by hand', () => {
+  const rec = (date, o) => ({ date, taxYear: '26/27', equity: 100000, bond: 50000, cash: 10000, isa: 0, giaDraw: 0, state: 0, other: 0, ...o });
+  it('a cut month: £2,250 of the £2,812.50 the plan set out is 80%, and the 80% run is the row\'s', () => {
+    const t = tookOf([rec('2026-10', { sipp: 2812.5, stdSipp: 2812.5, monthlyNet: 2459 }), rec('2026-11', { equity: 99000, sipp: 2250, stdSipp: 2812.5, monthlyNet: 2000, monthlyTax: 250 })]);
+    expect(t).toEqual({ months: ['2026-11'], before: 2250, after: 2000, tax: 250, plan: 2813, share: 0.8 });
+    expect(tookPlanAmount(t)).toBe(false);
+    expect(tookShareOf(t, [{ f: 1 }, { f: 0.8 }, { f: 0.9 }])).toBe(0.8);
+    expect(tookShareOf({ ...t, share: 0.795 }, [{ f: 1 }, { f: 0.8 }])).toBe(0.8);    // within 1%: that run
+    expect(tookShareOf({ ...t, share: 0.75 }, [{ f: 1 }, { f: 0.8 }])).toBe(0.75);    // not within 1%: a run of its own
+  });
+  it('a State Pension in payment counts on both sides: £400 + £1,000 of £500 + £1,000 is 93.33%', () => {
+    const t = tookOf([rec('2026-11', { sipp: 400, stdSipp: 500, state: 1000, monthlyNet: 1380 })]);
+    expect(t.before).toBe(1400);
+    expect(t.plan).toBe(1500);
+    expect(t.share).toBe(0.9333);
+  });
+  it('a year recorded at once: twelve months with the same pots and draws are one record, named by its months, worked out a month', () => {
+    const H = [];
+    for (let i = 0; i < 12; i++) { const m = i < 9 ? '2026-' + String(4 + i).padStart(2, '0') : '2027-0' + (i - 8); H.push(rec(m, { sipp: 2343.5, stdSipp: 2343.5, monthlyNet: 2065 })); }
+    const t = tookOf(H);
+    expect(t.months).toHaveLength(12);
+    expect([t.months[0], t.months[11]]).toEqual(['2026-04', '2027-03']);
+    expect(t.before).toBe(2344);
+    expect(t.share).toBe(1);
+    const w = periodRowWords({ id: 'plan', f: 1, before: 2344, after: 2084, chance: 90, took: t }, { lasts: { futures: 1000 } });
+    expect(w.what).toContain('Your record for April 2026 to March 2027 took this amount a month.');
+  });
+});
+
+describe('the level search, in words both pages use', () => {
+  it('says what it shows: the share found is paid in full at the level and the next share tried above it is not', () => {
+    expect(levelShareWords({ f: 0.86, fail: 0.875, need: 19 })).toBe('86% of the plan\'s income is paid in full in at least 19 futures in 20; 88% is not.');
+    expect(levelShareWords({ f: 1.5, above: true, need: 14 }, 'your plan\'s amount')).toBe('Even 150% of your plan\'s amount, the most tried, is paid in full in at least 14 futures in 20.');
   });
 });

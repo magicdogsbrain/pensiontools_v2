@@ -53,6 +53,27 @@ export function potEntriesOf(history) {
 }
 
 /**
+ * (7.18.0) The months one record covers: a record saved for several months at once (a quarter or a year) is the same pots
+ * and the same draws in consecutive months of one tax year. `recs` oldest first; `i` the record's index (the last by default).
+ * Returns ['YYYY-MM', …], first to last, ending with that record's month.
+ */
+export function recordMonthsOf(recs, i = null) {
+  const R = Array.isArray(recs) ? recs : [];
+  const k = i == null ? R.length - 1 : i;
+  const last = R[k];
+  if (!last || !ymOf(last.date)) return [];
+  const same = (a, b, keys) => keys.every((x) => Math.abs((num(a[x]) || 0) - (num(b[x]) || 0)) < 0.005);
+  const months = [ymKey(ymOf(last.date))];
+  for (let j = k - 1; j >= 0; j--) {
+    const r = R[j];
+    if (!r || !ymOf(r.date) || monthsFrom(ymKey(ymOf(r.date)), months[0]) !== 1 || r.taxYear !== last.taxYear
+      || !same(r, last, ['equity', 'bond', 'cash']) || !same(r, last, ['sipp', 'isa', 'giaDraw', 'state', 'other'])) break;
+    months.unshift(ymKey(ymOf(r.date)));
+  }
+  return months;
+}
+
+/**
  * What one record took out of the pots before tax (a month's draw from the pension, the ISA and the taxable account). With
  * `keys` (the pots counted at both ends: 'pension', 'isa', 'gia'), only what left those pots: an ISA draw is not counted when
  * the ISA's balance is not, and money moved from the pension into the ISA is taken out of the pension unless the ISA is counted.

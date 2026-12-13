@@ -9,7 +9,7 @@
  *   ladderRowWords(row, rv)   the words of one row of "Other amounts"
  *   levelWords(lv, rv)        the words of one level of sureness
  */
-import { inShortOf, monthWords, dayWords, monthAt, LEVELS, testWordsOf, saverSentenceOf, roundMoney } from '../services/Review.js';
+import { inShortOf, monthWords, dayWords, monthsAt, LEVELS, testWordsOf, saverSentenceOf, roundMoney } from '../services/Review.js';
 import { countSentenceOf, yearsPaidWords, closedShortWords } from './fromHereView.js';
 import { pctText, CHANCE_BARS, leftText } from '../services/OneAnswer.js';
 import { barChartSvg, lineChartSvg, linesChartSvg } from './lineChart.js';
@@ -243,36 +243,60 @@ function lastsSection(rv) {
 
 // ---- 5. What you can take out --------------------------------------------------------------------------------------------
 
-/** "Your plan's income, every year 20% less (this year's step: £1,720 a month after tax)". */
-export function ladderRowWords(row, rv) {
-  const m = monthAt(rv.pays, 1 + row.pc / 100);
-  const what = row.pc === 0 ? 'Your plan\'s income, as planned' : 'Your plan\'s income, every year ' + Math.abs(row.pc) + '% ' + (row.pc > 0 ? 'more' : 'less');
-  return what + (m != null ? ' (' + (rv.pays && rv.pays.started ? 'this year\'s step' : 'the first step') + ': ' + pounds(m) + ' a month after tax)' : '');
+/**
+ * (7.18.0) A month at a share of the plan's income, in words: "this tax year: £2,459 a month after tax" (the plan being drawn:
+ * this tax year's money, services/Review.js monthsAt), else the step as before ("the first step: …").
+ */
+export function monthAtWords(rv, f, { over = false } = {}) {
+  const m = monthsAt(rv.pays, f);
+  if (m.after == null) return '';
+  return (m.year ? 'in ' + m.year + ': ' : (rv.pays && rv.pays.started ? 'this year\'s step' : 'the first step') + ': ') + (over ? 'over ' : '') + pounds(m.after) + ' a month after tax';
 }
 
-/** One level: "Careful (19 futures in 20): up to £1,900 a month after tax this year, 88% of the plan's income". */
+/** "Your plan's income, every year 20% less (in 2026/27: £1,720 a month after tax)". */
+export function ladderRowWords(row, rv) {
+  const w = monthAtWords(rv, 1 + row.pc / 100);
+  const what = row.pc === 0 ? 'Your plan\'s income, as planned' : 'Your plan\'s income, every year ' + Math.abs(row.pc) + '% ' + (row.pc > 0 ? 'more' : 'less');
+  return what + (w ? ' (' + w + ')' : '');
+}
+
+/**
+ * (7.18.0) What the search for a level shows, the same words on both pages: the share found is paid in full at that level, and
+ * the next share tried above it is not ("86% of the plan's income is paid in full in at least 19 futures in 20; 88% is not").
+ */
+export function levelShareWords(lv, whose = 'the plan\'s income', { one = false } = {}) {
+  if (lv.f == null) return '';
+  const pcOf = (f) => Math.round(f * 100) + '%';
+  const paid = one ? 'is paid in full' : 'is paid in full in at least ' + lv.need + ' futures in 20';
+  if (lv.above) return 'Even ' + pcOf(lv.f) + ' of ' + whose + ', the most tried, ' + paid + '.';
+  return pcOf(lv.f) + ' of ' + whose + ' ' + paid + (lv.fail != null ? '; ' + pcOf(lv.fail) + ' is not.' : '.');
+}
+
+/** One level: "Careful (19 futures in 20): up to 88% of the plan's income (in 2026/27: £1,900 a month after tax). 88% … 90% is not." */
 export function levelWords(lv, rv) {
   const head = lv.name + ' (' + lv.need + ' futures in 20)';
   if (lv.f == null && !lv.below) return head + ': working…';
   if (lv.below) return head + ': not reached, even at half the plan\'s income.';
-  const m = monthAt(rv.pays, lv.f);
-  const step = rv.pays && rv.pays.started ? 'this year\'s step' : 'the first step';
-  if (lv.above) return head + ': more than one and a half times the plan\'s income' + (m != null ? ' (' + step + ': over ' + pounds(m) + ' a month after tax)' : '') + '.';
-  return head + ': up to ' + Math.round(lv.f * 100) + '% of the plan\'s income' + (m != null ? ' (' + step + ': ' + pounds(m) + ' a month after tax)' : '') + '.';
+  if (lv.above) { const w = monthAtWords(rv, lv.f, { over: true }); return head + ': more than one and a half times the plan\'s income' + (w ? ' (' + w + ')' : '') + '.'; }
+  const w = monthAtWords(rv, lv.f);
+  return head + ': up to ' + Math.round(lv.f * 100) + '% of the plan\'s income' + (w ? ' (' + w + ')' : '') + '. ' + levelShareWords(lv, 'the plan\'s income', { one: oneFuture(rv) });
 }
 
 function takeSection(rv) {
   const P = rv.pays;
   if (!P || P.monthAfterTax == null) return '';
   const R0 = P.record && P.record.net > 0 ? P.record : null;
-  let h = lead(R0 ? 'This year the plan pays ' + pounds(R0.net) + ' a month after tax, as you last recorded it.' : P.started ? 'This year the plan pays ' + pounds(P.monthAfterTax) + ' a month after tax.' : 'From age ' + P.fromAge + ' the plan pays ' + pounds(P.monthAfterTax) + ' a month after tax, in today\'s money.', ' data-rv-pays="1"');
-  if (P.yearBeforeTax) h += '<p>' + esc((P.started ? 'This year\'s income step' : 'The first income step') + ' is ' + pounds(P.yearBeforeTax) + ' a year before tax, ' + pounds(P.monthAfterTax) + ' a month after tax, ' + (P.started ? 'in the prices of the plan\'s first year' + (rv.firstTaxYearLabel ? ' (' + rv.firstTaxYearLabel + ')' : '') : 'in today\'s money') + '.') + '</p>';
+  const Y = P.year ? monthsAt(P, 1) : null;
+  let h = lead(R0 ? 'This year the plan pays ' + pounds(R0.net) + ' a month after tax, as you last recorded it.' : Y ? 'In ' + Y.year + ' the plan pays ' + pounds(Y.after) + ' a month after tax.' : P.started ? 'This year the plan pays ' + pounds(P.monthAfterTax) + ' a month after tax.' : 'From age ' + P.fromAge + ' the plan pays ' + pounds(P.monthAfterTax) + ' a month after tax, in today\'s money.', ' data-rv-pays="1"');
+  if (Y) h += '<p data-rv-year-money="1">' + esc('In this tax year\'s money (' + Y.year + '), this year\'s income step is ' + pounds(Y.before) + ' a month before tax and ' + pounds(Y.after) + ' a month after tax, on ' + (P.year.setUp ? 'the tax bands this tax year was set up with' : 'the plan\'s own tax bands') + '. The figures below are in the same money.') + '</p>';
+  if (P.yearBeforeTax) h += '<p>' + esc((P.started ? 'This year\'s income step' : 'The first income step') + ' is ' + pounds(P.yearBeforeTax) + ' a year before tax, ' + pounds(P.monthAfterTax) + ' a month after tax, ' + (P.started ? 'in the prices of the plan\'s first year' + (rv.firstTaxYearLabel ? ' (' + rv.firstTaxYearLabel + ')' : '') + (Y ? ', as the plan holds it' : '') : 'in today\'s money') + '.') + '</p>';
   if (P.setUp) h += '<p>' + esc('This tax year (' + P.taxYear + ') was set up at ' + pounds(P.setUp.perMonth) + ' a month before tax, ' + P.setUp.payments + (P.setUp.payments === 1 ? ' payment' : ' payments') + ' from ' + monthWords(P.setUp.from) + '.') + '</p>';
   if (P.record) {
     const R = P.record;
     const from = [['the pension', R.pension], ['the ISA', R.isa], ['the taxable account', R.gia]].filter((x) => x[1] > 0).map((x) => pounds(x[1]) + ' from ' + x[0]);
     const inc = [['State Pension', R.state], ['other income', R.other]].filter((x) => x[1] > 0).map((x) => pounds(x[1]) + ' ' + x[0]);
-    h += '<p data-rv-record="1">' + esc('Your record for ' + monthWords(R.month) + ': ' + (from.length ? from.join(', ') : 'nothing from the pots') + (inc.length ? '; ' + inc.join(', ') : '') + '; tax ' + pounds(R.tax) + '; ' + pounds(R.net) + ' reached you after tax.') + '</p>';
+    const M = Array.isArray(R.months) && R.months.length > 1 ? R.months : null;
+    h += '<p data-rv-record="1">' + esc('Your record for ' + (M ? monthWords(M[0]) + ' to ' + monthWords(M[M.length - 1]) + ', a month' : monthWords(R.month)) + ': ' + (from.length ? from.join(', ') : 'nothing from the pots') + (inc.length ? '; ' + inc.join(', ') : '') + '; tax ' + pounds(R.tax) + '; ' + pounds(R.net) + ' reached you after tax.') + '</p>';
   }
   if (rv.ladder && rv.ladder.length) {
     const done = rv.ladder.filter((r) => r.chance != null).length;
@@ -287,7 +311,7 @@ function takeSection(rv) {
     if (lv.f != null || lv.below) h += '<p data-rv-levels="1">' + esc(lv.below ? 'Today\'s figures do not pay even half the plan\'s income in full.' : levelWords(lv, rv).replace(/^[^:]+: /, testWordsOf(rv).most + ': ')) + '</p>';
     else h += working('Working out ' + testWordsOf(rv).most.replace(/^The most/, 'the most') + '…');
   } else if (rv.levels && rv.levels.length) {
-    h += '<p>' + esc('The most the plan\'s income can be and still be paid in full, at each level of sureness (the share of the plan\'s income each level allows, to the nearest 2%):') + '</p>';
+    h += '<p>' + esc('The most the plan\'s income can be and still be paid in full, at each level of sureness (the share of the plan\'s income each level allows):') + '</p>';
     h += '<ul class="rv-list" data-rv-levels="1">' + rv.levels.map((lv) => '<li data-rv-level="' + esc(lv.key) + '">' + esc(levelWords(lv, rv)) + '</li>').join('') + '</ul>';
   }
   if (rv.taxFree) h += '<p data-rv-taxfree="1">' + esc('Your records show ' + pounds(rv.taxFree.taken) + ' taken tax-free so far. The lump sum allowance is ' + pounds(rv.taxFree.allowance) + ' over a lifetime unless you hold a protection, so up to ' + pounds(rv.taxFree.left) + ' more can come tax-free.') + '</p>';

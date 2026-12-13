@@ -12,7 +12,7 @@
  */
 import { fromHereOf } from '../services/FromHere.js';
 import { reviewBaseOf, noRiseOf } from '../services/Review.js';
-import { periodShown, cutRuleOf } from '../services/ThisPeriod.js';
+import { periodShown, cutRuleOf, tookOf, tookShareOf, tookPlanAmount } from '../services/ThisPeriod.js';
 import { potEntriesOf } from '../services/WhatsChanged.js';
 import { historyAscending } from '../services/PlanReading.js';
 import { contextFor } from '../reading/context.js';
@@ -64,7 +64,7 @@ export function installThisPeriod(win, doc, deps) {
       tp = {
         base, phase: base.phase, entries: entries.length, latest: entries.length ? entries[entries.length - 1].month : null, latestMonths: entries.length ? entries[entries.length - 1].months : [],
         lastsState: 'working', lastsFrom: lastsFromWords(start),
-        noRise: noRiseOf(sc, today), cut: cutRuleOf(s), points: [], levels: levelsWorking(),
+        noRise: noRiseOf(sc, today), cut: cutRuleOf(s), took: tookOf(historyAscending(sc), sc), points: [], levels: levelsWorking(),
         compare: { lock: null, record: null, recordState: locked && entries.length >= 2 ? 'working' : null }
       };
       paint();
@@ -91,6 +91,8 @@ export function installThisPeriod(win, doc, deps) {
       if (!levels) return;
       // the way's own cut at its stated size, run after the levels so it never moves them
       if (tp.cut) { await chanceAt(Math.round((1 - tp.cut.pct / 100) * 10000) / 10000); if (!alive()) return; paint(); }
+      // what the latest record took, kept up every year: one more run, unless a share already run is within 1% of it
+      if (tp.took && !tookPlanAmount(tp.took)) { await chanceAt(tookShareOf(tp.took, points)); if (!alive()) return; paint(); }
     } catch (e) {
       if (token !== my) return;
       console.error('This period error:', e);

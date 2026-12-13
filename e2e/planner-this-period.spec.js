@@ -49,7 +49,7 @@ test.describe('Living on it, without an account', () => {
     await expect(tp.locator('[data-tp="changed"]')).toContainText('Between your records for October 2026 and November 2026');
     await expect(tp.locator('[data-tp-lasts]')).toContainText(/^From today's figures, to age \d+: of 1,000 futures, [\d,]+ pay in full/, { timeout: 90_000 * CI_FACTOR });
     await expect(tp.locator('.rv-working')).toHaveCount(0, { timeout: 180_000 * CI_FACTOR });
-    for (const id of ['plan', 'norise', 'less', 'cut', 'level-careful', 'level-balanced', 'level-bold']) await expect(tp.locator('[data-tp-row="' + id + '"] td').nth(2)).toHaveText(/^\d+(\.\d)?%$/);
+    for (const id of ['plan', 'took', 'norise', 'less', 'cut', 'level-careful', 'level-balanced', 'level-bold']) await expect(tp.locator('[data-tp-row="' + id + '"] td').nth(3)).toHaveText(/^\d+(\.\d)?%$/);
     await expect(tp.locator('a', { hasText: 'The whole picture, on the Review' })).toBeVisible();
     expect(await storedText(page)).toBe(planted);   // reading saved nothing
 

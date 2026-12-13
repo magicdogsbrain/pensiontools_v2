@@ -108,6 +108,8 @@ export async function levelsOf(points, chanceAt, { alive = () => true, onStep = 
       if (!alive()) return null;
     }
     if (lv.f == null && !lv.below) { const st = levelSearch(points, lv.need, { tol: 0.1 }); lv.f = st.done ? st.f : null; lv.below = !!st.below; }
+    // what the search shows: the share found reaches the level, and the next share tried above it does not (7.18.0)
+    if (lv.f != null && !lv.above) { const up = points.filter((x) => x.f > lv.f + 1e-9 && x.chance < lv.need * 5 - 1e-9).map((x) => x.f); lv.fail = up.length ? Math.min(...up) : null; }
     if (onStep) onStep(levels);
   }
   return levels;

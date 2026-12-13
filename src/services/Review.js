@@ -20,7 +20,7 @@
  */
 import { historyAscending, planStage, whereAmIFor } from './PlanReading.js';
 import { deriveTiming, taxYearLabel, taxYearStartOf, earlyPensionDrawOf } from './PlanTiming.js';
-import { potEntriesOf, potMoveOf, betweenOf, pricesBetween, comingUpOf } from './WhatsChanged.js';
+import { potEntriesOf, potMoveOf, betweenOf, pricesBetween, comingUpOf, recordMonthsOf } from './WhatsChanged.js';
 import { DECISION_ASSUMED_CPI } from './InflationModel.js';
 import { LUMP_SUM_ALLOWANCE } from './FlexibleAccess.js';
 import { incomeStepsOf } from '../reading/income.js';
@@ -125,7 +125,7 @@ function taxFreeOf(history) {
 }
 
 /** What the plan pays this year: the income step in force, and the latest record of this tax year (which pot paid, the tax). */
-function paysOf(plan, ctx, { steps, ageNow, planAge, history, phase }) {
+function paysOf(plan, ctx, { steps, ageNow, planAge, history, phase, firstTaxYear = null }) {
   const list = steps && Array.isArray(steps.steps) ? steps.steps : [];
   if (!list.length) return null;
   // the step in force: at the plan's own age this plan year (a plan being drawn), else at the age today
@@ -138,15 +138,53 @@ function paysOf(plan, ctx, { steps, ageNow, planAge, history, phase }) {
   const recs = (history || []).filter((h) => h && h.taxYear === key);
   const last = recs.length ? recs[recs.length - 1] : null;
   const record = last ? {
-    month: String(last.date).slice(0, 7),
+    month: String(last.date).slice(0, 7), months: recordMonthsOf(recs),
     pension: r0(num(last.sipp) || 0), isa: r0(num(last.isa) || 0), gia: r0(num(last.giaDraw) || 0), other: r0(num(last.other) || 0), state: r0(num(last.state) || 0),
     tax: r0(num(last.monthlyTax) || 0), net: r0(num(last.monthlyNet) || 0)
   } : null;
   return {
     started, fromAge: num(cur.fromAge), stored: num(cur.stored), monthAfterTax: num(cur.monthAfterTax), yearBeforeTax: num(cur.beforeTax),
     taxYear: ty ? ty.year : null, setUp: ty && ty.setUp ? { perMonth: Math.round(ty.setUp.perMonth), from: ty.setUp.from, payments: ty.setUp.payments } : null,
-    record, bands: steps.bands || null
+    record, bands: steps.bands || null,
+    year: started && phase === 'drawing' ? safe(() => yearMoneyOf(plan, ty, { stored: num(cur.stored), bands: steps.bands || null, firstTaxYear }), null) : null
   };
+}
+
+/**
+ * (7.18.0) This tax year's money: the plan's step for this tax year as the Decision Tool's set-up holds it (the figure "In
+ * 2026/27 your plan takes £2,812 a month before tax" says: the plan's step moved up by each tax year's price rise since its
+ * first), taxed on that tax year's own bands. With no set-up for this tax year: the step moved up by the price rise entered
+ * for each tax year since the first (the plan's assumption where none was entered), on the plan's own bands.
+ * @returns {{ label, perMonth (before tax, a month), stored (a year, as the engines keep it), bands, setUp: boolean, payments, from }|null}
+ */
+function yearMoneyOf(plan, ty, { stored, bands, firstTaxYear }) {
+  if (!ty) return null;
+  const cfg = plan && plan.decisionTool && isObj(plan.decisionTool.taxYears) ? plan.decisionTool.taxYears[ty.key] : null;
+  if (ty.setUp && num(ty.setUp.stored) > 0) {
+    const b = cfg && num(cfg.pa) != null ? { pa: +cfg.pa, brl: num(cfg.brl) != null ? +cfg.brl : bands && bands.brl, hrl: num(cfg.hrl) != null ? +cfg.hrl : bands && bands.hrl } : bands;
+    return { label: ty.year, perMonth: +ty.setUp.perMonth, stored: +ty.setUp.stored, bands: b, setUp: true, payments: ty.setUp.payments, from: ty.setUp.from };
+  }
+  if (stored == null || !bands || firstTaxYear == null) return null;
+  const start = parseInt(String(ty.year).slice(0, 4), 10);
+  const T = plan && plan.decisionTool && isObj(plan.decisionTool.taxYears) ? plan.decisionTool.taxYears : {};
+  let factor = 1;
+  for (let y = firstTaxYear + 1; y <= start; y++) {
+    const key = String(y % 100).padStart(2, '0') + '/' + String((y + 1) % 100).padStart(2, '0');
+    const c = num(T[key] && T[key].cpi);
+    factor *= 1 + (c != null && c > 0 ? c : DECISION_ASSUMED_CPI);
+  }
+  return { label: ty.year, perMonth: stored * factor / 12, stored: stored * factor, bands, setUp: false, payments: 12, from: null };
+}
+
+/**
+ * (7.18.0) A month at a share `f` of the plan's income: before and after tax, in this tax year's money when the plan is being
+ * drawn (pays.year), else the step's own figure as before (monthAt). The one sum the Review and This period both show.
+ */
+export function monthsAt(pays, f) {
+  const Y = pays && pays.year;
+  if (Y && Y.bands) return { before: Math.round(Y.perMonth * f), after: monthlyNet(Y.stored * f, Y.bands), year: Y.label };
+  const after = monthAt(pays, f);
+  return { before: pays && pays.stored != null ? Math.round(pays.stored * f / 12) : null, after, year: null };
 }
 
 /**
@@ -364,7 +402,7 @@ export function reviewBaseOf(plan, ctx, { settings = null, saver = null, strateg
     hasRecords: history.length > 0,
     figures, band, taken,
     saver: phase === 'saving' ? { monthly: saver && num(saver.total), employer: saver && num(saver.employer), path: saverPath } : null,
-    pays: paysOf(plan, ctx, { steps, ageNow, planAge: w && Number.isFinite(+w.age) && !w.beforeStart ? +w.age : timing && num(timing.shapeAgeNow) != null && num(timing.firstTaxYear) != null ? num(timing.shapeAgeNow) + Math.max(0, taxYearStartOf(now) - num(timing.firstTaxYear)) : null, history, phase }),
+    pays: paysOf(plan, ctx, { steps, ageNow, planAge: w && Number.isFinite(+w.age) && !w.beforeStart ? +w.age : timing && num(timing.shapeAgeNow) != null && num(timing.firstTaxYear) != null ? num(timing.shapeAgeNow) + Math.max(0, taxYearStartOf(now) - num(timing.firstTaxYear)) : null, history, phase, firstTaxYear: timing ? num(timing.firstTaxYear) : null }),
     taxFree: taxFreeOf(history),
     changed: phase === 'saving' ? { saver: saverChangedOf(plan, { monthly: saver && num(saver.total) }), record: null, lock: null, plan: [] } : changedOf(plan, ctx, { history, settings: s }),
     comingUp,

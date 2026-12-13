@@ -9,7 +9,7 @@
  */
 import { monthWords, dayWords } from '../services/Review.js';
 import { periodRowsOf } from '../services/ThisPeriod.js';
-import { spanWords, bandWords, figuresLead, lastsSentenceOf, lastsHintOf, directionTableOf, oneFuture, chanceText, noRiseWords } from './reviewView.js';
+import { spanWords, bandWords, figuresLead, lastsSentenceOf, lastsHintOf, directionTableOf, oneFuture, chanceText, noRiseWords, levelShareWords } from './reviewView.js';
 import { closedShortWords } from './fromHereView.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -20,28 +20,39 @@ const working = (text) => '<p class="hint rv-working" role="status">' + esc(text
 const latestWords = (tp) => { const m = tp.latestMonths || []; return m.length > 1 ? monthWords(m[0]) + ' to ' + monthWords(m[m.length - 1]) + ' (the same pots each month)' : monthWords(tp.latest); };
 const part = (id, title, html) => '<div class="tp-part" data-tp="' + id + '"><h3>' + esc(title) + '</h3>' + html + '</div>';
 
-/** One row of "What you can do", in words. */
+/** A record's months in words: "November 2026", or "April 2026 to March 2027" for one saved for several months at once. */
+export const recordMonthsWords = (months) => (months.length > 1 ? monthWords(months[0]) + ' to ' + monthWords(months[months.length - 1]) : monthWords(months[0]));
+const tookName = (t) => 'your record for ' + recordMonthsWords(t.months);
+const aMonth = (t) => (t.months.length > 1 ? ' a month' : '');
+
+/** One row of "What you can do", in words: { title, what, before, after, chance }. */
 export function periodRowWords(row, tp) {
   const one = oneFuture(tp);
   const share = (f) => Math.round(f * 100) + '% of your plan\'s amount';
-  const step = tp.base && tp.base.pays && tp.base.pays.started ? 'this year\'s step' : 'the first step';
-  const monthText = row.month != null ? pounds(row.month) : '—';
+  const money = (v, over = false) => (v != null ? (over ? 'over ' : '') + pounds(v) : '—');
+  const before = money(row.before), after = money(row.after);
   const chance = row.chance == null ? (row.id === 'level' && row.level && row.level.below ? '—' : '…') : chanceText(tp, row.chance);
+  const base = { before, after, chance };
   switch (row.id) {
-    case 'plan': return { title: 'Your plan\'s amount, as it stands', what: 'The income your plan sets out, ' + step + '.', month: monthText, chance };
-    case 'norise': return { title: 'This year\'s rise skipped', what: noRiseWords(row.noRise), month: monthText, chance };
-    case 'less': return { title: '10% less', what: 'Every year\'s income 10% lower, from today' + (row.cut ? ': the size of your plan\'s own cut in a slump (' + cutWords(row.cut) + ').' : '.'), month: monthText, chance };
-    case 'cut': return { title: 'Your plan\'s own cut, ' + row.cut.pct + '% less', what: 'Every year\'s income ' + row.cut.pct + '% lower, from today: the full size of the cut your plan makes in a slump (' + cutWords(row.cut) + '). Here it is kept up every year, not only while a slump lasts.', month: monthText, chance };
+    case 'plan': return { ...base, title: 'Your plan\'s amount, as it stands', what: 'The income your plan sets out this tax year.' + (row.took ? ' ' + tookName(row.took).replace(/^./, (c) => c.toUpperCase()) + ' took this amount' + aMonth(row.took) + '.' : '') };
+    case 'took': {
+      const t = row.took;
+      const reused = Math.abs(row.f - t.share) > 1e-9;
+      return { ...base, title: 'What ' + tookName(t) + ' took' + (t.months.length > 1 ? ', a month' : ''), what: Math.round(t.share * 100) + '% of what your plan set out for that month (' + pounds(t.before) + ' of ' + pounds(t.plan) + ' before tax), with ' + pounds(t.after) + ' reaching you after tax, as recorded. The chance is for that share kept up every year' + (reused ? ' (the run at ' + Math.round(row.f * 100) + '%, within 1% of it)' : '') + '.' };
+    }
+    case 'norise': return { ...base, title: 'This year\'s rise skipped', what: noRiseWords(row.noRise) };
+    case 'less': return { ...base, title: '10% less', what: 'Every year\'s income 10% lower, from today' + (row.cut ? ': the size of your plan\'s own cut in a slump (' + cutWords(row.cut) + ').' : '.') };
+    case 'cut': return { ...base, title: 'Your plan\'s own cut, ' + row.cut.pct + '% less', what: 'Every year\'s income ' + row.cut.pct + '% lower, from today: the full size of the cut your plan makes in a slump (' + cutWords(row.cut) + '). Here it is kept up every year, not only while a slump lasts.' };
     case 'level': {
       const lv = row.level;
       const head = one ? 'The most today\'s figures pay in full' : 'The most at ' + lv.name + ' (' + lv.need + ' futures in 20 paid in full)';
-      if (!row.done) return { title: head, what: 'Working…', month: '…', chance: '…' };
-      if (lv.below) return { title: head, what: one ? 'Today\'s figures do not pay even half your plan\'s amount in full.' : 'Not reached, even at half your plan\'s amount.', month: '—', chance: '—' };
+      if (!row.done) return { title: head, what: 'Working…', before: '…', after: '…', chance: '…' };
+      if (lv.below) return { title: head, what: one ? 'Today\'s figures do not pay even half your plan\'s amount in full.' : 'Not reached, even at half your plan\'s amount.', before: '—', after: '—', chance: '—' };
       const vs = Math.abs(lv.f - 1) < 0.005 ? 'about the same as your plan\'s amount' : lv.f > 1 ? 'more than your plan\'s amount' : 'less than your plan\'s amount';
-      if (lv.above) return { title: head, what: 'More than one and a half times your plan\'s amount: ' + vs + '.', month: 'over ' + monthText, chance };
-      return { title: head, what: 'Up to ' + share(lv.f) + ' (to the nearest 2%): ' + vs + '.', month: monthText, chance };
+      if (lv.above) return { ...base, before: money(row.before, true), after: money(row.after, true), title: head, what: 'More than one and a half times your plan\'s amount: ' + vs + '. ' + levelShareWords(lv, 'your plan\'s amount', { one }) };
+      return { ...base, title: head, what: 'Up to ' + share(lv.f) + ': ' + vs + '. ' + levelShareWords(lv, 'your plan\'s amount', { one }) };
     }
-    default: return { title: '', what: '', month: monthText, chance };
+    default: return { ...base, title: '', what: '' };
   }
 }
 
@@ -92,14 +103,16 @@ function canDoPart(tp) {
   const one = oneFuture(tp);
   const end = tp.lasts ? tp.lasts.endAge : null;
   let h = p('Each row is the same test from today\'s figures with your income changed, and what that does to ' + (one ? 'whether it is paid in full' : 'the chance of being paid in full') + (end != null ? ' to ' + end : '') + '. None is chosen for you: you can keep your plan\'s amount or take another.', ' class="rv-lead"');
-  h += '<div class="rv-tablewrap"><table class="rv-table tp-table" data-tp-rows="1"><thead><tr><th>If you took</th><th>A month after tax</th><th>' + (one ? 'Paid in full?' : 'Chance') + '</th></tr></thead><tbody>'
-    + rows.map((r) => { const w = periodRowWords(r, tp); return '<tr data-tp-row="' + esc(r.id === 'level' ? 'level-' + r.level.key : r.id) + '"><td><strong>' + esc(w.title) + '</strong><br><span class="hint">' + esc(w.what) + '</span></td><td>' + esc(w.month) + '</td><td>' + esc(w.chance) + '</td></tr>'; }).join('')
+  h += '<div class="rv-tablewrap"><table class="rv-table tp-table" data-tp-rows="1"><thead><tr><th>If you took</th><th>A month before tax</th><th>A month after tax</th><th>' + (one ? 'Paid in full?' : 'Chance') + '</th></tr></thead><tbody>'
+    + rows.map((r) => { const w = periodRowWords(r, tp); return '<tr data-tp-row="' + esc(r.id === 'level' ? 'level-' + r.level.key : r.id) + '"><td><strong>' + esc(w.title) + '</strong><br><span class="hint">' + esc(w.what) + '</span></td><td>' + esc(w.before) + '</td><td>' + esc(w.after) + '</td><td>' + esc(w.chance) + '</td></tr>'; }).join('')
     + '</tbody></table></div>';
-  const P = tp.base && tp.base.pays;
+  const Y = tp.base && tp.base.pays && tp.base.pays.year;
   const notes = [];
-  if (P && P.stored != null) notes.push('A month after tax is ' + (P.started ? 'this year\'s step' : 'the first step') + ' of your plan, on the plan\'s own tax bands' + (P.started && tp.base.firstTaxYearLabel ? ', in the prices of the plan\'s first year (' + tp.base.firstTaxYearLabel + ')' : ', in today\'s money') + '.');
-  if (P && P.record && P.record.net > 0) notes.push('Your record for ' + monthWords(P.record.month) + ': ' + pounds(P.record.net) + ' reached you after tax.');
-  if (notes.length) h += p(notes.join(' '), ' class="hint"');
+  if (Y) {
+    notes.push('A month is in this tax year\'s money (' + Y.label + '): your plan\'s step for this tax year' + (Y.setUp ? ' as this tax year was set up on the Decision Tool, taxed on the bands it was set up with' : ', moved up by each tax year\'s price rise since the plan\'s first, taxed on the plan\'s own bands') + '. A record\'s figures are as recorded.');
+    if (Y.setUp && Y.payments < 12 && Y.from) notes.push('This tax year pays ' + Y.payments + ' months from ' + monthWords(Y.from) + ', so less tax is due on it than on a full year: a month after tax here is at a full year\'s rate, and your records show what reached you.');
+  }
+  if (notes.length) h += p(notes.join(' '), ' class="hint" data-tp-money="1"');
   const todo = rows.filter((r) => r.chance == null && !(r.id === 'level' && r.level && r.level.below)).length;
   if (tp.lasts && todo) h += working('Working: ' + (rows.length - todo) + ' of ' + rows.length + ' rows done…');
   return part('cando', 'What you can do', h);

@@ -44,12 +44,14 @@ export const RELEASES = [
     changes: [
       'This period, on Monthly Entry for a plan you are drawing on: how your pots moved since your record before, split into what the investments did and what was taken out, the price rise over the same months, and anything dated in your plan in the next twelve months.',
       'Where you stand: your plan tested from today’s figures for the years left, beside the same test when the plan was locked and at your record before, and where your pots sit in the range your plan expected.',
-      'What you can do: a table of other amounts, each with a month after tax and the chance from today’s figures: your plan’s amount, this year’s rise skipped, 10% less, the most at Careful, Balanced and Bold, and your plan’s own cut in a slump at its size. A way of drawing that pays fixed sums says paid in full or falls short. These are the same figures as the Review, which is a click away.',
+      'What you can do: a table of other amounts, each with a month before and after tax in this tax year’s money and the chance from today’s figures: your plan’s amount, what your latest record took (when that is not your plan’s amount), this year’s rise skipped, 10% less, the most at Careful, Balanced and Bold, and your plan’s own cut in a slump at its size. A way of drawing that pays fixed sums says paid in full or falls short. These are the same figures as the Review, which is a click away.',
       'Over the years, at the top of History: your pots at each record, stacked by where they are held (the pension’s shares, bonds and cash, the ISA, a taxable account), with a mark where the way of drawing changed, and a table with a row for each tax year: pots at the start and end, what was taken, what the investments did and the income that reached you.',
       'Notes on the month’s card, such as an ISA that could cover a cut, can be hidden until next month or put away for good on that plan.'
     ],
     corrections: [
       'Skipping this year’s rise with prices leaves every later year lower by a little less than the rise itself (a 4% rise skipped leaves 3.8% less). The Review said the rise itself; it now says the true share. The chance beside it does not move.',
+      'The Review gave each amount’s month after tax in the prices of your plan’s first year, so after a few years it was lower than what your plan takes now and what your records show. It now gives them in this tax year’s money: your plan’s step for this tax year as you set the year up, taxed on that year’s bands. The chances beside them do not move.',
+      'For each level of sureness, the Review said the share was “to the nearest 2%”, which was not always so. It now says what the search shows: the share given is paid in full at that level, and the next share tried above it is not.',
       'Between two records, what was taken now counts only the pots compared at both ends. Before, money taken from an ISA whose balance was not recorded was counted as taken from the pots compared, so what the investments did read higher than it was.'
     ],
     effects: {
@@ -59,6 +61,7 @@ export const RELEASES = [
       decision: [
         'Nothing in a saved record or a month’s figures moves.',
         'On the Review, what the investments did between your last two records can move if you took money from your ISA in those months but did not record its balance: it is now lower by that amount.',
+        'On the Review, each amount’s month after tax is now in this tax year’s money, so after your plan’s first year it is higher than before. The chances do not move.',
         'On Monthly Entry, where your pots sit in your plan’s range is said once, in This period, so the where-you-are line beside the month no longer repeats it.'
       ],
       accumulation: [],

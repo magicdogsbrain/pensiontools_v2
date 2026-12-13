@@ -38,6 +38,44 @@ const gbp = (v) => '£' + Math.round(+v || 0).toLocaleString('en-GB');
 
 export const RELEASES = [
   {
+    version: '7.20.0', date: '2026-12-13', engineVersion: ENGINE_VERSION,
+    title: 'Your household: one figure for what you need, and who draws what each year',
+    summary: 'Your household now starts from one figure for what the two of you need after tax a year, at today’s prices: your shared budget if the two plans share one, else what the two plans as written pay. You can keep your own figure, and keeping it changes neither plan. Who draws what now shows every year: what each of you draws before tax, the tax each of you pays both ways and the tax saved, with the total over those years as its headline. Each person’s years now match their own plan.',
+    changes: [
+      'What the two of you need: a new part near the top of Your household, and of the Household tab in the full view, shown before any check. It says where the figure starts from and takes your own; Keep … as what you need keeps it for the two of you, and Clear the figure kept goes back.',
+      'Who draws what, year by year: every tax year with each of your ages, what each of you draws from pension and ISA before tax, the tax each of you pays (each plan drawing for itself, then drawn as a couple), the tax between you both ways and the tax saved. The headline is its total, over the years it saves.',
+      'The sentence under the headline explains the saving with the figures of the first year that saves, and leaves out anything that comes to nothing.',
+      'The year tables say tax years, with each of your ages, and say when a plan has not begun.',
+      'Each plan on its own says the age it is counted to, the same count as on that plan’s own page, and the household’s figure says what it counts.',
+      'The full view’s Household tab says the simple view’s words, figure for figure, and its opening lines say only what is true before a check.'
+    ],
+    corrections: [
+      'A partner could sit a year or two early or late in Your household, with their income and State Pension counted in the wrong tax years. Each plan is now placed at its own first tax year, the year its own pages count from.',
+      'With a need typed, the saving compared that spending with the two plans as written, so spending less was counted as tax saved. Both columns now pay the same spending, and the saving is tax alone.',
+      'What “lasts” meant for each plan on its own could read differently from that plan’s own page. It is now the same count, to the same age.',
+      'The full view’s Household tab had no box for what you need, and its opening lines said your plan was already set up before anything was checked.',
+      'The line saying what the check starts from added up two pots counted at different dates, one now and one when work stops. It now gives the two dates instead.',
+      'If one of you dies first said the one left spends a share of what you both spend now; it is a share of what the two of you spend in that year.'
+    ],
+    effects: {
+      budget: [],
+      stress: [],
+      strategies: [],
+      decision: [],
+      accumulation: [],
+      household: [
+        'Nothing in either plan moves: no income, no pots, no setting.',
+        'Your household’s figures can move where the two of you start drawing in different tax years, or where a need was typed.',
+        'A plan keeps one new figure only when you press Keep … as what you need: what the two of you need, and which partner’s plan it is for.'
+      ]
+    },
+    actions: [],
+    notes: [
+      'Use this split still changes a plan only when you press it, and never changes a locked plan.',
+      'The household’s figure counts how long either of you is likely to live when both plans use Pots & Valves; with other ways of drawing it counts the futures to the age each plan is tested to, and the page says which.'
+    ]
+  },
+  {
     version: '7.19.0', date: '2026-12-13', engineVersion: ENGINE_VERSION,
     title: 'A locked plan: change the way of drawing or your mix without unlocking',
     summary: 'On a locked plan you can now change the way of drawing and your mix without unlocking it. A step on the page says what changes and what does not, and tests your plan from today’s figures as it is and with the change, side by side. Your recorded months, your income, your dates and the day the plan was locked stay as they are. Each change is dated and listed, and can be changed back.',

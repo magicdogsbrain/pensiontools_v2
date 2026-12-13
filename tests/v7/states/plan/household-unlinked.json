@@ -9,7 +9,7 @@
   "env": {
     "today": "2026-09-30",
     "build": "test",
-    "appVersion": "7.19.0",
+    "appVersion": "7.20.0",
     "historyEnd": null
   },
   "session": {
@@ -980,8 +980,8 @@
                   },
                   {
                     "k": "fromYear",
-                    "v": 2,
-                    "kind": "count"
+                    "v": "2028/29",
+                    "kind": "text"
                   }
                 ]
               },
@@ -1816,6 +1816,7 @@
           "timeline": [],
           "left": [],
           "split": null,
+          "need": null,
           "survivor": {
             "status": "off"
           },

@@ -9,7 +9,7 @@
   "env": {
     "today": "2026-09-30",
     "build": "test",
-    "appVersion": "7.19.0",
+    "appVersion": "7.20.0",
     "historyEnd": null
   },
   "session": {
@@ -920,8 +920,8 @@
                   },
                   {
                     "k": "fromYear",
-                    "v": 2,
-                    "kind": "count"
+                    "v": "2028/29",
+                    "kind": "text"
                   }
                 ]
               },
@@ -1802,6 +1802,19 @@
           "timeline": [],
           "left": [],
           "split": null,
+          "need": {
+            "from": "written",
+            "kept": null,
+            "budget": null,
+            "typed": null,
+            "dirty": false,
+            "written": "£38,628",
+            "year": "2029/30",
+            "error": null,
+            "amount": null,
+            "canKeep": false,
+            "canClear": false
+          },
           "survivor": {
             "status": "off"
           },

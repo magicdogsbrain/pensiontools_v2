@@ -7,6 +7,7 @@
  *   overTheYearsHtml(o, { names })   o: overTheYearsOf(history); names: strategy id → name
  */
 import { monthWords } from '../services/Review.js';
+import { changeLineOf } from './wayChangeView.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const pounds = (v) => (v == null ? '' : (v < 0 ? '−' : '') + '£' + Math.round(Math.abs(+v || 0)).toLocaleString('en-GB'));
@@ -64,11 +65,13 @@ function pictureHtml(o, names) {
       acc += v;
     }
   });
-  // the way of drawing changed: a dashed line before the first record under the new way
+  // the way of drawing changed: a dashed line before the first record under the new way; a change the plan's log keeps
+  // (7.19.0) the same, named for what changed
   let marks = '';
-  for (const c of o.changes) {
-    const x = left + slot * c.at;
-    marks += '<line x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + top + '" y2="' + (top + plotH) + '" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 3"/><text x="' + (x > W - 90 ? x - 3 : x + 3).toFixed(1) + '" y="' + (top + 10) + '" font-size="10" text-anchor="' + (x > W - 90 ? 'end' : 'start') + '" fill="currentColor">' + esc('way changed') + '</text>';
+  const allMarks = [...o.changes.map((c) => ({ at: c.at, label: 'way changed' })), ...(o.logged || []).map((c) => ({ at: c.at, label: c.way && c.mix ? 'way and mix changed' : c.way ? 'way changed' : 'mix changed' }))];
+  for (const c of allMarks) {
+    const x = Math.min(left + slot * c.at, W - right - 1);
+    marks += '<line x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + top + '" y2="' + (top + plotH) + '" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 3"/><text x="' + (x > W - 90 ? x - 3 : x + 3).toFixed(1) + '" y="' + (top + 10) + '" font-size="10" text-anchor="' + (x > W - 90 ? 'end' : 'start') + '" fill="currentColor">' + esc(c.label) + '</text>';
   }
   // the month under the first, the last and a few between
   const every = Math.max(1, Math.ceil(E.length / 5));
@@ -77,12 +80,19 @@ function pictureHtml(o, names) {
   const desc = 'Your pots at each of your ' + E.length + ' records, from ' + monthWords(E[0].month) + ' to ' + monthWords(E[E.length - 1].month) + ', stacked by where they are held.';
   const svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="' + esc(desc) + '" style="max-width:100%;height:auto;display:block;">' + patternDefs() + g + bars + marks + labels + '</svg>';
   const key = '<ul class="oty-key">' + layers.map((L) => '<li><svg width="14" height="14" aria-hidden="true"><rect width="14" height="14" fill="' + fillOf(L) + '" stroke="#555" stroke-width="0.6"/></svg> ' + esc(L.words) + '</li>').join('')
-    + (o.changes.length ? '<li><svg width="14" height="14" aria-hidden="true"><line x1="7" x2="7" y1="0" y2="14" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 3"/></svg> The way of drawing changed</li>' : '') + '</ul>';
+    + (allMarks.length ? '<li><svg width="14" height="14" aria-hidden="true"><line x1="7" x2="7" y1="0" y2="14" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 3"/></svg> ' + ((o.logged || []).some((c) => c.mix) ? 'The way of drawing or your mix changed' : 'The way of drawing changed') + '</li>' : '') + '</ul>';
+  const loggedWords = loggedHtml(o, names);
   const changeWords = o.changes.map((c) => 'From your record for ' + monthWords(c.month) + ' the way of drawing is ' + (names[c.to] || 'another way') + ' (before it, ' + (names[c.from] || 'another way') + ').');
   const head = ['Record', ...layers.map((L) => L.words), 'Total'];
   const rows = E.map((e, i) => '<tr><td>' + esc(monthWords(e.month) + (e.months.length > 1 ? ' (with the ' + (e.months.length - 1) + ' months after it)' : '')) + '</td>' + layers.map((L) => '<td>' + esc(e[L.key] == null ? '—' : pounds(e[L.key])) + '</td>').join('') + '<td>' + esc(pounds(totals[i])) + '</td></tr>');
   const figures = '<details class="oty-figures"><summary>The figures in the picture</summary><div class="rv-tablewrap"><table class="rv-table"><thead><tr>' + head.map((h) => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div></details>';
-  return '<div class="rv-chart oty-chart">' + svg + '</div>' + key + changeWords.map((t) => p(t, ' class="hint" data-oty-change="1"')).join('') + figures;
+  return '<div class="rv-chart oty-chart">' + svg + '</div>' + key + changeWords.map((t) => p(t, ' class="hint" data-oty-change="1"')).join('') + loggedWords + figures;
+}
+
+/** The changes the plan's log keeps (7.19.0), newest first, in words: '' when none. */
+function loggedHtml(o, names) {
+  const logged = (o.logged || []).slice().reverse();
+  return logged.length ? '<p class="hint" data-oty-logged="1">' + esc(logged.length === 1 ? 'The change made since the plan was locked:' : 'The changes made since the plan was locked, newest first:') + '</p><ul class="hint" data-oty-logged-list="1">' + logged.map((c) => '<li>' + esc(changeLineOf(c, names)) + '</li>').join('') + '</ul>' : '';
 }
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -122,7 +132,7 @@ export function overTheYearsHtml(o, { names = {} } = {}) {
   const head = '<h3>Over the years</h3>';
   const first = o.first, latest = o.latest;
   if (o.entries.length === 1) {
-    return '<div class="card oty-card" data-over-the-years="1">' + head + p('You have one record so far (' + monthWords(first.month) + (first.months.length > 1 ? ' and the ' + (first.months.length - 1) + ' months after it, recorded at once' : '') + '), so there is nothing to compare yet. As you record more, your pots at each record and each tax year\'s figures will show here.', ' class="rv-lead" data-oty-one="1"') + '</div>';
+    return '<div class="card oty-card" data-over-the-years="1">' + head + p('You have one record so far (' + monthWords(first.month) + (first.months.length > 1 ? ' and the ' + (first.months.length - 1) + ' months after it, recorded at once' : '') + '), so there is nothing to compare yet. As you record more, your pots at each record and each tax year\'s figures will show here.', ' class="rv-lead" data-oty-one="1"') + loggedHtml(o, names) + '</div>';
   }
   const keys = ['pension', ...['isa', 'gia'].filter((k) => first[k] != null && latest[k] != null)];
   const tot = (e) => keys.reduce((t, k) => t + (k === 'pension' ? e.pension : e[k] || 0), 0);

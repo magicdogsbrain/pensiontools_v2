@@ -140,6 +140,23 @@ describe('signed in: a locked plan with recorded months changes its way of drawi
   });
 });
 
+describe('the plan document written again in the same write', () => {
+  it('the change with its document (the one before archived): written; the lock\'s date and the records stay', async () => {
+    await open(fixture('13-stopped-drawing-since'));
+    const before = storedPlan();
+    const w = await changeOnTab({ to: { strategyId: 'pots-and-valves' }, at: AT });
+    const doc = { ...before.planDocument, strategy: { ...before.planDocument.strategy, id: 'pots-and-valves' }, createdAt: AT, changedAt: AT };
+    const patch = { ...w.patch, planDocument: doc, planDocumentArchive: [...(before.planDocumentArchive || []), { ...before.planDocument, archivedAt: AT }] };
+    expect(await storeSays(patch)).toBe('written');
+    await saveActiveWayChange(patch);
+    const after = storedPlan();
+    expect(after.planDocument.changedAt).toBe(AT);
+    expect(after.planDocument.lockedAt).toBe(before.planDocument.lockedAt);
+    expect(after.planDocumentArchive.length).toBe((before.planDocumentArchive || []).length + 1);
+    expect(kept(after)).toEqual(kept(before));
+  });
+});
+
 describe('both guards give the same answer', () => {
   const cases = [
     ['the logged change of the way', 'written', async () => (await changeOnTab({ to: { strategyId: 'pots-and-valves' }, at: AT })).patch],

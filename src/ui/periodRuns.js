@@ -8,12 +8,14 @@
  *   runnersOf(d)                         { run(settings, extra), runRow(plan, today, row, settings) }: the worker, else inline
  *   chanceAtOf(points, run, c)           the chance at a share f of the plan's income, each share run once (points: [{ f, chance }])
  *   AMOUNT_STEPS                         the shares the Review tries before it looks for the levels: −10%, +10%, −20%, +20%
- *   lockCompareOf(sc)                    the figure the plan's document was locked with: { chance, on } or null
+ *   lockCompareOf(sc)                    the figure the plan was locked with (atLockOf its document): { chance, on, one } or null
+ *   changeCompareOf(sc)                  the figure on the day of the latest change of the way or the mix: { chance, on, one } or null
  *   recordBeforeOf(sc, plans, box, run)  the same test from the record before the latest, its pots and its day: { chance, month } or null
  *   levelsOf(points, chanceAt, o)        Careful, Balanced and Bold: the most of the plan's income each pays in full (Review.levelSearch)
  */
 import { fromHereOf, fromHereSettingsOf, fromHereStartOf, scaleIncomeOf } from '../services/FromHere.js';
-import { headlineChanceOf } from '../services/FutureTiming.js';
+import { headlineChanceOf, futureCountOf } from '../services/FutureTiming.js';
+import { latestChangeOf } from '../services/WayChange.js';
 import { levelSearch } from '../services/Review.js';
 import { potEntriesOf } from '../services/WhatsChanged.js';
 import { historyAscending } from '../services/PlanReading.js';
@@ -68,10 +70,31 @@ export function chanceAtOf(points, run, c) {
 
 const isLockedPlan = (sc) => !!(sc && sc.decisionTool && sc.decisionTool.settings && sc.decisionTool.settings.locked);
 
-/** The same figure when the plan was locked: its document's own test, from its starting figures. Null on a plan not locked. */
+/**
+ * The figure the plan was locked with, from a plan document: the one carried from the lock (`atLock`, kept by a document
+ * written again after a change of the way of drawing or the mix, 7.19.0), else the document's own test, from its starting
+ * figures. { chance, on, one } or null.
+ */
+export function atLockOf(doc) {
+  if (!doc || typeof doc !== 'object') return null;
+  if (doc.atLock && Number.isFinite(+doc.atLock.chance)) return { chance: +doc.atLock.chance, on: String(doc.atLock.on || '').slice(0, 10), one: !!doc.atLock.one };
+  const r = doc.strategy && doc.strategy.r;
+  return r && r.ruin ? { chance: headlineChanceOf(r), on: String(doc.lockedAt || '').slice(0, 10), one: futureCountOf(r) === 1 } : null;
+}
+
+/** The same figure when the plan was locked (atLockOf its document). Null on a plan not locked. */
 export function lockCompareOf(sc) {
-  const docR = sc && sc.planDocument && sc.planDocument.strategy && sc.planDocument.strategy.r;
-  return isLockedPlan(sc) && docR && docR.ruin ? { chance: headlineChanceOf(docR), on: String(sc.planDocument.lockedAt || '').slice(0, 10) } : null;
+  return isLockedPlan(sc) ? atLockOf(sc.planDocument) : null;
+}
+
+/**
+ * The figure on the day of the latest change of the way of drawing or the mix (7.19.0): the test from that day's figures with
+ * the change, as the step showed it before "Change it" was pressed (kept with the log entry). { chance, on, one } or null.
+ */
+export function changeCompareOf(sc) {
+  const last = isLockedPlan(sc) ? latestChangeOf(sc) : null;
+  const t = last && last.tested && last.tested.now;
+  return t && Number.isFinite(+t.chance) ? { chance: +t.chance, on: String(last.at || '').slice(0, 10), one: !!t.one } : null;
 }
 
 /**

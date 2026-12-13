@@ -15,6 +15,7 @@ import { pctText, CHANCE_BARS, leftText } from '../services/OneAnswer.js';
 import { barChartSvg, lineChartSvg, linesChartSvg } from './lineChart.js';
 import { incomeLayersSvg } from './incomeLayersGraphic.js';
 import { timelineHtml } from './lifeTimelineView.js';
+import { mixText } from './wayChangeView.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const pounds = (v) => '£' + Math.round(Math.abs(+v || 0)).toLocaleString('en-GB');
@@ -138,7 +139,8 @@ function changedSection(rv) {
   }
   for (const c of C.plan || []) {
     let t = '';
-    if (c.id === 'strategy') t = 'The plan\'s strategy is now ' + (rv.names && rv.names[c.now] || c.now) + '; it was locked with ' + (rv.names && rv.names[c.was] || c.was) + '.';
+    if (c.id === 'strategy') t = (c.on ? 'Since ' + dayWords(c.on) + ' the plan draws by ' : 'The plan draws by ') + (rv.names && rv.names[c.now] || c.now) + '; it was locked with ' + (rv.names && rv.names[c.was] || c.was) + '.';
+    if (c.id === 'mix') t = (c.on ? 'Since ' + dayWords(c.on) + ' your mix is ' : 'Your mix is ') + mixText(c.now) + '; it was locked with ' + mixText(c.was) + '.';
     if (c.id === 'year') t = 'This tax year (' + c.year + ') was set up at ' + pounds(c.setUpYear) + ' a year before tax; the plan now says ' + pounds(c.planYear) + '. Each month still takes ' + pounds(c.monthly) + ' before tax until the year is set up again, which you can do on Tax Years.';
     if (!t) continue;
     if (!first) first = t; else blocks.push('<p>' + esc(t) + '</p>');
@@ -181,15 +183,20 @@ export function lastsHintOf(rv) {
     : 'That is ' + pc(d.chance) + ' of the futures, from age ' + d.startAge + ' to ' + d.endAge + (saving ? '' : ', on ' + (rv.lastsFrom || 'today\'s figures')) + '. On average ' + yearsPaidWords(d) + ' are paid in full.';
 }
 
-/** The same figure when the plan was locked and at the record before, beside today's: a table, or '' when neither exists. */
+/** The same figure when the plan was locked, on the day of its latest change (7.19.0) and at the record before, beside today's: a table, or '' when none exists. */
 export function directionTableOf(rv) {
   const d = rv.lasts;
   if (!d) return '';
   const cmp = [];
-  if (rv.compare && rv.compare.lock) cmp.push('<tr><td>' + esc('When the plan was locked (' + dayWords(rv.compare.lock.on) + ')') + '</td><td>' + esc(chanceText(rv, rv.compare.lock.chance)) + '</td></tr>');
-  if (rv.compare && rv.compare.record) cmp.push('<tr><td>' + esc('At your record for ' + monthWords(rv.compare.record.month)) + '</td><td>' + esc(chanceText(rv, rv.compare.record.chance)) + '</td></tr>');
+  // a figure kept from a test of another kind (7.19.0: the way of drawing changed since) is said as that test said it
+  const rowText = (row) => (row.one != null && row.one !== oneFuture(rv) ? (row.one ? fullOrShort(row.chance) : pc(row.chance)) : chanceText(rv, row.chance));
+  const C = rv.compare || {};
+  if (C.lock) cmp.push({ on: C.lock.on, html: '<tr><td>' + esc('When the plan was locked (' + dayWords(C.lock.on) + ')') + '</td><td>' + esc(rowText(C.lock)) + '</td></tr>' });
+  if (C.change) cmp.push({ on: C.change.on, html: '<tr data-rv-change="1"><td>' + esc('On the day of the latest change to the way of drawing or your mix (' + dayWords(C.change.on) + '), with the change') + '</td><td>' + esc(rowText(C.change)) + '</td></tr>' });
+  if (C.record) cmp.push({ on: C.record.month + '-15', html: '<tr><td>' + esc('At your record for ' + monthWords(C.record.month)) + '</td><td>' + esc(chanceText(rv, C.record.chance)) + '</td></tr>' });
+  cmp.sort((a, b) => String(a.on).localeCompare(String(b.on)));
   if (!cmp.length) return '';
-  return table(['When', oneFuture(rv) ? 'Paid in full?' : 'Chance of being paid in full'], [...cmp, '<tr class="rv-total"><td>' + esc(testWordsOf(rv).row) + '</td><td>' + esc(chanceText(rv, d.chance)) + '</td></tr>'], ' data-rv-direction="1"');
+  return table(['When', oneFuture(rv) ? 'Paid in full?' : 'Chance of being paid in full'], [...cmp.map((c) => c.html), '<tr class="rv-total"><td>' + esc(testWordsOf(rv).row) + '</td><td>' + esc(chanceText(rv, d.chance)) + '</td></tr>'], ' data-rv-direction="1"');
 }
 
 function lastsSection(rv) {

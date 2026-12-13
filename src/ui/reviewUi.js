@@ -18,7 +18,7 @@ import { reviewBaseOf, noRiseOf, LONGER_YEARS, SPEND_LESS, SPEND_MORE, SAVER_MOR
 import { effectiveStressSettings } from '../services/PlanReading.js';
 import { contextFor } from '../reading/context.js';
 import { lastsInputOf } from '../reading/gather.js';
-import { reviewRunsOf, runnersOf, chanceAtOf, lockCompareOf, recordBeforeOf, levelsOf, AMOUNT_STEPS, lastsFromWords } from './periodRuns.js';
+import { reviewRunsOf, runnersOf, chanceAtOf, lockCompareOf, changeCompareOf, recordBeforeOf, levelsOf, AMOUNT_STEPS, lastsFromWords } from './periodRuns.js';
 import { tryStartOf } from '../reading/tryStart.js';
 import { incomeStepsOf } from '../reading/income.js';
 import { dayKeyOf } from '../reading/clock.js';
@@ -143,7 +143,7 @@ export function installReview(win, doc, deps) {
       rv.outcomes = { wealth: one.r.cones && one.r.cones.wealth, startAge: lasts.startAge, layers };
       ladder.find((x) => x.pc === 0).chance = lasts.chance;
       // the same figure when the plan was locked (its document's own test, from its starting figures)
-      rv.compare = { lock: lockCompareOf(sc), record: null };
+      rv.compare = { lock: lockCompareOf(sc), change: changeCompareOf(sc), record: null };
       paint();
 
       // 4: a plan still saving — the Accumulation answer (question B on the plan's figures), which leads In short and Will it last?

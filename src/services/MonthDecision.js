@@ -8,7 +8,7 @@
  * classic planner calls them with what it read:
  *
  *   settingsAsLoaded(settings)                the Decision settings as loadDecisionDBAsync hands them out (the old "declining" bake)
- *   engineSetup({ decisionSettings, stressSettings, strategy })   the settings the engine runs on and the buckets' order
+ *   engineSetup({ decisionSettings, stressSettings, strategy, plan })   the settings the engine runs on and the buckets' order
  *   engineDeps(setup, { history, taxYears, spInfo, potsYear, pots })   calcDecisionPWA's deps, as calcDecisionWithDeps built them
  *   recordOf(decision, settings)              the history record saveDecision stores (with the checksum when the settings are known)
  *   historyWith(history, record)              addHistoryRecord's list: the same month replaced, else added; date order
@@ -72,7 +72,9 @@ export function settingsAsLoaded(settings) {
  * off for a bought ladder (6.13.5), and the buckets' fixed order for Buckets in order.
  * @returns {{ settings: object, engineSettings: object, stratDeps: object }}
  */
-export function engineSetup({ decisionSettings, stressSettings, strategy, now = new Date() }) {
+export function engineSetup({ decisionSettings, stressSettings, strategy, now = new Date(), plan = null }) {
+  // `plan`: a locked plan whose way or mix changed through its log reads them here, on a copy (7.19.0; none: as given)
+  decisionSettings = monthDecisionSettings(decisionSettings, plan);
   const settings = { ...(decisionSettings || {}) };
   if (!(+settings.firstTaxYear > 0)) {
     try { const ss = stressSettings || {}; const t = deriveTiming(ss); if (t.mode !== 'legacy' || +ss.firstTaxYear > 0) settings.firstTaxYear = t.firstTaxYear; } catch { /* fallback: first tax year set up */ }
@@ -187,7 +189,7 @@ export function monthInputsOf(plan, { now = new Date() } = {}) {
 export function decideMonth(I, ym, pots, { history = I.history, taxYears = I.taxYears, entered = null, paidAhead = false, draftLadder = null } = {}) {
   // after a logged change of the way or the mix (7.19.0, WayChange.monthDecisionSettings): the month reads them on a copy; the
   // record keeps the checksum of the Decision settings as stored (recordOf below), so no record reads as made under others
-  const setup = engineSetup({ decisionSettings: monthDecisionSettings(I.settings, I.plan), stressSettings: I.stressSettings, strategy: I.strategy, ...(I.now ? { now: I.now } : {}) });
+  const setup = engineSetup({ decisionSettings: I.settings, stressSettings: I.stressSettings, strategy: I.strategy, ...(I.now ? { now: I.now } : {}), plan: I.plan });
   const spInfo = statePensionInfoFor(I.settings, taxYears, getTaxYearFromDate(ym), I.now);
   const deps = engineDeps(setup, { history, taxYears, spInfo, potsYear: I.potsYear, pots });
   const d = calcDecision(ym, +pots.equity || 0, +pots.bond || 0, +pots.cash || 0, deps);

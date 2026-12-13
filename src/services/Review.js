@@ -35,6 +35,7 @@ import { dismissedOf } from '../answers/plan/tasks.js';
 import { monthlyNet } from '../answers/plan/spend.js';
 import { dbStartAgeOf } from '../ui/dbStartSetting.js';
 import { pctText, CHANCE_BARS } from './OneAnswer.js';
+import { logOf, mixChanged, mixWordsOf } from './WayChange.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const num = (v) => (v == null || v === '' || !Number.isFinite(+v) ? null : +v);
@@ -244,7 +245,13 @@ function changedOf(plan, ctx, { history, settings }) {
   // changes made to the plan: the strategy against the one it was locked with; this tax year set up on figures the plan has
   // since changed (thisYearSentences 'where.yearChanged', the words the Tax Years tab says)
   const plan2 = [];
-  if (doc && doc.strategy && doc.strategy.id && settings && settings.strategyId && doc.strategy.id !== settings.strategyId) plan2.push({ id: 'strategy', was: doc.strategy.id, now: settings.strategyId });
+  // 7.19.0: a locked plan's way of drawing and mix change through its log of changes (WayChange.js), and its document is
+  // written again with each: the way and the mix it was locked with are the first entry's "was"
+  const log = logOf(plan);
+  const lockedWay = log.length ? log[0].was.strategyId : (doc && doc.strategy && doc.strategy.id);
+  const lastDay = (test) => { for (let i = log.length - 1; i >= 0; i--) if (test(log[i].was, log[i].now)) return String(log[i].at || '').slice(0, 10); return null; };
+  if (lockedWay && settings && settings.strategyId && lockedWay !== settings.strategyId) plan2.push({ id: 'strategy', was: lockedWay, now: settings.strategyId, on: lastDay((a, b) => a.strategyId !== b.strategyId) });
+  if (log.length && mixChanged(log[0].was, log[log.length - 1].now)) plan2.push({ id: 'mix', was: mixWordsOf(log[0].was.mix), now: mixWordsOf(log[log.length - 1].now.mix), on: lastDay(mixChanged) });
   const ty = safe(() => thisTaxYearOf(plan, ctx), null);
   const changedYear = safe(() => thisYearSentences(ty).find((x) => x.id === 'where.yearChanged'), null);
   if (changedYear) plan2.push({ id: 'year', year: ty.year, planYear: changedYear.figures.planYear, setUpYear: changedYear.figures.setUpYear, monthly: changedYear.figures.yearMonthly });

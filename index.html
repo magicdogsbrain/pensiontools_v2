@@ -4243,7 +4243,7 @@
     import { planExportFileName, planExportJson } from './src/services/PlanExport.js';
     import { guardrailOf, potRecordOf, recordIsaOf, guaranteeSaid } from './src/services/PlanDocument.js';
     import { planDocumentHtml, whereAmIHtml, planDocumentHeaderHtml, strategyNameOf } from './src/ui/components/PlanDocumentView.js'; import { startOpenPlace, straightIn } from './src/ui/components/OpenPlace.js';   // the hand-over from the preview's plan pages (6.26); straight in without an account (2 Nov 2026)
-    import { isPlanNewerThanApp } from './src/storage/ScenarioRepository.js';
+    import { isPlanNewerThanApp } from './src/storage/ScenarioRepository.js'; import { saveActiveWayChange } from './src/storage/ScenarioRepository.js'; import { installWayChange } from './src/ui/wayChangeUi.js'; import { wayChangesListHtml } from './src/ui/wayChangeView.js'; import { changesOf } from './src/services/WayChange.js';
     import { getActivePlanDocument, getActivePlanDocumentArchive, saveActivePlanDocument, getActiveJourney, saveActiveJourney, getActiveAccumulationHistory, saveActiveAccumulationHistory, getActiveTransition, saveActiveTransition, getActiveHoldings, saveActiveHoldings, getActiveDrawCadence, saveActiveDrawCadence, saveActivePlanAmendments, saveActivePlanTasks, saveActivePhases, saveActiveWant, saveActiveAccumulationTab, saveActivePensionToday, saveActiveIsaToday } from './src/storage/ScenarioRepository.js';
     import { deriveStage, decisionEntryAllowed, arrivalCheck, journeyAppend } from './src/services/LifeStage.js';
     import { protectionBoxValues, protectionFromBoxes } from './src/ui/stressProtectionBoxes.js';   // the cuts and reserve boxes, read as the simple view reads them
@@ -5941,7 +5941,7 @@
       } catch (e) { console.error('Try strategy error:', e); out.innerHTML = '<div class="alert alert-danger">Could not run: ' + budEsc(e.message) + '</div>'; }
     };
     window.useTriedStrategyUI = async function () {
-      if (!_tryLast) return;
+      if (!_tryLast) return; { const { sippTotal, isaTotal, ...rest } = _tryLast.params; if (await window.openWayChange({ to: { strategyId: _tryLast.id, extraParams: cleanParams(_tryLast.id, rest) } })) return; }   // a locked plan: the logged step (7.19.0)
       const ok = await appConfirm('Switch this plan\'s strategy to ' + STRATEGY_NAMES[_tryLast.id] + '?\n\nThe strategy, its dials, its allocation mode and its "funds to test" list change: the current strategy\'s are put away and come back if you switch back. Pot, ISA, income and years stay as saved in Settings — change those there if the what-if used different figures.', { okLabel: 'Switch strategy' });
       if (!ok) return;
       try {
@@ -6890,7 +6890,7 @@
     // settings freeze, the strategy cannot be switched, and the plan document — the plan as committed —
     // is written and kept as the yardstick the Decision tool reads against each month.
     async function setActiveStrategyChecked(id, params = {}) {
-      if (await planIsLocked()) { showToast('This plan is locked — unlock it (Settings) or duplicate it to change strategy.', 'warning', 5000); throw new Error('plan locked'); }
+      if (await planIsLocked()) { await window.openWayChange({ to: { strategyId: id, extraParams: params } }); throw new Error('plan locked'); }   // 7.19.0: a locked plan's way changes through the logged step (src/ui/wayChangeUi.js)
       return setActiveStrategy(id, params);
     }
     function setStressSettingsEnabled(enabled) {
@@ -6955,7 +6955,7 @@
         return true;
       } finally { hideLoading(); }
     };
-    installLockFromStress(window, { isLoggedIn, planIsLocked, appConfirm: (m, o) => window.appConfirm(m, o), settle: () => settleBeforeLock({ autosave: window._ssAutosave, flushAll: flushSettings, showToast, outcomeWords: SAVE_OUTCOME_WORDS, fixBox: SAVE_WORDS.fixBox }), runPlan: async () => { const R = await lockReadingNow(); return R.plan ? documentRunNow(R.plan, R.entries, R.now) : null; }, commitPlanLock: (why, run) => window.commitPlanLock(why, run), showToast, openPlanDocument: () => window.openPlanDocument(), showIncome: () => document.getElementById('ssNetSpend')?.focus() });   // 7.12.0: src/ui/lockFromStressUi.js — a way of drawing that cannot be paid for is not locked
+    installLockFromStress(window, { isLoggedIn, planIsLocked, appConfirm: (m, o) => window.appConfirm(m, o), settle: () => settleBeforeLock({ autosave: window._ssAutosave, flushAll: flushSettings, showToast, outcomeWords: SAVE_OUTCOME_WORDS, fixBox: SAVE_WORDS.fixBox }), runPlan: async () => { const R = await lockReadingNow(); return R.plan ? documentRunNow(R.plan, R.entries, R.now) : null; }, commitPlanLock: (why, run) => window.commitPlanLock(why, run), showToast, openPlanDocument: () => window.openPlanDocument(), showIncome: () => document.getElementById('ssNetSpend')?.focus() }); installWayChange(window, document, { getActiveScenarioAsStored, getActiveScenarioAsync, listScenariosAsync, saveActiveWayChange, readLock: () => lockReadingNow(), documentRun: (pl, en, nw) => documentRunNow(pl, en, nw), repaint: (r) => repaintPlan(r), todayOf, runInWorker, strategyPlanFor, stressTestStrategy, names: STRATEGY_NAMES, showToast });   // 7.12.0: src/ui/lockFromStressUi.js — a way of drawing that cannot be paid for is not locked; 7.19.0: a locked plan's way of drawing and mix, changed through one logged write
     window.createPlanDocumentNow = async function () {
       if (!(await planDocumentMay(window))) return;   // signed in, and never on a closed plan (6.56.0): src/ui/planCloseUi.js says why
       const prev = await getActivePlanDocument();
@@ -7014,7 +7014,7 @@
             + archive.map((a, i) => ({ a, i })).reverse().map(({ a, i }) => '<div style="margin-top:8px;"><strong>' + budEsc(new Date(a.createdAt).toLocaleDateString('en-GB')) + '</strong> — ' + budEsc(strategyNameOf(a.strategy)) + ', first step ' + gbp(a.steps?.[0]?.amount || 0) + ' a year as locked, counted as if every pound were taxed; archived ' + budEsc(new Date(a.archivedAt).toLocaleDateString('en-GB')) + ' <button type="button" class="risk-btn" data-on-click="showArchivedPlanDocument(' + i + ')">Open</button></div>').join('')
             + '</details>';
         }
-        box.innerHTML = '<div id="pdEarlierTest"></div>' + html;
+        { const sa = await getActiveScenarioAsStored().catch(() => null); box.innerHTML = '<div id="pdEarlierTest"></div>' + wayChangesListHtml(sa, { names: STRATEGY_NAMES, lockedOn: doc.lockedAt, closed: !!(sa && sa.closedAt != null) }) + html; }   // 7.19.0: the changes of the way of drawing and the mix
         window._planDocLast = doc;
         earlierTestCheck(doc);
       } catch (e) { console.error('plan document', e); box.innerHTML = '<p class="hint">Could not render the plan document: ' + budEsc(e.message) + '</p>'; }
@@ -7877,7 +7877,7 @@
           + 'Do this only AFTER the sale has actually gone through.', { okText: 'Switch the plan' });
         if (!ok) return;
         // The rotation is the pre-agreed escape of the locked plan: the plan moves to Floor to an age with the sold block recorded.
-        const bf = { soldAt: new Date().toISOString().slice(0, 10), rungs: blk.orders.map((o) => o.key || o.tidm), years: soldYears, proceeds: Math.round(proceeds) };
+        const bf = { soldAt: new Date().toISOString().slice(0, 10), rungs: blk.orders.map((o) => o.key || o.tidm), years: soldYears, proceeds: Math.round(proceeds) }; if (await window.openWayChange({ to: { strategyId: 'floor-to-age', extraParams: { floorToAge: cutAge, borrowedFloor: bf } }, docExtra: { rotation: { firedAt: bf.soldAt, borrowedFloor: bf } } })) return;   // a locked plan: the logged step (7.19.0)
         await switchStressStrategy('floor-to-age', { floorToAge: cutAge, borrowedFloor: bf });
         // The plan document records the escape too, so Transition and the rotation watch read "fired" whatever strategy is live.
         try { const doc = await getActivePlanDocument(); if (doc) await saveActivePlanDocument({ ...doc, rotation: { firedAt: bf.soldAt, borrowedFloor: bf } }); } catch (e) { /* document optional */ }
@@ -8295,7 +8295,7 @@
     };
 
     window.lockStrategy = async function (id) {
-      const st = getStrategy(id);
+      const st = getStrategy(id); if (await window.openWayChange({ to: { strategyId: id } })) return;   // a locked plan: the logged step (7.19.0)
       const d = st.describe();
       const ok = await appConfirm(
         'Lock ' + d.name + ' for this plan?\n\nHow it fails: ' + d.failure + '\n\nThe choice is recorded with today’s engine version. To try another strategy later, duplicate the plan — comparisons never change a locked plan.',
@@ -8584,7 +8584,7 @@
     window.useFullGiltStrategy = async function () {
       const d = window._stratDials;
       const s = await getStressSettingsAsync(); const cur = restoredParamsFor(s, 'full-il-gilt');
-      try { await setActiveStrategyChecked('full-il-gilt', {}); } catch (e) { return; }   // a locked plan refuses — nothing is written
+      if (await window.openWayChange({ to: { strategyId: 'full-il-gilt', extraParams: { cashYears: d.cashYears ?? (cur.cashYears ?? 2) } } })) return; try { await setActiveStrategyChecked('full-il-gilt', {}); } catch (e) { return; }   // a locked plan: the logged step (7.19.0)
       await switchStressStrategy('full-il-gilt', { cashYears: d.cashYears ?? (cur.cashYears ?? 2) });
       showToast('Full index-linked gilt ladder is now this plan\'s strategy. The Stress Tester runs it; Settings holds the dials.', 'success');
     };
@@ -8654,7 +8654,7 @@
     window.setFtaDial = async function (v) { window._stratDials.floorToAge = +v || 80; document.getElementById('stratPage').innerHTML = await floorToAgePageHtml(); };
     window.useFloorToAgeStrategy = async function () {
       const s = await getStressSettingsAsync(); const cur = restoredParamsFor(s, 'floor-to-age');
-      try { await setActiveStrategyChecked('floor-to-age', {}); } catch (e) { return; }   // a locked plan refuses — nothing is written
+      if (await window.openWayChange({ to: { strategyId: 'floor-to-age', extraParams: { floorToAge: window._stratDials.floorToAge ?? (cur.floorToAge ?? 80) } } })) return; try { await setActiveStrategyChecked('floor-to-age', {}); } catch (e) { return; }   // a locked plan: the logged step (7.19.0)
       await switchStressStrategy('floor-to-age', { floorToAge: window._stratDials.floorToAge ?? (cur.floorToAge ?? 80) });
       showToast('Floor to an age is now this plan\'s strategy.', 'success');
     };
@@ -8866,7 +8866,7 @@
     window.setSpecFrame = function (n) { window._specFrame = Math.max(1, Math.min(4, n)); const m = window._specMachine; if (!m) return; document.getElementById('specMachine').innerHTML = m.fn(m.d, window._specFrame); document.getElementById('specStepper').innerHTML = stepperHtml(m.frames, window._specFrame, 'setSpecFrame'); };
     // The dials go through PlanCommit.switchPatch (6.40.0): every key the way owns (the rotation's three included — the
     // page used to copy only some) and the cut dials; the allocation dials stay the page's own and go as the extra patch.
-    window.useSpecStrategy = async function (id) { const s = await getStressSettingsAsync(); const d = window._stratDials; const patch = {}; if ((id === 'pots-and-valves' || id === 'buckets-in-order') && (d.eqPct != null || d.bondPct != null || d.divPct != null || d.cashPct != null)) { const a = applyAllocDials(s); Object.assign(patch, { equityMin: a.equityMin, bondMin: a.bondMin, cashTarget: a.cashTarget, diversifierStart: a.diversifierStart, diversifiers: a.diversifiers, allocMode: 'risk' }); } try { await setActiveStrategyChecked(id, {}); } catch (e) { return; } await switchStressStrategy(id, {}, patch, d);  showToast(STRATEGY_NAMES[id] + ' is now this plan\'s strategy.', 'success'); };
+    window.useSpecStrategy = async function (id) { const s = await getStressSettingsAsync(); const d = window._stratDials; const patch = {}; if ((id === 'pots-and-valves' || id === 'buckets-in-order') && (d.eqPct != null || d.bondPct != null || d.divPct != null || d.cashPct != null)) { const a = applyAllocDials(s); Object.assign(patch, { equityMin: a.equityMin, bondMin: a.bondMin, cashTarget: a.cashTarget, diversifierStart: a.diversifierStart, diversifiers: a.diversifiers, allocMode: 'risk' }); } if (await window.openWayChange({ to: { strategyId: id, dials: d }, mix: Object.keys(patch).length ? patch : null })) return; try { await setActiveStrategyChecked(id, {}); } catch (e) { return; } await switchStressStrategy(id, {}, patch, d);  showToast(STRATEGY_NAMES[id] + ' is now this plan\'s strategy.', 'success'); };
     async function specStrategyPageHtml(id) {
       await window._marketReady;   // the one market (lead4.md R5): never priced on the copy built in while the day's file loads
       const spec = STRATEGY_PAGES[id];
@@ -11516,7 +11516,7 @@
       // the labels' year 0 before any record is drawn (plan vs actual is not awaited; a start moved since the page opened, 6.53.0)
       try { window._decisionAnchor = decisionAnchorYear(await getDecisionSettingsAsync(), historyTaxYears || {}, null, await getStressSettingsAsync()) || null; } catch (e) { window._decisionAnchor = null; }   // this plan's year 0, or none: never the plan open before
       renderPlanVsActual(allHistoryData);
-      { const el = document.getElementById('overTheYears'); if (el) { try { el.innerHTML = overTheYearsHtml(overTheYearsOf(allHistoryData), { names: STRATEGY_NAMES }); } catch (e) { console.warn('over the years', e); el.innerHTML = ''; } } }   // 7.18.0: read from the records only
+      { const el = document.getElementById('overTheYears'); if (el) { try { el.innerHTML = overTheYearsHtml(overTheYearsOf(allHistoryData, { log: changesOf(await getActiveScenarioAsStored().catch(() => null)) }), { names: STRATEGY_NAMES }); } catch (e) { console.warn('over the years', e); el.innerHTML = ''; } } }   // 7.18.0: read from the records only
       // Entries recorded under previous settings (only possible once the plan has been unlocked and
       // re-saved — same rule as PlanLock.planDependents). Kept, but said so.
       try {

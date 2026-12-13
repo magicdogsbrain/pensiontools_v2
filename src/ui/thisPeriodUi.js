@@ -22,7 +22,7 @@ import { dayKeyOf } from '../reading/clock.js';
 import { missingWords } from './draftPlanLine.js';
 import { thisPeriodHtml } from './thisPeriodView.js';
 import { bandWords, levelsWorking } from './reviewView.js';
-import { reviewRunsOf, runnersOf, chanceAtOf, lockCompareOf, recordBeforeOf, levelsOf, AMOUNT_STEPS, lastsFromWords } from './periodRuns.js';
+import { reviewRunsOf, runnersOf, chanceAtOf, lockCompareOf, changeCompareOf, recordBeforeOf, levelsOf, AMOUNT_STEPS, lastsFromWords } from './periodRuns.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -76,6 +76,7 @@ export function installThisPeriod(win, doc, deps) {
       if (!lasts) { tp.lastsState = 'failed'; tp.lastsWhy = (one.r && one.r.reason) || 'The test could not run on these figures.'; paint(); return; }
       tp.lasts = lasts; tp.lastsState = 'done';
       tp.compare.lock = lockCompareOf(sc);
+      tp.compare.change = changeCompareOf(sc);   // 7.19.0: the figure on the day of the latest change of the way or the mix
       const points = tp.points; points.push({ f: 1, chance: lasts.chance });
       paint();
       const chanceAt = chanceAtOf(points, run, c);

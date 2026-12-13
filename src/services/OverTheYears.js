@@ -2,12 +2,14 @@
  * Over the years (7.18.0, Decision Tool → History): the pots at each record and a row per tax year, read from the records
  * only. No test is run, no market, no storage, no clock of its own. Pure.
  *
- *   overTheYearsOf(history)  → { entries, changes, rows, first, latest, gapNote } | null (no records)
+ *   overTheYearsOf(history, { log })  → { entries, changes, logged, rows, first, latest, gapNote } | null (no records)
  *     entries   the pots at each record, oldest first (WhatsChanged.potEntriesOf: a quarter or a year recorded at once is one
  *               entry, dated from its first month), each split by where it is held: the pension's shares, bonds and cash,
  *               the ISA and the taxable account (null where the record does not hold that figure)
  *     changes   where the way of drawing changed: [{ at (index of the entry recorded under the new way), from, to }]; only
  *               between two records that both name their way
+ *     logged    the changes of the way of drawing or the mix the plan's log keeps (7.19.0), oldest first, each with `at` (the
+ *               index of the first entry of its month or later; entries.length when there is none yet)
  *     rows      one per tax year a record starts in (April to March), oldest first:
  *               { taxYear: 2025 (the year it begins), label: '2025/26', from: 'YYYY-MM' (its first record), to: 'YYYY-MM' |
  *               null (the first record after the tax year; null while there is none yet), months (from → to), keys (the
@@ -56,7 +58,12 @@ function incomeOver(byMonth, from, n) {
   return Math.round(t);
 }
 
-export function overTheYearsOf(history) {
+/**
+ * `log`: the plan's changes of the way of drawing and the mix (WayChange.changesOf, newest first; 7.19.0). Each is placed
+ * before the first record of its month or later (at the end when none is yet), oldest first, as `logged`; a change the
+ * records show that a logged one explains (the same ways, from and to) is not marked twice.
+ */
+export function overTheYearsOf(history, { log = [] } = {}) {
   const recs = (Array.isArray(history) ? history : []).filter((h) => h && ymOf(h.date)).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
   if (!recs.length) return null;
   const entries = potEntriesOf(recs);
@@ -67,6 +74,9 @@ export function overTheYearsOf(history) {
     const a = entries[i - 1].strategyId, b = entries[i].strategyId;
     if (a && b && a !== b) changes.push({ at: i, from: a, to: b, month: entries[i].month });
   }
+  const logged = (Array.isArray(log) ? log : []).slice().reverse().filter((c) => c && (c.way || c.mix) && /^\d{4}-\d{2}/.test(String(c.month || '')))
+    .map((c) => { const i = entries.findIndex((e) => e.month >= c.month); return { ...c, at: i < 0 ? entries.length : i }; });
+  for (let j = changes.length - 1; j >= 0; j--) if (logged.some((c) => c.way && !c.way.dialsOnly && c.way.from === changes[j].from && c.way.to === changes[j].to)) changes.splice(j, 1);
   const rows = [];
   const years = [...new Set(entries.map((e) => taxYearOfMonth(e.month)))].sort((a, b) => a - b);
   for (const y of years) {
@@ -90,5 +100,5 @@ export function overTheYearsOf(history) {
         taken: b.taken, income: incomeOver(byMonth, start.month, n), investments: null, gaps: b.gaps, open: true, recordedTo: lastMonth });
     }
   }
-  return { entries, changes, rows, first: entries[0], latest: entries[entries.length - 1] };
+  return { entries, changes, logged, rows, first: entries[0], latest: entries[entries.length - 1] };
 }

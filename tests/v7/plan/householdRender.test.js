@@ -250,12 +250,15 @@ describe('who draws what (household-draw-split.md 4), in exact pounds', () => {
     // (7.20.0) every year said as a tax year; the headline is the sum of the year table's "Tax saved" column, over the years it saves
     const ty = (c) => taxYearLabel(split.thisTaxYear + c);
     expect(one(root, `${T}.split.baseline`).textContent).toBe(`Between you, after tax: ${pounds(split.baseline.net)} a year in ${ty(split.baseline.year)}, both ways: what the two plans as written pay. The only question is which pension pays how much of it.`);
-    const saves = split.years.filter((r) => Math.abs(r.saving) >= 0.5);
-    const total = split.years.reduce((a, r) => a + r.saving, 0);
-    expect(one(root, `${T}.split.headline`).textContent).toBe(`Drawing together saves ${pounds(total)} in tax from ${ty(saves[0].year)} to ${ty(saves[saves.length - 1].year)}: ${pounds(split.saving.year)} in ${ty(split.tax.firstYear.year)}, the first year it saves.`);
+    // every tax figure of the table in whole pounds, a row's saving the difference: what a reader adds up
+    const savingOf = (r) => Math.round(r.own.taxA) + Math.round(r.own.taxB) - Math.round(r.together.taxA) - Math.round(r.together.taxB);
+    const saves = split.years.filter((r) => savingOf(r) !== 0);
+    const total = split.years.reduce((a, r) => a + savingOf(r), 0);
+    expect(total).toBeGreaterThan(0);
+    expect(one(root, `${T}.split.headline`).textContent).toBe(`Drawing together saves ${pounds(total)} in tax from ${ty(saves[0].year)} to ${ty(saves[saves.length - 1].year)}: ${pounds(savingOf(saves[0]))} in ${ty(saves[0].year)}, the first year it saves.`);
     expect(all(root, `[data-testid="${T}.split.years"] tr[data-year="total"] td[data-col="saving"]`)[0].textContent).toBe(pounds(total));
     expect(one(root, `${T}.split.why`).textContent).toMatch(new RegExp('^In ' + ty(split.why.year).replace('/', '\\/') + ', with each plan drawing for itself, Alex’s plan’s pension pays ' + split.why.bigRate + '% tax on £[\\d,]+ of it'));
-    expect(one(root, `${T}.split.why`).textContent).toContain(`the same ${pounds(split.why.net)} after tax between you, and ${pounds(split.why.saving)} less tax.`);
+    expect(one(root, `${T}.split.why`).textContent).toContain(`the same ${pounds(split.why.net)} after tax between you, and ${pounds(savingOf(split.years.find((r) => r.year === split.why.year)))} less tax.`);   // the table's own figure for that year
     expect(one(root, `${T}.split.cost`).textContent).toMatch(/^(The cost: Sam’s plan’s pension is spent faster|Sam’s plan’s pension at 67)/);
     expect(all(root, `[data-testid="${T}.split.table"] thead th`).map((th) => th.textContent)).toEqual(['', 'As the two plans are written', 'Paid as a couple, tax first']);
     expect(split.madeOf.moved).toBeGreaterThan(0);

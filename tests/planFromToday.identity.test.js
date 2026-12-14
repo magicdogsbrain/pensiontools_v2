@@ -123,6 +123,8 @@ const ADDED_AFTER_THE_PINS = Object.freeze({
  * year less this one, the year its own pages count from), never at an offset rounded from two ages or at 0 for anyone
  * retired; nothing is drawn before a plan's year 0; and with a need set, each plan drawing for itself is scaled to it, so
  * both columns pay the same spending (HouseholdDraw countSplit). The split's rows also carry what each plan as written pays.
+ * Retaken again in 7.20.0, the household split only once more: a State Pension's first tax year counts the share of that
+ * year it is paid, in whole months, as each plan's own pages count it (HouseholdService.spInYear), not the whole year.
  */
 const NODE = String(process.versions.node).split('.')[0];
 // One pins file per Node major, each taken on the code before the change with that Node: simulated money can differ in

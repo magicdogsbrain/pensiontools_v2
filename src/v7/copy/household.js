@@ -52,7 +52,7 @@ export const HOUSEHOLD = {
    * shared budget when the two plans share one, else from what the two plans as written pay. Keeping it changes no plan.
    */
   need: {
-    lead: 'One figure for the household: what the two of you spend between you, after tax, a year, at today’s prices. Everything below reads it.',
+    lead: 'One figure for the household: what the two of you spend between you, after tax, a year, at today’s prices. The check and “Who draws what” read it; “Where the money comes from” shows the two plans as written, before tax.',
     written: 'To start with it is what the two plans as written pay between them: {written} in {year}.',
     writtenNone: 'To start with it is what the two plans as written pay between them, year by year.',
     budget: 'To start with it is your shared budget: {budget} a year after tax.',
@@ -113,7 +113,7 @@ export const HOUSEHOLD = {
     close: 'Hide the years',
     timeline: { title: 'Where the money comes from', waiting: 'To the end of the {year} tax year at least one of you is still waiting for a State Pension: those are the years when the pots do the most work.',
       columns: { year: 'Tax year', ages: 'Ages', draw: 'From the pots', a: '{name} needs', b: '{name} needs', sp: 'State Pensions', other: 'Other income that comes anyway' }, working: 'still working', ended: 'plan ended', before: 'plan not begun',
-      note: 'At today’s prices, a year. Rows where something changes, and every fifth year. After a plan reaches its last age, nothing of that person’s is counted: not their spending, their State Pension or their other income. “If one of you dies first”, below, tries that properly.' },
+      note: 'At today’s prices, a year, before tax: each plan as it is written. Rows where something changes, and every fifth year. After a plan reaches its last age, nothing of that person’s is counted: not their spending, their State Pension or their other income. “If one of you dies first”, below, tries that properly.' },
     left: { title: 'What you would have left, combined', lead: 'Everything both plans hold — pensions, ISAs, gilts not yet repaid — at today’s prices.', columns: { year: 'Tax year', p10: 'In a bad case (the worst 1 in 10)', p50: 'Middling', p90: 'In a good case (the best 1 in 10)' } }
   },
   /**
@@ -126,6 +126,8 @@ export const HOUSEHOLD = {
     /** (7.20.0) the headline is the sum of the year table's last column, over the years it saves */
     headline: 'Drawing together saves {total} in tax from {from} to {to}: {first} in {firstYear}, the first year it saves.',
     headlineOne: 'Drawing together saves {total} in tax in {from}.',
+    headlineCost: 'Drawing together saves {first} in tax in {firstYear}, the first year it saves, but from {from} to {to} it comes to {total} more in tax between you than each plan drawing for itself.',
+    headlineCostNone: 'Drawing together comes to {total} more in tax between you from {from} to {to} than each plan drawing for itself.',
     /** (7.20.0) why it saves, from the first year that saves; a clause with nothing in it is left out */
     why: 'In {year}, with each plan drawing for itself, {big}’s pension pays {rate}% tax on {on} of it{unused}. Drawn together, {small}’s pension pays {moved} more that year and {big}’s less: the same {net} after tax between you, and {saving} less tax.',
     whyPlain: 'In {year}, drawn together, {small}’s pension pays {moved} more and {big}’s less: the same {net} after tax between you, and {saving} less tax.',
@@ -150,6 +152,8 @@ export const HOUSEHOLD = {
     fastButton: 'Draw it faster',
     none: 'Drawing together would not save much tax here: as the two plans are written, that is already about as cheap as it gets. The comparison shows only when the first full year would save more than £1,000.',
     unchanged: 'As the two plans are written, moving drawing from one pension to the other would not cut the tax you pay between you.',
+    unchangedAt: 'At {need} a year between you, moving drawing from one pension to the other would not cut the tax you pay between you.',
+    noneAt: 'Drawing together would not save much tax here: at {need} a year between you, each plan drawing for itself is already about as cheap as it gets. The comparison shows only when the first full year would save more than £1,000.',
     unchangedKept: 'Keeping {small}’s pension until the State Pension starts leaves nothing to move: its plan already draws, each year, what that allows.',
     noneKept: 'Keeping {small}’s pension until the State Pension starts leaves little to move: less than £1,000 a year in tax.',
     dismissed: 'You chose to keep things as they are: each plan draws as it is written.',
@@ -158,7 +162,7 @@ export const HOUSEHOLD = {
     /** (7.20.0) every year of the split, not only the first */
     years: {
       title: 'Who draws what, year by year',
-      lead: 'Before tax, a year, at today’s prices. Each pair of figures is {own} → paid as a couple, tax first. A plan’s draw is what it takes from its pension and ISA; the money that comes anyway (State Pensions and other income) is the same both ways.',
+      lead: 'Before tax, a year, at today’s prices. Each pair of figures is {own} → paid as a couple, tax first. A plan’s draw is what it takes from its pension and ISA; the money that comes anyway (State Pensions and other income) is the same both ways. A minus under “Tax saved” is a year when drawing together comes to more tax.',
       leadOwn: 'as the two plans are written', leadOwnAt: 'each plan drawing for itself at the need',
       columns: { year: 'Tax year', ages: 'Ages', drawA: '{name} draws', drawB: '{name} draws', taxA: '{name} pays in tax', taxB: '{name} pays in tax', taxOwn: 'Tax between you, {own}', taxTogether: 'Tax between you, as a couple', saving: 'Tax saved' },
       ownShort: 'as written', ownShortAt: 'each for itself',

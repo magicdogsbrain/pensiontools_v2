@@ -159,10 +159,13 @@ describe('the year table for Kim and Sam (7.12.0): a person\'s money counts only
     expect(r.calendarYear).toBe(2028);
     expect(r.drawNeed).toBeCloseTo(28000 + 16000 - SP - 6000, 2);   // 26,497.60
   });
-  it('both State Pensions paid', () => {
+  it('both State Pensions paid: Sam\'s first tax year pays the months from November (5 of 12), as Sam\'s own page counts it (7.20.0); the whole year after', () => {
     const r = rows.find((x) => x.spA > 0 && x.spB > 0);
     expect(r.calendarYear).toBe(2032);
-    expect(r.drawNeed).toBeCloseTo(44000 - 2 * SP - 6000, 2);   // 14,995.20
+    expect(r.spB).toBeCloseTo(SP * 5 / 12, 6);
+    expect(r.drawNeed).toBeCloseTo(44000 - SP - SP * 5 / 12 - 6000, 2);   // 21,704.93
+    const next = rows.find((x) => x.calendarYear === 2033);
+    expect(next.drawNeed).toBeCloseTo(44000 - 2 * SP - 6000, 2);   // 14,995.20
   });
   it('year 30, when Kim would be 96: Kim\'s plan has ended, so nothing of Kim\'s counts — only Sam\'s £16,000 less Sam\'s State Pension', () => {
     const r = rows[30];

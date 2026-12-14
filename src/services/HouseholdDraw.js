@@ -25,7 +25,7 @@
 
 import { planDrawdown } from './DrawdownStrategy.js';
 import { grossToNet, netToGross, calculateTax, taxKinks } from './TaxCalculator.js';
-import { targetForYear, startOffset, spFor } from './HouseholdService.js';
+import { targetForYear, startOffset, spFor, spInYear } from './HouseholdService.js';
 import { sippTodayOf, potScaleOf, isaTodayOrAtRetirement } from './PotsAtRetirement.js';
 import { ISA_STRATEGIES } from './IsaDrawdown.js';
 import { currentAgeNow } from '../utils/StatePensionUtils.js';
@@ -76,7 +76,7 @@ export function personProfile(settings, { now = new Date(), years } = {}) {
     const active = y >= 0 && y <= dur;
     const planYear = Math.max(0, y);
     const target = active ? targetForYear(s, planYear) : 0;
-    const spNow = active && (y >= sp.startYear || sp.paidNow) ? sp.annual : 0;   // a State Pension already being paid counts this year (7.12.0)
+    const spNow = active ? spInYear(sp, y) : 0;   // a State Pension already being paid counts this year (7.12.0); its first year its share (7.20.0)
     const db = active && +s.dbAmount > 0 && y >= (+s.dbStartYear || 0) ? +s.dbAmount : 0;
     const other = active ? (+s.other || 0) : 0;
     rows.push({ c, y, planYear, active, target, fixed: spNow + db + other, sp: spNow, db, other, f: ufplsFraction(s, planYear), age: startAge + y, yearsUntilSp: sp.paidNow ? 0 : Math.max(0, sp.startYear - y), ...(closedYears > 0 && active && y < closedYears ? { closed: true } : {}) });
@@ -84,7 +84,7 @@ export function personProfile(settings, { now = new Date(), years } = {}) {
   // A plan whose year 0 is behind it (a negative offset, 6.50.0): its years already lived, at the plan's own figures — so the
   // split's schedules keep them (never a £0 first step written by "Use this split") and the need by plan year has them.
   const lived = off < 0 ? Array.from({ length: -off }, (_, y) => {
-    const spNow = y >= sp.startYear ? sp.annual : 0, db = +s.dbAmount > 0 && y >= (+s.dbStartYear || 0) ? +s.dbAmount : 0, other = +s.other || 0;
+    const spNow = y < sp.startYear ? 0 : y === sp.startYear ? sp.annual * (sp.firstRatio ?? 1) : sp.annual, db = +s.dbAmount > 0 && y >= (+s.dbStartYear || 0) ? +s.dbAmount : 0, other = +s.other || 0;
     return { y, target: targetForYear(s, y), fixed: spNow + db + other };
   }) : null;
   // the plan years its own test starts after (PlanFromToday.runPositionOf): its cone's year 0 is plan year runFrom
@@ -430,8 +430,11 @@ export function noSplitWords(split) {
   const small = split && split.names && split.smaller ? split.names[split.smaller] : '';
   const f = split && split.fast;
   const fast = !!(f && split.limitDefaulted && f.saving.year - split.saving.year >= 1 && f.saving.year > SPLIT_HEADLINE_MIN);
-  const id = fast ? (split.unchanged ? 'unchangedKept' : 'noneKept') : split && split.unchanged ? 'unchanged' : 'none';
-  return { id, slots: { small }, fast };
+  const base = fast ? (split.unchanged ? 'unchangedKept' : 'noneKept') : split && split.unchanged ? 'unchanged' : 'none';
+  // (7.20.0) with a need typed the comparison is at that need, not the plans as written: the sentence says so
+  const at = !fast && split && split.need != null && Number.isFinite(+split.need);
+  const id = at ? base + 'At' : base;
+  return { id, slots: at ? { small, need: '£' + Math.round(+split.need).toLocaleString('en-GB') } : { small }, fast };
 }
 
 /** Income steps ("from age X take £Y") from a per-plan-year schedule: a new step wherever the amount changes. */

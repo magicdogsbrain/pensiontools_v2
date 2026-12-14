@@ -84,3 +84,18 @@ describe('finding 22: a partner no longer sits years early or late in the househ
     }
   });
 });
+
+describe('the State Pension\'s first year in the household is its own page\'s share of that year (walk of the built planner, 7.20.0)', () => {
+  // Lee's State Pension starts late in a tax year: the household counted the whole year, the own page the months paid
+  const LEE2 = plan('Lee2', { retired: true, currentAge: 62, currentAgeAsOf: '2026-02-11', firstTaxYear: 2026, duration: 33, baseSalary: 22000, spStartDate: '2031-02-11', equityMin: 250000, bondMin: 80000, cashTarget: 15000, isaBalance: 20000 });
+  it('each year\'s State Pension in the year table equals the person\'s own page, the first year too', () => {
+    const rows = householdIncomeTimeline(settingsOf(PAT), settingsOf(LEE2), 40, NOW);
+    const T = lifeTimelineOf(LEE2, { now: NOW, settings: settingsOf(LEE2) });
+    const first = T.years.find((y) => (+y.statePension || 0) > 0);
+    expect(first.statePension).toBeLessThan(T.years.find((y) => y.Y === first.Y + 1).statePension);   // a part year
+    for (const y of T.years.slice(0, 12)) {
+      const r = rows.find((x) => x.taxYear === y.Y);
+      if (r) expect(Math.round(r.spB), `in ${y.Y}`).toBe(Math.round(+y.statePension || 0));
+    }
+  });
+});

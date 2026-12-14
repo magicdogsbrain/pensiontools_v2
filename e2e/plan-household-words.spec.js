@@ -24,12 +24,18 @@ const TODAY = FIXED_NOW.slice(0, 10);
 /** (7.20.0) a year of the split as its tax year, and the headline: the year table's "Tax saved" column summed, over the years it saves. */
 const ty = (split, c) => taxYearLabel(split.thisTaxYear + c);
 function headlineOf(split) {
-  const saves = split.years.filter((r) => Math.abs(r.saving) >= 0.5);
-  const total = split.years.reduce((a, r) => a + r.saving, 0);
+  const taxOf = (w) => Math.round(w.taxA) + Math.round(w.taxB);
+  const savingOf = (r) => taxOf(r.own) - taxOf(r.together);
+  const saves = split.years.filter((r) => savingOf(r) !== 0);
+  const total = split.years.reduce((a, r) => a + savingOf(r), 0);
+  const first = split.years.find((r) => savingOf(r) > 0);
   const from = ty(split, saves[0].year), to = ty(split, saves[saves.length - 1].year);
-  const pounds = (n) => '£' + Math.round(n).toLocaleString('en-GB');
+  const pounds = (n) => '£' + Math.abs(Math.round(n)).toLocaleString('en-GB');
+  // over the table's years drawing together can come to more tax than it saves at first: the sentence says so
+  if (total < 0) return first ? `Drawing together saves ${pounds(savingOf(first))} in tax in ${ty(split, first.year)}, the first year it saves, but from ${from} to ${to} it comes to ${pounds(total)} more in tax between you than each plan drawing for itself.`
+    : `Drawing together comes to ${pounds(total)} more in tax between you from ${from} to ${to} than each plan drawing for itself.`;
   return from === to ? `Drawing together saves ${pounds(total)} in tax in ${from}.`
-    : `Drawing together saves ${pounds(total)} in tax from ${from} to ${to}: ${pounds(split.saving.year)} in ${ty(split, split.tax.firstYear.year)}, the first year it saves.`;
+    : `Drawing together saves ${pounds(total)} in tax from ${from} to ${to}: ${pounds(savingOf(first))} in ${ty(split, first.year)}, the first year it saves.`;
 }
 
 function couple() {

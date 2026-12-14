@@ -43,7 +43,7 @@ export const RELEASES = [
     summary: 'Your household now starts from one figure for what the two of you need after tax a year, at today’s prices: your shared budget if the two plans share one, else what the two plans as written pay. You can keep your own figure, and keeping it changes neither plan. Who draws what now shows every year: what each of you draws before tax, the tax each of you pays both ways and the tax saved, with the total over those years as its headline. Each person’s years now match their own plan.',
     changes: [
       'What the two of you need: a new part near the top of Your household, and of the Household tab in the full view, shown before any check. It says where the figure starts from and takes your own; Keep … as what you need keeps it for the two of you, and Clear the figure kept goes back.',
-      'Who draws what, year by year: every tax year with each of your ages, what each of you draws from pension and ISA before tax, the tax each of you pays (each plan drawing for itself, then drawn as a couple), the tax between you both ways and the tax saved. The headline is its total, over the years it saves.',
+      'Who draws what, year by year: every tax year with each of your ages, what each of you draws from pension and ISA before tax, the tax each of you pays (each plan drawing for itself, then drawn as a couple), the tax between you both ways and the tax saved. The headline is its total over those years, and when drawing together comes to more tax over them than it saves at first, it says so.',
       'The sentence under the headline explains the saving with the figures of the first year that saves, and leaves out anything that comes to nothing.',
       'The year tables say tax years, with each of your ages, and say when a plan has not begun.',
       'Each plan on its own says the age it is counted to, the same count as on that plan’s own page, and the household’s figure says what it counts.',
@@ -55,7 +55,9 @@ export const RELEASES = [
       'What “lasts” meant for each plan on its own could read differently from that plan’s own page. It is now the same count, to the same age.',
       'The full view’s Household tab had no box for what you need, and its opening lines said your plan was already set up before anything was checked.',
       'The line saying what the check starts from added up two pots counted at different dates, one now and one when work stops. It now gives the two dates instead.',
-      'If one of you dies first said the one left spends a share of what you both spend now; it is a share of what the two of you spend in that year.'
+      'If one of you dies first said the one left spends a share of what you both spend now; it is a share of what the two of you spend in that year.',
+      'The year tables counted a whole year of State Pension in the tax year it starts. They now count the months it is paid, as each plan’s own page does.',
+      'With a figure typed for what you need, “nothing to move” said “as the two plans are written”. It now says it is at the figure typed.'
     ],
     effects: {
       budget: [],

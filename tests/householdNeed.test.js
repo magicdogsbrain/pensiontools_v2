@@ -14,14 +14,15 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { householdDrawSplit } from '../src/services/HouseholdDraw.js';
+import { householdDrawSplit, noSplitWords } from '../src/services/HouseholdDraw.js';
 import { targetForYear } from '../src/services/HouseholdService.js';
 import { splitView, storedNeedOf, needPatches, householdOf, checkHousehold } from '../src/answers/plan/household.js';
 import { HOUSEHOLD_WRITES } from '../src/answers/plan/schema.js';
-import { needSectionHtml, splitSectionHtml } from '../src/ui/householdView.js';
+import { needSectionHtml, splitSectionHtml, whatToDoHtml } from '../src/ui/householdView.js';
 import { parse } from '../src/ui/inlineHandlers.js';
 import { HOUSEHOLD } from '../src/v7/copy/household.js';
 import { householdWhyWords } from '../src/reading/sentenceMarks.js';
+import { effectiveStressSettings } from '../src/services/PlanReading.js';
 
 const NOW = new Date('2026-10-17T10:00:00Z');
 const BANDS = { pa: 12570, brl: 50270, hrl: 125140 };
@@ -67,9 +68,17 @@ describe('the headline\'s saving is the sum of the year table\'s column, over th
     it(`need ${need == null ? 'none (the plans as written)' : need}: total = Σ "Tax saved"; both tax totals are the columns\' sums`, () => {
       const s = split(ALEX, SAM, { need });
       const v = splitView(s, null, s.names, { dismissed: false, lockedNames: [] }, 'write');
-      const sum = s.years.reduce((a, r) => a + r.saving, 0);
-      expect(v.yearsTotal.saving).toBe('£' + Math.round(sum).toLocaleString('en-GB'));
-      if (v.headline) expect(v.headline.total).toBe(v.yearsTotal.saving);
+      // what a reader adds up: the rows as the page prints them (walk of the built planner: the headline was a pound off them)
+      const num = (t) => +String(t).replace(/[£,]/g, '').replace('−', '-');
+      const gbp = (n) => (n < 0 ? '−' : '') + '£' + Math.abs(Math.round(n)).toLocaleString('en-GB');
+      expect(v.yearsTotal.saving).toBe(gbp(v.years.reduce((a, r) => a + num(r.saving), 0)));
+      if (v.headline) expect((v.headline.cost ? '−' : '') + v.headline.total).toBe(v.yearsTotal.saving);
+      expect(gbp(num(v.yearsTotal.taxOwn) - num(v.yearsTotal.taxTogether))).toBe(v.yearsTotal.saving);
+      expect(v.tax.until).toEqual({ own: v.yearsTotal.taxOwn, together: v.yearsTotal.taxTogether });
+      for (const r of v.years) expect(gbp(num(r.taxOwn) - num(r.taxTogether))).toBe(r.saving);
+      if (v.headline) expect(v.headline.first).toBe(v.years.find((r) => r.year === v.headline.firstYear).saving);
+      // the unrounded count stays within a pound a year of it
+      expect(Math.abs(s.years.reduce((a, r) => a + r.saving, 0) - num(v.yearsTotal.saving))).toBeLessThanOrEqual(s.years.length);
       expect(s.years.reduce((a, r) => a + tax(r.own), 0)).toBeCloseTo(s.tax.whole.own, 6);
       expect(s.years.reduce((a, r) => a + tax(r.together), 0)).toBeCloseTo(s.tax.whole.together, 6);
       // each year: what each draws adds up to the household's draw, both ways; the money that comes anyway is the same both ways
@@ -172,5 +181,50 @@ describe('finding 25 / 34: the full view\'s Household tab has the need box, and 
     const handlers = [...all.matchAll(/data-on-[a-z]+="([^"]*)"/g)].map((m) => m[1]);
     expect(handlers).toEqual(expect.arrayContaining(['typeHouseholdNeed()', 'keepHouseholdNeed()', 'clearHouseholdNeed()', 'rerunHouseholdSplit()', 'useHouseholdSplit()', 'keepHouseholdAsIs()']));
     for (const h of handlers) expect(() => parse(h), h).not.toThrow();
+  });
+});
+
+describe('the page says what each part reads (walk of the built planner, 7.20.0)', () => {
+  it('"nothing to move" with a need typed says it is at that need, not "as the two plans are written"', () => {
+    const w = noSplitWords({ unchanged: true, need: 50000, names: { a: 'Alex', b: 'Sam' }, smaller: 'b', limitDefaulted: false, fast: null, saving: { year: 0 } });
+    expect(w.id).toBe('unchangedAt');
+    expect(w.slots.need).toBe('£50,000');
+    expect(HOUSEHOLD.split.unchangedAt.replace('{need}', w.slots.need)).not.toMatch(/as the two plans are written/i);
+    expect(noSplitWords({ unchanged: false, need: null, names: { a: 'Alex', b: 'Sam' }, smaller: 'b', fast: null, saving: { year: 0 } }).id).toBe('none');
+  });
+  it('the year table and the need say which figures are before tax: the table is the plans as written', () => {
+    expect(HOUSEHOLD.detail.timeline.note).toMatch(/before tax/);
+    expect(HOUSEHOLD.need.lead).not.toMatch(/Everything below/);
+  });
+  it('"What to do about it" in the full view is the simple view\'s sentence: no old tool name, nothing instructed', () => {
+    const html = whatToDoHtml({ jointSuccess: 0.5, successA: 0.5, successB: 0.99, pooled: null }, 'Alex', 'Sam');
+    expect(html).not.toMatch(/Stress Tester|re-run/);
+    expect(html).toContain('You can open that plan');
+  });
+});
+
+describe('a split that saves at first and comes to more tax over the years says so (walk of the built planner, 7.20.0)', () => {
+  // the browser test's couple (corpus 09 and 10, made up): Alex's pots four times over at £70,000 a year, Sam's halved
+  const read = (f) => JSON.parse(readFileSync(join(process.cwd(), 'tests', 'fixtures', 'plans', f + '.json'), 'utf8'));
+  const alex = read('09-couple-a'), sam = read('10-couple-b');
+  const a = alex.stressTool.settings; a.equityMin *= 4; a.bondMin *= 4; a.cashTarget *= 4; a.baseSalary = 70000;
+  const b = sam.stressTool.settings; b.equityMin = Math.round(b.equityMin / 2); b.bondMin = Math.round(b.bondMin / 2); b.cashTarget = Math.round(b.cashTarget / 2);
+  const acc = sam.accumulationTool && sam.accumulationTool.settings;
+  if (acc && typeof acc.potNow === 'number') acc.potNow = Math.round(acc.potNow / 3);
+  const when = new Date('2026-09-30T08:00:00.000Z');
+  const sp = householdDrawSplit({ settings: effectiveStressSettings(alex, { now: when }), name: 'Alex' }, { settings: effectiveStressSettings(sam, { now: when }), name: 'Sam' }, { now: when });
+  const v = splitView(sp, null, sp.names, { dismissed: false, lockedNames: [] }, 'write');
+  it('the headline never calls a net cost a saving: the total under "Tax saved" carries its minus, and the sentence says more tax', () => {
+    const total = sp.years.reduce((t, r) => t + Math.round(r.own.taxA) + Math.round(r.own.taxB) - Math.round(r.together.taxA) - Math.round(r.together.taxB), 0);
+    if (total < 0) {
+      expect(v.headline.key).toBe('headlineCost');
+      expect(v.yearsTotal.saving.startsWith('−£')).toBe(true);
+      const words = HOUSEHOLD.split[v.headline.key].replace(/\{(\w+)\}/g, (m, k) => v.headline[k]);
+      expect(words).toMatch(/more in tax between you/);
+      expect(words).not.toMatch(/saves £[\d,]+ in tax from/);
+    } else {
+      expect(v.headline.key).toMatch(/^headline(One)?$/);
+    }
+    for (const r of v.years) expect(r.saving).toMatch(/^−?£[\d,]+$/);
   });
 });

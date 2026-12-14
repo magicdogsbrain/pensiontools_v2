@@ -543,9 +543,18 @@ export function splitView(split, fig, names, saved, mode) {
   const ty0 = Number.isFinite(+split.thisTaxYear) ? +split.thisTaxYear : null;
   const tyOf = (c) => (ty0 == null ? String(c) : taxYearLabel(ty0 + c));
   const years = Array.isArray(split.years) ? split.years : [];
-  const saves = years.filter((r) => Math.abs(r.saving) >= 0.5);
-  const total = years.reduce((t, r) => t + (+r.saving || 0), 0);
-  const firstYear = split.tax && split.tax.firstYear ? split.tax.firstYear.year : saves.length ? saves[0].year : null;
+  // every tax figure of the year table in whole pounds first, so that what the page says adds up as a reader adds it: a row's
+  // household tax is its two people's, its saving the difference, and every total (the headline's too) the sum of its column
+  const R = (v) => Math.round(+v || 0);
+  const taxOf = (w) => R(w.taxA) + R(w.taxB);
+  const savingOf = (r) => taxOf(r.own) - taxOf(r.together);
+  const saves = years.filter((r) => savingOf(r) !== 0);
+  const total = years.reduce((t, r) => t + savingOf(r), 0);
+  const firstRow = years.find((r) => savingOf(r) > 0) || null;   // the first year that saves
+  // a saving with its sign: a year (or the years) when drawing together comes to more tax shows a minus, never a saving
+  const signed = (n) => (n < 0 ? '−' : '') + pounds(n);
+  const headKey = !saves.length ? null : total < 0 ? (firstRow ? 'headlineCost' : 'headlineCostNone') : (saves[0].year === saves[saves.length - 1].year ? 'headlineOne' : 'headline');
+  const firstYear = firstRow ? firstRow.year : split.tax && split.tax.firstYear ? split.tax.firstYear.year : null;
   const w = split.why;
   const unusedList = w ? [w.allowance >= 1 ? 'allowance' : null, w.band >= 1 ? 'band' : null].filter(Boolean) : [];
   const typed = split.need != null;
@@ -554,7 +563,7 @@ export function splitView(split, fig, names, saved, mode) {
   return {
     applies: !!split.applies, unchanged: !!split.unchanged, dismissed: saved.dismissed,
     // "nothing to move", said once in both views (HouseholdDraw.noSplitWords, 7.12.0)
-    noneWords: (() => { const n = noSplitWords(split); return { id: n.id, slots: { small: names[small] } }; })(), fingerprint: split.fingerprint, mode, lockedNames: saved.lockedNames,
+    noneWords: (() => { const n = noSplitWords(split); return { id: n.id, slots: { ...n.slots, small: names[small] } }; })(), fingerprint: split.fingerprint, mode, lockedNames: saved.lockedNames,
     smallerName: names[small], biggerName: names[big], untilAge: String(split.untilAge),
     noBridge: split.untilC === 0,   // the smaller's State Pension already in payment when the count begins: no "by the time … is 68"
     limitKind: split.limit && split.limit.kind ? split.limit.kind : 'none', limitDefaulted: !!split.limitDefaulted, need: typed ? pounds(split.need) : null, typed,
@@ -566,26 +575,31 @@ export function splitView(split, fig, names, saved, mode) {
     fast: fastShown ? { more: pounds(fastMore), until: { kind: fastUntil > 0 ? 'more' : fastUntil < 0 ? 'less' : 'same', amount: pounds(Math.abs(fastUntil)) }, goneAt: split.fast.goneAt != null ? String(split.fast.goneAt) : null } : null,
     saving: { year: pounds(split.saving.year), until: pounds(split.saving.until), whole: pounds(split.saving.whole) },
     // (7.20.0) the headline: the sum of the year table's last column, over the years it saves
-    headline: saves.length ? { total: pounds(total), from: tyOf(saves[0].year), to: tyOf(saves[saves.length - 1].year), one: saves.length === 1 || saves[0].year === saves[saves.length - 1].year,
-      first: pounds(split.saving.year), firstYear: firstYear == null ? '' : tyOf(firstYear) } : null,
+    // `key`: the sentence — saves over the years, in one year, or comes to more tax over the years (with the first year that saves, if any)
+    headline: headKey ? { key: headKey, total: pounds(total), cost: total < 0, from: tyOf(saves[0].year), to: tyOf(saves[saves.length - 1].year), one: headKey === 'headlineOne',
+      first: firstRow ? pounds(savingOf(firstRow)) : '', firstYear: firstRow ? tyOf(firstRow.year) : '' } : null,
     // (7.20.0) why it saves, from the first year that saves: only the clauses with something in them
     why: w ? { year: tyOf(w.year), big: names[big], small: names[small], rate: String(w.bigRate), on: pounds(w.bigOn), plain: !(w.bigRate > 0), unused: unusedList,
-      allowance: pounds(w.allowance), band: pounds(w.band), moved: pounds(w.moved), net: pounds(w.net), saving: pounds(w.saving) } : null,
+      allowance: pounds(w.allowance), band: pounds(w.band), moved: pounds(w.moved), net: pounds(w.net),
+      saving: pounds((() => { const r = years.find((x) => x.year === w.year); return r ? savingOf(r) : w.saving; })()) } : null,
     pots: { a: pounds(split.pots.a), b: pounds(split.pots.b) },
     cost: fig && fig.cost && fig.cost.together != null && fig.cost.own != null ? { together: pounds(fig.cost.together), own: pounds(fig.cost.own), isCost: fig.cost.together < fig.cost.own - 0.5 } : null,
     betterOff: fig && fig.betterOff90 != null ? { amount: pounds(Math.abs(fig.betterOff90)), better: fig.betterOff90 >= 0 } : null,
-    tax: { firstYear: split.tax.firstYear ? { own: pounds(split.tax.firstYear.own), together: pounds(split.tax.firstYear.together), year: tyOf(split.tax.firstYear.year) } : null, until: { own: pounds(split.tax.until.own), together: pounds(split.tax.until.together) }, whole: { own: pounds(split.tax.whole.own), together: pounds(split.tax.whole.together) } },
+    // the first year that saves and the years of the table: the table's own whole-pound figures, so they agree with it
+    tax: { firstYear: firstRow ? { own: pounds(taxOf(firstRow.own)), together: pounds(taxOf(firstRow.together)), year: tyOf(firstRow.year) } : split.tax.firstYear ? { own: pounds(split.tax.firstYear.own), together: pounds(split.tax.firstYear.together), year: tyOf(split.tax.firstYear.year) } : null,
+      until: years.length ? { own: pounds(years.reduce((t, r) => t + taxOf(r.own), 0)), together: pounds(years.reduce((t, r) => t + taxOf(r.together), 0)) } : { own: pounds(split.tax.until.own), together: pounds(split.tax.until.together) },
+      whole: { own: pounds(split.tax.whole.own), together: pounds(split.tax.whole.together) } },
     // (7.20.0) every year: what each draws before tax and pays in tax, both ways, and the tax saved; the totals are the columns' sums
     years: years.map((r) => ({
       year: tyOf(r.year), ageA: String(r.ageA), ageB: String(r.ageB), activeA: !!r.activeA, activeB: !!r.activeB,
-      drawA: pair(r.own.drawA + r.own.isaA, r.together.drawA + r.together.isaA), drawB: pair(r.own.drawB + r.own.isaB, r.together.drawB + r.together.isaB),
-      taxA: pair(r.own.taxA, r.together.taxA), taxB: pair(r.own.taxB, r.together.taxB),
-      taxOwn: pounds(r.own.taxA + r.own.taxB), taxTogether: pounds(r.together.taxA + r.together.taxB), saving: pounds(r.saving)
+      drawA: pair(R(r.own.drawA + r.own.isaA), R(r.together.drawA + r.together.isaA)), drawB: pair(R(r.own.drawB + r.own.isaB), R(r.together.drawB + r.together.isaB)),
+      taxA: pair(R(r.own.taxA), R(r.together.taxA)), taxB: pair(R(r.own.taxB), R(r.together.taxB)),
+      taxOwn: pounds(taxOf(r.own)), taxTogether: pounds(taxOf(r.together)), saving: signed(savingOf(r))
     })),
     yearsTotal: years.length ? {
-      drawA: pair(sum((r) => r.own.drawA + r.own.isaA), sum((r) => r.together.drawA + r.together.isaA)), drawB: pair(sum((r) => r.own.drawB + r.own.isaB), sum((r) => r.together.drawB + r.together.isaB)),
-      taxA: pair(sum((r) => r.own.taxA), sum((r) => r.together.taxA)), taxB: pair(sum((r) => r.own.taxB), sum((r) => r.together.taxB)),
-      taxOwn: pounds(sum((r) => r.own.taxA + r.own.taxB)), taxTogether: pounds(sum((r) => r.together.taxA + r.together.taxB)), saving: pounds(total)
+      drawA: pair(sum((r) => R(r.own.drawA + r.own.isaA)), sum((r) => R(r.together.drawA + r.together.isaA))), drawB: pair(sum((r) => R(r.own.drawB + r.own.isaB)), sum((r) => R(r.together.drawB + r.together.isaB))),
+      taxA: pair(sum((r) => R(r.own.taxA)), sum((r) => R(r.together.taxA))), taxB: pair(sum((r) => R(r.own.taxB)), sum((r) => R(r.together.taxB))),
+      taxOwn: pounds(sum((r) => taxOf(r.own))), taxTogether: pounds(sum((r) => taxOf(r.together))), saving: signed(total)
     } : null,
     ages: ages.join(' / '), own: fig ? way(fig.own) : null, together: fig ? way(fig.together) : null,
     note2028: split.note2028 || '', ladderNote: split.ladderNote || '',

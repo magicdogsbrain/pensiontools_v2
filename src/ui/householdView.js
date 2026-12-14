@@ -17,7 +17,7 @@ import { markFact, markWithin, fillHtml, tableAttr, cellAttr } from '../reading/
 import { TABLES } from '../reading/facts.js';
 import { WAY } from '../v7/copy/way.js';
 import { futuresOutOfTen, pctBesideWords } from '../services/OneAnswer.js';
-import { about, noSplitWords } from '../services/HouseholdDraw.js';
+import { noSplitWords } from '../services/HouseholdDraw.js';
 import { HOUSEHOLD } from '../v7/copy/household.js';
 import { planEndAgeOf } from '../services/PlanTiming.js';
 import { householdStartsOf, startsSlotsOf } from '../services/HouseholdStarts.js';
@@ -29,6 +29,8 @@ import { householdSlotMarks, householdRowFact, HOUSEHOLD_LEAD_FINDS, householdWh
 
 export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 export const gbp = (n) => '£' + Math.round(+n || 0).toLocaleString('en-GB');
+/** The limit's choices in the simple view's words (copy fields 'limit.kind'): the full view's "none" is no limit, the fast split. */
+const LIMIT_WORDS = HOUSEHOLD.fields['limit.kind'].options;
 const fill = (text, slots) => String(text || '').replace(/\{(\w+)\}/g, (m, k) => (slots && slots[k] != null ? String(slots[k]) : m));
 // In words (6.33.0): the whole count said "10 in 10" from 95% and "9 in 10" from 85% — the words do not.
 const inTen = (share) => futuresOutOfTen(+share || 0).words.replace(/^in /, '');
@@ -132,11 +134,9 @@ export function whatToDoHtml(r, ownName, pName) {
   if (isOnCourse(share)) return '';
   const weakName = r.successA <= r.successB ? ownName : pName;
   const weakPct = Math.min(r.successA, r.successB);
+  // (7.20.0) the simple view's sentence
   return '<div class="settings-section"><div class="section-title">What to do about it</div>'
-    + '<p style="font-size:13px;">The weaker side is <strong>' + esc(weakName) + '</strong> (' + pctBesideWords(weakPct) + ' on its own). '
-    + 'Open that plan in the Stress Tester and try: a slightly lower spending target, retiring a little later, '
-    + 'the bond tent, or checking whether the budget split between you reflects who can actually fund what. '
-    + 'Then come back and re-run this check.</p></div>';
+    + '<p style="font-size:13px;" id="hhWhatToDo">' + esc(fill(HOUSEHOLD.verdict.whatToDo, { name: weakName, pct: pctBesideWords(weakPct).replace(/%$/, '') })) + '</p></div>';
 }
 
 /** The survivor and care one-shot checks (opt-in controls; the handlers live in index.html). */
@@ -238,7 +238,7 @@ export function splitSectionHtml({ split, fig = null, mode = 'write', locked = [
   const s = splitView(split, fig, nm, { dismissed: false, lockedNames: locked }, mode);
   let html = '';
   if (s.baseline) html += '<p style="font-size:14px;margin:0 0 8px;" id="hhSplitBaseline">' + esc(fill(s.baseline.typed ? S.baselineTyped : S.baseline, s.baseline)) + '</p>';
-  html += '<div class="alert alert-info" id="hhSplitHeadline" style="font-size:15px;line-height:1.5;margin-bottom:8px;"><strong>' + esc(s.headline ? fill(s.headline.one ? S.headlineOne : S.headline, s.headline) : '') + '</strong>'
+  html += '<div class="alert alert-info" id="hhSplitHeadline" style="font-size:15px;line-height:1.5;margin-bottom:8px;"><strong>' + esc(s.headline ? fill(S[s.headline.key], s.headline) : '') + '</strong>'
     + (s.why ? '<br><span style="font-size:13px;" id="hhSplitWhy">' + esc(householdWhyWords(s.why, S)) + '</span>' : '') + '</div>';
   html += '<p style="font-size:14px;margin:0 0 10px;" id="hhSplitCost">' + esc(s.cost ? fill(s.cost.isCost ? S.cost : S.costNone, { small: s.smallerName, together: s.cost.together, own: s.cost.own, untilAge: s.untilAge }) : fill(S.costShort, { small: s.smallerName })) + '</p>';
   const dots = (w, k) => (w ? esc(w[k]) : '…');
@@ -324,10 +324,10 @@ function limitControlsHtml(split) {
   const lim = split.limit || {};
   const smallP = split.profiles[small];
   return '<div class="row-flex" style="font-size:13px;align-items:flex-end;margin-top:8px;">'
-    + '<label class="hint" style="display:flex;flex-direction:column;gap:2px;">A limit on ' + esc(nm[small]) + '\'s pot<select id="hhLimitKind" style="min-width:220px;">'
-    + '<option value="none"' + (lim.kind === 'none' ? ' selected' : '') + '>None</option>'
-    + '<option value="untilAge"' + (lim.kind === 'untilAge' ? ' selected' : '') + '>Keep ' + esc(nm[small]) + '\'s pot until an age</option>'
-    + '<option value="keepAtLeast"' + (lim.kind === 'keepAtLeast' ? ' selected' : '') + '>Keep at least £X in ' + esc(nm[small]) + '\'s pot</option></select></label>'
+    + '<label class="hint" style="display:flex;flex-direction:column;gap:2px;">' + esc(fill(HOUSEHOLD.split.limit.title, { small: nm[small] })) + '<select id="hhLimitKind" style="min-width:220px;">'
+    + '<option value="none"' + (lim.kind === 'none' ? ' selected' : '') + '>' + esc(LIMIT_WORDS.fast) + '</option>'
+    + '<option value="untilAge"' + (lim.kind === 'untilAge' ? ' selected' : '') + '>' + esc(LIMIT_WORDS.untilAge) + '</option>'
+    + '<option value="keepAtLeast"' + (lim.kind === 'keepAtLeast' ? ' selected' : '') + '>' + esc(LIMIT_WORDS.keepAtLeast) + '</option></select></label>'
     + '<label class="hint" style="display:flex;flex-direction:column;gap:2px;">Until age<input type="number" id="hhLimitAge" value="' + (lim.age || smallP.spAge || 67) + '" min="55" max="100" style="width:80px;"></label>'
     + '<label class="hint" style="display:flex;flex-direction:column;gap:2px;">Keep at least (£)<input type="number" id="hhLimitAmount" value="' + (lim.amount || 0) + '" step="10000" min="0" style="width:120px;"></label>'
     + '<button type="button" class="risk-btn" style="padding:8px 14px;" data-on-click="rerunHouseholdSplit()">' + esc(HOUSEHOLD.verdict.rerun) + '</button></div>';
@@ -341,13 +341,14 @@ function limitControlsHtml(split) {
 export function splitNoneHtml({ split }) {
   const w = noSplitWords(split);
   const nm = split.names, small = split.smaller;
-  let line = esc(fill(HOUSEHOLD.split[w.id], { small: nm[small] }));
+  let line = esc(fill(HOUSEHOLD.split[w.id], { ...w.slots, small: nm[small] }));
   if (w.fast) {
-    const f = split.fast;
+    // (7.20.0) the simple view's sentence, figure for figure
+    const S = HOUSEHOLD.split, f = split.fast;
+    const gbp = (n) => '£' + Math.round(n).toLocaleString('en-GB');
     const d = Math.round(f.saving.until - split.saving.until);
-    const until = d === 0 ? 'and the same' : d > 0 ? 'and about ' + about(d) + ' more' : 'but about ' + about(-d) + ' less';
-    line += ' Drawing ' + esc(nm[small]) + '\'s pot faster saves about ' + about(f.saving.year - split.saving.year) + ' a year in tax at first, ' + until + ' by the time ' + esc(nm[small]) + ' is ' + split.untilAge
-      + (f.goneAt != null ? '; ' + esc(nm[small]) + '\'s pot gone at about ' + f.goneAt : '') + '. Choose "None" below and re-run to see it.';
+    const until = fill(S.fastUntil[d > 0 ? 'more' : d < 0 ? 'less' : 'same'], { amount: gbp(Math.abs(d)) });
+    line += ' ' + esc(fill(f.goneAt != null ? S.fast : S.fastNoAge, { small: nm[small], more: gbp(f.saving.year - split.saving.year), until, untilAge: split.untilAge, age: f.goneAt }));
   }
   return '<div class="settings-section" id="hhSplitSection"><div class="section-title">Who draws what: drawing together, tax first</div>\n<p style="font-size:14px;margin:0 0 6px;" id="hhSplitNone">' + line + '</p>' + (w.fast ? limitControlsHtml(split) : '') + '</div>';
 }

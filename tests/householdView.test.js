@@ -82,10 +82,10 @@ describe('the headline section', () => {
 
   it('the limit controls, the two choices, and copies when a plan is locked', () => {
     const d = doc(html);
-    expect(d.querySelector('#hhLimitKind option[value="untilAge"]').textContent).toBe('Keep Sam\'s pot until an age');
-    // the default limit (9.2) shows as chosen; "None" is the fast split, its value the form's 'none' (HouseholdDraw.limitFrom)
+    expect(d.querySelector('#hhLimitKind option[value="untilAge"]').textContent).toBe('Keep it until an age');   // (7.20.0) the simple view's words
+    // the default limit (9.2) shows as chosen; "Draw it faster: no limit" is the fast split, its value the form's 'none' (HouseholdDraw.limitFrom)
     expect(d.querySelector('#hhLimitKind option[value="untilAge"]').selected).toBe(true);
-    expect(d.querySelector('#hhLimitKind option[value="none"]').textContent).toBe('None');
+    expect(d.querySelector('#hhLimitKind option[value="none"]').textContent).toBe('Draw it faster: no limit');
     expect(d.querySelector('#hhLimitAge').value).toBe('67');
     expect(d.querySelector('[data-on-click="rerunHouseholdSplit()"]')).toBeTruthy();
     expect(d.querySelector('#hhUseSplit').textContent).toBe('Use this split');

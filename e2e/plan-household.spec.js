@@ -99,12 +99,16 @@ test.describe('"Your household", without an account', () => {
       const split = node.pooled.split;
       await expect(page.getByTestId(`${T}.split`)).toHaveAttribute('data-applies', '1');
       // (7.20.0) the headline is the year table's "Tax saved" column summed, over the tax years it saves
+      // every tax figure of the year table in whole pounds, a row's saving the difference, the totals the columns' sums
       const ty = (c) => taxYearLabel(split.thisTaxYear + c);
-      const saves = split.years.filter((r) => Math.abs(r.saving) >= 0.5);
-      const total = split.years.reduce((a, r) => a + r.saving, 0);
-      await expect(page.getByTestId(`${T}.split.headline`)).toHaveText(`Drawing together saves ${pounds(total)} in tax from ${ty(saves[0].year)} to ${ty(saves[saves.length - 1].year)}: ${pounds(split.saving.year)} in ${ty(split.tax.firstYear.year)}, the first year it saves.`);
+      const taxOf = (w) => Math.round(w.taxA) + Math.round(w.taxB);
+      const savingOf = (r) => taxOf(r.own) - taxOf(r.together);
+      const saves = split.years.filter((r) => savingOf(r) !== 0);
+      const total = split.years.reduce((a, r) => a + savingOf(r), 0);
+      expect(total, 'on this pair drawing together saves over the table\'s years').toBeGreaterThan(0);
+      await expect(page.getByTestId(`${T}.split.headline`)).toHaveText(`Drawing together saves ${pounds(total)} in tax from ${ty(saves[0].year)} to ${ty(saves[saves.length - 1].year)}: ${pounds(savingOf(saves[0]))} in ${ty(saves[0].year)}, the first year it saves.`);
       await expect(page.locator(`[data-testid="${T}.split.years"] tr[data-year="total"] td[data-col="saving"]`)).toHaveText(pounds(total));
-      await expect(page.locator(`[data-testid="${T}.split.table"] tr[data-row="taxYear"]`)).toContainText(pounds(split.tax.firstYear.together));
+      await expect(page.locator(`[data-testid="${T}.split.table"] tr[data-row="taxYear"]`)).toContainText(pounds(taxOf(saves[0].together)));
       const fig = node.pooled.fig;
       await expect(page.locator(`[data-testid="${T}.split.table"] tr[data-row="lasts"]`)).toContainText(fig.together.lasts.household.words);
       await expect(page.locator(`[data-testid="${T}.split.table"] tr[data-row="left"]`)).toContainText(pounds(fig.own.left90.p50) + ' / ' + pounds(fig.own.left90.p10));

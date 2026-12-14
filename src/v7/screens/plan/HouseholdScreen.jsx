@@ -294,7 +294,7 @@ function Split({ V, dispatch, planId, F }) {
     <section class="plan-section" data-section="split" data-testid={`${T}.split`} data-applies="1" data-mode={s.mode} data-limit-kind={s.limitKind}>
       <h2>{W.sections.split}</h2>
       {baseline}
-      {s.headline && <p class="figure" data-testid={`${T}.split.headline`}>{fill(s.headline.one ? S.headlineOne : S.headline, s.headline)}</p>}
+      {s.headline && <p class="figure" data-testid={`${T}.split.headline`}>{fill(S[s.headline.key], s.headline)}</p>}
       {s.why && <p class="note" data-testid={`${T}.split.why`}>{householdWhyWords(s.why, S)}</p>}
       <p class="note" data-testid={`${T}.split.cost`}>{s.cost ? fill(s.cost.isCost ? S.cost : S.costNone, { small: s.smallerName, together: s.cost.together, own: s.cost.own, untilAge: s.untilAge }) : fill(S.costShort, { small: s.smallerName })}</p>
       <div class="table-wrap">

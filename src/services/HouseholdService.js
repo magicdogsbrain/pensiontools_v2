@@ -14,7 +14,7 @@
  */
 
 import { spendingSmileFactor } from './SpendingModel.js';
-import { spSimConfigFromSettings, currentAgeNow, parseStatePensionDate } from '../utils/StatePensionUtils.js';
+import { spSimConfigFromSettings, currentAgeNow, parseStatePensionDate, spTaxYearFirstRatio } from '../utils/StatePensionUtils.js';
 import { defaultSpYear, scheduleFromSteps } from '../services/IncomeSchedule.js';
 import { simulationConfigFromSettings } from './SimulationConfig.js';
 import { deriveTiming, taxYearStartOf } from './PlanTiming.js';
@@ -40,11 +40,19 @@ export function targetForYear(settings, year) {
  * before today, so it is being paid this year whatever year the plan's own count gives it (7.12.0, walks3 W8-H4: a
  * retiree whose plan counts its years from a later birthday showed £0 for a State Pension already paid).
  */
+/** (7.20.0) A State Pension in a plan year: nothing before it starts, its first-year share in the year it starts, the whole after. */
+export function spInYear(sp, y) {
+  if (!sp || !(sp.annual > 0)) return 0;
+  if (sp.paidNow) return sp.annual;
+  if (y < sp.startYear) return 0;
+  return y === sp.startYear ? sp.annual * (sp.firstRatio ?? 1) : sp.annual;
+}
 export function spFor(settings, now = new Date()) {
   const cfg = spSimConfigFromSettings(settings, now);
   const d = settings && settings.spStartDate ? parseStatePensionDate(settings.spStartDate) : null;
   const paidNow = !!d && d.getTime() <= now.getTime();
-  if (cfg) return { startYear: cfg.spStartYear, annual: cfg.spWeeklyAmount * 52, paidNow };
+  // (7.20.0) `firstRatio`: the share paid in the tax year it starts, in whole months, as each plan's own pages count it
+  if (cfg) { const r = paidNow ? 1 : spTaxYearFirstRatio(settings); return { startYear: cfg.spStartYear, annual: cfg.spWeeklyAmount * 52, paidNow, firstRatio: r == null ? 1 : r }; }
   if (settings.statePension > 0) {
     // Same fallback as the simulation config: no SP date => 67 − income-start age.
     return { startYear: defaultSpYear(settings), annual: settings.statePension };
@@ -83,8 +91,8 @@ export function householdIncomeTimeline(setA, setB, labelYears = null, now = new
     const inA = !beforeA && !endedA, inB = !beforeB && !endedB;
     const targetA = inA ? targetForYear(setA, Math.max(0, yA)) : 0;
     const targetB = inB ? targetForYear(setB, Math.max(0, yB)) : 0;
-    const spA = (inA && (yA >= a.startYear || a.paidNow)) ? a.annual : 0;
-    const spB = (inB && (yB >= b.startYear || b.paidNow)) ? b.annual : 0;
+    const spA = inA ? spInYear(a, yA) : 0;
+    const spB = inB ? spInYear(b, yB) : 0;
     const dbA = setA.dbAmount > 0 && !endedA && yA >= Math.max(0, setA.dbStartYear || 0) ? setA.dbAmount : 0;
     const dbB = setB.dbAmount > 0 && !endedB && yB >= Math.max(0, setB.dbStartYear || 0) ? setB.dbAmount : 0;
     const db = dbA + dbB;

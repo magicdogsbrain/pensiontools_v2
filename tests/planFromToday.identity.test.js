@@ -234,8 +234,24 @@ function withoutYearSp(v) {
   for (const [k, x] of Object.entries(v)) if (!(isYear && k === 'sp')) out[k] = withoutYearSp(x);
   return out;
 }
+/**
+ * 7.21.0: the household split marks the first year a plan's own pages count for fewer than twelve months (a profile row's
+ * `months`, a year row's `monthsA` / `monthsB`); fields, never a figure moved (the split still counts that year whole and
+ * says so). The pins are read without them.
+ */
+function withoutPartYear(v) {
+  if (Array.isArray(v)) return v.map(withoutPartYear);
+  if (!isObj(v)) return v;
+  const out = {};
+  for (const [k, x] of Object.entries(v)) {
+    if (k === 'monthsA' || k === 'monthsB') continue;
+    if (k === 'months' && 'planYear' in v && 'target' in v) continue;
+    out[k] = withoutPartYear(x);
+  }
+  return out;
+}
 function asPinned(outputs, stress, now) {
-  outputs = { ...outputs, fullGiltTest: withoutYearSp(outputs.fullGiltTest), buildPlanDocument: withoutYearSp(outputs.buildPlanDocument) };
+  outputs = { ...outputs, fullGiltTest: withoutYearSp(outputs.fullGiltTest), buildPlanDocument: withoutYearSp(outputs.buildPlanDocument), householdDrawSplit: withoutPartYear(outputs.householdDrawSplit) };
   const p = outputs.planFromSettings;
   const t = deriveTiming(stress, now);
   const at = stress.potsAsOf;

@@ -498,7 +498,9 @@ describe('the document, the plan of record and the household read the offset', (
     expect(split.steps.a[0]).toEqual({ fromAge: 61, amount: 26500 });
     expect(split.needs.own.a).toHaveLength(30);
     const tl = householdIncomeTimeline(s, partner, 3, now);
-    expect(tl[0].needA).toBe(26500);                            // calendar year 0 is Alex's plan year 2
+    // calendar year 0 is Alex's plan year 2; (7.21.0) the months of it left, as the plan's own pages count them
+    expect(tl[0].needA).toBeCloseTo(26500 * tl[0].monthsA / 12, 0);
+    expect(tl[0].monthsA).toBeLessThan(12);
   });
 });
 

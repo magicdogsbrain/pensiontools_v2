@@ -16,7 +16,7 @@ import { quoteFactsOf, quoteCheck } from '../src/answers/plan/bought.js';
 import { boughtBasis, runBought } from '../src/answers/plan/boughtRun.js';
 import { survival } from '../src/services/LongevityModel.js';
 import { installTools, TOOLS_DIALOG_ID } from '../src/ui/toolsUi.js';
-import { MONEYHELPER_COMPARE_URL } from '../src/ui/boughtView.js';
+import { MONEYHELPER_COMPARE_URL, sidesSentence } from '../src/ui/boughtView.js';
 import { handlersOf } from './helpers/handlers.js';
 import { corpus, entryOf } from './v7/plan/_plans.js';
 
@@ -154,5 +154,19 @@ describe('the page', () => {
     await win.loadToolsUI();
     win.openToolsDialog();
     for (const n of handlersOf(doc.body.innerHTML)) expect(typeof win[n], n).toBe('function');
+  });
+});
+
+describe('the sentence that reads the two sides', () => {
+  it('a count the same on both sides says so after its noun, and a different one reads both', () => {
+    const side = (lastN, cutN, bad) => ({ kind: 'ran-out', toAge: 95, futures: 1000, lastN, chancePct: lastN / 10, bad, mid: 200000, good: 900000, cut: { n: cutN, of: 1000, perYear: 500 }, floor: [{ k: 0, age: 66, net: 12000 }] });
+    const same = sidesSentence(side(950, 400, 50000), { figures: side(950, 400, 40000), floorAsIs: [{ k: 0, net: 12000 }] });
+    expect(same).toContain('the money lasts to 95 in 950 of 1,000 futures on both sides;');
+    expect(same).toContain('income was cut in 400 futures on both sides');
+    expect(same).toContain('a poor future leaves £40,000 rather than £50,000');
+    const apart = sidesSentence(side(950, 400, 50000), { figures: side(960, 380, 50000), floorAsIs: [{ k: 0, net: 12000 }] });
+    expect(apart).toContain('in 960 rather than 950 of 1,000 futures;');
+    expect(apart).toContain('income was cut in 380 rather than 400 futures');
+    expect(apart).toContain('a poor future leaves £50,000 on both sides');
   });
 });

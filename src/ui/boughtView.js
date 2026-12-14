@@ -147,10 +147,12 @@ export function sidesSentence(asIs, res) {
   const a = asIs, b = res.figures;
   const what = a.kind === 'cut' ? 'your income is paid in full to ' + a.toAge : 'the money lasts to ' + a.toAge;
   const pair = (x, y) => (x === y ? x + ' on both sides' : x + ' rather than ' + y);
-  let s = 'With this bought, ' + what + ' in ' + pair(n0(b.lastN), n0(a.lastN)) + ' of ' + n0(a.futures) + ' futures';
+  // a count the same on both sides says so after its noun ("in 980 of 1,000 futures on both sides")
+  const count = (x, y, noun) => (x === y ? x + noun + ' on both sides' : x + ' rather than ' + y + noun);
+  let s = 'With this bought, ' + what + ' in ' + count(n0(b.lastN), n0(a.lastN), ' of ' + n0(a.futures) + ' futures');
   if (b.lastN === a.lastN && b.chancePct !== a.chancePct) s += ' (' + pctText(b.chancePct, 1, CHANCE_BARS) + ' rather than ' + pctText(a.chancePct, 1, CHANCE_BARS) + ')';
   s += '; a poor future leaves ' + pair(leftText(b.bad), leftText(a.bad)) + ', a middle one ' + pair(leftText(b.mid), leftText(a.mid)) + ' and a good one ' + pair(leftText(b.good), leftText(a.good));
-  s += '; income was cut in ' + pair(n0(b.cut.n), n0(a.cut.n)) + ' futures';
+  s += '; income was cut in ' + count(n0(b.cut.n), n0(a.cut.n), ' futures');
   const before = new Map((res.floorAsIs || []).map((x) => [x.k, x.net]));
   const fl = b.floor.filter((x) => (before.get(x.k) || 0) !== x.net);
   if (fl.length) {

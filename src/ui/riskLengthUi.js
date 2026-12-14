@@ -12,7 +12,7 @@
  */
 import { savedNumbersOf } from '../answers/plan/fourNumbersRun.js';
 import { mixReads } from '../answers/plan/riskLength.js';
-import { STRATEGY_NAMES } from '../strategies/stressTest.js';
+import { STRATEGY_NAME } from '../services/MonthDecision.js';   // the ways' names, equal to the registry's (tests/monthDecision.test.js)
 import { futuresWords } from './fourNumbersView.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -121,7 +121,7 @@ export function installRiskLength(win, doc, { runInWorker, readPlan }) {
     const ss = (r.plan.stressTool && r.plan.stressTool.settings) || {};
     const reads = mixReads({ strategyId: ss.strategyId || 'pots-and-valves' });
     const done = kept.get(keyOf(r));
-    const way = STRATEGY_NAMES[ss.strategyId] || ss.strategyId || '';
+    const way = STRATEGY_NAME[ss.strategyId] || ss.strategyId || '';
     el.innerHTML = '<p class="hint" style="margin:0 0 8px;">' + esc(RISK_LENGTH_WORDS.intro) + (home === 'saving' ? ' ' + esc(RISK_LENGTH_WORDS.introSaving) : '') + '</p>'
       + (reads ? '' : '<p style="margin:0 0 8px;" data-testid="riskLadder">' + esc(RISK_LENGTH_WORDS.introLadder.replace('{way}', way)) + '</p>')
       + '<div class="row-flex" style="gap:8px;align-items:center;"><button type="button" data-testid="riskRun-' + where + '" data-on-click="workRiskLength(\'' + where + '\')">' + esc(done ? RISK_LENGTH_WORDS.pressAgain : RISK_LENGTH_WORDS.press) + '</button><span id="riskStatus-' + where + '" class="hint" role="status" aria-live="polite"></span></div>'

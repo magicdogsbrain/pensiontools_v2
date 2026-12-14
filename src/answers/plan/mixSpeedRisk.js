@@ -11,7 +11,7 @@
  *
  *   MIX_ROWS                      the levels and all in shares, in order
  *   PATH_YEARS                    the path choices offered: none, 5, 10 and 15 years
- *   ownMixOf(plan, { today, plans })  → { ok, mix, window, chosen, from, level } | { ok: false, why }: the plan's own mix
+ *   ownMixOf(plan, { today, plans })  → { ok, mix, moveYears, chosen, from, level } | { ok: false, why }: the plan's own mix
  *                                    while saving, its own years of moving, and where its mix while saving comes from
  *   rowsOf(own)                   → [{ id, mix, own }] the rows: the levels and all in shares, the plan's own marked; its own
  *                                    mix added (id 'own') when it is none of those
@@ -48,7 +48,7 @@ export function ownMixOf(plan, { today, plans = [] } = {}) {
   const n = s.notes || {};
   const mix = n.savingMix ? { equity: n.savingMix.equity || 0, bond: n.savingMix.bond || 0, cash: n.savingMix.cash || 0 } : preset(s.inputs.savingRisk);
   const drawing = n.drawingMix ? { equity: n.drawingMix.equity || 0, bond: n.drawingMix.bond || 0, cash: n.drawingMix.cash || 0 } : preset(s.inputs.risk);
-  return { ok: true, mix, drawing, window: windowYearsOf(plan), chosen: windowChosenOf(plan), from: n.savingMixFrom || 'plan', level: n.savingLevel || null, numbers: s.saved };
+  return { ok: true, mix, drawing, moveYears: windowYearsOf(plan), chosen: windowChosenOf(plan), from: n.savingMixFrom || 'plan', level: n.savingLevel || null, numbers: s.saved };
 }
 
 /** The rows: the levels and all in shares (the plan's own marked), then the plan's own mix when it is none of them. */
@@ -61,7 +61,7 @@ export function rowsOf(own) {
 
 /** The path choices: none, 5, 10, 15 years, and the plan's own number when it is another. */
 export function pathsOf(own) {
-  const w = own && Number.isInteger(own.window) ? own.window : 10;
+  const w = own && Number.isInteger(own.moveYears) ? own.moveYears : 10;
   const out = PATH_YEARS.map((years) => ({ years, own: years === w }));
   if (!PATH_YEARS.includes(w)) out.push({ years: w, own: true });
   return out.sort((a, b) => a.years - b.years);
@@ -75,7 +75,7 @@ export function pathsOf(own) {
 export function mixSpeedJobsOf({ plan, plans = [], today, years = null, ask = 'chance' }) {
   const own = ownMixOf(plan, { today, plans });
   if (!own.ok) return [];
-  const ownPath = years == null || years === own.window;
+  const ownPath = years == null || years === own.moveYears;
   const p = ownPath ? plan : withWindow(plan, years);
   const list = ownPath ? plans : (plans || []).map((x) => (x && x.id === plan.id ? p : x));
   return rowsOf(own).map((r) => ({ ...r, job: { plan: p, plans: list, today, ask, set: {}, kind: 'answer', ...(r.own ? {} : { savingMix: r.mix }) } }));

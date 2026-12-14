@@ -51,8 +51,8 @@ describe('the rows and the paths', () => {
     expect(rows[0].own).toBe(true);
   });
   it('the paths: none, 5, 10, 15 and the plan\'s own when it is another, marked', () => {
-    expect(pathsOf({ window: 10 }).map((p) => [p.years, p.own])).toEqual([[0, false], [5, false], [10, true], [15, false]]);
-    expect(pathsOf({ window: 3 }).map((p) => [p.years, p.own])).toEqual([[0, false], [3, true], [5, false], [10, false], [15, false]]);
+    expect(pathsOf({ moveYears: 10 }).map((p) => [p.years, p.own])).toEqual([[0, false], [5, false], [10, true], [15, false]]);
+    expect(pathsOf({ moveYears: 3 }).map((p) => [p.years, p.own])).toEqual([[0, false], [3, true], [5, false], [10, false], [15, false]]);
   });
 });
 
@@ -172,7 +172,7 @@ describe('the page', () => {
     expect(handlers).toEqual(['workMixSpeedRisk()', 'setMixSpeedPath(this.value)']);
     for (const h of handlers) expect(() => parse(h), h).not.toThrow();
     expect(holders.msTable.innerHTML).toContain('Not worked out yet');
-    expect(pathChoiceHtml(pathsOf({ window: 3 }), 3)).toContain('data-on-change="setMixSpeedPath(this.value)"');
+    expect(pathChoiceHtml(pathsOf({ moveYears: 3 }), 3)).toContain('data-on-change="setMixSpeedPath(this.value)"');
   });
   it('the words tell, never instruct, and never say "fails"', () => {
     const words = JSON.stringify(Object.values(MIX_SPEED_WORDS).map((v) => (typeof v === 'string' ? v : Object.values(v))));

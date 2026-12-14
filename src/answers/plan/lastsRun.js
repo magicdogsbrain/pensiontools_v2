@@ -91,6 +91,12 @@ export function planFor(settings, now, essentialsAnnual = undefined, { maxYears 
   return enginePlanOf({ settings, essentialsAnnual, now: now instanceof Date ? now.toISOString() : now }, { maxYears });
 }
 
+/** One run of the one test on some settings (7.22.0, "How much risk for how long": riskLengthRun.js): the plan and the strategy's result. */
+export function oneTestRun(settings, now) {
+  const p = planFor(settings, now);
+  return { p, r: stressTestStrategy(settings.strategyId || 'pots-and-valves', p) };
+}
+
 // ---- 7.8.0: the chance the money lasts as long as you do (research/v7/replan-nov-2026.md 5; answers/plan/life.js) -----------
 
 /** Whether a run weighs by how long people live: `weighted` when a test says (true or false), else SUCCESS.weighted. */

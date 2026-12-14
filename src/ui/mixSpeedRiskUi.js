@@ -127,7 +127,7 @@ export function installMixSpeedRisk(win, doc, { runInWorker, readPlan }) {
     if (!own.ok) { el.innerHTML = '<p class="hint" data-testid="msNotSaving">' + esc(own.why === 'noAim' ? MIX_SPEED_WORDS.noAim : MIX_SPEED_WORDS.notSaving) + '</p>'; view = null; return; }
     if (view && view.plan && view.plan.id !== r.plan.id) years = null;   // another plan: its own path again
     const paths = pathsOf(own);
-    const y = years == null ? own.window : years;
+    const y = years == null ? own.moveYears : years;
     const key = keyOf(r.plan, y);
     view = { plan: r.plan, plans: r.plans, today: r.today, own, rows: rowsOf(own), paths, key, years: y };
     const done = kept.get(key);

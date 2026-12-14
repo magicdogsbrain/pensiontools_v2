@@ -1,7 +1,7 @@
 /**
  * "How much risk for how long" (7.22.0): the runs, in the engine worker (job 'riskLength'). The plan's own test, one run a
- * cell: planFor (the one builder of the engine's plan) of the plan's effective settings with only the share in shares and
- * the years drawn changed (riskLength.js cellSettings), through stressTestStrategy. For a plan still saving those settings
+ * cell: lastsRun.js oneTestRun (planFor, the one builder of the engine's plan, then stressTestStrategy) on the plan's
+ * effective settings with only the share in shares and the years drawn changed (riskLength.js cellSettings). For a plan still saving those settings
  * are the joined run the plan's own test is (the saving years as the plan has them, PotsAtStop); only the mix while drawing
  * and the length change.
  *
@@ -19,9 +19,8 @@
  * Nothing is reimplemented and nothing is written: the plan is read, never changed. Plain data out.
  */
 import { effectiveStressSettings } from '../../services/PlanReading.js';
-import { stressTestStrategy } from '../../strategies/stressTest.js';
 import { contextFor } from '../../reading/context.js';
-import { planFor } from './lastsRun.js';
+import { planFor, oneTestRun } from './lastsRun.js';
 import { planToAgeOf } from '../../services/AgeConvention.js';
 import { gridOf, cellSettings, shareOf, ownLengthOf, mixReads } from './riskLength.js';
 
@@ -34,9 +33,7 @@ function settingsOf(plan, today) {
 
 /** One run of the plan's own test on these settings: whether it can be bought, how often it lasts, to what age. */
 function runOne(settings, now) {
-  const sid = settings.strategyId || 'pots-and-valves';
-  const p = planFor(settings, now);
-  const r = stressTestStrategy(sid, p);
+  const { p, r } = oneTestRun(settings, now);
   const toAge = planToAgeOf(+p.startAge || 0, +p.durationYears || 0);
   if (!r || !r.affordable || !r.ruin) return { affordable: false, chance: null, toAge };
   return { affordable: true, chance: Math.max(0, Math.min(1, 1 - (+r.ruin.mc || 0) / 100)), toAge };

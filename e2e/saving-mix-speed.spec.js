@@ -65,7 +65,8 @@ test.describe('Your mix: speed and risk, without an account', () => {
     const before = JSON.stringify(await storedPlan(page));
     await expect(page.locator('[data-testid="mixSpeedTable"] tbody tr')).toHaveCount(4);
     await expect(page.locator('[data-testid="mixSpeedTable"]')).toContainText('Not worked out yet');
-    await expect(page.locator('[data-testid="msMixFrom"]')).toContainText('While you save');
+    await expect(page.locator('[data-testid="msMixFrom"]')).toContainText('Your plan saves in the Adventurous mix');
+    await expect(page.locator('[data-testid="msMixFrom"]')).not.toContainText('simple view');
 
     await page.locator('[data-testid="msRun"]').click();
     await tableDone(page);

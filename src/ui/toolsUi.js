@@ -12,12 +12,16 @@
  *     win.openToolsDialog()      the page in a dialog, with no plan (the front page)
  *     win.closeToolsDialog()
  *     win.workToolQuote(el)      "I've been quoted an annuity": the quote's sums, then the plan with it bought
+ *     win.workToolLadder(el)     "Price a gilt ladder": its cost through the schedule view, then the plan with it bought
+ *     win.toolsLadderRises(el)   the ladder's yield box and words follow how it pays
  *     win.toolsQuick(el, id)     a quick question's own box (window.openQuickQuestion)
  *     win.toolsGo(el, where)     a page the planner already has: 'assumptions', 'whatsNew'
  */
 import { toolsPageHtml, sectionHtml } from './toolsView.js';
 import { quoteFormHtml, quoteFactsHtml, quoteFactListHtml, sidesHtml, taxFreeSentence, whyNotSentence, wherePlanTypedHtml, BOUGHT_WORDS } from './boughtView.js';
-import { quoteCheck, quoteFactsOf } from '../answers/plan/bought.js';
+import { quoteCheck, quoteFactsOf, ladderCheck, ladderRowsOf, ladderYieldFor } from '../answers/plan/bought.js';
+import { ladderFormHtml, ladderPricedHtml, ladderYieldLine, LADDER_WORDS } from './ladderToolView.js';
+import { ladderYieldsOf } from '../services/LadderYield.js';
 
 export const TOOLS_DIALOG_ID = 'toolsDialogOverlay';
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -52,8 +56,19 @@ export function installTools(win, doc, { runInWorker, readPlan, today = () => ne
 
   /** The sections for a page: `ctx` = { where, basis } (basis null with no plan). */
   const sectionsFor = (ctx) => [
-    sectionHtml({ id: 'quote', title: 'I’ve been quoted an annuity', line: 'what a quote pays for what it costs, and your plan with it bought', body: quoteBodyHtml(ctx) })
+    sectionHtml({ id: 'quote', title: 'I’ve been quoted an annuity', line: 'what a quote pays for what it costs, and your plan with it bought', body: quoteBodyHtml(ctx) }),
+    sectionHtml({ id: 'ladder', title: 'Price a gilt ladder', line: 'what a set income for set years costs today, and your plan with it bought', body: ladderBodyHtml(ctx) })
   ];
+
+  /** The yields a ladder is priced on: the plan's, or with no plan the planner's dated assumption. */
+  const yieldsOf = (ctx) => (ctx.basis && ctx.basis.yields) || ladderYieldsOf({});
+
+  function ladderBodyHtml(ctx) {
+    return '<div data-ladder-form-holder="1">' + ladderFormHtml({ where: ctx.where, basis: ctx.basis, yields: yieldsOf(ctx), todayIso: ctx.today || today() }) + '</div>'
+      + '<p class="hint" data-testid="tools-ladder-what" style="margin:8px 0 0;">' + esc(LADDER_WORDS.what) + '</p>'
+      + '<div data-tools-out="ladder" style="margin-top:10px;"></div>'
+      + '<div data-tools-plan="ladder" style="margin-top:10px;">' + planLeadHtml(ctx) + '</div>';
+  }
 
   function quoteBodyHtml(ctx) {
     const b = ctx.basis;
@@ -95,7 +110,7 @@ export function installTools(win, doc, { runInWorker, readPlan, today = () => ne
     if (!el) return;
     const r = await readFor('tab');
     reads.set('tab', r);
-    el.innerHTML = toolsPageHtml({ where: 'tab', sections: sectionsFor({ where: 'tab', basis: r.basis, noPlan: r.noPlan, unread: r.unread }), plan: !!r.plan });
+    el.innerHTML = toolsPageHtml({ where: 'tab', sections: sectionsFor({ where: 'tab', basis: r.basis, noPlan: r.noPlan, unread: r.unread, today: r.today }), plan: !!r.plan });
   };
 
   win.openToolsDialog = function () {
@@ -109,7 +124,7 @@ export function installTools(win, doc, { runInWorker, readPlan, today = () => ne
     box.style.cssText = 'max-width:640px;width:100%;margin:0;box-sizing:border-box;';
     reads.set('dialog', { plan: null, today: today(), key: null, basis: null });
     box.innerHTML = '<div style="display:flex;justify-content:flex-end;"><button type="button" class="secondary" data-testid="tools-dialog-close" data-on-click="closeToolsDialog()" aria-label="Close" style="padding:4px 10px;">&times;</button></div>'
-      + toolsPageHtml({ where: 'dialog', sections: sectionsFor({ where: 'dialog', basis: null }), plan: false });
+      + toolsPageHtml({ where: 'dialog', sections: sectionsFor({ where: 'dialog', basis: null, today: today() }), plan: false });
     ov.appendChild(box);
     doc.body.appendChild(ov);
     const onKey = (e) => { if (e.key === 'Escape') win.closeToolsDialog(); };
@@ -191,6 +206,43 @@ export function installTools(win, doc, { runInWorker, readPlan, today = () => ne
     if (out) out.innerHTML = quoteFactsHtml(facts, { ageNow });
     const btn = root.querySelector('[data-testid="tools-quote-work"]'); if (btn) btn.textContent = 'Work it out again';
     await workSides(root, 'quote', { kind: 'quote', cost: q.values.cost, annual: q.values.annual, rises: q.values.rises });
+  };
+
+  win.toolsLadderRises = function (el) {
+    const root = rootOf(el);
+    if (!root) return;
+    const r = reads.get(whereOf(root)) || {};
+    const ys = (r.basis && r.basis.yields) || ladderYieldsOf({});
+    const rises = el.value === 'level' ? 'level' : 'cpi';
+    const box = root.querySelector('[data-ladder-form] [name="yieldPct"]');
+    if (box) box.value = String(Math.round(ladderYieldFor(rises, ys).y * 10000) / 100);
+    const hint = root.querySelector('[data-ladder-hint]');
+    if (hint) hint.textContent = LADDER_WORDS.amountHint[rises] + ' ' + ladderYieldLine(rises, ys) + ' ' + LADDER_WORDS.firstNote;
+  };
+
+  win.workToolLadder = async function (el) {
+    const root = rootOf(el);
+    if (!root) return;
+    const where = whereOf(root);
+    const r = reads.get(where) || { basis: null, today: today() };
+    const day = r.today || today();
+    const l = ladderCheck(valuesOf(root, '[data-ladder-form]'), { todayIso: day });
+    const out = root.querySelector('[data-tools-out="ladder"]');
+    const status = root.querySelector('[data-tools-status="ladder"]');
+    if (!l.ok) { if (status) status.textContent = problemWords(l.errors); return; }
+    if (status) status.textContent = '';
+    const v = l.values;
+    const b = r.basis;
+    const ageAt = (Y) => (b && Number.isFinite(b.startAge) && Number.isFinite(b.runFirstTaxYear) ? b.startAge + (Y - b.runFirstTaxYear) : null);
+    const rows = ladderRowsOf({ amount: v.amount, fromTaxYear: v.fromTaxYear, toTaxYear: v.toTaxYear, todayIso: day, ageAt });
+    // the box as drawn holds the plan's yield to two places: left as it is, the plan's own yield is used, to the digit
+    const ys = (b && b.yields) || ladderYieldsOf({});
+    const plans = ladderYieldFor(v.rises, ys).y;
+    const { y } = v.yieldPct == null || String(Math.round(plans * 10000) / 100) === String(v.yieldPct) ? { y: plans } : ladderYieldFor(v.rises, ys, v.yieldPct);
+    if (out) out.innerHTML = ladderPricedHtml({ rows, y, rises: v.rises, amount: v.amount });
+    const btn = root.querySelector('[data-testid="tools-ladder-work"]'); if (btn) btn.textContent = 'Price it again';
+    if (rows.some((x) => x.priced)) await workSides(root, 'ladder', { kind: 'ladder', amount: v.amount, rises: v.rises, fromTaxYear: v.fromTaxYear, toTaxYear: v.toTaxYear, yieldPct: y * 100 });
+    else { const p = root.querySelector('[data-tools-plan="ladder"]'); if (p && r.plan && b && b.runs) p.innerHTML = '<p data-testid="tools-why-not" style="margin:0;">' + esc(whyNotSentence('nothingPriced', b)) + '</p>'; }
   };
 
   win.toolsQuick = function (el, id) {

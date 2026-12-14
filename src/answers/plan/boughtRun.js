@@ -92,9 +92,13 @@ function floorYears(p, b, trial) {
 }
 
 /** One side's figures: the run, read as "Will it last?" reads it, and the income that arrives whatever markets do. */
-/** The income that arrives whatever markets do, after tax, in run years `ks`: a lump sum is not such income, so it is read with the lump sums left out. */
+/**
+ * The income that arrives whatever markets do, after tax, in run years `ks` (life.js floorAt). A lump sum is not such income,
+ * and neither is a taxable account spent down (the plan's need reads both as other income in the years they pay), so the
+ * floor is read with the lump sums and the taxable account left out, on both sides alike.
+ */
 function floorOf(settings, now, b, ks) {
-  const sF = Array.isArray(settings.windfalls) && settings.windfalls.length ? { ...settings, windfalls: [] } : settings;
+  const sF = { ...settings, windfalls: [], taxableStart: 0 };
   const pF = planFor(sF, now);
   return ks.map((k) => ({ k, age: b.startAge + k, net: floorAt(sF, pF, k, now) }));
 }

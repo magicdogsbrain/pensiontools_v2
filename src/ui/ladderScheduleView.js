@@ -89,19 +89,27 @@ export function kindNoteHtml(kind = 'rising') {
 }
 
 /**
- * A bought way's rungs (a base ladder, a floor), one a year, `rows` = [{ yearsAway, amount, taxYear? }], costed at `y`.
+ * A bought way's rungs (a base ladder, a floor), one a year, `rows` = [{ yearsAway, amount, taxYear?, age? }], costed at `y`.
+ * The Tools tab's ladder (7.23.0) shows the same table open (`open`), with how far away each year is (`away`), its age when
+ * known, and the words for a fixed ladder (`kind` 'fixed': its amounts are pounds, not today's money); every other caller's
+ * table is as it was.
  */
-export function exampleScheduleHtml(rows, { y = LADDER_YIELD_ASSUMPTION.real, yields = null, caption = '' } = {}) {
+export function exampleScheduleHtml(rows, { y = LADDER_YIELD_ASSUMPTION.real, yields = null, caption = '', open = false, away = false, kind = 'rising', summary = 'These rungs year by year, and what they cost at your yield (illustration only)' } = {}) {
   const list = (rows || []).filter((r) => r && Number.isFinite(+r.amount));
   if (!list.length) return '';
   const total = scheduleCost(list, y);
-  let h = '<details style="margin-top:10px;"><summary class="hint" style="cursor:pointer;">These rungs year by year, and what they cost at your yield (illustration only)</summary>';
+  const ages = away && list.some((r) => r.age != null);
+  let h = '<details' + (open ? ' open' : '') + ' style="margin-top:10px;"><summary class="hint" style="cursor:pointer;">' + esc(summary) + '</summary>';
   if (caption) h += '<p class="hint" style="margin:8px 0;">' + esc(caption) + '</p>';
-  h += '<div class="table-scroll-container"><table><thead><tr><th>Year</th><th>Pays <span class="hint">(today’s money)</span></th><th>Cost today</th></tr></thead><tbody>';
-  for (const r of list) h += '<tr><td>' + (r.taxYear ? ty(r.taxYear) : 'Year ' + esc(r.yearsAway)) + '</td><td>' + gbp(r.amount) + '</td><td>' + gbp(r.amount * Math.pow(1 + y, -Math.max(0, +r.yearsAway || 0))) + '</td></tr>';
-  h += '<tr><td colspan="2"><strong>Total today</strong></td><td><strong>' + gbp(total) + '</strong></td></tr></tbody></table></div>';
+  h += '<div class="table-scroll-container"><table><thead><tr><th>Year</th>' + (ages ? '<th>Age</th>' : '') + (away ? '<th>Years away</th>' : '') + '<th>Pays <span class="hint">(' + (kind === 'fixed' ? 'pounds' : 'today’s money') + ')</span></th><th>Cost today</th></tr></thead><tbody>';
+  for (const r of list) {
+    h += '<tr><td>' + (r.taxYear ? ty(r.taxYear) : 'Year ' + esc(r.yearsAway)) + '</td>' + (ages ? '<td>' + esc(r.age ?? '') + '</td>' : '')
+      + (away ? '<td>' + esc((Math.round(Math.max(0, +r.yearsAway || 0) * 10) / 10).toLocaleString('en-GB')) + '</td>' : '')
+      + '<td>' + gbp(r.amount) + '</td><td>' + gbp(r.amount * Math.pow(1 + y, -Math.max(0, +r.yearsAway || 0))) + '</td></tr>';
+  }
+  h += '<tr><td colspan="' + (2 + (ages ? 1 : 0) + (away ? 1 : 0)) + '"><strong>Total today</strong></td><td><strong>' + gbp(total) + '</strong></td></tr></tbody></table></div>';
   h += '<p class="hint">At ' + esc(yieldWords(y - 0.005, 2)) + ' they would cost ' + gbp(scheduleCost(list, y - 0.005)) + '; at ' + esc(yieldWords(y + 0.005, 2)) + ', ' + gbp(scheduleCost(list, y + 0.005)) + '.' + (yields ? ' ' + yieldLineHtml(yields) : '') + '</p>';
-  h += kindNoteHtml() + '</details>';
+  h += kindNoteHtml(kind) + '</details>';
   return h;
 }
 

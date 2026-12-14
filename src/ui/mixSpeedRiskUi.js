@@ -123,9 +123,11 @@ export function mixReadingWords(st) {
     s += '; the earliest age ' + move(ages[0], ages[ages.length - 1], ageWords);
   }
   s += '.';
-  const sure = rows.map((r) => 'in ' + futuresWords(c(r).chance) + ' (' + pct(c(r).chance) + ')');
-  s += new Set(sure).size === 1 ? ' How sure your whole plan is stays the same in every row, ' + sure[0] + ': in the futures tried it does not move with the mix you save in.'
-    : ' How sure goes from ' + sure[0] + ' to ' + sure[sure.length - 1] + '.';
+  const counts = rows.map((r) => futuresWords(c(r).chance));
+  const sure = rows.map((r, i) => counts[i] + ' (' + pct(c(r).chance) + ')');
+  if (new Set(sure).size === 1) s += ' How sure your whole plan is stays the same in every row, in ' + sure[0] + ': in the futures tried it does not move with the mix you save in.';
+  else if (new Set(counts).size === 1) s += ' How sure stays at ' + counts[0] + ' in every row: ' + pct(c(lo).chance) + ' with the fewest shares, ' + pct(c(hi).chance) + ' with the most.';
+  else s += ' How sure goes from ' + sure[0] + ' to ' + sure[sure.length - 1] + '.';
   return s;
 }
 

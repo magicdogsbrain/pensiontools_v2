@@ -191,7 +191,9 @@ describe('the page', () => {
     const figures = { cautious: fig(110000, 150000, 0.007, 68), balanced: fig(113000, 162000, 0.007, 68), adventurous: fig(113000, 176000, 0.007, 67), allShares: fig(113000, 197000, 0.007, 66) };
     expect(mixReadingWords({ rows, figures })).toBe('From Cautious (30% in shares) to All in shares (100% in shares): the middle pot goes from £150,000 to £197,000; the poor pot goes from £110,000 to £113,000; the earliest age goes from 68 to 66. How sure your whole plan is stays the same in every row, in fewer than 1 future of 20 (0.7%): in the futures tried it does not move with the mix you save in.');
     figures.allShares = fig(100000, 197000, 0.4, null);
-    expect(mixReadingWords({ rows, figures })).toBe('From Cautious (30% in shares) to All in shares (100% in shares): the middle pot goes from £150,000 to £197,000; the poor pot goes from £110,000 to £100,000; the earliest age goes from 68 to none up to 75. How sure goes from in fewer than 1 future of 20 (0.7%) to in 8 futures of 20 (40%).');
+    expect(mixReadingWords({ rows, figures })).toBe('From Cautious (30% in shares) to All in shares (100% in shares): the middle pot goes from £150,000 to £197,000; the poor pot goes from £110,000 to £100,000; the earliest age goes from 68 to none up to 75. How sure goes from fewer than 1 future of 20 (0.7%) to 8 futures of 20 (40%).');
+    const close = { cautious: fig(110000, 150000, 0.96, 60), balanced: fig(112000, 162000, 0.967, 60), adventurous: fig(113000, 176000, 0.968, 59), allShares: fig(114000, 197000, 0.968, 59) };
+    expect(mixReadingWords({ rows, figures: close })).toMatch(/How sure stays at 19 futures of 20 in every row: 96% with the fewest shares, 96\.8% with the most\.$/);
     expect(mixReadingWords({ rows, figures: {} })).toBe('');
   });
   it('"Save in this mix" on the level rows writes the one key by the simple view\'s own choice; "Go back" puts the phases back as they were', async () => {

@@ -330,8 +330,11 @@ export function saverDraftOf(plan, { today, plans = [] } = {}) {
   // (step F2) a plan that takes every pound taxed carries that too, so B opened from it counts the plan's own tax
   // read as kept (the answer's own levels): the levels alone, with the access method when the plan takes every pound taxed
   const levels = { risk: read.inputs.risk, savingRisk: read.inputs.savingRisk };
+  // (7.22.0) "Start moving N years before you stop": the plan's own number, as its own test reads it (env.slideYears), so B
+  // opened from the plan moves the mix over the same years; a plan that never chose hands on nothing
+  const slide = read.env && Number.isInteger(read.env.slideYears) ? { slideYears: read.env.slideYears } : null;
   const taxed = read.env && read.env.taxFreeTaken ? { taxFreeTaken: true } : null;
-  const mixes = exactMix ? (taxed ? { ...levels, ...taxed } : null) : { ...levels, mix: read.env.mix, savingMix: read.env.savingMix || read.env.mix, ...(taxed || {}) };
+  const mixes = exactMix ? (taxed || slide ? { ...levels, ...(taxed || {}), ...(slide || {}) } : null) : { ...levels, mix: read.env.mix, savingMix: read.env.savingMix || read.env.mix, ...(taxed || {}), ...(slide || {}) };
   // (a plan's part in pounds is what lands: with no way said, B reads it so — payIn.js — and the line under the boxes says it)
   return { ok: true, values: draftTextOf(SCHEMA_B, read.inputs), exactMix, mixes };
 }

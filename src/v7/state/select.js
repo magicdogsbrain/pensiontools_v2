@@ -122,7 +122,7 @@ export function planMixOf(state, q) {
   if (!pm) return null;
   const parsed = parsedDraft(state, q);
   if (!parsed.ok || parsed.inputs.risk !== pm.risk || parsed.inputs.savingRisk !== pm.savingRisk) return null;
-  return { ...(pm.mix ? { mix: pm.mix, savingMix: pm.savingMix } : {}), ...(pm.taxFreeTaken ? { taxFreeTaken: true } : {}) };   // (step F2) a plan read as kept: the access method alone
+  return { ...(pm.mix ? { mix: pm.mix, savingMix: pm.savingMix } : {}), ...(pm.taxFreeTaken ? { taxFreeTaken: true } : {}), ...(Number.isInteger(pm.slideYears) ? { slideYears: pm.slideYears } : {}) };   // (step F2) a plan read as kept: the access method alone; (7.22.0) the plan's own years for moving the mix
 }
 
 export function currentKey(state, q) {

@@ -32,7 +32,8 @@ export function whenStopOf(plan, { today, plans = [] } = {}) {
   const inputs = checked.inputs;
   const e = read.env || {};
   // the plan's own mixes and access method, as B opened from the plan runs on them (saverInputs.js saverDraftOf)
-  const exact = { ...(e.mix ? { mix: e.mix, savingMix: e.savingMix || e.mix } : {}), ...(e.taxFreeTaken ? { taxFreeTaken: true } : {}) };
+  // (7.22.0) and the plan's own "Start moving N years before you stop" (env.slideYears), as its own saving test reads it
+  const exact = { ...(e.mix ? { mix: e.mix, savingMix: e.savingMix || e.mix } : {}), ...(e.taxFreeTaken ? { taxFreeTaken: true } : {}), ...(Number.isInteger(e.slideYears) ? { slideYears: e.slideYears } : {}) };
   const mixes = Object.keys(exact).length ? { risk: inputs.risk, savingRisk: inputs.savingRisk, ...exact } : null;
   return { ok: true, inputs, env: { today, ...WHEN_STOP_RUN, ...exact }, values: draftTextOf(SCHEMA_A, inputs), mixes };
 }

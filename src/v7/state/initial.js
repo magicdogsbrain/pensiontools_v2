@@ -133,11 +133,14 @@ export function cleanPlanMix(x) {
     return out;
   };
   if (!RISK_LEVELS.includes(x.risk) || !RISK_LEVELS.includes(x.savingRisk)) return null;
+  // (7.22.0) the plan's own "Start moving N years before you stop", 0 to 15 whole years, when it chose one
+  if (x.slideYears !== undefined && !(Number.isInteger(x.slideYears) && x.slideYears >= 0 && x.slideYears <= 15)) return null;
+  const slide = x.slideYears !== undefined ? { slideYears: x.slideYears } : {};
   // (step F2) a plan read as kept (its levels exactly) that takes every pound taxed: the levels and that fact, no mixes
-  if (x.mix === undefined && x.savingMix === undefined) return x.taxFreeTaken === true ? { risk: x.risk, savingRisk: x.savingRisk, taxFreeTaken: true } : null;
+  if (x.mix === undefined && x.savingMix === undefined) return x.taxFreeTaken === true || slide.slideYears !== undefined ? { risk: x.risk, savingRisk: x.savingRisk, ...(x.taxFreeTaken === true ? { taxFreeTaken: true } : {}), ...slide } : null;
   const mix = mixOf(x.mix), savingMix = mixOf(x.savingMix);
   if (!mix || !savingMix) return null;
-  return { risk: x.risk, savingRisk: x.savingRisk, mix, savingMix, ...(x.taxFreeTaken === true ? { taxFreeTaken: true } : {}) };   // (step F2) the plan's access method
+  return { risk: x.risk, savingRisk: x.savingRisk, mix, savingMix, ...(x.taxFreeTaken === true ? { taxFreeTaken: true } : {}), ...slide };   // (step F2) the plan's access method
 }
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;

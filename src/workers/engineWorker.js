@@ -26,6 +26,7 @@ import { runForDocument } from '../answers/plan/lastsRun.js';
 import * as PLAN_PATH from '../answers/keep/planPath.js';
 import { fourNumbersJob } from '../answers/plan/fourNumbersRun.js';
 import { gridFor, runRiskLength } from '../answers/plan/riskLengthRun.js';
+import { boughtBasis, runBought } from '../answers/plan/boughtRun.js';
 const onPlanPath = (env) => ({ ...(env || {}), planPath: PLAN_PATH });
 
 // The page's one clock (src/reading/clock.js), handed in with every job (engineClient.runInWorker): the plan is seen from the
@@ -81,6 +82,9 @@ self.onmessage = async (e) => {
     } else if (type === 'riskLength') {   // "How much risk for how long" (7.22.0, riskLengthRun.js): the grid's shape, or a row of its cells, on the plan and the day
       const today = payload.today || (jobNow ? dayOf(jobNow) : undefined);
       post({ id, result: cloneSafe(payload.cells ? runRiskLength(payload.plan, { today, cells: payload.cells, onProgress: (i, n) => self.postMessage({ id, progress: { i, n, name: '' } }) }) : gridFor(payload.plan, { today })) });
+    } else if (type === 'bought') {   // Tools (7.23.0, boughtRun.js): what the tools read of the plan, or one side of "your plan with this bought"
+      const today = payload.today || (jobNow ? dayOf(jobNow) : undefined);
+      post({ id, result: cloneSafe(payload.basis ? boughtBasis(payload.plan, { today }) : runBought(payload.plan, { today, trial: payload.trial || null, onProgress: (i, n) => self.postMessage({ id, progress: { i, n, name: '' } }) })) });
     } else {
       throw new Error('unknown job ' + type);
     }

@@ -3,6 +3,7 @@
  * emulators with the real firestore.rules. A saver made up from the corpus (05, "Sam"), unlocked, saving at the adventurous
  * level. The full view's Saving tab: the table worked, the path changed to five years and the table worked again, the grid
  * worked; the Stress tester says where the grid is. Looking writes nothing: the stored plan is as it was, byte for byte.
+ * Then "Save in this mix" on another level and "Go back": the stored level moves and the plan's choices come back as they were.
  */
 import { readFileSync } from 'node:fs';
 import { test, expect, plannerDrawn } from '../helpers/app.js';
@@ -65,4 +66,13 @@ test('the mix table, another path and the grid on the Saving tab write nothing',
   await expect(page.locator('#riskLengthStress [data-testid="riskElsewhere"]')).toBeVisible({ timeout: 60_000 });
 
   expect(await storedOf(uid), 'looking writes nothing').toBe(before);
+
+  // "Save in this mix" and "Go back", signed in: the level moves in the stored plan and comes back as it was
+  await page.evaluate(() => window.switchToTab('accumulation'));
+  await page.locator('[data-testid="msSave-cautious"]').click();
+  await expect(page.locator('[data-testid="mixSpeedTable"] tr[data-own="1"]')).toHaveAttribute('data-row', 'cautious', { timeout: 60_000 });
+  expect((await plansOf(uid)).find((p) => p.id === ID).phases.saving.strategy.level).toBe('cautious');
+  await page.locator('[data-testid="msBack"]').click();
+  await expect(page.locator('[data-testid="mixSpeedTable"] tr[data-own="1"]')).toHaveAttribute('data-row', 'adventurous', { timeout: 60_000 });
+  expect(canon((await plansOf(uid)).find((p) => p.id === ID).phases), 'Go back puts the choices back').toBe(canon(saver().phases));
 });

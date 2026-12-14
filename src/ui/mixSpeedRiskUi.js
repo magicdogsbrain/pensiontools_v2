@@ -8,7 +8,8 @@
  * (review.js phaseChoicePatch part 'saving.level', Phases.phasesPatch) through the planner's save of `phases`
  * (ScenarioRepository.saveActivePhases) — the same route as the Moving tab's "Start moving". Allowed wherever the simple view
  * allows it (a locked plan too; a closed plan, the example plan or a plan past saving refused, in words). After it, "Go back"
- * puts the phases back as they were before the press, as the simple view's Undo does. Neither view clears a level any other
+ * puts the phases back as they were before the press, as the simple view's Undo does — offered only while the stored phases
+ * are still as the press left them (another choice made since would be undone with it). Neither view clears a level any other
  * way: all in shares and a plan's own mix have no stored form, so their rows carry no button.
  *
  *   installMixSpeedRisk(win, doc, { runInWorker, readPlan, scenario, persistPhases, afterSave, toast, today })
@@ -23,6 +24,9 @@ import { REVIEW } from '../v7/copy/review.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+// one text for a stored value whatever order its keys come back in (a signed-in plan's come back sorted)
+const canon = (v) => (Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map((k) => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v === undefined ? null : v));
+const phasesText = (sc) => canon(sc && sc.phases && typeof sc.phases === 'object' ? sc.phases : {});
 /** A pot to the nearest £1,000 (to £100 under £10,000), as the four numbers say a range. */
 const potWords = (v) => { const a = Math.abs(+v || 0); const step = a < 10000 ? 100 : 1000; return '£' + (Math.round(a / step) * step).toLocaleString('en-GB'); };
 const pct = (w) => (isNum(w) ? Math.round(w * 1000) / 10 + '%' : '');
@@ -51,6 +55,7 @@ export const MIX_SPEED_WORDS = Object.freeze({
   back: 'Go back to my plan’s own mix',
   backTo: 'Go back to {level}',
   backDone: 'Put back as it was.',
+  backGone: 'Your plan’s choices have changed since, so nothing was put back.',
   noSave: 'A mix cannot be saved on this plan here: {why}',
   notes: 'Today’s money. Your pension when you stop is before any tax-free cash. How sure is counted by how long people live, as the four numbers count it. The earliest age keeps what you pay in and what you spend as they are.',
   mixFrom: {
@@ -175,7 +180,7 @@ export function installMixSpeedRisk(win, doc, { runInWorker, readPlan, scenario 
     try { sc = await scenario(); } catch { sc = null; }
     if (!sc) return { ok: false, why: null };
     const p = phaseChoicePatch(sc, 'saving.level', 'balanced', { at: nowIso(), today: today() });
-    return p.ok ? { ok: true } : { ok: false, why: REVIEW.problems[p.problem] || REVIEW.problems.failed };
+    return p.ok ? { ok: true, sc } : { ok: false, why: REVIEW.problems[p.problem] || REVIEW.problems.failed, sc };
   }
 
   win.loadMixSpeedRisk = async function () {
@@ -200,7 +205,10 @@ export function installMixSpeedRisk(win, doc, { runInWorker, readPlan, scenario 
     }
     carry = null;
     const done = kept.get(key);
-    const backable = undo && undo.planId === String(r.plan.id);
+    // "Go back" only while the plan's choices are still as the press left them: a choice made since (when to start moving,
+    // say) would be put back with it, so the offer ends there
+    if (undo && !(undo.planId === String(r.plan.id) && can.sc && phasesText(can.sc) === undo.written)) undo = null;
+    const backable = !!undo;
     el.innerHTML = '<p class="hint" style="margin:0 0 8px;">' + esc(MIX_SPEED_WORDS.intro) + '</p>'
       + '<div class="row-flex" style="gap:8px;align-items:center;"><button type="button" data-testid="msRun" data-on-click="workMixSpeedRisk()">' + esc(done ? MIX_SPEED_WORDS.pressAgain : MIX_SPEED_WORDS.press) + '</button><span id="msStatus" class="hint" role="status" aria-live="polite"></span></div>'
       + '<div id="msTable" style="margin-top:10px;"></div>'
@@ -264,8 +272,8 @@ export function installMixSpeedRisk(win, doc, { runInWorker, readPlan, scenario 
       const before = sc.phases && sc.phases.saving && sc.phases.saving.strategy && LEVEL_NAMES[sc.phases.saving.strategy.level] ? sc.phases.saving.strategy.level : null;
       const done = view && kept.get(view.key);
       run++;
-      await persistPhases(p.patch.phases);
-      undo = { planId: String(sc.id), previous: sc.phases === undefined ? undefined : JSON.parse(JSON.stringify(sc.phases)), before };
+      const wrote = await persistPhases(p.patch.phases);
+      undo = { planId: String(sc.id), previous: sc.phases === undefined ? undefined : JSON.parse(JSON.stringify(sc.phases)), before, written: phasesText({ phases: wrote && typeof wrote === 'object' ? wrote : p.patch.phases }) };
       if (done && view) carry = { planId: String(sc.id), years: view.years, figures: done.figures };
       toast(MIX_SPEED_WORDS.saved.replace('{level}', LEVEL_NAMES[level]), 'success');
     } catch (e) { toast(REVIEW.problems.failed, 'error'); return; }
@@ -279,6 +287,7 @@ export function installMixSpeedRisk(win, doc, { runInWorker, readPlan, scenario 
     try {
       const sc = await scenario();
       if (!sc || String(sc.id) !== u.planId) { undo = null; return; }
+      if (phasesText(sc) !== u.written) { undo = null; toast(MIX_SPEED_WORDS.backGone, 'error'); await win.loadMixSpeedRisk(); return; }
       const done = view && kept.get(view.key);
       run++;
       await persistPhases(u.previous === undefined ? {} : u.previous);

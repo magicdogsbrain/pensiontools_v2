@@ -8,7 +8,8 @@
  *   gridFor(plan, { today })  → { ok, mixReads, rows, cols, ownShare, ownYears, startAge, lived, strategyId, retired }
  *                               the grid's shape (no run)
  *   runRiskLength(plan, { today, cells, onProgress })
- *       → { cells: [{ share, years, own, affordable, chance, toAge }], basis }
+ *       → { cells: [{ share, years, own, affordable, chance, toAge, cut }], basis }
+ *         cut: { n, of } when income went unpaid in n of the futures (years paid short are not the money running out), else null
  *         chance: how often the money lasts the whole length, every future counted to the last year (100 − ruin.mc, the count
  *         the full view's "Will it last?" says under its opening: "If you live to N, the money lasts that long in …"); toAge:
  *         the age that is (planToAgeOf, as that line says it); affordable false: the way cannot be bought with the pots
@@ -35,8 +36,12 @@ function settingsOf(plan, today) {
 function runOne(settings, now) {
   const { p, r } = oneTestRun(settings, now);
   const toAge = planToAgeOf(+p.startAge || 0, +p.durationYears || 0);
-  if (!r || !r.affordable || !r.ruin) return { affordable: false, chance: null, toAge };
-  return { affordable: true, chance: Math.max(0, Math.min(1, 1 - (+r.ruin.mc || 0) / 100)), toAge };
+  if (!r || !r.affordable || !r.ruin) return { affordable: false, chance: null, toAge, cut: null };
+  // income that went unpaid in a future that did not run out is a cut, not a failure, in this count ("Will it last?" says
+  // the same under "Income cuts"; answers/plan/lasts.js realCut): how many futures had one, for the sentence under the grid
+  const c = r.cuts;
+  const cut = c && c.futures > 0 && c.cutN > 0 && (c.typicalCutTotal > 0 || c.worstCutTotal > 0) ? { n: +c.cutN, of: +c.futures } : null;
+  return { affordable: true, chance: Math.max(0, Math.min(1, 1 - (+r.ruin.mc || 0) / 100)), toAge, cut };
 }
 
 export function gridFor(plan, { today }) {

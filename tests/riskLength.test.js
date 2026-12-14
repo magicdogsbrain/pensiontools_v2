@@ -126,6 +126,8 @@ describe('working the grid changes nothing stored, and gives the same figures ev
       const one = runRiskLength(plan, { today: DAY, cells });
       const two = runRiskLength(plan, { today: DAY, cells });
       expect(two.cells).toEqual(one.cells);
+      // each cell says whether income went unpaid in any future: a count of futures, or null
+      for (const x of one.cells) expect(x.cut === null || (x.cut.n > 0 && x.cut.of >= x.cut.n)).toBe(true);
       expect(JSON.stringify(plan)).toBe(before);
     }
   }, 120000);
@@ -152,6 +154,14 @@ describe('the page', () => {
     const g = { mixReads: true, startAge: 67, rows: [{ share: 0.2, own: false }, { share: 0.68, own: true }, { share: 1, own: false }], cols: [{ years: 29, own: true }] };
     const c = { 0: { ok: true, cells: [{ affordable: true, chance: 0.989 }] }, 1: { ok: true, cells: [{ affordable: true, chance: 0.98 }] }, 2: { ok: true, cells: [{ affordable: true, chance: 0.959 }] } };
     expect(riskOwnWords({ grid: g, cells: c })).toBe('Your plan holds 68% in shares while you draw and draws for 29 years, to 96: the money lasts in 19 futures of 20 (98%). Over 29 years, 20% in shares: lasts in 19 futures of 20 (98.9%); 100% in shares: lasts in 19 futures of 20 (95.9%).');
+  });
+  it('years paid short in the plan\'s own cell are said, with what the grid counts; a single future is not counted out of one', () => {
+    const g = { mixReads: true, startAge: 55, rows: [{ share: 0.5, own: true }], cols: [{ years: 40, own: true }] };
+    const cell = (cut) => ({ 0: { ok: true, cells: [{ affordable: true, chance: 0.75, cut }] } });
+    const base = 'Your plan holds 50% in shares while you draw and draws for 40 years, to 95: the money lasts in 15 futures of 20.';
+    expect(riskOwnWords({ grid: g, cells: cell(null) })).toBe(base);
+    expect(riskOwnWords({ grid: g, cells: cell({ n: 1000, of: 1000 }) })).toBe(base + ' In 1,000 of the 1,000 futures tried, your plan paid less than planned in some years. This grid counts only the money running out, so a year paid short still counts as lasting.');
+    expect(riskOwnWords({ grid: g, cells: cell({ n: 1, of: 1 }) })).toBe(base + ' Your plan paid less than planned in some years. This grid counts only the money running out, so a year paid short still counts as lasting.');
   });
   it('every control drawn speaks the handler grammar, in both places for a saver and a plan drawing; the words say "lasts", never "fails"', async () => {
     const drawn = [];

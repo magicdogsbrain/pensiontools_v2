@@ -30,6 +30,9 @@ export const RISK_LENGTH_WORDS = Object.freeze({
   working: 'Working…',
   failed: 'Could not be worked out',
   unbought: 'cannot be bought with your pots',
+  cutMany: 'In {n} of the {of} futures tried, your plan paid less than planned in some years.',
+  cutOne: 'Your plan paid less than planned in some years.',
+  cutCounts: 'This grid counts only the money running out, so a year paid short still counts as lasting.',
   yours: 'your plan',
   corner: 'In shares while you draw',
   lengthsHead: 'Years you draw for',
@@ -95,6 +98,11 @@ export function riskOwnWords(st) {
       s += ' Over ' + L.years + ' years, ' + pc(lo.r.share) + '% in shares: ' + said(lo.x).replace(/^the money /, '').replace(/^it /, '') + '; ' + pc(hi.r.share) + '% in shares: ' + said(hi.x).replace(/^the money /, '').replace(/^it /, '') + '.';
     }
   }
+  // the plan's own cell: years paid short are counted as lasting here (the Saving tab's "how sure" counts them as falling
+  // short, so the two can differ widely for a plan that stops before its pension can be drawn)
+  const own = row.cells[ci];
+  const cut = own && own.affordable && own.cut && own.cut.n > 0 ? own.cut : null;
+  if (cut) s += ' ' + (cut.of > 1 ? RISK_LENGTH_WORDS.cutMany.replace('{n}', Number(cut.n).toLocaleString('en-GB')).replace('{of}', Number(cut.of).toLocaleString('en-GB')) : RISK_LENGTH_WORDS.cutOne) + ' ' + RISK_LENGTH_WORDS.cutCounts;
   return s;
 }
 

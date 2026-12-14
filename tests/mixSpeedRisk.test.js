@@ -236,6 +236,39 @@ describe('the page', () => {
     expect(JSON.stringify(plan)).toBe(before);
     expect(holders.mixSpeedBody.innerHTML).not.toContain('undoMixLevel()');
   });
+  it('"Go back" is offered only while the plan\'s choices are as the press left them: whatever order they come back in, and not after another choice', async () => {
+    const plan = JSON.parse(JSON.stringify(savers[0]));
+    const holders = { mixSpeedBody: { innerHTML: '' }, msTable: { innerHTML: '' }, msReading: { textContent: '' }, msStatus: { textContent: '' } };
+    const doc = { getElementById: (id) => holders[id] || null, querySelector: () => null };
+    const win = {};
+    const writes = [];
+    const said = [];
+    let stored = plan;
+    const backwards = (v) => (Array.isArray(v) ? v.map(backwards) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).reverse().map((k) => [k, backwards(v[k])])) : v);
+    installMixSpeedRisk(win, doc, { runInWorker: async () => { throw new Error('nothing runs'); }, readPlan: async () => ({ plan: stored, plans: plans.map((x) => (x.id === stored.id ? stored : x)), today: DAY }),
+      scenario: async () => backwards(JSON.parse(JSON.stringify(stored))), persistPhases: async (ph) => { writes.push(JSON.parse(JSON.stringify(ph))); stored = { ...stored, phases: ph }; return ph; },
+      afterSave: async () => { await win.loadMixSpeedRisk(); }, toast: (t) => { said.push(t); }, today: () => DAY, nowIso: () => '2026-12-14T10:00:00.000Z' });
+    await win.loadMixSpeedRisk();
+    await win.saveMixLevel('cautious');
+    expect(writes.length).toBe(1);
+    // the stored plan read back with its keys in another order (a signed-in plan's come back sorted): still offered
+    expect(holders.mixSpeedBody.innerHTML).toContain('undoMixLevel()');
+    // another choice written since (when to start moving): the offer ends, and a press left over from before writes nothing
+    stored = { ...stored, phases: { ...stored.phases, moving: { ...(stored.phases.moving || {}), window: 5 } } };
+    await win.undoMixLevel();
+    expect(writes.length).toBe(1);
+    expect(said.slice(-1)[0]).toBe(MIX_SPEED_WORDS.backGone);
+    expect(stored.phases.moving.window).toBe(5);
+    expect(stored.phases.saving.strategy.level).toBe('cautious');
+    expect(holders.mixSpeedBody.innerHTML).not.toContain('undoMixLevel()');
+    // and on opening the tab again after such a choice, it is not drawn at all
+    await win.saveMixLevel('adventurous');
+    expect(holders.mixSpeedBody.innerHTML).toContain('undoMixLevel()');
+    stored = { ...stored, phases: { ...stored.phases, moving: { ...(stored.phases.moving || {}), window: 3 } } };
+    await win.loadMixSpeedRisk();
+    expect(holders.mixSpeedBody.innerHTML).not.toContain('undoMixLevel()');
+    expect(writes.length).toBe(2);
+  });
   it('a plan the simple view would not take a level on (the example plan) has no button, and one sentence says why', async () => {
     const plan = JSON.parse(JSON.stringify(savers[0]));
     const holders = { mixSpeedBody: { innerHTML: '' }, msTable: { innerHTML: '' }, msReading: { textContent: '' } };

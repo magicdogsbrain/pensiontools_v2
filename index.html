@@ -2827,6 +2827,10 @@
           </div>
           <div id="strategyRunResults"></div>
           <div id="optimiseResultsMC"></div>
+          <div class="card" id="riskLengthStressCard">
+            <h2>How much risk for how long <span style="font-weight:normal;color:var(--text-muted);font-size:13px;">— your share in shares against the years you draw</span></h2>
+            <div id="riskLengthStress"><p class="hint">Loading…</p></div>
+          </div>
           <div class="card" id="tryStrategyCard">
             <h2>Try a strategy <span style="font-weight:normal;color:var(--text-muted);font-size:13px;">— nothing here is saved</span></h2>
             <p class="hint" style="margin:0 0 10px;">Run any of the <span data-strategy-count>nine</span> strategies on this plan, or on a what-if version of it. Your saved settings and locked strategy are untouched until you press <em>Use this strategy</em>.</p>
@@ -3738,6 +3742,14 @@
           <h2>The four numbers <span style="font-weight:normal;color:var(--text-muted);font-size:14px;">— when you stop, what you spend, what you pay in, how sure</span></h2>
           <div id="fourNumbersBody"><p class="hint">Loading…</p></div>
           <p class="hint" style="margin:12px 0 0;" data-testid="fnQuick">Quick questions, on figures you type (your plan stays as it is): <a href="#" data-on-click="openQuickQuestion('retireIn'); return false;">Can I retire in X years?</a> · <a href="#" data-on-click="openQuickQuestion('whenStop'); return false;">When can I stop?</a> · <a href="#" data-on-click="openQuickQuestion('howMuch'); return false;">How much do I need?</a> · <a href="#" data-on-click="openQuickQuestion('payIn'); return false;">How much should I be paying in?</a> · <a href="#" data-on-click="openQuickQuestion('lasts'); return false;">Will it last from here?</a></p>
+        </div>
+        <div class="card" id="mixSpeedCard">
+          <h2>Your mix: speed and risk <span style="font-weight:normal;color:var(--text-muted);font-size:14px;">— the mix you save in, side by side</span></h2>
+          <div id="mixSpeedBody"><p class="hint">Loading…</p></div>
+        </div>
+        <div class="card" id="riskLengthSavingCard">
+          <h2>How much risk for how long <span style="font-weight:normal;color:var(--text-muted);font-size:14px;">— your share in shares against the years you draw</span></h2>
+          <div id="riskLengthSaving"><p class="hint">Loading…</p></div>
         </div>
         <div class="card">
           <h2>Your saving <span style="font-weight:normal;color:var(--text-muted);font-size:14px;">— what goes in, and am I on course?</span></h2>

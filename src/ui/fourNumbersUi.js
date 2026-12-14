@@ -18,6 +18,8 @@ import { listScenariosAsync, getActiveScenarioId, saveActiveFourNumbers } from '
 import { entriesOf as entriesOfPlans } from './homeBannerUi.js';
 import { todayOf, dayKeyOf, momentOf } from '../reading/clock.js';
 import { openQuickQuestion } from './quickQuestions.js';
+import { installMixSpeedRisk } from './mixSpeedRiskUi.js';
+import { installRiskLength } from './riskLengthUi.js';
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -195,6 +197,13 @@ export async function activePlanRead() {
  * (a seed stamped ahead of now is refused).
  */
 export function installSavingPage(win, doc, { runInWorker, showToast, flush = async () => {}, ready = async () => {}, afterSave = async () => {} }) {
-  installFourNumbers(win, doc, { readPlan: async () => { await flush(); await ready(); return activePlanRead(); }, runInWorker, save: (set) => saveActiveFourNumbers(set), showToast, afterSave });
+  const readPlan = async () => { await flush(); await ready(); return activePlanRead(); };
+  installFourNumbers(win, doc, { readPlan, runInWorker, save: (set) => saveActiveFourNumbers(set), showToast, afterSave });
   win.openQuickQuestion = (id) => openQuickQuestion(win, doc, id, { runInWorker, today: () => dayKeyOf(todayOf()), nowIso: () => momentOf().toISOString() });
+  // (7.22.0) "Your mix: speed and risk" below the four numbers, drawn with them when the tab opens (nothing is run until asked)
+  // and "How much risk for how long" below it for a plan still saving (a plan drawing has it on the Stress tester: a link here)
+  installMixSpeedRisk(win, doc, { runInWorker, readPlan });
+  installRiskLength(win, doc, { runInWorker, readPlan });
+  const loadFour = win.loadFourNumbers;
+  win.loadFourNumbers = async function () { await loadFour(); await win.loadMixSpeedRisk(); await win.loadRiskLength('saving'); };
 }

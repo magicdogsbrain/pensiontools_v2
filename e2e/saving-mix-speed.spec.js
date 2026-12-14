@@ -1,0 +1,117 @@
+/**
+ * "Your mix: speed and risk" on the Saving tab (7.22.0), without an account, on the PUBLISHED build.
+ *
+ * Corpus plan 05 (a saver, fictional), unlocked, saving at the adventurous level, so its mix while saving is a level's and
+ * differs from the mix it draws on. "Work out the table" fills every row — the three levels and all in shares, the plan's own
+ * (Adventurous) marked in words — with the pension when you stop, how sure and the earliest age; the plan's own row says
+ * the same chance as the four numbers' "What are my chances?". Choosing another path ("5 years before you stop") works the
+ * table again. Looking saves nothing: the stored plan is byte for byte as it was.
+ *
+ * "How much risk for how long" on the same saver: on the Saving tab (the Stress tester says where it is and links to it), one
+ * press fills the grid — a share in shares a row, a length a column, the plan's own cell marked in words — with the sentence
+ * under it read from the plan's own row; nothing saved.
+ *
+ * Firebase is never reached: every request outside the site is stopped (`outside: 'block'`).
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test, expect, PROD, REPO, FIXED_NOW, V7_PATH, CLASSIC_PATH, plannerDrawn } from './helpers/app.js';
+import { OPEN_PLACE_KEY, makeRequest } from '../src/services/OpenPlace.js';
+
+test.use({ outside: 'block' });
+
+const GUEST_KEY = 'pt_guest_scenarios';
+const PLAN_ID = 'MixSpeedPlan01';
+
+function plan() {
+  const p = JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'plans', '05-saver-committed.json'), 'utf8'));
+  p.id = PLAN_ID;
+  p.planDetails.name = 'Sam’s plan';
+  p.isActive = true;
+  delete p.household;
+  p.decisionTool.settings = { ...p.decisionTool.settings, locked: false };
+  delete p.decisionTool.settings.lockedAt; delete p.decisionTool.settings.lockedBy; delete p.decisionTool.settings.lockedPosition;
+  delete p.decisionTool.planOfRecord; delete p.planDocument; delete p.journey;
+  p.phases = { saving: { strategy: { level: 'adventurous', endTarget: 'drawdown', at: '2026-09-01T12:00:00.000Z' } } };
+  return p;
+}
+const storedPlan = (page) => page.evaluate(([k, id]) => JSON.parse(sessionStorage.getItem(k)).find((p) => p.id === id), [GUEST_KEY, PLAN_ID]);
+const pctOf = (text) => { const m = /(\d+(?:\.\d+)?)%/.exec(text || ''); return m ? m[1] : null; };
+
+async function openSaving(page, planted) {
+  await page.clock.setFixedTime(new Date(FIXED_NOW));
+  await page.goto(PROD + V7_PATH + '#/');
+  await expect(page.locator('#app [data-screen]')).toBeVisible();
+  const request = makeRequest({ planId: PLAN_ID, place: 'saving', back: '#/plans', at: FIXED_NOW });
+  await page.evaluate(([k, text, rk, req]) => { sessionStorage.setItem(k, text); sessionStorage.setItem(rk, req); }, [GUEST_KEY, JSON.stringify([planted]), OPEN_PLACE_KEY, request]);
+  await page.goto(PROD + CLASSIC_PATH);
+  await expect(page.locator('#mainApp')).toBeVisible({ timeout: 45_000 });
+  await plannerDrawn(page);
+  await page.evaluate(() => { try { window.setView && window.setView('full'); } catch { /* one view */ } });
+  await page.evaluate(() => switchToTab('accumulation'));
+  await expect(page.locator('[data-testid="msRun"]')).toBeVisible({ timeout: 60_000 });
+}
+/** Every row of the table worked: no "Working…" and no "Not worked out yet" left. */
+const tableDone = (page) => expect.poll(async () => { const t = await page.locator('[data-testid="mixSpeedTable"]').innerText(); return /Not worked out yet|Working…/.test(t); }, { timeout: 480_000, intervals: [2000] }).toBe(false);
+
+test.describe('Your mix: speed and risk, without an account', () => {
+  test('the table fills, the plan\'s own row agrees with the four numbers, another path works it again, nothing is saved', async ({ page }) => {
+    test.setTimeout(900_000);
+    await openSaving(page, plan());
+    const before = JSON.stringify(await storedPlan(page));
+    await expect(page.locator('[data-testid="mixSpeedTable"] tbody tr')).toHaveCount(4);
+    await expect(page.locator('[data-testid="mixSpeedTable"]')).toContainText('Not worked out yet');
+    await expect(page.locator('[data-testid="msMixFrom"]')).toContainText('While you save');
+
+    await page.locator('[data-testid="msRun"]').click();
+    await tableDone(page);
+    const own = page.locator('[data-testid="mixSpeedTable"] tr[data-own="1"]');
+    await expect(own).toHaveAttribute('data-row', 'adventurous');
+    await expect(own).toContainText('(your plan)');
+    for (const t of await page.locator('[data-testid="mixSpeedTable"] tbody tr').allInnerTexts()) expect(t).toMatch(/Poor £[\d,]+\s+Middle £[\d,]+\s+Good £[\d,]+/);
+    const ownPct = pctOf(await own.locator('td').nth(2).innerText());
+    expect(ownPct).not.toBeNull();
+
+    // the four numbers' "What are my chances?" on the same plan: the same chance
+    await page.locator('[data-testid="fnAsk-chance"]').check({ timeout: 60_000 });
+    await page.locator('[data-testid="fnWork"]').click();
+    await expect(page.locator('#fnResult')).toContainText('The chance at these figures:', { timeout: 300_000 });
+    const chance = /The chance at these figures: (\d+(?:\.\d+)?)%/.exec(await page.locator('#fnResult').innerText());
+    expect(chance && chance[1]).toBe(ownPct);
+
+    // another path: worked again
+    const first = await page.locator('[data-testid="mixSpeedTable"]').innerText();
+    await page.locator('[data-testid="msPath"]').selectOption('5');
+    await expect(page.locator('[data-testid="msPath"]')).toHaveValue('5', { timeout: 30_000 });
+    await expect(page.locator('[data-testid="mixSpeedTable"]')).toContainText(/Working…|Not worked out yet/, { timeout: 30_000 });
+    await tableDone(page);
+    expect(await page.locator('[data-testid="mixSpeedTable"]').innerText()).not.toBe(first);
+
+    // looking saved nothing
+    expect(JSON.stringify(await storedPlan(page))).toBe(before);
+  });
+
+  test('how much risk for how long: the grid fills on the Saving tab, the Stress tester links to it, nothing is saved', async ({ page }) => {
+    test.setTimeout(600_000);
+    await openSaving(page, plan());
+    const before = JSON.stringify(await storedPlan(page));
+    await expect(page.locator('[data-testid="riskRun-saving"]')).toBeVisible({ timeout: 60_000 });
+    await page.locator('[data-testid="riskRun-saving"]').click();
+    await expect(page.locator('[data-testid="riskGrid"]')).toBeVisible({ timeout: 120_000 });
+    await expect.poll(async () => { const t = await page.locator('[data-testid="riskGrid"]').innerText(); return /Not worked out yet|Working…/.test(t); }, { timeout: 300_000, intervals: [1000] }).toBe(false);
+    const rows = await page.locator('[data-testid="riskGrid"] tbody tr').count();
+    expect(rows).toBeGreaterThanOrEqual(5);
+    await expect(page.locator('[data-testid="riskGrid"] td[data-own="1"]')).toHaveCount(1);
+    await expect(page.locator('[data-testid="riskGrid"] td[data-own="1"]')).toContainText(/Lasts in .* of 20|cannot be bought/);
+    await expect(page.locator('[data-testid="riskOwn-saving"]')).toContainText('Your plan holds');
+
+    // the Stress tester says where it is, and its link comes back here
+    await page.evaluate(() => switchToTab('stress'));
+    await expect(page.locator('#riskLengthStress [data-testid="riskElsewhere"]')).toBeVisible({ timeout: 60_000 });
+    await page.locator('#riskLengthStress [data-testid="riskElsewhere"] button').click();
+    await expect(page.locator('#riskLengthSavingCard')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('[data-testid="riskGrid"] td[data-own="1"]')).toHaveCount(1, { timeout: 60_000 });   // kept while the page is open
+
+    expect(JSON.stringify(await storedPlan(page))).toBe(before);
+  });
+});

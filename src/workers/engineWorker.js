@@ -25,6 +25,7 @@ import { runForDocument } from '../answers/plan/lastsRun.js';
 // and a saved plan's verdict on that plan's own (env.fromPlan) — static here, as every import of this one-file worker is
 import * as PLAN_PATH from '../answers/keep/planPath.js';
 import { fourNumbersJob } from '../answers/plan/fourNumbersRun.js';
+import { gridFor, runRiskLength } from '../answers/plan/riskLengthRun.js';
 const onPlanPath = (env) => ({ ...(env || {}), planPath: PLAN_PATH });
 
 // The page's one clock (src/reading/clock.js), handed in with every job (engineClient.runInWorker): the plan is seen from the
@@ -77,6 +78,9 @@ self.onmessage = async (e) => {
       post({ id, result: cloneSafe(answerA(payload.inputs, { ...payload.env, planPath: PLAN_PATH, onProgress: (i, n) => self.postMessage({ id, progress: { i, n, name: '' } }) })) });
     } else if (type === 'fourNumbers') {   // the four numbers (7.16.0): the Saving tab's block and every quick question, on A and B
       post({ id, result: cloneSafe(fourNumbersJob({ ...payload, today: payload.today || (jobNow ? dayOf(jobNow) : undefined) }, { answerA, answerB, planPath: PLAN_PATH, onProgress: (i, n) => self.postMessage({ id, progress: { i, n, name: '' } }) })) });
+    } else if (type === 'riskLength') {   // "How much risk for how long" (7.22.0, riskLengthRun.js): the grid's shape, or a row of its cells, on the plan and the day
+      const today = payload.today || (jobNow ? dayOf(jobNow) : undefined);
+      post({ id, result: cloneSafe(payload.cells ? runRiskLength(payload.plan, { today, cells: payload.cells, onProgress: (i, n) => self.postMessage({ id, progress: { i, n, name: '' } }) }) : gridFor(payload.plan, { today })) });
     } else {
       throw new Error('unknown job ' + type);
     }

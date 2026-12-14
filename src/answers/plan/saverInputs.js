@@ -11,7 +11,8 @@
  *     inputs   SCHEMA_B inputs, checked (validate.js checkInputs)
  *     env      { mix, savingMix, scheme?, fromPlan } — the plan's own mixes, exact, so no mix is rounded to a level; the
  *              plan itself as B reads it (below)
- *     notes    what the screen says beside the verdict: the plan's aim a year before tax and a month after it, the plan's
+ *     notes    what the screen says beside the verdict (and, 7.22.0, where the mix while saving comes from — `savingMixFrom`,
+ *              `savingLevel` — with the two mixes exact: `savingMix`, `drawingMix`): the plan's aim a year before tax and a month after it, the plan's
  *              own yearly rise in pay-ins when it is not the price rise B assumes (and something goes in), the share of pay
  *              while it agrees, where the pot came from (`potFrom`: the check-in, a record, What you hold, the saved pot
  *              today, the answer the plan was kept from, or none), whether it is a couple's plan read alone, and (`way`, only
@@ -288,7 +289,12 @@ export function saverInputsOf(plan, { today, checkIn = null, plans = [] } = {}) 
     notes: {
       aimYearly: aim.aimYearly, aimMonthly: inputs.spend && inputs.spend.amount != null ? inputs.spend.amount : aim.aimMonthly, stopAge,
       rise, share: read.share ? { ownPct: read.share.ownPct, employerPct: read.share.employerPct } : null,
-      potFrom, fromAccumulation: !!stage.fromAccumulation, couple
+      potFrom, fromAccumulation: !!stage.fromAccumulation, couple,
+      // (7.22.0) where the mix while saving comes from (SavingPath.savingPathMixes): the saving level chosen, what is held as
+      // agreed, the saving mix kept from an answer, or the plan's own mix; and the mix itself, exact
+      savingMixFrom: mixes.fromLevel ? 'level' : mixes.fromHoldings ? 'holdings' : mixes.fromSavingMix ? 'kept' : 'plan',
+      ...(mixes.fromLevel ? { savingLevel: mixes.fromLevel } : {}),
+      savingMix: { ...mixes.saving }, drawingMix: { ...mixes.drawing }
     }
   };
 }

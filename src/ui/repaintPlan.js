@@ -91,7 +91,7 @@ export function installRepaint(win, doc, d) {
   /** A tab drawn from the plan open now: its loader (every tab draws itself afresh on each press and on every repaint). */
   async function drawTab(name) {
     st.takeStale(name);
-    if (name === 'stress') { await d.loadStressSettings(); win.updateStrategyNote(); }
+    if (name === 'stress') { await d.loadStressSettings(); win.updateStrategyNote(); if (win.loadRiskLength) win.loadRiskLength('stress'); }   // (7.22.0) "How much risk for how long": not awaited, nothing runs until asked
     if (name === 'budget') await d.loadBudgetUI();
     if (name === 'decision') { await win.renderDecisionStrategyPanel(); await drawDecisionSub(doc.querySelector('.sub-tab.active[data-decisiontab]')?.dataset.decisiontab || 'entry'); }
     if (name === 'accumulation') await win.loadAccumulationUI();

@@ -9,7 +9,7 @@
  *   quoteFactListHtml()                        what is true of every annuity, with the public pages that say so
  *   sidesHtml(asIs, bought)                    the two sides as a small table, and the sentence that reads them
  *   sidesSentence(asIs, bought)                that sentence alone
- *   taxFreeSentence(access)                    how the tax-free part is counted, in one sentence
+ *   taxFreeSentence(access, took)              how the tax-free part is counted, in one sentence (`took`: what a trial took, once worked)
  *   whyNotSentence(why, basis, extra)          why the plan is not run, in one sentence
  *   wherePlanTypedHtml()                       where the two changes are typed, to make them part of a plan
  */
@@ -37,7 +37,10 @@ export const BOUGHT_WORDS = Object.freeze({
   noPlan: 'With a plan open in the planner, this also shows your plan with it bought, beside your plan as it is.',
   unread: 'Your plan could not be read, so it is not tested here.',
   taxFreeUfpls: 'Your plan takes a quarter of each payment from your pension tax-free, so here the money for the purchase takes its quarter with it: what leaves your pension is the cost and a third more (less near the tax-free limit), and that third is tax-free cash that goes where your plan puts any lump sum, this year’s ISA allowance first unless your ISA is held, then a taxable account.',
+  taxFreeUfplsNone: 'Your plan takes a quarter of each payment from your pension tax-free, up to the tax-free limit. What is left in your pension after this purchase can still take the whole of that limit, so here only the cost leaves your pension and no tax-free cash goes with it.',
   taxFreeDrawdown: 'Your plan counts every pound it draws from your pension as taxable, so here the cost leaves your pension and no tax-free cash goes with it.',
+  firstRow: '“The money lasts” counts your pots. In a future where they run out, what was bought still pays in the years it covers: the rows “Income whatever markets do” show what arrives then.',
+  firstRowCut: '“Income paid in full” counts what your pots could pay. In a future where it was not, what was bought still pays in the years it covers: the rows “Income whatever markets do” show what arrives then.',
   why: {
     saving: 'Your plan is still saving (it starts drawing in {year}), so a purchase made today is not tested in it here; the sums above need no plan.',
     way: 'Your way of drawing ({way}) already buys a ladder or a floor, so a purchase on top of it is not tested here; the sums above need no plan.',
@@ -117,6 +120,7 @@ export function quoteFactListHtml() {
   return '<div data-testid="tools-quote-true" style="margin-top:10px;"><div class="section-title" style="font-size:13px;">True of every annuity</div><ul style="margin:4px 0 0 18px;">'
     + '<li>Once its cooling-off time (usually 30 days) is over, an annuity cannot be cancelled: it cannot be changed or cashed in (' + link(MONEYHELPER_ANNUITIES_URL, 'MoneyHelper on annuities') + ').</li>'
     + '<li>Quotes differ between providers, and with your health and way of life: ' + link(MONEYHELPER_COMPARE_URL, 'MoneyHelper’s annuity comparison tool') + ' shows quotes from across the market.</li>'
+    + '<li>An annuity on your life alone stops when you die: unless it carries a guarantee period or value protection, nothing of what it cost is passed on. Your plan’s test counts every future to its last year, as for someone who lives that long.</li>'
     + '<li>A quote that carries on paying a partner after you die is tested here for your own lifetime only.</li>'
     + '</ul></div>';
 }
@@ -170,11 +174,12 @@ export function sidesHtml(asIs, res) {
     + '<td style="padding:6px 8px;border-top:1px solid var(--border);">' + esc(r[1]) + '</td><td style="padding:6px 8px;border-top:1px solid var(--border);">' + esc(r[2]) + '</td></tr>').join('');
   return '<div class="table-scroll-container"><table data-testid="tools-sides" style="border-collapse:collapse;width:100%;font-size:13px;"><caption class="hint" style="text-align:left;caption-side:top;padding:0 0 4px;">' + esc(W.tableNote) + '</caption>'
     + '<thead><tr><th></th>' + th(W.asIs) + th(W.bought) + '</tr></thead><tbody>' + body + '</tbody></table></div>'
-    + '<p data-testid="tools-sides-words" style="margin:8px 0 0;">' + esc(sidesSentence(asIs, res)) + '</p>';
+    + '<p data-testid="tools-sides-words" style="margin:8px 0 0;">' + esc(sidesSentence(asIs, res)) + '</p>'
+    + '<p class="hint" data-testid="tools-first-row" style="margin:6px 0 0;">' + esc(asIs.kind === 'cut' ? W.firstRowCut : W.firstRow) + '</p>';
 }
 
-/** How the tax-free part is counted, in one sentence. */
-export const taxFreeSentence = (access) => (access === 'ufpls' ? BOUGHT_WORDS.taxFreeUfpls : BOUGHT_WORDS.taxFreeDrawdown);
+/** How the tax-free part is counted, in one sentence. A pension large enough that the purchase carries no tax-free cash (bought.js taxFreeOf gives none) says so. */
+export const taxFreeSentence = (access, took = null) => (access !== 'ufpls' ? BOUGHT_WORDS.taxFreeDrawdown : took && took.cost > 0 && !(took.taxFree > 0) ? BOUGHT_WORDS.taxFreeUfplsNone : BOUGHT_WORDS.taxFreeUfpls);
 
 /** Why the plan is not run, in one sentence. */
 export function whyNotSentence(why, basis = {}, extra = {}) {

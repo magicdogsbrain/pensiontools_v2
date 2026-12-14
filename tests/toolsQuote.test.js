@@ -16,7 +16,7 @@ import { quoteFactsOf, quoteCheck } from '../src/answers/plan/bought.js';
 import { boughtBasis, runBought } from '../src/answers/plan/boughtRun.js';
 import { survival } from '../src/services/LongevityModel.js';
 import { installTools, TOOLS_DIALOG_ID } from '../src/ui/toolsUi.js';
-import { MONEYHELPER_COMPARE_URL, sidesSentence } from '../src/ui/boughtView.js';
+import { MONEYHELPER_COMPARE_URL, sidesSentence, taxFreeSentence, quoteFactListHtml, BOUGHT_WORDS } from '../src/ui/boughtView.js';
 import { handlersOf } from './helpers/handlers.js';
 import { corpus, entryOf } from './v7/plan/_plans.js';
 
@@ -105,6 +105,8 @@ describe('the page', () => {
       expect(table).not.toBeNull();
       expect(table.querySelectorAll('thead th')[1].textContent).toBe('Your plan as it is');
       expect(root.querySelector('[data-testid="tools-sides-words"]').textContent).toMatch(/^With this bought, /);
+      // what the first row counts once something is bought, said under the sentence
+      expect(root.querySelector('[data-testid="tools-first-row"]').textContent).toMatch(/what was bought still pays in the years it covers/);
       expect(root.querySelector('[data-testid="tools-where-typed"]')).not.toBeNull();
       expect(calls).toEqual(['bought:basis', 'bought:asIs', 'bought:trial']);
       await win.workToolQuote(root.querySelector('[data-testid="tools-quote-work"]'));
@@ -168,5 +170,21 @@ describe('the sentence that reads the two sides', () => {
     expect(apart).toContain('in 960 rather than 950 of 1,000 futures;');
     expect(apart).toContain('income was cut in 380 rather than 400 futures');
     expect(apart).toContain('a poor future leaves £50,000 on both sides');
+  });
+});
+
+describe('what the page says beside the two sides', () => {
+  it('the tax-free part: every pound taxed; a quarter with the cost; none where the pension left can still take the whole limit', () => {
+    expect(taxFreeSentence('drawdown')).toBe(BOUGHT_WORDS.taxFreeDrawdown);
+    expect(taxFreeSentence('drawdown', { cost: 60000, taxFree: 0 })).toBe(BOUGHT_WORDS.taxFreeDrawdown);
+    expect(taxFreeSentence('ufpls')).toBe(BOUGHT_WORDS.taxFreeUfpls);                                    // before a press
+    expect(taxFreeSentence('ufpls', { cost: 60000, taxFree: 20000 })).toBe(BOUGHT_WORDS.taxFreeUfpls);
+    expect(taxFreeSentence('ufpls', { cost: 300000, taxFree: 0 })).toBe(BOUGHT_WORDS.taxFreeUfplsNone);  // no "a third more" when none leaves
+    expect(BOUGHT_WORDS.taxFreeUfplsNone).toMatch(/only the cost leaves your pension/);
+  });
+  it('true of every annuity: one on a single life stops at death, and the test counts a life to the plan’s last year', () => {
+    const html = quoteFactListHtml();
+    expect(html).toMatch(/stops when you die/);
+    expect(html).toMatch(/counts every future to its last year/);
   });
 });

@@ -61,7 +61,8 @@ export const RELEASES = [
     },
     actions: [],
     notes: [
-      'A quote that rises by a fixed percentage a year, an annuity that starts later and one that carries on to a partner cannot be tested in a plan here. Nothing here says whether to buy one.'
+      'A quote that rises by a fixed percentage a year, an annuity that starts later and one that carries on to a partner cannot be tested in a plan here. Nothing here says whether to buy one.',
+      'The test counts every future to your plan’s last year, as for someone who lives that long; an annuity on one life stops at death. “The money lasts” counts your pots: where they run out, what was bought still pays in the years it covers.'
     ]
   },
   {

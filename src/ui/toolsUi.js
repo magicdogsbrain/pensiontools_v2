@@ -180,7 +180,7 @@ export function installTools(win, doc, { runInWorker, readPlan, today = () => da
       }
       if (!alive()) return;
       say('');
-      const lead = '<p class="hint" data-testid="tools-tax-free" style="margin:0 0 8px;">' + esc(taxFreeSentence(r.basis.access)) + '</p>';
+      const lead = '<p class="hint" data-testid="tools-tax-free" style="margin:0 0 8px;">' + esc(taxFreeSentence(r.basis.access, res && res.took)) + '</p>';
       if (res && res.ok && res.figures && res.figures.affordable) out.innerHTML = lead + sidesHtml(k.asIs, res) + wherePlanTypedHtml();
       else out.innerHTML = '<p data-testid="tools-why-not" style="margin:0;">' + esc(res && res.why ? whyNotSentence(res.why, r.basis, res.took || {}) : BOUGHT_WORDS.failed) + '</p>';
     } catch {

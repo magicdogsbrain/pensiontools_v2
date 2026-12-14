@@ -4,6 +4,9 @@
  * a year; Sam, 60, still works until 62. Worked by hand for this year (row 0):
  *   Kim's State Pension     230.25 × 52 = £11,973 (it showed £0)
  *   from the pots           28,000 − 11,973 − 6,000 = £10,027 (it showed £22,000)
+ * (7.21.0) This year is Kim's plan's first, which Kim's own page counts from November: 5 months. Row 0 is those months —
+ * State Pension 11,973 × 5/12 = £4,988.75; from the pots (28,000 − 6,000) × 5/12 − 4,988.75 = £4,178.25 (the need in whole pounds, £11,667) — and row 1 the
+ * whole year above.
  */
 import { describe, it, expect } from 'vitest';
 import { householdIncomeTimeline } from '../src/services/HouseholdService.js';
@@ -13,16 +16,20 @@ const kim = { retired: true, currentAge: 66, shapeAgeNow: 67, spStartDate: '2026
 const sam = { retired: false, currentAge: 60, shapeAgeNow: 62, spStartDate: '2033-05-06', spWeeklyAmount: 230.25, baseSalary: 20000, duration: 30, other: 0 };
 
 describe('the household years count a State Pension already paid', () => {
-  it('Kim\'s, this year: £11,973, and the pots pay £10,027', () => {
-    const r0 = householdIncomeTimeline(kim, sam, 5, NOW)[0];
-    expect(r0.spA).toBeCloseTo(11973, 6);
-    expect(r0.drawNeed).toBeCloseTo(10027, 6);
-    expect(r0.workingB).toBe(true);
+  it('Kim\'s, this year for its 5 months: £4,988.75, and the pots pay £4,178.25; next year £11,973 and £10,027', () => {
+    const rows = householdIncomeTimeline(kim, sam, 5, NOW);
+    expect(rows[0].monthsA).toBe(5);
+    expect(rows[0].spA).toBeCloseTo(4988.75, 6);
+    expect(rows[0].drawNeed).toBeCloseTo(4178.25, 6);
+    expect(rows[0].workingB).toBe(true);
+    expect(rows[1].spA).toBeCloseTo(11973, 6);
+    expect(rows[1].drawNeed).toBeCloseTo(10027, 6);
   });
   it('the same when Kim is the partner', () => {
-    const r0 = householdIncomeTimeline(sam, kim, 5, NOW)[0];
-    expect(r0.spB).toBeCloseTo(11973, 6);
-    expect(r0.drawNeed).toBeCloseTo(10027, 6);
+    const rows = householdIncomeTimeline(sam, kim, 5, NOW);
+    expect(rows[0].spB).toBeCloseTo(4988.75, 6);
+    expect(rows[0].drawNeed).toBeCloseTo(4178.25, 6);
+    expect(rows[1].spB).toBeCloseTo(11973, 6);
   });
   it('a State Pension still to come waits for its year', () => {
     const rows = householdIncomeTimeline(kim, sam, 10, NOW);

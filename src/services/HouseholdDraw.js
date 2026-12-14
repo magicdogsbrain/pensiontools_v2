@@ -25,7 +25,7 @@
 
 import { planDrawdown } from './DrawdownStrategy.js';
 import { grossToNet, netToGross, calculateTax, taxKinks } from './TaxCalculator.js';
-import { targetForYear, startOffset, spFor, spInYear } from './HouseholdService.js';
+import { targetForYear, startOffset, spFor, spInYear, partYearOf } from './HouseholdService.js';
 import { sippTodayOf, potScaleOf, isaTodayOrAtRetirement } from './PotsAtRetirement.js';
 import { ISA_STRATEGIES } from './IsaDrawdown.js';
 import { currentAgeNow } from '../utils/StatePensionUtils.js';
@@ -69,6 +69,9 @@ export function personProfile(settings, { now = new Date(), years } = {}) {
   let closedYears = 0;
   try { const lock = pensionLockOf(s, { now, fromTaxYear: deriveTiming(s, now).firstTaxYear }); closedYears = lock ? lock.years : 0; } catch { closedYears = 0; }
   const rows = [];
+  // (7.21.0) the plan year its own pages count for fewer than twelve months (HouseholdService.partYearOf): the count here takes
+  // it as a whole year, and its row says so
+  const part = partYearOf(s, now);
   for (let c = 0; c <= yearsN; c++) {
     const y = c - off;
     // (7.20.0) nothing is drawn before the plan's year 0 (its first tax year, startOffset): someone retired whose plan starts
@@ -79,7 +82,7 @@ export function personProfile(settings, { now = new Date(), years } = {}) {
     const spNow = active ? spInYear(sp, y) : 0;   // a State Pension already being paid counts this year (7.12.0); its first year its share (7.20.0)
     const db = active && +s.dbAmount > 0 && y >= (+s.dbStartYear || 0) ? +s.dbAmount : 0;
     const other = active ? (+s.other || 0) : 0;
-    rows.push({ c, y, planYear, active, target, fixed: spNow + db + other, sp: spNow, db, other, f: ufplsFraction(s, planYear), age: startAge + y, yearsUntilSp: sp.paidNow ? 0 : Math.max(0, sp.startYear - y), ...(closedYears > 0 && active && y < closedYears ? { closed: true } : {}) });
+    rows.push({ c, y, planYear, active, target, fixed: spNow + db + other, sp: spNow, db, other, f: ufplsFraction(s, planYear), age: startAge + y, yearsUntilSp: sp.paidNow ? 0 : Math.max(0, sp.startYear - y), ...(active && part && y === part.y ? { months: part.months } : {}), ...(closedYears > 0 && active && y < closedYears ? { closed: true } : {}) });
   }
   // A plan whose year 0 is behind it (a negative offset, 6.50.0): its years already lived, at the plan's own figures — so the
   // split's schedules keep them (never a £0 first step written by "Use this split") and the need by plan year has them.
@@ -324,7 +327,7 @@ function countSplit(PA, PB, years, { limit, need }) {
     state.potLeft.a = Math.max(0, state.potLeft.a - togA.sipp); state.potLeft.b = Math.max(0, state.potLeft.b - togB.sipp);
     const own = { netA: ownA.net, netB: ownB.net, taxA: ownA.tax, taxB: ownB.tax, drawA: ownA.sipp, drawB: ownB.sipp, isaA: ownA.isa, isaB: ownB.isa, grossA: grossOwnA, grossB: grossOwnB, taxableA: ownA.taxable, taxableB: ownB.taxable };
     const together = { netA: togA.net, netB: togB.net, taxA: togA.tax, taxB: togB.tax, drawA: togA.sipp, drawB: togB.sipp, isaA: togA.isa, isaB: togB.isa, grossA: targetA, grossB: targetB, taxableA: togA.taxable, taxableB: togB.taxable };
-    rows.push({ year: c, ageA: rA.age, ageB: rB.age, activeA: rA.active, activeB: rB.active, own, together, written: { netA: wA.net, netB: wB.net, taxA: wA.tax, taxB: wB.tax }, typed: typedHere,
+    rows.push({ year: c, ageA: rA.age, ageB: rB.age, activeA: rA.active, activeB: rB.active, monthsA: rA.months || null, monthsB: rB.months || null, own, together, written: { netA: wA.net, netB: wB.net, taxA: wA.tax, taxB: wB.tax }, typed: typedHere,
       fixed: { a: rA.fixed, b: rB.fixed }, saving: (own.taxA + own.taxB) - (together.taxA + together.taxB), fallback: !split, left: { a: state.potLeft.a, b: state.potLeft.b } });
     if (rA.y >= 0 && rA.y <= PA.dur) { schedOwn.a[rA.y] = grossOwnA; schedTogether.a[rA.y] = targetA; }
     if (rB.y >= 0 && rB.y <= PB.dur) { schedOwn.b[rB.y] = grossOwnB; schedTogether.b[rB.y] = targetB; }
@@ -470,6 +473,7 @@ function needByYear(schedule, P) {
 function yearRowsOf(rows) {
   const way = (w) => ({ drawA: w.drawA, drawB: w.drawB, isaA: w.isaA, isaB: w.isaB, taxA: w.taxA, taxB: w.taxB, netA: w.netA, netB: w.netB });
   return rows.filter((r) => r.activeA || r.activeB).map((r) => ({ year: r.year, ageA: r.ageA, ageB: r.ageB, activeA: r.activeA, activeB: r.activeB, typed: !!r.typed,
+    ...(r.monthsA || r.monthsB ? { monthsA: r.monthsA || null, monthsB: r.monthsB || null } : {}),
     fixed: { a: r.fixed.a, b: r.fixed.b }, own: way(r.own), together: way(r.together), written: { netA: r.written.netA, netB: r.written.netB }, saving: r.saving }));
 }
 

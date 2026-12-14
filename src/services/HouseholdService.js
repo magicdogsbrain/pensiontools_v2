@@ -22,6 +22,22 @@ import { runPositionOf } from './PlanFromToday.js';
 import { grossToNet, netToGross } from './TaxCalculator.js';
 import { oneAnswer } from './OneAnswer.js';
 import { takenOfTarget } from './BeforeTax.js';
+import { planNeedOf } from './PlanNeed.js';
+import { spIn } from './PaidYear.js';
+
+/**
+ * (7.21.0) The plan year a plan's own pages count for fewer than twelve months, read as they read it (PlanNeed.planNeedOf, the
+ * reader the plan's life timeline and year tables use; services/PaidYear.js): { y: its plan year, months, paid } or null for a
+ * plan whose every year is whole. `paid` is the PaidYear shape (spIn(paid, 0) is the State Pension in those months).
+ */
+export function partYearOf(settings, now = new Date()) {
+  try {
+    const s = settings || {};
+    const n = planNeedOf(s, simulationConfigFromSettings({}, s, now), { now, startAge: +s.shapeAgeNow || 57 });
+    if (!(n.y0 > 0 && n.y0 < 12)) return null;
+    return { y: n.lived, months: Math.round(n.y0), paid: { year0Months: n.y0, spAnnual: n.spAnnual, spStartYear: n.spStartYear, spFirstYearRatioTaxYear: n.spFirstYearRatioTaxYear } };
+  } catch (e) { return null; }
+}
 
 /**
  * Per-person yearly gross target (today's money): the schedule the ENGINES run (scheduleFromSteps — the saved per-year
@@ -74,6 +90,8 @@ export function householdIncomeTimeline(setA, setB, labelYears = null, now = new
   const offA = startOffset(setA, now), offB = startOffset(setB, now);
   const years = labelYears ?? Math.max(durA + offA, durB + offB);
   const a = spFor(setA, now), b = spFor(setB, now);
+  // (7.21.0) a plan's first year counted for its months, as its own pages count it (partYearOf): until 7.21.0 a whole year here
+  const partA = partYearOf(setA, now), partB = partYearOf(setB, now);
   const rows = [];
   // `year` is CALENDAR years from today; each plan's own year is that less its start offset.
   for (let c = 0; c <= years; c++) {
@@ -89,26 +107,32 @@ export function householdIncomeTimeline(setA, setB, labelYears = null, now = new
     // own start year (it may pay while they still work); it only gains the end.
     const endedA = yA > durA, endedB = yB > durB;
     const inA = !beforeA && !endedA, inB = !beforeB && !endedB;
-    const targetA = inA ? targetForYear(setA, Math.max(0, yA)) : 0;
-    const targetB = inB ? targetForYear(setB, Math.max(0, yB)) : 0;
-    const spA = inA ? spInYear(a, yA) : 0;
-    const spB = inB ? spInYear(b, yB) : 0;
-    const dbA = setA.dbAmount > 0 && !endedA && yA >= Math.max(0, setA.dbStartYear || 0) ? setA.dbAmount : 0;
-    const dbB = setB.dbAmount > 0 && !endedB && yB >= Math.max(0, setB.dbStartYear || 0) ? setB.dbAmount : 0;
+    // (7.21.0) the share of the year each plan's own pages count: 1, or its part year's months over twelve
+    const shA = inA && partA && yA === partA.y ? partA.months / 12 : 1, shB = inB && partB && yB === partB.y ? partB.months / 12 : 1;
+    const rateA = inA ? targetForYear(setA, Math.max(0, yA)) : 0;
+    const rateB = inB ? targetForYear(setB, Math.max(0, yB)) : 0;
+    const targetA = rateA * shA, targetB = rateB * shB;
+    const spA = inA ? (shA < 1 ? spIn(partA.paid, 0) : spInYear(a, yA)) : 0;
+    const spB = inB ? (shB < 1 ? spIn(partB.paid, 0) : spInYear(b, yB)) : 0;
+    const dbRateA = setA.dbAmount > 0 && !endedA && yA >= Math.max(0, setA.dbStartYear || 0) ? setA.dbAmount : 0;
+    const dbRateB = setB.dbAmount > 0 && !endedB && yB >= Math.max(0, setB.dbStartYear || 0) ? setB.dbAmount : 0;
+    const dbA = dbRateA * shA, dbB = dbRateB * shB;
     const db = dbA + dbB;
-    const otherA = inA ? (setA.other || 0) : 0, otherB = inB ? (setB.other || 0) : 0;
+    const otherA = inA ? (setA.other || 0) * shA : 0, otherB = inB ? (setB.other || 0) * shB : 0;
     const other = otherA + otherB;
     // what each needs a year before tax, as it is taken (ruling Z1, services/BeforeTax.js takenOfTarget): the target the
-    // engines read (every pound taxed) with the plan's own tax-free share and the income that comes in anyway that year
-    const needA = inA ? takenOfTarget(targetA, setA, { fixed: spA + dbA + otherA, bands: bandsOf(setA) }) : 0;
-    const needB = inB ? takenOfTarget(targetB, setB, { fixed: spB + dbB + otherB, bands: bandsOf(setB) }) : 0;
+    // engines read (every pound taxed) with the plan's own tax-free share and the income that comes in anyway that year; a part
+    // year is the year's rate for its months (BeforeTax.yearTakenOf's rule: the rates taken, then their share)
+    const needA = inA ? Math.round(takenOfTarget(rateA, setA, { fixed: spA / shA + dbRateA + otherA / shA, bands: bandsOf(setA) }) * shA) : 0;
+    const needB = inB ? Math.round(takenOfTarget(rateB, setB, { fixed: spB / shB + dbRateB + otherB / shB, bands: bandsOf(setB) }) * shB) : 0;
     const need = needA + needB;
     const guaranteed = spA + spB + db + other;
     rows.push({
       year: c, calendarYear: now.getFullYear() + c, taxYear: taxYearStartOf(now) + c,
       // (7.20.0) each person's age in that tax year, as their own plan's page counts it (the age reached in its year 0, plus the years since)
       ageA: Number.isFinite(+setA.shapeAgeNow) && setA.shapeAgeNow !== '' && setA.shapeAgeNow != null ? +setA.shapeAgeNow + yA : null,
-      ageB: Number.isFinite(+setB.shapeAgeNow) && setB.shapeAgeNow !== '' && setB.shapeAgeNow != null ? +setB.shapeAgeNow + yB : null, needA, needB, targetA, targetB, need, spA, spB, db, other, guaranteed, workingA, workingB, beforeA: beforeA && !workingA, beforeB: beforeB && !workingB, endedA, endedB,
+      ageB: Number.isFinite(+setB.shapeAgeNow) && setB.shapeAgeNow !== '' && setB.shapeAgeNow != null ? +setB.shapeAgeNow + yB : null,
+      monthsA: shA < 1 ? partA.months : null, monthsB: shB < 1 ? partB.months : null, needA, needB, targetA, targetB, need, spA, spB, db, other, guaranteed, workingA, workingB, beforeA: beforeA && !workingA, beforeB: beforeB && !workingB, endedA, endedB,
       drawNeed: Math.max(0, need - guaranteed),
       beforeStatePension: (inA && a.annual > 0 && yA < a.startYear && !a.paidNow) || (inB && b.annual > 0 && yB < b.startYear && !b.paidNow)
     });

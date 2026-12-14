@@ -95,7 +95,9 @@ describe('calendar alignment for a partner who is still working', () => {
     expect(rows[0].needA).toBe(0);
     expect(rows[0].needB).toBe(20000);
     expect(rows[2].workingA).toBe(false);
-    expect(rows[2].needA).toBe(30000);
+    // (7.21.0) a first plan year its own page counts for fewer months is those months here too
+    expect(rows[2].needA).toBe(rows[2].monthsA ? Math.round(30000 * rows[2].monthsA / 12) : 30000);
+    expect(rows[3].needA).toBe(30000);
     // A's SP is plan year 7 → calendar year 9
     expect(rows[8].spA).toBe(0);
     expect(rows[9].spA).toBe(12000);
@@ -137,7 +139,7 @@ describe('householdIncomeTimeline — already retired in the run-up (6.12.5)', (
     const sam = { retired: false, currentAge: 58, currentAgeAsOf: '2026-09-16', shapeAgeNow: 59, baseSalary: 30000, duration: 35, spStartDate: '20 August 2035', spWeeklyAmount: 230 };
     const rows = householdIncomeTimeline(alex, sam, 3);
     expect(rows[0].workingA).toBe(false);          // Alex is already drawing
-    expect(rows[0].needA).toBe(46000);             // the need before year 0 is the first step
+    expect(rows[0].needA).toBe(rows[0].monthsA ? Math.round(46000 * rows[0].monthsA / 12) : 46000);   // the first step, for the months its own page counts (7.21.0)
     expect(rows[0].workingB).toBe(true);           // Sam stops next August
     expect(rows[1].workingB).toBe(false);
   });
@@ -152,12 +154,19 @@ describe('the year table for Kim and Sam (7.12.0): a person\'s money counts only
     expect(rows[0].calendarYear).toBe(2026);
     expect(rows[0].workingB).toBe(true);
     expect(rows[0].needB).toBe(0);
-    expect(rows[0].drawNeed).toBeCloseTo(28000 - SP - 6000, 2);   // 10,497.60
+    // (7.21.0) Kim's plan's first year, counted from November as Kim's own page counts it: 5 months
+    expect(rows[0].monthsA).toBe(5);
+    expect(rows[0].drawNeed).toBeCloseTo(Math.round(28000 * 5 / 12) - SP * 5 / 12 - 6000 * 5 / 12, 2);
+    expect(rows[1].drawNeed).toBeCloseTo(28000 - SP - 6000, 2);   // 10,497.60, the whole year
   });
   it('both stopped, Sam under 67: both needs less Kim\'s State Pension and final-salary pension', () => {
     const r = rows.find((x) => !x.workingA && !x.workingB);
     expect(r.calendarYear).toBe(2028);
-    expect(r.drawNeed).toBeCloseTo(28000 + 16000 - SP - 6000, 2);   // 26,497.60
+    // (7.21.0) Sam's first plan year is counted for its months, as Sam's own page counts it; the year after is whole
+    const sh = r.monthsB ? r.monthsB / 12 : 1;
+    expect(r.drawNeed).toBeCloseTo(28000 + Math.round(16000 * sh) - SP - 6000, 2);
+    const next = rows.find((x) => x.calendarYear === 2029);
+    expect(next.drawNeed).toBeCloseTo(28000 + 16000 - SP - 6000, 2);   // 26,497.60
   });
   it('both State Pensions paid: Sam\'s first tax year pays the months from November (5 of 12), as Sam\'s own page counts it (7.20.0); the whole year after', () => {
     const r = rows.find((x) => x.spA > 0 && x.spB > 0);

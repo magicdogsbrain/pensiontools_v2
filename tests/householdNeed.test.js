@@ -71,7 +71,8 @@ describe('the headline\'s saving is the sum of the year table\'s column, over th
       // what a reader adds up: the rows as the page prints them (walk of the built planner: the headline was a pound off them)
       const num = (t) => +String(t).replace(/[£,]/g, '').replace('−', '-');
       const gbp = (n) => (n < 0 ? '−' : '') + '£' + Math.abs(Math.round(n)).toLocaleString('en-GB');
-      expect(v.yearsTotal.saving).toBe(gbp(v.years.reduce((a, r) => a + num(r.saving), 0)));
+      // (7.21.0) a folded row is one year's figures for each of its `count` years
+      expect(v.yearsTotal.saving).toBe(gbp(v.years.reduce((a, r) => a + num(r.saving) * r.count, 0)));
       if (v.headline) expect((v.headline.cost ? '−' : '') + v.headline.total).toBe(v.yearsTotal.saving);
       expect(gbp(num(v.yearsTotal.taxOwn) - num(v.yearsTotal.taxTogether))).toBe(v.yearsTotal.saving);
       expect(v.tax.until).toEqual({ own: v.yearsTotal.taxOwn, together: v.yearsTotal.taxTogether });

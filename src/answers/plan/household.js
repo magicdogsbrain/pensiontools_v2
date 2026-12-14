@@ -449,6 +449,8 @@ export function householdYearsOf(timeline, thisYear) {
     year: r.taxYear != null ? taxYearLabel(r.taxYear) : String(r.calendarYear != null ? r.calendarYear : thisYear + r.year), taxYear: r.taxYear != null ? r.taxYear : null,
     ages: r.ageA != null && r.ageB != null ? r.ageA + ' / ' + r.ageB : '', shown: i % 5 === 0 || (i > 0 && said(r) !== said(rows[i - 1])),
     beforeStatePension: !!r.beforeStatePension, workingA: !!r.workingA, workingB: !!r.workingB, endedA: !!r.endedA, endedB: !!r.endedB, beforeA: !!r.beforeA, beforeB: !!r.beforeB,
+    // (7.21.0) a person's part year: the months their own plan's pages count it for, said beside their figure
+    monthsA: r.monthsA > 0 && r.monthsA < 12 ? String(r.monthsA) : null, monthsB: r.monthsB > 0 && r.monthsB < 12 ? String(r.monthsB) : null,
     needA: pounds(r.needA), needB: pounds(r.needB), sp: pounds((+r.spA || 0) + (+r.spB || 0)), other: pounds((+r.db || 0) + (+r.other || 0)), draw: pounds(r.drawNeed)
   }));
 }
@@ -590,12 +592,15 @@ export function splitView(split, fig, names, saved, mode) {
       until: years.length ? { own: pounds(years.reduce((t, r) => t + taxOf(r.own), 0)), together: pounds(years.reduce((t, r) => t + taxOf(r.together), 0)) } : { own: pounds(split.tax.until.own), together: pounds(split.tax.until.together) },
       whole: { own: pounds(split.tax.whole.own), together: pounds(split.tax.whole.together) } },
     // (7.20.0) every year: what each draws before tax and pays in tax, both ways, and the tax saved; the totals are the columns' sums
-    years: years.map((r) => ({
+    // (7.21.0) a run of years with the same figures is one row: its first and last tax year and how many years (foldYears)
+    years: foldYears(years.map((r) => ({
       year: tyOf(r.year), ageA: String(r.ageA), ageB: String(r.ageB), activeA: !!r.activeA, activeB: !!r.activeB,
       drawA: pair(R(r.own.drawA + r.own.isaA), R(r.together.drawA + r.together.isaA)), drawB: pair(R(r.own.drawB + r.own.isaB), R(r.together.drawB + r.together.isaB)),
       taxA: pair(R(r.own.taxA), R(r.together.taxA)), taxB: pair(R(r.own.taxB), R(r.together.taxB)),
-      taxOwn: pounds(taxOf(r.own)), taxTogether: pounds(taxOf(r.together)), saving: signed(savingOf(r))
-    })),
+      taxOwn: pounds(taxOf(r.own)), taxTogether: pounds(taxOf(r.together)), saving: signed(savingOf(r)),
+      // (7.21.0) a plan's first year its own page counts for fewer months: the count here takes the whole year, and says so
+      part: r.monthsA || r.monthsB ? [['a', r.monthsA], ['b', r.monthsB]].filter(([, m]) => m > 0 && m < 12).map(([k, m]) => ({ name: names[k], months: String(m), s: m === 1 ? '' : 's' })) : null
+    }))),
     yearsTotal: years.length ? {
       drawA: pair(sum((r) => R(r.own.drawA + r.own.isaA)), sum((r) => R(r.together.drawA + r.together.isaA))), drawB: pair(sum((r) => R(r.own.drawB + r.own.isaB)), sum((r) => R(r.together.drawB + r.together.isaB))),
       taxA: pair(sum((r) => R(r.own.taxA)), sum((r) => R(r.together.taxA))), taxB: pair(sum((r) => R(r.own.taxB)), sum((r) => R(r.together.taxB))),
@@ -605,6 +610,31 @@ export function splitView(split, fig, names, saved, mode) {
     note2028: split.note2028 || '', ladderNote: split.ladderNote || '',
     steps: { a: (split.steps.a || []).map((x) => ({ fromAge: String(x.fromAge), amount: pounds(x.amount) })), b: (split.steps.b || []).map((x) => ({ fromAge: String(x.fromAge), amount: pounds(x.amount) })) }
   };
+}
+
+/**
+ * (7.21.0) "Who draws what, year by year" folded: a run of two or more years whose figures are all the same (what each draws and
+ * pays, both ways, and the saving) is one row saying its first and last tax year (`to`) and how many years it is (`count`),
+ * with one year's figures; every other row as it was, `count` 1. The totals are the columns' sums over every year, unfolded.
+ */
+export function foldYears(rows) {
+  const keyOf = (r) => (r.part ? null : JSON.stringify([r.activeA, r.activeB, r.drawA, r.drawB, r.taxA, r.taxB, r.taxOwn, r.taxTogether, r.saving]));
+  const out = [];
+  for (const r of rows || []) {
+    const last = out[out.length - 1];
+    const k = keyOf(r);
+    if (last && k != null && keyOf(last) === k) { last.count += 1; last.to = r.year; last.toAgeA = r.ageA; last.toAgeB = r.ageB; continue; }
+    out.push({ ...r, count: 1, to: null, toAgeA: null, toAgeB: null });
+  }
+  return out.map((r) => (r.count > 1 ? { ...r, folded: true, ages: r.ageA + '–' + r.toAgeA + ' / ' + r.ageB + '–' + r.toAgeB } : { ...r, folded: false, ages: r.ageA + ' / ' + r.ageB }));
+}
+
+/** (7.21.0) The year cell of a row of "Who draws what, year by year" (foldYears), in the words `Y` (copy split.years): both views. */
+export function splitYearCell(r, Y) {
+  const fill = (t, sl) => String(t).replace(/\{(\w+)\}/g, (m, k) => (sl[k] != null ? String(sl[k]) : m));
+  if (r.folded) return fill(Y.folded, { from: r.year, to: r.to, n: r.count });
+  if (r.part && r.part.length) return fill(Y.part, { year: r.year }) + r.part.map((x) => fill(Y.partOne, x)).join('');
+  return r.year;
 }
 
 /**

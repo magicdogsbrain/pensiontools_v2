@@ -125,7 +125,7 @@ function Detail({ V, dispatch }) {
               <thead><tr><th>{D.timeline.columns.year}</th><th>{D.timeline.columns.ages}</th><th>{D.timeline.columns.draw}</th><th>{fillMarked(D.timeline.columns.a, { name: V.names.a }, householdSlotMarks('column', { name: V.names.a }, V.names.a))}</th><th>{fillMarked(D.timeline.columns.b, { name: V.names.b }, householdSlotMarks('column', { name: V.names.b }, V.names.a))}</th><th>{D.timeline.columns.sp}</th><th>{D.timeline.columns.other}</th></tr></thead>
               {/* the rows shown are the one reader's (household.js householdYearsOf `shown`; step F6), as the full view draws them */}
               <tbody>{V.timeline.filter((r) => r.shown !== false).map((r) => (
-                <tr key={r.year} data-year={r.year}><td>{r.year}</td><td>{r.ages}</td><td data-row={r.year} data-col="draw">{r.draw}</td><td data-row={r.year} data-col="a">{r.workingA ? D.timeline.working : r.beforeA ? D.timeline.before : r.endedA ? D.timeline.ended : r.needA}</td><td data-row={r.year} data-col="b">{r.workingB ? D.timeline.working : r.beforeB ? D.timeline.before : r.endedB ? D.timeline.ended : r.needB}</td><td data-row={r.year} data-col="sp">{r.sp}</td><td data-row={r.year} data-col="other">{r.other}</td></tr>
+                <tr key={r.year} data-year={r.year}><td>{r.year}</td><td>{r.ages}</td><td data-row={r.year} data-col="draw">{r.draw}</td><td data-row={r.year} data-col="a">{r.workingA ? D.timeline.working : r.beforeA ? D.timeline.before : r.endedA ? D.timeline.ended : r.monthsA ? fill(D.timeline.months, { need: r.needA, months: r.monthsA, s: r.monthsA === '1' ? '' : 's' }) : r.needA}</td><td data-row={r.year} data-col="b">{r.workingB ? D.timeline.working : r.beforeB ? D.timeline.before : r.endedB ? D.timeline.ended : r.monthsB ? fill(D.timeline.months, { need: r.needB, months: r.monthsB, s: r.monthsB === '1' ? '' : 's' }) : r.needB}</td><td data-row={r.year} data-col="sp">{r.sp}</td><td data-row={r.year} data-col="other">{r.other}</td></tr>
               ))}</tbody>
             </table>
           </div>
@@ -340,6 +340,10 @@ function Split({ V, dispatch, planId, F }) {
   );
 }
 
+/** (7.21.0) A row's year cell (household.js splitYearCell says the same for the full view): a folded run, or a part year said as a whole one. */
+const splitYearCell = (r, Y) => (r.folded ? fill(Y.folded, { from: r.year, to: r.to, n: r.count })
+  : r.part && r.part.length ? fill(Y.part, { year: r.year }) + r.part.map((x) => fill(Y.partOne, x)).join('') : r.year);
+
 /**
  * (7.20.0) Who draws what, year by year: what each draws from the pension and ISA before tax and pays in tax, each pair "each for
  * their own plan → as a couple", the household's tax both ways and the tax saved; the last row is each column's sum (the
@@ -359,7 +363,7 @@ function SplitYears({ s, V }) {
           <thead><tr><th>{Y.columns.year}</th><th>{Y.columns.ages}</th><th>{fill(Y.columns.drawA, { name: V.names.a })}</th><th>{fill(Y.columns.drawB, { name: V.names.b })}</th><th>{fill(Y.columns.taxA, { name: V.names.a })}</th><th>{fill(Y.columns.taxB, { name: V.names.b })}</th><th>{fill(Y.columns.taxOwn, { own })}</th><th>{Y.columns.taxTogether}</th><th>{Y.columns.saving}</th></tr></thead>
           <tbody>
             {s.years.map((r) => (
-              <tr key={r.year} data-year={r.year}><td>{r.year}</td><td>{r.ageA} / {r.ageB}</td>
+              <tr key={r.year} data-year={r.year} data-count={r.folded ? String(r.count) : undefined}><td>{splitYearCell(r, Y)}</td><td>{r.ages}</td>
                 <td data-col="drawA">{r.activeA ? P(r.drawA) : Y.notDrawing}</td><td data-col="drawB">{r.activeB ? P(r.drawB) : Y.notDrawing}</td>
                 <td data-col="taxA">{P(r.taxA)}</td><td data-col="taxB">{P(r.taxB)}</td>
                 <td data-col="taxOwn">{r.taxOwn}</td><td data-col="taxTogether">{r.taxTogether}</td><td data-col="saving">{r.saving}</td></tr>

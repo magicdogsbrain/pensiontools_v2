@@ -56,8 +56,10 @@ describe('the headline section', () => {
 
   it('the headline equals the table: its total is the sum of the year table\'s "Tax saved" column; the first-year row is that year\'s', () => {
     const rows = yearRows();
-    const total = rows.find((r) => r[0] === 'In all');
-    const sum = rows.filter((r) => r[0] !== 'In all').reduce((a, r) => a + money(r[8]), 0);
+    // (7.21.0) a folded row holds one year's figures for each of its years (data-count); the total is every year added up
+    const counts = [...doc(html).querySelectorAll('#hhSplitYears tbody tr')].map((tr) => +(tr.getAttribute('data-count') || 1));
+    const total = rows.find((r) => r[0] === HOUSEHOLD.split.years.total);
+    const sum = rows.reduce((a, r, i) => (r[0] === HOUSEHOLD.split.years.total ? a : a + money(r[8]) * counts[i]), 0);
     expect(Math.abs(money(total[8]) - sum)).toBeLessThanOrEqual(rows.length);   // each cell rounded to the pound
     expect(t).toContain('Drawing together saves ' + total[8] + ' in tax');
     const first = [...doc(html).querySelectorAll('#hhSplitTable tbody tr')].map((tr) => [...tr.children].map((td) => td.textContent.trim())).find((r) => r[0].startsWith('Tax in '));

@@ -30,7 +30,7 @@ import { entriesOf } from './homeBannerUi.js';
 import { HOUSEHOLD } from '../v7/copy/household.js';
 import { PLAN } from '../v7/copy/plan.js';
 import { shownPlanName } from '../services/PlanName.js';
-import { householdOf } from '../answers/plan/household.js';
+import { householdOf, personNameOf } from '../answers/plan/household.js';
 import { runHousehold, householdNamesOf } from '../answers/plan/householdRun.js';
 import { householdDrawSplit, limitFrom } from '../services/HouseholdDraw.js';
 import { splitWriteMode, isSplitDismissed } from '../services/HouseholdSplitApply.js';
@@ -208,7 +208,9 @@ export function installHouseholdTab(win, doc, deps) {
       win._hhLast = { now, today, ownSettings, partnerSettings, ownName, pName, split, fig, own, partner, mode, locked };
       if (split.applies && !dismissed) top.innerHTML = splitSectionHtml({ split, fig, mode, locked });
       const stratNote = waysNoteHtml({ sids: { a: idA, b: idB }, ownName, pName, shifted: offsets.a > 0 || offsets.b > 0 });
-      const startsNote = householdStartWords({ offset: offsets.a, firstTaxYear: deriveTiming(ownSettings, now).firstTaxYear }, { offset: offsets.b, firstTaxYear: deriveTiming(partnerSettings, now).firstTaxYear });
+      // (7.21.0) named as the sentences beside it name the two (household.js personNameOf: both plans named as people)
+      const people = personNameOf(ownName) && personNameOf(pName) ? { a: ownName, b: pName } : null;
+      const startsNote = householdStartWords({ offset: offsets.a, firstTaxYear: deriveTiming(ownSettings, now).firstTaxYear }, { offset: offsets.b, firstTaxYear: deriveTiming(partnerSettings, now).firstTaxYear }, people);
       const thisYear = now.getFullYear();
       out.innerHTML = verdictSectionHtml({ r, ownName, pName, stratNote, startsNote, setA: ownSettings, setB: partnerSettings, offsets, now, lasts: res.lasts || null, need: res.need == null ? null : res.need })
         + timelineSectionHtml(res.timeline, ownName, pName, thisYear)
@@ -224,6 +226,14 @@ export function installHouseholdTab(win, doc, deps) {
   win.rerunHouseholdSplit = function () {
     const L = win._hhLast;
     win._hhLimit = limitFrom({ kind: doc.getElementById('hhLimitKind')?.value || '', who: L?.split?.smaller || 'b', age: doc.getElementById('hhLimitAge')?.value, amount: doc.getElementById('hhLimitAmount')?.value });
+    return win.runHouseholdCheck();
+  };
+
+  // (7.21.0) "Draw it faster": no limit on the smaller pension, and the two plans checked again (the simple view's button)
+  win.drawHouseholdFaster = function () {
+    win._hhLimit = { kind: 'none' };
+    const kind = doc.getElementById('hhLimitKind');
+    if (kind) kind.value = 'none';
     return win.runHouseholdCheck();
   };
 

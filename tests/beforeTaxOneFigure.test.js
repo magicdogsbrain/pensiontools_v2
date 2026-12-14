@@ -22,7 +22,8 @@ const kim = { ...sam, baseSalary: 28000, accessMethod: 'drawdown' };
 
 describe('the household table: what each needs is the year before tax as taken', () => {
   it('Jo needs £22,455 and Sam £16,941 (were the stored 23,858 and 18,000); the pots find both', () => {
-    const r0 = householdIncomeTimeline(jo, sam, 3, NOW)[0];
+    // (7.21.0) row 1, a whole year: row 0 is each plan's first year, counted for the months its own page counts
+    const r0 = householdIncomeTimeline(jo, sam, 3, NOW)[1];
     expect(Math.round(r0.needA)).toBe(22455);
     expect(Math.round(r0.needB)).toBe(16941);
     expect([r0.targetA, r0.targetB]).toEqual([23858, 18000]);
@@ -31,7 +32,7 @@ describe('the household table: what each needs is the year before tax as taken',
     expect([y.needA, y.needB]).toEqual(['£22,455', '£16,941']);
   });
   it('every pound taxed: the stored figure, as it always was', () => {
-    const r0 = householdIncomeTimeline(kim, sam, 3, NOW)[0];
+    const r0 = householdIncomeTimeline(kim, sam, 3, NOW)[1];
     expect(Math.round(r0.needA)).toBe(28000);
   });
 });

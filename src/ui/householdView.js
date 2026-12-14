@@ -22,7 +22,7 @@ import { HOUSEHOLD } from '../v7/copy/household.js';
 import { planEndAgeOf } from '../services/PlanTiming.js';
 import { householdStartsOf, startsSlotsOf } from '../services/HouseholdStarts.js';
 import { todayOf } from '../reading/clock.js';
-import { householdVerdictOf, householdYearsOf, householdLeftOf, splitView } from '../answers/plan/household.js';
+import { householdVerdictOf, householdYearsOf, householdLeftOf, splitView, splitYearCell } from '../answers/plan/household.js';
 import { taxYearStartOf } from '../services/PlanTiming.js';
 import { CHECK_DEFAULTS as D } from '../answers/plan/household.js';   // the survivor and care checks' one set of starting figures (step F6)
 import { householdSlotMarks, householdRowFact, HOUSEHOLD_LEAD_FINDS, householdWhyWords } from '../reading/sentenceMarks.js';   // the survivor and care checks' one set of starting figures (step F6)
@@ -105,10 +105,10 @@ export function timelineSectionHtml(rows, ownName, pName, thisYear) {
   // the simple view's column words, as written (not in capitals: a plan's name is shown as it is spelt, step F6)
   const th = (k, name) => '<th style="text-transform:none;">' + (name == null ? esc(T.columns[k]) : fillHtml(T.columns[k], { name }, householdSlotMarks('column', { name }, ownName))) + '</th>';
   html += '<div style="overflow-x:auto;"><table id="hhTimeline"' + tableAttr(TABLES.HOUSEHOLD_YEARS) + '><thead><tr>' + th('year') + th('ages') + th('draw') + th('a', ownName) + th('b', pName) + th('sp') + th('other') + '</tr></thead><tbody>';
-  const need = (working, ended, v, before = false) => (working ? '<span class="hint">' + esc(T.working) + '</span>' : before ? '<span class="hint">' + esc(T.before) + '</span>' : ended ? '<span class="hint">' + esc(T.ended) + '</span>' : esc(v));
+  const need = (working, ended, v, before = false, months = null) => (working ? '<span class="hint">' + esc(T.working) + '</span>' : before ? '<span class="hint">' + esc(T.before) + '</span>' : ended ? '<span class="hint">' + esc(T.ended) + '</span>' : esc(months ? fill(T.months, { need: v, months, s: months === '1' ? '' : 's' }) : v));
   const td = (row, col, inner) => '<td' + cellAttr(row.year, col) + '>' + inner + '</td>';
   for (const row of years.filter((x) => x.shown)) {
-    html += '<tr data-year="' + esc(row.year) + '"><td>' + esc(row.year) + '</td><td>' + esc(row.ages) + '</td>' + td(row, 'draw', '<strong>' + esc(row.draw) + '</strong>') + td(row, 'a', need(row.workingA, row.endedA, row.needA, row.beforeA)) + td(row, 'b', need(row.workingB, row.endedB, row.needB, row.beforeB))
+    html += '<tr data-year="' + esc(row.year) + '"><td>' + esc(row.year) + '</td><td>' + esc(row.ages) + '</td>' + td(row, 'draw', '<strong>' + esc(row.draw) + '</strong>') + td(row, 'a', need(row.workingA, row.endedA, row.needA, row.beforeA, row.monthsA)) + td(row, 'b', need(row.workingB, row.endedB, row.needB, row.beforeB, row.monthsB))
       + td(row, 'sp', esc(row.sp)) + td(row, 'other', esc(row.other)) + '</tr>';
   }
   html += '</tbody></table></div>'
@@ -253,6 +253,8 @@ export function splitSectionHtml({ split, fig = null, mode = 'write', locked = [
   html += splitYearsHtml(s, nm);
   if (s.madeOf) html += '<p style="font-size:14px;margin:10px 0 6px;" id="hhSplitMadeOf">' + esc(fill(s.madeOf.none ? S.madeOfNone : S.madeOf, { small: s.smallerName, pays: s.madeOf.pays, own: s.madeOf.own, moved: s.madeOf.moved }) + (s.madeOf.stops ? ' ' + fill(S.madeOfStops, { big: s.biggerName, stops: s.madeOf.stops }) : '')) + '</p>';
   html += '<p style="font-size:14px;margin:10px 0 6px;">' + esc(s.betterOff ? fill(S.closing, { small: s.smallerName, amount: s.betterOff.amount, better: s.betterOff.better ? S.better.yes : S.better.no }) : fill(S.closingShort, { small: s.smallerName })) + ' <strong>' + esc(S.choice) + '</strong></p>';
+  // (7.21.0) drawing the smaller pension faster, when it would save more: the simple view's line and button, the same words
+  if (s.fast) html += fastLineHtml(s);
   if (s.note2028) html += '<div class="alert alert-warning" style="font-size:13px;">' + esc(s.note2028) + '</div>';
   if (s.ladderNote) html += '<p class="hint" style="margin:6px 0;">' + esc(s.ladderNote) + '</p>';
   html += '<p class="hint" style="margin:6px 0;">' + esc(S.figures) + (running ? ' ' + esc(HOUSEHOLD.verdict.working) : '') + '</p>';
@@ -262,6 +264,18 @@ export function splitSectionHtml({ split, fig = null, mode = 'write', locked = [
     + '<button type="button" class="risk-btn" data-on-click="keepHouseholdAsIs()" id="hhKeepAsIs">' + esc(S.keep) + '</button></div>';
   if (mode === 'copies') html += '<p class="hint" style="margin:6px 0 0;">' + esc(fill(S.lockedNote, { names: locked.join(' and '), is: locked.length > 1 ? S.areTwo : S.isOne })) + '</p>';
   return '<div class="settings-section" id="hhSplitSection"><div class="section-title">' + esc(HOUSEHOLD.sections.split) + '</div>\n' + html + '</div>';
+}
+
+/**
+ * (7.21.0) "Draw …'s pension faster" (household.js splitView `fast`): the simple view's sentence and its button. Until 7.21.0 the
+ * full view said it only when the comparison did not apply.
+ */
+export function fastLineHtml(s) {
+  const S = HOUSEHOLD.split;
+  if (!s || !s.fast) return '';
+  const words = fill(s.fast.goneAt ? S.fast : S.fastNoAge, { small: s.smallerName, more: s.fast.more, until: fill(S.fastUntil[s.fast.until.kind], { amount: s.fast.until.amount }), untilAge: s.untilAge, age: s.fast.goneAt });
+  return '<div class="alert alert-info" id="hhSplitFast" style="font-size:13px;"><p style="margin:0 0 6px;">' + esc(words) + '</p>'
+    + '<button type="button" class="risk-btn" id="hhDrawFaster" data-on-click="drawHouseholdFaster()">' + esc(S.fastButton) + '</button></div>';
 }
 
 /** (7.20.0) Who draws what, year by year: the simple view's table (household.js splitView `years`), the same cells. */
@@ -275,7 +289,7 @@ export function splitYearsHtml(s, nm) {
   html += '<div style="overflow-x:auto;"><table id="hhSplitYears"><thead><tr>' + th(Y.columns.year) + th(Y.columns.ages) + th(fill(Y.columns.drawA, { name: nm.a })) + th(fill(Y.columns.drawB, { name: nm.b }))
     + th(fill(Y.columns.taxA, { name: nm.a })) + th(fill(Y.columns.taxB, { name: nm.b })) + th(fill(Y.columns.taxOwn, { own })) + th(Y.columns.taxTogether) + th(Y.columns.saving) + '</tr></thead><tbody>';
   for (const r of s.years) {
-    html += '<tr data-year="' + esc(r.year) + '"><td>' + esc(r.year) + '</td><td>' + esc(r.ageA + ' / ' + r.ageB) + '</td><td>' + (r.activeA ? P(r.drawA) : esc(Y.notDrawing)) + '</td><td>' + (r.activeB ? P(r.drawB) : esc(Y.notDrawing)) + '</td>'
+    html += '<tr data-year="' + esc(r.year) + '"' + (r.folded ? ' data-count="' + r.count + '"' : '') + '><td>' + esc(splitYearCell(r, Y)) + '</td><td>' + esc(r.ages) + '</td><td>' + (r.activeA ? P(r.drawA) : esc(Y.notDrawing)) + '</td><td>' + (r.activeB ? P(r.drawB) : esc(Y.notDrawing)) + '</td>'
       + '<td>' + P(r.taxA) + '</td><td>' + P(r.taxB) + '</td><td>' + esc(r.taxOwn) + '</td><td>' + esc(r.taxTogether) + '</td><td>' + esc(r.saving) + '</td></tr>';
   }
   const t = s.yearsTotal;
@@ -341,16 +355,10 @@ function limitControlsHtml(split) {
 export function splitNoneHtml({ split }) {
   const w = noSplitWords(split);
   const nm = split.names, small = split.smaller;
-  let line = esc(fill(HOUSEHOLD.split[w.id], { ...w.slots, small: nm[small] }));
-  if (w.fast) {
-    // (7.20.0) the simple view's sentence, figure for figure
-    const S = HOUSEHOLD.split, f = split.fast;
-    const gbp = (n) => '£' + Math.round(n).toLocaleString('en-GB');
-    const d = Math.round(f.saving.until - split.saving.until);
-    const until = fill(S.fastUntil[d > 0 ? 'more' : d < 0 ? 'less' : 'same'], { amount: gbp(Math.abs(d)) });
-    line += ' ' + esc(fill(f.goneAt != null ? S.fast : S.fastNoAge, { small: nm[small], more: gbp(f.saving.year - split.saving.year), until, untilAge: split.untilAge, age: f.goneAt }));
-  }
-  return '<div class="settings-section" id="hhSplitSection"><div class="section-title">Who draws what: drawing together, tax first</div>\n<p style="font-size:14px;margin:0 0 6px;" id="hhSplitNone">' + line + '</p>' + (w.fast ? limitControlsHtml(split) : '') + '</div>';
+  const line = esc(fill(HOUSEHOLD.split[w.id], { ...w.slots, small: nm[small] }));
+  // (7.20.0) the simple view's sentence, figure for figure; (7.21.0) with its button, as there
+  const fast = w.fast ? fastLineHtml(splitView(split, null, nm, { dismissed: false, lockedNames: [] }, 'write')) : '';
+  return '<div class="settings-section" id="hhSplitSection"><div class="section-title">Who draws what: drawing together, tax first</div>\n<p style="font-size:14px;margin:0 0 6px;" id="hhSplitNone">' + line + '</p>' + fast + (w.fast ? limitControlsHtml(split) : '') + '</div>';
 }
 
 /** When the person chose to keep things as they are: one line, with the way back. */

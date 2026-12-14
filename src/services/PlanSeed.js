@@ -392,7 +392,7 @@ export function budgetSummaryWords(f, guide, money) {
  * @param {{ offset: number, firstTaxYear?: number }} partner   the partner's plan
  * @returns {string}   plain text (no markup)
  */
-export function householdStartWords(own, partner) {
+export function householdStartWords(own, partner, names = null) {
   const ya = +(own && own.firstTaxYear), yb = +(partner && partner.firstTaxYear);
   const years = Number.isInteger(ya) && ya > 0 && Number.isInteger(yb) && yb > 0;
   const a = years ? ya : Math.max(0, +(own && own.offset) || 0);
@@ -401,6 +401,12 @@ export function householdStartWords(own, partner) {
   const theirs = b > a;
   const year = +(theirs ? partner : own).firstTaxYear;
   const when = Number.isInteger(year) && year > 0 ? ' in ' + taxYearLabel(year) : ' later';
+  // (7.21.0) beside sentences that name the two plans' people (household.js verdictView's rule: both named as people), the line
+  // names them too: one way of naming on the page
+  if (names && names.a && names.b) {
+    const n = theirs ? names.b : names.a;
+    return `${n}’s plan begins${when}, when ${n} stops work. Until then ${n}’s pay covers ${n}’s part, and what ${n} pays in is in that plan’s pot at the start. Before then, “What you would have left, combined” counts ${n}’s pot as it is expected to be when ${n} stops.`;
+  }
   return theirs
     ? `Your partner's plan begins${when}, when they stop work. Until then their pay covers their part, and what they pay in is in that plan's pot at the start. Before then, “What you'd have left” counts their pot as it is expected to be when they stop.`
     : `This plan begins${when}, when you stop work. Until then your pay covers your part, and what you pay in is in this plan's pot at the start. Before then, “What you'd have left” counts your pot as it is expected to be when you stop.`;

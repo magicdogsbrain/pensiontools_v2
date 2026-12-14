@@ -113,6 +113,8 @@ export const HOUSEHOLD = {
     close: 'Hide the years',
     timeline: { title: 'Where the money comes from', waiting: 'To the end of the {year} tax year at least one of you is still waiting for a State Pension: those are the years when the pots do the most work.',
       columns: { year: 'Tax year', ages: 'Ages', draw: 'From the pots', a: '{name} needs', b: '{name} needs', sp: 'State Pensions', other: 'Other income that comes anyway' }, working: 'still working', ended: 'plan ended', before: 'plan not begun',
+      /** (7.21.0) a person's first year counted for its months, as their own plan's page counts it */
+      months: '{need} ({months} month{s})',
       note: 'At today’s prices, a year, before tax: each plan as it is written. Rows where something changes, and every fifth year. After a plan reaches its last age, nothing of that person’s is counted: not their spending, their State Pension or their other income. “If one of you dies first”, below, tries that properly.' },
     left: { title: 'What you would have left, combined', lead: 'Everything both plans hold — pensions, ISAs, gilts not yet repaid — at today’s prices.', columns: { year: 'Tax year', p10: 'In a bad case (the worst 1 in 10)', p50: 'Middling', p90: 'In a good case (the best 1 in 10)' } }
   },
@@ -162,12 +164,17 @@ export const HOUSEHOLD = {
     /** (7.20.0) every year of the split, not only the first */
     years: {
       title: 'Who draws what, year by year',
-      lead: 'Before tax, a year, at today’s prices. Each pair of figures is {own} → paid as a couple, tax first. A plan’s draw is what it takes from its pension and ISA; the money that comes anyway (State Pensions and other income) is the same both ways. A minus under “Tax saved” is a year when drawing together comes to more tax.',
+      lead: 'Before tax, a year, at today’s prices. Each pair of figures is {own} → paid as a couple, tax first. A plan’s draw is what it takes from its pension and ISA; the money that comes anyway (State Pensions and other income) is the same both ways. A minus under “Tax saved” is a year when drawing together comes to more tax. Years with the same figures share a row, which shows one year’s figures.',
       leadOwn: 'as the two plans are written', leadOwnAt: 'each plan drawing for itself at the need',
       columns: { year: 'Tax year', ages: 'Ages', drawA: '{name} draws', drawB: '{name} draws', taxA: '{name} pays in tax', taxB: '{name} pays in tax', taxOwn: 'Tax between you, {own}', taxTogether: 'Tax between you, as a couple', saving: 'Tax saved' },
       ownShort: 'as written', ownShortAt: 'each for itself',
       pair: '{own} → {together}',
-      total: 'In all',
+      total: 'In all: every year added up',
+      /** (7.21.0) a run of years with the same figures, one row: one year's figures, and how many years */
+      folded: '{from} to {to} ({n} years, each the same)',
+      /** (7.21.0) a plan's first year its own page counts for fewer months: the count here takes the whole year */
+      part: '{year}: counted here as a whole year',
+      partOne: '; {name}’s own plan counts {months} month{s} of it',
       notDrawing: 'not drawing'
     },
     rows: {

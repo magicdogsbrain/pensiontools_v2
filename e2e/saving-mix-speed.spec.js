@@ -19,7 +19,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, PROD, REPO, FIXED_NOW, V7_PATH, CLASSIC_PATH, plannerDrawn } from './helpers/app.js';
+import { test, expect, PROD, REPO, FIXED_NOW, V7_PATH, CLASSIC_PATH, plannerDrawn, CI_FACTOR } from './helpers/app.js';
 import { OPEN_PLACE_KEY, makeRequest } from '../src/services/OpenPlace.js';
 
 test.use({ outside: 'block' });
@@ -56,11 +56,16 @@ async function openSaving(page, planted) {
   await expect(page.locator('[data-testid="msRun"]')).toBeVisible({ timeout: 60_000 });
 }
 /** Every row of the table worked: no "Working…" and no "Not worked out yet" left. */
-const tableDone = (page) => expect.poll(async () => { const t = await page.locator('[data-testid="mixSpeedTable"]').innerText(); return /Not worked out yet|Working…/.test(t); }, { timeout: 480_000, intervals: [2000] }).toBe(false);
+// (the whole table is five rows of the earliest-age sweep: one to two and a half minutes here, and over eight on GitHub's
+// two-core runner beside another test, 7.22.0's push: the wait takes CI_FACTOR, and the whole table is waited for once)
+const tableDone = (page) => expect.poll(async () => { const t = await page.locator('[data-testid="mixSpeedTable"]').innerText(); return /Not worked out yet|Working…/.test(t); }, { timeout: 480_000 * CI_FACTOR, intervals: [2000] }).toBe(false);
+/** The first pass: every row's pension when you stop and how sure (the earliest ages may still be working). */
+const potsOf = (page) => page.locator('[data-testid="mixSpeedTable"] tbody tr').evaluateAll((rows) => rows.map((r) => [...r.querySelectorAll('td')].slice(1, 3).map((td) => td.innerText).join(' | ')));
+const potsDone = (page) => expect.poll(async () => (await potsOf(page)).every((t) => /Poor £[\d,]+/.test(t) && /of 20/.test(t)), { timeout: 240_000 * CI_FACTOR, intervals: [2000] }).toBe(true);
 
 test.describe('Your mix: speed and risk, without an account', () => {
   test('the table fills, the plan\'s own row agrees with the four numbers, another path works it again, nothing is saved', async ({ page }) => {
-    test.setTimeout(900_000);
+    test.setTimeout(900_000 * CI_FACTOR);
     await openSaving(page, plan());
     const before = JSON.stringify(await storedPlan(page));
     await expect(page.locator('[data-testid="mixSpeedTable"] tbody tr')).toHaveCount(4);
@@ -85,12 +90,13 @@ test.describe('Your mix: speed and risk, without an account', () => {
     expect(chance && chance[1]).toBe(ownPct);
 
     // another path: worked again
-    const first = await page.locator('[data-testid="mixSpeedTable"]').innerText();
+    // (its pots and how sure are waited for and compared: the earliest ages are the same sweep the first table waited out)
+    const first = await potsOf(page);
     await page.locator('[data-testid="msPath"]').selectOption('5');
     await expect(page.locator('[data-testid="msPath"]')).toHaveValue('5', { timeout: 30_000 });
     await expect(page.locator('[data-testid="mixSpeedTable"]')).toContainText(/Working…|Not worked out yet/, { timeout: 30_000 });
-    await tableDone(page);
-    expect(await page.locator('[data-testid="mixSpeedTable"]').innerText()).not.toBe(first);
+    await potsDone(page);
+    expect(await potsOf(page)).not.toEqual(first);
 
     // looking saved nothing
     expect(JSON.stringify(await storedPlan(page))).toBe(before);

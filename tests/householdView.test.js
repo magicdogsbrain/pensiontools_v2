@@ -189,8 +189,8 @@ describe('the full view\'s verdict says the simple view\'s sentences (7.12.0)', 
     expect(d.querySelector('#hhHouseholdVerdict').textContent).toBe('On course together. The household’s money lasts in more than 9 futures out of 10. Each plan is tested until its owner is 95. '
       + 'When one plan falls short, the other pays that share; the household falls short only when both have. In 37 of 1,000 futures Sam’s plan fell short and what Kim’s plan had left paid for it, typically from when Sam is 93 (87 at the earliest).');
     const cells = [...d.querySelectorAll('tbody tr')].map((tr) => [tr.children[0].textContent, tr.children[1].textContent]);
-    // (7.20.0) each plan alone says the age it is counted to, as its own page does
-    expect(cells).toEqual([['The household together', 'more than 9 futures out of 10'], ['Kim’s plan on its own, counted to 95', 'more than 9 futures out of 10 (97%)'], ['Sam’s plan on its own, counted to 95', '9 futures out of 10 (94.9%)'], ['Both plans, each lasting on its own', '9 futures out of 10 (93%)']]);
+    // (7.20.0) each plan alone is counted to its last age, as its own page counts it; the sentence above says the age and whose
+    expect(cells).toEqual([['The household together', 'more than 9 futures out of 10'], ['Kim’s plan on its own, to its last age', 'more than 9 futures out of 10 (97%)'], ['Sam’s plan on its own, to its last age', '9 futures out of 10 (94.9%)'], ['Both plans, each lasting on its own', '9 futures out of 10 (93%)']]);
   });
 });
 

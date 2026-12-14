@@ -90,8 +90,8 @@ export const HOUSEHOLD = {
     coveredPartner: 'In {n} of {of} futures your partner’s plan fell short and what your plan had left paid for it, typically from when your partner is {from}.',
     coveredPartnerEarliest: 'In {n} of {of} futures your partner’s plan fell short and what your plan had left paid for it, typically from when your partner is {from} ({earliest} at the earliest).',
     rows: { household: 'The household together', a: '{name}’s plan on its own', b: '{name}’s plan on its own', both: 'Both plans, each lasting on its own' },
-    /** (7.20.0) a plan alone, with the age it is counted to: the same count as on that plan's page ("{pct}% of 1,000 futures … to {age}") */
-    rowsTo: { a: '{name}’s plan on its own, counted to {age}', b: '{name}’s plan on its own, counted to {age}' },
+    /** (7.20.0) a plan alone, counted to its last age as on that plan's page; the age, with whose it is, is the sentence above ("… is tested until …") */
+    rowsTo: { a: '{name}’s plan on its own, to its last age', b: '{name}’s plan on its own, to its last age' },
     /** (7.20.0) what the household's figure counts, said beside it */
     counts: {
       weighted: 'The household’s figure counts how long either of you is likely to live, as each plan’s page counts one person.',

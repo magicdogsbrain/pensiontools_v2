@@ -75,11 +75,13 @@ test('s12 · Kim and Sam: Sam stops at 62 instead of 63, and the household check
     q.never('Sam\'s home', overPay, { must: 'no share of pay above all of Sam\'s pay', byHand: 'Sam\'s own part can be no more than the £38,000 a year Sam earns', owner: 'SAVER' });
     const after = await q.step('check again', () => check(page, sam));
     if (p62 !== null) {
-      const start = KIM66.pot + KIM66.isa + p62;
-      q.reach(`the household's starting pot, £${start.toLocaleString('en-GB')}`, moneyAll(after).some((v) => Math.abs(v - start) <= 1000), { did: `sums on the page: ${moneyAll(after).slice(0, 8).map((v) => `£${v.toLocaleString('en-GB')}`).join(', ')}`, byHand: `320,000 (Kim's) + £${p62.toLocaleString('en-GB')} (Sam's at 62)`, owner: 'COUPLE' });
+      // (7.20.0) Kim's pots are counted now and Sam's at the stop: two dates, so the page says each and never adds them up
+      const start = KIM66.pot + KIM66.isa;
+      q.reach(`the household's starting pots, £${start.toLocaleString('en-GB')} (Kim's, now) and £${p62.toLocaleString('en-GB')} (Sam's at 62)`, moneyAll(after).some((v) => Math.abs(v - start) <= 1000) && moneyAll(after).some((v) => Math.abs(v - p62) <= 1000), { did: `sums on the page: ${moneyAll(after).slice(0, 8).map((v) => `£${v.toLocaleString('en-GB')}`).join(', ')}`, byHand: `320,000 (Kim's) and £${p62.toLocaleString('en-GB')} (Sam's at 62), two dates`, owner: 'COUPLE' });
+      q.never('the household check', moneyAll(after).filter((v) => Math.abs(v - (start + p62)) <= 1000).map((v) => `£${v.toLocaleString('en-GB')}`), { must: 'no sum of two pots counted at different dates', owner: 'COUPLE' });
     }
     // the verdict's words and its percentage agree
-    const v = /(\d{1,3})%/.exec(after); const n = /(\d+) (?:times )?in 20/.exec(after);
+    const v = /(\d{1,3})%/.exec(after); const n = /(\d+) (?:times )?in 20\b/.exec(after);   // (7.20.0) never "… in 2027/28", a tax year
     if (v && n) q.exact(`the verdict's "N in 20" for ${v[1]}%`, Number(n[1]), nIn20(Number(v[1])), { byHand: `round(${v[1]} ÷ 5)`, owner: 'MEASURE' });
     // whose age, and both chances after "check again"
     const flat = (await visibleText(page, 'plan.household.result')).replace(/\s+/g, ' ');

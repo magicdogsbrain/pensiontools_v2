@@ -161,8 +161,8 @@ describe('the pooled verdict first (2.10), each plan alone second', () => {
     expect(one(root, `${T}.headline`).textContent).toMatch(/^(On course together|Not on course yet, together|At risk, together)\. The household’s money lasts in .* futures out of 10\.$/);
     expect(one(root, `${T}.pooled`).textContent).toBe(HOUSEHOLD.verdict.pooled);
     expect(all(root, `[data-testid="${T}.rows"] tr`).map((tr) => tr.getAttribute('data-row'))).toEqual(['household', 'a', 'b', 'both']);
-    // (7.20.0) a plan alone says the age it is counted to, as its own page's count does
-    expect(root.querySelector(`[data-testid="${T}.rows"] tr[data-row="a"] th`).textContent).toMatch(/^Alex’s plan’s plan on its own, counted to \d+$/);
+    // (7.20.0) a plan alone is counted to its last age, as its own page's count is; the age, with whose, is the sentence above
+    expect(root.querySelector(`[data-testid="${T}.rows"] tr[data-row="a"] th`).textContent).toBe('Alex’s plan’s plan on its own, to its last age');
     expect(root.querySelector(`[data-testid="${T}.rows"] tr[data-row="a"]`).getAttribute('data-pct')).toBe(String(Math.round((1 - r.own.rA.ruin.mc / 100) * 100)));
     expect(text).toContain('Pots & Valves for Alex’s plan, Pots & Valves for Sam’s plan');
     expect(one(root, `${T}.ran`).textContent).toBe('Tried in 2 runs (1.4 s).');

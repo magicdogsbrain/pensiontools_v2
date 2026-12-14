@@ -46,7 +46,7 @@ export const RELEASES = [
       'Who draws what, year by year: every tax year with each of your ages, what each of you draws from pension and ISA before tax, the tax each of you pays (each plan drawing for itself, then drawn as a couple), the tax between you both ways and the tax saved. The headline is its total over those years, and when drawing together comes to more tax over them than it saves at first, it says so.',
       'The sentence under the headline explains the saving with the figures of the first year that saves, and leaves out anything that comes to nothing.',
       'The year tables say tax years, with each of your ages, and say when a plan has not begun.',
-      'Each plan on its own says the age it is counted to, the same count as on that plan’s own page, and the household’s figure says what it counts.',
+      'Each plan on its own is counted to its last age, the same count as on that plan’s own page, and the household’s figure says what it counts.',
       'The full view’s Household tab says the simple view’s words, figure for figure, and its opening lines say only what is true before a check.'
     ],
     corrections: [

@@ -24,8 +24,17 @@ function couple() {
   const s = a.stressTool.settings; s.equityMin *= 4; s.bondMin *= 4; s.cashTarget *= 4; s.baseSalary = 70000;   // unequal pots, so who draws what applies
   return { a, b };
 }
+/** Text with every object's keys in order: the store hands a map back in its own order after a write. */
+const canon = (v) => (Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map((k) => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v));
 /** A stored plan without the household's need and the save stamps: what must not move. */
-const rest = (p) => { const x = JSON.parse(JSON.stringify(p)); if (x.household) delete x.household.need; delete x.lastModified; delete x.updatedAt; return JSON.stringify(x); };
+const rest = (p) => { const x = JSON.parse(JSON.stringify(p)); if (x.household) delete x.household.need; delete x.lastModified; delete x.updatedAt; return canon(x); };
+/** The paths at which two stored plans differ (beyond the need and the stamps), for a readable failure. */
+function movedPaths(x, y, at = '') {
+  if (canon(x) === canon(y)) return [];
+  if (!x || !y || typeof x !== 'object' || typeof y !== 'object') return [at || '(root)'];
+  return [...new Set([...Object.keys(x), ...Object.keys(y)])].flatMap((k) => movedPaths(x[k], y[k], at ? at + '.' + k : k));
+}
+const strip = (p) => JSON.parse(rest(p));
 const byId = async (uid) => Object.fromEntries((await plansOf(uid)).map((p) => [p.id, p]));
 
 test.beforeEach(async () => { await clearEmulators(); });
@@ -51,8 +60,8 @@ test('the need kept once for the two of you: one write of household.need, the ch
   await expect(page.getByTestId(`${T}.need.kept`)).toHaveText('Kept for the two of you: £64,000 a year after tax.', { timeout: 60_000 });
   await expect.poll(async () => JSON.stringify(((await byId(uid))[A_ID].household || {}).need ?? null), { timeout: 30_000 }).toBe(JSON.stringify({ amount: 64000, partnerScenarioId: B_ID }));
   const kept = await byId(uid);
-  expect(rest(kept[A_ID]), 'this plan: only the need').toBe(rest(before[A_ID]));
-  expect(rest(kept[B_ID]), 'the partner\'s plan untouched').toBe(rest(before[B_ID]));
+  expect(movedPaths(strip(kept[A_ID]), strip(before[A_ID])), 'this plan: only the need').toEqual([]);
+  expect(movedPaths(strip(kept[B_ID]), strip(before[B_ID])), 'the partner\'s plan untouched').toEqual([]);
 
   // the check at the need
   await page.getByTestId(`${T}.check`).click();
@@ -82,11 +91,14 @@ test('the need kept once for the two of you: one write of household.need, the ch
   await expect(page.locator('#hhNeedKept')).toHaveText('Kept for the two of you: £64,000 a year after tax.', { timeout: 60_000 });
   await expect(page.locator('#hhNeedAmount')).toHaveValue('64000');
 
-  // cleared from the full view: still nothing else moves
+  // cleared from the full view: nothing of the plan's own moves. (A plan saved before the schema it is read with is brought up
+  // to date by its first save from the full view — FirestoreService.saveScenario writes it whole then, for any save — so this
+  // fixture gains its schema version and the two defaults it is read with anyway; no figure of either plan changes.)
+  const UPGRADE = ['schemaVersion', 'stressTool.settings.chargesPct', 'stressTool.settings.isaGrowth'];
   await page.locator('#hhNeedClear').click();
   await expect(page.locator('#hhNeedKept')).toHaveCount(0, { timeout: 60_000 });
   await expect.poll(async () => JSON.stringify(((await byId(uid))[A_ID].household || {}).need ?? null), { timeout: 30_000 }).toBe('null');
   const cleared = await byId(uid);
-  expect(rest(cleared[A_ID])).toBe(rest(before[A_ID]));
-  expect(rest(cleared[B_ID])).toBe(rest(before[B_ID]));
+  for (const path of movedPaths(strip(cleared[A_ID]), strip(before[A_ID]))) expect(UPGRADE, 'this plan: ' + path).toContain(path);
+  expect(movedPaths(strip(cleared[B_ID]), strip(before[B_ID])), 'the partner\'s plan untouched').toEqual([]);
 });

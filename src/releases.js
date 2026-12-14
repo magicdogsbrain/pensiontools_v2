@@ -38,6 +38,39 @@ const gbp = (v) => '£' + Math.round(+v || 0).toLocaleString('en-GB');
 
 export const RELEASES = [
   {
+    version: '7.21.0', date: '2026-12-14', engineVersion: ENGINE_VERSION,
+    title: 'Your household: if one of you dies first, counted future by future, and what you could leave after you both',
+    summary: 'If one of you dies first now follows what is left of that person’s plan into the plan of the one who is left, in each future the check counts, and shows what the one left lives on each year, how often their money lasts beside the household’s chance with both of you alive, and the same for a death every five years. A new part, After you both, shows what the two of you could typically leave and a rough inheritance tax figure after the second death, from the rules as we read them on gov.uk today. Neither plan changes.',
+    changes: [
+      'If one of you dies first: what the plan of the one who dies has left at the death goes to the one who is left, in each future counted, and pays what their plan falls short. It shows their chance to their own last age beside the household’s with both of you alive, how many futures fall short and when, and what is inherited in a bad, middle and good future.',
+      'What the one who is left lives on each year, by source: State Pension, final-salary pension, other income and what comes from the pots, for the first years after the death and the tightest year.',
+      'A table of a death every five years from today until the first of your two plans ends, for each of you.',
+      'A new box for State Pension inherited by the one who is left. Left blank, they keep only the State Pension in their name.',
+      'After you both: what the two of you could typically leave every five years and when both plans end, with a sum you would like to leave counted over the futures; and a rough inheritance tax figure after the second death at three ages, in a middle and a bad future. You can type whether you are married or civil partners, a home’s value and whether it goes to children or grandchildren, and other money. With nothing typed it counts the pensions and ISAs only, and says so. It says the date of the rules, that they can change, and what it leaves out.',
+      'Who draws what: years with the same figures share a row; the first year, when only part of it is left, says so; the lines name each of you; and a button tries the split with no limit on the smaller pension when that would save more.',
+      'The full view’s Household tab asks and says the same, figure for figure.'
+    ],
+    corrections: [
+      'If one of you dies first gave one middling and one bad case. It now counts every future the household check counts, and the one left no longer receives the State Pension of the one who died unless you type it.'
+    ],
+    effects: {
+      budget: [],
+      stress: [],
+      strategies: [],
+      decision: [],
+      accumulation: [],
+      household: [
+        'Nothing in either plan moves: no income, no pots, no setting.',
+        'If one of you dies first gives new figures and words when you ask it again.',
+        'A plan keeps new figures only when you press Keep these figures in After you both: the boxes as typed, and which partner’s plan they are for.'
+      ]
+    },
+    actions: [],
+    notes: [
+      'The inheritance tax figure is rough and is not advice. It leaves out gifts, trusts, gifts to charity, business and farm reliefs, anything abroad and the income tax on an inherited pension, and it never suggests ways to pay less tax.'
+    ]
+  },
+  {
     version: '7.20.0', date: '2026-12-13', engineVersion: ENGINE_VERSION,
     title: 'Your household: one figure for what you need, and who draws what each year',
     summary: 'Your household now starts from one figure for what the two of you need after tax a year, at today’s prices: your shared budget if the two plans share one, else what the two plans as written pay. You can keep your own figure, and keeping it changes neither plan. Who draws what now shows every year: what each of you draws before tax, the tax each of you pays both ways and the tax saved, with the total over those years as its headline. Each person’s years now match their own plan.',

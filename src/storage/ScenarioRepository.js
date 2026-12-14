@@ -41,7 +41,7 @@ import { taskPatch } from '../answers/plan/tasks.js';
 import { savingPatch } from '../answers/plan/saving.js';
 import { accumulationTabPatch } from '../answers/plan/accumulationTab.js';
 import { fourNumbersPlanPatch } from '../answers/plan/fourNumbers.js';
-import { needPatches } from '../answers/plan/household.js';
+import { needPatches, estatePatches } from '../answers/plan/household.js';
 import { saverInputsOf } from '../answers/plan/saverInputs.js';
 import { localDay } from '../answers/plan/dates.js';
 import { upgradeScenario } from '../firebase/scenarioMigration.js';
@@ -1011,6 +1011,24 @@ export async function setHouseholdNeed(amount, partnerScenarioId) {
   if (!partner) throw new Error('No partner plan');
   const p = needPatches(scenario, partner, amount == null ? null : amount);
   if (!p.ok) throw new Error('Not a figure that can be kept');
+  for (const w of p.writes) await saveScenario(w.planId, w.patch);
+  invalidateScenarioCache();
+  return p;
+}
+
+/**
+ * (7.21.0) "After you both": the figures kept for the pair (answers/plan/household.js estatePatches: on this plan for this
+ * partner, the partner's copy for the pair cleared), or cleared (values null). `household.estate` only.
+ */
+export async function setHouseholdEstate(values, partnerScenarioId) {
+  const scenario = await getActiveScenarioAsync();
+  if (!scenario) throw new Error('No active scenario');
+  refuseClosedHousehold(scenario);
+  const list = await listScenariosAsync();
+  const partner = (Array.isArray(list) ? list : []).find((sc) => sc && String(sc.id) === String(partnerScenarioId));
+  if (!partner) throw new Error('No partner plan');
+  const p = estatePatches(scenario, partner, values == null ? null : values);
+  if (!p.ok) throw new Error('Not figures that can be kept');
   for (const w of p.writes) await saveScenario(w.planId, w.patch);
   invalidateScenarioCache();
   return p;

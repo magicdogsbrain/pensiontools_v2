@@ -39,6 +39,7 @@ import { closedReading } from '../../services/PlanClosedReading.js';
 import { runKeyOf } from './lasts.js';
 import { partnerOf, partnerIdOf, linkedByOf } from '../../services/HouseholdLink.js';
 import { pounds } from './income.js';
+import { IHT_RULES, LEFT_OUT, ihtAt, leftByYear, shareLeaving } from '../../services/Estate.js';
 import { HOUSEHOLD_FIELDS, HOUSEHOLD_WRITES, PAID_BYS, LATER_DRAFT_WRITES } from './schema.js';
 import { laterDraftPatch } from './moveStart.js';
 import { dateOf, dayWords } from './dates.js';
@@ -118,6 +119,8 @@ export function boxesOf(plan, partner, { today }) {
     'need.amount': (() => { const k = storedNeedOf(plan, partner); return k ? String(k.amount) : ''; })(),   // the need kept for the pair (7.20.0)
     'limit.kind': 'none', 'limit.age': String(s.spAge[s.smaller] || 67), 'limit.amount': '',
     'survivor.who': 'a', 'survivor.atAge': String(ageOf('a') + CHECK_DEFAULTS.survivorInYears), 'survivor.spendPct': String(CHECK_DEFAULTS.spendPct), 'survivor.dbPct': String(CHECK_DEFAULTS.dbPct), 'survivor.spPassed': '',
+    // (7.21.0) "After you both": the figures kept for the pair, else blank (counted as nothing) and an age ten years before the end
+    ...estateBoxesOf(plan, partner, s, now0(today)),
     'care.who': 'a', 'care.fromAge': String(ageOf('a') + CHECK_DEFAULTS.careInYears), 'care.years': String(CHECK_DEFAULTS.careYears), 'care.cost': String(CHECK_DEFAULTS.careCost),
     'budget.shared': read.budget.sharedWithPartner ? 'yes' : 'no', 'budget.mySharePct': String(Number.isFinite(+read.budget.mySharePct) ? +read.budget.mySharePct : (Number.isFinite(+b.mySharePct) ? +b.mySharePct : 50))
   };
@@ -186,6 +189,56 @@ function readCards(budget, typed) {
   return out;
 }
 
+// ---- "After you both" (7.21.0) ------------------------------------------------------------------------------------------
+/** The boxes of "After you both", in the plan draft. */
+export const ESTATE_PATHS = Object.freeze(['estate.married', 'estate.home', 'estate.homeToChildren', 'estate.other', 'estate.sumToLeave', 'estate.atAge']);
+const now0 = (today) => dateOf(today);
+const wholeOrNull = (v, lo = 1, hi = 50000000) => { const x = Math.round(+v); return Number.isFinite(x) && x >= lo && x <= hi ? x : null; };
+/** The figures as the boxes give them (checkHousehold's values), the shape kept: yes/no, whole pounds or null, an age or null. */
+export function estateValuesOf(values) {
+  const v = values || {};
+  return { married: v['estate.married'] === 'yes' ? 'yes' : 'no', home: wholeOrNull(v['estate.home']), homeToChildren: v['estate.homeToChildren'] === 'yes' ? 'yes' : 'no',
+    other: wholeOrNull(v['estate.other']), sumToLeave: wholeOrNull(v['estate.sumToLeave']), atAge: wholeOrNull(v['estate.atAge'], 18, 120) };
+}
+/** The figures kept for this pair (household.estate on either plan, naming the other): { estate, on: 'mine' | 'theirs' } or null. */
+export function storedEstateOf(plan, partner) {
+  if (!plan || !partner) return null;
+  const of = (p, other) => { const e = p && p.household && isObj(p.household.estate) ? p.household.estate : null; return e && String(e.partnerScenarioId) === String(other.id) ? e : null; };
+  const clean = (e) => ({ married: e.married === 'yes' ? 'yes' : 'no', home: wholeOrNull(e.home), homeToChildren: e.homeToChildren === 'yes' ? 'yes' : 'no', other: wholeOrNull(e.other), sumToLeave: wholeOrNull(e.sumToLeave), atAge: wholeOrNull(e.atAge, 18, 120) });
+  const mine = of(plan, partner);
+  if (mine) return { estate: clean(mine), on: 'mine' };
+  const theirs = of(partner, plan);
+  return theirs ? { estate: clean(theirs), on: 'theirs' } : null;
+}
+/** The age "After you both" looks at besides the two last ages: ten years before this plan's person's last age, after today. */
+function estateAgeOf(s, now) {
+  const last = s && s.ssA ? planEndAgeOf(s.ssA, now) : null;
+  const age = s ? s.ageA : null;
+  if (!(last > 0)) return null;
+  return Math.max(age != null ? age + 1 : 0, last - 10);
+}
+function estateBoxesOf(plan, partner, s, now) {
+  const k = storedEstateOf(plan, partner);
+  const e = k ? k.estate : null;
+  const str = (v) => (v == null ? '' : String(v));
+  const age = e && e.atAge != null ? e.atAge : estateAgeOf(s, now);
+  return { 'estate.married': e ? e.married : 'no', 'estate.home': str(e && e.home), 'estate.homeToChildren': e ? e.homeToChildren : 'no', 'estate.other': str(e && e.other), 'estate.sumToLeave': str(e && e.sumToLeave), 'estate.atAge': str(age) };
+}
+/**
+ * "Keep these figures" / "Clear the figures kept" (7.21.0): the figures (estateValuesOf) kept on this plan for this partner, the
+ * partner's copy for the pair cleared — `household.estate` only, as household.need is kept (needPatches). `values` null clears.
+ */
+export function estatePatches(plan, partner, values) {
+  if (!plan || !partner) return { ok: false, errors: { plan: 'noPartner' }, writes: [] };
+  const was = (p) => (p.household && 'estate' in p.household ? copy(p.household.estate) : undefined);
+  const names = (p, other) => !!(p.household && isObj(p.household.estate) && String(p.household.estate.partnerScenarioId) === String(other.id));
+  const next = values == null ? null : { ...estateValuesOf(Object.fromEntries(Object.entries(values).map(([k, v]) => ['estate.' + k, v]))), partnerScenarioId: String(partner.id) };
+  const writes = [];
+  if (next != null || names(plan, partner)) writes.push({ planId: String(plan.id), patch: declared({ 'household.estate': next }), previous: { 'household.estate': was(plan) } });
+  if (names(partner, plan)) writes.push({ planId: String(partner.id), patch: declared({ 'household.estate': null }), previous: { 'household.estate': was(partner) } });
+  return { ok: true, errors: {}, writes, line: { id: next == null ? 'estateCleared' : 'estateKept', slots: {} } };
+}
+
 /** Text as typed → the values the runs and the writes take, with every problem by path. */
 export function checkHousehold(plan, partner, typed, { today }) {
   const boxes = boxesOf(plan, partner, { today });
@@ -226,7 +279,8 @@ export function checkHousehold(plan, partner, typed, { today }) {
     ? { who: values['survivor.who'], atAge: values['survivor.atAge'], spendPct: values['survivor.spendPct'], dbPct: values['survivor.dbPct'], spPassed: values['survivor.spPassed'] != null ? values['survivor.spPassed'] : null, need: errors['need.amount'] ? null : need } : null;
   const care = ['care.who', 'care.fromAge', 'care.years', 'care.cost'].every((k) => values[k] != null)
     ? { who: values['care.who'], fromAge: values['care.fromAge'], years: values['care.years'], cost: values['care.cost'] } : null;
-  return { ok, values, errors, applies: app, cards, read, run: { limit, need, survivor, care }, boxes, shown, need: hn };
+  const estate = ESTATE_PATHS.some((k) => errors[k]) ? null : estateValuesOf(values);
+  return { ok, values, errors, applies: app, cards, read, run: { limit, need, survivor, care, estate }, boxes, shown, need: hn };
 }
 
 // ---- the writes -------------------------------------------------------------------------------------------------------------
@@ -706,6 +760,50 @@ export function survivorResultView(r, names, sids = {}) {
   };
 }
 
+/**
+ * (7.21.0) "After you both", both views (HouseholdScreen's Estate, householdView.estateSectionHtml): what is typically left every
+ * five years and when both plans end, from the household check's combined money (potFan, its end values: the pensions and
+ * ISAs together, today's money); the share of futures leaving at least a sum; a rough inheritance tax figure at the second
+ * death at three ages (the earlier age asked, and each plan's last age), in the middle future and a bad one (Estate.ihtAt);
+ * what it leaves out; the boxes kept or typed. Couples only: null without a partner.
+ */
+export function estateView(c, result, saved, names, now, editable) {
+  const kept = storedEstateOf(saved.plan, saved.partner);
+  const typed = c.run.estate;
+  const errs = ESTATE_PATHS.some((k) => c.errors[k]);
+  const dirty = !errs && typed && text(typed) !== text(kept ? kept.estate : estateValuesOf(Object.fromEntries(Object.entries(estateBoxesOf(saved.plan, saved.partner, saved, now)).map(([k, v]) => [k, v === '' ? null : v]))));
+  const base = { kept: !!kept, dirty: !!dirty, canKeep: !!editable && !!dirty, canClear: !!editable && !!kept, ruleDate: dayWords(IHT_RULES.read), sources: estateSources(), leftOut: LEFT_OUT };
+  const C = result && result.ok && result.own && result.own.combined ? result.own.combined : null;
+  if (!C || !Array.isArray(C.potFan) || !C.potFan.length || !typed) return { ...base, ran: false };
+  const fan = C.potFan, last = fan[fan.length - 1].year;
+  const ty0 = taxYearStartOf(now);
+  const tl = Array.isArray(result.timeline) ? result.timeline : [];
+  const r0 = tl[0] || {};
+  const ageAt = (k, cy) => { const r = tl.find((x) => x.year === cy); const a = r ? r[k] : (r0[k] != null ? r0[k] + cy : null); return a == null ? null : a; };
+  const yearOf = (k, age) => { const r = tl.find((x) => x[k] === age); return r ? r.year : (r0[k] != null ? age - r0[k] : null); };
+  const years = [];
+  for (let y = 5; y < last; y += 5) if (y >= fan[0].year) years.push(y);
+  years.push(last);
+  const left = leftByYear(fan, years).map((x) => ({ year: taxYearLabel(ty0 + x.year), atEnd: x.year === last, ageA: String(ageAt('ageA', x.year) ?? ''), ageB: String(ageAt('ageB', x.year) ?? ''), low: pounds(x.low), middle: pounds(x.middle), high: pounds(x.high) }));
+  // the second death at three ages: the earlier one asked (this plan's person's), and each plan's last age
+  const endA = saved.ssA ? planEndAgeOf(saved.ssA, now) : null, endB = saved.ssB ? planEndAgeOf(saved.ssB, now) : null;
+  const asks = [['a', typed.atAge], ['a', endA], ['b', endB]].filter(([, age]) => age != null).map(([w, age]) => ({ w, age, y: yearOf(w === 'a' ? 'ageA' : 'ageB', age) }))
+    .filter((x) => x.y != null && x.y >= 1).map((x) => ({ ...x, y: Math.min(x.y, last) }));
+  const seen = new Set();
+  const rows = asks.sort((p, q) => p.y - q.y).filter((x) => (seen.has(x.y) ? false : (seen.add(x.y), true))).map((x) => {
+    const at = leftByYear(fan, [x.y])[0];
+    const iht = (pots) => ihtAt({ pots, married: typed.married === 'yes', home: typed.home || 0, homeToDescendants: typed.homeToChildren === 'yes', other: typed.other || 0, taxYear: ty0 + x.y });
+    const m = iht(at.middle), b = iht(at.low);
+    return { year: taxYearLabel(ty0 + x.y), name: names[x.w], age: String(x.age), middle: { estate: pounds(m.estate), tax: pounds(m.tax) }, bad: { estate: pounds(b.estate), tax: pounds(b.tax) }, tapered: m.tapered > 0 };
+  });
+  const sum = typed.sumToLeave != null && Array.isArray(C.ends) && C.ends.length ? { ...shareLeaving(C.ends, typed.sumToLeave), amount: pounds(typed.sumToLeave) } : null;
+  // the notes under the tax table, in order (copy keys of HOUSEHOLD.estate): what is counted, the marriage rule, a reduced band
+  const notes = [!typed.home && !typed.other ? 'potsOnly' : typed.home ? 'home' : null, typed.homeToChildren === 'yes' && typed.home ? 'homeToChildren' : null,
+    typed.married === 'yes' ? 'married' : 'notMarried', rows.some((r) => r.tapered) ? 'tapered' : null].filter(Boolean);
+  return { ...base, ran: true, left, rows, notes, sum: sum ? { count: String(sum.k), n: String(sum.n), amount: sum.amount } : null };
+}
+const estateSources = () => [...new Set(['nilRateBand', 'residenceNilRateBand', 'rate', 'pensionsInEstate', 'isasInEstate'].map((k) => IHT_RULES[k].source))];
+
 /** The survivor's question and result (the page's memory), in words. */
 function survivorView(S, names, sids) {
   if (!S) return { status: 'off' };
@@ -801,6 +899,8 @@ export function householdOf(entries, id, { today, typed = null, H = null, source
     need: partner && !(pe.newer || pe.failed) ? needView(c, saved, names, now, !readonly && !closed) : null,
     survivor: survivorView(h ? h.survivor : null, names, sids),
     care: careView(h ? h.care : null, names),
+    // (7.21.0) "After you both": couples only
+    estate: partner && !(pe.newer || pe.failed) ? estateView(c, result, { ...saved, plan, partner }, names, now, !readonly && !closed) : null,
     // the confirm shown and the copies kept belong to the page, not to a run's key (a confirm may open before any run)
     pick: H ? H.pick || null : null, kept: H && H.kept ? H.kept : null, changes: sp && sp.ok ? sp.changes : [],
     budget: { from: saved.budget.from, to: saved.budget.to, shared: !!(saved.budget.from || saved.budget.to) },

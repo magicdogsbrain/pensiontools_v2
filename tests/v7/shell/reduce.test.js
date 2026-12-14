@@ -322,6 +322,7 @@ const anyAction = fc.oneof(
   fc.constantFrom('p1', 'p2').map((planId) => ({ type: A.PLAN_SPLIT, planId })),
   fc.tuple(fc.constantFrom('p1', 'p2'), fc.boolean()).map(([planId, dismiss]) => ({ type: A.PLAN_DISMISS, planId, dismiss })),
   fc.tuple(fc.constantFrom('p1', 'p2'), fc.boolean()).map(([planId, keep]) => ({ type: A.PLAN_NEED, planId, keep })),
+  fc.tuple(fc.constantFrom('p1', 'p2'), fc.boolean()).map(([planId, keep]) => ({ type: A.PLAN_ESTATE, planId, keep })),
   fc.tuple(fc.constantFrom('p1', 'p2'), fc.boolean()).map(([planId, share]) => ({ type: A.PLAN_BUDGET_SHARE, planId, share })),
   fc.constantFrom('p1', 'p2').map((planId) => ({ type: A.SPLIT_KEPT, planId, ids: { a: 'Kq8LwT2mJv5PzYc9BnRd', b: 'guest-k3v9x1qa' }, names: { a: 'One — drawing together', b: 'Two — drawing together' }, where: 'account' })),
   // "What you hold" and "Moving to your plan's mix" (road-to-7.md step 10)

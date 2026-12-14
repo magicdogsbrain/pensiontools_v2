@@ -666,6 +666,14 @@ export const HOUSEHOLD_FIELDS = Object.freeze([
   { path: 'care.fromAge',       type: 'age',    min: 18, max: 110, required: true },
   { path: 'care.years',         type: 'count',  min: 1, max: 15, required: true },
   { path: 'care.cost',          type: 'money',  min: 1, max: 1000000, required: true },
+  // (7.21.0) "After you both": married or civil partners, a home and where it goes, other money, a sum to leave, one earlier age
+  // to look at (this plan's person's) — kept as household.estate only on "Keep these figures"; blank boxes count nothing
+  { path: 'estate.married',     type: 'choice', options: YES_NO, default: 'no' },
+  { path: 'estate.home',        type: 'money',  min: 1, max: 50000000 },
+  { path: 'estate.homeToChildren', type: 'choice', options: YES_NO, default: 'no' },
+  { path: 'estate.other',       type: 'money',  min: 1, max: 50000000 },
+  { path: 'estate.sumToLeave',  type: 'money',  min: 1, max: 50000000 },
+  { path: 'estate.atAge',       type: 'age',    min: 18, max: 120 },
   { path: 'budget.shared',      type: 'choice', options: YES_NO, default: 'no' },
   { path: 'budget.mySharePct',  type: 'count',  min: 0, max: 100, required: true, when: { 'budget.shared': 'yes' } }
 ].map(Object.freeze));
@@ -686,6 +694,9 @@ export const HOUSEHOLD_WRITES = Object.freeze([
   // (7.20.0) what the two of you need, after tax, a year, in today's money: { amount, partnerScenarioId }, kept on one of the two
   // plans for this pair (household.js needPatches); it changes no income — "Use this split" is the only write of a plan's income
   'household.need',
+  // (7.21.0) "After you both": the boxes kept for this pair ({ married, home, homeToChildren, other, sumToLeave, atAge,
+  // partnerScenarioId }), on one of the two plans (household.js estatePatches); it changes no plan's figures
+  'household.estate',
   'stressTool.settings.incomeShape',
   'stressTool.settings.incomeSteps',
   'stressTool.settings.targetSchedule',

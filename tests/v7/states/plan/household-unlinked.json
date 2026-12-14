@@ -9,7 +9,7 @@
   "env": {
     "today": "2026-09-30",
     "build": "test",
-    "appVersion": "7.20.0",
+    "appVersion": "7.21.0",
     "historyEnd": null
   },
   "session": {
@@ -1725,6 +1725,15 @@
               "error": null
             },
             {
+              "path": "survivor.spPassed",
+              "type": "money",
+              "options": null,
+              "applies": true,
+              "shown": "",
+              "saved": "",
+              "error": null
+            },
+            {
               "path": "care.who",
               "type": "choice",
               "options": [
@@ -1764,6 +1773,66 @@
               "error": null
             },
             {
+              "path": "estate.married",
+              "type": "choice",
+              "options": [
+                "yes",
+                "no"
+              ],
+              "applies": true,
+              "shown": "no",
+              "saved": "no",
+              "error": null
+            },
+            {
+              "path": "estate.home",
+              "type": "money",
+              "options": null,
+              "applies": true,
+              "shown": "",
+              "saved": "",
+              "error": null
+            },
+            {
+              "path": "estate.homeToChildren",
+              "type": "choice",
+              "options": [
+                "yes",
+                "no"
+              ],
+              "applies": true,
+              "shown": "no",
+              "saved": "no",
+              "error": null
+            },
+            {
+              "path": "estate.other",
+              "type": "money",
+              "options": null,
+              "applies": true,
+              "shown": "",
+              "saved": "",
+              "error": null
+            },
+            {
+              "path": "estate.sumToLeave",
+              "type": "money",
+              "options": null,
+              "applies": true,
+              "shown": "",
+              "saved": "",
+              "error": null
+            },
+            {
+              "path": "estate.atAge",
+              "type": "age",
+              "options": null,
+              "applies": true,
+              "shown": "86",
+              "saved": "86",
+              "error": null
+            },
+            {
               "path": "budget.shared",
               "type": "choice",
               "options": [
@@ -1794,13 +1863,23 @@
               "who": "a",
               "atAge": 74,
               "spendPct": 70,
-              "dbPct": 50
+              "dbPct": 50,
+              "spPassed": null,
+              "need": null
             },
             "care": {
               "who": "a",
               "fromAge": 79,
               "years": 3,
               "cost": 90000
+            },
+            "estate": {
+              "married": "no",
+              "home": null,
+              "homeToChildren": "no",
+              "other": null,
+              "sumToLeave": null,
+              "atAge": 86
             }
           },
           "status": "idle",
@@ -1823,6 +1902,7 @@
           "care": {
             "status": "off"
           },
+          "estate": null,
           "pick": null,
           "kept": null,
           "changes": [],

@@ -458,13 +458,16 @@ describe('reads only: nothing new is written to any plan', () => {
     // does (accumulationTool.settings and .history, already on the list), so the order moves and the hash with it.
     // 7.20.0 adds one, on purpose: what the two of you need, kept for the pair (household.need, household.js needPatches), written
     // only by "Keep … as what you need" or "Clear the figure kept", never a plan's income. Opening a plan still writes nothing (below).
-    expect(ALL_WRITES.length).toBe(156);
+    // 7.21.0 adds one, on purpose: the figures of "After you both", kept for the pair (household.estate, household.js
+    // estatePatches), written only by "Keep these figures" or "Clear the figures kept", never a plan's income.
+    expect(ALL_WRITES.length).toBe(157);
     expect(ALL_WRITES).toContain('household.need');
+    expect(ALL_WRITES).toContain('household.estate');
     expect(ALL_WRITES).not.toContain('stressTool.settings.potAtRetirement');
     expect(ALL_WRITES).toContain('stressTool.settings.legacyFirstTaxYear');
     expect(ALL_WRITES).toContain('planAmendments');
     for (const k of ['decisionTool.settings.spendingMigratedFrom', 'decisionTool.settings.dbStartYear', 'decisionTool.settings.strategyState', 'decisionTool.settings.extraIncomes', 'decisionTool.settings.extraWithdrawals', 'strategy.params']) expect(ALL_WRITES).not.toContain(k);
-    expect(createHash('sha256').update(JSON.stringify(ALL_WRITES)).digest('hex')).toBe('03ffb89f4023d418c4cc66b1c9ed7d4398805f00b6cb2331bf2a197676c6bd2b');
+    expect(createHash('sha256').update(JSON.stringify(ALL_WRITES)).digest('hex')).toBe('884b2245a297fbccf049a9d3bc3a3efdce14098d08aa2c6be8f7d563044151f5');
   });
   /** The one write file with a fake firestore that records every call, on an account's plans. */
   function browse(raws, planId) {

@@ -306,7 +306,7 @@ describe('the worker: the three household messages, and the client\'s lanes', ()
     expect(await collect(handle, { id: 6, type: 'household', plan, env: {} })).toEqual([{ id: 6, error: expect.stringMatching(/no partner/) }]);
     expect(await collect(handle, { id: 7, type: 'householdCare', plan, partner, env: {} })).toEqual([{ id: 7, error: expect.stringMatching(/no boxes/) }]);
   });
-  it('the real run, loaded lazily by the handler: the pooled verdict then plain data, two runs on the couple; the survivor, three', { timeout: 120_000 }, async () => {
+  it('the real run, loaded lazily by the handler: the pooled verdict then plain data, two runs on the couple; the survivor, with a death every five years', { timeout: 120_000 }, async () => {
     const handle = createHandler();
     const wait = async (out) => { for (let i = 0; i < 2400 && !out.some((m) => 'result' in m || 'error' in m); i++) await new Promise((r) => setTimeout(r, 25)); return out.at(-1); };
     const one = [];
@@ -318,7 +318,9 @@ describe('the worker: the three household messages, and the client\'s lanes', ()
     const two = [];
     handle({ id: 8, type: 'householdSurvivor', plan, partner, env: { today: TODAY, boxes: { who: 'b', atAge: 70, spendPct: 70, dbPct: 50 } } }, (m) => two.push(m));
     const r2 = await wait(two);
-    expect(r2.result).toMatchObject({ affordable: true, who: 'b', atAge: 70, basis: { runs: 3 } });
+    // (7.21.0) the survivor counted future by future, with a death every five years: three runs and two for each row of the table
+    expect(r2.result).toMatchObject({ affordable: true, who: 'b', atAge: 70 });
+    expect(r2.result.basis.runs).toBe(3 + r2.result.table.length * 2 - (r2.result.table.some((t) => t.years === r2.result.deathYear) ? 1 : 0));
   });
   it('the client: the three lanes carry the partner; stop(\'householdSurvivor\') ends the survivor\'s run and leaves the pooled one running', async () => {
     const posted = [];
@@ -432,6 +434,31 @@ describe('the one write file: the link, the dismissal, the budget shared, the sp
     p.store.dispatch({ type: A.PLAN_NEED, planId: alex.id, keep: false });
     await tick(12);
     expect(f.writes[1].data).toEqual({ 'household.need': null, lastModified: at.toISOString() });
+    stop();
+  });
+
+  it('(7.21.0) "After you both": typing writes nothing; "Keep these figures" is ONE write of household.estate on this plan; "Clear the figures kept" writes null', async () => {
+    const { alex, sam } = couple({ unequal: true });
+    const p = pageOn([alex, sam], alex.id);
+    const f = fakeFb();
+    const stop = started(p, f);
+    p.store.dispatch({ type: A.PLAN_EDIT, planId: alex.id, path: 'estate.married', value: 'yes' });
+    p.store.dispatch({ type: A.PLAN_EDIT, planId: alex.id, path: 'estate.home', value: '350,000' });
+    p.store.dispatch({ type: A.PLAN_EDIT, planId: alex.id, path: 'estate.homeToChildren', value: 'yes' });
+    await tick(12);
+    expect(f.writes, 'typing writes nothing').toEqual([]);
+    p.store.dispatch({ type: A.PLAN_ESTATE, planId: alex.id, keep: true });
+    await tick(12);
+    expect(f.writes).toHaveLength(1);
+    const kept = f.writes[0].data['household.estate'];
+    expect(Object.keys(f.writes[0].data).sort()).toEqual(['household.estate', 'lastModified']);
+    expect(kept).toMatchObject({ married: 'yes', home: 350000, homeToChildren: 'yes', other: null, sumToLeave: null, partnerScenarioId: sam.id });
+    expect(p.store.getState().ui.toast).toMatchObject({ kind: 'saved', op: 'estate', line: { id: 'estateKept' } });
+    const keptAlex = { ...alex, household: { ...alex.household, estate: kept } };
+    p.store.dispatch({ type: A.PLANS_SET, list: upgradedList([keptAlex, sam], noon(TODAY)), source: 'account', readAt: '14:04' });
+    p.store.dispatch({ type: A.PLAN_ESTATE, planId: alex.id, keep: false });
+    await tick(12);
+    expect(f.writes[1].data).toEqual({ 'household.estate': null, lastModified: at.toISOString() });
     stop();
   });
 

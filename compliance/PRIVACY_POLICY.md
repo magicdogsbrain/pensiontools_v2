@@ -1,6 +1,6 @@
 # PensionTools — Privacy Policy
 
-_Last updated: 13 December 2026._
+_Last updated: 14 December 2026._
 
 ## Who we are
 PensionTools is provided by **Usefulish Ltd**, a company registered in England and Wales
@@ -22,7 +22,7 @@ To use the saving features you create an account and log in. We process:
 |---|---|---|---|
 | Account identity | email address, display name, (Google) profile photo | create and secure your account | Contract |
 | Saved plans ("scenarios") | plan name/notes, timestamps; on each plan, the to-dos you have put off or marked done, and whether you keep a record of each month | let you save and reload your work | Contract |
-| Financial data | portfolio balances over time, SIPP/ISA balances, target income, drawdowns, pay and what you pay into pensions, your saving check-ins and any note you write, your reviews: the date, the figures you entered and what they showed, and the risk you accepted for what you hold, the choices you make for a plan's reviews (how often, when we say you are off course, how long your move window is and how your pension is invested while you save), and the risks you say you accept on a plan, with the figures they were tested on, and the dated list of changes you make to a locked plan's way of drawing and mix (what each was and what it became), and, if you keep one, what the two of you need a year for a household of two linked plans | run your drawdown plan and your saving plan | Contract |
+| Financial data | portfolio balances over time, SIPP/ISA balances, target income, drawdowns, pay and what you pay into pensions, your saving check-ins and any note you write, your reviews: the date, the figures you entered and what they showed, and the risk you accepted for what you hold, the choices you make for a plan's reviews (how often, when we say you are off course, how long your move window is and how your pension is invested while you save), and the risks you say you accept on a plan, with the figures they were tested on, and the dated list of changes you make to a locked plan's way of drawing and mix (what each was and what it became), and, if you keep one, what the two of you need a year for a household of two linked plans, and, if you keep them, the figures for “After you both” on a household of two linked plans: whether the two of you are married or civil partners, a home’s value and whether it goes to children or grandchildren, other money and things of value, a sum you would like to leave and an age to look at | run your drawdown plan and your saving plan | Contract |
 | State Pension | forecast start date and weekly amount (from your HMRC forecast) | income modelling | Contract |
 | Tax details | allowances/bands you set, other taxable income, tax paid/projected | tax-efficient calculations | Contract |
 | Ages / dates | current/retirement/end ages; if you choose to say it, whether to use the figures for women or for men (optional: not saying uses the figures for women) | planning horizon: how long people your age are likely to live | Contract |

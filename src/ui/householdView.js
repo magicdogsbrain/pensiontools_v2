@@ -173,6 +173,56 @@ export function survivorCareHtml(ownName, pName, boxes = null) {
     + '<div id="hhCareResult" style="margin-top:8px;"></div></div>';
 }
 
+/**
+ * (7.21.0) "After you both", the simple view's section in its words (household.js estateView): the boxes (`boxes`: their text,
+ * from the tab's reading; typing repaints only the figures, #hhEstateBody), "Keep these figures" / "Clear the figures kept",
+ * and the figures. `e`: the view; `names`: { a, b }.
+ */
+export function estateSectionHtml(e, names, boxes = {}) {
+  if (!e) return '';
+  const E = HOUSEHOLD.estate, F = HOUSEHOLD.fields;
+  const bx = boxes || {};
+  const lab = (path, inner, slots) => '<label class="hint" style="display:flex;flex-direction:column;gap:2px;max-width:240px;">' + esc(fill(F[path].label, slots || {})) + inner + '</label>';
+  const yesNo = (path, id) => lab(path, '<select id="' + id + '" data-path="' + path + '" data-on-change="typeHouseholdEstate()">' + ['no', 'yes'].map((v) => '<option value="' + v + '"' + ((bx[path] || 'no') === v ? ' selected' : '') + '>' + esc(F[path].options[v]) + '</option>').join('') + '</select>');
+  const box = (path, id, slots) => lab(path, '<input type="text" inputmode="numeric" id="' + id + '" data-path="' + path + '" value="' + esc(bx[path] != null ? bx[path] : '') + '" data-on-input="typeHouseholdEstate()" style="width:130px;">', slots);
+  return '<div class="settings-section" id="hhEstate"><div class="section-title">' + esc(HOUSEHOLD.sections.estate) + '</div>'
+    + '<p style="font-size:13px;">' + esc(fill(E.lead, { date: e.ruleDate })) + '</p>'
+    + '<div class="row-flex" style="font-size:13px;flex-wrap:wrap;">'
+    + yesNo('estate.married', 'hhEstMarried') + box('estate.home', 'hhEstHome') + yesNo('estate.homeToChildren', 'hhEstHomeToChildren')
+    + box('estate.other', 'hhEstOther') + box('estate.sumToLeave', 'hhEstSum') + box('estate.atAge', 'hhEstAtAge', { a: names.a, b: names.b })
+    + '</div><div id="hhEstateBody">' + estateBodyHtml(e) + '</div></div>';
+}
+
+/** (7.21.0) The figures of "After you both" and its buttons, repainted as the boxes are typed in. */
+export function estateBodyHtml(e) {
+  const E = HOUSEHOLD.estate;
+  const p = (t, attr) => '<p style="font-size:13px;margin:6px 0 0;"' + (attr || '') + '>' + esc(t) + '</p>';
+  const note = (t, attr) => '<p class="hint" style="font-size:12px;margin:4px 0 0;"' + (attr || '') + '>' + esc(t) + '</p>';
+  const th = (t) => '<th scope="col">' + esc(t) + '</th>';
+  const td = (t) => '<td>' + esc(t) + '</td>';
+  let h = '';
+  if (e.kept && !e.dirty) h += p(E.kept, ' id="hhEstKept"');
+  if (e.dirty) h += note(E.typed, ' id="hhEstTyped"');
+  if (e.canKeep || e.canClear) {
+    h += '<div class="row-flex" style="margin-top:6px;">'
+      + (e.canKeep ? '<button type="button" class="risk-btn" id="hhEstKeep" data-on-click="keepHouseholdEstate()">' + esc(E.keep) + '</button>' : '')
+      + (e.canClear ? '<button type="button" class="risk-btn secondary" id="hhEstClear" data-on-click="clearHouseholdEstate()">' + esc(E.clear) + '</button>' : '') + '</div>';
+  }
+  if (!e.ran) h += note(E.notRun, ' id="hhEstNotRun"');
+  else {
+    h += '<div style="font-size:14px;font-weight:600;margin:10px 0 2px;">' + esc(E.leftTitle) + '</div>' + note(E.leftLead)
+      + '<div style="overflow-x:auto;"><table class="data-table" id="hhEstLeft" style="font-size:12px;"><thead><tr>' + ['year', 'ages', 'low', 'middle', 'high'].map((k) => th(E.cols[k])).join('') + '</tr></thead><tbody>'
+      + e.left.map((x) => '<tr>' + td(x.atEnd ? fill(E.atEnd, x) : x.year) + td(x.ageA + ' / ' + x.ageB) + td(x.low) + td(x.middle) + td(x.high) + '</tr>').join('') + '</tbody></table></div>'
+      + (e.sum ? p(fill(E.sum, e.sum), ' id="hhEstSumLine"') : '')
+      + '<div style="font-size:14px;font-weight:600;margin:10px 0 2px;">' + esc(E.taxTitle) + '</div>'
+      + '<div style="overflow-x:auto;"><table class="data-table" id="hhEstTax" style="font-size:12px;"><thead><tr>' + ['when', 'estateMiddle', 'taxMiddle', 'estateBad', 'taxBad'].map((k) => th(E.taxCols[k])).join('') + '</tr></thead><tbody>'
+      + e.rows.map((x) => '<tr>' + td(fill(E.when, x)) + td(x.middle.estate) + td(x.middle.tax) + td(x.bad.estate) + td(x.bad.tax) + '</tr>').join('') + '</tbody></table></div>'
+      + e.notes.map((k) => note(E[k], ' data-line="estate.' + k + '"')).join('');
+  }
+  return h + p(E.leftOutTitle) + '<ul style="font-size:13px;margin:4px 0 0 18px;padding:0;" id="hhEstLeftOut">' + e.leftOut.map((k) => '<li>' + esc(E.leftOut[k]) + '</li>').join('') + '</ul>'
+    + note(E.rules) + note(fill(E.sources, { date: e.ruleDate }) + ' ' + e.sources.join(' '));
+}
+
 /** "lasts in 9 futures out of 10" for one result of the one test (OneAnswer), or why it could not run. */
 const lastsWords = (x) => (x && x.a ? 'lasts ' + futuresOutOfTen(x.a.share).words : 'could not be tested (' + esc((x && x.reason) || 'not affordable as configured') + ')');
 

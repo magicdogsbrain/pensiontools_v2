@@ -467,6 +467,57 @@ function SurvivorResult({ r, Q, base }) {
   );
 }
 
+/**
+ * (7.21.0) "After you both" (household.js estateView; the full view's householdView.estateSectionHtml says the same): the boxes
+ * (kept only on "Keep these figures"), what is typically left, the sum to leave, a rough inheritance tax figure at the second
+ * death, what it leaves out, the rules and their date.
+ */
+function Estate({ V, dispatch, planId, F }) {
+  const E = W.estate;
+  const e = V.estate;
+  if (!e) return null;
+  return (
+    <section class="plan-section" data-section="estate" data-testid={`${T}.estate`}>
+      <h2>{W.sections.estate}</h2>
+      <p class="note">{fill(E.lead, { date: e.ruleDate })}</p>
+      {V.editable && <>{F('estate.married')}{F('estate.home')}{F('estate.homeToChildren')}{F('estate.other')}{F('estate.sumToLeave')}{F('estate.atAge', { words: { ...W.fields['estate.atAge'], label: fill(W.fields['estate.atAge'].label, V.names) } })}</>}
+      {e.kept && !e.dirty && <p class="line" data-testid={`${T}.estate.kept`}>{E.kept}</p>}
+      {e.dirty && <p class="note" data-testid={`${T}.estate.typed`}>{E.typed}</p>}
+      {V.editable && (e.canKeep || e.canClear) && (
+        <div class="actions-row">
+          {e.canKeep && <Button testid={`${T}.estate.keep`} kind="primary" onClick={() => dispatch({ type: 'plan/keepEstate', planId, keep: true })} {...keepFocus}>{E.keep}</Button>}
+          {e.canClear && <Button testid={`${T}.estate.clear`} kind="quiet" onClick={() => dispatch({ type: 'plan/keepEstate', planId, keep: false })} {...keepFocus}>{E.clear}</Button>}
+        </div>
+      )}
+      {!e.ran ? <p class="note" data-testid={`${T}.estate.notRun`}>{E.notRun}</p> : (
+        <>
+          <h3>{E.leftTitle}</h3>
+          <p class="note">{E.leftLead}</p>
+          <div class="table-wrap">
+            <table class="way-table" data-testid={`${T}.estate.left`}>
+              <thead><tr>{['year', 'ages', 'low', 'middle', 'high'].map((k) => <th key={k} scope="col">{E.cols[k]}</th>)}</tr></thead>
+              <tbody>{e.left.map((x) => <tr key={x.year}><td>{x.atEnd ? fill(E.atEnd, x) : x.year}</td><td>{x.ageA} / {x.ageB}</td><td>{x.low}</td><td>{x.middle}</td><td>{x.high}</td></tr>)}</tbody>
+            </table>
+          </div>
+          {e.sum && <p class="line" data-testid={`${T}.estate.sum`}>{fill(E.sum, e.sum)}</p>}
+          <h3>{E.taxTitle}</h3>
+          <div class="table-wrap">
+            <table class="way-table" data-testid={`${T}.estate.tax`}>
+              <thead><tr>{['when', 'estateMiddle', 'taxMiddle', 'estateBad', 'taxBad'].map((k) => <th key={k} scope="col">{E.taxCols[k]}</th>)}</tr></thead>
+              <tbody>{e.rows.map((x) => <tr key={x.year}><td>{fill(E.when, x)}</td><td>{x.middle.estate}</td><td>{x.middle.tax}</td><td>{x.bad.estate}</td><td>{x.bad.tax}</td></tr>)}</tbody>
+            </table>
+          </div>
+          {e.notes.map((k) => <p class="note" key={k} data-line={`estate.${k}`}>{E[k]}</p>)}
+        </>
+      )}
+      <p class="note">{E.leftOutTitle}</p>
+      <ul class="plan-lines" data-testid={`${T}.estate.leftOut`}>{e.leftOut.map((k) => <li class="plan-line" key={k}>{E.leftOut[k]}</li>)}</ul>
+      <p class="note">{E.rules}</p>
+      <p class="note">{fill(E.sources, { date: e.ruleDate })} {e.sources.join(' ')}</p>
+    </section>
+  );
+}
+
 /** One budget for the household (decision 5): which plan's budget it is, and the choice. */
 function Budget({ V, dispatch, planId }) {
   const B = W.budget;
@@ -604,6 +655,7 @@ export function HouseholdScreen(state, dispatch) {
           <Split V={V} dispatch={dispatch} planId={planId} F={F} />
           <Question what="survivor" V={V} dispatch={dispatch} F={F} />
           <Question what="care" V={V} dispatch={dispatch} F={F} />
+          <Estate V={V} dispatch={dispatch} planId={planId} F={F} />
           <Budget V={V} dispatch={dispatch} planId={planId} />
           {V.editable && <WhoPays V={V} dispatch={dispatch} planId={planId} F={F} />}
           {problem && <p class="notice" role="alert" data-testid={`${T}.problem`} data-problem={V.problem}>{problem}</p>}

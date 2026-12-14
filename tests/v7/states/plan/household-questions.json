@@ -9,7 +9,7 @@
   "env": {
     "today": "2026-09-30",
     "build": "test",
-    "appVersion": "7.20.0",
+    "appVersion": "7.21.0",
     "historyEnd": null
   },
   "session": {
@@ -1759,6 +1759,66 @@
               "error": null
             },
             {
+              "path": "estate.married",
+              "type": "choice",
+              "options": [
+                "yes",
+                "no"
+              ],
+              "applies": true,
+              "shown": "no",
+              "saved": "no",
+              "error": null
+            },
+            {
+              "path": "estate.home",
+              "type": "money",
+              "options": null,
+              "applies": true,
+              "shown": "",
+              "saved": "",
+              "error": null
+            },
+            {
+              "path": "estate.homeToChildren",
+              "type": "choice",
+              "options": [
+                "yes",
+                "no"
+              ],
+              "applies": true,
+              "shown": "no",
+              "saved": "no",
+              "error": null
+            },
+            {
+              "path": "estate.other",
+              "type": "money",
+              "options": null,
+              "applies": true,
+              "shown": "",
+              "saved": "",
+              "error": null
+            },
+            {
+              "path": "estate.sumToLeave",
+              "type": "money",
+              "options": null,
+              "applies": true,
+              "shown": "",
+              "saved": "",
+              "error": null
+            },
+            {
+              "path": "estate.atAge",
+              "type": "age",
+              "options": null,
+              "applies": true,
+              "shown": "86",
+              "saved": "86",
+              "error": null
+            },
+            {
               "path": "budget.shared",
               "type": "choice",
               "options": [
@@ -1798,6 +1858,14 @@
               "fromAge": 79,
               "years": 3,
               "cost": 90000
+            },
+            "estate": {
+              "married": "no",
+              "home": null,
+              "homeToChildren": "no",
+              "other": null,
+              "sumToLeave": null,
+              "atAge": 86
             }
           },
           "status": "done",
@@ -3292,6 +3360,143 @@
               "bothWithout": "in 9 futures out of 10",
               "runs": "3"
             }
+          },
+          "estate": {
+            "kept": false,
+            "dirty": false,
+            "canKeep": false,
+            "canClear": false,
+            "ruleDate": "14 December 2026",
+            "sources": [
+              "https://www.gov.uk/government/publications/inheritance-tax-thresholds/inheritance-tax-thresholds",
+              "https://www.gov.uk/guidance/inheritance-tax-residence-nil-rate-band",
+              "https://www.gov.uk/inheritance-tax",
+              "https://www.gov.uk/government/publications/inheritance-tax-unused-pension-funds-and-death-benefits/inheritance-tax-unused-pension-funds-and-death-benefits",
+              "https://www.gov.uk/individual-savings-accounts/if-you-die"
+            ],
+            "leftOut": [
+              "gifts",
+              "trusts",
+              "charity",
+              "reliefs",
+              "abroad",
+              "pensionIncomeTax"
+            ],
+            "ran": true,
+            "left": [
+              {
+                "year": "2031/32",
+                "atEnd": false,
+                "ageA": "70",
+                "ageB": "64",
+                "low": "£463,733",
+                "middle": "£626,908",
+                "high": "£859,791"
+              },
+              {
+                "year": "2036/37",
+                "atEnd": false,
+                "ageA": "75",
+                "ageB": "69",
+                "low": "£385,561",
+                "middle": "£623,767",
+                "high": "£1,097,219"
+              },
+              {
+                "year": "2041/42",
+                "atEnd": false,
+                "ageA": "80",
+                "ageB": "74",
+                "low": "£328,536",
+                "middle": "£594,573",
+                "high": "£1,351,774"
+              },
+              {
+                "year": "2046/47",
+                "atEnd": false,
+                "ageA": "85",
+                "ageB": "79",
+                "low": "£273,511",
+                "middle": "£678,266",
+                "high": "£1,346,364"
+              },
+              {
+                "year": "2051/52",
+                "atEnd": false,
+                "ageA": "90",
+                "ageB": "84",
+                "low": "£208,935",
+                "middle": "£700,147",
+                "high": "£1,571,594"
+              },
+              {
+                "year": "2056/57",
+                "atEnd": false,
+                "ageA": "95",
+                "ageB": "89",
+                "low": "£148,836",
+                "middle": "£656,250",
+                "high": "£1,944,564"
+              },
+              {
+                "year": "2061/62",
+                "atEnd": true,
+                "ageA": "100",
+                "ageB": "94",
+                "low": "£119,488",
+                "middle": "£719,453",
+                "high": "£2,274,762"
+              }
+            ],
+            "rows": [
+              {
+                "year": "2047/48",
+                "name": "Alex’s plan",
+                "age": "86",
+                "middle": {
+                  "estate": "£659,752",
+                  "tax": "£133,901"
+                },
+                "bad": {
+                  "estate": "£260,108",
+                  "tax": "£0"
+                },
+                "tapered": false
+              },
+              {
+                "year": "2057/58",
+                "name": "Alex’s plan",
+                "age": "96",
+                "middle": {
+                  "estate": "£613,924",
+                  "tax": "£115,570"
+                },
+                "bad": {
+                  "estate": "£149,527",
+                  "tax": "£0"
+                },
+                "tapered": false
+              },
+              {
+                "year": "2061/62",
+                "name": "Sam’s plan",
+                "age": "94",
+                "middle": {
+                  "estate": "£719,453",
+                  "tax": "£157,781"
+                },
+                "bad": {
+                  "estate": "£119,488",
+                  "tax": "£0"
+                },
+                "tapered": false
+              }
+            ],
+            "notes": [
+              "potsOnly",
+              "notMarried"
+            ],
+            "sum": null
           },
           "pick": null,
           "kept": null,
@@ -5412,6 +5617,88 @@
               "p50": 719453.2665995766,
               "p90": 2274761.963262587
             }
+          ],
+          "ends": [
+            2195775,
+            864718,
+            2082286,
+            709964,
+            544574,
+            940512,
+            491416,
+            244778,
+            2173044,
+            764908,
+            119488,
+            308608,
+            359489,
+            56963,
+            985106,
+            251710,
+            2645665,
+            733286,
+            1461023,
+            620801,
+            499760,
+            1122986,
+            331946,
+            1150693,
+            205663,
+            2894527,
+            960017,
+            3749471,
+            203504,
+            664485,
+            3018122,
+            4914387,
+            168526,
+            701850,
+            22837,
+            564584,
+            397800,
+            756091,
+            1466767,
+            810626,
+            635899,
+            665776,
+            1627644,
+            1162072,
+            992946,
+            88061,
+            1283672,
+            675616,
+            168629,
+            138332,
+            31469,
+            562940,
+            880321,
+            325333,
+            541125,
+            581437,
+            1636716,
+            252334,
+            1364851,
+            719453,
+            1399082,
+            3148135,
+            218097,
+            89152,
+            1076756,
+            2066841,
+            36495,
+            45228,
+            176247,
+            900764,
+            81457,
+            1095635,
+            6682697,
+            260064,
+            2274762,
+            1533209,
+            244714,
+            1546568,
+            1297603,
+            1012175
           ],
           "sampleFutures": 80,
           "byStrategy": true,

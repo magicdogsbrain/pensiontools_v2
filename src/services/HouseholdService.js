@@ -554,13 +554,15 @@ export function combineHouseholdStrategies(rA, rB, opts = {}) {
   const lenA = wa[0] ? wa[0].length : 0, lenB = wb[0] ? wb[0].length : 0;
   const end = Math.max(lenA + sA, lenB + sB, years);
   const potFan = [];
+  let ends = [];
   for (let c = c0; c < end; c++) {
     const vals = [];
     for (let i = 0; i < m; i++) { const a = bc(wa, i) || [], b = bc(wb, i) || []; vals.push((a[Math.min(c - sA, a.length - 1)] || 0) + (b[Math.min(c - sB, b.length - 1)] || 0) + held); }
     potFan.push({ year: c, p10: pct(vals, 0.10), p50: pct(vals, 0.50), p90: pct(vals, 0.90) });
+    ends = vals;   // (7.21.0) what each sampled future holds in the last year: "After you both"'s sum to leave counts them
   }
   const pooled = pooledVerdict(rA, rB, sa, sb, n, opts, bc);
-  return { runs: n, jointSuccess: n ? both / n : 0, successA: n ? okA / n : 0, successB: n ? okB / n : 0, independenceAssumed: n ? (okA / n) * (okB / n) : 0, potFan, sampleFutures: m, byStrategy: true, pooled };
+  return { runs: n, jointSuccess: n ? both / n : 0, successA: n ? okA / n : 0, successB: n ? okB / n : 0, independenceAssumed: n ? (okA / n) * (okB / n) : 0, potFan, ends: ends.map((v) => Math.round(v)), sampleFutures: m, byStrategy: true, pooled };
 }
 
 /** The gross-up on a share one plan pays for the other (its own bands are already in use: a quarter more, pessimistic). */

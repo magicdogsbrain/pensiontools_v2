@@ -9,7 +9,7 @@
   "env": {
     "today": "2026-09-30",
     "build": "test",
-    "appVersion": "7.20.0",
+    "appVersion": "7.21.0",
     "historyEnd": null
   },
   "session": {
@@ -1722,6 +1722,15 @@
               "error": null
             },
             {
+              "path": "survivor.spPassed",
+              "type": "money",
+              "options": null,
+              "applies": true,
+              "shown": "",
+              "saved": "",
+              "error": null
+            },
+            {
               "path": "care.who",
               "type": "choice",
               "options": [
@@ -1761,6 +1770,66 @@
               "error": null
             },
             {
+              "path": "estate.married",
+              "type": "choice",
+              "options": [
+                "yes",
+                "no"
+              ],
+              "applies": true,
+              "shown": "no",
+              "saved": "no",
+              "error": null
+            },
+            {
+              "path": "estate.home",
+              "type": "money",
+              "options": null,
+              "applies": true,
+              "shown": "",
+              "saved": "",
+              "error": null
+            },
+            {
+              "path": "estate.homeToChildren",
+              "type": "choice",
+              "options": [
+                "yes",
+                "no"
+              ],
+              "applies": true,
+              "shown": "no",
+              "saved": "no",
+              "error": null
+            },
+            {
+              "path": "estate.other",
+              "type": "money",
+              "options": null,
+              "applies": true,
+              "shown": "",
+              "saved": "",
+              "error": null
+            },
+            {
+              "path": "estate.sumToLeave",
+              "type": "money",
+              "options": null,
+              "applies": true,
+              "shown": "",
+              "saved": "",
+              "error": null
+            },
+            {
+              "path": "estate.atAge",
+              "type": "age",
+              "options": null,
+              "applies": true,
+              "shown": "86",
+              "saved": "86",
+              "error": null
+            },
+            {
               "path": "budget.shared",
               "type": "choice",
               "options": [
@@ -1791,13 +1860,23 @@
               "who": "a",
               "atAge": 74,
               "spendPct": 70,
-              "dbPct": 50
+              "dbPct": 50,
+              "spPassed": null,
+              "need": null
             },
             "care": {
               "who": "a",
               "fromAge": 79,
               "years": 3,
               "cost": 90000
+            },
+            "estate": {
+              "married": "no",
+              "home": null,
+              "homeToChildren": "no",
+              "other": null,
+              "sumToLeave": null,
+              "atAge": 86
             }
           },
           "status": "done",
@@ -1892,11 +1971,13 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
-              "needA": "£70,000",
+              "monthsA": "7",
+              "monthsB": null,
+              "needA": "£40,833",
               "needB": "£0",
               "sp": "£0",
               "other": "£0",
-              "draw": "£70,000"
+              "draw": "£40,833"
             },
             {
               "year": "2027/28",
@@ -1910,6 +1991,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£70,000",
               "needB": "£0",
               "sp": "£0",
@@ -1928,6 +2011,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£70,000",
               "needB": "£0",
               "sp": "£5,158",
@@ -1946,11 +2031,13 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": "3",
               "needA": "£70,000",
-              "needB": "£18,000",
+              "needB": "£4,500",
               "sp": "£10,317",
               "other": "£0",
-              "draw": "£77,683"
+              "draw": "£64,183"
             },
             {
               "year": "2030/31",
@@ -1964,6 +2051,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£70,000",
               "needB": "£18,000",
               "sp": "£10,317",
@@ -1982,6 +2071,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£70,000",
               "needB": "£18,000",
               "sp": "£10,317",
@@ -2000,6 +2091,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£70,000",
               "needB": "£18,000",
               "sp": "£10,317",
@@ -2018,6 +2111,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£70,000",
               "needB": "£18,000",
               "sp": "£10,317",
@@ -2036,6 +2131,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£70,000",
               "needB": "£18,000",
               "sp": "£13,310",
@@ -2054,6 +2151,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£70,000",
               "needB": "£18,000",
               "sp": "£22,290",
@@ -2072,6 +2171,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£70,000",
               "needB": "£18,000",
               "sp": "£22,290",
@@ -2090,6 +2191,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£70,000",
               "needB": "£18,000",
               "sp": "£22,290",
@@ -2108,6 +2211,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£70,000",
               "needB": "£18,000",
               "sp": "£22,290",
@@ -2126,6 +2231,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£70,000",
               "needB": "£18,000",
               "sp": "£22,290",
@@ -2144,6 +2251,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£70,000",
               "needB": "£18,000",
               "sp": "£22,290",
@@ -2162,6 +2271,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£70,000",
               "needB": "£18,000",
               "sp": "£22,290",
@@ -2180,6 +2291,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£70,000",
               "needB": "£18,000",
               "sp": "£22,290",
@@ -2198,6 +2311,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£70,000",
               "needB": "£18,000",
               "sp": "£22,290",
@@ -2216,6 +2331,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£70,000",
               "needB": "£18,000",
               "sp": "£22,290",
@@ -2234,6 +2351,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£70,000",
               "needB": "£18,000",
               "sp": "£22,290",
@@ -2252,6 +2371,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£70,000",
               "needB": "£18,000",
               "sp": "£22,290",
@@ -2270,6 +2391,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£70,000",
               "needB": "£18,000",
               "sp": "£22,290",
@@ -2288,6 +2411,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£70,000",
               "needB": "£18,000",
               "sp": "£22,290",
@@ -2306,6 +2431,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£70,000",
               "needB": "£18,000",
               "sp": "£22,290",
@@ -2324,6 +2451,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£70,000",
               "needB": "£18,000",
               "sp": "£22,290",
@@ -2342,6 +2471,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£70,000",
               "needB": "£18,000",
               "sp": "£22,290",
@@ -2360,6 +2491,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£70,000",
               "needB": "£18,000",
               "sp": "£22,290",
@@ -2378,6 +2511,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£70,000",
               "needB": "£18,000",
               "sp": "£22,290",
@@ -2396,6 +2531,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£70,000",
               "needB": "£18,000",
               "sp": "£22,290",
@@ -2414,6 +2551,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£70,000",
               "needB": "£18,000",
               "sp": "£22,290",
@@ -2432,6 +2571,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£70,000",
               "needB": "£18,000",
               "sp": "£22,290",
@@ -2450,6 +2591,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£70,000",
               "needB": "£18,000",
               "sp": "£22,290",
@@ -2468,6 +2611,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£0",
               "needB": "£18,000",
               "sp": "£11,973",
@@ -2486,6 +2631,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£0",
               "needB": "£18,000",
               "sp": "£11,973",
@@ -2504,6 +2651,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£0",
               "needB": "£18,000",
               "sp": "£11,973",
@@ -2522,6 +2671,8 @@
               "endedB": false,
               "beforeA": false,
               "beforeB": false,
+              "monthsA": null,
+              "monthsB": null,
               "needA": "£0",
               "needB": "£18,000",
               "sp": "£11,973",
@@ -2698,7 +2849,20 @@
                 },
                 "taxOwn": "£7,540",
                 "taxTogether": "£7,540",
-                "saving": "£0"
+                "saving": "£0",
+                "part": [
+                  {
+                    "name": "Alex’s plan",
+                    "months": "7",
+                    "s": "s"
+                  }
+                ],
+                "count": 1,
+                "to": null,
+                "toAgeA": null,
+                "toAgeB": null,
+                "folded": false,
+                "ages": "65 / 59"
               },
               {
                 "year": "2027/28",
@@ -2728,7 +2892,14 @@
                 },
                 "taxOwn": "£8,657",
                 "taxTogether": "£8,657",
-                "saving": "£0"
+                "saving": "£0",
+                "part": null,
+                "count": 1,
+                "to": null,
+                "toAgeA": null,
+                "toAgeB": null,
+                "folded": false,
+                "ages": "66 / 60"
               },
               {
                 "year": "2028/29",
@@ -2758,7 +2929,14 @@
                 },
                 "taxOwn": "£15,432",
                 "taxTogether": "£15,432",
-                "saving": "£0"
+                "saving": "£0",
+                "part": null,
+                "count": 1,
+                "to": null,
+                "toAgeA": null,
+                "toAgeB": null,
+                "folded": false,
+                "ages": "67 / 61"
               },
               {
                 "year": "2029/30",
@@ -2788,7 +2966,20 @@
                 },
                 "taxOwn": "£16,518",
                 "taxTogether": "£11,586",
-                "saving": "£4,932"
+                "saving": "£4,932",
+                "part": [
+                  {
+                    "name": "Sam’s plan",
+                    "months": "3",
+                    "s": "s"
+                  }
+                ],
+                "count": 1,
+                "to": null,
+                "toAgeA": null,
+                "toAgeB": null,
+                "folded": false,
+                "ages": "68 / 62"
               },
               {
                 "year": "2030/31",
@@ -2818,97 +3009,14 @@
                 },
                 "taxOwn": "£16,518",
                 "taxTogether": "£11,586",
-                "saving": "£4,932"
-              },
-              {
-                "year": "2031/32",
-                "ageA": "70",
-                "ageB": "64",
-                "activeA": true,
-                "activeB": true,
-                "drawA": {
-                  "own": "£59,683",
-                  "together": "£39,953",
-                  "same": false
-                },
-                "drawB": {
-                  "own": "£18,000",
-                  "together": "£32,798",
-                  "same": false
-                },
-                "taxA": {
-                  "own": "£15,432",
-                  "together": "£7,540",
-                  "same": false
-                },
-                "taxB": {
-                  "own": "£1,086",
-                  "together": "£4,046",
-                  "same": false
-                },
-                "taxOwn": "£16,518",
-                "taxTogether": "£11,586",
-                "saving": "£4,932"
-              },
-              {
-                "year": "2032/33",
-                "ageA": "71",
-                "ageB": "65",
-                "activeA": true,
-                "activeB": true,
-                "drawA": {
-                  "own": "£59,683",
-                  "together": "£39,953",
-                  "same": false
-                },
-                "drawB": {
-                  "own": "£18,000",
-                  "together": "£32,798",
-                  "same": false
-                },
-                "taxA": {
-                  "own": "£15,432",
-                  "together": "£7,540",
-                  "same": false
-                },
-                "taxB": {
-                  "own": "£1,086",
-                  "together": "£4,046",
-                  "same": false
-                },
-                "taxOwn": "£16,518",
-                "taxTogether": "£11,586",
-                "saving": "£4,932"
-              },
-              {
-                "year": "2033/34",
-                "ageA": "72",
-                "ageB": "66",
-                "activeA": true,
-                "activeB": true,
-                "drawA": {
-                  "own": "£59,683",
-                  "together": "£39,953",
-                  "same": false
-                },
-                "drawB": {
-                  "own": "£18,000",
-                  "together": "£32,798",
-                  "same": false
-                },
-                "taxA": {
-                  "own": "£15,432",
-                  "together": "£7,540",
-                  "same": false
-                },
-                "taxB": {
-                  "own": "£1,086",
-                  "together": "£4,046",
-                  "same": false
-                },
-                "taxOwn": "£16,518",
-                "taxTogether": "£11,586",
-                "saving": "£4,932"
+                "saving": "£4,932",
+                "part": null,
+                "count": 4,
+                "to": "2033/34",
+                "toAgeA": "72",
+                "toAgeB": "66",
+                "folded": true,
+                "ages": "69–72 / 63–66"
               },
               {
                 "year": "2034/35",
@@ -2938,7 +3046,14 @@
                 },
                 "taxOwn": "£16,518",
                 "taxTogether": "£16,518",
-                "saving": "£0"
+                "saving": "£0",
+                "part": null,
+                "count": 1,
+                "to": null,
+                "toAgeA": null,
+                "toAgeB": null,
+                "folded": false,
+                "ages": "73 / 67"
               },
               {
                 "year": "2035/36",
@@ -2968,667 +3083,14 @@
                 },
                 "taxOwn": "£16,518",
                 "taxTogether": "£16,518",
-                "saving": "£0"
-              },
-              {
-                "year": "2036/37",
-                "ageA": "75",
-                "ageB": "69",
-                "activeA": true,
-                "activeB": true,
-                "drawA": {
-                  "own": "£59,683",
-                  "together": "£59,683",
-                  "same": true
-                },
-                "drawB": {
-                  "own": "£6,027",
-                  "together": "£6,027",
-                  "same": true
-                },
-                "taxA": {
-                  "own": "£15,432",
-                  "together": "£15,432",
-                  "same": true
-                },
-                "taxB": {
-                  "own": "£1,086",
-                  "together": "£1,086",
-                  "same": true
-                },
-                "taxOwn": "£16,518",
-                "taxTogether": "£16,518",
-                "saving": "£0"
-              },
-              {
-                "year": "2037/38",
-                "ageA": "76",
-                "ageB": "70",
-                "activeA": true,
-                "activeB": true,
-                "drawA": {
-                  "own": "£59,683",
-                  "together": "£59,683",
-                  "same": true
-                },
-                "drawB": {
-                  "own": "£6,027",
-                  "together": "£6,027",
-                  "same": true
-                },
-                "taxA": {
-                  "own": "£15,432",
-                  "together": "£15,432",
-                  "same": true
-                },
-                "taxB": {
-                  "own": "£1,086",
-                  "together": "£1,086",
-                  "same": true
-                },
-                "taxOwn": "£16,518",
-                "taxTogether": "£16,518",
-                "saving": "£0"
-              },
-              {
-                "year": "2038/39",
-                "ageA": "77",
-                "ageB": "71",
-                "activeA": true,
-                "activeB": true,
-                "drawA": {
-                  "own": "£59,683",
-                  "together": "£59,683",
-                  "same": true
-                },
-                "drawB": {
-                  "own": "£6,027",
-                  "together": "£6,027",
-                  "same": true
-                },
-                "taxA": {
-                  "own": "£15,432",
-                  "together": "£15,432",
-                  "same": true
-                },
-                "taxB": {
-                  "own": "£1,086",
-                  "together": "£1,086",
-                  "same": true
-                },
-                "taxOwn": "£16,518",
-                "taxTogether": "£16,518",
-                "saving": "£0"
-              },
-              {
-                "year": "2039/40",
-                "ageA": "78",
-                "ageB": "72",
-                "activeA": true,
-                "activeB": true,
-                "drawA": {
-                  "own": "£59,683",
-                  "together": "£59,683",
-                  "same": true
-                },
-                "drawB": {
-                  "own": "£6,027",
-                  "together": "£6,027",
-                  "same": true
-                },
-                "taxA": {
-                  "own": "£15,432",
-                  "together": "£15,432",
-                  "same": true
-                },
-                "taxB": {
-                  "own": "£1,086",
-                  "together": "£1,086",
-                  "same": true
-                },
-                "taxOwn": "£16,518",
-                "taxTogether": "£16,518",
-                "saving": "£0"
-              },
-              {
-                "year": "2040/41",
-                "ageA": "79",
-                "ageB": "73",
-                "activeA": true,
-                "activeB": true,
-                "drawA": {
-                  "own": "£59,683",
-                  "together": "£59,683",
-                  "same": true
-                },
-                "drawB": {
-                  "own": "£6,027",
-                  "together": "£6,027",
-                  "same": true
-                },
-                "taxA": {
-                  "own": "£15,432",
-                  "together": "£15,432",
-                  "same": true
-                },
-                "taxB": {
-                  "own": "£1,086",
-                  "together": "£1,086",
-                  "same": true
-                },
-                "taxOwn": "£16,518",
-                "taxTogether": "£16,518",
-                "saving": "£0"
-              },
-              {
-                "year": "2041/42",
-                "ageA": "80",
-                "ageB": "74",
-                "activeA": true,
-                "activeB": true,
-                "drawA": {
-                  "own": "£59,683",
-                  "together": "£59,683",
-                  "same": true
-                },
-                "drawB": {
-                  "own": "£6,027",
-                  "together": "£6,027",
-                  "same": true
-                },
-                "taxA": {
-                  "own": "£15,432",
-                  "together": "£15,432",
-                  "same": true
-                },
-                "taxB": {
-                  "own": "£1,086",
-                  "together": "£1,086",
-                  "same": true
-                },
-                "taxOwn": "£16,518",
-                "taxTogether": "£16,518",
-                "saving": "£0"
-              },
-              {
-                "year": "2042/43",
-                "ageA": "81",
-                "ageB": "75",
-                "activeA": true,
-                "activeB": true,
-                "drawA": {
-                  "own": "£59,683",
-                  "together": "£59,683",
-                  "same": true
-                },
-                "drawB": {
-                  "own": "£6,027",
-                  "together": "£6,027",
-                  "same": true
-                },
-                "taxA": {
-                  "own": "£15,432",
-                  "together": "£15,432",
-                  "same": true
-                },
-                "taxB": {
-                  "own": "£1,086",
-                  "together": "£1,086",
-                  "same": true
-                },
-                "taxOwn": "£16,518",
-                "taxTogether": "£16,518",
-                "saving": "£0"
-              },
-              {
-                "year": "2043/44",
-                "ageA": "82",
-                "ageB": "76",
-                "activeA": true,
-                "activeB": true,
-                "drawA": {
-                  "own": "£59,683",
-                  "together": "£59,683",
-                  "same": true
-                },
-                "drawB": {
-                  "own": "£6,027",
-                  "together": "£6,027",
-                  "same": true
-                },
-                "taxA": {
-                  "own": "£15,432",
-                  "together": "£15,432",
-                  "same": true
-                },
-                "taxB": {
-                  "own": "£1,086",
-                  "together": "£1,086",
-                  "same": true
-                },
-                "taxOwn": "£16,518",
-                "taxTogether": "£16,518",
-                "saving": "£0"
-              },
-              {
-                "year": "2044/45",
-                "ageA": "83",
-                "ageB": "77",
-                "activeA": true,
-                "activeB": true,
-                "drawA": {
-                  "own": "£59,683",
-                  "together": "£59,683",
-                  "same": true
-                },
-                "drawB": {
-                  "own": "£6,027",
-                  "together": "£6,027",
-                  "same": true
-                },
-                "taxA": {
-                  "own": "£15,432",
-                  "together": "£15,432",
-                  "same": true
-                },
-                "taxB": {
-                  "own": "£1,086",
-                  "together": "£1,086",
-                  "same": true
-                },
-                "taxOwn": "£16,518",
-                "taxTogether": "£16,518",
-                "saving": "£0"
-              },
-              {
-                "year": "2045/46",
-                "ageA": "84",
-                "ageB": "78",
-                "activeA": true,
-                "activeB": true,
-                "drawA": {
-                  "own": "£59,683",
-                  "together": "£59,683",
-                  "same": true
-                },
-                "drawB": {
-                  "own": "£6,027",
-                  "together": "£6,027",
-                  "same": true
-                },
-                "taxA": {
-                  "own": "£15,432",
-                  "together": "£15,432",
-                  "same": true
-                },
-                "taxB": {
-                  "own": "£1,086",
-                  "together": "£1,086",
-                  "same": true
-                },
-                "taxOwn": "£16,518",
-                "taxTogether": "£16,518",
-                "saving": "£0"
-              },
-              {
-                "year": "2046/47",
-                "ageA": "85",
-                "ageB": "79",
-                "activeA": true,
-                "activeB": true,
-                "drawA": {
-                  "own": "£59,683",
-                  "together": "£59,683",
-                  "same": true
-                },
-                "drawB": {
-                  "own": "£6,027",
-                  "together": "£6,027",
-                  "same": true
-                },
-                "taxA": {
-                  "own": "£15,432",
-                  "together": "£15,432",
-                  "same": true
-                },
-                "taxB": {
-                  "own": "£1,086",
-                  "together": "£1,086",
-                  "same": true
-                },
-                "taxOwn": "£16,518",
-                "taxTogether": "£16,518",
-                "saving": "£0"
-              },
-              {
-                "year": "2047/48",
-                "ageA": "86",
-                "ageB": "80",
-                "activeA": true,
-                "activeB": true,
-                "drawA": {
-                  "own": "£59,683",
-                  "together": "£59,683",
-                  "same": true
-                },
-                "drawB": {
-                  "own": "£6,027",
-                  "together": "£6,027",
-                  "same": true
-                },
-                "taxA": {
-                  "own": "£15,432",
-                  "together": "£15,432",
-                  "same": true
-                },
-                "taxB": {
-                  "own": "£1,086",
-                  "together": "£1,086",
-                  "same": true
-                },
-                "taxOwn": "£16,518",
-                "taxTogether": "£16,518",
-                "saving": "£0"
-              },
-              {
-                "year": "2048/49",
-                "ageA": "87",
-                "ageB": "81",
-                "activeA": true,
-                "activeB": true,
-                "drawA": {
-                  "own": "£59,683",
-                  "together": "£59,683",
-                  "same": true
-                },
-                "drawB": {
-                  "own": "£6,027",
-                  "together": "£6,027",
-                  "same": true
-                },
-                "taxA": {
-                  "own": "£15,432",
-                  "together": "£15,432",
-                  "same": true
-                },
-                "taxB": {
-                  "own": "£1,086",
-                  "together": "£1,086",
-                  "same": true
-                },
-                "taxOwn": "£16,518",
-                "taxTogether": "£16,518",
-                "saving": "£0"
-              },
-              {
-                "year": "2049/50",
-                "ageA": "88",
-                "ageB": "82",
-                "activeA": true,
-                "activeB": true,
-                "drawA": {
-                  "own": "£59,683",
-                  "together": "£59,683",
-                  "same": true
-                },
-                "drawB": {
-                  "own": "£6,027",
-                  "together": "£6,027",
-                  "same": true
-                },
-                "taxA": {
-                  "own": "£15,432",
-                  "together": "£15,432",
-                  "same": true
-                },
-                "taxB": {
-                  "own": "£1,086",
-                  "together": "£1,086",
-                  "same": true
-                },
-                "taxOwn": "£16,518",
-                "taxTogether": "£16,518",
-                "saving": "£0"
-              },
-              {
-                "year": "2050/51",
-                "ageA": "89",
-                "ageB": "83",
-                "activeA": true,
-                "activeB": true,
-                "drawA": {
-                  "own": "£59,683",
-                  "together": "£59,683",
-                  "same": true
-                },
-                "drawB": {
-                  "own": "£6,027",
-                  "together": "£6,027",
-                  "same": true
-                },
-                "taxA": {
-                  "own": "£15,432",
-                  "together": "£15,432",
-                  "same": true
-                },
-                "taxB": {
-                  "own": "£1,086",
-                  "together": "£1,086",
-                  "same": true
-                },
-                "taxOwn": "£16,518",
-                "taxTogether": "£16,518",
-                "saving": "£0"
-              },
-              {
-                "year": "2051/52",
-                "ageA": "90",
-                "ageB": "84",
-                "activeA": true,
-                "activeB": true,
-                "drawA": {
-                  "own": "£59,683",
-                  "together": "£59,683",
-                  "same": true
-                },
-                "drawB": {
-                  "own": "£6,027",
-                  "together": "£6,027",
-                  "same": true
-                },
-                "taxA": {
-                  "own": "£15,432",
-                  "together": "£15,432",
-                  "same": true
-                },
-                "taxB": {
-                  "own": "£1,086",
-                  "together": "£1,086",
-                  "same": true
-                },
-                "taxOwn": "£16,518",
-                "taxTogether": "£16,518",
-                "saving": "£0"
-              },
-              {
-                "year": "2052/53",
-                "ageA": "91",
-                "ageB": "85",
-                "activeA": true,
-                "activeB": true,
-                "drawA": {
-                  "own": "£59,683",
-                  "together": "£59,683",
-                  "same": true
-                },
-                "drawB": {
-                  "own": "£6,027",
-                  "together": "£6,027",
-                  "same": true
-                },
-                "taxA": {
-                  "own": "£15,432",
-                  "together": "£15,432",
-                  "same": true
-                },
-                "taxB": {
-                  "own": "£1,086",
-                  "together": "£1,086",
-                  "same": true
-                },
-                "taxOwn": "£16,518",
-                "taxTogether": "£16,518",
-                "saving": "£0"
-              },
-              {
-                "year": "2053/54",
-                "ageA": "92",
-                "ageB": "86",
-                "activeA": true,
-                "activeB": true,
-                "drawA": {
-                  "own": "£59,683",
-                  "together": "£59,683",
-                  "same": true
-                },
-                "drawB": {
-                  "own": "£6,027",
-                  "together": "£6,027",
-                  "same": true
-                },
-                "taxA": {
-                  "own": "£15,432",
-                  "together": "£15,432",
-                  "same": true
-                },
-                "taxB": {
-                  "own": "£1,086",
-                  "together": "£1,086",
-                  "same": true
-                },
-                "taxOwn": "£16,518",
-                "taxTogether": "£16,518",
-                "saving": "£0"
-              },
-              {
-                "year": "2054/55",
-                "ageA": "93",
-                "ageB": "87",
-                "activeA": true,
-                "activeB": true,
-                "drawA": {
-                  "own": "£59,683",
-                  "together": "£59,683",
-                  "same": true
-                },
-                "drawB": {
-                  "own": "£6,027",
-                  "together": "£6,027",
-                  "same": true
-                },
-                "taxA": {
-                  "own": "£15,432",
-                  "together": "£15,432",
-                  "same": true
-                },
-                "taxB": {
-                  "own": "£1,086",
-                  "together": "£1,086",
-                  "same": true
-                },
-                "taxOwn": "£16,518",
-                "taxTogether": "£16,518",
-                "saving": "£0"
-              },
-              {
-                "year": "2055/56",
-                "ageA": "94",
-                "ageB": "88",
-                "activeA": true,
-                "activeB": true,
-                "drawA": {
-                  "own": "£59,683",
-                  "together": "£59,683",
-                  "same": true
-                },
-                "drawB": {
-                  "own": "£6,027",
-                  "together": "£6,027",
-                  "same": true
-                },
-                "taxA": {
-                  "own": "£15,432",
-                  "together": "£15,432",
-                  "same": true
-                },
-                "taxB": {
-                  "own": "£1,086",
-                  "together": "£1,086",
-                  "same": true
-                },
-                "taxOwn": "£16,518",
-                "taxTogether": "£16,518",
-                "saving": "£0"
-              },
-              {
-                "year": "2056/57",
-                "ageA": "95",
-                "ageB": "89",
-                "activeA": true,
-                "activeB": true,
-                "drawA": {
-                  "own": "£59,683",
-                  "together": "£59,683",
-                  "same": true
-                },
-                "drawB": {
-                  "own": "£6,027",
-                  "together": "£6,027",
-                  "same": true
-                },
-                "taxA": {
-                  "own": "£15,432",
-                  "together": "£15,432",
-                  "same": true
-                },
-                "taxB": {
-                  "own": "£1,086",
-                  "together": "£1,086",
-                  "same": true
-                },
-                "taxOwn": "£16,518",
-                "taxTogether": "£16,518",
-                "saving": "£0"
-              },
-              {
-                "year": "2057/58",
-                "ageA": "96",
-                "ageB": "90",
-                "activeA": true,
-                "activeB": true,
-                "drawA": {
-                  "own": "£59,683",
-                  "together": "£59,683",
-                  "same": true
-                },
-                "drawB": {
-                  "own": "£6,027",
-                  "together": "£6,027",
-                  "same": true
-                },
-                "taxA": {
-                  "own": "£15,432",
-                  "together": "£15,432",
-                  "same": true
-                },
-                "taxB": {
-                  "own": "£1,086",
-                  "together": "£1,086",
-                  "same": true
-                },
-                "taxOwn": "£16,518",
-                "taxTogether": "£16,518",
-                "saving": "£0"
+                "saving": "£0",
+                "part": null,
+                "count": 23,
+                "to": "2057/58",
+                "toAgeA": "96",
+                "toAgeB": "90",
+                "folded": true,
+                "ages": "74–96 / 68–90"
               },
               {
                 "year": "2058/59",
@@ -3658,97 +3120,14 @@
                 },
                 "taxOwn": "£1,086",
                 "taxTogether": "£1,086",
-                "saving": "£0"
-              },
-              {
-                "year": "2059/60",
-                "ageA": "98",
-                "ageB": "92",
-                "activeA": false,
-                "activeB": true,
-                "drawA": {
-                  "own": "£0",
-                  "together": "£0",
-                  "same": true
-                },
-                "drawB": {
-                  "own": "£6,027",
-                  "together": "£6,027",
-                  "same": true
-                },
-                "taxA": {
-                  "own": "£0",
-                  "together": "£0",
-                  "same": true
-                },
-                "taxB": {
-                  "own": "£1,086",
-                  "together": "£1,086",
-                  "same": true
-                },
-                "taxOwn": "£1,086",
-                "taxTogether": "£1,086",
-                "saving": "£0"
-              },
-              {
-                "year": "2060/61",
-                "ageA": "99",
-                "ageB": "93",
-                "activeA": false,
-                "activeB": true,
-                "drawA": {
-                  "own": "£0",
-                  "together": "£0",
-                  "same": true
-                },
-                "drawB": {
-                  "own": "£6,027",
-                  "together": "£6,027",
-                  "same": true
-                },
-                "taxA": {
-                  "own": "£0",
-                  "together": "£0",
-                  "same": true
-                },
-                "taxB": {
-                  "own": "£1,086",
-                  "together": "£1,086",
-                  "same": true
-                },
-                "taxOwn": "£1,086",
-                "taxTogether": "£1,086",
-                "saving": "£0"
-              },
-              {
-                "year": "2061/62",
-                "ageA": "100",
-                "ageB": "94",
-                "activeA": false,
-                "activeB": true,
-                "drawA": {
-                  "own": "£0",
-                  "together": "£0",
-                  "same": true
-                },
-                "drawB": {
-                  "own": "£6,027",
-                  "together": "£6,027",
-                  "same": true
-                },
-                "taxA": {
-                  "own": "£0",
-                  "together": "£0",
-                  "same": true
-                },
-                "taxB": {
-                  "own": "£1,086",
-                  "together": "£1,086",
-                  "same": true
-                },
-                "taxOwn": "£1,086",
-                "taxTogether": "£1,086",
-                "saving": "£0"
+                "saving": "£0",
+                "part": null,
+                "count": 4,
+                "to": "2061/62",
+                "toAgeA": "100",
+                "toAgeB": "94",
+                "folded": true,
+                "ages": "97–100 / 91–94"
               }
             ],
             "yearsTotal": {
@@ -3836,6 +3215,143 @@
           },
           "care": {
             "status": "off"
+          },
+          "estate": {
+            "kept": false,
+            "dirty": false,
+            "canKeep": false,
+            "canClear": false,
+            "ruleDate": "14 December 2026",
+            "sources": [
+              "https://www.gov.uk/government/publications/inheritance-tax-thresholds/inheritance-tax-thresholds",
+              "https://www.gov.uk/guidance/inheritance-tax-residence-nil-rate-band",
+              "https://www.gov.uk/inheritance-tax",
+              "https://www.gov.uk/government/publications/inheritance-tax-unused-pension-funds-and-death-benefits/inheritance-tax-unused-pension-funds-and-death-benefits",
+              "https://www.gov.uk/individual-savings-accounts/if-you-die"
+            ],
+            "leftOut": [
+              "gifts",
+              "trusts",
+              "charity",
+              "reliefs",
+              "abroad",
+              "pensionIncomeTax"
+            ],
+            "ran": true,
+            "left": [
+              {
+                "year": "2031/32",
+                "atEnd": false,
+                "ageA": "70",
+                "ageB": "64",
+                "low": "£1,284,001",
+                "middle": "£1,637,929",
+                "high": "£2,122,117"
+              },
+              {
+                "year": "2036/37",
+                "atEnd": false,
+                "ageA": "75",
+                "ageB": "69",
+                "low": "£1,055,091",
+                "middle": "£1,627,599",
+                "high": "£2,641,679"
+              },
+              {
+                "year": "2041/42",
+                "atEnd": false,
+                "ageA": "80",
+                "ageB": "74",
+                "low": "£864,962",
+                "middle": "£1,476,857",
+                "high": "£3,548,481"
+              },
+              {
+                "year": "2046/47",
+                "atEnd": false,
+                "ageA": "85",
+                "ageB": "79",
+                "low": "£615,300",
+                "middle": "£1,477,233",
+                "high": "£3,604,839"
+              },
+              {
+                "year": "2051/52",
+                "atEnd": false,
+                "ageA": "90",
+                "ageB": "84",
+                "low": "£364,565",
+                "middle": "£1,594,608",
+                "high": "£4,294,667"
+              },
+              {
+                "year": "2056/57",
+                "atEnd": false,
+                "ageA": "95",
+                "ageB": "89",
+                "low": "£191,355",
+                "middle": "£1,393,076",
+                "high": "£5,160,435"
+              },
+              {
+                "year": "2061/62",
+                "atEnd": true,
+                "ageA": "100",
+                "ageB": "94",
+                "low": "£174,421",
+                "middle": "£1,459,458",
+                "high": "£5,854,852"
+              }
+            ],
+            "rows": [
+              {
+                "year": "2047/48",
+                "name": "Alex’s plan",
+                "age": "86",
+                "middle": {
+                  "estate": "£1,522,469",
+                  "tax": "£478,988"
+                },
+                "bad": {
+                  "estate": "£509,738",
+                  "tax": "£73,895"
+                },
+                "tapered": false
+              },
+              {
+                "year": "2057/58",
+                "name": "Alex’s plan",
+                "age": "96",
+                "middle": {
+                  "estate": "£1,336,230",
+                  "tax": "£404,492"
+                },
+                "bad": {
+                  "estate": "£156,222",
+                  "tax": "£0"
+                },
+                "tapered": false
+              },
+              {
+                "year": "2061/62",
+                "name": "Sam’s plan",
+                "age": "94",
+                "middle": {
+                  "estate": "£1,459,458",
+                  "tax": "£453,783"
+                },
+                "bad": {
+                  "estate": "£174,421",
+                  "tax": "£0"
+                },
+                "tapered": false
+              }
+            ],
+            "notes": [
+              "potsOnly",
+              "notMarried"
+            ],
+            "sum": null
           },
           "pick": null,
           "kept": null,
@@ -4449,6 +3965,8 @@
             "activeA": true,
             "activeB": false,
             "typed": false,
+            "monthsA": 7,
+            "monthsB": null,
             "fixed": {
               "a": 0,
               "b": 0
@@ -4560,6 +4078,8 @@
             "activeA": true,
             "activeB": true,
             "typed": false,
+            "monthsA": null,
+            "monthsB": 3,
             "fixed": {
               "a": 10316.800000000001,
               "b": 0
@@ -5800,26 +5320,26 @@
             {
               "year": 3,
               "p10": 1416250.384499776,
-              "p50": 1719415.9091104951,
-              "p90": 1882458.1025198856
+              "p50": 1719415.9091104926,
+              "p90": 1882458.102519883
             },
             {
               "year": 4,
-              "p10": 1362739.4150307376,
+              "p10": 1362739.4150307397,
               "p50": 1683796.773656228,
               "p90": 2068957.3821467976
             },
             {
               "year": 5,
-              "p10": 1284001.2622084864,
-              "p50": 1637928.9846629759,
-              "p90": 2122116.6386232506
+              "p10": 1284001.2622084885,
+              "p50": 1637928.984662979,
+              "p90": 2122116.6386232474
             },
             {
               "year": 6,
               "p10": 1171793.7366178236,
-              "p50": 1575597.1557810674,
-              "p90": 2252067.55478654
+              "p50": 1575597.1557810672,
+              "p90": 2252067.554786537
             },
             {
               "year": 7,
@@ -5837,164 +5357,246 @@
               "year": 9,
               "p10": 1056638.902348443,
               "p50": 1601472.4526934116,
-              "p90": 2586297.4919965784
+              "p90": 2586297.4919965724
             },
             {
               "year": 10,
-              "p10": 1055091.4177573165,
-              "p50": 1627599.358176323,
-              "p90": 2641678.9978750227
+              "p10": 1055091.4177573186,
+              "p50": 1627599.3581763213,
+              "p90": 2641678.9978750185
             },
             {
               "year": 11,
-              "p10": 998263.0910383889,
+              "p10": 998263.0910383888,
               "p50": 1548819.3814663568,
-              "p90": 2733944.988481377
+              "p90": 2733944.9884813963
             },
             {
               "year": 12,
-              "p10": 940863.0839377617,
-              "p50": 1541376.0982165264,
-              "p90": 2893308.2811382175
+              "p10": 940863.083937761,
+              "p50": 1541376.0982165246,
+              "p90": 2893308.2811382357
             },
             {
               "year": 13,
-              "p10": 947197.9284688396,
+              "p10": 947197.9284688425,
               "p50": 1534663.4563234015,
-              "p90": 3077857.4232722577
+              "p90": 3077857.423272277
             },
             {
               "year": 14,
-              "p10": 879204.3618532101,
-              "p50": 1513288.7536391104,
-              "p90": 2848737.115456379
+              "p10": 879204.3618532094,
+              "p50": 1513288.7536391101,
+              "p90": 2848737.115456393
             },
             {
               "year": 15,
-              "p10": 864961.6095100308,
+              "p10": 864961.609510033,
               "p50": 1476857.1832298646,
-              "p90": 3548481.028346017
+              "p90": 3548481.028346011
             },
             {
               "year": 16,
-              "p10": 758593.3935483543,
-              "p50": 1529666.428305858,
+              "p10": 758593.3935483568,
+              "p50": 1529666.4283058613,
               "p90": 3737073.485604682
             },
             {
               "year": 17,
-              "p10": 712475.3393833219,
-              "p50": 1523223.9084397678,
-              "p90": 3706114.9807785153
+              "p10": 712475.3393833211,
+              "p50": 1523223.908439761,
+              "p90": 3706114.980778513
             },
             {
               "year": 18,
-              "p10": 742115.9830899647,
-              "p50": 1486120.3157046828,
+              "p10": 742115.9830899637,
+              "p50": 1486120.3157046775,
               "p90": 3941580.66337962
             },
             {
               "year": 19,
-              "p10": 687222.2975507225,
-              "p50": 1504243.513215445,
-              "p90": 3810532.0585013507
+              "p10": 687222.2975507204,
+              "p50": 1504243.5132154375,
+              "p90": 3810532.0585013437
             },
             {
               "year": 20,
-              "p10": 615299.8864815948,
-              "p50": 1477233.2647984528,
+              "p10": 615299.8864815924,
+              "p50": 1477233.264798454,
               "p90": 3604839.4526622957
             },
             {
               "year": 21,
               "p10": 509737.5277450689,
               "p50": 1522469.303894829,
-              "p90": 3850355.9820201793
+              "p90": 3850355.982020179
             },
             {
               "year": 22,
-              "p10": 496527.31292722,
+              "p10": 496527.31292722013,
               "p50": 1474259.2451336237,
-              "p90": 4069882.0230916603
+              "p90": 4069882.02309166
             },
             {
               "year": 23,
-              "p10": 461950.58213105315,
+              "p10": 461950.58213105274,
               "p50": 1539371.1371707406,
               "p90": 4357083.626746856
             },
             {
               "year": 24,
-              "p10": 387529.4455045904,
-              "p50": 1579003.6878444226,
+              "p10": 387529.4455045905,
+              "p50": 1579003.687844417,
               "p90": 4613539.2162174815
             },
             {
               "year": 25,
-              "p10": 364565.09482903616,
-              "p50": 1594608.30352655,
+              "p10": 364565.0948290371,
+              "p50": 1594608.3035265515,
               "p90": 4294667.375405589
             },
             {
               "year": 26,
-              "p10": 331374.5548167987,
-              "p50": 1531450.8328415947,
-              "p90": 4305659.209261935
+              "p10": 331374.5548167968,
+              "p50": 1531450.8328415896,
+              "p90": 4305659.209261956
             },
             {
               "year": 27,
-              "p10": 273492.6231205983,
-              "p50": 1473643.703113982,
-              "p90": 4559751.132415373
+              "p10": 273492.62312059745,
+              "p50": 1473643.7031139713,
+              "p90": 4559751.132415395
             },
             {
               "year": 28,
-              "p10": 243748.818482797,
-              "p50": 1485501.0757247084,
-              "p90": 4884549.092130008
+              "p10": 243748.81848279602,
+              "p50": 1485501.0757247023,
+              "p90": 4884549.092130033
             },
             {
               "year": 29,
-              "p10": 230606.68211933743,
-              "p50": 1435298.0570220926,
+              "p10": 230606.6821193362,
+              "p50": 1435298.0570221092,
               "p90": 5090747.360184036
             },
             {
               "year": 30,
-              "p10": 191355.36571806352,
+              "p10": 191355.36571806393,
               "p50": 1393075.7733936263,
-              "p90": 5160435.143760932
+              "p90": 5160435.143760966
             },
             {
               "year": 31,
-              "p10": 156222.37405589817,
-              "p50": 1336230.0339186792,
+              "p10": 156222.3740558985,
+              "p50": 1336230.033918679,
               "p90": 5355601.197295445
             },
             {
               "year": 32,
-              "p10": 163882.47182928736,
-              "p50": 1322432.6122540054,
+              "p10": 163882.47182928683,
+              "p50": 1322432.6122540068,
               "p90": 5508167.6118867975
             },
             {
               "year": 33,
-              "p10": 172788.00887819912,
+              "p10": 172788.0088781986,
               "p50": 1373907.9247484412,
-              "p90": 5708704.8209468275
+              "p90": 5708704.820946864
             },
             {
               "year": 34,
-              "p10": 157751.26565240946,
+              "p10": 157751.2656524107,
               "p50": 1423625.9979125755,
               "p90": 5785133.312127259
             },
             {
               "year": 35,
-              "p10": 174420.99452384366,
-              "p50": 1459457.5135835856,
-              "p90": 5854851.7979937885
+              "p10": 174420.99452384503,
+              "p50": 1459457.5135835812,
+              "p90": 5854851.797993826
             }
+          ],
+          "ends": [
+            3222483,
+            2284975,
+            3668762,
+            275488,
+            1284291,
+            893661,
+            1376881,
+            362637,
+            5854852,
+            1105621,
+            366532,
+            487538,
+            421931,
+            150097,
+            2062902,
+            245707,
+            5945471,
+            1073591,
+            2717578,
+            1686282,
+            1026457,
+            2040459,
+            447727,
+            2502585,
+            305126,
+            6144092,
+            2087776,
+            11988570,
+            308882,
+            1106246,
+            7414987,
+            11672274,
+            242260,
+            1961519,
+            69772,
+            1459458,
+            811513,
+            1961133,
+            3277529,
+            1512645,
+            1412283,
+            1863465,
+            2650951,
+            3142501,
+            954880,
+            174421,
+            1657874,
+            1540002,
+            335708,
+            129293,
+            91306,
+            513602,
+            1185736,
+            145698,
+            1366303,
+            863548,
+            4914435,
+            535840,
+            3780008,
+            1719169,
+            4483192,
+            8658866,
+            279658,
+            243072,
+            2319990,
+            5781048,
+            40550,
+            66286,
+            313269,
+            1475527,
+            97557,
+            1786077,
+            14995228,
+            310127,
+            4728339,
+            2183995,
+            212655,
+            4128520,
+            3256264,
+            1911775
           ],
           "sampleFutures": 80,
           "byStrategy": true,
@@ -6024,8 +5626,8 @@
           "terminal": {
             "p10": 0,
             "p50": 686783.0010279481,
-            "p90": 4738911.149768325,
-            "histMedian": 680462.099778664
+            "p90": 4738911.149768351,
+            "histMedian": 680462.0997786684
           },
           "n": {
             "hist": 729,
@@ -6041,29 +5643,29 @@
                 1039777.6752777994,
                 995922.2411970447,
                 946709.7589813288,
-                915604.9034614619,
+                915604.9034614606,
                 858554.2440848175,
-                834846.391283201,
-                815049.3854005259,
-                755163.6488346381,
+                834846.3912832014,
+                815049.3854005252,
+                755163.6488346386,
                 730512.4974742736,
-                709735.1602518287,
-                653885.5162122148,
-                627228.4777223472,
-                587224.6597460121,
-                552713.1632425454,
-                509634.9014946949,
-                476912.34618937445,
-                427761.9213567679,
-                367249.69360539806,
-                326673.07127873204,
+                709735.1602518266,
+                653885.5162122145,
+                627228.4777223453,
+                587224.6597460122,
+                552713.1632425452,
+                509634.9014946942,
+                476912.3461893749,
+                427761.92135676794,
+                367249.69360540184,
+                326673.07127873367,
                 295116.41286851704,
-                250766.99164419758,
-                208014.64771515483,
-                163508.1409452691,
-                126226.19084424703,
-                80440.57126897661,
-                31737.88177051382,
+                250766.99164419618,
+                208014.6477151555,
+                163508.14094526833,
+                126226.19084424351,
+                80440.57126897572,
+                31737.881770512977,
                 0,
                 0
               ],
@@ -6073,33 +5675,33 @@
                 1414290.9870372815,
                 1409596.0488255355,
                 1401145.2150999752,
-                1379628.2685750239,
+                1379628.2685750264,
                 1355316.59189342,
-                1337041.4730338731,
-                1327056.0773590705,
+                1337041.473033874,
+                1327056.0773590703,
                 1323027.3003680818,
                 1302341.2784423619,
                 1273970.2192904814,
-                1266081.7195465583,
+                1266081.7195465544,
                 1243723.786168929,
                 1208383.108181415,
-                1172993.1447947314,
+                1172993.1447947342,
                 1168151.5804864678,
-                1143704.1937345252,
-                1120562.3953477566,
+                1143704.1937345231,
+                1120562.3953477568,
                 1089735.1561497808,
-                1044083.6885977073,
-                1022246.9852010538,
+                1044083.6885977074,
+                1022246.9852010519,
                 999754.6740465143,
                 975990.1205280471,
                 945484.9660652777,
-                926079.2510437891,
-                897764.9314140549,
-                838120.6842083224,
-                784112.3987584836,
-                774787.6123717082,
+                926079.2510437797,
+                897764.931414053,
+                838120.6842083208,
+                784112.3987584844,
+                774787.612371715,
                 743636.9897435316,
-                693787.2769174416
+                693787.2769174483
               ]
             }
           }
@@ -6112,10 +5714,10 @@
             "mc": 0.5
           },
           "terminal": {
-            "p10": 127628.57108264512,
-            "p50": 464700.14197158493,
-            "p90": 1698769.5985591465,
-            "histMedian": 433696.956361795
+            "p10": 127628.57108264475,
+            "p50": 464700.1419715876,
+            "p90": 1698769.598559135,
+            "histMedian": 433696.95636179496
           },
           "n": {
             "hist": 723,
@@ -6129,69 +5731,69 @@
                 237538.3669663207,
                 221296.63911378337,
                 204467.01616097742,
-                188437.5137836743,
-                176922.52268807765,
+                188437.51378367443,
+                176922.5226880775,
                 176262.32769618824,
-                170718.40613317897,
-                172578.89160080906,
-                173444.66126590144,
+                170718.4061331778,
+                172578.89160080883,
+                173444.6612659012,
                 171013.0978252902,
-                168996.81409729813,
-                172823.13990052303,
-                162391.2373560376,
-                166644.74799490423,
-                164705.48687665298,
-                161029.64230623352,
-                157749.19607513185,
-                157996.2124934303,
-                154896.83000716355,
-                151579.51358424206,
-                149751.90535427816,
-                146417.8102946232,
-                145204.0879460458,
-                143847.0551273429,
-                144410.61326426236,
-                141731.71783964522,
-                137422.27821777615,
-                137738.36523658322,
+                168996.81409729825,
+                172823.13990052318,
+                162391.23735603766,
+                166644.74799490385,
+                164705.48687665293,
+                161029.6423062327,
+                157749.19607513203,
+                157996.2124934306,
+                154896.83000716323,
+                151579.51358424182,
+                149751.90535427796,
+                146417.81029462325,
+                145204.08794604498,
+                143847.0551273435,
+                144410.61326426215,
+                141731.7178396459,
+                137422.27821777642,
+                137738.36523658293,
                 128966.1134646681,
-                129062.81113398104,
-                129293.40485242756
+                129062.8111339813,
+                129293.40485242759
               ],
               "p50": [
                 288497,
                 287539.5740834002,
                 283889.92746536946,
-                280871.7780583822,
+                280871.778058382,
                 274664.6279394491,
-                266442.3221298316,
+                266442.322129831,
                 260457.79082694947,
                 267704.9172850763,
-                271394.4873660141,
+                271394.487366014,
                 278528.48832884553,
                 282611.44034203584,
-                287288.2958444614,
-                291897.8660462414,
+                287288.29584446136,
+                291897.86604624125,
                 298321.7984976392,
                 297466.5807621183,
                 305307.69783172215,
-                313527.6666771992,
-                315123.1602130375,
-                327791.55014320166,
-                332420.9452825863,
-                337254.3645888881,
-                343982.6385436693,
-                351132.86193014676,
-                360205.17175613984,
-                373915.7186250429,
-                381352.2038243786,
-                395158.23235317844,
-                397965.2491765266,
-                403659.5516620313,
-                416884.2557925107,
-                430540.8289863742,
+                313527.66667719913,
+                315123.1602130372,
+                327791.55014320085,
+                332420.9452825852,
+                337254.3645888874,
+                343982.63854366954,
+                351132.861930148,
+                360205.1717561389,
+                373915.718625044,
+                381352.2038243776,
+                395158.2323531779,
+                397965.2491765262,
+                403659.5516620329,
+                416884.25579251273,
+                430540.82898637484,
                 441186.73956799594,
-                464824.3876352716
+                464824.38763526763
               ]
             }
           }
@@ -6208,176 +5810,176 @@
             {
               "year": 3,
               "p10": 1416250.384499776,
-              "p50": 1719415.9091104951,
-              "p90": 1882458.1025198856
+              "p50": 1719415.9091104926,
+              "p90": 1882458.102519883
             },
             {
               "year": 4,
-              "p10": 1375819.6116351187,
+              "p10": 1375819.6116351204,
               "p50": 1700610.1890353183,
               "p90": 2086603.9928343096
             },
             {
               "year": 5,
-              "p10": 1296870.9602621056,
-              "p50": 1649408.9898225695,
-              "p90": 2147014.559565491
+              "p10": 1296870.9602621042,
+              "p50": 1649408.9898225723,
+              "p90": 2147014.5595654873
             },
             {
               "year": 6,
               "p10": 1179765.2393117351,
               "p50": 1605466.4025299805,
-              "p90": 2281278.071038325
+              "p90": 2281278.071038321
             },
             {
               "year": 7,
-              "p10": 1210406.3225483645,
+              "p10": 1210406.322548363,
               "p50": 1652495.392436184,
               "p90": 2394905.548494462
             },
             {
               "year": 8,
               "p10": 1129934.8467394405,
-              "p50": 1604241.422104468,
-              "p90": 2431907.3755154056
+              "p50": 1604241.422104464,
+              "p90": 2431907.375515405
             },
             {
               "year": 9,
-              "p10": 1097483.0795752897,
+              "p10": 1097483.0795752916,
               "p50": 1666551.1391447233,
-              "p90": 2715053.850679645
+              "p90": 2715053.850679638
             },
             {
               "year": 10,
               "p10": 1076493.5154736862,
-              "p50": 1680222.3937346046,
-              "p90": 2744945.6656368976
+              "p50": 1680222.3937346004,
+              "p90": 2744945.665636891
             },
             {
               "year": 11,
-              "p10": 1009894.3870985318,
+              "p10": 1009894.3870985338,
               "p50": 1571309.7890961296,
-              "p90": 2872039.9643506077
+              "p90": 2872039.964350627
             },
             {
               "year": 12,
-              "p10": 973748.595498953,
-              "p50": 1595785.2141151268,
-              "p90": 3019468.586651039
+              "p10": 973748.5954989523,
+              "p50": 1595785.2141151237,
+              "p90": 3019468.586651055
             },
             {
               "year": 13,
-              "p10": 935766.3954874803,
+              "p10": 935766.395487481,
               "p50": 1577458.1244572997,
-              "p90": 3192831.767143076
+              "p90": 3192831.767143094
             },
             {
               "year": 14,
-              "p10": 878442.9084388984,
-              "p50": 1581493.514510095,
-              "p90": 2972245.185617869
+              "p10": 878442.9084388986,
+              "p50": 1581493.5145100988,
+              "p90": 2972245.1856178828
             },
             {
               "year": 15,
-              "p10": 857080.75042752,
+              "p10": 857080.7504275222,
               "p50": 1546612.5888152097,
-              "p90": 3692982.4018003666
+              "p90": 3692982.4018003596
             },
             {
               "year": 16,
-              "p10": 762544.214781784,
+              "p10": 762544.2147817848,
               "p50": 1568432.3926494508,
               "p90": 3758740.420499065
             },
             {
               "year": 17,
-              "p10": 731436.5139739155,
+              "p10": 731436.5139739142,
               "p50": 1575609.0059021227,
-              "p90": 3601396.5061685154
+              "p90": 3601396.506168511
             },
             {
               "year": 18,
-              "p10": 729182.3960276511,
-              "p50": 1546654.8003361202,
+              "p10": 729182.3960276502,
+              "p50": 1546654.800336113,
               "p90": 3913506.1735103074
             },
             {
               "year": 19,
-              "p10": 696743.1338998148,
-              "p50": 1560133.8144979961,
-              "p90": 3741898.5084130075
+              "p10": 696743.1338998136,
+              "p50": 1560133.8144979887,
+              "p90": 3741898.508413002
             },
             {
               "year": 20,
-              "p10": 623950.0013619998,
+              "p10": 623950.001361999,
               "p50": 1599448.9632092775,
               "p90": 3624818.4337053094
             },
             {
               "year": 21,
-              "p10": 512621.8287240935,
+              "p10": 512621.82872409374,
               "p50": 1594816.4857325193,
-              "p90": 3823731.5223342218
+              "p90": 3823731.5223342227
             },
             {
               "year": 22,
-              "p10": 502729.03771073517,
+              "p10": 502729.0377107341,
               "p50": 1606373.0124767693,
               "p90": 4079857.6245394056
             },
             {
               "year": 23,
-              "p10": 462545.97261116636,
+              "p10": 462545.97261116677,
               "p50": 1649238.037525875,
               "p90": 4460373.972991706
             },
             {
               "year": 24,
-              "p10": 389469.83200254256,
-              "p50": 1638760.2722118383,
+              "p10": 389469.83200254163,
+              "p50": 1638760.2722118373,
               "p90": 4665341.410125338
             },
             {
               "year": 25,
-              "p10": 388918.95476147137,
-              "p50": 1711226.6793473419,
-              "p90": 4411329.076841159
+              "p10": 388918.9547614717,
+              "p50": 1711226.6793473281,
+              "p90": 4411329.07684116
             },
             {
               "year": 26,
-              "p10": 319025.8912632507,
-              "p50": 1647861.211797569,
+              "p10": 319025.89126324985,
+              "p50": 1647861.211797568,
               "p90": 4524044.669940998
             },
             {
               "year": 27,
-              "p10": 285494.2124327985,
+              "p10": 285494.212432799,
               "p50": 1672781.3550859594,
-              "p90": 4831009.70559144
+              "p90": 4831009.705591471
             },
             {
               "year": 28,
-              "p10": 220215.24152574758,
-              "p50": 1523963.4557246994,
-              "p90": 5274231.396488324
+              "p10": 220215.24152574813,
+              "p50": 1523963.455724699,
+              "p90": 5274231.396488359
             },
             {
               "year": 29,
-              "p10": 177375.0185315925,
-              "p50": 1462749.2828267151,
+              "p10": 177375.01853159303,
+              "p50": 1462749.2828267226,
               "p90": 5181720.839504002
             },
             {
               "year": 30,
-              "p10": 120393.32897381634,
-              "p50": 1466919.4973058563,
-              "p90": 5575014.648748558
+              "p10": 120393.32897381685,
+              "p50": 1466919.4973058635,
+              "p90": 5575014.648748586
             },
             {
               "year": 31,
-              "p10": 71238.90664918555,
+              "p10": 71238.90664918476,
               "p50": 1421873.0423286383,
-              "p90": 5711696.477124759
+              "p90": 5711696.477124758
             },
             {
               "year": 32,
@@ -6388,21 +5990,103 @@
             {
               "year": 33,
               "p10": 69510.70618678544,
-              "p50": 1453232.8161101877,
+              "p50": 1453232.816110205,
               "p90": 5878605.996826529
             },
             {
               "year": 34,
-              "p10": 69507.58341366664,
-              "p50": 1449881.2389545636,
+              "p10": 69507.58341366665,
+              "p50": 1449881.238954579,
               "p90": 5865592.682098787
             },
             {
               "year": 35,
-              "p10": 71844.22545163882,
-              "p50": 1427796.9734166495,
-              "p90": 5983242.78132402
+              "p10": 71844.22545163883,
+              "p50": 1427796.9734166663,
+              "p90": 5983242.781324018
             }
+          ],
+          "ends": [
+            3343367,
+            2371260,
+            3617970,
+            190161,
+            1383015,
+            1035571,
+            1427797,
+            381566,
+            6070543,
+            1201110,
+            271058,
+            581984,
+            465205,
+            71844,
+            1996643,
+            64812,
+            6127186,
+            1006482,
+            2812064,
+            1855232,
+            1109626,
+            2158689,
+            509232,
+            2615675,
+            348453,
+            5983243,
+            2032257,
+            11949519,
+            269879,
+            1208054,
+            7191631,
+            11585848,
+            247443,
+            2064535,
+            27941,
+            1548408,
+            843363,
+            1909267,
+            3741844,
+            1553937,
+            1376128,
+            1938094,
+            2792361,
+            3277523,
+            1008589,
+            58910,
+            1362749,
+            1638662,
+            329413,
+            39381,
+            0,
+            641106,
+            1198583,
+            114368,
+            1391457,
+            972055,
+            5197616,
+            564282,
+            3940367,
+            1849712,
+            4374299,
+            8501861,
+            268935,
+            126857,
+            2404340,
+            5820566,
+            9927,
+            26006,
+            339603,
+            1568230,
+            51586,
+            1932777,
+            15591115,
+            257349,
+            4640082,
+            2302420,
+            120175,
+            4194755,
+            3422203,
+            2074238
           ],
           "sampleFutures": 80,
           "byStrategy": true,
@@ -6431,9 +6115,9 @@
           },
           "terminal": {
             "p10": 0,
-            "p50": 902171.0439075438,
-            "p90": 5334549.931003356,
-            "histMedian": 905238.8356357412
+            "p50": 902171.0439075435,
+            "p90": 5334549.931003329,
+            "histMedian": 905238.8356357401
           },
           "n": {
             "hist": 729,
@@ -6449,30 +6133,30 @@
                 1054571.512922646,
                 1028850.7615693571,
                 995080.4500077757,
-                981422.513332556,
-                941695.6382045397,
-                912442.6081345879,
-                893408.5030448259,
+                981422.5133325558,
+                941695.6382045385,
+                912442.6081345881,
+                893408.5030448257,
                 826913.5616783303,
-                808878.0184922979,
-                782095.369174349,
-                723399.6175642792,
-                697654.0065543823,
-                655182.4582140011,
-                612474.777310457,
-                573103.6819110905,
+                808878.0184922988,
+                782095.3691743468,
+                723399.6175642775,
+                697654.0065543831,
+                655182.458214001,
+                612474.7773104587,
+                573103.6819110903,
                 532746.9694590667,
-                488824.12187104917,
-                432581.6570598398,
-                389652.53068596724,
-                353855.4749540312,
-                304053.90691632946,
-                262955.7488802161,
+                488824.1218710491,
+                432581.65705983795,
+                389652.53068596544,
+                353855.4749540293,
+                304053.90691632737,
+                262955.7488802163,
                 217838.47327602693,
-                171441.26964712815,
-                119142.18742238033,
-                71768.95732719397,
-                23119.5415193807,
+                171441.26964712862,
+                119142.18742237437,
+                71768.95732719344,
+                23119.541519380196,
                 0
               ],
               "p50": [
@@ -6480,34 +6164,34 @@
                 1418591.7096631348,
                 1414290.9870372815,
                 1409596.0488255355,
-                1420543.1691478638,
+                1420543.1691478614,
                 1418799.3269345579,
-                1414061.4933670796,
+                1414061.4933670785,
                 1415627.2038832824,
-                1431503.6961199504,
+                1431503.6961199534,
                 1438509.012564572,
-                1407327.3147483156,
-                1385861.1726497614,
-                1378625.3968117381,
+                1407327.3147483168,
+                1385861.1726497612,
+                1378625.3968117374,
                 1375156.4254520857,
                 1335481.3802439559,
-                1305659.1627525091,
-                1297747.42023939,
-                1263022.9986525502,
+                1305659.162752511,
+                1297747.4202393934,
+                1263022.9986525506,
                 1264852.5365093518,
-                1235446.882316765,
+                1235446.8823167677,
                 1198834.0480642316,
                 1167183.5461153276,
                 1165043.5774865078,
-                1132584.6377409599,
-                1120880.4986526922,
-                1093580.1506774535,
-                1078430.5209898152,
-                1036107.2270575041,
-                973507.3939901864,
-                953799.4359424114,
-                938211.4004586567,
-                923499.2460331141
+                1132584.6377409578,
+                1120880.4986526915,
+                1093580.1506774481,
+                1078430.5209898176,
+                1036107.2270575168,
+                973507.3939901819,
+                953799.4359424245,
+                938211.4004586532,
+                923499.2460331034
               ]
             }
           }
@@ -6520,10 +6204,10 @@
             "mc": 2.3
           },
           "terminal": {
-            "p10": 60041.24555601242,
-            "p50": 285382.81177993305,
-            "p90": 1125427.2824425735,
-            "histMedian": 270228.55416989507
+            "p10": 60041.24555601244,
+            "p50": 285382.8117799335,
+            "p90": 1125427.2824425632,
+            "histMedian": 270228.5541698963
           },
           "n": {
             "hist": 723,
@@ -6536,35 +6220,35 @@
                 273063.3015761306,
                 220797.40605491752,
                 193714.31868756632,
-                162996.42901455204,
+                162996.42901455174,
                 137500.07069975854,
                 127765.88652172977,
-                125822.14825816777,
+                125822.14825816752,
                 122110.158601253,
                 120894.84913645273,
                 121594.07068024106,
                 119183.43523199252,
-                119206.56312286672,
-                117676.54601847759,
-                113956.41870947603,
-                115184.62820018934,
-                112741.85641139286,
-                108592.26623964176,
-                106583.61409595379,
-                107559.07037217631,
-                102726.82476240715,
-                97362.97661911575,
-                95472.19188681147,
-                93655.93112689118,
-                89175.75359610816,
-                86093.50347317744,
-                83808.0351101307,
+                119206.56312286654,
+                117676.5460184775,
+                113956.41870947646,
+                115184.62820018933,
+                112741.85641139324,
+                108592.26623964148,
+                106583.6140959537,
+                107559.07037217633,
+                102726.8247624065,
+                97362.97661911593,
+                95472.19188681195,
+                93655.93112689065,
+                89175.75359610807,
+                86093.50347317742,
+                83808.03511013072,
                 77976.94031110941,
-                74385.07490876803,
-                72280.8314689714,
-                66410.60415966366,
-                63736.87695412757,
-                60523.963474738295
+                74385.07490876809,
+                72280.83146897063,
+                66410.60415966391,
+                63736.87695412724,
+                60523.96347473818
               ],
               "p50": [
                 288497,
@@ -6573,33 +6257,33 @@
                 249647.61604604305,
                 232217.3737505074,
                 210752.62251379626,
-                203450.5333066086,
+                203450.53330660862,
                 208079.08435276334,
-                212819.10363428327,
+                212819.1036342824,
                 215845.20985231924,
                 216716.10195547054,
-                218675.50220837924,
+                218675.50220837974,
                 221164.81768244156,
                 223287.620124502,
-                224053.0184810103,
-                224506.82439865288,
-                226784.29161965914,
-                230485.18752959682,
-                234153.50446391886,
-                235656.09469113965,
-                239082.87668764635,
-                241126.83957820173,
-                244594.9812998197,
-                248562.0712721463,
-                254206.4193116281,
+                224053.01848101028,
+                224506.82439865227,
+                226784.29161965908,
+                230485.18752959595,
+                234153.50446391958,
+                235656.0946911401,
+                239082.87668764533,
+                241126.83957820205,
+                244594.98129981934,
+                248562.07127214596,
+                254206.4193116295,
                 256396.92147811147,
-                261093.11228833438,
-                261047.04102552446,
-                262829.68203691917,
-                267696.9492240043,
-                277895.46659493423,
-                280777.644360971,
-                290756.26498819294
+                261093.11228833505,
+                261047.04102552508,
+                262829.6820369207,
+                267696.9492240057,
+                277895.46659493214,
+                280777.6443609706,
+                290756.2649881935
               ]
             }
           }
@@ -6645,18 +6329,18 @@
           "potA": [
             1414290.9870372815,
             1302341.2784423619,
-            926079.2510437891
+            926079.2510437797
           ],
           "potB": [
-            266442.3221298316,
+            266442.322129831,
             298321.7984976392,
-            403659.5516620313
+            403659.5516620329
           ],
           "left90": {
-            "p50": 1594608.30352655,
-            "p10": 364565.09482903616
+            "p50": 1594608.3035265515,
+            "p10": 364565.0948290371
           },
-          "smallerAtUntil": 266442.3221298316
+          "smallerAtUntil": 266442.322129831
         },
         "together": {
           "lasts": {
@@ -6691,17 +6375,17 @@
           },
           "potA": [
             1414290.9870372815,
-            1407327.3147483156,
-            1093580.1506774535
+            1407327.3147483168,
+            1093580.1506774481
           ],
           "potB": [
             210752.62251379626,
             223287.620124502,
-            262829.68203691917
+            262829.6820369207
           ],
           "left90": {
-            "p50": 1711226.6793473419,
-            "p10": 388918.95476147137
+            "p50": 1711226.6793473281,
+            "p10": 388918.9547614717
           },
           "smallerAtUntil": 210752.62251379626
         },
@@ -6720,9 +6404,9 @@
             "together": 490332.8333333333
           }
         },
-        "betterOff90": 116618.37582079181,
+        "betterOff90": 116618.37582077668,
         "cost": {
-          "own": 266442.3221298316,
+          "own": 266442.322129831,
           "together": 210752.62251379626
         }
       },
@@ -6733,11 +6417,13 @@
           "taxYear": 2026,
           "ageA": 65,
           "ageB": 59,
-          "needA": 70000,
+          "monthsA": 7,
+          "monthsB": null,
+          "needA": 40833,
           "needB": 0,
-          "targetA": 70000,
+          "targetA": 40833.333333333336,
           "targetB": 0,
-          "need": 70000,
+          "need": 40833,
           "spA": 0,
           "spB": 0,
           "db": 0,
@@ -6749,7 +6435,7 @@
           "beforeB": false,
           "endedA": false,
           "endedB": false,
-          "drawNeed": 70000,
+          "drawNeed": 40833,
           "beforeStatePension": true
         },
         {
@@ -6758,6 +6444,8 @@
           "taxYear": 2027,
           "ageA": 66,
           "ageB": 60,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 70000,
           "needB": 0,
           "targetA": 70000,
@@ -6783,6 +6471,8 @@
           "taxYear": 2028,
           "ageA": 67,
           "ageB": 61,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 70000,
           "needB": 0,
           "targetA": 70000,
@@ -6808,11 +6498,13 @@
           "taxYear": 2029,
           "ageA": 68,
           "ageB": 62,
+          "monthsA": null,
+          "monthsB": 3,
           "needA": 70000,
-          "needB": 18000,
+          "needB": 4500,
           "targetA": 70000,
-          "targetB": 18000,
-          "need": 88000,
+          "targetB": 4500,
+          "need": 74500,
           "spA": 10316.800000000001,
           "spB": 0,
           "db": 0,
@@ -6824,7 +6516,7 @@
           "beforeB": false,
           "endedA": false,
           "endedB": false,
-          "drawNeed": 77683.2,
+          "drawNeed": 64183.2,
           "beforeStatePension": true
         },
         {
@@ -6833,6 +6525,8 @@
           "taxYear": 2030,
           "ageA": 69,
           "ageB": 63,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 70000,
           "needB": 18000,
           "targetA": 70000,
@@ -6858,6 +6552,8 @@
           "taxYear": 2031,
           "ageA": 70,
           "ageB": 64,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 70000,
           "needB": 18000,
           "targetA": 70000,
@@ -6883,6 +6579,8 @@
           "taxYear": 2032,
           "ageA": 71,
           "ageB": 65,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 70000,
           "needB": 18000,
           "targetA": 70000,
@@ -6908,6 +6606,8 @@
           "taxYear": 2033,
           "ageA": 72,
           "ageB": 66,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 70000,
           "needB": 18000,
           "targetA": 70000,
@@ -6933,6 +6633,8 @@
           "taxYear": 2034,
           "ageA": 73,
           "ageB": 67,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 70000,
           "needB": 18000,
           "targetA": 70000,
@@ -6958,6 +6660,8 @@
           "taxYear": 2035,
           "ageA": 74,
           "ageB": 68,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 70000,
           "needB": 18000,
           "targetA": 70000,
@@ -6983,6 +6687,8 @@
           "taxYear": 2036,
           "ageA": 75,
           "ageB": 69,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 70000,
           "needB": 18000,
           "targetA": 70000,
@@ -7008,6 +6714,8 @@
           "taxYear": 2037,
           "ageA": 76,
           "ageB": 70,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 70000,
           "needB": 18000,
           "targetA": 70000,
@@ -7033,6 +6741,8 @@
           "taxYear": 2038,
           "ageA": 77,
           "ageB": 71,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 70000,
           "needB": 18000,
           "targetA": 70000,
@@ -7058,6 +6768,8 @@
           "taxYear": 2039,
           "ageA": 78,
           "ageB": 72,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 70000,
           "needB": 18000,
           "targetA": 70000,
@@ -7083,6 +6795,8 @@
           "taxYear": 2040,
           "ageA": 79,
           "ageB": 73,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 70000,
           "needB": 18000,
           "targetA": 70000,
@@ -7108,6 +6822,8 @@
           "taxYear": 2041,
           "ageA": 80,
           "ageB": 74,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 70000,
           "needB": 18000,
           "targetA": 70000,
@@ -7133,6 +6849,8 @@
           "taxYear": 2042,
           "ageA": 81,
           "ageB": 75,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 70000,
           "needB": 18000,
           "targetA": 70000,
@@ -7158,6 +6876,8 @@
           "taxYear": 2043,
           "ageA": 82,
           "ageB": 76,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 70000,
           "needB": 18000,
           "targetA": 70000,
@@ -7183,6 +6903,8 @@
           "taxYear": 2044,
           "ageA": 83,
           "ageB": 77,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 70000,
           "needB": 18000,
           "targetA": 70000,
@@ -7208,6 +6930,8 @@
           "taxYear": 2045,
           "ageA": 84,
           "ageB": 78,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 70000,
           "needB": 18000,
           "targetA": 70000,
@@ -7233,6 +6957,8 @@
           "taxYear": 2046,
           "ageA": 85,
           "ageB": 79,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 70000,
           "needB": 18000,
           "targetA": 70000,
@@ -7258,6 +6984,8 @@
           "taxYear": 2047,
           "ageA": 86,
           "ageB": 80,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 70000,
           "needB": 18000,
           "targetA": 70000,
@@ -7283,6 +7011,8 @@
           "taxYear": 2048,
           "ageA": 87,
           "ageB": 81,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 70000,
           "needB": 18000,
           "targetA": 70000,
@@ -7308,6 +7038,8 @@
           "taxYear": 2049,
           "ageA": 88,
           "ageB": 82,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 70000,
           "needB": 18000,
           "targetA": 70000,
@@ -7333,6 +7065,8 @@
           "taxYear": 2050,
           "ageA": 89,
           "ageB": 83,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 70000,
           "needB": 18000,
           "targetA": 70000,
@@ -7358,6 +7092,8 @@
           "taxYear": 2051,
           "ageA": 90,
           "ageB": 84,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 70000,
           "needB": 18000,
           "targetA": 70000,
@@ -7383,6 +7119,8 @@
           "taxYear": 2052,
           "ageA": 91,
           "ageB": 85,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 70000,
           "needB": 18000,
           "targetA": 70000,
@@ -7408,6 +7146,8 @@
           "taxYear": 2053,
           "ageA": 92,
           "ageB": 86,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 70000,
           "needB": 18000,
           "targetA": 70000,
@@ -7433,6 +7173,8 @@
           "taxYear": 2054,
           "ageA": 93,
           "ageB": 87,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 70000,
           "needB": 18000,
           "targetA": 70000,
@@ -7458,6 +7200,8 @@
           "taxYear": 2055,
           "ageA": 94,
           "ageB": 88,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 70000,
           "needB": 18000,
           "targetA": 70000,
@@ -7483,6 +7227,8 @@
           "taxYear": 2056,
           "ageA": 95,
           "ageB": 89,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 70000,
           "needB": 18000,
           "targetA": 70000,
@@ -7508,6 +7254,8 @@
           "taxYear": 2057,
           "ageA": 96,
           "ageB": 90,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 70000,
           "needB": 18000,
           "targetA": 70000,
@@ -7533,6 +7281,8 @@
           "taxYear": 2058,
           "ageA": 97,
           "ageB": 91,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 0,
           "needB": 18000,
           "targetA": 0,
@@ -7558,6 +7308,8 @@
           "taxYear": 2059,
           "ageA": 98,
           "ageB": 92,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 0,
           "needB": 18000,
           "targetA": 0,
@@ -7583,6 +7335,8 @@
           "taxYear": 2060,
           "ageA": 99,
           "ageB": 93,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 0,
           "needB": 18000,
           "targetA": 0,
@@ -7608,6 +7362,8 @@
           "taxYear": 2061,
           "ageA": 100,
           "ageB": 94,
+          "monthsA": null,
+          "monthsB": null,
           "needA": 0,
           "needB": 18000,
           "targetA": 0,

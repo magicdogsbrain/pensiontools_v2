@@ -307,6 +307,7 @@ const anyAction = fc.oneof(
   fc.tuple(fc.constantFrom('p1', 'p2'), fc.constantFrom('full', 'unverified')).map(([planId, problem]) => ({ type: A.PLAN_SAVE_FAILED, planId, problem })),
   // "Your household" (road-to-7.md step 9): the pooled run by the pair's key and its limit, the survivor and care questions, the confirms, the writes, the copies kept
   fc.tuple(fc.constantFrom('h1', 'h2'), fc.constantFrom(null, { kind: 'untilAge', who: 'b', age: 67 })).map(([key, limit]) => ({ type: A.HH_RUN, key, limit })),
+  fc.tuple(fc.constantFrom('h1', 'h2'), fc.constantFrom('h1', 'h2', 'h3')).map(([from, to]) => ({ type: A.HH_REKEY, from, to })),
   fc.tuple(fc.constantFrom('h1', 'h2'), fc.integer({ min: 0, max: 4 })).map(([key, done]) => ({ type: A.HH_PROGRESS, key, done, total: 4 })),
   fc.tuple(fc.constantFrom('h1', 'h2'), fc.constantFrom(null, { kind: 'untilAge', who: 'b', age: 67 })).map(([key, limit]) => ({ type: A.HH_DONE, key, limit, result: { ok: true, split: { applies: false }, own: { combined: { runs: 1000, jointSuccess: 0.9, successA: 0.9, successB: 0.95 } } }, ms: 1200 })),
   fc.tuple(fc.constantFrom('h1', 'h2'), fc.constantFrom(null, { kind: 'untilAge', who: 'b', age: 67 })).map(([key, limit]) => ({ type: A.HH_FAILED, key, limit })),

@@ -159,6 +159,7 @@ export const A = Object.freeze({
   TRY_KEPT:        'lasts/tryKept',    // { planId, id, name, where }        the copy is made (in the account, or this window)
 
   // "Your household" (research/v7/road-to-7.md step 9): the pooled run, the survivor and care questions, the writes — page memory only
+  HH_REKEY:        'household/rekey',     // { from, to }                     (7.21.0) "After you both" kept or cleared moved neither plan's figures, only its save stamp: the check stays, filed under the pair's new key
   HH_RUN:          'household/run',       // { key, limit, need }             run both plans each way on the pair of this key (the effect runs it); limit: the split's, or null (the default); need: the couple's after-tax need a year, or null
   HH_PROGRESS:     'household/progress',  // { key, done, total }             ignored unless the key is the one under way
   HH_DONE:         'household/done',      // { key, limit, need, result, ms } the result (householdRun.js runHousehold), plain data; dropped if stale

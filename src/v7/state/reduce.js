@@ -1177,6 +1177,11 @@ function reduceAction(state, action) {
     }
 
     // ---- "Your household": the pooled run, the survivor and care questions, the confirms — page memory only (road-to-7.md step 9) ----
+    case A.HH_REKEY: {
+      if (typeof action.from !== 'string' || !action.from || typeof action.to !== 'string' || !action.to) return refuse('household/rekey: needs both keys');
+      const H = state.household || emptyHousehold();
+      return H.key === action.from ? { ...state, household: { ...H, key: action.to } } : state;
+    }
     case A.HH_RUN: {
       if (typeof action.key !== 'string' || !action.key) return refuse('household/run: needs a key');
       const limit = action.limit && typeof action.limit === 'object' ? action.limit : null;

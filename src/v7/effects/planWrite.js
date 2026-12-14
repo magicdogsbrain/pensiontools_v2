@@ -193,7 +193,7 @@ import { withLaterDraft } from '../../answers/plan/moveStart.js';
 import { dateOf, monthWords } from '../../answers/plan/dates.js';
 import { wayPatch } from '../../answers/plan/way.js';
 import { mixPatch, useMixPatch } from '../../answers/plan/mix.js';
-import { partnerOf, linkPatch, dismissPatch, splitPatches, shareBudgetPatches, whoPaysPatches, needPatches, estatePatches, checkHousehold } from '../../answers/plan/household.js';
+import { partnerOf, linkPatch, dismissPatch, splitPatches, shareBudgetPatches, whoPaysPatches, needPatches, estatePatches, checkHousehold, pairKeyOf } from '../../answers/plan/household.js';
 import { holdPatch } from '../../answers/plan/hold.js';
 import { tickPatch } from '../../answers/plan/move.js';
 import { amendPatch, withdrawPatch } from '../../answers/plan/keepTest.js';
@@ -672,6 +672,15 @@ export function startPlanWrite(store, { win = null, session = null, local = null
     for (const w of stamped) if (!(await send(w.place, w.planId, w.data))) return false;
     const mine = stamped.find((w) => w.planId === String(planId));
     const others = stamped.filter((w) => w.planId !== String(planId)).map((w) => ({ planId: w.planId, previous: w.previous }));
+    // (7.21.0) "After you both" kept or cleared: neither plan's figures moved, only the save stamp, so the household's check
+    // stays, filed under the pair's key as the plans now read (pairKeyOf: each plan's id, stamp, settings and lock)
+    if (op === 'estate') {
+      const partner = partnerIn(store.getState(), plan);
+      const ids = new Set(stamped.map((w) => w.planId));
+      const re = (p) => (ids.has(String(p.id)) ? { ...p, lastModified: at.toISOString() } : p);
+      const from = partner ? pairKeyOf(plan, partner) : null, to = partner ? pairKeyOf(re(plan), re(partner)) : null;
+      if (from && to && from !== to) dispatch({ type: A.HH_REKEY, from, to });
+    }
     dispatch({ type: A.PLAN_SAVED, planId, previous: mine ? mine.previous : { lastModified: plan.lastModified }, line, op, others });
     dispatch({ type: A.PLANS_READING });
     later(() => dispatch({ type: A.PLAN_TOAST_CLOSE }));

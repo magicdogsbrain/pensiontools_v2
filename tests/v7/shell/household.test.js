@@ -442,6 +442,8 @@ describe('the one write file: the link, the dismissal, the budget shared, the sp
     const p = pageOn([alex, sam], alex.id);
     const f = fakeFb();
     const stop = started(p, f);
+    ran(p, fakeRun({}));
+    expect(p.store.getState().household.key).toBe(p.key);
     p.store.dispatch({ type: A.PLAN_EDIT, planId: alex.id, path: 'estate.married', value: 'yes' });
     p.store.dispatch({ type: A.PLAN_EDIT, planId: alex.id, path: 'estate.home', value: '350,000' });
     p.store.dispatch({ type: A.PLAN_EDIT, planId: alex.id, path: 'estate.homeToChildren', value: 'yes' });
@@ -454,6 +456,9 @@ describe('the one write file: the link, the dismissal, the budget shared, the sp
     expect(Object.keys(f.writes[0].data).sort()).toEqual(['household.estate', 'lastModified']);
     expect(kept).toMatchObject({ married: 'yes', home: 350000, homeToChildren: 'yes', other: null, sumToLeave: null, partnerScenarioId: sam.id });
     expect(p.store.getState().ui.toast).toMatchObject({ kind: 'saved', op: 'estate', line: { id: 'estateKept' } });
+    // neither plan's figures moved: the household's check is filed under the pair's key as the plans now read
+    const keptKey = pairKeyOf({ ...p.plan, lastModified: at.toISOString() }, p.partner);
+    expect(p.store.getState().household.key).toBe(keptKey);
     const keptAlex = { ...alex, household: { ...alex.household, estate: kept } };
     p.store.dispatch({ type: A.PLANS_SET, list: upgradedList([keptAlex, sam], noon(TODAY)), source: 'account', readAt: '14:04' });
     p.store.dispatch({ type: A.PLAN_ESTATE, planId: alex.id, keep: false });

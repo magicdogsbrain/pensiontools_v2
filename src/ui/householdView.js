@@ -139,18 +139,28 @@ export function whatToDoHtml(r, ownName, pName) {
     + '<p style="font-size:13px;" id="hhWhatToDo">' + esc(fill(HOUSEHOLD.verdict.whatToDo, { name: weakName, pct: pctBesideWords(weakPct).replace(/%$/, '') })) + '</p></div>';
 }
 
-/** The survivor and care one-shot checks (opt-in controls; the handlers live in index.html). */
-export function survivorCareHtml(ownName, pName) {
+/**
+ * The survivor and care one-shot checks (opt-in controls). (7.21.0) The survivor's boxes are the simple view's, in ages and in
+ * its words (household.js boxesOf / HOUSEHOLD.fields), read by the same reader (householdTabUi.js runSurvivorUI: householdOf);
+ * `boxes`: the starting text of each (boxesOf), when the tab has it.
+ */
+export function survivorCareHtml(ownName, pName, boxes = null) {
   const a = esc(ownName), b = esc(pName);
-  return '<div class="settings-section"><div class="section-title">What if one of you dies?</div>'
+  const F = HOUSEHOLD.fields;
+  const bx = boxes || {};
+  const label = (path, inner) => '<label class="hint" style="display:flex;flex-direction:column;gap:2px;max-width:220px;">' + esc(F[path].label) + inner + '</label>';
+  const box = (path, id, width) => label(path, '<input type="text" inputmode="numeric" id="' + id + '" data-path="' + path + '" value="' + esc(bx[path] != null ? bx[path] : '') + '" style="width:' + width + 'px;">');
+  return '<div class="settings-section" id="hhSurvivorSection"><div class="section-title">' + esc(HOUSEHOLD.sections.survivor) + '</div>'
     // the opening words and their figures are the simple view's, marked where they say them (HOUSEHOLD_LEAD_FINDS; step F6)
     + '<p style="font-size:13px;">' + markWithin(esc(HOUSEHOLD.survivor.lead), HOUSEHOLD_LEAD_FINDS.survivor) + '</p>'
-    + '<div class="row-flex" style="font-size:13px;">'
-    + '<label class="hint" style="display:flex;flex-direction:column;gap:2px;">Who dies<select id="hhWhoDies" style="min-width:150px;"><option value="A">' + a + '</option><option value="B">' + b + '</option></select></label>'
-    + '<label class="hint" style="display:flex;flex-direction:column;gap:2px;">Years from now<input type="number" id="hhDeathYear" value="' + D.survivorInYears + '" min="1" max="40" style="width:80px;"></label>'
-    + '<label class="hint" style="display:flex;flex-direction:column;gap:2px;">Survivor spends (% of joint)<input type="number" id="hhSurvivorPct" value="' + D.spendPct + '" min="40" max="100" style="width:80px;"></label>'
-    + '<label class="hint" style="display:flex;flex-direction:column;gap:2px;">DB survivor %<input type="number" id="hhDbSurvivorPct" value="' + D.dbPct + '" min="0" max="100" style="width:80px;"></label>'
-    + '<button type="button" class="risk-btn" style="padding:8px 14px;align-self:flex-end;" data-on-click="runSurvivorUI()">Run survivor check</button></div>'
+    + '<div class="row-flex" style="font-size:13px;flex-wrap:wrap;">'
+    + label('survivor.who', '<select id="hhSurvWho" data-path="survivor.who" style="min-width:150px;"><option value="a"' + (bx['survivor.who'] === 'b' ? '' : ' selected') + '>' + a + '</option><option value="b"' + (bx['survivor.who'] === 'b' ? ' selected' : '') + '>' + b + '</option></select>')
+    + box('survivor.atAge', 'hhSurvAtAge', 80)
+    + box('survivor.spendPct', 'hhSurvSpendPct', 80)
+    + box('survivor.dbPct', 'hhSurvDbPct', 80)
+    + box('survivor.spPassed', 'hhSurvSpPassed', 110)
+    + '<button type="button" class="risk-btn" style="padding:8px 14px;align-self:flex-end;" id="hhSurvButton" data-on-click="runSurvivorUI()">' + esc(HOUSEHOLD.survivor.button) + '</button></div>'
+    + '<p class="hint" style="font-size:12px;margin:4px 0 0;">' + esc(F['survivor.spPassed'].help) + '</p>'
     + '<div id="hhSurvivorResult" style="margin-top:8px;"></div></div>'
     + '<div class="settings-section"><div class="section-title">What if one of you needs care?</div>'
     + '<p style="font-size:13px;">' + markWithin(esc(HOUSEHOLD.care.lead), HOUSEHOLD_LEAD_FINDS.care) + '</p>'
@@ -167,32 +177,46 @@ export function survivorCareHtml(ownName, pName) {
 const lastsWords = (x) => (x && x.a ? 'lasts ' + futuresOutOfTen(x.a.share).words : 'could not be tested (' + esc((x && x.reason) || 'not affordable as configured') + ')');
 
 /**
- * The survivor check's result (HouseholdService.runSurvivorCheck), in the simple view's lines (7.12.0): how long the one left's
- * plan lasts and until what age it is tested; what they would have (their pension and savings, the inheritance, a share of a
- * final-salary pension, one State Pension); what they would spend. Today's money throughout.
- * @param {{ res: object, survivorName: string, deceasedName: string, years: number, spendPct: number }} o
+ * (7.21.0) The survivor's result, counted future by future, in the simple view's words from the one view (household.js
+ * survivorResultView; HouseholdScreen's SurvivorResult draws the same): the headline beside the household's chance with both
+ * alive, the futures that fall short and when, what passes on, what the one who is left has and lives on a year, and a death
+ * every five years for each of you.
  */
-export function survivorResultHtml({ res, survivorName, deceasedName, years, spendPct }) {
-  const Q = HOUSEHOLD.survivor;
-  const s = esc(survivorName), d = esc(deceasedName);
-  if (!res || !res.affordable) return '<div class="alert alert-warning">' + d + '\'s plan could not be tested as configured' + (res && res.reason ? ' — ' + esc(res.reason) : '') + '. Fix that plan first.</div>';
-  const share = res.middling.a ? res.middling.a.share : 0;
-  const inh = res.inherited, has = res.has || {};
-  const tested = has.toAge != null ? fill(Q.tested, { survivor: survivorName, toAge: has.toAge }) : '';
-  const lasts = (x) => (x && x.a ? futuresOutOfTen(x.a.share).words : 'could not be tested (' + ((x && x.reason) || 'not affordable as configured') + ')');
-  const head = 'If ' + deceasedName + ' died ' + years + ' year' + (years === 1 ? '' : 's') + ' from now, ' + survivorName + '\'s plan lasts ' + lasts(res.middling) + tested + '. With a bad-case inheritance (the worst 1 in 10): ' + lasts(res.bad) + '.';
-  const li = (t) => '<li>' + esc(t) + '</li>';
-  const held = inh.heldIsa > 0 ? fill(Q.rows.held, { deceased: deceasedName, heldIsa: gbp(inh.heldIsa) }) : '';
-  return '<div class="alert ' + onCourseAlertClass(share) + '" id="hhSurvivorVerdict">' + esc(head) + '</div>'
-    + '<p style="font-size:13px;margin:6px 0 0;">' + esc(fill(Q.hasTitle, { survivor: survivorName })) + '</p>'
+export function survivorResultHtml(r) {
+  const Q = HOUSEHOLD.survivor, Y = Q.years, Dd = Q.deaths;
+  if (!r) return '';
+  if (!r.affordable) return '<div class="alert alert-warning" id="hhSurvivorVerdict">' + esc(fill(Q.unaffordable, { deceased: r.deceased, reason: r.reason ? fill(HOUSEHOLD.verdict.reasonWas, { reason: r.reason }) : '' })) + '</div>';
+  if (r.before) return '<div class="alert alert-warning" id="hhSurvivorVerdict">' + esc(fill(Q.before, r)) + '</div>';
+  if (r.cannot) return '<div class="alert alert-warning" id="hhSurvivorVerdict">' + esc(fill(Q.cannot, r)) + '</div>';
+  const p = (t, id) => '<p style="font-size:13px;margin:6px 0 0;"' + (id ? ' data-line="' + id + '"' : '') + '>' + esc(t) + '</p>';
+  const li = (t, id) => '<li data-line="' + id + '">' + esc(t) + '</li>';
+  const share = +r.n > 0 ? +r.ok / +r.n : 0;   // the survivor's count, on the household's one bar
+  let html = '<div class="alert ' + onCourseAlertClass(share) + '" id="hhSurvivorVerdict">' + esc(fill(Q.headline, r)) + '</div>'
+    + p(r.short ? fill(Q.short, { ...r.short, n: r.n, survivor: r.survivor }) : fill(Q.shortNone, { n: r.n, survivor: r.survivor, toAge: r.toAge }), 'survivor.short')
+    + p(fill(Q.inherit, { ...r.inherit, deceased: r.deceased, survivor: r.survivor }), 'survivor.inherit')
+    + p(fill(Q.hasTitle, { survivor: r.survivor }))
     + '<ul style="font-size:13px;margin:4px 0 0 18px;padding:0;" id="hhSurvivorHas">'
-    + li(fill(Q.rows.savings, { survivor: survivorName }))
-    + li(fill(Q.rows.inherit, { deceased: deceasedName, middling: gbp(inh.middling.total), bad: gbp(inh.bad.total), held }))
-    + (has.pension ? li(fill(Q.rows.pension, { deceased: deceasedName, pct: has.pension.pct, amount: gbp(has.pension.annual) })) : '')
-    + (has.statePension ? li(fill(has.statePension.paid ? Q.rows.statePensionPaid : Q.rows.statePension, { survivor: survivorName, amount: gbp(has.statePension.annual), fromAge: has.statePension.fromAge })) : '')
+    + li(fill(Q.rows.savings, { survivor: r.survivor }), 'survivor.savings')
+    + (r.has && r.has.pension ? li(fill(Q.rows.pension, { deceased: r.deceased, ...r.has.pension }), 'survivor.pension') : '')
+    + (r.has && r.has.statePension ? li(fill(r.has.statePension.paid ? Q.rows.statePensionPaid : Q.rows.statePension, { survivor: r.survivor, ...r.has.statePension }), 'survivor.statePension') : '')
+    + (r.has && r.has.passed ? li(fill(Q.rows.passed, { deceased: r.deceased, amount: r.has.passed }), 'survivor.passed') : '')
     + '</ul>'
-    + '<p style="font-size:13px;margin:6px 0 0;">' + esc(fill(Q.rows.spend, { survivor: survivorName, net: gbp(res.spending.net), gross: gbp(res.spending.gross), pct: Math.round(spendPct) })) + '</p>'
-    + '<p style="font-size:11px;color:var(--text-muted);">' + esc(fill(Q.note, { deceased: deceasedName, survivor: survivorName })) + '</p>';
+    + (r.spending ? p(fill(r.spending.need ? Q.rows.spendNeed : Q.rows.spend, { survivor: r.survivor, ...r.spending }), 'survivor.spend') : '');
+  if (r.years.length) {
+    const cols = ['year', 'age', 'statePension', 'finalSalary', 'other', 'fromPots', 'total'];
+    html += '<div style="overflow-x:auto;"><table class="data-table" id="hhSurvivorYears" style="font-size:12px;margin-top:8px;"><caption style="text-align:left;font-weight:600;">' + esc(fill(Y.title, { survivor: r.survivor })) + '</caption><thead><tr>'
+      + cols.map((k) => '<th scope="col">' + esc(fill(Y.cols[k], { survivor: r.survivor })) + '</th>').join('') + '</tr></thead><tbody>'
+      + r.years.map((x) => '<tr' + (x.tightest ? ' data-tightest="yes"' : '') + '><td>' + esc(x.tightest ? fill(Y.tightest, { year: x.year }) : x.year) + '</td><td>' + esc(x.age) + '</td><td>' + esc(x.statePension) + '</td><td>' + esc(x.finalSalary) + '</td><td>' + esc(x.other) + '</td><td>' + esc(x.fromPots) + '</td><td>' + esc(x.total) + '</td></tr>').join('')
+      + '</tbody></table></div><p class="hint" style="font-size:12px;margin:4px 0 0;">' + esc(Y.lead) + '</p>';
+  }
+  if (r.table.length) {
+    const cell = (c) => esc(c.kind === 'cell' ? fill(Dd.cell, c) : c.kind === 'before' ? fill(Dd.before, c) : fill(Dd.cannot, c));
+    html += '<div style="font-size:14px;font-weight:600;margin:10px 0 2px;">' + esc(Dd.title) + '</div><p style="font-size:13px;margin:0 0 4px;">' + esc(fill(Dd.lead, { n: r.n })) + '</p>'
+      + '<div style="overflow-x:auto;"><table class="data-table" id="hhSurvivorDeaths" style="font-size:12px;"><thead><tr><th scope="col">' + esc(Dd.cols.when) + '</th><th scope="col">' + esc(fill(Dd.cols.a, { a: r.deceasedA })) + '</th><th scope="col">' + esc(fill(Dd.cols.b, { b: r.deceasedB })) + '</th></tr></thead><tbody>'
+      + r.table.map((t) => '<tr data-years="' + esc(t.years) + '"><td>' + esc(fill(Dd.inYears, t)) + '</td><td data-head="' + esc(t.a.head || '') + '">' + cell(t.a) + '</td><td data-head="' + esc(t.b.head || '') + '">' + cell(t.b) + '</td></tr>').join('')
+      + '</tbody></table></div>';
+  }
+  return html + '<p style="font-size:11px;color:var(--text-muted);">' + esc(fill(Q.note, { deceased: r.deceased, survivor: r.survivor, n: r.n })) + '</p>';
 }
 
 /**

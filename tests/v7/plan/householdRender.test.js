@@ -367,14 +367,18 @@ describe('who draws what (household-draw-split.md 4), in exact pounds', () => {
 });
 
 describe('the survivor and care questions in ages (2.10)', () => {
-  it('household-questions: "If Alex’s plan died at 74, Sam’s plan’s plan lasts …", the inheritance in a middling and a bad case, the spending after tax, the way; care from 79 for 3 years at £90,000, the household with and without; both "Tried in 3 runs"; put away; a box moved marks the result stale', () => {
+  it('household-questions: "If Alex’s plan dies at 74, Sam’s plan’s money lasts until …" beside the household with both alive, the futures that fall short, what passes on, the spending after tax, what the one left lives on and a death every five years; care from 79 for 3 years at £90,000, the household with and without; put away; a box moved marks the result stale', () => {
     const s = load('household-questions');
     const { root, text, actions } = draw(s);
     const sv = s.household.survivor.result, ca = s.household.care.result;
-    expect(one(root, `${T}.survivor.headline`).textContent).toMatch(new RegExp('^If Alex’s plan died at 74, Sam’s plan’s plan lasts in .*, tested until Sam’s plan is ' + sv.has.toAge + '\\. With a bad-case inheritance \\(the worst 1 in 10\\): in .*\\.$'));
-    expect(root.querySelector('[data-line="survivor.inherit"]').textContent).toBe(`From Alex’s plan’s plan: ${pounds(sv.inherited.middling.total)} in a middling case, ${pounds(sv.inherited.bad.total)} in a bad case.`);
-    expect(root.querySelector('[data-line="survivor.spend"]').textContent).toBe(`What Sam’s plan would spend: ${pounds(sv.spending.net)} a year after tax (${pounds(sv.spending.gross)} before tax). That is 70% of what the two of you spend after tax in that year.`);
-    expect(one(root, `${T}.survivor.ran`).textContent).toBe('Tried in 3 runs (2.1 s).');
+    const v = s.plans.view.page.household.survivor.result;
+    expect(one(root, `${T}.survivor.headline`).textContent).toBe(`If Alex’s plan dies at 74, Sam’s plan’s money lasts until Sam’s plan is ${sv.survivor.toAge} ${v.alone}. With both of you alive, the household’s money lasts ${v.both}.`);
+    expect(root.querySelector('[data-line="survivor.inherit"]').textContent).toBe(`What Sam’s plan inherits from Alex’s plan at the death: ${pounds(sv.survivor.inherit.p50)} in the middle future, ${pounds(sv.survivor.inherit.p10)} in a bad one (the worst 1 in 10), ${pounds(sv.survivor.inherit.p90)} in a good one (the best 1 in 10).`);
+    expect(root.querySelector('[data-line="survivor.spend"]').textContent).toBe(`What Sam’s plan would spend: ${pounds(sv.spending.net)} a year after tax (${pounds(sv.spending.taken)} before tax). That is 70% of what the two of you spend after tax in that year.`);
+    expect(root.querySelector('[data-line="survivor.short"]').textContent).toMatch(sv.survivor.short.n ? /^In \d+ of the 80 futures counted the money falls short/ : /^In none of the 80 futures counted/);
+    expect(one(root, `${T}.survivor.years`).querySelectorAll('tbody tr').length).toBeGreaterThanOrEqual(3);
+    expect(one(root, `${T}.survivor.deaths`).querySelectorAll('tbody tr').length).toBe(sv.table.length);
+    expect(one(root, `${T}.survivor.ran`).textContent).toBe(`Tried in ${sv.basis.runs} runs (2.1 s).`);
     expect(one(root, `${T}.care.headline`).textContent).toBe(`With Alex’s plan needing care from 79 for 3 years (£90,000 a year after tax, ${pounds(ca.totalCareCost)} in all, at today’s prices): the household’s money lasts ${s.plans.view.page.household.care.result.withWords} — ${s.plans.view.page.household.care.result.withoutWords} without care.`);
     expect(root.querySelector('[data-line="care.both"]').textContent).toContain('Both plans each lasting on its own:');
     expect(one(root, `${T}.care.ran`).textContent).toBe('Tried in 3 runs (2.3 s).');
@@ -386,7 +390,7 @@ describe('the survivor and care questions in ages (2.10)', () => {
     expect(one(moved.root, `${T}.survivor.stale`).textContent).toBe(HOUSEHOLD.survivor.stale);
     expect(one(moved.root, `${T}.care.stale`)).toBe(null);
     one(moved.root, `${T}.survivor.button`).click();
-    expect(moved.actions.pop()).toMatchObject({ type: 'household/survivor', boxes: { who: 'a', atAge: 80, spendPct: 70, dbPct: 50 } });
+    expect(moved.actions.pop()).toMatchObject({ type: 'household/survivor', boxes: { who: 'a', atAge: 80, spendPct: 70, dbPct: 50, spPassed: null } });
     // working and failed, from the ran state by the reducer; a wrong age said beside its box
     const ran = load('household-ran');
     const key = ran.household.key;
@@ -457,7 +461,8 @@ describe('one budget for the household, and who pays', () => {
       expect(words && words.label, f.path).toBeTruthy();
       const errors = f.path.startsWith('budget.') ? HOUSEHOLD.whoPays.errors[f.path.split('.')[1]] : HOUSEHOLD.errors[f.path];
       expect(errors, f.path).toBeTruthy();
-      for (const id of f.type === 'choice' ? ['notAnOption'] : ['required', 'notANumber', 'tooLow', 'tooHigh']) expect(errors[id], `${f.path}.${id}`).toBeTypeOf('string');
+      // a box that may be left blank (survivor.spPassed, 7.21.0) has no "required" sentence
+      for (const id of f.type === 'choice' ? ['notAnOption'] : [...(f.required || f.path === 'need.amount' || f.path === 'care.cost' || f.when ? ['required'] : []), 'notANumber', 'tooLow', 'tooHigh']) expect(errors[id], `${f.path}.${id}`).toBeTypeOf('string');
     }
   });
 });

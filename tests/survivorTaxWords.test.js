@@ -25,8 +25,10 @@ describe('the inherited pension, as the check counts it and as it says it', () =
   it('the words: added to the survivor\'s pension and taxed as it is drawn, never "inherited free of tax" as what the check does', () => {
     const s = HOUSEHOLD.survivor;
     expect(s.note).not.toMatch(/inherited free of tax/);
-    expect(s.note).toContain('the pension inherited is added to {survivor}’s pension and taxed with it as it is drawn');
-    expect(s.note).toContain('after a death before 75 the law takes no tax from it; after 75 all of it is taxed');
+    // (7.21.0) what passes on is counted future by future, a quarter higher for the tax on drawing it, as the household's pooled
+    // check counts one plan paying for the other
+    expect(s.note).toContain('counted a quarter higher for the tax on drawing it');
+    expect(s.note).toContain('after a death before 75 the law takes no tax from an inherited pension; after 75 all of it is taxed');
     expect(s.lead).not.toMatch(/free of tax before 75/);
     const view = readFileSync(resolve(__dirname, '..', 'src', 'ui', 'householdView.js'), 'utf8');
     expect(view).not.toMatch(/pensions pass tax-free before 75/);

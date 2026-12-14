@@ -4249,8 +4249,8 @@
     // Who draws what (6.25.0, household-draw-split.md): the rule, the writes, the words — the tab only gathers and calls
     import { householdDrawSplit, limitFrom } from './src/services/HouseholdDraw.js';
     import { splitWriteMode, splitChanges, applySplit, dismissalFor, isSplitDismissed } from './src/services/HouseholdSplitApply.js';
-    import { runHousehold, runSurvivor, runCare, householdNamesOf } from './src/answers/plan/householdRun.js'; import { runMixCompare } from './src/answers/plan/mixRun.js'; import { mixCompareView } from './src/answers/plan/mix.js'; import { effectiveStressSettings, whereAmIFor } from './src/services/PlanReading.js';   // the partner's plan read as its own tools read it (6.42.0)
-    import { splitSectionHtml, splitNoneHtml, splitDismissedHtml, splitConfirmHtml, verdictSectionHtml, waysNoteHtml, timelineSectionHtml, wealthSectionHtml, whatToDoHtml, survivorCareHtml, survivorResultHtml, careResultHtml, budgetShareHtml, budgetSharedLineHtml, householdNotSetWords } from './src/ui/householdView.js';
+    import { runHousehold, runCare, householdNamesOf } from './src/answers/plan/householdRun.js'; import { runMixCompare } from './src/answers/plan/mixRun.js'; import { mixCompareView } from './src/answers/plan/mix.js'; import { effectiveStressSettings, whereAmIFor } from './src/services/PlanReading.js';   // the partner's plan read as its own tools read it (6.42.0)
+    import { splitSectionHtml, splitNoneHtml, splitDismissedHtml, splitConfirmHtml, verdictSectionHtml, waysNoteHtml, timelineSectionHtml, wealthSectionHtml, whatToDoHtml, survivorCareHtml, careResultHtml, budgetShareHtml, budgetSharedLineHtml, householdNotSetWords } from './src/ui/householdView.js';
     import { shareBudgetWith, stopSharingBudget, getHouseholdSplitDismissed, setHouseholdSplitDismissed, budgetSharedFromOf, setHouseholdNeed } from './src/storage/ScenarioRepository.js';
     import { guestPlanRefusal, isExamplePlanError, DEMO_PLANS, EXAMPLE_PLAN_KEY, EXAMPLE_PLAN_DESCRIPTION } from './src/services/GuestPlans.js';   // three plans without an account; the read-only example (6.23.0)
     import { refreshDraftLines, paintDraftSettingsLine, openStressSettings, blankUnsetPots, missingWords, bedAndIsaTicked, DRAFT_WORDS } from './src/ui/draftPlanLine.js'; window.openStressSettingsTab = () => openStressSettings(window); import { planHasFigures } from './src/services/DraftDecision.js'; import { testReadyOf } from './src/services/PlanFigures.js'; import { sippTodayOf } from './src/services/PotsAtRetirement.js';   // an unlocked plan's own figures (7.12.0)
@@ -9072,29 +9072,8 @@
       catch (e) { showToast('Could not change that: ' + e.message, 'error'); }
     };
 
-    // Survivor and care (household sweep): the simple view's own checks (answers/plan/householdRun.js runSurvivor, runCare) on the
-    // two plans and the day, in the engine worker; this tab asks "years from now", the simple view an age — the same question.
-    window.runSurvivorUI = async function () {
-      await window._marketReady;   // the one market (lead4.md R5): never priced on the copy built in while the day's file loads
-      const box = document.getElementById('hhSurvivorResult'), L = window._hhLast;
-      if (!L) return;
-      box.innerHTML = '<p style="font-size:13px;">Running both plans through their own strategy\'s test…</p>';
-      await new Promise((r) => setTimeout(r, 30));
-      try {
-        const aDies = document.getElementById('hhWhoDies').value === 'A';
-        const years = +document.getElementById('hhDeathYear').value || 10, spendPct = +document.getElementById('hhSurvivorPct').value || 70;
-        const boxes = { who: aDies ? 'a' : 'b', years, spendPct, dbPct: +document.getElementById('hhDbSurvivorPct').value || 0 };
-        let res;
-        try { res = await runInWorker('householdSurvivor', { plan: L.own, partner: L.partner, today: L.today, boxes }); }
-        catch (e) { console.warn('engine worker unavailable, running inline', e); res = runSurvivor(L.own, L.partner, { today: L.today, ...boxes }); }
-        const sv = aDies ? L.partnerSettings : L.ownSettings, dc = aDies ? L.ownSettings : L.partnerSettings;
-        box.innerHTML = survivorResultHtml({ res, survivorName: aDies ? L.pName : L.ownName, deceasedName: aDies ? L.ownName : L.pName, years: res.deathYear ?? years, spendPct,
-          strategyNames: { survivor: STRATEGY_NAMES[sv.strategyId || 'pots-and-valves'], deceased: STRATEGY_NAMES[dc.strategyId || 'pots-and-valves'] } });
-      } catch (e) {
-        box.innerHTML = '<div class="alert alert-warning">Survivor check failed: ' + e.message + '</div>';
-      }
-    };
-
+    // Care (household sweep): the simple view's own check (answers/plan/householdRun.js runCare) on the two plans and the day, in
+    // the engine worker. (7.21.0) The survivor check moved to src/ui/householdTabUi.js (runSurvivorUI), asked in ages.
     window.runCareUI = async function () {
       await window._marketReady;   // the one market (lead4.md R5): never priced on the copy built in while the day's file loads
       const box = document.getElementById('hhCareResult'), L = window._hhLast;

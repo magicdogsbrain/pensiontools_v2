@@ -21,8 +21,9 @@
  *     verdict at the more careful of the two plans' levels, the middle and bad-case run-out ages and what is left; { reason } when it cannot run
  *     (a way of drawing other than Pots & Valves). A linked couple's plan says its weighted figure from this; runHousehold
  *     carries it as `lasts`.
- *   runSurvivor(plan, partner, { today, who, atAge | years, spendPct, dbPct, onProgress }) → runSurvivorCheck's result less the
- *     what-if settings, with who, atAge, deathYear (the planner's years from now), spendPct, dbPct and the basis
+ *   runSurvivor(plan, partner, { today, who, atAge | years, spendPct, dbPct, spPassed, onProgress }) → runSurvivorCheck's result
+ *     (7.21.0: future by future, with the deaths table) less the what-if settings, with who, atAge, deathYear (the planner's years
+ *     from now), spendPct, dbPct, spPassed, the need kept (or null) and the basis
  *   runCare(plan, partner, { today, who, fromAge | startIn, years, cost, onProgress }) → runCareCheck's result less the what-if
  *     settings, with who ('A' | 'B'), fromAge, startYear, years, annualCost and the basis
  * Both views run these (the full view's Household tab in its engine worker, the simple view's in its own): the simple view
@@ -37,7 +38,7 @@ import { simulationConfigFromSettings } from '../../services/SimulationConfig.js
 import { runHouseholdWays, runSurvivorCheck, runCareCheck, householdIncomeTimeline, startOffset } from '../../services/HouseholdService.js';
 import { householdDrawSplit, comparisonFigures, settingsWithSchedule, stepsFromSchedule } from '../../services/HouseholdDraw.js';
 import { planFor } from './lastsRun.js';
-import { ageNowOf } from './household.js';
+import { ageNowOf, storedNeedOf } from './household.js';
 import { contextFor } from '../../reading/context.js';
 import { shownPlanNameOn } from '../../services/PlanName.js';
 import { testReadyOf } from '../../services/PlanFigures.js';
@@ -112,25 +113,49 @@ export function householdLastsOf(plan, partner, { today, futures = 1000 } = {}) 
 }
 
 /**
- * @param {{ today: string, who: 'a'|'b', atAge: number, spendPct: number, dbPct: number, onProgress?: Function }} o   `who` dies
+ * (7.21.0) The years from now of the deaths the table shows: every five years from now to the earlier of the two last ages
+ * (each plan's start age and its length), in whole years from this tax year.
  */
-export function runSurvivor(plan, partner, { today, who = 'a', atAge = null, years = null, spendPct = 70, dbPct = 50, onProgress = null } = {}) {
+export function deathYearsOf(s, now) {
+  const left = ['a', 'b'].map((k) => { const st = s[k]; const ageNow = ageNowOf(st, now); const last = (+st.shapeAgeNow || 0) + (+st.duration || 0); return ageNow == null || !(last > 0) ? 0 : last - ageNow; });
+  const until = Math.min(...left);
+  const out = [];
+  for (let y = 5; y <= until; y += 5) out.push(y);
+  return out;
+}
+
+/**
+ * @param {{ today: string, who: 'a'|'b', atAge: number, spendPct: number, dbPct: number, spPassed?: number|null, need?: number|null, onProgress?: Function }} o
+ *   `who` dies; `spPassed`: a State Pension passed on to the one who is left, a year (none unless typed); `need`: what the two of
+ *   you need after tax a year, as the household check runs at it (absent: the one kept, household.need)
+ */
+export function runSurvivor(plan, partner, { today, who = 'a', atAge = null, years = null, spendPct = 70, dbPct = 50, spPassed = null, need: needIn = undefined, onProgress = null } = {}) {
   const now = contextFor(plan, { today }).now;
   const tell = (done, total) => { if (typeof onProgress === 'function') onProgress(done, total); };
   const s = settingsOf(plan, partner, now);
   const names = namesOf(plan, partner, now);
-  const deceased = who === 'b' ? s.b : s.a, survivor = who === 'b' ? s.a : s.b;
+  const deceased = who === 'b' ? s.b : s.a;
   const ageNow = ageNowOf(deceased, now);
   if (Number.isFinite(+years) && years != null && (atAge == null)) atAge = (ageNow == null ? 0 : ageNow) + Math.round(+years);
   const deathYear = Math.max(1, yearsFromAge(atAge, ageNow));
+  // (7.21.0) the household's spending is the need the household check runs at (the page hands it in: typed, kept, the shared
+  // budget's, or none), else the one the two of you keep (household.need); the two plans as that check runs them: scaled to it,
+  // else as written
+  const kept = needIn === undefined ? storedNeedOf(plan, partner) : null;
+  const need = needIn !== undefined ? (+needIn > 0 ? Math.round(+needIn) : null) : kept ? kept.amount : null;
+  const split = householdDrawSplit({ settings: s.a, name: names.a }, { settings: s.b, name: names.b }, { need, now });
+  const ownOf = (k) => (need != null ? settingsWithSchedule(s[k], split.schedules.own[k], stepsFromSchedule(split.schedules.own[k], split.profiles[k].startAge)) : s[k]);
+  const table = deathYearsOf(s, now);
+  const total = 3 + table.length * 2 - (table.includes(deathYear) ? 1 : 0);
   let runs = 0;
-  tell(0, 3);
+  tell(0, total);
   const test = testOf(now);
-  const counted = (settings, cfg, id) => { const out = test(settings, cfg, id); runs += 1; tell(Math.min(runs, 3), 3); return out; };
-  const r = runSurvivorCheck({ survivorSettings: survivor, deceasedSettings: deceased, deathYear, spendFraction: spendPct / 100, dbSurvivorPct: dbPct / 100, now }, counted);
+  const r = runSurvivorCheck({ setA: ownOf('a'), setB: ownOf('b'), who, deathYear, spendFraction: spendPct / 100, dbSurvivorPct: dbPct / 100, spPassed: +spPassed > 0 ? +spPassed : 0,
+    need, needs: split.needs.own, table, now, onRun: () => { runs += 1; tell(Math.min(runs, total), total); } }, test);
   const { settings, ...rest } = r;
   void settings;
-  return plain({ ...rest, who, atAge, deathYear, spendPct, dbPct, names, basis: { today, engine: 'one-test', runs } });
+  return plain({ ...rest, who, atAge, deathYear, spendPct, dbPct, spPassed: +spPassed > 0 ? Math.round(+spPassed) : null, need, names,
+    ages: { a: ageNowOf(s.a, now), b: ageNowOf(s.b, now) }, basis: { today, engine: 'one-test', runs } });
 }
 
 /**

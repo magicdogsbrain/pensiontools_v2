@@ -660,6 +660,8 @@ export const HOUSEHOLD_FIELDS = Object.freeze([
   { path: 'survivor.atAge',     type: 'age',    min: 18, max: 110, required: true },
   { path: 'survivor.spendPct',  type: 'count',  min: 40, max: 100, required: true },
   { path: 'survivor.dbPct',     type: 'count',  min: 0, max: 100, required: true },
+  // (7.21.0) a State Pension passed on to the one who is left, a year: blank is none
+  { path: 'survivor.spPassed',  type: 'money',  min: 1, max: 20000 },
   { path: 'care.who',           type: 'choice', options: WHOS, default: 'a' },
   { path: 'care.fromAge',       type: 'age',    min: 18, max: 110, required: true },
   { path: 'care.years',         type: 'count',  min: 1, max: 15, required: true },

@@ -384,7 +384,7 @@ function Question({ what, V, dispatch, F }) {
   const base = `${T}.${what}`;
   const ask = () => { if (boxes) dispatch({ type: 'household/' + what, key: V.runKey, boxes }); };
   const close = () => dispatch({ type: 'household/close', what });
-  const paths = what === 'survivor' ? ['survivor.who', 'survivor.atAge', 'survivor.spendPct', 'survivor.dbPct'] : ['care.who', 'care.fromAge', 'care.years', 'care.cost'];
+  const paths = what === 'survivor' ? ['survivor.who', 'survivor.atAge', 'survivor.spendPct', 'survivor.dbPct', 'survivor.spPassed'] : ['care.who', 'care.fromAge', 'care.years', 'care.cost'];
   if (!V.partner || !V.runKey) return null;
   const r = q.result;
   const stale = q.status === 'done' && JSON.stringify(q.boxes) !== JSON.stringify(boxes);
@@ -398,22 +398,7 @@ function Question({ what, V, dispatch, F }) {
       {q.status === 'failed' && <div class="notice" role="alert" data-testid={`${base}.failed`}><p>{q.reason === 'noWorker' ? Q.noWorker : Q.failed}</p><div class="actions-row"><Button testid={`${base}.close`} kind="quiet" onClick={close}>{Q.close}</Button></div></div>}
       {q.status === 'done' && r && (
         <div class="lever-result" data-testid={`${base}.result`} data-head={r.affordable ? r.head : ''}>
-          {what === 'survivor' && !r.affordable && <p class="figure">{fill(Q.unaffordable, { deceased: r.deceased, reason: r.reason ? fill(W.verdict.reasonWas, { reason: r.reason }) : '' })}</p>}
-          {what === 'survivor' && r.affordable && (
-            <>
-              <p class="figure" data-testid={`${base}.headline`}>{r.middling ? fill(r.bad ? Q.headline : Q.headlineOne, { deceased: r.deceased, atAge: r.atAge, survivor: r.survivor, middling: r.middling, bad: r.bad || '', badReason: r.badReason || '', tested: r.has && r.has.toAge ? fill(Q.tested, { survivor: r.survivor, toAge: r.has.toAge }) : '' }) : fill(Q.cannot, { deceased: r.deceased, atAge: r.atAge, survivor: r.survivor, reason: r.middlingReason || '' })}</p>
-              {/* what the one who is left has (7.12.0): their pension and savings, the inheritance, a final-salary share, one State Pension */}
-              <p class="line">{fill(Q.hasTitle, { survivor: r.survivor })}</p>
-              <ul class="plan-lines" data-testid={`${base}.has`}>
-                <li class="plan-line" data-line="survivor.savings">{fill(Q.rows.savings, { survivor: r.survivor })}</li>
-                <li class="plan-line" data-line="survivor.inherit">{fill(Q.rows.inherit, { middling: r.inherit.middling, bad: r.inherit.bad, deceased: r.deceased, held: r.inherit.held ? fill(Q.rows.held, { deceased: r.deceased, heldIsa: r.inherit.held }) : '' })}</li>
-                {r.has && r.has.pension && <li class="plan-line" data-line="survivor.pension">{fill(Q.rows.pension, { deceased: r.deceased, ...r.has.pension })}</li>}
-                {r.has && r.has.statePension && <li class="plan-line" data-line="survivor.statePension">{fill(r.has.statePension.paid ? Q.rows.statePensionPaid : Q.rows.statePension, { survivor: r.survivor, ...r.has.statePension })}</li>}
-              </ul>
-              <p class="line" data-line="survivor.spend">{fill(Q.rows.spend, { survivor: r.survivor, gross: r.spending.gross, net: r.spending.net, pct: r.spending.pct })}</p>
-              <p class="note">{fill(Q.note, { deceased: r.deceased, survivor: r.survivor })}</p>
-            </>
-          )}
+          {what === 'survivor' && <SurvivorResult r={r} Q={Q} base={base} />}
           {what === 'care' && !r.affordable && <p class="figure">{fill(Q.cannot, { reason: r.reason })}</p>}
           {what === 'care' && r.affordable && (
             <>
@@ -428,6 +413,57 @@ function Question({ what, V, dispatch, F }) {
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * (7.21.0) The survivor's result, counted future by future (household.js survivorResultView; the full view's
+ * householdView.survivorResultHtml says the same): the headline beside the household's chance with both alive, the futures
+ * that fall short and when, what passes on, what the one who is left has and lives on a year, and a death every five years.
+ */
+function SurvivorResult({ r, Q, base }) {
+  if (!r.affordable) return <p class="figure">{fill(Q.unaffordable, { deceased: r.deceased, reason: r.reason ? fill(W.verdict.reasonWas, { reason: r.reason }) : '' })}</p>;
+  if (r.before) return <p class="figure" data-testid={`${base}.headline`}>{fill(Q.before, r)}</p>;
+  if (r.cannot) return <p class="figure" data-testid={`${base}.headline`}>{fill(Q.cannot, r)}</p>;
+  const Y = Q.years, D = Q.deaths;
+  const cellWords = (c) => (c.kind === 'cell' ? fill(D.cell, c) : c.kind === 'before' ? fill(D.before, c) : fill(D.cannot, c));
+  return (
+    <>
+      <p class="figure" data-testid={`${base}.headline`}>{fill(Q.headline, r)}</p>
+      <p class="line" data-line="survivor.short">{r.short ? fill(Q.short, { ...r.short, n: r.n, survivor: r.survivor }) : fill(Q.shortNone, { n: r.n, survivor: r.survivor, toAge: r.toAge })}</p>
+      <p class="line" data-line="survivor.inherit">{fill(Q.inherit, { ...r.inherit, deceased: r.deceased, survivor: r.survivor })}</p>
+      <p class="line">{fill(Q.hasTitle, { survivor: r.survivor })}</p>
+      <ul class="plan-lines" data-testid={`${base}.has`}>
+        <li class="plan-line" data-line="survivor.savings">{fill(Q.rows.savings, { survivor: r.survivor })}</li>
+        {r.has && r.has.pension && <li class="plan-line" data-line="survivor.pension">{fill(Q.rows.pension, { deceased: r.deceased, ...r.has.pension })}</li>}
+        {r.has && r.has.statePension && <li class="plan-line" data-line="survivor.statePension">{fill(r.has.statePension.paid ? Q.rows.statePensionPaid : Q.rows.statePension, { survivor: r.survivor, ...r.has.statePension })}</li>}
+        {r.has && r.has.passed && <li class="plan-line" data-line="survivor.passed">{fill(Q.rows.passed, { deceased: r.deceased, amount: r.has.passed })}</li>}
+      </ul>
+      {r.spending && <p class="line" data-line="survivor.spend">{fill(r.spending.need ? Q.rows.spendNeed : Q.rows.spend, { survivor: r.survivor, ...r.spending })}</p>}
+      {r.years.length > 0 && (
+        <div class="table-wrap">
+          <table class="way-table" data-testid={`${base}.years`}>
+            <caption>{fill(Y.title, { survivor: r.survivor })}</caption>
+            <thead><tr>{['year', 'age', 'statePension', 'finalSalary', 'other', 'fromPots', 'total'].map((k) => <th key={k} scope="col">{fill(Y.cols[k], { survivor: r.survivor })}</th>)}</tr></thead>
+            <tbody>{r.years.map((x) => <tr key={x.year} data-tightest={x.tightest ? 'yes' : undefined}><td>{x.tightest ? fill(Y.tightest, { year: x.year }) : x.year}</td><td>{x.age}</td><td>{x.statePension}</td><td>{x.finalSalary}</td><td>{x.other}</td><td>{x.fromPots}</td><td>{x.total}</td></tr>)}</tbody>
+          </table>
+          <p class="note">{Y.lead}</p>
+        </div>
+      )}
+      {r.table.length > 0 && (
+        <>
+          <h3>{D.title}</h3>
+          <p class="note">{fill(D.lead, { n: r.n })}</p>
+          <div class="table-wrap">
+            <table class="way-table" data-testid={`${base}.deaths`}>
+              <thead><tr><th scope="col">{D.cols.when}</th><th scope="col">{fill(D.cols.a, { a: r.deceasedA || '' })}</th><th scope="col">{fill(D.cols.b, { b: r.deceasedB || '' })}</th></tr></thead>
+              <tbody>{r.table.map((t) => <tr key={t.years} data-years={t.years}><td>{fill(D.inYears, t)}</td><td data-head={t.a.head}>{cellWords(t.a)}</td><td data-head={t.b.head}>{cellWords(t.b)}</td></tr>)}</tbody>
+            </table>
+          </div>
+        </>
+      )}
+      <p class="note">{fill(Q.note, { deceased: r.deceased, survivor: r.survivor, n: r.n })}</p>
+    </>
   );
 }
 

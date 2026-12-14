@@ -22,6 +22,8 @@
  * the check runs at it (runHousehold's `need`, the split's own). win.runHouseholdCheck, win.rerunHouseholdSplit,
  * win.typeHouseholdNeed (repaints the lines, never the box), win.keepHouseholdNeed / win.clearHouseholdNeed (deps.setHouseholdNeed:
  * `household.need` only). More deps: runInWorker, setHouseholdNeed, getHouseholdSplitDismissed, marketReady().
+ * (7.21.0) win.runSurvivorUI (from index.html): "If one of you dies first", asked in ages and read as the simple view reads it;
+ * win.drawHouseholdFaster: the "Draw it faster" button beside the comparison.
  */
 import { partnerOf, linkedByOf } from '../services/HouseholdLink.js';
 import { partnerCandidates, isClosedPlan } from '../services/PlanClosed.js';
@@ -30,8 +32,8 @@ import { entriesOf } from './homeBannerUi.js';
 import { HOUSEHOLD } from '../v7/copy/household.js';
 import { PLAN } from '../v7/copy/plan.js';
 import { shownPlanName } from '../services/PlanName.js';
-import { householdOf, personNameOf } from '../answers/plan/household.js';
-import { runHousehold, householdNamesOf } from '../answers/plan/householdRun.js';
+import { householdOf, personNameOf, survivorResultView } from '../answers/plan/household.js';
+import { runHousehold, runSurvivor, householdNamesOf } from '../answers/plan/householdRun.js';
 import { householdDrawSplit, limitFrom } from '../services/HouseholdDraw.js';
 import { splitWriteMode, isSplitDismissed } from '../services/HouseholdSplitApply.js';
 import { effectiveStressSettings } from '../services/PlanReading.js';
@@ -42,7 +44,7 @@ import { budgetSharedFromOf } from '../services/PlanCommit.js';
 import { contextFor } from '../reading/context.js';
 import { dayKeyOf, todayOf } from '../reading/clock.js';
 import { planName as readingPlanName } from '../reading/timing.js';
-import { splitSectionHtml, splitNoneHtml, splitDismissedHtml, verdictSectionHtml, waysNoteHtml, timelineSectionHtml, wealthSectionHtml, whatToDoHtml, survivorCareHtml, budgetShareHtml, householdNotSetWords, needSectionHtml, needLinesHtml, needButtonsHtml } from './householdView.js';
+import { splitSectionHtml, splitNoneHtml, splitDismissedHtml, verdictSectionHtml, waysNoteHtml, timelineSectionHtml, wealthSectionHtml, whatToDoHtml, survivorCareHtml, survivorResultHtml, budgetShareHtml, householdNotSetWords, needSectionHtml, needLinesHtml, needButtonsHtml } from './householdView.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fill = (text, slots) => String(text || '').replace(/\{(\w+)\}/g, (m, k) => (slots && slots[k] != null ? String(slots[k]) : m));
@@ -205,7 +207,7 @@ export function installHouseholdTab(win, doc, deps) {
         return;
       }
       const r = res.own.combined, fig = res.fig, offsets = res.offsets;
-      win._hhLast = { now, today, ownSettings, partnerSettings, ownName, pName, split, fig, own, partner, mode, locked };
+      win._hhLast = { now, today, ownSettings, partnerSettings, ownName, pName, split, fig, own, partner, mode, locked, need };
       if (split.applies && !dismissed) top.innerHTML = splitSectionHtml({ split, fig, mode, locked });
       const stratNote = waysNoteHtml({ sids: { a: idA, b: idB }, ownName, pName, shifted: offsets.a > 0 || offsets.b > 0 });
       // (7.21.0) named as the sentences beside it name the two (household.js personNameOf: both plans named as people)
@@ -217,7 +219,7 @@ export function installHouseholdTab(win, doc, deps) {
         + wealthSectionHtml(r.potFan, thisYear, taxYearStartOf(now))
         + whatToDoHtml(r, ownName, pName)
         + budgetShareHtml({ ownName, pName, sharedFrom: budgetSharedFromOf(own) === partnerId, sharedTo: budgetSharedFromOf(partner) === activeId })
-        + survivorCareHtml(ownName, pName);
+        + survivorCareHtml(ownName, pName, V && V.found ? Object.fromEntries(V.fields.filter((f) => /^survivor\./.test(f.path)).map((f) => [f.path, f.shown == null ? '' : f.shown])) : null);
     } catch (e) {
       console.error('Household check error:', e);
       out.innerHTML = '<div class="alert alert-warning">' + esc(HOUSEHOLD.verdict.failed) + '</div>';
@@ -227,6 +229,36 @@ export function installHouseholdTab(win, doc, deps) {
     const L = win._hhLast;
     win._hhLimit = limitFrom({ kind: doc.getElementById('hhLimitKind')?.value || '', who: L?.split?.smaller || 'b', age: doc.getElementById('hhLimitAge')?.value, amount: doc.getElementById('hhLimitAmount')?.value });
     return win.runHouseholdCheck();
+  };
+
+  // ---- "If one of you dies first" (7.21.0: moved from index.html, asked in ages as the simple view asks it) -----------------
+  const SURVIVOR_PATHS = ['survivor.who', 'survivor.atAge', 'survivor.spendPct', 'survivor.dbPct', 'survivor.spPassed'];
+  const typedSurvivor = () => Object.fromEntries(SURVIVOR_PATHS.map((path) => { const el = doc.querySelector('#hhSurvivorSection [data-path="' + path + '"]'); return [path, el ? el.value : '']; }).filter(([, v]) => v != null));
+  /** The survivor check: the boxes read by the simple view's reader (householdOf), run by its function (runSurvivor), said in its words. */
+  win.runSurvivorUI = async function () {
+    if (deps.marketReady) await deps.marketReady();   // the one market (lead4.md R5)
+    const box = doc.getElementById('hhSurvivorResult'), L = win._hhLast;
+    if (!box || !L) return;
+    const V = readTab({ ...typedNeed(), ...typedSurvivor() });
+    const errs = V && V.found ? SURVIVOR_PATHS.filter((path) => V.errors[path]) : [];
+    if (!V || !V.found || !V.run.survivor || errs.length) {
+      const F = HOUSEHOLD.errors;
+      box.innerHTML = '<div class="alert alert-warning">' + esc(HOUSEHOLD.survivor.problems) + (errs.length ? ' ' + errs.map((path) => esc((F[path] && F[path][V.errors[path]]) || '')).join(' ') : '') + '</div>';
+      return;
+    }
+    const boxes = { ...V.run.survivor };
+    box.innerHTML = '<p style="font-size:13px;">' + esc(HOUSEHOLD.survivor.working) + '</p>';
+    await new Promise((r) => setTimeout(r, 30));
+    try {
+      let res;
+      try { res = await deps.runInWorker('householdSurvivor', { plan: L.own, partner: L.partner, today: L.today, boxes }); }
+      catch (e) { console.warn('engine worker unavailable, running inline', e); res = runSurvivor(L.own, L.partner, { today: L.today, ...boxes }); }
+      const sids = { a: L.ownSettings.strategyId || 'pots-and-valves', b: L.partnerSettings.strategyId || 'pots-and-valves' };
+      box.innerHTML = survivorResultHtml(survivorResultView(res, { a: L.ownName, b: L.pName }, sids));
+    } catch (e) {
+      console.error('Survivor check error:', e);
+      box.innerHTML = '<div class="alert alert-warning">' + esc(HOUSEHOLD.survivor.failed) + '</div>';
+    }
   };
 
   // (7.21.0) "Draw it faster": no limit on the smaller pension, and the two plans checked again (the simple view's button)

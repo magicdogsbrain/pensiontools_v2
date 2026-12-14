@@ -126,11 +126,12 @@ test.describe('"Your household", without an account', () => {
       await expect(result).toBeVisible({ timeout: 300_000 });
       const sv = node.survivor;
       expect(sv.affordable).toBe(true);
-      // (7.12.0: the household brief's words — the age the survivor's plan is tested until, then the bad case on its own)
+      // (7.21.0) counted future by future: the one left's money to their last age, beside the household's with both alive
       const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      await expect(page.getByTestId(`${T}.survivor.headline`)).toContainText(new RegExp(esc(`If Alex’s plan died at 74, Sam’s plan’s plan lasts ${sv.middling.a.outOfTen.words}, tested until Sam’s plan is `) + '\\d+' + esc(`. With a bad-case inheritance (the worst 1 in 10): ${sv.bad.a.outOfTen.words}.`)));
-      await expect(page.locator('[data-line="survivor.inherit"]')).toContainText(pounds(sv.inherited.middling.total));
-      await expect(page.getByTestId(`${T}.survivor.ran`)).toHaveText(/^Tried in 3 runs \(\d+(\.\d)? s\)\.$/);
+      await expect(page.getByTestId(`${T}.survivor.headline`)).toContainText(new RegExp('^' + esc(`If Alex’s plan dies at 74, Sam’s plan’s money lasts until Sam’s plan is ${sv.survivor.toAge} `) + '.+' + esc('. With both of you alive, the household’s money lasts ') + '.+\\.$'));
+      await expect(page.locator('[data-line="survivor.inherit"]')).toContainText(pounds(sv.survivor.inherit.p50));
+      await expect(page.getByTestId(`${T}.survivor.deaths`).locator('tbody tr')).toHaveCount(sv.table.length);
+      await expect(page.getByTestId(`${T}.survivor.ran`)).toHaveText(new RegExp('^Tried in ' + sv.basis.runs + ' runs \\(\\d+(\\.\\d)? s\\)\\.$'));
       await page.getByTestId(`${T}.survivor.close`).click();
       await expect(result).toHaveCount(0);
       expect(await stored(page), 'a question writes nothing').toBe(planted);

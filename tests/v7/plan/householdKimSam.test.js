@@ -126,14 +126,26 @@ describe('who draws what and the survivor (7.12.0)', () => {
     const list = upgradedList([kim, sam], NOW);
     const result = runSurvivor(list[0].plan, list[1].plan, { today: KIM_AND_SAM_TODAY, ...boxes });
     const { root } = kimSamPage({ open: [], extra: [(key) => ({ type: A.HH_SURVIVOR, key, boxes }), (key) => ({ type: A.HH_SURVIVOR_DONE, key, boxes, result, ms: 900 })] });
+    // (7.21.0) counted future by future: Sam's money to Sam's last age, beside the household's with both alive
     const head = one(root, `${T}.survivor.headline`).textContent;
-    expect(head).toMatch(/^If Kim died at 76, Sam’s plan lasts in .+, tested until Sam is 95\. With a bad-case inheritance \(the worst 1 in 10\): in .+\.$/);
+    expect(head).toMatch(/^If Kim dies at 76, Sam’s money lasts until Sam is 95 in .+\. With both of you alive, the household’s money lasts in .+\.$/);
     const lines = [...one(root, `${T}.survivor.has`).querySelectorAll('li')].map((li) => li.textContent);
-    expect(lines[0]).toBe('Sam’s pension and savings, as Sam’s plan has them then.');
-    expect(lines[1]).toMatch(/^From Kim’s plan: £[\d,]+ in a middling case, £[\d,]+ in a bad case\.$/);
-    expect(lines[2]).toBe('50% of Kim’s final-salary pension: £3,000 a year.');
-    expect(lines[3]).toBe('One State Pension, from Sam’s plan: £11,502 a year from 67.');
+    expect(lines).toEqual(['Sam’s pension and savings, as Sam’s plan has them then.', '50% of Kim’s final-salary pension: £3,000 a year.', 'One State Pension, from Sam’s plan: £11,502 a year from 67.']);
+    expect(root.querySelector('[data-line="survivor.inherit"]').textContent).toMatch(/^What Sam inherits from Kim at the death: £[\d,]+ in the middle future, £[\d,]+ in a bad one \(the worst 1 in 10\), £[\d,]+ in a good one \(the best 1 in 10\)\.$/);
     expect(root.querySelector('[data-line="survivor.spend"]').textContent).toMatch(/^What Sam would spend: £[\d,]+ a year after tax \(£[\d,]+ before tax\)\. That is 70% of what the two of you spend after tax in that year\.$/);
+    // what Sam lives on: Kim (66 now) dies 10 years from now, in 2036/37, when Sam's plan (year 0 at 63, two years from now) is
+    // in its year 8: Sam is 71, Sam's State Pension £221.20 × 52 = £11,502, half Kim's final-salary pension £3,000
+    const money = (t) => +String(t).replace(/[£,]/g, '');
+    const row = [...one(root, `${T}.survivor.years`).querySelectorAll('tbody tr')][0].children;
+    const cells = [...row].map((td) => td.textContent);
+    expect(cells[0]).toMatch(/^2036\/37(: the pots pay the most)?$/);
+    expect(cells.slice(1, 5)).toEqual(['71', '£11,502', '£3,000', '£0']);
+    expect(Math.abs(money(cells[6]) - (11502 + 3000 + money(cells[5])))).toBeLessThanOrEqual(1);
+    // a death every five years from now until the first plan ends (both run to 95: Kim's in 29 years)
+    const deaths = [...one(root, `${T}.survivor.deaths`).querySelectorAll('tbody tr')].map((tr) => [...tr.children].map((td) => td.textContent));
+    expect(deaths.map((r) => r[0])).toEqual(['5 years', '10 years', '15 years', '20 years', '25 years']);
+    expect(deaths[1][1]).toMatch(/^at 76: \d+ of 80$/);
+    expect(deaths[1][2]).toMatch(/^at 71: \d+ of 80$/);
   }, 120000);
 });
 

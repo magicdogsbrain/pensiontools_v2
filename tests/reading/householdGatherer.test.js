@@ -47,8 +47,10 @@ describe('the full view\'s Household tab runs the simple view\'s household funct
     const check = (() => { const t = readFileSync('src/ui/householdTabUi.js', 'utf8'); const at = t.indexOf('win.runHouseholdCheck = async function'); expect(at).toBeGreaterThan(-1); return t.slice(at, t.indexOf('\n  };\n', at)); })();
     expect(check).toMatch(/runInWorker\('household', \{ plan: own, partner, today/);
     for (const banned of ['runHouseholdWays(', 'createSimulationConfigFromSettings(', 'strategyPlanFor(', 'stressTestStrategy(', 'cfgOf(']) expect(check, banned).not.toContain(banned);
-    const sv = bodyOf('window.runSurvivorUI = async function');
+    // (7.21.0) the survivor check moved into the tab's module too, asked in ages and read by the simple view's reader
+    const sv = (() => { const t = readFileSync('src/ui/householdTabUi.js', 'utf8'); const at = t.indexOf('win.runSurvivorUI = async function'); expect(at).toBeGreaterThan(-1); return t.slice(at, t.indexOf('\n  };\n', at)); })();
     expect(sv).toMatch(/runInWorker\('householdSurvivor', \{ plan: L\.own, partner: L\.partner, today: L\.today/);
+    expect(page).not.toMatch(/window\.runSurvivorUI = /);
     const care = bodyOf('window.runCareUI = async function');
     expect(care).toMatch(/runInWorker\('householdCare', \{ plan: L\.own, partner: L\.partner, today: L\.today/);
     for (const b of [sv, care]) for (const banned of ['runSurvivorCheck(', 'runCareCheck(', 'oneTestInline', 'strategyPlanFor(']) expect(b, banned).not.toContain(banned);

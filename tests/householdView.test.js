@@ -148,7 +148,11 @@ describe('the verdict: the household first, each pot second', () => {
     expect(whatToDoHtml({ jointSuccess: 0.95, successA: 0.95, successB: 0.99, pooled: { success: 0.95 } }, 'Alex', 'Sam')).toBe('');
     expect(text(whatToDoHtml({ jointSuccess: 0.5, successA: 0.5, successB: 0.99, pooled: null }, 'Alex', 'Sam'))).toContain('The weaker side is Alex');
     const sc = doc(survivorCareHtml('Alex', 'Sam'));
-    expect(sc.querySelector('#hhWhoDies option[value="B"]').textContent).toBe('Sam');
+    // (7.21.0) the survivor's boxes are the simple view's, in ages and in its words
+    expect(sc.querySelector('#hhSurvWho option[value="b"]').textContent).toBe('Sam');
+    expect(sc.querySelector('#hhSurvAtAge').closest('label').textContent).toContain(HOUSEHOLD.fields['survivor.atAge'].label);
+    expect(sc.querySelector('#hhSurvSpPassed').value).toBe('');
+    expect(sc.querySelector('[data-on-click="runSurvivorUI()"]')).toBeTruthy();
     expect(sc.querySelector('[data-on-click="runCareUI()"]')).toBeTruthy();
   });
 });

@@ -344,7 +344,8 @@ describe('the words in src/v7/copy/', () => {
     const scopes = ['all', 'record', 'retired', 'saver', 'planner', 'result', 'household'];
     // (7.20.0) the need, the headline's sum and first year, the why's rate and clauses
     const slot = (s) => s.replace(/\{(need|budget|first|on|saving)\}/g, '£9,400').replace(/\{firstYear\}/g, '2027/28').replace(/\{rate\}/g, '40').replace(/\{unused\}/g, '')
-      .replace(/\{list\}/g, '£2,000 of Alex’s plan’s tax-free allowance').replace(/\{date\}/g, '1 July 2026').replace(/\{(words|withWords|withoutWords|middling|bad|bothWith|bothWithout)\}/g, 'in 9 futures out of 10')
+      .replace(/\{list\}/g, '£2,000 of Alex’s plan’s tax-free allowance').replace(/\{date\}/g, '1 July 2026').replace(/\{(words|withWords|withoutWords|middling|bad|bothWith|bothWithout|alone|both)\}/g, 'in 9 futures out of 10')
+      .replace(/\{(low|middle|high|taken)\}/g, '£180,000').replace(/\{(count|median|ok|months)\}/g, '12')
       .replace(/\{tested\}/g, ', tested until Alex’s plan is 95').replace(/\{(ageA|ageB|toAge)\}/g, '95')
       .replace(/\{(name|a|b|small|big|deceased|survivor|names|wayA|wayB|way|store|where|value|line|from|to|reason|badReason|short|payer)\}/g, 'Alex’s plan')
       .replace(/\{(year|until|whole|over|allowance|band|together|own|amount|cost|total|totalGross|gross|net|inherit|heldIsa|written|pays|moved|more|stops)\}/g, '£12,800')
@@ -360,7 +361,7 @@ describe('the words in src/v7/copy/', () => {
     // the questions are asked in ages (2.10), the bad case said the one way, the cost of the runs where the figures are, never "about £" on a plan page
     expect(HOUSEHOLD.fields['survivor.atAge'].label).toBe('At what age');
     expect(HOUSEHOLD.fields['care.fromAge'].label).toBe('From what age');
-    expect(HOUSEHOLD.survivor.headline).toContain('(the worst 1 in 10)');
+    expect(HOUSEHOLD.survivor.inherit).toContain('(the worst 1 in 10)');   // (7.21.0) the survivor's bad case is what is inherited in a bad future
     expect(HOUSEHOLD.verdict.ranUntimed).toBe('Tried in {runs} run{s}.');
     for (const [where, s] of strings(HOUSEHOLD)) expect(s, where).not.toMatch(/about £/);
     // the words of 9.1, letter for letter: the two columns, the baseline, what the smaller pension's figure is made of, the fast split

@@ -117,7 +117,7 @@ export function boxesOf(plan, partner, { today }) {
     'link.choice': '',
     'need.amount': (() => { const k = storedNeedOf(plan, partner); return k ? String(k.amount) : ''; })(),   // the need kept for the pair (7.20.0)
     'limit.kind': 'none', 'limit.age': String(s.spAge[s.smaller] || 67), 'limit.amount': '',
-    'survivor.who': 'a', 'survivor.atAge': String(ageOf('a') + CHECK_DEFAULTS.survivorInYears), 'survivor.spendPct': String(CHECK_DEFAULTS.spendPct), 'survivor.dbPct': String(CHECK_DEFAULTS.dbPct),
+    'survivor.who': 'a', 'survivor.atAge': String(ageOf('a') + CHECK_DEFAULTS.survivorInYears), 'survivor.spendPct': String(CHECK_DEFAULTS.spendPct), 'survivor.dbPct': String(CHECK_DEFAULTS.dbPct), 'survivor.spPassed': '',
     'care.who': 'a', 'care.fromAge': String(ageOf('a') + CHECK_DEFAULTS.careInYears), 'care.years': String(CHECK_DEFAULTS.careYears), 'care.cost': String(CHECK_DEFAULTS.careCost),
     'budget.shared': read.budget.sharedWithPartner ? 'yes' : 'no', 'budget.mySharePct': String(Number.isFinite(+read.budget.mySharePct) ? +read.budget.mySharePct : (Number.isFinite(+b.mySharePct) ? +b.mySharePct : 50))
   };
@@ -221,8 +221,9 @@ export function checkHousehold(plan, partner, typed, { today }) {
   const need = typedNeed != null ? typedNeed : fromBudget;
   const hn = { kept: kept ? kept.amount : null, budget: fromBudget, typed: typedNeed, from: typedNeed != null ? (kept && kept.amount === typedNeed ? 'kept' : 'typed') : fromBudget != null ? 'budget' : 'written',
     dirty: (typedNeed == null ? null : typedNeed) !== (kept ? kept.amount : null) };
-  const survivor = ['survivor.who', 'survivor.atAge', 'survivor.spendPct', 'survivor.dbPct'].every((k) => values[k] != null)
-    ? { who: values['survivor.who'], atAge: values['survivor.atAge'], spendPct: values['survivor.spendPct'], dbPct: values['survivor.dbPct'] } : null;
+  // (7.21.0) with a State Pension passed on (blank: none) and the household's need the check runs at (typed, kept, the budget's, or none)
+  const survivor = ['survivor.who', 'survivor.atAge', 'survivor.spendPct', 'survivor.dbPct'].every((k) => values[k] != null) && !errors['survivor.spPassed']
+    ? { who: values['survivor.who'], atAge: values['survivor.atAge'], spendPct: values['survivor.spendPct'], dbPct: values['survivor.dbPct'], spPassed: values['survivor.spPassed'] != null ? values['survivor.spPassed'] : null, need: errors['need.amount'] ? null : need } : null;
   const care = ['care.who', 'care.fromAge', 'care.years', 'care.cost'].every((k) => values[k] != null)
     ? { who: values['care.who'], fromAge: values['care.fromAge'], years: values['care.years'], cost: values['care.cost'] } : null;
   return { ok, values, errors, applies: app, cards, read, run: { limit, need, survivor, care }, boxes, shown, need: hn };
@@ -660,30 +661,57 @@ export function needView(c, saved, names, now, editable) {
   };
 }
 
-/** The survivor's result in words (householdView.survivorResultHtml). */
+/**
+ * (7.21.0) The survivor's result in words, both views (HouseholdScreen's Question, householdView.survivorResultHtml): from
+ * runSurvivor's result (counted future by future), the names and the ways of drawing.
+ */
+export function survivorResultView(r, names, sids = {}) {
+  const deceased = r.who === 'b' ? names.b : names.a, survivor = r.who === 'b' ? names.a : names.b;
+  if (!r.affordable) return { affordable: false, deceased, survivor, reason: r.reason || '' };
+  const S = r.survivor;
+  const base = { affordable: true, deceased, survivor, atAge: String(r.atAge), years: String(r.deathYear), runs: String(r.basis && r.basis.runs ? r.basis.runs : 3) };
+  if (r.before) return { ...base, before: true };
+  if (!S) return { ...base, cannot: true, reason: r.reason || '' };
+  const alone = S.n ? S.ok / S.n : 0, both = r.both ? r.both.success : 0;
+  // the first three years after the death, and the year the pots pay the most (if not among them)
+  const yrs = Array.isArray(r.years) ? r.years : [];
+  const row = (x, tightest) => ({ year: taxYearLabel(x.taxYear), age: String(x.age), statePension: pounds(x.statePension), finalSalary: pounds(x.finalSalary), other: pounds(x.other), fromPots: pounds(x.fromPots), total: pounds(x.total), tightest: !!tightest });
+  const first = yrs.slice(0, 3);
+  const top = yrs.reduce((m, x) => (!m || x.fromPots > m.fromPots ? x : m), null);
+  const rows = first.map((x) => row(x, top && x.y === top.y && yrs.length > 3));
+  if (top && !first.some((x) => x.y === top.y)) rows.push(row(top, true));
+  const ageNow = r.ages || {};
+  const table = (Array.isArray(r.table) ? r.table : []).map((t) => {
+    const cell = (w) => {
+      const c = t[w] || {}, age = ageNow[w] != null ? String(ageNow[w] + t.years) : '';
+      if (c.before) return { kind: 'before', age, name: names[w] };
+      if (c.reason || !c.n) return { kind: 'cannot', age };
+      return { kind: 'cell', age, ok: String(c.ok), n: String(c.n), head: headOf(c.ok / c.n) };
+    };
+    return { years: String(t.years), a: cell('a'), b: cell('b') };
+  });
+  return { ...base,
+    head: headOf(alone), alone: inTen(alone), both: inTen(both), toAge: S.toAge != null ? String(S.toAge) : '',
+    n: String(S.n), ok: String(S.ok),
+    short: S.short && S.short.n > 0 ? { count: String(S.short.n), median: String(S.short.median), earliest: String(S.short.earliest) } : null,
+    inherit: { low: pounds(S.inherit.p10), middle: pounds(S.inherit.p50), high: pounds(S.inherit.p90) },
+    spending: r.spending ? { net: pounds(r.spending.net), taken: pounds(r.spending.taken), pct: String(r.spendPct), need: r.needKept && r.need != null ? pounds(r.need) : null } : null,
+    has: r.has ? {
+      pension: r.has.pension ? { pct: String(r.dbPct), amount: pounds(r.has.pension.annual) } : null,
+      statePension: r.has.statePension ? { amount: pounds(r.has.statePension.annual), fromAge: String(r.has.statePension.fromAge), paid: !!r.has.statePension.paid } : null,
+      passed: r.spPassed ? pounds(r.spPassed) : null
+    } : null,
+    years: rows, table, deceasedA: names.a, deceasedB: names.b,
+    ways: { deceased: sids[r.who === 'b' ? 'b' : 'a'], survivor: sids[r.who === 'b' ? 'a' : 'b'] }
+  };
+}
+
+/** The survivor's question and result (the page's memory), in words. */
 function survivorView(S, names, sids) {
   if (!S) return { status: 'off' };
   const base = { status: S.status, boxes: S.boxes, ms: S.ms == null ? null : S.ms, reason: S.status === 'failed' ? S.reason || null : null };
   if (S.status !== 'done' || !S.result) return base;
-  const r = S.result;
-  const deceased = r.who === 'b' ? names.b : names.a, survivor = r.who === 'b' ? names.a : names.b;
-  if (!r.affordable) return { ...base, result: { affordable: false, deceased, reason: r.reason || '' } };
-  const lasts = (x) => (x && x.a ? inTen(x.a.share) : null);
-  return { ...base, result: {
-    affordable: true, deceased, survivor, atAge: String(r.atAge), years: String(r.deathYear),
-    head: headOf(r.middling.a ? r.middling.a.share : 0),
-    middling: lasts(r.middling), middlingReason: r.middling.reason || null, bad: lasts(r.bad), badReason: r.bad.reason || null,
-    inherit: { middling: pounds(r.inherited.middling.total), bad: pounds(r.inherited.bad.total), held: r.inherited.heldIsa > 0 ? pounds(r.inherited.heldIsa) : null },
-    spending: { gross: pounds(r.spending.gross), net: pounds(r.spending.net), pct: String(r.spendPct) },
-    // what the one who is left has besides the inheritance (7.12.0): their own pension and savings (counted, no figure), a
-    // share of the other's final-salary pension, their own State Pension; and the age their plan is tested to
-    has: r.has ? {
-      pension: r.has.pension ? { pct: String(r.dbPct), amount: pounds(r.has.pension.annual) } : null,
-      statePension: r.has.statePension ? { amount: pounds(r.has.statePension.annual), fromAge: String(r.has.statePension.fromAge), paid: !!r.has.statePension.paid } : null,
-      toAge: r.has.toAge != null ? String(r.has.toAge) : null
-    } : null,
-    ways: { deceased: sids[r.who === 'b' ? 'b' : 'a'], survivor: sids[r.who === 'b' ? 'a' : 'b'] }, runs: String(r.basis && r.basis.runs ? r.basis.runs : 3)
-  } };
+  return { ...base, result: survivorResultView(S.result, names, sids) };
 }
 
 /** The care result in words (householdView.careResultHtml). */

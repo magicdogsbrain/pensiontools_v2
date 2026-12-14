@@ -60,7 +60,7 @@ describe('1. the household counted a whole year in a plan\'s first year where it
     const v = splitView(split, null, split.names, { dismissed: false, lockedNames: [] }, 'write');
     expect(v.years[0].part.map((x) => x.name)).toEqual(['Pat', 'Kim']);
     const html = splitSectionHtml({ split: { ...split, applies: true }, fig: null, mode: 'write' });
-    expect(text(html)).toMatch(/counted here as a whole year; Pat’s own plan counts \d+ months of it; Kim’s own plan counts \d+ months of it/);
+    expect(text(html)).toMatch(/counted here as a whole year, where the plan pages count only the months left; for Pat, \d+ months; for Kim, \d+ months/);
   });
 });
 

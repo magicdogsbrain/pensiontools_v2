@@ -20,7 +20,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import { runHousehold, runSurvivor, runCare, yearsFromAge, householdLastsOf } from '../../../src/answers/plan/householdRun.js';
+import { runHousehold, runSurvivor, runCare, yearsFromAge, householdLastsOf, deathYearsOf } from '../../../src/answers/plan/householdRun.js';
 import { splitPatches, ageNowOf, pairKeyOf, householdOf, householdShareOf, householdVerdictOf } from '../../../src/answers/plan/household.js';
 import { applyPatch } from '../../../src/answers/plan/about.js';
 import { effectiveStressSettings } from '../../../src/services/PlanReading.js';
@@ -173,13 +173,16 @@ describe('gate 9 — "Your household" equals the planner\'s Household tab on the
     const ageA = ageNowOf(sA, now);
     expect(yearsFromAge(ageA + 10, ageA)).toBe(10);
     const survivor = runSurvivor(a, b, { today: TODAY, who: 'a', atAge: ageA + 10, spendPct: 70, dbPct: 50 });
-    const theirsS = runSurvivorCheck({ survivorSettings: sB, deceasedSettings: sA, deathYear: 10, spendFraction: 0.7, dbSurvivorPct: 0.5, now }, plannerTest);
+    // (7.21.0) future by future, with a death every five years: the planner's own function on the planner's own test
+    const table = deathYearsOf({ a: sA, b: sB }, now);
+    const theirsS = runSurvivorCheck({ setA: sA, setB: sB, who: 'a', deathYear: 10, spendFraction: 0.7, dbSurvivorPct: 0.5,
+      needs: householdDrawSplit({ settings: sA, name: 'a' }, { settings: sB, name: 'b' }, { now }).needs.own, table, now }, plannerTest);
     expect(survivor.deathYear).toBe(10);
     expect(survivor.affordable).toBe(true);
-    expect(survivor.basis.runs).toBe(3);
+    expect(survivor.basis.runs).toBe(3 + table.length * 2 - (table.includes(10) ? 1 : 0));
     expect(survivor.settings).toBeUndefined();
-    expect({ m: survivor.middling.a.share, b: survivor.bad.a.share, inh: r0(survivor.inherited.middling.total), bad: r0(survivor.inherited.bad.total), g: survivor.spending.gross, n: survivor.spending.net })
-      .toEqual({ m: theirsS.middling.a.share, b: theirsS.bad.a.share, inh: r0(theirsS.inherited.middling.total), bad: r0(theirsS.inherited.bad.total), g: theirsS.spending.gross, n: theirsS.spending.net });
+    const sv = (x) => ({ both: x.both, survivor: x.survivor, years: x.years, spending: x.spending, table: x.table, has: x.has });
+    expect(sv(survivor)).toEqual(JSON.parse(JSON.stringify(sv(theirsS))));
     const care = runCare(a, b, { today: TODAY, who: 'a', fromAge: ageA + 15, years: 3, cost: 90000 });
     const split = householdDrawSplit({ settings: sA, name: 'a' }, { settings: sB, name: 'b' }, { now });
     const theirsC = runCareCheck({ setA: sA, setB: sB, who: 'A', startYear: 15, years: 3, annualCost: 90000, needs: split.needs.own, now }, plannerTest);
@@ -187,7 +190,7 @@ describe('gate 9 — "Your household" equals the planner\'s Household tab on the
     expect(care.affordable).toBe(true);
     expect(care.settings).toBeUndefined();
     expect({ base: care.baseline, care: care.care, rows: care.rows, total: care.totalCareGross }).toEqual({ base: theirsC.baseline, care: theirsC.care, rows: theirsC.rows, total: theirsC.totalCareGross });
-    made.equal = { ...(made.equal || {}), survivor: sha({ m: survivor.middling.a.share, b: survivor.bad.a.share, inh: survivor.inherited }), care: sha({ base: care.baseline, care: care.care, rows: care.rows }) };
+    made.equal = { ...(made.equal || {}), survivor: sha({ both: survivor.both, survivor: survivor.survivor, table: survivor.table }), care: sha({ base: care.baseline, care: care.care, rows: care.rows }) };
   });
 
   it('the pins exist (written once from the same functions) and cover both pairs', () => {

@@ -221,25 +221,32 @@ export function leftAtYear(r, p, strategyId, y) {
  *    drawdown), the ISA passes as ISA (wrapper 'isa': the additional permitted subscription);
  *  - a final-salary survivor's pension as an income stream (extraIncomes), on the deceased's own indexation.
  */
-export function survivorSettingsFor({ survivorSettings: sv, deceasedSettings: dc, survivorYear, offsets, spendFraction, dbSurvivorPct, inherit }) {
+export function survivorSettingsFor({ survivorSettings: sv, deceasedSettings: dc, survivorYear, offsets, spendFraction, dbSurvivorPct, inherit = null, spPassed = 0, need = null }) {
   const own = scheduleOf(sv), theirs = scheduleOf(dc);
   const bS = bandsOf(sv), bD = bandsOf(dc);
   const durD = Math.max(1, +dc.duration || 35);
   const shift = (offsets.survivor || 0) - (offsets.deceased || 0);
+  // (7.21.0) the household's spending after tax in a year: the one need the two of you keep (household.need), while the other's
+  // plan would still run; else both plans' own figures, each after tax on its own bands
   const targetSchedule = own.map((g, y) => {
     if (y < survivorYear) return g;
     const yd = Math.max(0, y + shift);   // the deceased's plan year in the same calendar year (their first figure while still working)
     const d = yd <= durD ? theirs[Math.min(yd, theirs.length - 1)] : 0;
-    return Math.round(grossOf(spendFraction * (netOf(g, bS) + netOf(d, bD)), bS));
+    const both = need != null && need > 0 && yd <= durD ? need : netOf(g, bS) + netOf(d, bD);
+    return Math.round(grossOf(spendFraction * both, bS));
   });
-  const windfalls = [...(Array.isArray(sv.windfalls) ? sv.windfalls : []), ...[
+  // (until 7.21.0) the inheritance as two windfalls of one figure each; from 7.21.0 the check counts it future by future
+  // (survivorFuturesOf) and passes none here
+  const windfalls = [...(Array.isArray(sv.windfalls) ? sv.windfalls : []), ...(inherit ? [
     { label: 'Inherited pension', year: survivorYear, amount: Math.round(inherit.pension), wrapper: 'pension', indexation: 'cpi' },
     { label: 'Inherited ISA', year: survivorYear, amount: Math.round(inherit.isa), wrapper: 'isa', indexation: 'cpi' }
-  ].filter((w) => w.amount > 0)];
+  ].filter((w) => w.amount > 0) : [])];
   const extraIncomes = [...(Array.isArray(sv.extraIncomes) ? sv.extraIncomes : [])];
   if (+dc.dbAmount > 0 && dbSurvivorPct > 0) {
     extraIncomes.push({ label: 'Survivor\'s pension', startYear: Math.max(survivorYear, (+dc.dbStartYear || 0) - shift), annual: Math.round(+dc.dbAmount * dbSurvivorPct), indexation: dc.dbIndexation || 'lpi5' });
   }
+  // (7.21.0) a State Pension passed on from the one who died, only when a figure is typed (none by default)
+  if (+spPassed > 0) extraIncomes.push({ label: 'State Pension passed on', startYear: survivorYear, annual: Math.round(+spPassed), indexation: 'cpi' });
   return { ...sv, targetSchedule, windfalls, extraIncomes };
 }
 
@@ -269,38 +276,173 @@ export function survivorHas({ survivorSettings: sv, deceasedSettings: dc, surviv
   return { pension, statePension, toAge };
 }
 
+const pctOf = (arr, q) => { if (!arr.length) return null; const s2 = [...arr].sort((x, y) => x - y); return s2[Math.min(s2.length - 1, Math.floor(q * s2.length))]; };
+const sideOf = (ages) => { const sorted = [...ages].sort((x, y) => x - y); return { n: sorted.length, median: sorted.length ? sorted[Math.floor(sorted.length / 2)] : null, earliest: sorted.length ? sorted[0] : null }; };
+const bcOf = (arr, i) => (!Array.isArray(arr) || !arr.length ? null : arr.length === 1 ? arr[0] : arr[i]);
+
 /**
- * Survivor one-shot stress: "if one of you dies N years from now, is the survivor still OK?" Everything through the
- * planner's one test, in today's money:
- *  1. what the deceased leaves: their OWN strategy's test, its wealth at their plan year for that calendar year — the
- *     middling case (median) and the bad case (worst 1 in 10) of the total (leftAtYear);
- *  2. the survivor's plan with that inheritance, the household share of spending and the survivor's pension written in
- *     (survivorSettingsFor), run through the survivor's OWN strategy's test — twice: with the middling inheritance and
- *     with the bad-case one. (Not paired future for future: a test takes one plan, and a windfall is one figure; the
- *     bad case pairs the deceased's worst 1 in 10 with every future of the survivor's — cautious.)
- * `test(settings, cfg, strategyId) → { r, p }`.
+ * (7.21.0) What the one who is left lives on, a year at a time from the year of the death, before tax and in today's money, from
+ * the survivor's plan after the death (survivorSettingsFor): their own State Pension, the final-salary pensions (their own and
+ * the share paid on), other income (theirs and a State Pension passed on, when typed), and what the pots and the money passed
+ * on must pay — the year as taken (BeforeTax.takenOfTarget, ruling Z1) less the income that comes anyway. `draw` is the same
+ * year as the engines hold it, less that income (the pooled verdict's need: HouseholdDraw needByYear).
  */
-export function runSurvivorCheck({ survivorSettings, deceasedSettings, deathYear = 10, spendFraction = 0.7, dbSurvivorPct = 0.5, now = new Date() }, test) {
+export function survivorYearsOf(X, { survivorYear, offsets, now = new Date() }) {
+  const sp = spFor(X, now), b = bandsOf(X);
+  const dur = Math.max(1, +X.duration || 35);
+  const startAge = +X.shapeAgeNow || 57;
+  const extra = Array.isArray(X.extraIncomes) ? X.extraIncomes : [];
+  const streamIn = (label, y) => extra.filter((e) => e.label === label && y >= (+e.startYear || 0)).reduce((t, e) => t + (+e.annual || 0), 0);
+  const rows = [];
+  for (let y = Math.max(0, survivorYear); y <= dur; y++) {
+    const statePension = spInYear(sp, y);
+    const finalSalary = (+X.dbAmount > 0 && y >= (+X.dbStartYear || 0) ? +X.dbAmount : 0) + streamIn('Survivor\'s pension', y);
+    const other = (+X.other || 0) + streamIn('State Pension passed on', y);
+    const fixed = statePension + finalSalary + other;
+    const target = targetForYear(X, y);
+    const taken = takenOfTarget(target, X, { fixed, bands: b });
+    rows.push({ y, age: startAge + y, taxYear: taxYearStartOf(now) + y + (offsets.survivor || 0), statePension, finalSalary, other,
+      fromPots: Math.max(0, taken - fixed), total: Math.max(taken, fixed), net: Math.round(netOf(Math.max(target, fixed), b)), draw: Math.max(0, target - fixed) });
+  }
+  return rows;
+}
+
+/**
+ * (7.21.0) "If one of us dies", future by future: in each sampled future (the deceased's test's samples.wealth, future k·step,
+ * the same seeded markets every strategy draws) the deceased's plan has some money left at the death — their run's wealth that
+ * year, plus an ISA a bought strategy holds aside — and that passes to the one who is left. It is held at its value at the
+ * death, in today's money, with no growth (cautious). The survivor's own plan after the death (spending share, final-salary
+ * share, any State Pension passed on) runs through their own test (X). A future comes through when what it must find is no
+ * more than what it has:
+ *   must find = the deceased's shortfall before the death (from the year their plan was cut to the death: what it left unpaid,
+ *               or its need) + the survivor's shortfall (what X left unpaid, or its need from the year X was cut),
+ *               each a quarter higher for the tax on paying it (POOLED_TAX_UPLIFT), as the pooled verdict counts it;
+ *   has       = what passes on + what the survivor's plan has left at its end, if it lasted.
+ * A death after the deceased's plan would end passes what that plan had left at its end.
+ * Returns the count of futures that come through, those that fall short with the survivor's ages they fall short at (median,
+ * earliest), and what passes on (worst 1 in 10, middle, best 1 in 10). Pure: the results arrive.
+ * @param {{ D: {r,p}, X: {r,p}, dRun: number, needD: number[], offD: number, needX: number[], offX: number, heldD: number,
+ *   startAgeX: number, survivorYearOfD: (runYear: number) => number }} o
+ */
+export function survivorFuturesOf({ D, X, dRun, needD, offD = 0, needX, offX = 0, heldD = 0, startAgeX, survivorYearOfD }) {
+  const rd = D.r, rx = X.r;
+  const lenD = (rd.survivedMc || [true]).length, lenX = (rx.survivedMc || [true]).length;
+  const samples = rd.samples && Array.isArray(rd.samples.wealth) && rd.samples.wealth.length && lenD > 1 ? rd.samples.wealth : null;
+  const K = samples ? samples.length : Math.min(80, lenX);
+  const step = samples ? Math.max(1, Math.floor(lenD / K)) : Math.max(1, Math.floor(lenX / K));
+  const fd = rd.futuresMc || {}, fx = rx.futuresMc || {};
+  const sum = (need, from, to) => { let t = 0; for (let y = Math.max(0, from); y < Math.min(need.length, to); y++) t += Math.max(0, need[y] || 0); return t; };
+  const U = POOLED_TAX_UPLIFT;
+  const inherits = [], shortAges = [];
+  let ok = 0;
+  for (let k = 0; k < K; k++) {
+    const i = k * step;
+    const path = samples ? samples[k] : (rd.cones && rd.cones.wealth ? rd.cones.wealth.p50 : []);
+    const fyD = bcOf(fd.failYear, i), unpaidD = fd.unpaid ? bcOf(fd.unpaid, i) : null;
+    let inherit, shortD = 0;
+    if (dRun > path.length - 1) {
+      inherit = Math.max(0, +bcOf(fd.terminal, i) || 0) + heldD;
+      if (fyD != null) shortD = (unpaidD != null ? unpaidD : sum(needD, fyD + offD, needD.length)) * U;
+    } else {
+      inherit = Math.max(0, +path[Math.max(0, dRun)] || 0) + heldD;
+      if (fyD != null && fyD < dRun) shortD = (unpaidD != null ? Math.min(unpaidD, sum(needD, fyD + offD, dRun + offD)) : sum(needD, fyD + offD, dRun + offD)) * U;
+    }
+    inherits.push(inherit);
+    const survX = !!bcOf(rx.survivedMc || [true], i);
+    const fyX = bcOf(fx.failYear, i), unpaidX = fx.unpaid ? bcOf(fx.unpaid, i) : null;
+    const shortX = survX || fyX == null ? 0 : (unpaidX != null ? unpaidX : sum(needX, fyX + offX, needX.length)) * U;
+    const has = inherit + (survX ? Math.max(0, +bcOf(fx.terminal, i) || 0) : 0);
+    if (shortD + shortX <= has) { ok++; continue; }
+    // when it falls short, in the survivor's ages
+    let y;
+    if (shortX > 0 && fyX != null) {
+      if (unpaidX != null) y = fyX + offX;
+      else { let left = inherit - shortD, t = fyX + offX; while (t < needX.length && left >= (needX[t] || 0) * U) { left -= (needX[t] || 0) * U; t++; } y = Math.max(fyX + offX, t); }
+    } else y = typeof survivorYearOfD === 'function' && fyD != null ? survivorYearOfD(fyD) : 0;
+    if (startAgeX > 0) shortAges.push(startAgeX + y);
+  }
+  return { n: K, ok, short: sideOf(shortAges), inherit: { p10: pctOf(inherits, 0.10), p50: pctOf(inherits, 0.50), p90: pctOf(inherits, 0.90) } };
+}
+
+/**
+ * (7.21.0) The survivor's plan after a death `deathYear` years from this tax year (survivorSettingsFor), with what the future-by-
+ * future count needs: the plan years of each, the survivor's draw need by plan year, and whether the deceased's plan has begun.
+ */
+export function survivorPlanFor({ survivorSettings, deceasedSettings, deathYear, spendFraction = 0.7, dbSurvivorPct = 0.5, spPassed = 0, need = null, now = new Date() }) {
   const offsets = { survivor: startOffset(survivorSettings, now), deceased: startOffset(deceasedSettings, now) };
-  const deceasedYear = Math.max(0, deathYear - offsets.deceased), survivorYear = Math.max(0, deathYear - offsets.survivor);
-  const D = runOne(test, deceasedSettings, now);
-  if (!D.r.affordable) return { affordable: false, who: 'deceased', reason: reasonOf(D) };
-  // The deceased's test runs from today when their plan has started (p.yearOffset): its cone's year k is their plan year
-  // yearOffset + k.
-  const left = leftAtYear(D.r, D.p, idOf(deceasedSettings), deceasedYear - (D.p && D.p.yearOffset > 0 ? D.p.yearOffset : 0));
-  const settingsFor = (inherit) => survivorSettingsFor({ survivorSettings, deceasedSettings, survivorYear, offsets, spendFraction, dbSurvivorPct, inherit });
-  const middling = settingsFor(left.middling), bad = settingsFor(left.bad);
-  const M = runOne(test, middling, now), B = runOne(test, bad, now);
-  const g = middling.targetSchedule[Math.min(survivorYear, middling.targetSchedule.length - 1)];
+  const deceasedYear = deathYear - offsets.deceased, survivorYear = Math.max(0, deathYear - offsets.survivor);
+  const X = survivorSettingsFor({ survivorSettings, deceasedSettings, survivorYear, offsets, spendFraction, dbSurvivorPct, spPassed, need });
+  const years = survivorYearsOf(X, { survivorYear, offsets, now });
+  // the survivor's draw need by plan year: their own before the death (as the pooled verdict reads it), the years above after
+  const before = personNeedOf(survivorSettings, now);
+  const needX = Array.from({ length: Math.max(1, +X.duration || 35) + 1 }, (_, y) => (y < survivorYear ? before[y] || 0 : (years.find((r) => r.y === y) || { draw: 0 }).draw));
+  return { X, offsets, deceasedYear, survivorYear, years, needX };
+}
+
+/** A plan's draw need by plan year (the engines' figure less the income that comes anyway), for the futures count. */
+function personNeedOf(s, now) {
+  const sp = spFor(s, now);
+  return Array.from({ length: Math.max(1, +s.duration || 35) + 1 }, (_, y) => Math.max(0, targetForYear(s, y) - (spInYear(sp, y) + (+s.dbAmount > 0 && y >= (+s.dbStartYear || 0) ? +s.dbAmount : 0) + (+s.other || 0))));
+}
+
+/**
+ * "If one of us dies" (7.21.0: future by future; until then one middling and one bad-case inheritance, each a single figure).
+ * Each plan through its own strategy's one test, in today's money:
+ *  - both plans as they are (A, B: as written, or scaled to the need the two of you keep), and the household's pooled chance with
+ *    both alive (combineHouseholdStrategies, as the household check counts it);
+ *  - the survivor's plan after the death (survivorPlanFor) through the survivor's own test, and the futures count
+ *    (survivorFuturesOf): the survivor's chance to their own last age, how many futures fall short and when, what passes on;
+ *  - what the survivor lives on a year, by source (survivorYearsOf);
+ *  - a death every five years from now to the earlier of the two last ages, for each of you (`table`), each one more run.
+ * `who`: 'a' or 'b', the one who dies. `needs`: each plan's draw need by plan year (HouseholdDraw's needs.own) for the pooled
+ * chance and the deceased's shortfall. `test(settings, cfg, strategyId) → { r, p }`.
+ */
+export function runSurvivorCheck({ setA, setB, who = 'a', deathYear = 10, spendFraction = 0.7, dbSurvivorPct = 0.5, spPassed = 0, need = null, needs = null, table = [], now = new Date(), onRun = null }, test) {
+  const tick = () => { if (typeof onRun === 'function') onRun(); };
+  const A = runOne(test, setA, now); tick();
+  const B = runOne(test, setB, now); tick();
+  const bad = [['a', A], ['b', B]].find(([, x]) => !x.r.affordable);
+  if (bad) return { affordable: false, who: bad[0] === who ? 'deceased' : 'survivor', reason: reasonOf(bad[1]) };
+  const nA = needs && needs.a ? needs.a : personNeedOf(setA, now), nB = needs && needs.b ? needs.b : personNeedOf(setB, now);
+  const both = combineHouseholdStrategies(A.r, B.r, { needA: nA, needB: nB, startAgeA: A.p.startAge, startAgeB: B.p.startAge,
+    heldA: heldIsaOf(A.p, idOf(setA)), heldB: heldIsaOf(B.p, idOf(setB)), yearOffsetA: yearOffsetOf(A.p), yearOffsetB: yearOffsetOf(B.p) });
+  const one = (w, years) => {
+    const D = w === 'b' ? B : A, setD = w === 'b' ? setB : setA, setS = w === 'b' ? setA : setB, needD = w === 'b' ? nB : nA;
+    const plan = survivorPlanFor({ survivorSettings: setS, deceasedSettings: setD, deathYear: years, spendFraction, dbSurvivorPct, spPassed, need, now });
+    const dRun = plan.deceasedYear - yearOffsetOf(D.p);
+    if (dRun < 0) return { plan, before: true };   // the death is before the deceased's plan begins: not counted (their pot is still being saved)
+    const X = runOne(test, plan.X, now); tick();
+    if (!X.r.affordable) return { plan, reason: reasonOf(X) };
+    const startAgeX = +plan.X.shapeAgeNow || X.p.startAge || 0;
+    const shift = plan.offsets.deceased - plan.offsets.survivor;
+    const futures = survivorFuturesOf({ D, X, dRun, needD, offD: yearOffsetOf(D.p), needX: plan.needX, offX: yearOffsetOf(X.p), heldD: heldIsaOf(D.p, idOf(setD)), startAgeX,
+      survivorYearOfD: (fy) => fy + yearOffsetOf(D.p) + shift });
+    return { plan, futures, toAge: startAgeX > 0 ? startAgeX + Math.max(1, +plan.X.duration || 35) : null };
+  };
+  const asked = one(who, deathYear);
+  const setS = who === 'b' ? setA : setB, setD = who === 'b' ? setB : setA;
+  const rows = (Array.isArray(table) ? table : []).map((years) => {
+    const row = { years };
+    for (const w of ['a', 'b']) {
+      const o = w === who && years === deathYear ? asked : one(w, years);
+      row[w] = o.before ? { before: true } : o.reason ? { reason: o.reason } : { n: o.futures.n, ok: o.futures.ok, short: o.futures.short };
+    }
+    return row;
+  });
+  const p = asked.plan;
+  const first = p.years[0] || null;
   return {
-    affordable: true, deathYear, deceasedYear, survivorYear, offsets,
-    has: survivorHas({ survivorSettings, deceasedSettings, survivorYear, offsets, dbSurvivorPct, now }),
-    deceasedStrategy: idOf(deceasedSettings), survivorStrategy: idOf(survivorSettings),
-    inherited: left,
-    spending: { gross: g, net: Math.round(netOf(g, bandsOf(survivorSettings))) },
-    middling: { a: answerOf(M), reason: reasonOf(M) },
-    bad: { a: answerOf(B), reason: reasonOf(B) },
-    settings: { middling, bad }   // the plans the survivor's two runs were (what-ifs: never saved)
+    affordable: true, deathYear, deceasedYear: p.deceasedYear, survivorYear: p.survivorYear, offsets: p.offsets,
+    has: survivorHas({ survivorSettings: setS, deceasedSettings: setD, survivorYear: p.survivorYear, offsets: p.offsets, dbSurvivorPct, now }),
+    deceasedStrategy: idOf(setD), survivorStrategy: idOf(setS),
+    both: { runs: both.runs, success: both.pooled ? both.pooled.success : both.jointSuccess },
+    before: !!asked.before, reason: asked.reason || null,
+    survivor: asked.futures ? { ...asked.futures, toAge: asked.toAge } : null,
+    years: p.years,
+    spending: first ? { net: first.net, taken: first.total } : null,
+    needKept: need != null && need > 0,
+    table: rows,
+    settings: p.X   // the survivor's plan as run (a what-if: never saved)
   };
 }
 

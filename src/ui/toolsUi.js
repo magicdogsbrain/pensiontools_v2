@@ -24,6 +24,7 @@ import { quoteCheck, quoteFactsOf, ladderCheck, ladderRowsOf, ladderYieldFor } f
 import { ladderFormHtml, ladderPricedHtml, ladderYieldLine, LADDER_WORDS } from './ladderToolView.js';
 import { ladderYieldsOf } from '../services/LadderYield.js';
 import { kindsHtml } from './kindsView.js';
+import { todayOf, dayKeyOf } from '../reading/clock.js';
 
 export const TOOLS_DIALOG_ID = 'toolsDialogOverlay';
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -49,7 +50,7 @@ const BOX_NAMES = { cost: 'what it costs', annual: 'what it pays a year', age: '
 const PROBLEM = { required: 'needs a figure', notANumber: 'needs a figure', tooLow: 'is too low', tooHigh: 'is too high', moreThanCost: 'is as much as the cost or more', beforeFirst: 'is before the first year' };
 export const problemWords = (errors) => Object.entries(errors || {}).map(([k, e]) => (BOX_NAMES[k] || k) + ' ' + (PROBLEM[e] || 'needs a figure in range')).join('; ').replace(/^./, (c) => c.toUpperCase()) + '.';
 
-export function installTools(win, doc, { runInWorker, readPlan, today = () => new Date().toISOString().slice(0, 10) }) {
+export function installTools(win, doc, { runInWorker, readPlan, today = () => dayKeyOf(todayOf()) }) {
   const $ = (id) => doc.getElementById(id);
   const kept = new Map();      // plan key → { basis, asIs }
   const trials = new Map();    // plan key + trial → the side with it bought
@@ -192,7 +193,7 @@ export function installTools(win, doc, { runInWorker, readPlan, today = () => ne
     if (basis && basis.sexGiven) return [{ sex: basis.sex, by: basis.by }];
     // with no plan, born `ageNow` and a half years before today (the age typed is a whole one)
     const m = /^(\d{4})-(\d{2})/.exec(String(day || ''));
-    const by = basis && Number.isFinite(basis.by) ? basis.by : (m ? +m[1] + (+m[2] - 1) / 12 : new Date().getFullYear()) - ageNow - 0.5;
+    const by = basis && Number.isFinite(basis.by) ? basis.by : (m ? +m[1] + (+m[2] - 1) / 12 : todayOf().getFullYear()) - ageNow - 0.5;
     return [{ sex: 'm', by }, { sex: 'f', by }];
   }
 

@@ -349,7 +349,8 @@ describe('"Does it last?" — the engine reaches the worker lazily, and nowhere 
     // (7.9.0: "Try the bad years" runs its rows through the one test too — stressPanelRun.js, reached by the worker's import() from step 4)
     // (7.12.0: the answers' plan path, keep/planPath.js, builds the kept plan's config with it — reached only by answers/index.js's import())
     // (7.22.0: "How much risk for how long" runs the one test on the plan's settings re-split — riskLengthRun.js, reached only by the full view's engine worker)
-    expect(importers.sort()).toEqual(['src/answers/keep/planPath.js', 'src/answers/plan/householdRun.js', 'src/answers/plan/keepRun.js', 'src/answers/plan/mixRun.js', 'src/answers/plan/moveRun.js', 'src/answers/plan/riskLengthRun.js', 'src/answers/plan/stressPanelRun.js', 'src/answers/plan/waysRun.js', 'src/v7/effects/answerWorker.js']);
+    // (7.23.0: the Tools tab's "your plan with this bought" runs the one test with and without a purchase — boughtRun.js, reached only by the full view's engine worker)
+    expect(importers.sort()).toEqual(['src/answers/keep/planPath.js', 'src/answers/plan/boughtRun.js', 'src/answers/plan/householdRun.js', 'src/answers/plan/keepRun.js', 'src/answers/plan/mixRun.js', 'src/answers/plan/moveRun.js', 'src/answers/plan/riskLengthRun.js', 'src/answers/plan/stressPanelRun.js', 'src/answers/plan/waysRun.js', 'src/v7/effects/answerWorker.js']);
     expect(staticReach(['src/v7/effects/answerWorker.js']).has('src/answers/plan/lastsRun.js'), 'the worker imports the run statically').toBe(false);
     const planPathImporters = [...V7, ...ANSWERS].filter((f) => targetsOf(f).includes('src/answers/keep/planPath.js'));
     // (7.12.0, ruling 9: the Household run reads the two plans' household figure through the plan path's one adapter —

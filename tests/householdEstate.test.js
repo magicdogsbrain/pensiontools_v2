@@ -6,9 +6,9 @@
  *   (ten years before Kim's last age: 2045/46), when Kim is 95 (2055/56) and when Sam is 95 (past the run's last year, 2056/57).
  *   Not married, a £300,000 home not going to children, £500,000 of other money: the middle estate 200,000 + 300,000 + 500,000
  *   = £1,000,000; one nil-rate band, no residence band: 40% of 675,000 = £270,000. The bad estate £900,000: 40% of 575,000 =
- *   £230,000.
+ *   £230,000. The good estate £1,100,000: 40% of 775,000 = £310,000.
  *   Married, the home going to children: bands 650,000 + 300,000 (the residence bands, never more than the £300,000 home) =
- *   £950,000: 40% of 50,000 = £20,000 on the middle estate.
+ *   £950,000: 40% of 50,000 = £20,000 on the middle estate, 40% of 150,000 = £60,000 on the good one, none on the bad.
  */
 import { describe, it, expect } from 'vitest';
 import { h, render } from 'preact';
@@ -74,16 +74,16 @@ describe('"After you both": a rough inheritance tax figure at the second death, 
     const { root } = page(typed);
     const rows = rowsOf(root.querySelector(`[data-testid="${T}.estate.tax"]`));
     expect(rows).toEqual([
-      ['2045/46, when Kim is 85', '£1,000,000', '£270,000', '£900,000', '£230,000'],
-      ['2055/56, when Kim is 95', '£1,000,000', '£270,000', '£900,000', '£230,000'],
-      ['2056/57, when Sam is 95', '£1,000,000', '£270,000', '£900,000', '£230,000']
+      ['2045/46, when Kim is 85', '£900,000', '£230,000', '£1,000,000', '£270,000', '£1,100,000', '£310,000'],
+      ['2055/56, when Kim is 95', '£900,000', '£230,000', '£1,000,000', '£270,000', '£1,100,000', '£310,000'],
+      ['2056/57, when Sam is 95', '£900,000', '£230,000', '£1,000,000', '£270,000', '£1,100,000', '£310,000']
     ]);
     expect(root.querySelector('[data-line="estate.notMarried"]').textContent).toBe(E.notMarried);
     expect(root.querySelector('[data-line="estate.home"]').textContent).toBe(E.home);
   });
   it('married, the home going to children: two of each band, the residence bands no more than the home; the rule date and what it leaves out are said', () => {
     const { root, V } = page({ ...typed, 'estate.married': 'yes', 'estate.homeToChildren': 'yes' });
-    expect(rowsOf(root.querySelector(`[data-testid="${T}.estate.tax"]`))[0].slice(1, 3)).toEqual(['£1,000,000', '£20,000']);
+    expect(rowsOf(root.querySelector(`[data-testid="${T}.estate.tax"]`))[0].slice(1)).toEqual(['£900,000', '£0', '£1,000,000', '£20,000', '£1,100,000', '£60,000']);
     expect(root.querySelector('[data-line="estate.married"]').textContent).toContain('spouse or civil partner');
     const text = root.querySelector(`[data-testid="${T}.estate"]`).textContent;
     expect(text).toContain(fill(E.lead, { date: V.estate.ruleDate }));
@@ -94,7 +94,7 @@ describe('"After you both": a rough inheritance tax figure at the second death, 
   it('nothing typed: the pots alone, and it says so', () => {
     const { root } = page({});
     expect(root.querySelector('[data-line="estate.potsOnly"]').textContent).toBe(E.potsOnly);
-    expect(rowsOf(root.querySelector(`[data-testid="${T}.estate.tax"]`))[0].slice(1)).toEqual(['£200,000', '£0', '£100,000', '£0']);
+    expect(rowsOf(root.querySelector(`[data-testid="${T}.estate.tax"]`))[0].slice(1)).toEqual(['£100,000', '£0', '£200,000', '£0', '£300,000', '£0']);
   });
   it('what is typically left, every five years and when both plans end; the sum to leave counted over the futures', () => {
     const { root } = page(typed);

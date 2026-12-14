@@ -261,7 +261,9 @@ export function installHouseholdTab(win, doc, deps) {
       try { res = await deps.runInWorker('householdSurvivor', { plan: L.own, partner: L.partner, today: L.today, boxes }); }
       catch (e) { console.warn('engine worker unavailable, running inline', e); res = runSurvivor(L.own, L.partner, { today: L.today, ...boxes }); }
       const sids = { a: L.ownSettings.strategyId || 'pots-and-valves', b: L.partnerSettings.strategyId || 'pots-and-valves' };
-      box.innerHTML = survivorResultHtml(survivorResultView(res, { a: L.ownName, b: L.pName }, sids));
+      // the household's figure with both alive: the check's headline on this tab, as the simple view gives it
+      const Vc = readTab({ ...typedNeed() }, L.res);
+      box.innerHTML = survivorResultHtml(survivorResultView(res, { a: L.ownName, b: L.pName }, sids, Vc && Vc.found ? Vc.verdict : null));
     } catch (e) {
       console.error('Survivor check error:', e);
       box.innerHTML = '<div class="alert alert-warning">' + esc(HOUSEHOLD.survivor.failed) + '</div>';

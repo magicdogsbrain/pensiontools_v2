@@ -12,12 +12,13 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { stressTestStrategy, planFromSettings } from '../src/strategies/stressTest.js';
 import { simulationConfigFromSettings } from '../src/services/SimulationConfig.js';
-import { runSurvivorCheck, runCareCheck, careRowsFor, scheduleOf, startOffset, combineHouseholdStrategies, survivorFuturesOf, survivorPlanFor, heldIsaOf, POOLED_TAX_UPLIFT } from '../src/services/HouseholdService.js';
+import { runSurvivorCheck, runCareCheck, careRowsFor, scheduleOf, startOffset, combineHouseholdStrategies, survivorFuturesOf, survivorPlanFor, heldIsaOf } from '../src/services/HouseholdService.js';
 import { householdDrawSplit } from '../src/services/HouseholdDraw.js';
 import { grossToNet } from '../src/services/TaxCalculator.js';
 import { survivorResultHtml, careResultHtml } from '../src/ui/householdView.js';
 import { survivorResultView } from '../src/answers/plan/household.js';
 import { takenOfTarget } from '../src/services/BeforeTax.js';
+import { effectiveStressSettings } from '../src/services/PlanReading.js';
 
 const NOW = new Date('2026-10-17T10:00:00Z');
 const fixture = (n) => JSON.parse(readFileSync('tests/fixtures/plans/' + n, 'utf8')).stressTool.settings;
@@ -31,51 +32,92 @@ const planOf = (st) => ({ ...planFromSettings(st, simulationConfigFromSettings({
 const test = (st, cfg, id) => { const p = planOf(st); return { r: stressTestStrategy(id, p), p }; };
 const own = (st) => test(st, null, st.strategyId);
 
-/** A made-up result of the one test: `paths` the sampled wealth by run year (one per future), the per-future read-out. */
-const fake = ({ paths, survived, terminal, failYear, unpaid = null }) => ({ r: { affordable: true, survivedMc: survived, samples: { wealth: paths }, cones: { wealth: { p50: paths[0], p10: paths[0] } },
-  futuresMc: { terminal, failYear, ...(unpaid ? { unpaid } : {}) } }, p: { startAge: 60 } });
+/** A made-up result of the one test: the per-future read-out (terminal, failYear, unpaid), `paths` the sampled wealth by run year. */
+const fake = ({ paths = null, survived, terminal, failYear, unpaid = null, years = 10 }) => ({ r: { affordable: true, survivedMc: survived, samples: { wealth: paths || survived.map(() => [0]) }, cones: { wealth: { p50: (paths || [[0]])[0], p10: (paths || [[0]])[0] } },
+  futuresMc: { terminal, failYear, ...(unpaid ? { unpaid } : {}) } }, p: { startAge: 60, durationYears: years } });
+const flat = (n, v) => Array.from({ length: n }, () => v);
 
-describe('survivor, future by future (7.21.0): what passes on in each future pays what that future falls short', () => {
-  // four futures; the deceased dies in run year 2; the survivor's plan from 70 (startAgeX 70), its need 10,000 a year
-  const D = fake({ paths: [[300, 200, 100000, 90000], [300, 200, 40000, 0], [300, 200, 5000, 0], [300, 200, 0, 0]], survived: [true, false, false, false], terminal: [80000, 0, 0, 0], failYear: [null, 3, 3, 1] });
-  const needX = Array.from({ length: 10 }, () => 10000);
-  const needD = Array.from({ length: 10 }, () => 4000);
-  // the survivor's own plan: lasts in futures 0 and 2 (with 20,000 left in 0), cut in year 6 in future 1, year 8 in future 3
-  const X = fake({ paths: [[1], [1], [1], [1]], survived: [true, false, true, false], terminal: [20000, 0, 0, 0], failYear: [null, 6, null, 8] });
-  const out = survivorFuturesOf({ D, X, dRun: 2, needD, offD: 0, needX, offX: 0, heldD: 0, startAgeX: 70, survivorYearOfD: (fy) => fy });
-  const U = POOLED_TAX_UPLIFT;
-
-  it('worked by hand: futures 0 and 2 come through; 1 falls short at 79 (40,000 passed on against 50,000 to find); 3 falls short at 78', () => {
-    // future 0: X lasted, D lasted to the death: nothing to find
-    // future 1: X cut in year 6 with no "unpaid": it must find years 6–9 (4 × 10,000) × 1.25 = 50,000; it has 40,000 → short.
-    //           The 40,000 pays years 6, 7, 8 (12,500 each = 37,500) and not 9: short at 70 + 9 = 79
-    // future 2: X lasted; D cut in year 3, after the death: nothing to find → comes through with 5,000 passed on
-    // future 3: D cut in year 1, before the death: it must find year 1 of its need (4,000 × 1.25 = 5,000), and X cut in year 8
-    //           (2 × 10,000 × 1.25 = 25,000); it has 0 → short. 0 − 5,000 pays nothing: short at 70 + 8 = 78
-    expect(out.n).toBe(4);
-    expect(out.ok).toBe(2);
-    expect(out.short).toEqual({ n: 2, median: 79, earliest: 78 });
-    expect(4 * 10000 * U).toBe(50000);
-    // what passes on: 100,000, 40,000, 5,000, 0 — the worst 1 in 10 of four is the lowest, the middle the third lowest
-    expect(out.inherit).toEqual({ p10: 0, p50: 40000, p90: 100000 });
+describe('survivor, future by future (7.21.0): the money of the one who dies stays invested as their plan has it', () => {
+  it('worked by hand: what the plan would have drawn from the death and what it has at its end pay what the one left falls short; no tax on top', () => {
+    // two futures; the deceased dies in run year 2 of a ten-year plan drawing 4,000 a year: it would have drawn 8 × 4,000 = 32,000
+    // more (future 0, it lasted, 10,000 at its end) or 3 × 4,000 = 12,000 to its fail year 5 (future 1, nothing at its end)
+    const D = fake({ survived: [true, false], terminal: [10000, 0], failYear: [null, 5] });
+    // the one left: cut in year 6 in both, needing 10,000 a year to year 9: 40,000 to find
+    const X = fake({ survived: [false, false], terminal: [0, 0], failYear: [6, 6] });
+    const out = survivorFuturesOf({ D, X, dRun: 2, needD: flat(10, 4000), needX: flat(10, 10000), startAgeX: 70 });
+    // future 0: 32,000 + 10,000 = 42,000 ≥ 40,000 (no quarter on top: the 40,000 is already before tax) → comes through
+    // future 1: 12,000 < 40,000 → falls short; 12,000 pays year 6 (10,000) and not 7: short at 70 + 7 = 77
+    expect(out).toMatchObject({ n: 2, ok: 1, short: { n: 1, median: 77, earliest: 77 } });
   });
 
-  it('more passed on never means fewer futures that come through; a death after the deceased\'s plan ends passes what it had left at its end', () => {
-    const richer = fake({ paths: D.r.samples.wealth.map((w) => w.map((v) => v + 100000)), survived: D.r.survivedMc, terminal: D.r.futuresMc.terminal, failYear: D.r.futuresMc.failYear });
-    expect(survivorFuturesOf({ D: richer, X, dRun: 2, needD, needX, startAgeX: 70 }).ok).toBeGreaterThanOrEqual(out.ok);
-    const late = survivorFuturesOf({ D, X, dRun: 9, needD, needX, startAgeX: 70 });
-    expect(late.inherit.p90).toBe(80000);   // future 0's end
-    // a held ISA passes on beside the run's wealth, in every future
-    expect(survivorFuturesOf({ D, X, dRun: 2, needD, needX, heldD: 7000, startAgeX: 70 }).inherit.p10).toBe(7000);
+  it('(b) a deceased with no pot and no pensions: the count is the one left\'s own run\'s', () => {
+    const D = fake({ survived: [true, true, true, true], terminal: [0, 0, 0, 0], failYear: [null, null, null, null] });
+    const X = fake({ survived: [true, false, true, false], terminal: [5000, 0, 0, 0], failYear: [null, 3, null, 8] });
+    const out = survivorFuturesOf({ D, X, dRun: 2, needD: flat(10, 0), needX: flat(10, 9000), startAgeX: 70 });
+    expect(out.ok).toBe(X.r.survivedMc.filter(Boolean).length);
   });
 
-  it('a lean-year cut says what it left unpaid: that, a quarter higher, is what the money passed on must find', () => {
-    const Xu = fake({ paths: [[1]], survived: [false], terminal: [0], failYear: [4], unpaid: [8000] });
-    const Dz = fake({ paths: [[0, 0, 9999]], survived: [true], terminal: [0], failYear: [null] });
-    expect(survivorFuturesOf({ D: Dz, X: Xu, dRun: 2, needD, needX, startAgeX: 70 }).ok).toBe(0);   // 8,000 × 1.25 = 10,000 > 9,999
-    const Dy = fake({ paths: [[0, 0, 10000]], survived: [true], terminal: [0], failYear: [null] });
-    expect(survivorFuturesOf({ D: Dy, X: Xu, dRun: 2, needD, needX, startAgeX: 70 }).ok).toBe(1);
+  it('(c) more for the deceased\'s plan to pay never lowers the count; more for the one left to find never raises it', () => {
+    const X = fake({ survived: [false, false, false, true], terminal: [0, 0, 0, 1], failYear: [4, 6, 8, null] });
+    const D = (t) => fake({ survived: [true, true, true, true], terminal: t, failYear: [null, null, null, null] });
+    const counts = [0, 20000, 40000, 80000].map((t) => survivorFuturesOf({ D: D(flat(4, t)), X, dRun: 2, needD: flat(10, 1000), needX: flat(10, 10000), startAgeX: 70 }).ok);
+    for (let k = 1; k < counts.length; k++) expect(counts[k]).toBeGreaterThanOrEqual(counts[k - 1]);
+    const finds = [5000, 10000, 15000].map((v) => survivorFuturesOf({ D: D(flat(4, 30000)), X, dRun: 2, needD: flat(10, 1000), needX: flat(10, v), startAgeX: 70 }).ok);
+    for (let k = 1; k < finds.length; k++) expect(finds[k]).toBeLessThanOrEqual(finds[k - 1]);
   });
+
+  it('(d) a death after the deceased\'s plan ends counts only what that plan had at its end, never its draws', () => {
+    const D = fake({ survived: [true], terminal: [30000], failYear: [null], years: 5 });
+    const X = (need) => fake({ survived: [false], terminal: [0], failYear: [7], years: 10 });
+    expect(survivorFuturesOf({ D, X: X(), dRun: 7, needD: flat(10, 50000), needX: flat(10, 10000), startAgeX: 70 }).ok).toBe(1);   // 3 × 10,000 = 30,000 ≤ 30,000
+    expect(survivorFuturesOf({ D, X: X(), dRun: 7, needD: flat(10, 50000), needX: flat(10, 10001), startAgeX: 70 }).ok).toBe(0);
+  });
+
+  it('(e) the age it falls short at: the one left\'s plan stops at year t and what is inherited pays two more years: t + 2', () => {
+    const D = fake({ survived: [true], terminal: [25000], failYear: [null] });
+    const X = fake({ survived: [false], terminal: [0], failYear: [6] });
+    const out = survivorFuturesOf({ D, X, dRun: 2, needD: flat(10, 0), needX: flat(10, 10000), startAgeX: 70 });
+    expect(out.short).toEqual({ n: 1, median: 78, earliest: 78 });   // 70 + 6 + 2
+  });
+
+  it('a lean-year cut says what it left unpaid: that, and no more, is what the inherited money must find', () => {
+    const Xu = fake({ survived: [false], terminal: [0], failYear: [4], unpaid: [8000] });
+    const D = (t) => fake({ survived: [true], terminal: [t], failYear: [null] });
+    expect(survivorFuturesOf({ D: D(7999), X: Xu, dRun: 2, needD: flat(10, 0), needX: flat(10, 5000), startAgeX: 70 }).ok).toBe(0);
+    expect(survivorFuturesOf({ D: D(8000), X: Xu, dRun: 2, needD: flat(10, 0), needX: flat(10, 5000), startAgeX: 70 }).ok).toBe(1);
+  });
+
+  it('what is inherited at the death, shown: the sampled paths (worst 1 in 10, middle, best 1 in 10); a plan without them, its one figure', () => {
+    const D = fake({ paths: [[0, 0, 100000], [0, 0, 40000], [0, 0, 5000], [0, 0, 0]], survived: [true, true, true, true], terminal: [1, 1, 1, 1], failYear: [null, null, null, null] });
+    const X = fake({ survived: [true, true, true, true], terminal: [0, 0, 0, 0], failYear: [null, null, null, null] });
+    expect(survivorFuturesOf({ D, X, dRun: 2, needD: flat(10, 0), needX: flat(10, 0), startAgeX: 70 }).inherit).toEqual({ p10: 0, p50: 40000, p90: 100000 });
+    const one = fake({ paths: [[0, 0, 60000]], survived: [true], terminal: [0], failYear: [null] });
+    expect(survivorFuturesOf({ D: one, X, dRun: 2, needD: flat(10, 0), needX: flat(10, 0), heldD: 500, startAgeX: 70 }).inherit).toEqual({ one: 60500 });
+  });
+});
+
+describe('survivor (a): one of you holds nearly all the money and the one left spends 70%: a death does not leave them worse off than the household', () => {
+  // made up: Alex holds nearly all the money, Sam very little
+  // the settings as the app reads a saved plan (PlanReading.effectiveStressSettings)
+  const eff = (st, id) => effectiveStressSettings({ id, schemaVersion: 3, stressTool: { settings: st } }, { now: NOW });
+  const big0 = { configured: true, incomeShape: 'level', strategyId: 'pots-and-valves', spWeeklyAmount: 221.2, dbAmount: 0, dbStartYear: 0, retired: true, currentAge: 62, currentAgeAsOf: '2026-02-01', firstTaxYear: 2026,
+    duration: 33, baseSalary: 56000, spStartDate: '2031-02-01', equityMin: 820000, bondMin: 270000, cashTarget: 50000, isaBalance: 30000, chargesPct: 0.5, isaGrowth: 'cash', shapeAgeNow: 63 };
+  const small0 = { ...big0, currentAge: 61, currentAgeAsOf: '2026-07-01', duration: 34, baseSalary: 6500, spStartDate: '2032-07-01', equityMin: 30000, bondMin: 9000, cashTarget: 4000, isaBalance: 2000, shapeAgeNow: 61 };
+  const big = eff(big0, 'BigA'), small = eff(small0, 'SmallB');
+  it('the survivor\'s count is not below the household\'s with both alive (the pooled count), for a death of either in 5 years', () => {
+    for (const who of ['a', 'b']) {
+      const res = runSurvivorCheck({ setA: big, setB: small, who, deathYear: 5, spendFraction: 0.7, dbSurvivorPct: 0.5, now: NOW }, test);
+      expect(res.affordable).toBe(true);
+      expect(res.survivor.ok / res.survivor.n, who).toBeGreaterThanOrEqual(res.both.success);
+    }
+  }, 240000);
+  it('(c) a bigger pot for the deceased never lowers the count; a bigger spending share never raises it', () => {
+    const bigger = eff({ ...big0, equityMin: big0.equityMin * 1.5 }, 'BigA');
+    const at = (setA, f) => runSurvivorCheck({ setA, setB: small, who: 'a', deathYear: 10, spendFraction: f, dbSurvivorPct: 0.5, now: NOW }, test).survivor.ok;
+    expect(at(bigger, 0.7)).toBeGreaterThanOrEqual(at(big, 0.7));
+    const smallerD = (f) => runSurvivorCheck({ setA: small, setB: big, who: 'a', deathYear: 10, spendFraction: f, dbSurvivorPct: 0.5, now: NOW }, test).survivor.ok;
+    expect(smallerD(0.9)).toBeLessThanOrEqual(smallerD(0.6));
+  }, 480000);
 });
 
 describe('survivor: the plans each test runs (7.21.0)', () => {
@@ -115,7 +157,7 @@ describe('survivor: the plans each test runs (7.21.0)', () => {
     expect(held).toBeGreaterThan(0);
     const vals = D.r.samples.wealth.map((w) => Math.max(0, w[y]) + held).sort((a, b) => a - b);
     expect(res.survivor.inherit.p50).toBeCloseTo(vals[Math.floor(vals.length / 2)], 6);
-    expect(res.survivor.n).toBe(D.r.samples.wealth.length);
+    expect(res.survivor.n).toBe(120);   // every future of the test counted (planOf: 120 here), not the sampled paths
     // the household with both alive: the pooled count the household check makes on the two plans
     const B = own(pnv);
     const both = combineHouseholdStrategies(D.r, B.r, { needA: needs.a, needB: needs.b, startAgeA: D.p.startAge, startAgeB: B.p.startAge, heldA: held, heldB: 0, yearOffsetA: D.p.yearOffset > 0 ? D.p.yearOffset : 0, yearOffsetB: B.p.yearOffset > 0 ? B.p.yearOffset : 0 });

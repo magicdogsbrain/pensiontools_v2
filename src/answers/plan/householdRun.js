@@ -40,6 +40,7 @@ import { householdDrawSplit, comparisonFigures, settingsWithSchedule, stepsFromS
 import { planFor } from './lastsRun.js';
 import { ageNowOf, storedNeedOf } from './household.js';
 import { contextFor } from '../../reading/context.js';
+import { taxYearStartOf } from '../../services/PlanTiming.js';
 import { shownPlanNameOn } from '../../services/PlanName.js';
 import { testReadyOf } from '../../services/PlanFigures.js';
 import { householdReadingOf } from '../keep/planPath.js';
@@ -113,11 +114,21 @@ export function householdLastsOf(plan, partner, { today, futures = 1000 } = {}) 
 }
 
 /**
+ * (7.21.0) A person's age in this tax year as the household page's year tables count it (HouseholdDraw: the plan's start age
+ * plus the plan year, the plan year this tax year's row less the plan's first tax year), so that a death "at 72" falls in the
+ * tax year the tables show them at 72. Falls back to the age today when the plan gives no start age.
+ */
+export function pageAgeOf(st, now) {
+  const a = +st.shapeAgeNow;
+  if (a > 0) return a - startOffset(st, now);
+  return ageNowOf(st, now);
+}
+/**
  * (7.21.0) The years from now of the deaths the table shows: every five years from now to the earlier of the two last ages
  * (each plan's start age and its length), in whole years from this tax year.
  */
 export function deathYearsOf(s, now) {
-  const left = ['a', 'b'].map((k) => { const st = s[k]; const ageNow = ageNowOf(st, now); const last = (+st.shapeAgeNow || 0) + (+st.duration || 0); return ageNow == null || !(last > 0) ? 0 : last - ageNow; });
+  const left = ['a', 'b'].map((k) => { const st = s[k]; const age0 = pageAgeOf(st, now); const last = (+st.shapeAgeNow || 0) + (+st.duration || 0); return age0 == null || !(last > 0) ? 0 : last - age0; });
   const until = Math.min(...left);
   const out = [];
   for (let y = 5; y <= until; y += 5) out.push(y);
@@ -135,7 +146,8 @@ export function runSurvivor(plan, partner, { today, who = 'a', atAge = null, yea
   const s = settingsOf(plan, partner, now);
   const names = namesOf(plan, partner, now);
   const deceased = who === 'b' ? s.b : s.a;
-  const ageNow = ageNowOf(deceased, now);
+  // the age typed is read as the page's year tables count ages (pageAgeOf): the death falls in the tax year they show that age
+  const ageNow = pageAgeOf(deceased, now);
   if (Number.isFinite(+years) && years != null && (atAge == null)) atAge = (ageNow == null ? 0 : ageNow) + Math.round(+years);
   const deathYear = Math.max(1, yearsFromAge(atAge, ageNow));
   // (7.21.0) the household's spending is the need the household check runs at (the page hands it in: typed, kept, the shared
@@ -155,7 +167,7 @@ export function runSurvivor(plan, partner, { today, who = 'a', atAge = null, yea
   const { settings, ...rest } = r;
   void settings;
   return plain({ ...rest, who, atAge, deathYear, spendPct, dbPct, spPassed: +spPassed > 0 ? Math.round(+spPassed) : null, need, names,
-    ages: { a: ageNowOf(s.a, now), b: ageNowOf(s.b, now) }, basis: { today, engine: 'one-test', runs } });
+    ages: { a: pageAgeOf(s.a, now), b: pageAgeOf(s.b, now) }, taxYear0: taxYearStartOf(now), basis: { today, engine: 'one-test', runs } });
 }
 
 /**

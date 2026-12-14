@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { jobPayload } from '../../src/workers/engineClient.js';
 import { FIXTURES, PARITY_DAY } from '../../e2e/parity/fixtures/plans.js';
 import { upgradeScenario } from '../../src/firebase/scenarioMigration.js';
-import { runHousehold, runSurvivor, runCare } from '../../src/answers/plan/householdRun.js';
+import { runHousehold, runSurvivor, runCare, pageAgeOf } from '../../src/answers/plan/householdRun.js';
 import { ageNowOf } from '../../src/answers/plan/household.js';
 import { effectiveStressSettings } from '../../src/services/PlanReading.js';
 
@@ -75,7 +75,8 @@ describe('the full view\'s Household tab runs the simple view\'s household funct
     const s = effectiveStressSettings(own, { now: NOW });
     const ageNow = ageNowOf(s, NOW);
     const byYears = runSurvivor(own, partner, { today: PARITY_DAY, who: 'a', years: 6, spendPct: 70, dbPct: 50 });
-    const byAge = runSurvivor(own, partner, { today: PARITY_DAY, who: 'a', atAge: ageNow + 6, spendPct: 70, dbPct: 50 });
+    // (7.21.0) the age typed is read as the page's year tables count ages (householdRun.pageAgeOf)
+    const byAge = runSurvivor(own, partner, { today: PARITY_DAY, who: 'a', atAge: pageAgeOf(s, NOW) + 6, spendPct: 70, dbPct: 50 });
     expect(byYears.deathYear).toBe(6);
     expect(plain({ ...byYears, atAge: null })).toEqual(plain({ ...byAge, atAge: null }));
     const careYears = runCare(own, partner, { today: PARITY_DAY, who: 'a', startIn: 4, years: 2, cost: 60000 });

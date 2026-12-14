@@ -215,8 +215,8 @@ export function estateBodyHtml(e) {
       + e.left.map((x) => '<tr>' + td(x.atEnd ? fill(E.atEnd, x) : x.year) + td((x.ageA ?? E.ended) + ' / ' + (x.ageB ?? E.ended)) + td(x.low) + td(x.middle) + td(x.high) + '</tr>').join('') + '</tbody></table></div>'
       + (e.sum ? p(fill(E.sum, e.sum), ' id="hhEstSumLine"') : '')
       + '<div style="font-size:14px;font-weight:600;margin:10px 0 2px;">' + esc(E.taxTitle) + '</div>'
-      + '<div style="overflow-x:auto;"><table class="data-table" id="hhEstTax" style="font-size:12px;"><thead><tr>' + ['when', 'estateMiddle', 'taxMiddle', 'estateBad', 'taxBad'].map((k) => th(E.taxCols[k])).join('') + '</tr></thead><tbody>'
-      + e.rows.map((x) => '<tr>' + td(fill(E.when, x)) + td(x.middle.estate) + td(x.middle.tax) + td(x.bad.estate) + td(x.bad.tax) + '</tr>').join('') + '</tbody></table></div>'
+      + '<div style="overflow-x:auto;"><table class="data-table" id="hhEstTax" style="font-size:12px;"><thead><tr>' + ['when', 'estateBad', 'taxBad', 'estateMiddle', 'taxMiddle', 'estateGood', 'taxGood'].map((k) => th(E.taxCols[k])).join('') + '</tr></thead><tbody>'
+      + e.rows.map((x) => '<tr>' + td(fill(E.when, x)) + td(x.bad.estate) + td(x.bad.tax) + td(x.middle.estate) + td(x.middle.tax) + td(x.good.estate) + td(x.good.tax) + '</tr>').join('') + '</tbody></table></div>'
       + e.notes.map((k) => note(E[k], ' data-line="estate.' + k + '"')).join('');
   }
   return h + p(E.leftOutTitle) + '<ul style="font-size:13px;margin:4px 0 0 18px;padding:0;" id="hhEstLeftOut">' + e.leftOut.map((k) => '<li>' + esc(E.leftOut[k]) + '</li>').join('') + '</ul>'
@@ -240,10 +240,10 @@ export function survivorResultHtml(r) {
   if (r.cannot) return '<div class="alert alert-warning" id="hhSurvivorVerdict">' + esc(fill(Q.cannot, r)) + '</div>';
   const p = (t, id) => '<p style="font-size:13px;margin:6px 0 0;"' + (id ? ' data-line="' + id + '"' : '') + '>' + esc(t) + '</p>';
   const li = (t, id) => '<li data-line="' + id + '">' + esc(t) + '</li>';
-  const share = +r.n > 0 ? +r.ok / +r.n : 0;   // the survivor's count, on the household's one bar
-  let html = '<div class="alert ' + onCourseAlertClass(share) + '" id="hhSurvivorVerdict">' + esc(fill(Q.headline, r)) + '</div>'
+  const share = Number.isFinite(r.share) ? r.share : 0;   // the survivor's count, on the household's one bar
+  let html = '<div class="alert ' + onCourseAlertClass(share) + '" id="hhSurvivorVerdict">' + esc(fill(r.weighted ? Q.headlineWeighted : Q.headline, r)) + '</div>'
     + p(r.short ? fill(Q.short, { ...r.short, n: r.n, survivor: r.survivor }) : fill(Q.shortNone, { n: r.n, survivor: r.survivor, toAge: r.toAge }), 'survivor.short')
-    + p(fill(Q.inherit, { ...r.inherit, deceased: r.deceased, survivor: r.survivor }), 'survivor.inherit')
+    + p(fill(r.inherit.one ? Q.inheritOne : Q.inherit, { ...r.inherit, deceased: r.deceased, survivor: r.survivor }), 'survivor.inherit')
     + p(fill(Q.hasTitle, { survivor: r.survivor }))
     + '<ul style="font-size:13px;margin:4px 0 0 18px;padding:0;" id="hhSurvivorHas">'
     + li(fill(Q.rows.savings, { survivor: r.survivor }), 'survivor.savings')
@@ -257,7 +257,7 @@ export function survivorResultHtml(r) {
     html += '<div style="overflow-x:auto;"><table class="data-table" id="hhSurvivorYears" style="font-size:12px;margin-top:8px;"><caption style="text-align:left;font-weight:600;">' + esc(fill(Y.title, { survivor: r.survivor })) + '</caption><thead><tr>'
       + cols.map((k) => '<th scope="col">' + esc(fill(Y.cols[k], { survivor: r.survivor })) + '</th>').join('') + '</tr></thead><tbody>'
       + r.years.map((x) => '<tr' + (x.tightest ? ' data-tightest="yes"' : '') + '><td>' + esc(x.tightest ? fill(Y.tightest, { year: x.year }) : x.year) + '</td><td>' + esc(x.age) + '</td><td>' + esc(x.statePension) + '</td><td>' + esc(x.finalSalary) + '</td><td>' + esc(x.other) + '</td><td>' + esc(x.fromPots) + '</td><td>' + esc(x.total) + '</td></tr>').join('')
-      + '</tbody></table></div><p class="hint" style="font-size:12px;margin:4px 0 0;">' + esc(Y.lead) + '</p>';
+      + '</tbody></table></div><p class="hint" style="font-size:12px;margin:4px 0 0;">' + esc(r.stands ? Y.lead : Y.leadFirst) + '</p>';
   }
   if (r.table.length) {
     const cell = (c) => esc(c.kind === 'cell' ? fill(Dd.cell, c) : c.kind === 'before' ? fill(Dd.before, c) : fill(Dd.cannot, c));

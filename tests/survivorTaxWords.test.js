@@ -25,11 +25,13 @@ describe('the inherited pension, as the check counts it and as it says it', () =
   it('the words: added to the survivor\'s pension and taxed as it is drawn, never "inherited free of tax" as what the check does', () => {
     const s = HOUSEHOLD.survivor;
     expect(s.note).not.toMatch(/inherited free of tax/);
-    // (7.21.0) what passes on is counted future by future, a quarter higher for the tax on drawing it, as the household's pooled
-    // check counts one plan paying for the other
-    expect(s.note).toContain('counted a quarter higher for the tax on drawing it');
-    expect(s.note).toContain('The pension inherited is added to the pension in their name and taxed as it is drawn');
-    expect(s.note).toContain('after a death before 75 the law takes no tax from an inherited pension, so the count is cautious then; after 75 all of it is taxed');
+    // (7.21.0, fix round) the money stays invested as the plan of the one who dies has it; no tax is added on top, because the
+    // spending of the one left is already counted before tax
+    expect(s.note).toContain('the money stays invested as that plan has it');
+    expect(s.note).toContain('counted at its face value, never grown on (cautious)');
+    expect(s.note).toContain('The pension inherited is added to the pension in their name and taxed as it is drawn: no tax is added on top');
+    expect(s.note).toContain('after a death before 75 an inherited pension is drawn free of tax, so the count is cautious then');
+    expect(s.note).toContain('All {n} futures of the test are counted');
     expect(s.lead).not.toMatch(/free of tax before 75/);
     // said before the question is asked, as the check's page has said since the second walk
     expect(s.lead).toContain('(a pension inherited is added to the pension in their name and taxed as it is drawn)');

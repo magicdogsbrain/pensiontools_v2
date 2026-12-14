@@ -3160,6 +3160,16 @@
               "atAge": "74",
               "years": [
                 {
+                  "year": "2035/36",
+                  "age": "68",
+                  "statePension": "£11,973",
+                  "finalSalary": "£0",
+                  "other": "£0",
+                  "fromPots": "£18,684",
+                  "total": "£30,657",
+                  "tightest": true
+                },
+                {
                   "year": "2036/37",
                   "age": "69",
                   "statePension": "£11,973",
@@ -3167,7 +3177,7 @@
                   "other": "£0",
                   "fromPots": "£18,684",
                   "total": "£30,657",
-                  "tightest": true
+                  "tightest": false
                 },
                 {
                   "year": "2037/38",
@@ -3178,35 +3188,28 @@
                   "fromPots": "£18,684",
                   "total": "£30,657",
                   "tightest": false
-                },
-                {
-                  "year": "2038/39",
-                  "age": "71",
-                  "statePension": "£11,973",
-                  "finalSalary": "£0",
-                  "other": "£0",
-                  "fromPots": "£18,684",
-                  "total": "£30,657",
-                  "tightest": false
                 }
               ],
-              "runs": "14",
-              "head": "close",
-              "alone": "in just under 9 futures out of 10",
-              "both": "in more than 9 futures out of 10",
+              "runs": "15",
+              "head": "yes",
+              "share": 0.968,
+              "alone": "in more than 9 futures out of 10",
+              "both": "in 9 futures out of 10",
+              "weighted": true,
               "toAge": "94",
-              "n": "80",
-              "ok": "71",
+              "n": "1,000",
+              "ok": "968",
               "short": {
-                "count": "9",
-                "median": "89",
-                "earliest": "86"
+                "count": "32",
+                "median": "86",
+                "earliest": "79"
               },
               "inherit": {
-                "low": "£227,545",
-                "middle": "£343,039",
-                "high": "£561,062"
+                "low": "£234,217",
+                "middle": "£330,949",
+                "high": "£555,470"
               },
+              "stands": true,
               "spending": {
                 "net": "£27,040",
                 "taken": "£30,657",
@@ -3225,103 +3228,109 @@
               "table": [
                 {
                   "years": "5",
+                  "year": "2031/32",
                   "a": {
                     "kind": "cell",
-                    "age": "69",
-                    "ok": "67",
-                    "n": "80",
-                    "head": "close"
-                  },
-                  "b": {
-                    "kind": "cell",
-                    "age": "63",
-                    "ok": "70",
-                    "n": "80",
-                    "head": "close"
-                  }
-                },
-                {
-                  "years": "10",
-                  "a": {
-                    "kind": "cell",
-                    "age": "74",
-                    "ok": "71",
-                    "n": "80",
-                    "head": "close"
-                  },
-                  "b": {
-                    "kind": "cell",
-                    "age": "68",
-                    "ok": "71",
-                    "n": "80",
-                    "head": "close"
-                  }
-                },
-                {
-                  "years": "15",
-                  "a": {
-                    "kind": "cell",
-                    "age": "79",
-                    "ok": "74",
-                    "n": "80",
+                    "age": "70",
+                    "ok": "967",
+                    "n": "1,000",
                     "head": "yes"
                   },
                   "b": {
                     "kind": "cell",
-                    "age": "73",
-                    "ok": "74",
-                    "n": "80",
+                    "age": "64",
+                    "ok": "973",
+                    "n": "1,000",
+                    "head": "yes"
+                  }
+                },
+                {
+                  "years": "10",
+                  "year": "2036/37",
+                  "a": {
+                    "kind": "cell",
+                    "age": "75",
+                    "ok": "968",
+                    "n": "1,000",
+                    "head": "yes"
+                  },
+                  "b": {
+                    "kind": "cell",
+                    "age": "69",
+                    "ok": "966",
+                    "n": "1,000",
+                    "head": "yes"
+                  }
+                },
+                {
+                  "years": "15",
+                  "year": "2041/42",
+                  "a": {
+                    "kind": "cell",
+                    "age": "80",
+                    "ok": "965",
+                    "n": "1,000",
+                    "head": "yes"
+                  },
+                  "b": {
+                    "kind": "cell",
+                    "age": "74",
+                    "ok": "967",
+                    "n": "1,000",
                     "head": "yes"
                   }
                 },
                 {
                   "years": "20",
+                  "year": "2046/47",
                   "a": {
                     "kind": "cell",
-                    "age": "84",
-                    "ok": "76",
-                    "n": "80",
+                    "age": "85",
+                    "ok": "967",
+                    "n": "1,000",
                     "head": "yes"
                   },
                   "b": {
                     "kind": "cell",
-                    "age": "78",
-                    "ok": "75",
-                    "n": "80",
+                    "age": "79",
+                    "ok": "968",
+                    "n": "1,000",
                     "head": "yes"
                   }
                 },
                 {
                   "years": "25",
+                  "year": "2051/52",
                   "a": {
                     "kind": "cell",
-                    "age": "89",
-                    "ok": "76",
-                    "n": "80",
+                    "age": "90",
+                    "ok": "969",
+                    "n": "1,000",
                     "head": "yes"
                   },
                   "b": {
                     "kind": "cell",
-                    "age": "83",
-                    "ok": "75",
-                    "n": "80",
+                    "age": "84",
+                    "ok": "971",
+                    "n": "1,000",
                     "head": "yes"
                   }
                 },
                 {
                   "years": "30",
+                  "year": "2056/57",
                   "a": {
                     "kind": "cell",
-                    "age": "94",
-                    "ok": "79",
-                    "n": "80",
+                    "age": "95",
+                    "ok": "965",
+                    "n": "1,000",
                     "head": "yes"
                   },
                   "b": {
                     "kind": "cell",
-                    "age": "88",
-                    "ok": "78",
-                    "n": "80",
+                    "age": "89",
+                    "ok": "972",
+                    "n": "1,000",
                     "head": "yes"
                   }
                 }
@@ -3453,13 +3462,17 @@
                 "year": "2047/48",
                 "name": "Alex’s plan",
                 "age": "86",
+                "bad": {
+                  "estate": "£260,108",
+                  "tax": "£0"
+                },
                 "middle": {
                   "estate": "£659,752",
                   "tax": "£133,901"
                 },
-                "bad": {
-                  "estate": "£260,108",
-                  "tax": "£0"
+                "good": {
+                  "estate": "£1,487,804",
+                  "tax": "£465,122"
                 },
                 "tapered": false
               },
@@ -3467,13 +3480,17 @@
                 "year": "2057/58",
                 "name": "Alex’s plan",
                 "age": "96",
+                "bad": {
+                  "estate": "£149,527",
+                  "tax": "£0"
+                },
                 "middle": {
                   "estate": "£613,924",
                   "tax": "£115,570"
                 },
-                "bad": {
-                  "estate": "£149,527",
-                  "tax": "£0"
+                "good": {
+                  "estate": "£2,242,339",
+                  "tax": "£766,936"
                 },
                 "tapered": false
               },
@@ -3481,13 +3498,17 @@
                 "year": "2061/62",
                 "name": "Sam’s plan",
                 "age": "94",
+                "bad": {
+                  "estate": "£119,488",
+                  "tax": "£0"
+                },
                 "middle": {
                   "estate": "£719,453",
                   "tax": "£157,781"
                 },
-                "bad": {
-                  "estate": "£119,488",
-                  "tax": "£0"
+                "good": {
+                  "estate": "£2,274,762",
+                  "tax": "£779,905"
                 },
                 "tapered": false
               }
@@ -6914,9 +6935,9 @@
       },
       "result": {
         "affordable": true,
-        "deathYear": 10,
-        "deceasedYear": 10,
-        "survivorYear": 7,
+        "deathYear": 9,
+        "deceasedYear": 9,
+        "survivorYear": 6,
         "offsets": {
           "survivor": 3,
           "deceased": 0
@@ -6939,21 +6960,33 @@
         "before": false,
         "reason": null,
         "survivor": {
-          "n": 80,
-          "ok": 71,
+          "n": 1000,
+          "ok": 968,
           "short": {
-            "n": 9,
-            "median": 89,
-            "earliest": 86
+            "n": 32,
+            "median": 86,
+            "earliest": 79
           },
           "inherit": {
-            "p10": 227545.26462741883,
-            "p50": 343039.1684583292,
-            "p90": 561061.7428109242
+            "p10": 234216.51731472384,
+            "p50": 330949.117013391,
+            "p90": 555469.6875007906
           },
           "toAge": 94
         },
         "years": [
+          {
+            "y": 6,
+            "age": 68,
+            "taxYear": 2035,
+            "statePension": 11973,
+            "finalSalary": 0,
+            "other": 0,
+            "fromPots": 18684,
+            "total": 30657,
+            "net": 27040,
+            "draw": 18684
+          },
           {
             "y": 7,
             "age": 69,
@@ -7276,126 +7309,126 @@
           {
             "years": 5,
             "a": {
-              "n": 80,
-              "ok": 67,
+              "n": 1000,
+              "ok": 967,
               "short": {
-                "n": 13,
+                "n": 33,
                 "median": 87,
-                "earliest": 84
+                "earliest": 79
               }
             },
             "b": {
-              "n": 80,
-              "ok": 70,
+              "n": 1000,
+              "ok": 973,
               "short": {
-                "n": 10,
-                "median": 95,
-                "earliest": 91
+                "n": 27,
+                "median": 94,
+                "earliest": 87
               }
             }
           },
           {
             "years": 10,
             "a": {
-              "n": 80,
-              "ok": 71,
+              "n": 1000,
+              "ok": 968,
               "short": {
-                "n": 9,
-                "median": 89,
-                "earliest": 86
+                "n": 32,
+                "median": 86,
+                "earliest": 79
               }
             },
             "b": {
-              "n": 80,
-              "ok": 71,
+              "n": 1000,
+              "ok": 966,
               "short": {
-                "n": 9,
-                "median": 95,
-                "earliest": 93
+                "n": 34,
+                "median": 92,
+                "earliest": 84
               }
             }
           },
           {
             "years": 15,
             "a": {
-              "n": 80,
-              "ok": 74,
+              "n": 1000,
+              "ok": 965,
               "short": {
-                "n": 6,
-                "median": 88,
-                "earliest": 86
+                "n": 35,
+                "median": 87,
+                "earliest": 77
               }
             },
             "b": {
-              "n": 80,
-              "ok": 74,
+              "n": 1000,
+              "ok": 967,
               "short": {
-                "n": 6,
-                "median": 94,
-                "earliest": 92
+                "n": 33,
+                "median": 92,
+                "earliest": 84
               }
             }
           },
           {
             "years": 20,
             "a": {
-              "n": 80,
-              "ok": 76,
+              "n": 1000,
+              "ok": 967,
               "short": {
-                "n": 4,
-                "median": 88,
-                "earliest": 87
+                "n": 33,
+                "median": 87,
+                "earliest": 79
               }
             },
             "b": {
-              "n": 80,
-              "ok": 75,
+              "n": 1000,
+              "ok": 968,
               "short": {
-                "n": 5,
+                "n": 32,
                 "median": 93,
-                "earliest": 93
+                "earliest": 84
               }
             }
           },
           {
             "years": 25,
             "a": {
-              "n": 80,
-              "ok": 76,
+              "n": 1000,
+              "ok": 969,
               "short": {
-                "n": 4,
-                "median": 90,
-                "earliest": 89
+                "n": 31,
+                "median": 87,
+                "earliest": 80
               }
             },
             "b": {
-              "n": 80,
-              "ok": 75,
+              "n": 1000,
+              "ok": 971,
               "short": {
-                "n": 5,
-                "median": 95,
-                "earliest": 94
+                "n": 29,
+                "median": 92,
+                "earliest": 84
               }
             }
           },
           {
             "years": 30,
             "a": {
-              "n": 80,
-              "ok": 79,
+              "n": 1000,
+              "ok": 965,
               "short": {
-                "n": 1,
-                "median": 87,
-                "earliest": 87
+                "n": 35,
+                "median": 86,
+                "earliest": 80
               }
             },
             "b": {
-              "n": 80,
-              "ok": 78,
+              "n": 1000,
+              "ok": 972,
               "short": {
-                "n": 2,
-                "median": 96,
-                "earliest": 95
+                "n": 28,
+                "median": 91,
+                "earliest": 84
               }
             }
           }
@@ -7411,13 +7444,14 @@
           "b": "Sam’s plan"
         },
         "ages": {
-          "a": 64,
-          "b": 58
+          "a": 65,
+          "b": 59
         },
+        "taxYear0": 2026,
         "basis": {
           "today": "2026-09-30",
           "engine": "one-test",
-          "runs": 14
+          "runs": 15
         }
       },
       "ms": 2100,

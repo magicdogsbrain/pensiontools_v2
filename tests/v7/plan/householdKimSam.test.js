@@ -143,9 +143,10 @@ describe('who draws what and the survivor (7.12.0)', () => {
     expect(Math.abs(money(cells[6]) - (11502 + 3000 + money(cells[5])))).toBeLessThanOrEqual(1);
     // a death every five years from now until the first plan ends (both run to 95: Kim's in 29 years)
     const deaths = [...one(root, `${T}.survivor.deaths`).querySelectorAll('tbody tr')].map((tr) => [...tr.children].map((td) => td.textContent));
-    expect(deaths.map((r) => r[0])).toEqual(['5 years', '10 years', '15 years', '20 years', '25 years']);
-    expect(deaths[1][1]).toMatch(/^at 76: \d+ of 80$/);
-    expect(deaths[1][2]).toMatch(/^at 71: \d+ of 80$/);
+    // (7.21.0) each row names its tax year; the ages as the page's year tables count them; every future of the test counted
+    expect(deaths.map((r) => r[0])).toEqual(['2031/32', '2036/37', '2041/42', '2046/47', '2051/52']);
+    expect(deaths[1][1]).toMatch(/^at 76: [\d,]+ of 1,000$/);
+    expect(deaths[1][2]).toMatch(/^at 71: [\d,]+ of 1,000$/);
   }, 120000);
 });
 

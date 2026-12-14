@@ -308,60 +308,79 @@ export function survivorYearsOf(X, { survivorYear, offsets, now = new Date() }) 
 }
 
 /**
- * (7.21.0) "If one of us dies", future by future: in each sampled future (the deceased's test's samples.wealth, future k·step,
- * the same seeded markets every strategy draws) the deceased's plan has some money left at the death — their run's wealth that
- * year, plus an ISA a bought strategy holds aside — and that passes to the one who is left. It is held at its value at the
- * death, in today's money, with no growth (cautious). The survivor's own plan after the death (spending share, final-salary
- * share, any State Pension passed on) runs through their own test (X). A future comes through when what it must find is no
- * more than what it has:
- *   must find = the deceased's shortfall before the death (from the year their plan was cut to the death: what it left unpaid,
- *               or its need) + the survivor's shortfall (what X left unpaid, or its need from the year X was cut),
- *               each a quarter higher for the tax on paying it (POOLED_TAX_UPLIFT), as the pooled verdict counts it;
- *   has       = what passes on + what the survivor's plan has left at its end, if it lasted.
- * A death after the deceased's plan would end passes what that plan had left at its end.
- * Returns the count of futures that come through, those that fall short with the survivor's ages they fall short at (median,
- * earliest), and what passes on (worst 1 in 10, middle, best 1 in 10). Pure: the results arrive.
+ * (7.21.0) "If one of us dies", future by future: every future of the test (1,000, as the household check counts them; a plan
+ * whose run is one future, a ladder, is the same in each). The money of the one who dies stays invested as their plan has it:
+ * what their plan would have gone on to draw from the death (its planned draws, by plan year, to the year its own run fell
+ * short or its end; less what it left unpaid where the test says) and what it has at its end (plus an ISA a bought strategy
+ * holds aside) go to the one who is left. What it would have drawn is counted at face value, never grown on (cautious). The
+ * survivor's own plan after the death (spending share, final-salary share, any State Pension passed on) runs through their
+ * own test (X), its spending before tax on their own bands, so a pound inherited pays a pound of it: no tax is added on top.
+ * A future comes through when
+ *   shortD + shortX <= has, where
+ *   shortD = what the deceased fell short of before the death (what it left unpaid, or its need from the year it was cut),
+ *            a quarter higher (POOLED_TAX_UPLIFT), as the pooled verdict counts it; their plan then pays nothing more on;
+ *   shortX = what X left unpaid, or its need from the year X was cut to its end;
+ *   has    = paidD + termD (+ X's money at its end, if X lasted).
+ * A death after the deceased's plan would end passes only what that plan had at its end.
+ * Where a future falls short, the survivor's age then: from X's fail year, each year's need is taken from what is left of
+ * `has` until it cannot pay. What is inherited at the death is shown from the sampled paths (worst 1 in 10, middle, best 1
+ * in 10), or, for a plan without sampled paths, its one scheduled figure (`one`). Pure: the results arrive.
  * @param {{ D: {r,p}, X: {r,p}, dRun: number, needD: number[], offD: number, needX: number[], offX: number, heldD: number,
  *   startAgeX: number, survivorYearOfD: (runYear: number) => number }} o
  */
 export function survivorFuturesOf({ D, X, dRun, needD, offD = 0, needX, offX = 0, heldD = 0, startAgeX, survivorYearOfD }) {
   const rd = D.r, rx = X.r;
-  const lenD = (rd.survivedMc || [true]).length, lenX = (rx.survivedMc || [true]).length;
-  const samples = rd.samples && Array.isArray(rd.samples.wealth) && rd.samples.wealth.length && lenD > 1 ? rd.samples.wealth : null;
-  const K = samples ? samples.length : Math.min(80, lenX);
-  const step = samples ? Math.max(1, Math.floor(lenD / K)) : Math.max(1, Math.floor(lenX / K));
   const fd = rd.futuresMc || {}, fx = rx.futuresMc || {};
+  const lenD = (rd.survivedMc || [true]).length, lenX = (rx.survivedMc || [true]).length;
+  const N = Math.max(lenD, lenX);
+  // the deceased's run years are 0 … endD − 1 (its plan years offD on)
+  const endD = D.p && +D.p.durationYears > 0 ? +D.p.durationYears : Math.max(0, needD.length - offD);
+  // the survivor's plan years the run draws in end at its run's end (never the extra year past it that a need list may hold)
+  const endX = X.p && +X.p.durationYears > 0 ? Math.min(needX.length, +X.p.durationYears + offX) : needX.length;
   const sum = (need, from, to) => { let t = 0; for (let y = Math.max(0, from); y < Math.min(need.length, to); y++) t += Math.max(0, need[y] || 0); return t; };
   const U = POOLED_TAX_UPLIFT;
-  const inherits = [], shortAges = [];
+  const after = dRun >= endD;
+  const shortAges = [];
   let ok = 0;
-  for (let k = 0; k < K; k++) {
-    const i = k * step;
-    const path = samples ? samples[k] : (rd.cones && rd.cones.wealth ? rd.cones.wealth.p50 : []);
+  for (let i = 0; i < N; i++) {
     const fyD = bcOf(fd.failYear, i), unpaidD = fd.unpaid ? bcOf(fd.unpaid, i) : null;
-    let inherit, shortD = 0;
-    if (dRun > path.length - 1) {
-      inherit = Math.max(0, +bcOf(fd.terminal, i) || 0) + heldD;
-      if (fyD != null) shortD = (unpaidD != null ? unpaidD : sum(needD, fyD + offD, needD.length)) * U;
+    const termD = Math.max(0, +bcOf(fd.terminal, i) || 0) + heldD;
+    let paidD = 0, shortD = 0;
+    if (after) {
+      if (fyD != null) shortD = (unpaidD != null ? unpaidD : sum(needD, fyD + offD, endD + offD)) * U;
+    } else if (fyD != null && fyD < dRun) {
+      shortD = (unpaidD != null ? Math.min(unpaidD, sum(needD, fyD + offD, dRun + offD)) : sum(needD, fyD + offD, dRun + offD)) * U;
     } else {
-      inherit = Math.max(0, +path[Math.max(0, dRun)] || 0) + heldD;
-      if (fyD != null && fyD < dRun) shortD = (unpaidD != null ? Math.min(unpaidD, sum(needD, fyD + offD, dRun + offD)) : sum(needD, fyD + offD, dRun + offD)) * U;
+      const to = fyD != null && unpaidD == null ? fyD : endD;
+      paidD = Math.max(0, sum(needD, dRun + offD, to + offD) - (unpaidD != null ? unpaidD : 0));
     }
-    inherits.push(inherit);
     const survX = !!bcOf(rx.survivedMc || [true], i);
     const fyX = bcOf(fx.failYear, i), unpaidX = fx.unpaid ? bcOf(fx.unpaid, i) : null;
-    const shortX = survX || fyX == null ? 0 : (unpaidX != null ? unpaidX : sum(needX, fyX + offX, needX.length)) * U;
-    const has = inherit + (survX ? Math.max(0, +bcOf(fx.terminal, i) || 0) : 0);
+    const shortX = unpaidX != null ? Math.max(0, unpaidX) : (survX || fyX == null ? 0 : sum(needX, fyX + offX, endX));
+    const has = paidD + termD + (survX ? Math.max(0, +bcOf(fx.terminal, i) || 0) : 0);
     if (shortD + shortX <= has) { ok++; continue; }
-    // when it falls short, in the survivor's ages
+    // when it falls short, in the survivor's ages: from X's fail year, a year's need at a time from what is left
     let y;
     if (shortX > 0 && fyX != null) {
-      if (unpaidX != null) y = fyX + offX;
-      else { let left = inherit - shortD, t = fyX + offX; while (t < needX.length && left >= (needX[t] || 0) * U) { left -= (needX[t] || 0) * U; t++; } y = Math.max(fyX + offX, t); }
+      let left = has - shortD, t = fyX + offX;
+      while (t < endX && left >= (needX[t] || 0)) { left -= (needX[t] || 0); t++; }
+      y = t;
     } else y = typeof survivorYearOfD === 'function' && fyD != null ? survivorYearOfD(fyD) : 0;
     if (startAgeX > 0) shortAges.push(startAgeX + y);
   }
-  return { n: K, ok, short: sideOf(shortAges), inherit: { p10: pctOf(inherits, 0.10), p50: pctOf(inherits, 0.50), p90: pctOf(inherits, 0.90) } };
+  // what is inherited at the death, shown: the sampled paths' wealth then (or at the plan's end), plus the ISA held aside
+  const samples = rd.samples && Array.isArray(rd.samples.wealth) && rd.samples.wealth.length && lenD > 1 ? rd.samples.wealth : null;
+  let inherit;
+  if (samples) {
+    const step = Math.max(1, Math.floor(lenD / samples.length));
+    const vals = samples.map((w, k) => (after ? Math.max(0, +bcOf(fd.terminal, k * step) || 0) : Math.max(0, +w[Math.max(0, dRun)] || 0)) + heldD);
+    inherit = { p10: pctOf(vals, 0.10), p50: pctOf(vals, 0.50), p90: pctOf(vals, 0.90) };
+  } else {
+    const path = rd.cones && rd.cones.wealth && Array.isArray(rd.cones.wealth.p50) ? rd.cones.wealth.p50 : [];
+    const one = after || !path.length ? Math.max(0, +bcOf(fd.terminal, 0) || 0) + heldD : Math.max(0, +path[Math.min(path.length - 1, Math.max(0, dRun))] || 0) + heldD;
+    inherit = { one };
+  }
+  return { n: N, ok, short: sideOf(shortAges), inherit };
 }
 
 /**

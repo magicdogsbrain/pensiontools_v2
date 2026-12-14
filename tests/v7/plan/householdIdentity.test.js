@@ -20,7 +20,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import { runHousehold, runSurvivor, runCare, yearsFromAge, householdLastsOf, deathYearsOf } from '../../../src/answers/plan/householdRun.js';
+import { runHousehold, runSurvivor, runCare, yearsFromAge, householdLastsOf, deathYearsOf, pageAgeOf } from '../../../src/answers/plan/householdRun.js';
 import { splitPatches, ageNowOf, pairKeyOf, householdOf, householdShareOf, householdVerdictOf } from '../../../src/answers/plan/household.js';
 import { applyPatch } from '../../../src/answers/plan/about.js';
 import { effectiveStressSettings } from '../../../src/services/PlanReading.js';
@@ -172,7 +172,8 @@ describe('gate 9 — "Your household" equals the planner\'s Household tab on the
     const sA = effectiveStressSettings(a, { now }), sB = effectiveStressSettings(b, { now });
     const ageA = ageNowOf(sA, now);
     expect(yearsFromAge(ageA + 10, ageA)).toBe(10);
-    const survivor = runSurvivor(a, b, { today: TODAY, who: 'a', atAge: ageA + 10, spendPct: 70, dbPct: 50 });
+    // (7.21.0) the age typed is read as the page's year tables count ages (householdRun.pageAgeOf)
+    const survivor = runSurvivor(a, b, { today: TODAY, who: 'a', atAge: pageAgeOf(sA, now) + 10, spendPct: 70, dbPct: 50 });
     // (7.21.0) future by future, with a death every five years: the planner's own function on the planner's own test
     const table = deathYearsOf({ a: sA, b: sB }, now);
     const theirsS = runSurvivorCheck({ setA: sA, setB: sB, who: 'a', deathYear: 10, spendFraction: 0.7, dbSurvivorPct: 0.5,

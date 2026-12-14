@@ -372,10 +372,14 @@ describe('the survivor and care questions in ages (2.10)', () => {
     const { root, text, actions } = draw(s);
     const sv = s.household.survivor.result, ca = s.household.care.result;
     const v = s.plans.view.page.household.survivor.result;
-    expect(one(root, `${T}.survivor.headline`).textContent).toBe(`If Alex’s plan dies at 74, Sam’s plan’s money lasts until Sam’s plan is ${sv.survivor.toAge} ${v.alone}. With both of you alive, the household’s money lasts ${v.both}.`);
+    // (7.21.0) with both alive, the household's figure is the check's headline on the page, in its words; where that headline
+    // counts how long each of you is likely to live, the sentence says so
+    const lead = `If Alex’s plan dies at 74, Sam’s plan’s money lasts until Sam’s plan is ${sv.survivor.toAge} ${v.alone}. With both of you alive, the household’s money lasts ${v.both}`;
+    expect(v.both).toBe(s.plans.view.page.household.verdict.words);
+    expect(one(root, `${T}.survivor.headline`).textContent).toBe(v.weighted ? `${lead}, as the check above says, counting how long each of you is likely to live; the figure for Sam’s plan counts every future to ${sv.survivor.toAge}.` : `${lead}.`);
     expect(root.querySelector('[data-line="survivor.inherit"]').textContent).toBe(`What Sam’s plan inherits from Alex’s plan at the death: ${pounds(sv.survivor.inherit.p50)} in the middle future, ${pounds(sv.survivor.inherit.p10)} in a bad one (the worst 1 in 10), ${pounds(sv.survivor.inherit.p90)} in a good one (the best 1 in 10).`);
     expect(root.querySelector('[data-line="survivor.spend"]').textContent).toBe(`What Sam’s plan would spend: ${pounds(sv.spending.net)} a year after tax (${pounds(sv.spending.taken)} before tax). That is 70% of what the two of you spend after tax in that year.`);
-    expect(root.querySelector('[data-line="survivor.short"]').textContent).toMatch(sv.survivor.short.n ? /^In \d+ of the 80 futures counted the money falls short/ : /^In none of the 80 futures counted/);
+    expect(root.querySelector('[data-line="survivor.short"]').textContent).toMatch(sv.survivor.short.n ? /^In [\d,]+ of the 1,000 futures counted the money falls short/ : /^In none of the 1,000 futures counted/);
     expect(one(root, `${T}.survivor.years`).querySelectorAll('tbody tr').length).toBeGreaterThanOrEqual(3);
     expect(one(root, `${T}.survivor.deaths`).querySelectorAll('tbody tr').length).toBe(sv.table.length);
     expect(one(root, `${T}.survivor.ran`).textContent).toBe(`Tried in ${sv.basis.runs} runs (2.1 s).`);

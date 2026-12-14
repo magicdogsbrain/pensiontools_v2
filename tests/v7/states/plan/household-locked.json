@@ -3308,13 +3308,17 @@
                 "year": "2047/48",
                 "name": "Alex’s plan",
                 "age": "86",
+                "bad": {
+                  "estate": "£509,738",
+                  "tax": "£73,895"
+                },
                 "middle": {
                   "estate": "£1,522,469",
                   "tax": "£478,988"
                 },
-                "bad": {
-                  "estate": "£509,738",
-                  "tax": "£73,895"
+                "good": {
+                  "estate": "£3,850,356",
+                  "tax": "£1,410,142"
                 },
                 "tapered": false
               },
@@ -3322,13 +3326,17 @@
                 "year": "2057/58",
                 "name": "Alex’s plan",
                 "age": "96",
+                "bad": {
+                  "estate": "£156,222",
+                  "tax": "£0"
+                },
                 "middle": {
                   "estate": "£1,336,230",
                   "tax": "£404,492"
                 },
-                "bad": {
-                  "estate": "£156,222",
-                  "tax": "£0"
+                "good": {
+                  "estate": "£5,355,601",
+                  "tax": "£2,012,240"
                 },
                 "tapered": false
               },
@@ -3336,13 +3344,17 @@
                 "year": "2061/62",
                 "name": "Sam’s plan",
                 "age": "94",
+                "bad": {
+                  "estate": "£174,421",
+                  "tax": "£0"
+                },
                 "middle": {
                   "estate": "£1,459,458",
                   "tax": "£453,783"
                 },
-                "bad": {
-                  "estate": "£174,421",
-                  "tax": "£0"
+                "good": {
+                  "estate": "£5,854,852",
+                  "tax": "£2,211,941"
                 },
                 "tapered": false
               }

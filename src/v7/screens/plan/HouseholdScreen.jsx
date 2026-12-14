@@ -429,9 +429,9 @@ function SurvivorResult({ r, Q, base }) {
   const cellWords = (c) => (c.kind === 'cell' ? fill(D.cell, c) : c.kind === 'before' ? fill(D.before, c) : fill(D.cannot, c));
   return (
     <>
-      <p class="figure" data-testid={`${base}.headline`}>{fill(Q.headline, r)}</p>
+      <p class="figure" data-testid={`${base}.headline`}>{fill(r.weighted ? Q.headlineWeighted : Q.headline, r)}</p>
       <p class="line" data-line="survivor.short">{r.short ? fill(Q.short, { ...r.short, n: r.n, survivor: r.survivor }) : fill(Q.shortNone, { n: r.n, survivor: r.survivor, toAge: r.toAge })}</p>
-      <p class="line" data-line="survivor.inherit">{fill(Q.inherit, { ...r.inherit, deceased: r.deceased, survivor: r.survivor })}</p>
+      <p class="line" data-line="survivor.inherit">{fill(r.inherit.one ? Q.inheritOne : Q.inherit, { ...r.inherit, deceased: r.deceased, survivor: r.survivor })}</p>
       <p class="line">{fill(Q.hasTitle, { survivor: r.survivor })}</p>
       <ul class="plan-lines" data-testid={`${base}.has`}>
         <li class="plan-line" data-line="survivor.savings">{fill(Q.rows.savings, { survivor: r.survivor })}</li>
@@ -447,7 +447,7 @@ function SurvivorResult({ r, Q, base }) {
             <thead><tr>{['year', 'age', 'statePension', 'finalSalary', 'other', 'fromPots', 'total'].map((k) => <th key={k} scope="col">{fill(Y.cols[k], { survivor: r.survivor })}</th>)}</tr></thead>
             <tbody>{r.years.map((x) => <tr key={x.year} data-tightest={x.tightest ? 'yes' : undefined}><td>{x.tightest ? fill(Y.tightest, { year: x.year }) : x.year}</td><td>{x.age}</td><td>{x.statePension}</td><td>{x.finalSalary}</td><td>{x.other}</td><td>{x.fromPots}</td><td>{x.total}</td></tr>)}</tbody>
           </table>
-          <p class="note">{Y.lead}</p>
+          <p class="note">{r.stands ? Y.lead : Y.leadFirst}</p>
         </div>
       )}
       {r.table.length > 0 && (
@@ -503,8 +503,8 @@ function Estate({ V, dispatch, planId, F }) {
           <h3>{E.taxTitle}</h3>
           <div class="table-wrap">
             <table class="way-table" data-testid={`${T}.estate.tax`}>
-              <thead><tr>{['when', 'estateMiddle', 'taxMiddle', 'estateBad', 'taxBad'].map((k) => <th key={k} scope="col">{E.taxCols[k]}</th>)}</tr></thead>
-              <tbody>{e.rows.map((x) => <tr key={x.year}><td>{fill(E.when, x)}</td><td>{x.middle.estate}</td><td>{x.middle.tax}</td><td>{x.bad.estate}</td><td>{x.bad.tax}</td></tr>)}</tbody>
+              <thead><tr>{['when', 'estateBad', 'taxBad', 'estateMiddle', 'taxMiddle', 'estateGood', 'taxGood'].map((k) => <th key={k} scope="col">{E.taxCols[k]}</th>)}</tr></thead>
+              <tbody>{e.rows.map((x) => <tr key={x.year}><td>{fill(E.when, x)}</td><td>{x.bad.estate}</td><td>{x.bad.tax}</td><td>{x.middle.estate}</td><td>{x.middle.tax}</td><td>{x.good.estate}</td><td>{x.good.tax}</td></tr>)}</tbody>
             </table>
           </div>
           {e.notes.map((k) => <p class="note" key={k} data-line={`estate.${k}`}>{E[k]}</p>)}

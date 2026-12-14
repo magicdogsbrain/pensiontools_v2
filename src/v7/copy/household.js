@@ -212,7 +212,7 @@ export const HOUSEHOLD = {
   },
   /** The survivor question in ages (2.10); (7.21.0) counted future by future, with a death every five years. */
   survivor: {
-    lead: 'If one of you dies, the one who is left keeps the pensions and savings in their name and gets what the other’s plan has left at the death, in each future on the same markets (a pension inherited is added to the pension in their name and taxed as it is drawn). They keep the State Pension in their name and none of the other’s unless you type a figure below; they get a share of a final-salary pension, and typically need about 70% of the joint spending. Each plan runs through its own way of drawing.',
+    lead: 'If one of you dies, the one who is left keeps the pensions and savings in their name and gets the money of the other’s plan, still invested as that plan has it, in each future on the same markets (a pension inherited is added to the pension in their name and taxed as it is drawn). They keep the State Pension in their name and none of the other’s unless you type a figure below; they get a share of a final-salary pension, and typically need about 70% of the joint spending. Each plan runs through its own way of drawing.',
     button: 'Try it',
     again: 'Try it again',
     working: 'Running both plans, each through its own way of drawing, and a death every five years…',
@@ -224,12 +224,14 @@ export const HOUSEHOLD = {
     ranUntimed: 'Tried in {runs} runs.',
     problems: 'Some boxes need a look first.',
     headline: 'If {deceased} dies at {atAge}, {survivor}’s money lasts until {survivor} is {toAge} {alone}. With both of you alive, the household’s money lasts {both}.',
+    headlineWeighted: 'If {deceased} dies at {atAge}, {survivor}’s money lasts until {survivor} is {toAge} {alone}. With both of you alive, the household’s money lasts {both}, as the check above says, counting how long each of you is likely to live; the figure for {survivor} counts every future to {toAge}.',
     before: 'If {deceased} dies at {atAge}, {deceased}’s plan has not begun then, so there is nothing to count yet: try a later age.',
     cannot: 'If {deceased} dies at {atAge}, {survivor}’s plan could not be tested as set ({reason}). Change that plan first.',
     unaffordable: '{deceased}’s plan could not be tested as set{reason}. Change that plan first.',
     short: 'In {count} of the {n} futures counted the money falls short: when {survivor} is about {median} in the middle of them, {earliest} at the earliest.',
     shortNone: 'In none of the {n} futures counted does the money fall short before {survivor} is {toAge}.',
     inherit: 'What {survivor} inherits from {deceased} at the death: {middle} in the middle future, {low} in a bad one (the worst 1 in 10), {high} in a good one (the best 1 in 10).',
+    inheritOne: 'What {survivor} inherits from {deceased} at the death: {amount}, as the plan has it scheduled (this way of drawing gives one figure in every future).',
     hasTitle: 'What {survivor} would have, at today’s prices:',
     rows: {
       savings: '{survivor}’s pension and savings, as {survivor}’s plan has them then.',
@@ -243,19 +245,20 @@ export const HOUSEHOLD = {
     years: {
       title: 'What {survivor} lives on, a year, before tax, at today’s prices',
       lead: 'The first years after the death, and the year the pots must pay the most.',
+      leadFirst: 'The first years after the death.',
       cols: { year: 'Tax year', age: '{survivor}’s age', statePension: 'State Pension', finalSalary: 'Final-salary pensions', other: 'Other income', fromPots: 'From the pots and what was inherited', total: 'In all' },
       tightest: '{year}: the pots pay the most'
     },
     deaths: {
       title: 'If the death came at another time',
-      lead: 'A death every five years, counting from today, until the first of your two plans ends. Each figure is how many of the {n} futures counted last for the one who is left. The boxes above count for either death.',
-      cols: { when: 'In', a: 'If {a} dies', b: 'If {b} dies' },
-      inYears: '{years} years',
+      lead: 'A death every five years, counting from this tax year, until the first of your two plans ends, with each age as the tables above count it. Each figure is how many of the {n} futures counted last for the one who is left. The boxes above count for either death.',
+      cols: { when: 'Tax year', a: 'If {a} dies', b: 'If {b} dies' },
+      inYears: '{year}',
       cell: 'at {age}: {ok} of {n}',
       before: 'at {age}: not counted, {name}’s plan has not begun',
       cannot: 'at {age}: could not be tested'
     },
-    note: 'A check, not advice. How a death is counted: in each future, what {deceased} leaves at the death goes to {survivor} and keeps its value at the death (it is not grown: cautious). It pays what {survivor}’s plan falls short after that, and anything {deceased} fell short of before the death. The pension inherited is added to the pension in their name and taxed as it is drawn, so what it pays is counted a quarter higher for the tax on drawing it (after a death before 75 the law takes no tax from an inherited pension, so the count is cautious then; after 75 all of it is taxed). {survivor}’s plan after the death runs through its own way of drawing on the same markets. Gilts still held count at the value they would reach if interest rates did not move. {n} evenly spaced futures of the test are counted.'
+    note: 'A check, not advice. How a death is counted: in each future, what {deceased}’s plan would have gone on to pay, and what it has left at its end, goes to {survivor}: the money stays invested as that plan has it. What that plan would have drawn and no longer does is counted at its face value, never grown on (cautious). It pays what {survivor}’s plan falls short after the death, and anything {deceased} fell short of before it (that a quarter higher for tax, as the household check counts one plan paying for the other). The pension inherited is added to the pension in their name and taxed as it is drawn: no tax is added on top, because {survivor}’s spending is already counted before tax; after a death before 75 an inherited pension is drawn free of tax, so the count is cautious then. {survivor}’s plan after the death runs through its own way of drawing on the same markets. Gilts still held count at the value they would reach if interest rates did not move. All {n} futures of the test are counted.',
   },
   /** (7.21.0) "After you both": what you could leave, and a rough inheritance tax figure (services/Estate.js). */
   estate: {
@@ -268,7 +271,7 @@ export const HOUSEHOLD = {
     ended: 'plan ended',
     sum: 'In {count} of the {n} futures counted, the two of you leave at least {amount} when both plans end.',
     taxTitle: 'Inheritance tax after you both: a rough figure',
-    taxCols: { when: 'If the second of you dies in', estateMiddle: 'Estate, middle future', taxMiddle: 'Tax, middle future', estateBad: 'Estate, bad future', taxBad: 'Tax, bad future' },
+    taxCols: { when: 'If the second of you dies in', estateBad: 'Estate, bad future', taxBad: 'Tax, bad future', estateMiddle: 'Estate, middle future', taxMiddle: 'Tax, middle future', estateGood: 'Estate, good future', taxGood: 'Tax, good future' },
     when: '{year}, when {name} is {age}',
     potsOnly: 'With no home or other money typed, this counts the pensions and ISAs only.',
     married: 'Married or civil partners: what goes to a spouse or civil partner is free of inheritance tax, and the bands the first did not use go to the one who is left, so the tax here is at the second death.',

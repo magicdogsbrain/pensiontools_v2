@@ -719,7 +719,7 @@ export function needView(c, saved, names, now, editable) {
  * (7.21.0) The survivor's result in words, both views (HouseholdScreen's Question, householdView.survivorResultHtml): from
  * runSurvivor's result (counted future by future), the names and the ways of drawing.
  */
-export function survivorResultView(r, names, sids = {}) {
+export function survivorResultView(r, names, sids = {}, check = null) {
   const deceased = r.who === 'b' ? names.b : names.a, survivor = r.who === 'b' ? names.a : names.b;
   if (!r.affordable) return { affordable: false, deceased, survivor, reason: r.reason || '' };
   const S = r.survivor;
@@ -727,28 +727,36 @@ export function survivorResultView(r, names, sids = {}) {
   if (r.before) return { ...base, before: true };
   if (!S) return { ...base, cannot: true, reason: r.reason || '' };
   const alone = S.n ? S.ok / S.n : 0, both = r.both ? r.both.success : 0;
+  // with both alive, the household's figure is the one the check's headline gives on the same page, in its words (`check`:
+  // that headline's verdict); it counts how long each of you is likely to live where the plans are weighed, and says so
+  const bothWords = check && check.words ? check.words : inTen(both);
+  const weighted = !!(check && check.counts === 'weighted');
   // the first three years after the death, and the year the pots pay the most (if not among them)
   const yrs = Array.isArray(r.years) ? r.years : [];
   const row = (x, tightest) => ({ year: taxYearLabel(x.taxYear), age: String(x.age), statePension: pounds(x.statePension), finalSalary: pounds(x.finalSalary), other: pounds(x.other), fromPots: pounds(x.fromPots), total: pounds(x.total), tightest: !!tightest });
   const first = yrs.slice(0, 3);
   const top = yrs.reduce((m, x) => (!m || x.fromPots > m.fromPots ? x : m), null);
-  const rows = first.map((x) => row(x, top && x.y === top.y && yrs.length > 3));
-  if (top && !first.some((x) => x.y === top.y)) rows.push(row(top, true));
+  // a year is named the one the pots pay most only when it stands out: a pound more than the year the pots pay least
+  const stands = !!top && yrs.some((x) => Math.round(x.fromPots) < Math.round(top.fromPots));
+  const rows = first.map((x) => row(x, stands && x.y === top.y));
+  if (stands && !first.some((x) => x.y === top.y)) rows.push(row(top, true));
   const ageNow = r.ages || {};
   const table = (Array.isArray(r.table) ? r.table : []).map((t) => {
     const cell = (w) => {
-      const c = t[w] || {}, age = ageNow[w] != null ? String(ageNow[w] + t.years) : '';
+      const c = t[w] || {}, age = ageNow[w] != null ? String(ageNow[w] + t.years) : '';   // ages as the page's year tables count them (householdRun.pageAgeOf)
       if (c.before) return { kind: 'before', age, name: names[w] };
       if (c.reason || !c.n) return { kind: 'cannot', age };
-      return { kind: 'cell', age, ok: String(c.ok), n: String(c.n), head: headOf(c.ok / c.n) };
+      return { kind: 'cell', age, ok: Number(c.ok).toLocaleString('en-GB'), n: Number(c.n).toLocaleString('en-GB'), head: headOf(c.ok / c.n) };
     };
-    return { years: String(t.years), a: cell('a'), b: cell('b') };
+    return { years: String(t.years), year: r.taxYear0 != null ? taxYearLabel(r.taxYear0 + t.years) : '', a: cell('a'), b: cell('b') };
   });
   return { ...base,
-    head: headOf(alone), alone: inTen(alone), both: inTen(both), toAge: S.toAge != null ? String(S.toAge) : '',
-    n: String(S.n), ok: String(S.ok),
+    head: headOf(alone), share: alone, alone: inTen(alone), both: bothWords, weighted, toAge: S.toAge != null ? String(S.toAge) : '',
+    n: Number(S.n).toLocaleString('en-GB'), ok: Number(S.ok).toLocaleString('en-GB'),
     short: S.short && S.short.n > 0 ? { count: String(S.short.n), median: String(S.short.median), earliest: String(S.short.earliest) } : null,
-    inherit: { low: pounds(S.inherit.p10), middle: pounds(S.inherit.p50), high: pounds(S.inherit.p90) },
+    // a plan without sampled paths (a ladder's run is one future): its one scheduled figure, said once
+    inherit: S.inherit && S.inherit.one != null ? { one: true, amount: pounds(S.inherit.one) } : { low: pounds(S.inherit.p10), middle: pounds(S.inherit.p50), high: pounds(S.inherit.p90) },
+    stands,
     spending: r.spending ? { net: pounds(r.spending.net), taken: pounds(r.spending.taken), pct: String(r.spendPct), need: r.needKept && r.need != null ? pounds(r.need) : null } : null,
     has: r.has ? {
       pension: r.has.pension ? { pct: String(r.dbPct), amount: pounds(r.has.pension.annual) } : null,
@@ -795,8 +803,8 @@ export function estateView(c, result, saved, names, now, editable) {
   const rows = asks.sort((p, q) => p.y - q.y).filter((x) => (seen.has(x.y) ? false : (seen.add(x.y), true))).map((x) => {
     const at = leftByYear(fan, [x.y])[0];
     const iht = (pots) => ihtAt({ pots, married: typed.married === 'yes', home: typed.home || 0, homeToDescendants: typed.homeToChildren === 'yes', other: typed.other || 0, taxYear: ty0 + x.y });
-    const m = iht(at.middle), b = iht(at.low);
-    return { year: taxYearLabel(ty0 + x.y), name: names[x.w], age: String(x.age), middle: { estate: pounds(m.estate), tax: pounds(m.tax) }, bad: { estate: pounds(b.estate), tax: pounds(b.tax) }, tapered: m.tapered > 0 };
+    const m = iht(at.middle), b = iht(at.low), g = iht(at.high);
+    return { year: taxYearLabel(ty0 + x.y), name: names[x.w], age: String(x.age), bad: { estate: pounds(b.estate), tax: pounds(b.tax) }, middle: { estate: pounds(m.estate), tax: pounds(m.tax) }, good: { estate: pounds(g.estate), tax: pounds(g.tax) }, tapered: m.tapered > 0 || g.tapered > 0 };
   });
   const sum = typed.sumToLeave != null && Array.isArray(C.ends) && C.ends.length ? { ...shareLeaving(C.ends, typed.sumToLeave), amount: pounds(typed.sumToLeave) } : null;
   // the notes under the tax table, in order (copy keys of HOUSEHOLD.estate): what is counted, the marriage rule, a reduced band
@@ -807,11 +815,11 @@ export function estateView(c, result, saved, names, now, editable) {
 const estateSources = () => [...new Set(['nilRateBand', 'residenceNilRateBand', 'rate', 'pensionsInEstate', 'isasInEstate'].map((k) => IHT_RULES[k].source))];
 
 /** The survivor's question and result (the page's memory), in words. */
-function survivorView(S, names, sids) {
+function survivorView(S, names, sids, check = null) {
   if (!S) return { status: 'off' };
   const base = { status: S.status, boxes: S.boxes, ms: S.ms == null ? null : S.ms, reason: S.status === 'failed' ? S.reason || null : null };
   if (S.status !== 'done' || !S.result) return base;
-  return { ...base, result: survivorResultView(S.result, names, sids) };
+  return { ...base, result: survivorResultView(S.result, names, sids, check) };
 }
 
 /** The care result in words (householdView.careResultHtml). */
@@ -880,6 +888,7 @@ export function householdOf(entries, id, { today, typed = null, H = null, source
     lines: c.cards.lines, oneOffs: c.cards.oneOffs
   };
   const wp = !readonly && !closed ? whoPaysPatches(plan, list, typed || {}, { today }) : { ok: false, writes: [] };
+  const verdict = ok ? verdictView({ ...result.own, lasts: result.lasts || null }, names, result.offsets, { a: endAgeOf(saved.ssA, now), b: endAgeOf(saved.ssB, now) }, result.need == null ? null : result.need) : null;
   return {
     found: true, id: String(plan.id), name: names.a, locked: saved.locked, lockedOn: saved.lockedOn, readonly, editable: !readonly && !closed, closed, source,
     partner: partnerView, missing: missing ? { id: mine } : null, candidates, names, runKey, mode: saved.mode, lockedNames: saved.lockedNames,
@@ -890,7 +899,7 @@ export function householdOf(entries, id, { today, typed = null, H = null, source
     status: h ? h.status : 'idle', reason: h && h.status === 'failed' ? h.reason || null : null, ms: h && h.ms != null ? h.ms : null, progress: h ? h.progress : null, stale,
     runs: result && result.basis ? String(result.basis.runs) : null,
     unaffordable: result && !result.ok ? { which: result.which === 'b' ? names.b : names.a, reason: result.reason === 'partnerNotSet' ? null : (result.why || ''), kind: result.reason, missing: result.missing || null } : null,
-    verdict: ok ? verdictView({ ...result.own, lasts: result.lasts || null }, names, result.offsets, { a: endAgeOf(saved.ssA, now), b: endAgeOf(saved.ssB, now) }, result.need == null ? null : result.need) : null,
+    verdict,
     // what the check starts from (7.12.0, services/HouseholdStarts.js): each plan's pension and ISA at its own start, and the sum
     starts: ok && saved.ssA && saved.ssB ? startsWords(householdStartsOf(saved.ssA, saved.ssB, names, result.offsets || {}, now)) : null,
     startsSlots: ok && saved.ssA && saved.ssB ? startsSlotsOf(householdStartsOf(saved.ssA, saved.ssB, names, result.offsets || {}, now)) : null,
@@ -899,7 +908,8 @@ export function householdOf(entries, id, { today, typed = null, H = null, source
     left: ok && result.own && result.own.combined ? householdLeftOf(result.own.combined.potFan, now.getFullYear(), taxYearStartOf(now)) : [],
     split: ok ? splitView(result.split, result.fig, names, saved, saved.mode) : null,
     need: partner && !(pe.newer || pe.failed) ? needView(c, saved, names, now, !readonly && !closed) : null,
-    survivor: survivorView(h ? h.survivor : null, names, sids),
+    // (7.21.0) the survivor's sentence gives the household's figure with both alive as the check's headline gives it
+    survivor: survivorView(h ? h.survivor : null, names, sids, verdict),
     care: careView(h ? h.care : null, names),
     // (7.21.0) "After you both": couples only
     estate: partner && !(pe.newer || pe.failed) ? estateView(c, result, { ...saved, plan, partner }, names, now, !readonly && !closed) : null,

@@ -87,7 +87,7 @@ test.describe('the full view, beside the simple view', () => {
 
     // The tab bar is there: the row of tabs on a wide screen, the bottom bar on a phone.
     if (wide) {
-      for (const tab of ['budget', 'stress', 'strategies', 'decision', 'household']) await expect(page.locator(`nav.tabs .tab[data-tab="${tab}"]`)).toBeVisible();
+      for (const tab of ['budget', 'stress', 'strategies', 'decision', 'household', 'tools']) await expect(page.locator(`nav.tabs .tab[data-tab="${tab}"]`)).toBeVisible();
     } else {
       for (const tab of ['budget', 'stress', 'strategies', 'decision']) await expect(page.locator(`button[data-on-click="mobileGo('${tab}')"]`)).toBeVisible();
     }
@@ -167,13 +167,14 @@ test.describe('the full view, beside the simple view', () => {
 
   // Parity by presence (7.11.0): every page the full view has is still there. Counted, not looked at: a plan's stage can
   // hide a tab, and a phone puts the tab row behind the bottom bar.
-  test('every page is there: the eight tabs, the bottom bar and its More sheet, every sub-page and every strategy page', async ({ page, watch }) => {
+  test('every page is there: the nine tabs, the bottom bar and its More sheet, every sub-page and every strategy page', async ({ page, watch }) => {
     await page.goto(PROD + CLASSIC_PATH);
     await page.locator('#landingLookAround').click();
     await expect(page.locator('#guestBanner')).toBeVisible();
     // the Review came first in 7.14.0
-    for (const tab of ['review', 'budget', 'stress', 'strategies', 'decision', 'accumulation', 'transition', 'household']) await expect(page.locator(`.tab[data-tab="${tab}"]`), tab).toHaveCount(1);
-    await expect(page.locator('.tab[data-tab]')).toHaveCount(8);
+    // Tools came last in 7.23.0
+    for (const tab of ['review', 'budget', 'stress', 'strategies', 'decision', 'accumulation', 'transition', 'household', 'tools']) await expect(page.locator(`.tab[data-tab="${tab}"]`), tab).toHaveCount(1);
+    await expect(page.locator('.tab[data-tab]')).toHaveCount(9);
     for (const m of ['review', 'budget', 'stress', 'strategies', 'decision', 'more']) await expect(page.locator(`[data-mtab="${m}"]`), m).toHaveCount(1);
     for (const sub of ['montecarlo', 'fromhere', 'historical', 'scenarios', 'drawdown', 'glidepath', 'stresssettings']) await expect(page.locator(`.sub-tab[data-stresstab="${sub}"]`), sub).toHaveCount(1);
     for (const sub of ['entry', 'history', 'plandoc', 'taxyears', 'decisionsettings']) await expect(page.locator(`.sub-tab[data-decisiontab="${sub}"]`), sub).toHaveCount(1);
@@ -183,6 +184,7 @@ test.describe('the full view, beside the simple view', () => {
       await page.evaluate(() => window.openMobileMore());
       const sheet = page.locator('#mobileSheetBody');
       await expect(sheet.locator(`[data-on-click="mobileGo('transition')"]`), 'transition').toHaveCount(1);
+      await expect(sheet.locator(`[data-on-click="mobileGo('tools')"]`), 'tools').toHaveCount(1);   // every plan, every stage (7.23.0)
       // Accumulation and Household: in the sheet exactly when the stage shows their tab (the walk: a retiree was offered Accumulation)
       for (const t of ['accumulation', 'household']) {
         const shown = await page.evaluate((k) => { const b = document.querySelector('.tab[data-tab="' + k + '"]'); return !!b && b.style.display !== 'none'; }, t);

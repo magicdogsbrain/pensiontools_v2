@@ -111,7 +111,7 @@ describe('(d) the phone menu has the Moving tab (Transition until 7.17.0)', () =
     expect(sheet).toContain('(v6.20.2)');
   });
   it('the bottom bar\'s More lights up on every tab it holds, Transition included', () => {
-    expect(MORE_TABS).toEqual(['accumulation', 'transition', 'household']);
+    expect(MORE_TABS).toEqual(['accumulation', 'transition', 'household', 'tools']);
     expect(html).toContain('MORE_TABS.includes(act)');
   });
   it('index.html builds the sheet from the module', () => {

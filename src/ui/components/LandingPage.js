@@ -58,6 +58,7 @@ function renderLandingPage({ onGetStarted, onSignIn, onTryGuest, onLookAround, o
           <div class="landing-quick-list">
             ${QUICK_LIST.map((q) => '<button type="button" class="landing-btn secondary" data-quick="' + q.id + '">' + q.title + '</button>').join('')}
           </div>
+          <p class="landing-tools-line" style="margin-top:10px;"><button type="button" class="landing-btn secondary" data-tools="1" data-testid="landingTools">Tools: an annuity quote, a gilt ladder priced, the kinds of investment</button></p>
         </div>
 
         <!-- The flow in one line -->
@@ -142,6 +143,8 @@ function renderLandingPage({ onGetStarted, onSignIn, onTryGuest, onLookAround, o
   const g = document.getElementById('landingTryGuest'); if (g && onTryGuest) g.addEventListener('click', onTryGuest);
   const ex = document.getElementById('landingLookAround'); if (ex && onLookAround) ex.addEventListener('click', onLookAround);
   if (onQuickQuestion) landingPageElement.querySelectorAll('[data-quick]').forEach((b) => b.addEventListener('click', () => onQuickQuestion(b.getAttribute('data-quick'))));
+  // Tools (7.23.0, src/ui/toolsUi.js): the planner's Tools page in a dialog, with no plan
+  landingPageElement.querySelectorAll('[data-tools]').forEach((b) => b.addEventListener('click', () => { if (typeof window !== 'undefined' && typeof window.openToolsDialog === 'function') window.openToolsDialog(); }));
 }
 
 /**

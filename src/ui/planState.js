@@ -14,7 +14,7 @@
  *     state.dropWorked()       the plan was written (a save, a record): every figure worked out from it goes; what is being
  *                              edited on screen (the budget, a holdings draft, the form's baseline) stays
  */
-const TABS = Object.freeze(['stress', 'decision', 'budget', 'accumulation', 'transition', 'household', 'strategies']);
+const TABS = Object.freeze(['stress', 'decision', 'budget', 'accumulation', 'transition', 'household', 'strategies', 'tools']);
 
 export const PLAN_STATE_FIELDS = Object.freeze([
   'budget', 'budLoaded', 'budGuide', 'budFor',

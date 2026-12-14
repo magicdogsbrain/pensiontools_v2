@@ -265,6 +265,7 @@ export const HOUSEHOLD = {
     leftLead: 'The pensions and ISAs of both plans together, as the check counts them: the test keeps one figure for the two, not one for each account. A home and other money are not in this table.',
     cols: { year: 'Tax year', ages: 'Ages', low: 'A bad future (the worst 1 in 10)', middle: 'The middle future', high: 'A good future (the best 1 in 10)' },
     atEnd: '{year}: both plans end',
+    ended: 'plan ended',
     sum: 'In {count} of the {n} futures counted, the two of you leave at least {amount} when both plans end.',
     taxTitle: 'Inheritance tax after you both: a rough figure',
     taxCols: { when: 'If the second of you dies in', estateMiddle: 'Estate, middle future', taxMiddle: 'Tax, middle future', estateBad: 'Estate, bad future', taxBad: 'Tax, bad future' },

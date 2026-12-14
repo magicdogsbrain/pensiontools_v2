@@ -3441,7 +3441,7 @@
               {
                 "year": "2061/62",
                 "atEnd": true,
-                "ageA": "100",
+                "ageA": null,
                 "ageB": "94",
                 "low": "£119,488",
                 "middle": "£719,453",

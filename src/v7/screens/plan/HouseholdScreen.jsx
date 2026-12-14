@@ -496,7 +496,7 @@ function Estate({ V, dispatch, planId, F }) {
           <div class="table-wrap">
             <table class="way-table" data-testid={`${T}.estate.left`}>
               <thead><tr>{['year', 'ages', 'low', 'middle', 'high'].map((k) => <th key={k} scope="col">{E.cols[k]}</th>)}</tr></thead>
-              <tbody>{e.left.map((x) => <tr key={x.year}><td>{x.atEnd ? fill(E.atEnd, x) : x.year}</td><td>{x.ageA} / {x.ageB}</td><td>{x.low}</td><td>{x.middle}</td><td>{x.high}</td></tr>)}</tbody>
+              <tbody>{e.left.map((x) => <tr key={x.year}><td>{x.atEnd ? fill(E.atEnd, x) : x.year}</td><td>{x.ageA ?? E.ended} / {x.ageB ?? E.ended}</td><td>{x.low}</td><td>{x.middle}</td><td>{x.high}</td></tr>)}</tbody>
             </table>
           </div>
           {e.sum && <p class="line" data-testid={`${T}.estate.sum`}>{fill(E.sum, e.sum)}</p>}
@@ -513,7 +513,7 @@ function Estate({ V, dispatch, planId, F }) {
       <p class="note">{E.leftOutTitle}</p>
       <ul class="plan-lines" data-testid={`${T}.estate.leftOut`}>{e.leftOut.map((k) => <li class="plan-line" key={k}>{E.leftOut[k]}</li>)}</ul>
       <p class="note">{E.rules}</p>
-      <p class="note">{fill(E.sources, { date: e.ruleDate })} {e.sources.join(' ')}</p>
+      <p class="note" style={{ overflowWrap: 'anywhere' }} data-testid={`${T}.estate.sources`}>{fill(E.sources, { date: e.ruleDate })} {e.sources.join(' ')}</p>
     </section>
   );
 }

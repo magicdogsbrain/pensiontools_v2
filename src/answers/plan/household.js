@@ -784,9 +784,11 @@ export function estateView(c, result, saved, names, now, editable) {
   const years = [];
   for (let y = 5; y < last; y += 5) if (y >= fan[0].year) years.push(y);
   years.push(last);
-  const left = leftByYear(fan, years).map((x) => ({ year: taxYearLabel(ty0 + x.year), atEnd: x.year === last, ageA: String(ageAt('ageA', x.year) ?? ''), ageB: String(ageAt('ageB', x.year) ?? ''), low: pounds(x.low), middle: pounds(x.middle), high: pounds(x.high) }));
-  // the second death at three ages: the earlier one asked (this plan's person's), and each plan's last age
+  // each person's age in the year, while their plan runs; past its last age the row says their plan has ended (ageA/ageB null)
   const endA = saved.ssA ? planEndAgeOf(saved.ssA, now) : null, endB = saved.ssB ? planEndAgeOf(saved.ssB, now) : null;
+  const shownAge = (k, cy, end) => { const a = ageAt(k, cy); return a == null || (end != null && a > end) ? null : String(a); };
+  const left = leftByYear(fan, years).map((x) => ({ year: taxYearLabel(ty0 + x.year), atEnd: x.year === last, ageA: shownAge('ageA', x.year, endA), ageB: shownAge('ageB', x.year, endB), low: pounds(x.low), middle: pounds(x.middle), high: pounds(x.high) }));
+  // the second death at three ages: the earlier one asked (this plan's person's), and each plan's last age
   const asks = [['a', typed.atAge], ['a', endA], ['b', endB]].filter(([, age]) => age != null).map(([w, age]) => ({ w, age, y: yearOf(w === 'a' ? 'ageA' : 'ageB', age) }))
     .filter((x) => x.y != null && x.y >= 1).map((x) => ({ ...x, y: Math.min(x.y, last) }));
   const seen = new Set();

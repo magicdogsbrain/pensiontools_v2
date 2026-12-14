@@ -101,6 +101,8 @@ describe('"After you both": a rough inheritance tax figure at the second death, 
     const left = rowsOf(root.querySelector(`[data-testid="${T}.estate.left"]`));
     expect(left[0]).toEqual(['2031/32', '71 / 66', '£100,000', '£200,000', '£300,000']);
     expect(left[left.length - 1][0]).toBe('2056/57: both plans end');
+    // Kim's plan ends at 95 (2055/56): a year later the row says so, never an age past it
+    expect(left[left.length - 1][1]).toMatch(/^plan ended \/ \d+$/);
     expect(root.querySelector(`[data-testid="${T}.estate.sum"]`).textContent).toBe('In 6 of the 10 futures counted, the two of you leave at least £200,000 when both plans end.');
   });
 });

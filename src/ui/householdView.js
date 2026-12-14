@@ -212,7 +212,7 @@ export function estateBodyHtml(e) {
   else {
     h += '<div style="font-size:14px;font-weight:600;margin:10px 0 2px;">' + esc(E.leftTitle) + '</div>' + note(E.leftLead)
       + '<div style="overflow-x:auto;"><table class="data-table" id="hhEstLeft" style="font-size:12px;"><thead><tr>' + ['year', 'ages', 'low', 'middle', 'high'].map((k) => th(E.cols[k])).join('') + '</tr></thead><tbody>'
-      + e.left.map((x) => '<tr>' + td(x.atEnd ? fill(E.atEnd, x) : x.year) + td(x.ageA + ' / ' + x.ageB) + td(x.low) + td(x.middle) + td(x.high) + '</tr>').join('') + '</tbody></table></div>'
+      + e.left.map((x) => '<tr>' + td(x.atEnd ? fill(E.atEnd, x) : x.year) + td((x.ageA ?? E.ended) + ' / ' + (x.ageB ?? E.ended)) + td(x.low) + td(x.middle) + td(x.high) + '</tr>').join('') + '</tbody></table></div>'
       + (e.sum ? p(fill(E.sum, e.sum), ' id="hhEstSumLine"') : '')
       + '<div style="font-size:14px;font-weight:600;margin:10px 0 2px;">' + esc(E.taxTitle) + '</div>'
       + '<div style="overflow-x:auto;"><table class="data-table" id="hhEstTax" style="font-size:12px;"><thead><tr>' + ['when', 'estateMiddle', 'taxMiddle', 'estateBad', 'taxBad'].map((k) => th(E.taxCols[k])).join('') + '</tr></thead><tbody>'
@@ -220,7 +220,7 @@ export function estateBodyHtml(e) {
       + e.notes.map((k) => note(E[k], ' data-line="estate.' + k + '"')).join('');
   }
   return h + p(E.leftOutTitle) + '<ul style="font-size:13px;margin:4px 0 0 18px;padding:0;" id="hhEstLeftOut">' + e.leftOut.map((k) => '<li>' + esc(E.leftOut[k]) + '</li>').join('') + '</ul>'
-    + note(E.rules) + note(fill(E.sources, { date: e.ruleDate }) + ' ' + e.sources.join(' '));
+    + note(E.rules) + '<p class="hint" style="font-size:12px;margin:4px 0 0;overflow-wrap:anywhere;" id="hhEstSources">' + esc(fill(E.sources, { date: e.ruleDate }) + ' ' + e.sources.join(' ')) + '</p>';
 }
 
 /** "lasts in 9 futures out of 10" for one result of the one test (OneAnswer), or why it could not run. */

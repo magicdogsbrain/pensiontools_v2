@@ -50,6 +50,12 @@ describe('the rows and the paths', () => {
     expect(rows.length).toBe(4);
     expect(rows[0].own).toBe(true);
   });
+  it('a plan that never chose when to start moving is read as the saving years read it, ten years (Phases.moveYearsOf), not the review window\'s three', () => {
+    const p = savers.find((x) => !ownMixOf(x, { today: DAY, plans }).chosen);
+    expect(p).toBeTruthy();
+    expect(ownMixOf(p, { today: DAY, plans }).moveYears).toBe(10);
+    expect(ownMixOf(withWindow(p, 3), { today: DAY, plans }).moveYears).toBe(3);
+  });
   it('the paths: none, 5, 10, 15 and the plan\'s own when it is another, marked', () => {
     expect(pathsOf({ moveYears: 10 }).map((p) => [p.years, p.own])).toEqual([[0, false], [5, false], [10, true], [15, false]]);
     expect(pathsOf({ moveYears: 3 }).map((p) => [p.years, p.own])).toEqual([[0, false], [3, true], [5, false], [10, false], [15, false]]);

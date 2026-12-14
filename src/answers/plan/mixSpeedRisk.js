@@ -24,7 +24,7 @@
  */
 import { savedNumbersOf } from './fourNumbersRun.js';
 import { withWindow } from './mixPathCompare.js';
-import { windowYearsOf, windowChosenOf } from '../../services/Phases.js';
+import { moveYearsOf, windowChosenOf } from '../../services/Phases.js';
 import { RISK_PRESETS } from '../../services/GlidepathService.js';
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -48,7 +48,7 @@ export function ownMixOf(plan, { today, plans = [] } = {}) {
   const n = s.notes || {};
   const mix = n.savingMix ? { equity: n.savingMix.equity || 0, bond: n.savingMix.bond || 0, cash: n.savingMix.cash || 0 } : preset(s.inputs.savingRisk);
   const drawing = n.drawingMix ? { equity: n.drawingMix.equity || 0, bond: n.drawingMix.bond || 0, cash: n.drawingMix.cash || 0 } : preset(s.inputs.risk);
-  return { ok: true, mix, drawing, moveYears: windowYearsOf(plan), chosen: windowChosenOf(plan), from: n.savingMixFrom || 'plan', level: n.savingLevel || null, numbers: s.saved };
+  return { ok: true, mix, drawing, moveYears: moveYearsOf(plan), chosen: windowChosenOf(plan), from: n.savingMixFrom || 'plan', level: n.savingLevel || null, numbers: s.saved };
 }
 
 /** The rows: the levels and all in shares (the plan's own marked), then the plan's own mix when it is none of them. */

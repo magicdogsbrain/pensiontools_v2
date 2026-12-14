@@ -55,8 +55,9 @@
    "src/v7/effects/planWrite.js": 1
   },
   "boxValue": {
-   "index.html": 85,
+   "index.html": 81,
    "src/ui/dbStartSetting.js": 2,
+   "src/ui/householdTabUi.js": 4,
    "src/ui/planStartUi.js": 1
   },
   "engineImport": {

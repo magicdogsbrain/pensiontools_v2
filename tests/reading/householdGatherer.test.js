@@ -43,7 +43,8 @@ const plain = (v) => JSON.parse(JSON.stringify(v));
 
 describe('the full view\'s Household tab runs the simple view\'s household functions', () => {
   it('runHouseholdCheck, runSurvivorUI and runCareUI hand the worker the two plans and the day, and build no run of their own', () => {
-    const check = bodyOf('window.runHouseholdCheck = async function');
+    // (7.20.0) the check moved out of the inline script into the tab's module (src/ui/householdTabUi.js), word for word
+    const check = (() => { const t = readFileSync('src/ui/householdTabUi.js', 'utf8'); const at = t.indexOf('win.runHouseholdCheck = async function'); expect(at).toBeGreaterThan(-1); return t.slice(at, t.indexOf('\n  };\n', at)); })();
     expect(check).toMatch(/runInWorker\('household', \{ plan: own, partner, today/);
     for (const banned of ['runHouseholdWays(', 'createSimulationConfigFromSettings(', 'strategyPlanFor(', 'stressTestStrategy(', 'cfgOf(']) expect(check, banned).not.toContain(banned);
     const sv = bodyOf('window.runSurvivorUI = async function');

@@ -265,8 +265,11 @@ describe('the retired paths are gone from index.html; the plan\'s own settings r
       expect(script.includes(gone), gone).toBe(false);
     }
     // the couple's run is the simple view's household run (answers/plan/householdRun.js), the one test each way: never a couples Monte Carlo of its own
-    expect(script).toMatch(/runInWorker\('household', \{ plan: own, partner, today, limit \}\)/);
-    expect(script).not.toMatch(/runCouplesMonteCarlo|couplesMonteCarlo/);
+    // (7.20.0) the couple's check moved out of the inline script into the tab's module, with the household's need beside it
+    const tab = readFileSync('src/ui/householdTabUi.js', 'utf8');
+    expect(tab).toMatch(/runInWorker\('household', \{ plan: own, partner, today, limit, need \}\)/);
+    expect(script).not.toMatch(/runInWorker\('household'/);
+    expect(script + tab).not.toMatch(/runCouplesMonteCarlo|couplesMonteCarlo/);
     expect(script).not.toMatch(/FAILED/);
     expect(script).not.toMatch(/level footing/i);
     expect(script).not.toMatch(/worst simulated future/i);
@@ -289,7 +292,7 @@ describe('the retired paths are gone from index.html; the plan\'s own settings r
     expect(body).not.toMatch(/disableProtection/);
     // 7.12.0: "Am I on course?" is the simple view's answer block (src/ui/saverAnswerUi.js), question B on the plan's figures
     expect(script).toMatch(/window\.runOnTrackCheck = async \(\) => \{ if \(window\._acAutosave\) await window\._acAutosave\.flush\(\); return paintSaverAnswer\(document, /);
-    expect(script).toMatch(/runInWorker\('household', \{ plan: own, partner, today, limit \}\)/);   // 6.25.0: both ways (as they are / drawing together) through the one test — the simple view's runHousehold since lead4.md D20
+    expect(readFileSync('src/ui/householdTabUi.js', 'utf8')).toMatch(/runInWorker\('household', \{ plan: own, partner, today, limit, need \}\)/);   // (7.20.0: in the tab's module) 6.25.0: both ways (as they are / drawing together) through the one test — the simple view's runHousehold since lead4.md D20
     // 6.41.0: the what-if copy is lifted (src/answers/plan/lastsRun.js trySettingsOf): the planner hands it the boxes, and the
     // years clamp to the engines' 45 lives there
     // (step F3) with the flat income turned back to a year before tax by the one function both views use

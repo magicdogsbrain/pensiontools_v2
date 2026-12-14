@@ -52,14 +52,15 @@ describe('every run is handed the one context', () => {
     expect(src('src/answers/plan/stressPanelRun.js')).not.toMatch(/\bplanLevelOf\(/);
   });
   it('the full view\'s household checks see both plans from the one day (contextFor), as the simple view\'s do', () => {
-    const page = src('index.html');
-    const at = page.indexOf('window.runHouseholdCheck = async function');
-    const body = page.slice(at, page.indexOf('\n    };\n', at));
+    // (7.20.0) the check moved out of the inline script into the tab's module (src/ui/householdTabUi.js), word for word
+    const page = src('src/ui/householdTabUi.js');
+    const at = page.indexOf('win.runHouseholdCheck = async function');
+    const body = page.slice(at, page.indexOf('\n  };\n', at));
     expect(body).toMatch(/contextFor\(own, \{ now: todayOf\(\), plans: scenarios \}\)/);
     expect(body).toMatch(/effectiveStressSettings\(own, \{ now \}\)/);
     expect(body).toMatch(/effectiveStressSettings\(partner, \{ now \}\)/);
     // the run, its timeline included, is the simple view's on that day (householdRun.js; tests/reading/householdGatherer.test.js)
-    expect(body).toMatch(/runInWorker\('household', \{ plan: own, partner, today, limit \}\)/);
+    expect(body).toMatch(/runInWorker\('household', \{ plan: own, partner, today, limit, need \}\)/);
     expect(body).toMatch(/const today = dayKeyOf\(now\)/);
     expect(body).toMatch(/deriveTiming\(ownSettings, now\)/);
     expect(body).not.toMatch(/new Date\(\)/);

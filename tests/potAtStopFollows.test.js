@@ -106,7 +106,7 @@ describe('the household starts from the pot at the new stop', () => {
     expect(Math.abs(back.own.combined.potFan[0].p50 - start)).toBeLessThanOrEqual(1);
   }, 60000);
   it('the full view\'s Household tab reads both plans the same way, so it starts from the same figure', () => {
-    const html = readFileSync('index.html', 'utf8');
+    const html = readFileSync('src/ui/householdTabUi.js', 'utf8');   // (7.20.0) the check moved out of the inline script
     expect(html).toMatch(/const ownSettings = effectiveStressSettings\(own, \{ now \}\)/);   // from the one day (contextFor), as the simple view's household run (which the tab now runs: householdRun.js)
     expect(html).toMatch(/partnerSettings = partner \? effectiveStressSettings\(partner, \{ now \}\) : null/);   // read before the one rule asks whether it can be tested (7.12.0)
   });

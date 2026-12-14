@@ -208,7 +208,7 @@ export function installSavingPage(win, doc, { runInWorker, showToast, flush = as
   installMixSpeedRisk(win, doc, { runInWorker, readPlan, scenario: () => getActiveScenarioAsStored(), persistPhases: (ph) => saveActivePhases(ph), afterSave, toast: showToast, today: () => dayKeyOf(todayOf()), nowIso: () => momentOf().toISOString() });
   installRiskLength(win, doc, { runInWorker, readPlan });
   // (7.23.0) the Tools tab and its dialog from the front page: read the plan as the Saving tab does, and write nothing
-  installTools(win, doc, { runInWorker, readPlan });
+  installTools(win, doc, { runInWorker, readPlan, today: () => dayKeyOf(todayOf()) });
   const loadFour = win.loadFourNumbers;
   win.loadFourNumbers = async function () { await loadFour(); await win.loadMixSpeedRisk(); await win.loadRiskLength('saving'); };
 }

@@ -11,7 +11,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { JSDOM } from 'jsdom';
-import { parse } from '../src/ui/inlineHandlers.js';
+import { handlersOf } from './helpers/handlers.js';
 import { installTools, TOOLS_DIALOG_ID } from '../src/ui/toolsUi.js';
 import { toolsPageHtml } from '../src/ui/toolsView.js';
 import { QUICK } from '../src/ui/quickQuestions.js';
@@ -24,20 +24,6 @@ const DAY = '2026-12-14';
 const raw = corpus();
 const planOf = (k) => entryOf(raw[k], DAY).plan;
 const indexRaw = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
-
-/** Every data-on-* the html draws, parsed by the page's own grammar; the names it calls. */
-export function handlersOf(html) {
-  const d = new JSDOM('<body>' + html + '</body>').window.document;
-  const names = new Set();
-  for (const el of d.querySelectorAll('*')) {
-    for (const a of el.attributes) {
-      if (!a.name.startsWith('data-on-')) continue;
-      const prog = parse(a.value);
-      for (const s of prog.stmts) if (s.type === 'call' && s.callee.type === 'ident') names.add(s.callee.name);
-    }
-  }
-  return names;
-}
 
 describe('the Tools tab in the planner', () => {
   const doc = new JSDOM(indexRaw.replace(/<script[\s\S]*?<\/script>/g, '')).window.document;

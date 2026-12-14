@@ -3,35 +3,103 @@
  * page in a dialog from the front page, with no plan. The page lists what it holds, one line each (toolsView.js). Nothing
  * here writes: every sum is worked on what is typed and the plan as read, and kept only while the page is open.
  *
- *   installTools(win, doc, { runInWorker, readPlan })
+ * "Your plan with this bought" (answers/plan/boughtRun.js) is worked only on a press, in the engine worker, one side at a
+ * time with the progress said; the page stays usable meanwhile, and a later press wins. The plan as it is is worked once a
+ * plan and kept, and so is each trial, while the page is open.
+ *
+ *   installTools(win, doc, { runInWorker, readPlan, today })
  *     win.loadToolsUI()          the tab, drawn for the plan open now (repaintPlan.js drawTab)
  *     win.openToolsDialog()      the page in a dialog, with no plan (the front page)
  *     win.closeToolsDialog()
+ *     win.workToolQuote(el)      "I've been quoted an annuity": the quote's sums, then the plan with it bought
  *     win.toolsQuick(el, id)     a quick question's own box (window.openQuickQuestion)
  *     win.toolsGo(el, where)     a page the planner already has: 'assumptions', 'whatsNew'
  */
-import { toolsPageHtml } from './toolsView.js';
+import { toolsPageHtml, sectionHtml } from './toolsView.js';
+import { quoteFormHtml, quoteFactsHtml, quoteFactListHtml, sidesHtml, taxFreeSentence, whyNotSentence, wherePlanTypedHtml, BOUGHT_WORDS } from './boughtView.js';
+import { quoteCheck, quoteFactsOf } from '../answers/plan/bought.js';
 
 export const TOOLS_DIALOG_ID = 'toolsDialogOverlay';
+const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
-export function installTools(win, doc, { runInWorker, readPlan }) {
+/** A plan's key while the page is open: its id, the day and a hash of what it holds (a change makes a new key). */
+export function planKeyOf(plan, today) {
+  const t = JSON.stringify(plan || null);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193) >>> 0;
+  return (plan && plan.id) + ':' + today + ':' + h.toString(36) + ':' + t.length;
+}
+
+/** The boxes of one form in a page, by name. */
+function valuesOf(root, sel) {
+  const out = {};
+  const form = root.querySelector(sel);
+  if (!form) return out;
+  for (const el of form.querySelectorAll('input[name], select[name]')) out[el.name] = el.value;
+  return out;
+}
+
+const BOX_NAMES = { cost: 'what it costs', annual: 'what it pays a year', age: 'your age', amount: 'the amount a year', fromTaxYear: 'the first year', toTaxYear: 'the last year', yieldPct: 'the yield' };
+const PROBLEM = { required: 'needs a figure', notANumber: 'needs a figure', tooLow: 'is too low', tooHigh: 'is too high', moreThanCost: 'is as much as the cost or more', beforeFirst: 'is before the first year' };
+export const problemWords = (errors) => Object.entries(errors || {}).map(([k, e]) => (BOX_NAMES[k] || k) + ' ' + (PROBLEM[e] || 'needs a figure in range')).join('; ').replace(/^./, (c) => c.toUpperCase()) + '.';
+
+export function installTools(win, doc, { runInWorker, readPlan, today = () => new Date().toISOString().slice(0, 10) }) {
   const $ = (id) => doc.getElementById(id);
-  void runInWorker;
+  const kept = new Map();      // plan key → { basis, asIs }
+  const trials = new Map();    // plan key + trial → the side with it bought
+  const reads = new Map();     // page ('tab' | 'dialog') → { plan, today, key } as read when drawn
+  const tokens = {};           // page + tool → the press that may still paint
 
-  /** The sections for a page: `ctx` = { where, plan } (plan null in the dialog). */
-  const sectionsFor = () => [];
+  /** The sections for a page: `ctx` = { where, basis } (basis null with no plan). */
+  const sectionsFor = (ctx) => [
+    sectionHtml({ id: 'quote', title: 'I’ve been quoted an annuity', line: 'what a quote pays for what it costs, and your plan with it bought', body: quoteBodyHtml(ctx) })
+  ];
+
+  function quoteBodyHtml(ctx) {
+    const b = ctx.basis;
+    return '<div data-quote-form-holder="1">' + quoteFormHtml({ where: ctx.where, basis: b }) + '</div>'
+      + '<div data-tools-out="quote" style="margin-top:10px;"></div>'
+      + '<div data-tools-plan="quote" style="margin-top:10px;">' + planLeadHtml(ctx) + '</div>'
+      + quoteFactListHtml();
+  }
+
+  /** Before a press: whether the plan will be tested, and how the tax-free part is counted; with no plan, that a plan would be. */
+  function planLeadHtml(ctx) {
+    const b = ctx.basis;
+    if (ctx.where === 'dialog' || ctx.noPlan) return '<p class="hint" style="margin:0;">' + esc(BOUGHT_WORDS.noPlan) + '</p>';
+    if (ctx.unread || !b) return '<p class="hint" style="margin:0;">' + esc(BOUGHT_WORDS.unread) + '</p>';
+    if (!b.runs) return '<p class="hint" data-testid="tools-why-not" style="margin:0;">' + esc(whyNotSentence(b.why, b)) + '</p>';
+    return '<p class="hint" data-testid="tools-tax-free" style="margin:0;">' + esc(taxFreeSentence(b.access)) + '</p>' + wherePlanTypedHtml();
+  }
+
+  /** What the page was drawn for: the plan read and what the tools read of it (no run of the test). */
+  async function readFor(where) {
+    if (where === 'dialog') return { plan: null, today: today(), key: null, basis: null };
+    let r = null;
+    try { r = await readPlan(); } catch { r = null; }
+    if (!r || !r.plan) return { plan: null, today: today(), key: null, basis: null, noPlan: true };
+    const key = planKeyOf(r.plan, r.today);
+    let k = kept.get(key);
+    if (!k) {
+      let basis = null;
+      try { basis = await runInWorker('bought', { plan: r.plan, today: r.today, basis: true }); } catch { basis = null; }
+      if (!basis || !basis.ok) return { plan: r.plan, today: r.today, key, basis: null, unread: true };
+      k = { basis, asIs: null };
+      kept.set(key, k);
+    }
+    return { plan: r.plan, today: r.today, key, basis: k.basis };
+  }
 
   win.loadToolsUI = async function () {
     const el = $('toolsPage');
     if (!el) return;
-    let r = null;
-    try { r = await readPlan(); } catch { r = null; }
-    const ctx = { where: 'tab', read: r && r.plan ? r : null };
-    el.innerHTML = toolsPageHtml({ where: 'tab', sections: sectionsFor(ctx), plan: !!ctx.read });
+    const r = await readFor('tab');
+    reads.set('tab', r);
+    el.innerHTML = toolsPageHtml({ where: 'tab', sections: sectionsFor({ where: 'tab', basis: r.basis, noPlan: r.noPlan, unread: r.unread }), plan: !!r.plan });
   };
 
   win.openToolsDialog = function () {
-    $(TOOLS_DIALOG_ID)?.remove();
+    win.closeToolsDialog();
     const ov = doc.createElement('div');
     ov.id = TOOLS_DIALOG_ID;
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Tools');
@@ -39,8 +107,9 @@ export function installTools(win, doc, { runInWorker, readPlan }) {
     const box = doc.createElement('div');
     box.className = 'card';
     box.style.cssText = 'max-width:640px;width:100%;margin:0;box-sizing:border-box;';
+    reads.set('dialog', { plan: null, today: today(), key: null, basis: null });
     box.innerHTML = '<div style="display:flex;justify-content:flex-end;"><button type="button" class="secondary" data-testid="tools-dialog-close" data-on-click="closeToolsDialog()" aria-label="Close" style="padding:4px 10px;">&times;</button></div>'
-      + toolsPageHtml({ where: 'dialog', sections: sectionsFor({ where: 'dialog', read: null }), plan: false });
+      + toolsPageHtml({ where: 'dialog', sections: sectionsFor({ where: 'dialog', basis: null }), plan: false });
     ov.appendChild(box);
     doc.body.appendChild(ov);
     const onKey = (e) => { if (e.key === 'Escape') win.closeToolsDialog(); };
@@ -54,6 +123,74 @@ export function installTools(win, doc, { runInWorker, readPlan }) {
     if (!ov) return;
     if (ov._onKey) doc.removeEventListener('keydown', ov._onKey);
     ov.remove();
+  };
+
+  const rootOf = (el) => (el && el.closest ? el.closest('[data-tools-root]') : null);
+  const whereOf = (root) => (root && root.dataset.where === 'dialog' ? 'dialog' : 'tab');
+
+  /**
+   * "Your plan with this bought" for one tool's press: the plan as it is (kept), then with the trial (kept), each in the
+   * worker with its progress said; painted only if no later press came meanwhile.
+   */
+  async function workSides(root, tool, trial) {
+    const where = whereOf(root);
+    const r = reads.get(where);
+    const out = root.querySelector('[data-tools-plan="' + tool + '"]');
+    const say = (t) => { const st = root.querySelector('[data-tools-status="' + tool + '"]'); if (st) st.textContent = t || ''; };
+    const mine = {}; tokens[where + tool] = mine;
+    const alive = () => tokens[where + tool] === mine && root.isConnected;
+    if (!out || !r || !r.plan || !r.basis || !r.basis.runs) return;
+    const k = kept.get(r.key);
+    const tKey = r.key + '|' + JSON.stringify(trial);
+    try {
+      if (!k.asIs) {
+        say(BOUGHT_WORDS.working);
+        const a = await runInWorker('bought', { plan: r.plan, today: r.today });
+        if (!a || !a.ok || !a.figures || !a.figures.affordable) throw new Error('asIs');
+        k.asIs = a.figures;
+      }
+      if (!alive()) return;
+      let res = trials.get(tKey);
+      if (!res) {
+        say(BOUGHT_WORDS.workingBought);
+        res = await runInWorker('bought', { plan: r.plan, today: r.today, trial });
+        if (res && (res.ok || res.why)) trials.set(tKey, res);
+      }
+      if (!alive()) return;
+      say('');
+      const lead = '<p class="hint" data-testid="tools-tax-free" style="margin:0 0 8px;">' + esc(taxFreeSentence(r.basis.access)) + '</p>';
+      if (res && res.ok && res.figures && res.figures.affordable) out.innerHTML = lead + sidesHtml(k.asIs, res) + wherePlanTypedHtml();
+      else out.innerHTML = '<p data-testid="tools-why-not" style="margin:0;">' + esc(res && res.why ? whyNotSentence(res.why, r.basis, res.took || {}) : BOUGHT_WORDS.failed) + '</p>';
+    } catch {
+      if (alive()) { say(''); out.innerHTML = '<p style="margin:0;">' + esc(BOUGHT_WORDS.failed) + '</p>'; }
+    }
+  }
+
+  /** The people the life tables are read for: the plan's person when its sex is held, else a man and a woman. */
+  function peopleOf(basis, ageNow, day) {
+    if (basis && basis.sexGiven) return [{ sex: basis.sex, by: basis.by }];
+    // with no plan, born `ageNow` and a half years before today (the age typed is a whole one)
+    const m = /^(\d{4})-(\d{2})/.exec(String(day || ''));
+    const by = basis && Number.isFinite(basis.by) ? basis.by : (m ? +m[1] + (+m[2] - 1) / 12 : new Date().getFullYear()) - ageNow - 0.5;
+    return [{ sex: 'm', by }, { sex: 'f', by }];
+  }
+
+  win.workToolQuote = async function (el) {
+    const root = rootOf(el);
+    if (!root) return;
+    const where = whereOf(root);
+    const r = reads.get(where) || { basis: null, today: today() };
+    const raw = valuesOf(root, '[data-quote-form]');
+    const q = quoteCheck(raw);
+    const out = root.querySelector('[data-tools-out="quote"]');
+    const status = root.querySelector('[data-tools-status="quote"]');
+    if (!q.ok) { if (status) status.textContent = problemWords(q.errors); return; }
+    if (status) status.textContent = '';
+    const ageNow = r.basis ? r.basis.ageNow : (Number.isFinite(q.values.age) ? q.values.age : null);
+    const facts = quoteFactsOf({ cost: q.values.cost, annual: q.values.annual, rises: q.values.rises, ageNow, people: Number.isFinite(ageNow) ? peopleOf(r.basis, ageNow, r.today) : [] });
+    if (out) out.innerHTML = quoteFactsHtml(facts, { ageNow });
+    const btn = root.querySelector('[data-testid="tools-quote-work"]'); if (btn) btn.textContent = 'Work it out again';
+    await workSides(root, 'quote', { kind: 'quote', cost: q.values.cost, annual: q.values.annual, rises: q.values.rises });
   };
 
   win.toolsQuick = function (el, id) {

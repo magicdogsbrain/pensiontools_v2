@@ -14,7 +14,7 @@
  */
 import { savedNumbersOf } from '../answers/plan/fourNumbersRun.js';
 import { numbersFormHtml, leversWorkingWords, answerHtml, answerText, ASK_ORDER, whatIfsHtml, whatIfResultHtml, NOT_MODELLED } from './fourNumbersView.js';
-import { listScenariosAsync, getActiveScenarioId, saveActiveFourNumbers } from '../storage/ScenarioRepository.js';
+import { listScenariosAsync, getActiveScenarioId, saveActiveFourNumbers, getActiveScenarioAsStored, saveActivePhases } from '../storage/ScenarioRepository.js';
 import { entriesOf as entriesOfPlans } from './homeBannerUi.js';
 import { todayOf, dayKeyOf, momentOf } from '../reading/clock.js';
 import { openQuickQuestion } from './quickQuestions.js';
@@ -202,7 +202,9 @@ export function installSavingPage(win, doc, { runInWorker, showToast, flush = as
   win.openQuickQuestion = (id) => openQuickQuestion(win, doc, id, { runInWorker, today: () => dayKeyOf(todayOf()), nowIso: () => momentOf().toISOString() });
   // (7.22.0) "Your mix: speed and risk" below the four numbers, drawn with them when the tab opens (nothing is run until asked)
   // and "How much risk for how long" below it for a plan still saving (a plan drawing has it on the Stress tester: a link here)
-  installMixSpeedRisk(win, doc, { runInWorker, readPlan });
+  // ("Save in this mix": the simple view's own choice of the saving level, through the planner's save of `phases`, as the
+  // Moving tab's "Start moving" writes; the tab repainted after it)
+  installMixSpeedRisk(win, doc, { runInWorker, readPlan, scenario: () => getActiveScenarioAsStored(), persistPhases: (ph) => saveActivePhases(ph), afterSave, toast: showToast, today: () => dayKeyOf(todayOf()), nowIso: () => momentOf().toISOString() });
   installRiskLength(win, doc, { runInWorker, readPlan });
   const loadFour = win.loadFourNumbers;
   win.loadFourNumbers = async function () { await loadFour(); await win.loadMixSpeedRisk(); await win.loadRiskLength('saving'); };

@@ -148,6 +148,11 @@ describe('the page', () => {
     expect(s).toBe('Your plan holds 50% in shares while you draw and draws for 35 years, to 95: it cannot be bought with your pots. The same plan for 25 years, to 85: lasts in 18 futures of 20. Over 35 years, 20% in shares: lasts in 12 futures of 20; 50% in shares: cannot be bought with your pots.');
     expect(riskOwnWords({ grid, cells: {} })).toBe('');
   });
+  it('two figures in the sentence that round to the same count of futures carry their percentages', () => {
+    const g = { mixReads: true, startAge: 67, rows: [{ share: 0.2, own: false }, { share: 0.68, own: true }, { share: 1, own: false }], cols: [{ years: 29, own: true }] };
+    const c = { 0: { ok: true, cells: [{ affordable: true, chance: 0.989 }] }, 1: { ok: true, cells: [{ affordable: true, chance: 0.98 }] }, 2: { ok: true, cells: [{ affordable: true, chance: 0.959 }] } };
+    expect(riskOwnWords({ grid: g, cells: c })).toBe('Your plan holds 68% in shares while you draw and draws for 29 years, to 96: the money lasts in 19 futures of 20 (98%). Over 29 years, 20% in shares: lasts in 19 futures of 20 (98.9%); 100% in shares: lasts in 19 futures of 20 (95.9%).');
+  });
   it('every control drawn speaks the handler grammar, in both places for a saver and a plan drawing; the words say "lasts", never "fails"', async () => {
     const drawn = [];
     for (const plan of [saver, drawing, ladder]) {

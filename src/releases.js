@@ -40,11 +40,11 @@ export const RELEASES = [
   {
     version: '7.22.0', date: '2026-12-14', engineVersion: ENGINE_VERSION,
     title: 'Saving: your mix side by side, and how much risk for how long',
-    summary: 'The Saving tab now sets your plan beside itself with only the mix you save in changed, on the same futures: your pension when you stop in a poor, a middle and a good future, how sure your whole plan is, and the earliest age you could stop. A new grid, How much risk for how long, shows how often your money lasts for different shares in shares while you draw and different numbers of years. Neither changes your plan. We also corrected the simple view’s “Are you paying in enough?” and “When could I retire?”, asked from a plan, which moved your mix over ten years whatever the plan chose.',
+    summary: 'The Saving tab now sets your plan beside itself with only the mix you save in changed, on the same futures: your pension when you stop in a poor, a middle and a good future, how sure your whole plan is, and the earliest age you could stop. You can save your plan in Cautious, Balanced or Adventurous from there. A new grid, How much risk for how long, shows how often your money lasts for different shares in shares while you draw and different numbers of years. Looking changes nothing in your plan. We also corrected the simple view’s “Are you paying in enough?” and “When could I retire?”, asked from a plan, which moved your mix over ten years whatever the plan chose.',
     changes: [
       'Your mix: speed and risk, on the Saving tab of a plan still saving: one row for each of Cautious, Balanced, Adventurous and all in shares, and your plan’s own mix if it is none of those, marked as your plan. Each row is your plan with only the mix you save in changed. It shows your pension when you stop in a poor future (the worst 1 in 10), the middle and a good one (the best 1 in 10), how sure your whole plan is, and the earliest age you could stop with the same pay-in and spending.',
       'Under the table you can choose when the mix starts moving to your mix while drawing: not at all, 5, 10 or 15 years before you stop, or your plan’s own number. The table is worked again for it. Where the Moving tab’s three paths show the same case, the two say the same.',
-      'The page says where the mix you save in is set, as nothing on the Saving tab sets it.',
+      'Save in this mix, on the Cautious, Balanced and Adventurous rows, saves your plan in that mix while you save: the same choice as While you save on your review, so both views show it. Right after, Go back puts it back as it was. All in shares and a mix of your own have no button, as a plan cannot be saved in them. A sentence under the table reads what the figures do from the fewest shares to the most.',
       'How much risk for how long: your plan’s own test run again for 20%, 40%, 60%, 80% and 100% in shares while you draw, and your own share, against 25, 35 and 45 years of drawing and your own length (lengths that would run past 105 are left out). Each cell says how often the money lasts the whole time, and a sentence under the grid reads your own row and column. It is on the Saving tab for a plan still saving, and beside Compare allocations on Stress tester → Will it last? for a plan drawing, with a link from the other place.',
       'For a way of drawing that buys a ladder or a floor, the grid has one row, your plan as it is, for each length: these ways count what is left invested as all in shares, so the share cannot be changed there.',
       'Both are worked out only when you press, a row at a time, and the page stays usable meanwhile. Your plan’s own row and cell give the same figures as the Saving tab’s answer and the line under Will it last?.'
@@ -58,7 +58,8 @@ export const RELEASES = [
       strategies: [],
       decision: [],
       accumulation: [
-        'Nothing in a plan moves: no setting, no pot, no figure kept. Looking at the new table and grid saves nothing.',
+        'Nothing in a plan moves until you press Save in this mix. Looking at the new table and grid saves nothing.',
+        'Save in this mix writes one thing: the level your plan saves in (the same choice as While you save on your review), with a line in the plan’s history of choices. Go back puts that back as it was.',
         'A plan still saving that chose a number other than ten under “Start moving … before you stop” gives new figures for “Are you paying in enough?” and “When could I retire?” when asked from it in the simple view.'
       ],
       household: []

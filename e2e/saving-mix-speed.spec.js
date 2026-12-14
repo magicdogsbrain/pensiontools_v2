@@ -11,6 +11,10 @@
  * press fills the grid — a share in shares a row, a length a column, the plan's own cell marked in words — with the sentence
  * under it read from the plan's own row; nothing saved.
  *
+ * "Save in this mix" on the Cautious row: one key moves on the stored plan (phases, with the planner's stamp), the row marked as
+ * the plan's is Cautious, and the simple view's "While you save" on "Your review" says the same level; "Go back to Adventurous"
+ * puts the plan back byte for byte but for the stamp.
+ *
  * Firebase is never reached: every request outside the site is stopped (`outside: 'block'`).
  */
 import { readFileSync } from 'node:fs';
@@ -113,5 +117,43 @@ test.describe('Your mix: speed and risk, without an account', () => {
     await expect(page.locator('[data-testid="riskGrid"] td[data-own="1"]')).toHaveCount(1, { timeout: 60_000 });   // kept while the page is open
 
     expect(JSON.stringify(await storedPlan(page))).toBe(before);
+  });
+
+  test('"Save in this mix": one key written, both views show it, "Go back" puts it back', async ({ page }) => {
+    test.setTimeout(300_000);
+    await openSaving(page, plan());
+    const before = await storedPlan(page);
+    const table = page.locator('[data-testid="mixSpeedTable"]');
+    await expect(table.locator('tr[data-own="1"]')).toHaveAttribute('data-row', 'adventurous');
+    await expect(table.locator('[data-testid="msSave-allShares"]')).toHaveCount(0);
+    await expect(table.locator('[data-testid="msSave-adventurous"]')).toHaveCount(0);
+    await table.locator('[data-testid="msSave-cautious"]').click();
+    await expect(page.locator('body')).toContainText('Saved: your plan now saves in the Cautious mix.', { timeout: 30_000 });
+    await expect(page.locator('[data-testid="mixSpeedTable"] tr[data-own="1"]')).toHaveAttribute('data-row', 'cautious', { timeout: 60_000 });
+    const after = await storedPlan(page);
+    const STAMPS = ['lastModified', 'updatedAt'];
+    // the first save of an old fixture brings it up to its schema, as every save from the planner does (J23, J24 say the same):
+    // those paths move without a figure changing; beyond them, only `phases`
+    const UPGRADE = ['schemaVersion', 'stressTool.settings.chargesPct', 'stressTool.settings.isaGrowth'];
+    const paths = (x, y, at = '') => (JSON.stringify(x) === JSON.stringify(y) ? [] : !x || !y || typeof x !== 'object' || typeof y !== 'object' || at === 'phases' ? [at] : [...new Set([...Object.keys(x), ...Object.keys(y)])].flatMap((k) => paths(x[k], y[k], at ? at + '.' + k : k)));
+    const moved = paths(before, after).filter((k) => !STAMPS.includes(k) && !UPGRADE.includes(k));
+    expect(moved).toEqual(['phases']);
+    expect(after.phases.saving.strategy.level).toBe('cautious');
+    await expect(page.locator('[data-testid="msMixFrom"]')).toContainText('Cautious mix');
+    await expect(page.locator('[data-testid="msMixFrom"]')).not.toContainText('simple view');
+
+    // the simple view reads the same stored level
+    await page.goto(PROD + V7_PATH + '#/plan/' + PLAN_ID + '/review');
+    await expect(page.getByTestId('plan.review.choice.level.line')).toContainText('cautiously', { timeout: 60_000 });
+
+    // back in the planner: "Go back" is offered only right after a press on the page, so press it there
+    await openSaving(page, after);
+    await page.locator('[data-testid="mixSpeedTable"] [data-testid="msSave-balanced"]').click();
+    await expect(page.locator('[data-testid="mixSpeedTable"] tr[data-own="1"]')).toHaveAttribute('data-row', 'balanced', { timeout: 60_000 });
+    await page.locator('[data-testid="msBack"]').click();
+    await expect(page.locator('[data-testid="mixSpeedTable"] tr[data-own="1"]')).toHaveAttribute('data-row', 'cautious', { timeout: 60_000 });
+    const back = await storedPlan(page);
+    const strip = (p) => { const x = JSON.parse(JSON.stringify(p)); for (const k of STAMPS) delete x[k]; return JSON.stringify(x); };
+    expect(strip(back)).toBe(strip(after));
   });
 });

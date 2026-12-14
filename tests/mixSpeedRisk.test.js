@@ -19,7 +19,7 @@ import { pathCompareJobsOf, withWindow } from '../src/answers/plan/mixPathCompar
 import { phasesPatch } from '../src/services/Phases.js';
 import { savingPlan, savingYearsByLife } from '../src/answers/shared/saving.js';
 import { livesList } from '../src/answers/shared/lives.js';
-import { mixSpeedTableHtml, pathChoiceHtml, mixWords, MIX_SPEED_WORDS, installMixSpeedRisk } from '../src/ui/mixSpeedRiskUi.js';
+import { mixSpeedTableHtml, pathChoiceHtml, mixWords, MIX_SPEED_WORDS, installMixSpeedRisk, mixReadingWords } from '../src/ui/mixSpeedRiskUi.js';
 import { parse } from '../src/ui/inlineHandlers.js';
 import { entriesAt } from './v7/plan/_plans.js';
 
@@ -173,6 +173,70 @@ describe('the page', () => {
     for (const h of handlers) expect(() => parse(h), h).not.toThrow();
     expect(holders.msTable.innerHTML).toContain('Not worked out yet');
     expect(pathChoiceHtml(pathsOf({ moveYears: 3 }), 3)).toContain('data-on-change="setMixSpeedPath(this.value)"');
+  });
+  it('the earliest age\'s heading says how sure without a level\'s name (no "Balanced" over a row called Balanced)', () => {
+    const h = mixSpeedTableHtml({ rows: rowsOf(ownMixOf(savers[0], { today: DAY, plans })), figures: {}, level: 'balanced' });
+    expect(h).toContain('sure in 18 futures of 20');
+    expect(h).not.toMatch(/at Balanced/);
+  });
+  it('the sentence under the table reads the figures from the fewest shares to the most; how sure the same in every row is said once', () => {
+    const rows = rowsOf({ mix: { ...MIX_ROWS[1].mix } });
+    const fig = (poor, middle, chance, age) => ({ chance: { ok: true, chance, pots: { poor, middle, good: middle * 1.5 } }, stop: { ok: true, stop: age ? { age } : null } });
+    const figures = { cautious: fig(110000, 150000, 0.007, 68), balanced: fig(113000, 162000, 0.007, 68), adventurous: fig(113000, 176000, 0.007, 67), allShares: fig(113000, 197000, 0.007, 66) };
+    expect(mixReadingWords({ rows, figures })).toBe('From Cautious (30% in shares) to All in shares (100% in shares): the middle pot goes from £150,000 to £197,000; the poor pot goes from £110,000 to £113,000; the earliest age goes from 68 to 66. How sure your whole plan is stays the same in every row, in fewer than 1 future of 20 (0.7%): in the futures tried it does not move with the mix you save in.');
+    figures.allShares = fig(100000, 197000, 0.4, null);
+    expect(mixReadingWords({ rows, figures })).toBe('From Cautious (30% in shares) to All in shares (100% in shares): the middle pot goes from £150,000 to £197,000; the poor pot goes from £110,000 to £100,000; the earliest age goes from 68 to none up to 75. How sure goes from in fewer than 1 future of 20 (0.7%) to in 8 futures of 20 (40%).');
+    expect(mixReadingWords({ rows, figures: {} })).toBe('');
+  });
+  it('"Save in this mix" on the level rows writes the one key by the simple view\'s own choice; "Go back" puts the phases back as they were', async () => {
+    const plan = JSON.parse(JSON.stringify(savers[0]));
+    const own = ownMixOf(plan, { today: DAY, plans });
+    expect(own.from).not.toBe('level');
+    const holders = { mixSpeedBody: { innerHTML: '' }, msTable: { innerHTML: '' }, msReading: { textContent: '' }, msStatus: { textContent: '' } };
+    const doc = { getElementById: (id) => holders[id] || null, querySelector: () => null };
+    const win = {};
+    const writes = [];
+    let stored = plan;
+    let repainted = 0;
+    installMixSpeedRisk(win, doc, { runInWorker: async () => { throw new Error('nothing runs'); }, readPlan: async () => ({ plan: stored, plans: plans.map((x) => (x.id === stored.id ? stored : x)), today: DAY }),
+      scenario: async () => JSON.parse(JSON.stringify(stored)), persistPhases: async (ph) => { writes.push(JSON.parse(JSON.stringify(ph))); stored = { ...stored, phases: ph }; },
+      afterSave: async () => { repainted += 1; await win.loadMixSpeedRisk(); }, toast: () => {}, today: () => DAY, nowIso: () => '2026-12-14T10:00:00.000Z' });
+    await win.loadMixSpeedRisk();
+    const table = holders.msTable.innerHTML;
+    const buttons = [...table.matchAll(/data-on-click="([^"]*)"/g)].map((m) => m[1].replace(/&#39;/g, "'"));
+    expect(buttons).toEqual(["saveMixLevel('cautious')", "saveMixLevel('balanced')", "saveMixLevel('adventurous')"]);   // not all in shares, not the plan's own mix
+    for (const h of buttons) expect(() => parse(h), h).not.toThrow();
+    const before = JSON.stringify(plan);
+    await win.saveMixLevel('cautious');
+    expect(writes.length).toBe(1);
+    expect(writes[0].saving.strategy.level).toBe('cautious');
+    // nothing else in the phases moves (the writer stamps whose plan they are, `of`, as it does for every choice)
+    const { saving, history, of, ...rest } = writes[0];
+    const { saving: s0, history: h0, of: of0, ...rest0 } = plan.phases || {};
+    expect(rest).toEqual(rest0);
+    expect(of).toBe(plan.createdAt);
+    expect(history.slice(-1)[0]).toMatchObject({ what: 'saving.level', to: 'cautious' });
+    expect(repainted).toBe(1);
+    expect(holders.msTable.innerHTML).toMatch(/data-row="cautious" data-own="1"/);   // the row marked as the plan's is the one chosen
+    expect(holders.msTable.innerHTML).not.toContain("saveMixLevel('cautious')");
+    expect(holders.mixSpeedBody.innerHTML).toContain('data-on-click="undoMixLevel()"');
+    expect(holders.mixSpeedBody.innerHTML).toContain(MIX_SPEED_WORDS.back);
+    expect(holders.mixSpeedBody.innerHTML).not.toMatch(/simple view/);
+    await win.undoMixLevel();
+    expect(writes.length).toBe(2);
+    expect(JSON.stringify(writes[1])).toBe(JSON.stringify(plan.phases === undefined ? {} : plan.phases));
+    expect(JSON.stringify(plan)).toBe(before);
+    expect(holders.mixSpeedBody.innerHTML).not.toContain('undoMixLevel()');
+  });
+  it('a plan the simple view would not take a level on (the example plan) has no button, and one sentence says why', async () => {
+    const plan = JSON.parse(JSON.stringify(savers[0]));
+    const holders = { mixSpeedBody: { innerHTML: '' }, msTable: { innerHTML: '' }, msReading: { textContent: '' } };
+    const doc = { getElementById: (id) => holders[id] || null, querySelector: () => null };
+    const win = {};
+    installMixSpeedRisk(win, doc, { runInWorker: async () => null, readPlan: async () => ({ plan, plans, today: DAY }), scenario: async () => ({ ...plan, closedAt: '2026-11-01T00:00:00.000Z' }), persistPhases: async () => { throw new Error('no write'); }, today: () => DAY });
+    await win.loadMixSpeedRisk();
+    expect(holders.msTable.innerHTML).not.toContain('saveMixLevel');
+    expect(holders.mixSpeedBody.innerHTML).toContain('A mix cannot be saved on this plan here:');
   });
   it('the words tell, never instruct, and never say "fails"', () => {
     const words = JSON.stringify(Object.values(MIX_SPEED_WORDS).map((v) => (typeof v === 'string' ? v : Object.values(v))));

@@ -76,7 +76,13 @@ export function riskOwnWords(st) {
   const ci = g.cols.findIndex((c) => c.own);
   const row = st.cells && st.cells[ri];
   if (ri < 0 || ci < 0 || !row || !row.ok) return '';
-  const said = (x) => (!x ? 'not worked out' : !x.affordable ? 'it cannot be bought with your pots' : 'the money lasts in ' + futuresWords(x.chance));
+  // every cell the sentence names; one whose count of futures another named cell shares carries its percentage too, so
+  // two figures that round to the same count are told apart
+  const named = [...row.cells];
+  if (g.mixReads && g.rows.length > 1) for (const i of [0, g.rows.length - 1]) if (st.cells && st.cells[i] && st.cells[i].ok) named.push(st.cells[i].cells[ci]);
+  const counts = named.filter((x) => x && x.affordable).map((x) => futuresWords(x.chance));
+  const shared = (x) => counts.filter((w) => w === futuresWords(x.chance)).length > 1 && named.some((y) => y && y !== x && y.affordable && futuresWords(y.chance) === futuresWords(x.chance) && pct1(y.chance) !== pct1(x.chance));
+  const said = (x) => (!x ? 'not worked out' : !x.affordable ? 'it cannot be bought with your pots' : 'the money lasts in ' + futuresWords(x.chance) + (shared(x) ? ' (' + pct1(x.chance) + ')' : ''));
   const L = g.cols[ci];
   const toAge = (c) => (isNum(g.startAge) && g.startAge > 0 ? ', to ' + Math.round(g.startAge + c.years) : '');
   let s = (g.mixReads ? 'Your plan holds ' + pc(g.rows[ri].share) + '% in shares while you draw and' : 'Your plan') + ' draws for ' + L.years + ' years' + toAge(L) + ': ' + said(row.cells[ci]) + '.';

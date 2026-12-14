@@ -148,17 +148,18 @@ describe('browser tests: rules kept by reading the files', () => {
     expect(testJob).not.toBeNull();
     expect(buildJob).not.toBeNull();
     expect(browserJob).not.toBeNull();
-    // The vitest job (7.14.0): four shards of the whole suite, and no word of Playwright; the build in its own job.
+    // The vitest job: six shards of the whole suite (four from 7.14.0, six from 7.20.0), and no word of Playwright; the build in its own job.
     const stepsOf = (job) => job.split('\n').filter((l) => /^ {6}- /.test(l)).map((l) => l.trim());
-    expect(stepsOf(testJob)).toEqual(['- uses: actions/checkout@v4', '- uses: actions/setup-node@v4', '- run: npm ci', '- run: npx vitest run --shard=${{ matrix.shard }}/4']);
-    expect(testJob).toMatch(/shard: \[1, 2, 3, 4\]/);
+    expect(stepsOf(testJob)).toEqual(['- uses: actions/checkout@v4', '- uses: actions/setup-node@v4', '- run: npm ci', '- run: npx vitest run --shard=${{ matrix.shard }}/6']);
+    expect(testJob).toMatch(/shard: \[1, 2, 3, 4, 5, 6\]/);
     expect(testJob).toMatch(/fail-fast: false/);
     expect(testJob).not.toMatch(/playwright|e2e/i);
     expect(stepsOf(buildJob)).toEqual(['- uses: actions/checkout@v4', '- uses: actions/setup-node@v4', '- run: npm ci', '- run: npm run build']);
     // No job waits for another.
     for (const job of [testJob, buildJob, browserJob]) expect(job).not.toMatch(/^\s+needs:/m);
-    // Limits with headroom (7.14.0): the one suite job outran 45 minutes, three browser shards outran 30.
-    expect(testJob).toMatch(/timeout-minutes: 40\b/);
+    // Limits with headroom: the one suite job outran 45 minutes and three browser shards outran 30 (7.14.0); a quarter of
+    // the suite outran 40 (7.20.0).
+    expect(testJob).toMatch(/timeout-minutes: 50\b/);
     expect(browserJob).toMatch(/timeout-minutes: 40\b/);
     // Split across runners; each runs its share.
     expect(browserJob).toMatch(/shard: \[1, 2, 3, 4, 5, 6\]/);

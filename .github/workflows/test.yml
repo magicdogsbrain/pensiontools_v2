@@ -20,15 +20,16 @@ concurrency:
 
 jobs:
   test:
-    # The whole suite, slow tier included (*.slow.test.js) — same as `npm run test:all` — split four ways (7.14.0): in one
-    # job it outran its 45-minute limit on a 2-core runner from 7.10.0 (about 18 minutes on a fast machine). Each shard
-    # runs its quarter on its own runner; one failing shard does not cancel the others.
+    # The whole suite, slow tier included (*.slow.test.js) — same as `npm run test:all` — split six ways (four from
+    # 7.14.0, when one job outran its 45-minute limit on a 2-core runner; six from 7.20.0, when the quarter holding the
+    # slowest file ran past 40 minutes). Each shard runs its sixth on its own runner; one failing shard does not cancel
+    # the others.
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     env:
       TZ: Europe/London      # the clock the planner's months are read on, as the browser jobs pin it
     steps:
@@ -38,7 +39,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx vitest run --shard=${{ matrix.shard }}/4
+      - run: npx vitest run --shard=${{ matrix.shard }}/6
 
   build:
     # The build writes docs/ in the runner only; nothing is committed. It is here because a bundle that does not build is a

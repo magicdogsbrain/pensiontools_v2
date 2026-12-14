@@ -212,7 +212,7 @@ export const HOUSEHOLD = {
   },
   /** The survivor question in ages (2.10); (7.21.0) counted future by future, with a death every five years. */
   survivor: {
-    lead: 'If one of you dies, the one who is left keeps the pensions and savings in their name and gets what the other’s plan has left at the death, in each future on the same markets. They keep the State Pension in their name and none of the other’s unless you type a figure below; they get a share of a final-salary pension, and typically need about 70% of the joint spending. Each plan runs through its own way of drawing.',
+    lead: 'If one of you dies, the one who is left keeps the pensions and savings in their name and gets what the other’s plan has left at the death, in each future on the same markets (a pension inherited is added to the pension in their name and taxed as it is drawn). They keep the State Pension in their name and none of the other’s unless you type a figure below; they get a share of a final-salary pension, and typically need about 70% of the joint spending. Each plan runs through its own way of drawing.',
     button: 'Try it',
     again: 'Try it again',
     working: 'Running both plans, each through its own way of drawing, and a death every five years…',

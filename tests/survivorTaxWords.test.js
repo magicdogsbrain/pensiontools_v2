@@ -31,6 +31,8 @@ describe('the inherited pension, as the check counts it and as it says it', () =
     expect(s.note).toContain('The pension inherited is added to the pension in their name and taxed as it is drawn');
     expect(s.note).toContain('after a death before 75 the law takes no tax from an inherited pension, so the count is cautious then; after 75 all of it is taxed');
     expect(s.lead).not.toMatch(/free of tax before 75/);
+    // said before the question is asked, as the check's page has said since the second walk
+    expect(s.lead).toContain('(a pension inherited is added to the pension in their name and taxed as it is drawn)');
     const view = readFileSync(resolve(__dirname, '..', 'src', 'ui', 'householdView.js'), 'utf8');
     expect(view).not.toMatch(/pensions pass tax-free before 75/);
   });

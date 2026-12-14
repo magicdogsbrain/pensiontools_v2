@@ -15,13 +15,15 @@
  *     win.workToolLadder(el)     "Price a gilt ladder": its cost through the schedule view, then the plan with it bought
  *     win.toolsLadderRises(el)   the ladder's yield box and words follow how it pays
  *     win.toolsQuick(el, id)     a quick question's own box (window.openQuickQuestion)
- *     win.toolsGo(el, where)     a page the planner already has: 'assumptions', 'whatsNew'
+ *     win.toolsGo(el, where)     a page the planner already has: 'assumptions', 'whatsNew', and where the mix is set:
+ *                                'allocation' (Stress tester → Settings), 'saving', 'moving'
  */
 import { toolsPageHtml, sectionHtml } from './toolsView.js';
 import { quoteFormHtml, quoteFactsHtml, quoteFactListHtml, sidesHtml, taxFreeSentence, whyNotSentence, wherePlanTypedHtml, BOUGHT_WORDS } from './boughtView.js';
 import { quoteCheck, quoteFactsOf, ladderCheck, ladderRowsOf, ladderYieldFor } from '../answers/plan/bought.js';
 import { ladderFormHtml, ladderPricedHtml, ladderYieldLine, LADDER_WORDS } from './ladderToolView.js';
 import { ladderYieldsOf } from '../services/LadderYield.js';
+import { kindsHtml } from './kindsView.js';
 
 export const TOOLS_DIALOG_ID = 'toolsDialogOverlay';
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -57,8 +59,12 @@ export function installTools(win, doc, { runInWorker, readPlan, today = () => ne
   /** The sections for a page: `ctx` = { where, basis } (basis null with no plan). */
   const sectionsFor = (ctx) => [
     sectionHtml({ id: 'quote', title: 'I’ve been quoted an annuity', line: 'what a quote pays for what it costs, and your plan with it bought', body: quoteBodyHtml(ctx) }),
-    sectionHtml({ id: 'ladder', title: 'Price a gilt ladder', line: 'what a set income for set years costs today, and your plan with it bought', body: ladderBodyHtml(ctx) })
+    sectionHtml({ id: 'ladder', title: 'Price a gilt ladder', line: 'what a set income for set years costs today, and your plan with it bought', body: ladderBodyHtml(ctx) }),
+    sectionHtml({ id: 'kinds', title: 'Kinds of investment', line: 'the classes your mix is made of, and the kinds under each, in plain words', body: kindsHtml({ links: ctx.where === 'tab' ? { allocation: true, saving: tabShown('accumulation'), moving: tabShown('transition') } : {} }) })
   ];
+
+  /** Whether a tab is in the row for this plan (a stage can hide one). */
+  const tabShown = (name) => { const t = doc.querySelector('.tab[data-tab="' + name + '"]'); return !!t && !t.dataset.stageHidden && t.style.display !== 'none'; };
 
   /** The yields a ladder is priced on: the plan's, or with no plan the planner's dated assumption. */
   const yieldsOf = (ctx) => (ctx.basis && ctx.basis.yields) || ladderYieldsOf({});
@@ -252,6 +258,13 @@ export function installTools(win, doc, { runInWorker, readPlan, today = () => ne
 
   win.toolsGo = function (el, where) {
     if (where === 'whatsNew') { if (typeof win.openWhatsNew === 'function') win.openWhatsNew(); return; }
+    if (where === 'allocation') {
+      if (typeof win.switchToTab === 'function') win.switchToTab('stress');
+      if (typeof win.openToolSettingsTab === 'function') win.openToolSettingsTab('stress');
+      win.setTimeout(() => { const c = $('ssAllocation'); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 300);
+      return;
+    }
+    if (where === 'saving' || where === 'moving') { if (typeof win.switchToTab === 'function') win.switchToTab(where === 'saving' ? 'accumulation' : 'transition'); return; }
     if (where === 'assumptions') {
       if (typeof win.switchToTab === 'function') win.switchToTab('strategies');
       win.setTimeout(() => { if (typeof win.showStrategyPage === 'function') win.showStrategyPage('assumptions'); }, 300);

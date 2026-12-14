@@ -244,3 +244,26 @@ describe('the survivor result says what the one left has (7.12.0; 7.21.0 future 
     expect(html).not.toMatch(/nominal|middling case|bad-case inheritance/);
   }, 120000);
 });
+
+describe('"the pots pay the most" only when that year really stands out (7.21.0)', () => {
+  const yr = (y, fromPots) => ({ y, taxYear: 2030 + y, age: 70 + y, statePension: 10000, finalSalary: 0, other: 0, fromPots, total: 10000 + fromPots });
+  const view = (pots) => survivorResultView({
+    affordable: true, who: 'a', atAge: 70, deathYear: 5, both: { success: 0.9 }, years: pots.map((p, i) => yr(i, p)),
+    survivor: { n: 1000, ok: 900, toAge: 95, short: null, inherit: { p10: 1, p50: 2, p90: 3 } }, basis: { runs: 3 }
+  }, { a: 'Alex', b: 'Sam' });
+  it('a year a pound or so above the rest is not named', () => {
+    const v = view([30000, 30000, 30000, 29999, 29990, 29900]);
+    expect(v.stands).toBe(false);
+    expect(v.years.some((x) => x.tightest)).toBe(false);
+  });
+  it('a later year well above a typical one is named, and added after the first years', () => {
+    const v = view([20000, 20000, 20000, 20000, 26000, 20000]);
+    expect(v.stands).toBe(true);
+    expect(v.years.length).toBe(4);
+    expect(v.years[3].tightest).toBe(true);
+  });
+  it('a first year level with the next is not named, however high', () => {
+    const v = view([30000, 30000, 10000, 10000, 10000]);
+    expect(v.stands).toBe(false);
+  });
+});

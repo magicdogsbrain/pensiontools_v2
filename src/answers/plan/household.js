@@ -736,8 +736,11 @@ export function survivorResultView(r, names, sids = {}, check = null) {
   const row = (x, tightest) => ({ year: taxYearLabel(x.taxYear), age: String(x.age), statePension: pounds(x.statePension), finalSalary: pounds(x.finalSalary), other: pounds(x.other), fromPots: pounds(x.fromPots), total: pounds(x.total), tightest: !!tightest });
   const first = yrs.slice(0, 3);
   const top = yrs.reduce((m, x) => (!m || x.fromPots > m.fromPots ? x : m), null);
-  // a year is named the one the pots pay most only when it stands out: a pound more than the year the pots pay least
-  const stands = !!top && yrs.some((x) => Math.round(x.fromPots) < Math.round(top.fromPots));
+  // a year is named the one the pots pay most only when it really stands out: at least a tenth more than the pots pay in
+  // a typical year after the death (the middle of those years), and more than any of the first years shown
+  const typical = yrs.length ? yrs.map((x) => x.fromPots).sort((p, q) => p - q)[Math.floor(yrs.length / 2)] : 0;
+  const stands = !!top && top.fromPots > 0 && top.fromPots >= 1.1 * typical
+    && first.every((x) => x.y === top.y || Math.round(x.fromPots) < Math.round(top.fromPots));
   const rows = first.map((x) => row(x, stands && x.y === top.y));
   if (stands && !first.some((x) => x.y === top.y)) rows.push(row(top, true));
   const ageNow = r.ages || {};

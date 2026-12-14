@@ -3167,7 +3167,7 @@
                   "other": "£0",
                   "fromPots": "£18,684",
                   "total": "£30,657",
-                  "tightest": true
+                  "tightest": false
                 },
                 {
                   "year": "2036/37",
@@ -3209,7 +3209,7 @@
                 "middle": "£330,949",
                 "high": "£555,470"
               },
-              "stands": true,
+              "stands": false,
               "spending": {
                 "net": "£27,040",
                 "taken": "£30,657",

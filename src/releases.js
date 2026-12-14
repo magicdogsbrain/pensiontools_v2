@@ -38,6 +38,33 @@ const gbp = (v) => '£' + Math.round(+v || 0).toLocaleString('en-GB');
 
 export const RELEASES = [
   {
+    version: '7.23.0', date: '2026-12-14', engineVersion: ENGINE_VERSION,
+    title: 'A Tools tab: test an annuity quote, price a gilt ladder, and the kinds of investment',
+    summary: 'The planner has a new Tools tab, last in the row, for every plan and also from the front page. You can type an annuity quote and see what it pays for each £100,000, when it pays back in today’s money, and how many people your age live that long. You can price a gilt ladder for the years you choose. For a plan drawing by Pots & Valves or Buckets in order, either one is then tested in your plan, beside your plan as it is, on the same futures. A page sets out the kinds of investment the planner knows. Nothing you try there changes your plan.',
+    changes: [
+      'I’ve been quoted an annuity: type what it costs, what it pays a year before tax, and whether it is level or rises with prices. You see what it pays for each £100,000, the age at which its payments add up to what it costs in today’s money, about how many of 20 people your age live to that age, and, for a level quote, what a year of it buys after 10 and after 20 years.',
+      'Price a gilt ladder: an amount a year for the tax years you choose, rising with prices or fixed in pounds, at your plan’s yield or one you type. You see what it costs today, at half a point lower and higher, and a row for each year. A year after the last gilt in issue is said, not priced. No gilt is named and no amount to buy is worked out.',
+      'Your plan with it bought: for a plan drawing by Pots & Valves or Buckets in order, a small table sets your plan as it is beside your plan with the purchase made: how often the money lasts, what is left at the end in a poor, a middle and a good future, the futures in which income was cut, and the income that arrives whatever markets do. Your plan as it is gives the same figures as Will it last?.',
+      'The money for a purchase comes out of your pension’s pots in the proportions you hold them. If your plan takes a quarter of each payment tax-free, the purchase takes its quarter with it, as tax-free cash, so neither side gains from it.',
+      'For a plan still saving, or a way of drawing that already buys a ladder or a floor, the sums are shown and a sentence says why the plan is not tested.',
+      'Kinds of investment: the classes your mix is made of and the kinds under each, in plain words, with the figures the Assumptions page already gives, and links to where your mix is set.',
+      'The tab also links to the quick questions, Assumptions & data and What’s new.'
+    ],
+    corrections: [],
+    effects: {
+      budget: [],
+      stress: [],
+      strategies: [],
+      decision: [],
+      accumulation: [],
+      household: []
+    },
+    actions: [],
+    notes: [
+      'A quote that rises by a fixed percentage a year, an annuity that starts later and one that carries on to a partner cannot be tested in a plan here. Nothing here says whether to buy one.'
+    ]
+  },
+  {
     version: '7.22.0', date: '2026-12-14', engineVersion: ENGINE_VERSION,
     title: 'Saving: your mix side by side, and how much risk for how long',
     summary: 'The Saving tab now sets your plan beside itself with only the mix you save in changed, on the same futures: your pension when you stop in a poor, a middle and a good future, how sure your whole plan is, and the earliest age you could stop. You can save your plan in Cautious, Balanced or Adventurous from there. A new grid, How much risk for how long, shows how often your money lasts for different shares in shares while you draw and different numbers of years. Looking changes nothing in your plan. We also corrected the simple view’s “Are you paying in enough?” and “When could I retire?”, asked from a plan, which moved your mix over ten years whatever the plan chose.',

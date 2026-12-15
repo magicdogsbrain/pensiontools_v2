@@ -1,0 +1,129 @@
+{
+ "id": "AlexHeld726",
+ "name": "Alex",
+ "planDetails": {
+  "name": "Alex’s plan"
+ },
+ "enabledTools": {
+  "stress": true,
+  "decision": true,
+  "budget": true
+ },
+ "createdAt": "2019-05-01T10:00:00.000Z",
+ "lastModified": "2026-12-01T10:00:00.000Z",
+ "stressTool": {
+  "settings": {
+   "equityMin": 28000,
+   "bondMin": 8000,
+   "cashTarget": 4000,
+   "duration": 30,
+   "baseSalary": 22000,
+   "other": 0,
+   "statePension": 11973,
+   "statePensionYear": 5,
+   "pa": 12570,
+   "brl": 50270,
+   "hrl": 125140,
+   "taxMode": "inflates",
+   "protectionMult": 0.8,
+   "consecutiveLimit": 3,
+   "disableProtection": false,
+   "hodlEnabled": false,
+   "hodlValue": 25000,
+   "spendingProfile": "flat",
+   "equityGlideEnabled": false,
+   "diversifierStart": 0,
+   "taggedFunds": [],
+   "configured": true,
+   "strategyId": "pots-and-valves",
+   "currentAge": 62,
+   "currentAgeAsOf": "2026-12-01",
+   "shapeAgeNow": 62,
+   "retired": true,
+   "firstTaxYear": 2026,
+   "isaBalance": 0
+  }
+ },
+ "accumulationTool": {
+  "settings": {
+   "monthlyContribution": 600
+  },
+  "history": [
+   {
+    "date": "2019-06",
+    "sipp": 52000,
+    "isa": 0,
+    "gia": 0,
+    "total": 52000,
+    "recordedAt": "2019-06-28T09:00:00.000Z"
+   },
+   {
+    "date": "2020-06",
+    "sipp": 81000,
+    "isa": 0,
+    "gia": 0,
+    "total": 81000,
+    "recordedAt": "2020-06-28T09:00:00.000Z"
+   },
+   {
+    "date": "2021-06",
+    "sipp": 118000,
+    "isa": 0,
+    "gia": 0,
+    "total": 118000,
+    "recordedAt": "2021-06-28T09:00:00.000Z"
+   },
+   {
+    "date": "2022-06",
+    "sipp": 160000,
+    "isa": 0,
+    "gia": 0,
+    "total": 160000,
+    "recordedAt": "2022-06-28T09:00:00.000Z"
+   },
+   {
+    "date": "2023-06",
+    "sipp": 205000,
+    "isa": 8000,
+    "gia": 0,
+    "total": 213000,
+    "recordedAt": "2023-06-28T09:00:00.000Z",
+    "isaEntered": true
+   },
+   {
+    "date": "2024-06",
+    "sipp": 262000,
+    "isa": 13000,
+    "gia": 0,
+    "total": 275000,
+    "recordedAt": "2024-06-28T09:00:00.000Z",
+    "isaEntered": true
+   },
+   {
+    "date": "2025-06",
+    "sipp": 330000,
+    "isa": 18000,
+    "gia": 0,
+    "total": 348000,
+    "recordedAt": "2025-06-28T09:00:00.000Z",
+    "isaEntered": true
+   },
+   {
+    "date": "2026-11",
+    "sipp": 412000,
+    "isa": 25000,
+    "gia": 0,
+    "total": 437000,
+    "recordedAt": "2026-11-28T09:00:00.000Z",
+    "isaEntered": true
+   }
+  ]
+ },
+ "decisionTool": {
+  "settings": {
+   "locked": false
+  },
+  "history": []
+ },
+ "budgetTool": null
+}

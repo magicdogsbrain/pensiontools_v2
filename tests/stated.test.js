@@ -236,6 +236,33 @@ describe('nothing a person sees moves (the same day, before and after the upgrad
       expect(text(whereAmIFor(after, { now: NOW }))).toBe(text(whereAmIFor(before, { now: NOW })));
     });
   }
+  // the made-up households and savers the walks of 7.21.0 to 7.24.0 read (tests/fixtures/stored/walk: plans as stored at
+  // version 3, linked in pairs): each plan's settings, config and one test; every page; each pair's Household page
+  const WALK = join(process.cwd(), 'tests', 'fixtures', 'stored', 'walk');
+  for (const file of readdirSync(WALK).filter((f) => f.endsWith('.json')).sort()) {
+    const groups = JSON.parse(readFileSync(join(WALK, file), 'utf8'));
+    for (const [name, plans] of Object.entries(groups)) {
+      it('walk ' + file + ' ' + name + ': settings, config, the one test and every page; the household page of each, text for text', () => {
+        const up = (p, target) => migrateScenario(normalizeScenario(p).scenario, { now: NOW, ...(target ? { target } : {}) }).scenario;
+        const before = plans.map((p) => up(p, 3)), after = plans.map((p) => up(p));
+        before.forEach((b, i) => {
+          const a = after[i];
+          expect(a.schemaVersion, a.id).toBe(SCHEMA_VERSION);
+          const x = withLadderYield(effectiveStressSettings(b, { now: NOW }), { now: NOW });
+          const y = withLadderYield(effectiveStressSettings(a, { now: NOW }), { now: NOW });
+          expect(bytes(noMark(y)), a.id).toBe(bytes(noMark(x)));
+          expect(bytes(simulationConfigFromSettings({}, y, NOW)), a.id).toBe(bytes(simulationConfigFromSettings({}, x, NOW)));
+          expect(bytes(decisionSettingsAsRead(a, { now: NOW })), a.id).toBe(bytes(decisionSettingsAsRead(b, { now: NOW })));
+          expect(text(oneTestRun(y, NOW).r), a.id).toBe(text(oneTestRun(x, NOW).r));
+          for (const step of [null, 'review', 'saving', 'move', 'household', 'month', 'lasts', 'pots', 'about', 'income', 'spend', 'checkin', 'hold', 'budget', 'way']) {
+            expect(text(viewOf(after, a.id, step)), a.id + ' ' + step).toBe(text(viewOf(before, b.id, step)));
+          }
+          expect(text(whereAmIFor(a, { now: NOW })), a.id).toBe(text(whereAmIFor(b, { now: NOW })));
+          if (a.decisionTool && a.decisionTool.settings) expect(decisionSettingsChecksum(a.decisionTool.settings), a.id).toBe(decisionSettingsChecksum(b.decisionTool.settings));
+        });
+      });
+    }
+  }
   it('two linked plans: the household page reads the same figures for each, before and after', () => {
     const A1 = pair('09-couple-a.json'), B1 = pair('10-couple-b.json');
     for (const id of [A1.before.id, B1.before.id]) expect(text(viewOf([A1.after, B1.after], id, 'household'))).toBe(text(viewOf([A1.before, B1.before], id, 'household')));

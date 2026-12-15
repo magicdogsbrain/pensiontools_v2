@@ -38,6 +38,37 @@ const gbp = (v) => '£' + Math.round(+v || 0).toLocaleString('en-GB');
 
 export const RELEASES = [
   {
+    version: '7.25.0', date: '2026-12-15', engineVersion: ENGINE_VERSION,
+    title: 'Your plans now keep what they are tested with',
+    summary: 'Some of what each saved plan is tested with was worked out again every time it was opened: from the day it was made, from settings it never saved, from a saved list of investments. We now write those values into the plan once, as they are today, so the plan reads the same whichever release of the planner opens it. The first time you sign in after this release, a page lists your plans and what will be written into each, offers you a copy of them as they are, and brings them up to date with one press. No figure moves.',
+    changes: [
+      'Bring your plans up to date: shown once, before anything else, the first time you sign in after this release, in both views. It names each plan and lists what will be written into it, in plain words. Until you press the button your plans cannot be opened or changed, and nothing is written.',
+      'Download these plans as they are: one file with each plan exactly as it is saved now. Downloading changes nothing.',
+      'A locked plan keeps, beside its settings, the fund and platform charges, the ISA growth, the way money is taken, the defaults and the start it has been tested with, and the yield its ladder keeps its cost at. While it stays locked under the same lock, a later change to any of those in the planner does not move it.',
+      'What you hold is kept as a dated statement by kind of investment beside the list, written each time you change what you hold.',
+      'How often money is taken is kept under its own name, outside the settings your recorded months are checked against.'
+    ],
+    corrections: [],
+    effects: {
+      budget: [],
+      stress: ['No figure moves: each plan is tested exactly as it was before. Its settings themselves are not touched; the values it was tested with are written beside them.'],
+      strategies: [],
+      decision: ['Recorded months stay tied to their plan: the settings they are checked against are not touched.'],
+      accumulation: [],
+      household: ['Linked plans stay linked; each is brought up to date on its own, and what the two read together does not move.']
+    },
+    actions: [
+      'Signed in, your plans open once you have pressed “Bring my plans up to date” on that page. You can download them as they are first.'
+    ],
+    notes: [
+      'A plan that cannot be brought up to date is named on the page, left exactly as it was saved, and opens as it does now.',
+      'If a plan could not be saved at the press, nothing is written to it and the page offers the press again.',
+      'A tab left open from before this release cannot save a plan that has been brought up to date: it says the plan was updated by a newer version of the planner and asks you to reload the page.',
+      'Plans kept in this window without an account are read up to date each time they open; nothing is asked.',
+      'New plans, copies and plans brought into your account are made in today’s shape and never need the page.'
+    ]
+  },
+  {
     version: '7.24.0', date: '2026-12-15', engineVersion: ENGINE_VERSION,
     title: 'Saving together: two linked plans read as one household while you still save',
     summary: 'When your plan is linked to a partner’s on the Household tab and one or both of you are still saving, a new section, Saving together, reads the two plans as one household. It lists the years that matter for you both, with both ages. On a press it shows how sure each plan is on its own and how sure the two are together, what one change would do (a year later, £100 a month more, spending 10% less), and what would be enough together. Nothing there changes either plan.',

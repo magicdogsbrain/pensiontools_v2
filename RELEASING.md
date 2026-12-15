@@ -248,43 +248,70 @@ of its own: the default in `src/appLayout.js` (`layoutNamed`) changed with its t
 
 Every saved plan carries one whole number at its ROOT, `schemaVersion` (absent = 0, every plan saved
 before 6.15.0). `src/storage/schema.js` holds the one constant, `SCHEMA_VERSION`; the ordered chain
-of upgrades is `MIGRATIONS` in `src/storage/migrations.js`. On every load (signed in, guest, and
-when a plan is created — a new plan, a copy, a guest plan brought into an account) the plan is
-normalised and then moved up the chain, and written back once if anything changed.
+of steps is `MIGRATIONS` in `src/storage/migrations.js`. On every load (signed in, guest, and
+when a plan is created — a new plan, a copy, a guest plan brought into an account, the example) the plan is
+normalised and then moved up the chain in memory. A step that does not ask (`ask: false`) is written
+back silently on the next save; a step that asks (`ask: true`, from step 4 in 7.25.0) is never written
+silently for a signed-in person: their plans below it are brought up to date only by the page "Bring
+your plans up to date" (`src/storage/upToDate.js`, drawn by `src/ui/upToDatePage.js` and
+`src/v7/screens/UpToDateScreen.jsx`), and until it is pressed such a plan cannot be opened or saved
+(`PlanNeedsUpdateError`). Guests are upgraded in memory and never asked.
 `tests/migrations.test.js` enforces the contract: `SCHEMA_VERSION` must equal the last entry's `to`
-and the chain must be contiguous from 1 — so you cannot bump without a migration, or add a
-migration without bumping.
+and the chain must be contiguous from 1 — so you cannot bump without a step, or add a step without
+bumping.
 
-**When to add one.** Only when the SHAPE of a saved plan changes: a key renamed, moved or split, a
-value that must be written down once instead of worked out on every load. A new optional key that
-is read with a default needs no migration.
+**When to add one.** When the SHAPE of a saved plan changes (a key renamed, moved or split), or when a
+reader takes something from outside the plan's stored fields that must now be written down once instead
+of worked out on every load. A new optional key that is read with a default needs no step.
 
-**How to add one.**
+**The procedure.** One release, one step, in this order:
 
 1. Bump `SCHEMA_VERSION` by one in `src/storage/schema.js`.
-2. Append ONE entry to `MIGRATIONS`: `{ to: <new version>, name: '<plain English>', up(scenario, { now }) }`.
-   Never edit an entry that has shipped — plans in the wild have already been through it.
-3. Add a fixture of the OLD shape to `tests/fixtures/plans/` (see `build.mjs`), so the corpus keeps
-   a plan that has to make the journey, and update the "this release is schema version N" test.
-4. Say what it does to saved plans in the release note's `effects{}`.
+2. Append ONE entry to `MIGRATIONS`: `{ to, name, ask, says, roots?, up(scenario, { now }) }`. `ask`:
+   true when the step writes values the person has been tested with (they see the page and press once);
+   false for a pure reshaping nobody would notice. `says`: what the step does, in plain words a person
+   reads on the page (no code, no "schema", no "migration", no version numbers). `roots`: every new root
+   key the step may add (the runner refuses any other). Never edit an entry that has shipped — plans in the
+   wild have already been through it.
+3. Add the reader's entry to the inventory in `src/storage/stated.js` (`INVENTORY`): what was read from
+   outside the stored fields, where it is now written (`stored`), the reader that takes it, and which
+   step wrote it — or, for a value that is ours to maintain (tax bands, the State Pension, market
+   assumptions), why it is left following the app. Readers take the stored value first; the old
+   inference stays only as the fallback for a plan not yet brought up to date, counted by
+   `noteFallback` (tests/stated.test.js requires zero for every up-to-date plan).
+4. Add a made-up plan of each kind at the new version to `tests/fixtures/stored/v<N>/` (and the old
+   versions, if a new kind is added), and the before/after tests: every figure and every line of words a
+   person sees is the same read from the old version and from the new one.
+5. Regenerate the shape file with `UPDATE_SHAPE=1 npx vitest run tests/storedShape.test.js` and read
+   the diff of `tests/fixtures/stored/shape-v<N>.json`: every key a writer puts into a plan is in it, and
+   a key nobody meant to store fails the test.
+6. If the step asks, update the page's words in `src/v7/copy/upToDate.js` and the lines in
+   `statedLines` (stated.js), and add a signed-in journey with raw old-shape plans (as
+   `e2e/signed-in/j28-plans-up-to-date.spec.js`).
+7. Say what it does to saved plans in the release note's `effects{}`.
+
+**No reverse steps.** There is no step down the chain, and none is added: an older bundle cannot run a
+newer step's reverse, because it does not have that code, and a reverse would lose what the newer
+version added. The way back is the copy the page offers to download first, and the guard below.
 
 **Rules for every step** (the runner refuses a step that breaks the ones marked *enforced*, and
 the plan is then left exactly as it was):
 
-- Pure and synchronous. No storage, no DOM; the clock is the `now` passed in. The result must not
-  depend on today's date (the tests run each fixture either side of 6 April).
+- Pure and synchronous. No storage, no DOM; the clock is the `now` passed in, never read.
 - Patch paths; keep every key you do not know. Never rebuild an object from a fixed list of keys —
   the write-back is a full replace, so anything left out is gone for good. No root key may
-  disappear (*enforced*).
+  disappear, and only the root keys the entry names in `roots` may be added (*enforced*).
 - Idempotent: run on its own output it changes nothing.
 - Never touch `planDocument`, `planDocumentArchive`, `decisionTool.planOfRecord`,
   `decisionTool.planOfRecordArchive` or `decisionTool.history` (*enforced*). They are the record of
   what was committed; change how they are READ instead.
 - **Never add, rename or remove a key inside `decisionTool.settings` of a plan that is locked or
-  has records** (*enforced*). That map is what `decisionSettingsChecksum` hashes; move it and every
-  recorded month shows as "under previous settings". Put new things at the root or under a new map.
+  has records, nor inside `stressTool.settings` of a locked plan** (*enforced*). Those maps are what
+  `decisionSettingsChecksum` and the stress run keys hash; move them and every recorded month shows as
+  "under previous settings". Put new things beside them at the root (step 4: `stated`, `heldNow`).
 - A step that throws abandons the whole chain for that plan: nothing is written, the plan opens as
-  it is, and the next load tries again. There is no backup collection — this rule is the safety.
+  it is, and the page names it as one that cannot be brought up to date. There is no backup collection —
+  this rule and the downloaded copy are the safety.
 
 **Old tabs.** A tab left open across a deploy still runs the old code. Every save first reads the
 stored plan's `schemaVersion`; if it is greater than the tab's `SCHEMA_VERSION` the save is refused

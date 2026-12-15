@@ -25,7 +25,7 @@
  *    passed in, `error` set, `changed` false — the stored plan is left as it is and opens as it is.
  *
  * Every step says (7.25.0) whether it needs the person (`ask`: a signed-in person whose plans are below a step that asks sees
- * one page and brings them up to date with one press — services/PlansUpToDate.js — and nothing writes such a step silently)
+ * one page and brings them up to date with one press — storage/upToDate.js — and nothing writes such a step silently)
  * and what it does in plain words (`says`, for that page). There are no reverse steps: the way back is the copy the page
  * offers to download first (RELEASING.md, "Saved-plan schema version").
  *
@@ -33,6 +33,7 @@
  *  - the plan's start / timing pin (PlanTiming.pinTiming): it is derived from today's date and from the
  *    Budget's age, so it cannot be a pure step whose result is the same either side of 6 April. It is read in
  *    memory on load (StressRepository.loadStressDBAsync) and stored with the person's next save of the settings (7.12.0);
+ *    step 4 writes it beside the settings of a locked plan only (a draft starts now until it is saved: stated.js draftStart);
  *  - the "Declining with age" spending bake (Stress and Decision copies): it is computed on the settings
  *    merged over defaults with Math.pow, and the Decision copy is checksummed;
  *  - the merge of default Stress settings: a default is not something the person saved.

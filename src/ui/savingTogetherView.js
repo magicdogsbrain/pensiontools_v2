@@ -15,6 +15,7 @@
  *   savingTabLineHtml()                    the Saving tab's line that the two are read together here
  */
 import { in20 } from '../answers/plan/fourNumbers.js';
+import { pctText } from '../services/OneAnswer.js';
 import { WAY } from '../v7/copy/way.js';
 import { taxYearLabel } from '../services/PlanTiming.js';
 import { personNameOf } from '../answers/plan/household.js';
@@ -22,7 +23,9 @@ import { personNameOf } from '../answers/plan/household.js';
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const pounds = (v) => '£' + Math.round(Math.abs(+v || 0)).toLocaleString('en-GB');
-const pct = (w) => (isNum(w) ? Math.round(w * 1000) / 10 + '%' : '');
+// one decimal, never rounded across a line of the futures of 20 (OneAnswer.pctText): never "100%" beside 19 of 20
+const LINES20 = Array.from({ length: 19 }, (_, i) => 5 * (i + 1));
+const pct = (w) => (isNum(w) ? pctText(w * 100, 1, LINES20).replace(/\.0%$/, '%') : '');
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const LEVEL = { careful: { name: 'Careful', need: 19 }, balanced: { name: 'Balanced', need: 18 }, bold: { name: 'Bold', need: 14 } };
 const levelOf = (id) => LEVEL[id] || LEVEL.balanced;
@@ -152,8 +155,10 @@ export function assumesWords(view) {
     out.push('From then, each plan pays its own spending from its own pots and its own income. When one plan’s money runs out, the other’s pays that spending too, and the money runs out when what is left cannot pay for you both.');
   } else {
     const f = view.firstStop, s = f === 'a' ? 'b' : 'a';
-    const from = P[f].saving ? 'from ' + taxYearLabel(P[f].firstTaxYear) : 'from now';
-    out.push(cap(N.subj(f, 'draws', 'draw')) + ' ' + from + ', paying ' + N.pos(f) + ' own spending from ' + N.pos(f) + ' own pots and income.');
+    if (P[f].saving) {
+      out.push('Until ' + N.subj(f, 'stops', 'stop') + ', in ' + taxYearLabel(P[f].firstTaxYear) + ', you both keep paying in and nothing is taken out.');
+      out.push('From then, ' + N.subj(f, 'draws', 'draw') + ', paying ' + N.pos(f) + ' own spending from ' + N.pos(f) + ' own pots and income.');
+    } else out.push(cap(N.subj(f, 'draws', 'draw')) + ' from now, paying ' + N.pos(f) + ' own spending from ' + N.pos(f) + ' own pots and income.');
     out.push('Until ' + N.subj(s, 'stops', 'stop') + ', in ' + taxYearLabel(P[s].firstTaxYear) + ', ' + N.subj(s, 'keeps', 'keep') + ' paying in and nothing is taken out; in every future, ' + N.pos(s) + ' pension grows by what goes in and by what markets do in that future. '
       + cap(N.pos(s)) + ' pay is not counted towards ' + N.pos(f) + ' spending, so if ' + N.pos(f) + ' money runs out before then, the household’s money counts as run out.');
     out.push('Once you both draw, when one plan’s money runs out the other’s pays that spending too, and the money runs out when what is left cannot pay for you both.');
@@ -211,8 +216,8 @@ export function enoughWords(view, res) {
   else if (q.none) out.push('Nothing goes into either pension now, so there are no shares to keep: the least more a month is not worked out.');
   else if (q.reach === false) out.push('Even ' + pounds(q.most) + ' a month more going in, shared as you pay in now, does not bring the household to ' + lv + '.');
   else if (isNum(q.extra)) {
-    const parts = (q.parts || []).map((x) => N.label(x.who) + ' ' + pounds(x.extra)).join(', ');
-    out.push(pounds(q.extra) + ' a month more going into your pensions, shared as you pay in now (' + parts + '), brings the household to ' + lv + ': the money lasts in ' + futuresOf(q.chance) + '.');
+    const parts = (q.parts || []).map((x) => (x.who === 'a' && !N.people ? 'yours ' : x.who === 'b' && !N.people ? 'your partner’s ' : N.label(x.who) + '’s ') + pounds(x.extra)).join(' and ');
+    out.push(pounds(q.extra) + ' a month more going into your pensions, shared as you pay in now (' + parts + ' a month), brings the household to ' + lv + ': the money lasts in ' + futuresOf(q.chance) + '.');
   }
   for (const s of res.stops || []) {
     if (s.failed) { out.push(cap(N.pos(s.who)) + ' earliest stop: ' + TOGETHER_WORDS.notWorked + '.'); continue; }

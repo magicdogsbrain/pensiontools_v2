@@ -14,6 +14,7 @@
  *   planStage(scenario, { now })               deriveStage on those settings
  *   whereAmIInputs(scenario, { now })          exactly what the planner's whereAmINow gathers
  *   whereAmIFor(scenario, { now })             whereAmI on the plan document, or null without one
+ *   potsAsRecordedFor(scenario, { now })       the pots as last recorded, with or without a plan document (7.25.1)
  *   moveInputs(scenario, { now })              the Transition page's target, diff and progress
  *   thisMonth(now)                             'YYYY-MM': the month Monthly Entry opens on
  *
@@ -23,13 +24,13 @@
 import { DRAWDOWN_DEFAULTS, TAX_DEFAULTS, SIMULATION_DEFAULTS } from '../constants.js';
 import { getDefaultStressSettings } from '../storage/stressDefaults.js';
 import { smileToSteps, compileSteps } from './IncomeSchedule.js';
-import { pinTiming } from './PlanTiming.js';
+import { pinTiming, planYearOf } from './PlanTiming.js';
 import { budgetAgesKnown, defaultBudget } from './BudgetModel.js';
 import { DEFAULT_CHARGES_PCT } from './Charges.js';
 import { DEFAULT_ISA_GROWTH } from './IsaGrowth.js';
 import { isLockedSettings } from './LockedPlanGuard.js';
 import { deriveStage } from './LifeStage.js';
-import { whereAmI, buildTargetMix, CONTRACT_STRATEGIES } from './PlanDocument.js';
+import { whereAmI, buildTargetMix, CONTRACT_STRATEGIES, potsAsRecorded, measureDocOf } from './PlanDocument.js';
 import { documentLadder, ladderPosition, startsOnOf } from './LadderPosition.js';
 import { targetHoldings, diffHoldings, progress, yearNeedsOf } from './TransitionPlanner.js';
 import { normaliseHoldings } from './HoldingsRecord.js';
@@ -42,7 +43,7 @@ import { isaTodayOf, pensionTodayOf } from './PensionToday.js';
 import { sippTodayOf } from './PotsAtRetirement.js';
 import { accessMethodOf } from '../reading/access.js';
 import { ladderYieldMarkOf } from './LadderYield.js';
-import { statedOf, isStatedPlan, statedLockHolds, noteFallback, readStatedOf, READ_MARK, ABSENT_KEYS, LADDER_KEYS, TIMING_KEYS, DECLINING_STRESS_KEYS, OURS_DEFAULT_KEYS } from '../storage/stated.js';
+import { heldNowOf, statedOf, isStatedPlan, statedLockHolds, noteFallback, readStatedOf, READ_MARK, ABSENT_KEYS, LADDER_KEYS, TIMING_KEYS, DECLINING_STRESS_KEYS, OURS_DEFAULT_KEYS } from '../storage/stated.js';
 
 /**
  * Default stress database structure.
@@ -385,9 +386,16 @@ export function historyAscending(scenario, limit = 500) {
 }
 
 /**
+ * What you hold, for the pots as last recorded (7.25.1): the plan's dated statement (`heldNow`, storage/stated.js) on a plan
+ * brought up to date — null when it states none; undefined on a plan not yet brought up to date, whose saved list is read
+ * as before (DrawingPot.heldCandidate).
+ */
+const heldOf = (sc) => (isStatedPlan(sc) ? heldNowOf(sc) : undefined);
+
+/**
  * Exactly what the planner's whereAmINow gathers (index.html): the history ascending (at most 500), the ladder from the
  * plan document only (never rebuilt at today's prices), the saver's pot records when the document holds a path, what you
- * hold, and the tax years' set-ups.
+ * hold (the saved list, and the plan's statement of it: heldOf), and the tax years' set-ups.
  */
 export function whereAmIInputs(scenario, { now = new Date() } = {}) {
   const sc = scenario || {};
@@ -404,7 +412,7 @@ export function whereAmIInputs(scenario, { now = new Date() } = {}) {
   const accHistory = doc && doc.accumulation && Array.isArray(sc.accumulationTool && sc.accumulationTool.history) ? sc.accumulationTool.history : [];
   const holdings = normaliseHoldings(sc.holdings);
   const taxYears = (sc.decisionTool && sc.decisionTool.taxYears) || null;
-  return { today: now, history, ladderPos, accHistory, holdings, taxYears, ladderInDocument: !!(doc && documentLadder(doc, doc.strategy && doc.strategy.id || null)) };
+  return { today: now, history, ladderPos, accHistory, holdings, held: heldOf(sc), taxYears, ladderInDocument: !!(doc && documentLadder(doc, doc.strategy && doc.strategy.id || null)) };
 }
 
 /**
@@ -416,6 +424,25 @@ export function whereAmIFor(scenario, { now = new Date() } = {}) {
   if (!doc) return null;
   const { ladderInDocument, ...inputs } = whereAmIInputs(scenario, { now: readDayOf(scenario, now) });
   return whereAmI(doc, inputs);
+}
+
+/**
+ * The pots as last recorded (7.25.1), with or without a plan document: PlanDocument.potsAsRecorded on the same inputs
+ * whereAmIFor hands whereAmI (the records ascending, What you hold, the day — a closed plan's last day), so with a document
+ * its parts are whereAmI's pot parts, figure for figure. Which accounts count is read from the document, else from the
+ * plan's settings as a document would be written from them (PlanDocument.measureDocOf). Pure; nothing is written.
+ * `beforeStart`: a plan that retires later, still before its first tax year — its pots are read by the saver's own readers
+ * (services/PensionToday.js), and its tests grow them to the stop, so the drawing pages do not start from this reading.
+ * @returns {{ source: 'record'|'holdings'|null, asOf, at, pension, parts, missing, measure, beforeStart: boolean, document: boolean }}
+ */
+export function potsAsRecordedFor(scenario, { now = new Date() } = {}) {
+  const sc = scenario || {};
+  const day = readDayOf(sc, now);
+  const doc = sc.planDocument && sc.planDocument.timing ? sc.planDocument : null;
+  const of = doc || measureDocOf(effectiveStressSettings(sc, { now: day }), day);
+  const reading = potsAsRecorded(of, { today: day, history: historyAscending(sc), holdings: normaliseHoldings(sc.holdings), held: heldOf(sc) });
+  const beforeStart = of.timing.mode === 'future' && planYearOf(day, +of.timing.firstTaxYear) < 0;
+  return { ...reading, beforeStart, document: !!doc };
 }
 
 /**

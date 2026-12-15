@@ -44,8 +44,16 @@ export function figuresLead(rv) {
   if (F.from === 'holdings') return 'Your figures are the amounts you last saved' + (F.month ? ', dated ' + monthWords(F.month) : '') + ': ' + total + ' in all.';
   if (F.from === 'potRecord') return 'Your figures are from your pot record' + (F.month ? ' for ' + monthWords(F.month) : '') + ': ' + total + ' in all.';
   if (F.from === 'today') return 'Your pots today, as you entered them: ' + total + ' in all.';
-  return (rv.hasRecords ? 'No pot has been recorded since the plan was locked' : 'There are no records yet') + ', so these are the plan\'s own starting figures: ' + total + ' in all.';
+  return (PLAN_FIGURES_WHY[F.why] || PLAN_FIGURES_WHY[rv.hasRecords ? 'noPots' : 'none']) + ', so these are the plan\'s own starting figures: ' + total + ' in all.';
 }
+
+/** Why the figures are the plan's own (services/Review.js figuresOf `why`), as the lead says it. */
+export const PLAN_FIGURES_WHY = Object.freeze({
+  none: 'There are no records yet',
+  unlocked: 'Your plan is not locked',
+  noPots: 'Your records hold no pot figures',
+  notStarted: 'Your plan has not started yet'
+});
 
 export function bandWords(b) {
   if (!b) return null;

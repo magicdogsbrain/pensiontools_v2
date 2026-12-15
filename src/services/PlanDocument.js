@@ -32,7 +32,7 @@ import { ENGINE_VERSION } from '../strategies/version.js';
 import { VERSION } from '../constants.js';
 import { toAgeAsWritten, planToAgeOf } from './AgeConvention.js';
 import { takenAgainstPlan } from './YearPlan.js';
-import { drawingPensionOf, drawingIsaOf, wrapperFigure, diversifierFigure, monthOf, monthsBetween } from './DrawingPot.js';
+import { wrapperFigure, monthOf, monthsBetween, monthRecordCandidates, heldCandidate, newestPart } from './DrawingPot.js';
 
 // 2 (6.13.0): `holdingsAtLock` — what the person held when the plan was locked, from the holdings record —
 // for every strategy; the accumulation path projects from the holdings record or the recorded pot today,
@@ -171,7 +171,7 @@ export function buildTimeline({ settings, timing, p, r, layers }) {
       y, taxYear: taxYearLabel(timing.firstTaxYear + y), age,
       gross: Math.round(gross), sp: Math.round(sp), other: Math.round(other), lump: Math.round(lr.lump || 0),
       contract: Math.round(lr.contract || 0), market: Math.round(lr.market || 0),
-      lumpIn: windfalls.filter((w) => w && +w.amount > 0 && +w.year === y).map((w) => ({ label: w.label || 'Lump sum', amount: +w.amount, wrapper: w.wrapper || 'cash' })),
+      lumpIn: lumpsInOf(windfalls, y),
       lumpOut: spends.filter((w) => w && +w.amount > 0 && w.year != null && y >= +w.year && y < +w.year + Math.max(1, +w.years || 1)).map((w) => ({ label: w.label || 'One-off spend', amount: +w.amount / Math.max(1, +w.years || 1) })),
       cashYear: yr ? yr.from === 'cash' : false,
       source: yr ? (yr.from === 'cash' ? 'cash' : yr.from === 'none' ? 'uncovered' : yr.from) : null,
@@ -179,6 +179,39 @@ export function buildTimeline({ settings, timing, p, r, layers }) {
     });
   }
   return out;
+}
+
+/** The lump sums a plan's settings bring in at plan year `y` (a document's timeline row `lumpIn`; measureDocOf reads them too). */
+function lumpsInOf(windfalls, y) {
+  return (Array.isArray(windfalls) ? windfalls : []).filter((w) => w && +w.amount > 0 && +w.year === y).map((w) => ({ label: w.label || 'Lump sum', amount: +w.amount, wrapper: w.wrapper || 'cash' }));
+}
+
+/** The ISA and taxable account a plan is priced with, and how its ISA is drawn (a document's `pots`; measureDocOf reads them too). */
+function pricedPotsOf(settings, params) {
+  const s = settings || {};
+  return { isa: Math.round(params.sippTotal > 0 ? (+params.isaTotal || 0) : (+s.isaBalance || 0)), gia: Math.round(+s.taxableStart || 0), isaPolicy: s.isaDrawdownStrategy || null };
+}
+
+/**
+ * (7.25.1) For a plan with no plan document, the few parts of one that say which accounts its pots are counted in (bandMeasure)
+ * and when its first tax year is: the way of drawing, the ISA and taxable account it is priced with, how its ISA is drawn, its
+ * diversifiers and the years its lump sums arrive, each as buildPlanDocument would write it from the same settings. Never
+ * stored and never a document: only potsAsRecorded and bandMeasure read it.
+ * @param {object} settings  the Stress settings as read (PlanReading.effectiveStressSettings)
+ */
+export function measureDocOf(settings, now = new Date()) {
+  const s = settings || {};
+  const timing = deriveTiming(s, now);
+  const strategyId = s.strategyId || 'pots-and-valves';
+  const params = cleanParams(strategyId, s.strategyParams);
+  const windfalls = Array.isArray(s.windfalls) ? s.windfalls : [];
+  const years = [...new Set(windfalls.filter((w) => w && +w.amount > 0 && Number.isInteger(+w.year) && +w.year >= 0).map((w) => +w.year))].sort((a, b) => a - b);
+  return {
+    timing: { mode: timing.mode, firstTaxYear: timing.firstTaxYear },
+    strategy: { id: strategyId },
+    pots: { ...pricedPotsOf(s, params), allocation: { diversifierStart: +s.diversifierStart || 0 } },
+    timeline: years.map((y) => ({ y, lumpIn: lumpsInOf(windfalls, y) }))
+  };
 }
 
 /** Target mix by plan year for the pot strategies (a contract strategy holds its ladder instead). */
@@ -269,8 +302,7 @@ export function buildPlanDocument({ planName = 'My plan', settings = {}, p = nul
     layers: { sp: layers.sp, other: layers.other, events: layers.events, floorVals: layers.floorVals, ageNow: layers.ageNow, horizonAge: layers.horizonAge, budgetGross, essentials },
     timeline: buildTimeline({ settings, timing, p, r, layers }),
     pots: {
-      sipp: Math.round(potToday), isa: Math.round(params.sippTotal > 0 ? (+params.isaTotal || 0) : (+settings.isaBalance || 0)), gia: Math.round(+settings.taxableStart || 0),
-      isaPolicy: settings.isaDrawdownStrategy || null, taxableMix: settings.taxableMix || null,
+      sipp: Math.round(potToday), ...pricedPotsOf(settings, params), taxableMix: settings.taxableMix || null,
       potAtRetirement: settings.potAtRetirement || null,
       // The plan year the pots above belong to (6.50.0): a plan locked in its year N was run from today's pots, so its
       // band's year 0 is plan year N (potReading). Absent = 0: every document locked in year 0 or before. 0, written: a
@@ -430,59 +462,57 @@ export function pricesSinceStart(doc, at, taxYears = null) {
 
 /**
  * The pot to set against the band (6.20.1): the same accounts the band counts, at a known date.
- * Pension: `potsToday` (a figure the caller has already made like the band, in today's pounds — taken as given), else
- * the latest Decision record's equity + bond + cash (on a ladder plan: the growth part, the gilts still to pay and the
- * cash), else the SIPP lines under What you hold. A Pots & Valves plan holding diversifiers: the record does not keep
- * them, so the newer source is used — What you hold whole when its SIPP figure is as new as the record (same month or
- * later), else the record plus the diversifier lines under What you hold, with their own date. ISA: What you hold.
- * Taxable account: the record's start-of-month balance, else What you hold. A figure the band needs and nobody has
- * given is listed in `missing`; nothing is then compared.
+ * `potsToday` (a figure the caller has already made like the band, in today's pounds) is taken as given; else the pots as last
+ * recorded (potsAsRecorded, the one reader of them).
  */
-function potLikeTheBand(doc, { today, history, potsToday, holdings }) {
-  const measureAt = (at) => bandMeasure(doc, { planYear: planYearAt(at, +doc.timing.firstTaxYear) });
+function potLikeTheBand(doc, { today, history, potsToday, holdings, held }) {
   if (potsToday != null) {
     const t = today.toISOString().slice(0, 10), at = monthOf(today);
-    return { source: 'today', asOf: t, at, pension: Math.round(+potsToday), parts: [{ key: 'all', value: +potsToday, source: 'today', asOf: t }], missing: [], measure: measureAt(at) };
+    return { source: 'today', asOf: t, at, pension: Math.round(+potsToday), parts: [{ key: 'all', value: +potsToday, source: 'today', asOf: t }], missing: [], measure: bandMeasure(doc, { planYear: planYearAt(at, +doc.timing.firstTaxYear) }) };
   }
-  const diversifiers = bandMeasure(doc).diversifiers;   // a property of the plan, not of the year
+  return potsAsRecorded(doc, { today, history, holdings, held });
+}
+
+/**
+ * The pots as last recorded (7.25.1: ONE reader, which needs no plan document): each account the plan counts, with where its
+ * figure came from and its month. whereAmI's pot reading takes its parts from here, and so do the Review, This period and
+ * every test "from today's figures" (PlanReading.potsAsRecordedFor), with or without a document.
+ * `of` is the plan document, or, for a plan with none, measureDocOf(its settings): only which accounts the plan counts
+ * (bandMeasure) and its first tax year are read from it.
+ * The figures come from dated candidates (services/DrawingPot.js): the month records (the newest pot record's pension, by
+ * class where it holds them, and taxable account; the newest typed ISA) and What you hold (the plan's statement `held`, else
+ * its saved list). ONE rule for every account: the newest dated figure wins. A tie of months goes to the record for the
+ * pension and the taxable account, and to What you hold for the ISA; on a Pots & Valves plan holding diversifiers (which a
+ * record does not keep) What you hold wins a tie for the pension and the taxable account too, and when a record wins the
+ * pension the diversifiers held are added beside it with their own date. A figure the plan counts and nobody has given is
+ * listed in `missing`.
+ * @returns {{ source: 'record'|'holdings'|null, asOf, at, pension, parts: [{ key, value, source, asOf }], missing, measure }}
+ */
+export function potsAsRecorded(of, { today, history, holdings, held = undefined }) {
+  const measureAt = (at) => bandMeasure(of, { planYear: planYearAt(at, +of.timing.firstTaxYear) });
+  const diversifiers = bandMeasure(of).diversifiers;   // a property of the plan, not of the year
+  const heldNow = heldCandidate({ held, holdings });
+  const candidates = [...monthRecordCandidates(history), ...(heldNow ? [heldNow] : [])];
+  const recordTie = diversifiers ? 'holdings' : 'record';
   const missing = [], extra = [];
-  let source = null, pension = null, asOf = null, rec = null;
-  // the one rule for the pension a drawn plan holds now (services/DrawingPot.js), which the pension today reads too
-  const drawn = drawingPensionOf({ history, holdings, diversifiers });
-  const found = drawn && drawn.found;
-  if (drawn && drawn.source === 'record') {
-    source = 'record'; rec = found.rec; asOf = drawn.asOf; pension = drawn.pension;
-    if (diversifiers) {
-      const div = diversifierFigure(holdings);
-      if (!div) missing.push('diversifiers');
-      else if (div.value > 0) extra.push({ key: 'diversifiers', value: div.value, source: 'holdings', asOf: div.asOf });
-    }
-  } else if (drawn) { source = 'holdings'; pension = drawn.pension; asOf = drawn.asOf; }
+  const pen = newestPart(candidates, 'pension', recordTie);
+  const source = pen ? pen.from : null, asOf = pen ? pen.asOf : null;
+  if (pen && source === 'record' && diversifiers) {
+    const div = heldNow && heldNow.parts.diversifiers;
+    if (!div) missing.push('diversifiers');
+    else if (div.value > 0) extra.push({ key: 'diversifiers', value: div.value, source: 'holdings', asOf: div.asOf !== undefined ? div.asOf : heldNow.asOf });
+  }
   const at = monthOf(asOf) || monthOf(today);
   const measure = measureAt(at);
   if (source == null) return { source: null, asOf: null, at, pension: null, parts: [], missing: ['pension'], measure };
-  const parts = [{ key: 'pension', value: pension, source, asOf }, ...extra];
-  if (measure.isa) {
-    // the ISA (7.12.0): the one rule for a drawn plan's ISA (services/DrawingPot.js drawingIsaOf), which the ISA today reads
-    // too — nothing must be pressed for a reading
-    const isa = drawingIsaOf({ history, holdings });
-    if (isa) parts.push({ key: 'isa', value: isa.value, source: isa.source, asOf: isa.asOf });
-    else missing.push('isa');
+  const parts = [{ key: 'pension', value: pen.value, source, asOf }, ...extra];
+  for (const [key, tieTo] of [['isa', 'holdings'], ['gia', recordTie]]) {
+    if (!measure[key]) continue;
+    const x = newestPart(candidates, key, tieTo);
+    if (x) parts.push({ key, value: x.value, source: x.from, asOf: x.asOf });
+    else missing.push(key);
   }
-  if (measure.gia) {
-    let gia = null;
-    if (rec && numOrNull(rec.gia) != null) gia = { value: +rec.gia, source: 'record', asOf };
-    else if (rec) {
-      // Drawn to nothing as planned: the Decision tool pre-fills each month's balance from the last one's after-draw
-      // figure, and a £0 balance is not written to the record — the last record that carried it says so.
-      const prev = found.recs.slice(0, found.idx).reverse().find((h) => numOrNull(h.gia) != null);
-      if (prev && numOrNull(prev.giaBalanceAfter) != null && +prev.giaBalanceAfter <= 1) gia = { value: 0, source: 'record', asOf };
-    }
-    if (!gia) { const g = wrapperFigure(holdings, 'GIA'); if (g) gia = { value: g.value, source: 'holdings', asOf: g.asOf }; }
-    if (gia) parts.push({ key: 'gia', ...gia });
-    else missing.push('gia');
-  }
-  return { source, asOf, at, pension: Math.round(pension), parts, missing, measure };
+  return { source, asOf, at, pension: Math.round(pen.value), parts, missing, measure };
 }
 
 /**
@@ -529,9 +559,9 @@ export function bandAt(wc, yi, frac = 0) {
  *  - `verdict: 'band'` — `band` is set.
  * Stale figures (more than three months older than today) are listed in `stale`.
  */
-function potReading(doc, wc, { today, history, potsToday, holdings, taxYears }) {
+function potReading(doc, wc, { today, history, potsToday, holdings, held, taxYears }) {
   const fty = +doc.timing.firstTaxYear;
-  const P = potLikeTheBand(doc, { today, history, potsToday, holdings });
+  const P = potLikeTheBand(doc, { today, history, potsToday, holdings, held });
   const pY = planYearAt(P.at, fty);
   if (doc.timing.mode === 'future' && pY < 0) return null;
   // Which point of the band the pot's month is. A document locked in its plan year 0 or before: plan year pY, months into
@@ -588,12 +618,13 @@ function engineBefore(v, than) {
 /**
  * Where the user stands today against the document. Pure; the document is only read.
  * `holdings` is today's holdings record (or its lines): when no month has been recorded and no pot is passed
- * in, its SIPP total stands in as the pension — never the pots the strategy was tested on (6.13.0).
+ * in, its SIPP total stands in as the pension — never the pots the strategy was tested on (6.13.0). `held` (7.25.1): the plan's
+ * dated statement of what is held (storage/stated.js heldNowOf), read in the list's place on a plan brought up to date.
  * The pot set against the band counts what the band counts (6.20.1; see `bandMeasure`, `potLikeTheBand`), in the
  * band's pounds (`taxYears`: the Decision tool's tax-year set-ups, for the CPI entered each year — see
  * `pricesSinceStart`), and the band is read at the pot's own month (`bandAt`). A figure the band needs that is missing → `pot.missing`, no reading; a band that is not the same measure → no verdict.
  */
-export function whereAmI(doc, { today = new Date(), history = [], potsToday = null, ladderPos = null, accHistory = [], holdings = null, taxYears = null } = {}) {
+export function whereAmI(doc, { today = new Date(), history = [], potsToday = null, ladderPos = null, accHistory = [], holdings = null, held = undefined, taxYears = null } = {}) {
   if (!doc || !doc.timing) return null;
   const ledgerPot = pensionPotFromHoldings(holdingsLines(holdings));
   const ledgerAsOf = holdings && !Array.isArray(holdings) && holdings.updatedAt ? holdings.updatedAt : null;
@@ -636,7 +667,7 @@ export function whereAmI(doc, { today = new Date(), history = [], potsToday = nu
   const tp = takenAgainstPlan(recs);
   // The pot against the band (6.20.1): the same accounts, read at the same point in the plan — see potReading.
   const wc = doc.strategy?.r?.cones?.wealth || null;
-  const pot = wc ? potReading(doc, wc, { today, history, potsToday, holdings, taxYears }) : null;
+  const pot = wc ? potReading(doc, wc, { today, history, potsToday, holdings, held, taxYears }) : null;
   return {
     today: today.toISOString().slice(0, 10), planYear: y, planYears: N, beforeStart, taxYear, age,
     planStart: taxYearLabel(fty),

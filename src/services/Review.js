@@ -18,7 +18,7 @@
  *
  * Words: tell, never instruct. "Falls short", never "fails". Today's money, after tax unless it says before tax.
  */
-import { historyAscending, planStage, whereAmIFor } from './PlanReading.js';
+import { historyAscending, planStage, whereAmIFor, potsAsRecordedFor } from './PlanReading.js';
 import { deriveTiming, taxYearLabel, taxYearStartOf, earlyPensionDrawOf } from './PlanTiming.js';
 import { potEntriesOf, potMoveOf, betweenOf, pricesBetween, comingUpOf, recordMonthsOf } from './WhatsChanged.js';
 import { DECISION_ASSUMED_CPI } from './InflationModel.js';
@@ -82,9 +82,18 @@ function latestByClass(plan) {
   return { month: String(r.date || '').slice(0, 7), shares: n(r.byClass.shares), bonds: n(r.byClass.bonds), cash: n(r.byClass.cash), other: n(r.byClass.other) };
 }
 
-/** Today's figures: the latest record (a month recorded, or the amounts last saved), a saver's pots today, else the plan's own. */
-function figuresOf(plan, ctx, { w, saving }) {
-  const parts = w && w.pot && Array.isArray(w.pot.parts) ? w.pot.parts.filter((x) => x && x.key !== 'all' && Number.isFinite(+x.value)) : [];
+/**
+ * Today's figures: the pots as last recorded (a month recorded, or the amounts last saved: PlanReading.potsAsRecordedFor, the
+ * one reader, with or without a plan document since 7.25.1) on a locked plan being drawn, a saver's pots today, else the plan's
+ * own. With the plan's own, `why` says why: 'none' (nothing recorded), 'unlocked' (a plan not locked starts its test from its
+ * own figures), 'noPots' (records that hold no pot figure), 'notStarted' (a plan whose start is still ahead).
+ */
+function figuresOf(plan, ctx, { w, saving, locked = false, hasRecords = false }) {
+  // the reading a document's strip makes (whereAmI's pot) is this same reader's; without a document it is read all the same
+  const want = (w && w.pot) || (locked && !saving);
+  const read = want ? safe(() => potsAsRecordedFor(plan, { now: ctx.now }), null) : null;
+  const usable = read && !(read.beforeStart && !(w && w.pot));
+  const parts = usable && Array.isArray(read.parts) ? read.parts.filter((x) => x && x.key !== 'all' && Number.isFinite(+x.value)) : [];
   if (parts.length && parts.some((x) => x.key === 'pension' && x.source)) {
     const pots = parts.map((x) => ({ key: x.key, value: Math.round(+x.value), source: x.source, month: x.asOf ? String(x.asOf).slice(0, 7) : null }));
     const pen = pots.find((x) => x.key === 'pension');
@@ -101,13 +110,20 @@ function figuresOf(plan, ctx, { w, saving }) {
     const pots = [{ key: 'pension', value: Math.round(+p.value || 0), source: p.from, month: p.asOf ? String(p.asOf).slice(0, 7) : null }];
     if (+i.value > 0) pots.push({ key: 'isa', value: Math.round(+i.value), source: i.from, month: i.asOf ? String(i.asOf).slice(0, 7) : i.from === p.from && (p.from === 'record' || p.from === 'checkIn') ? pots[0].month : null });
     const from = p.from === 'plan' || p.from === 'none' ? 'plan' : p.from === 'record' || p.from === 'checkIn' ? 'potRecord' : p.from === 'holdings' ? 'holdings' : 'today';
-    return { from, month: pots[0].month, pots, total: pots.reduce((t, x) => t + x.value, 0) };
+    return { from, month: pots[0].month, pots, total: pots.reduce((t, x) => t + x.value, 0), ...(from === 'plan' ? { why: whyPlanOf({ locked, hasRecords, read }) } : {}) };
   }
   const st = safe(() => tryStartOf(plan, { today: dayKeyOf(ctx.now) }), null);
   if (!st || st.pot == null) return { from: 'none', month: null, pots: [], total: 0 };
   const pots = [{ key: 'pension', value: Math.round(+st.pot), source: 'plan', month: null }];
   if (+st.isa > 0) pots.push({ key: 'isa', value: Math.round(+st.isa), source: 'plan', month: null });
-  return { from: 'plan', month: null, pots, total: pots.reduce((t, x) => t + x.value, 0) };
+  return { from: 'plan', month: null, pots, total: pots.reduce((t, x) => t + x.value, 0), why: whyPlanOf({ locked, hasRecords, read }) };
+}
+
+/** Why the figures are the plan's own (figuresOf): nothing recorded, a plan not locked, records with no pot figure, or a start still ahead. */
+function whyPlanOf({ locked, hasRecords, read }) {
+  if (!hasRecords) return 'none';
+  if (!locked) return 'unlocked';
+  return read && read.beforeStart ? 'notStarted' : 'noPots';
 }
 
 /** Where today's total sits in the range the plan expected for this date (whereAmI's pot reading), in words-ready data. */
@@ -386,7 +402,7 @@ export function reviewBaseOf(plan, ctx, { settings = null, saver = null, strateg
   const w = safe(() => whereAmIFor(plan, { now }), null);
   const steps = safe(() => incomeStepsOf(plan, ctx), null);
   const sp = safe(() => statePensionOf(plan, ctx), null);
-  const figures = figuresOf(plan, ctx, { w, saving: phase === 'saving' });
+  const figures = figuresOf(plan, ctx, { w, saving: phase === 'saving', locked, hasRecords: history.length > 0 });
   // the pension by class (7.15.0): the latest record that holds its amounts by class (models/Decision.js byClass)
   if (figures) { const rec = safe(() => latestByClass(plan), null); if (rec) figures.byClass = rec; }
   const band = phase === 'saving' ? null : bandOf(w);

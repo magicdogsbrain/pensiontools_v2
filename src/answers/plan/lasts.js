@@ -38,7 +38,7 @@ import { takenOfTarget } from '../../services/BeforeTax.js';
 import { LASTS_FIELDS, LASTS_WRITES, TRY_FIELDS, TRY_WRITES, WAY_IDS } from './schema.js';
 import { dateOf, dayWords, MONTHS } from './dates.js';
 import { withoutPotsAsOf } from '../../services/PlanFromToday.js';
-import { whereAmIFor } from '../../services/PlanReading.js';
+import { potsAsRecordedFor } from '../../services/PlanReading.js';
 import { earlyPensionDrawOf } from '../../services/PlanTiming.js';
 import { partnersOf } from '../../services/HouseholdLink.js';
 import { shownPlanNameOn } from '../../services/PlanName.js';
@@ -599,14 +599,16 @@ export function tryStartOf(plan, { today }) {
 /** The boxes' starting text (4): the plan as saved — the income box a month after tax, as the spend step shows the first step. */
 /**
  * (7.12.0, the record brief's G) On a locked plan, the pot a try starts from: the pension and the ISA as last recorded
- * (PlanReading.whereAmIFor's pot parts: a month's record, or What you hold), each with where it came from; null with nothing
- * recorded since the lock (the try then starts from the plan as locked, and says so).
+ * (PlanReading.potsAsRecordedFor, the one reader of them, with or without a plan document since 7.25.1: a month's record, or
+ * What you hold), each with where it came from; null with nothing recorded (the try then starts from the plan as locked, and
+ * says so), and null on a plan still saving before its start (its pots today are a saver's: tryStartOf reads them).
  */
 export function tryPotFromRecord(plan, { today }) {
   if (!isLocked(plan)) return null;
-  let w = null;
-  try { w = whereAmIFor(plan, { now: dateOf(today) }); } catch { w = null; }
-  const parts = w && w.pot && Array.isArray(w.pot.parts) ? w.pot.parts : [];
+  let P = null;
+  try { P = potsAsRecordedFor(plan, { now: dateOf(today) }); } catch { P = null; }
+  if (!P || P.beforeStart) return null;
+  const parts = Array.isArray(P.parts) ? P.parts : [];
   const pension = parts.find((x) => x && x.key === 'pension' && Number.isFinite(+x.value) && x.asOf);
   if (!pension) return null;
   const isa = parts.find((x) => x && x.key === 'isa' && Number.isFinite(+x.value) && x.asOf) || null;

@@ -1,0 +1,696 @@
+{
+ "corpus 03-gilt-ladder-locked.json": {
+  "whereParts": [
+   {
+    "key": "pension",
+    "value": 613800,
+    "source": "record",
+    "asOf": "2026-09"
+   },
+   {
+    "key": "isa",
+    "value": 35052,
+    "source": "holdings",
+    "asOf": "2026-06-20"
+   }
+  ],
+  "figures": {
+   "from": "record",
+   "month": "2026-09",
+   "pots": [
+    {
+     "key": "pension",
+     "value": 613800,
+     "source": "record",
+     "month": "2026-09"
+    },
+    {
+     "key": "isa",
+     "value": 35052,
+     "source": "holdings",
+     "month": "2026-06"
+    }
+   ],
+   "total": 648852
+  },
+  "lead": "Your figures are from your record for September 2026: £648,852 in all.",
+  "start": {
+   "pot": 613800,
+   "isa": 35052
+  },
+  "rec": {
+   "pension": {
+    "value": 613800,
+    "source": "record",
+    "month": "September 2026"
+   },
+   "isa": {
+    "value": 35052,
+    "source": "hold",
+    "month": "June 2026"
+   }
+  },
+  "from": "your record for September 2026"
+ },
+ "corpus 04-buckets-running.json": {
+  "whereParts": [
+   {
+    "key": "pension",
+    "value": 587700,
+    "source": "record",
+    "asOf": "2026-09"
+   },
+   {
+    "key": "isa",
+    "value": 25040,
+    "source": "holdings",
+    "asOf": "2026-03-20"
+   }
+  ],
+  "figures": {
+   "from": "record",
+   "month": "2026-09",
+   "pots": [
+    {
+     "key": "pension",
+     "value": 587700,
+     "source": "record",
+     "month": "2026-09"
+    },
+    {
+     "key": "isa",
+     "value": 25040,
+     "source": "holdings",
+     "month": "2026-03"
+    }
+   ],
+   "total": 612740
+  },
+  "lead": "Your figures are from your record for September 2026: £612,740 in all.",
+  "start": {
+   "pot": 587700,
+   "isa": 25040
+  },
+  "rec": {
+   "pension": {
+    "value": 587700,
+    "source": "record",
+    "month": "September 2026"
+   },
+   "isa": {
+    "value": 25040,
+    "source": "hold",
+    "month": "March 2026"
+   }
+  },
+  "from": "your record for September 2026"
+ },
+ "corpus 06-pre-6.4-no-timing.json": {
+  "whereParts": null,
+  "figures": {
+   "from": "plan",
+   "month": null,
+   "pots": [
+    {
+     "key": "pension",
+     "value": 870000,
+     "source": "plan",
+     "month": null
+    },
+    {
+     "key": "isa",
+     "value": 30000,
+     "source": "plan",
+     "month": null
+    }
+   ],
+   "total": 900000
+  },
+  "lead": "No pot has been recorded since the plan was locked, so these are the plan's own starting figures: £900,000 in all.",
+  "start": {
+   "pot": 870000,
+   "isa": 30000
+  },
+  "rec": null,
+  "from": "the plan's own figures"
+ },
+ "corpus 13-stopped-drawing-since.json": {
+  "whereParts": [
+   {
+    "key": "pension",
+    "value": 429700,
+    "source": "record",
+    "asOf": "2026-09"
+   },
+   {
+    "key": "isa",
+    "value": 15030,
+    "source": "holdings",
+    "asOf": "2024-11-08"
+   }
+  ],
+  "figures": {
+   "from": "record",
+   "month": "2026-09",
+   "pots": [
+    {
+     "key": "pension",
+     "value": 429700,
+     "source": "record",
+     "month": "2026-09"
+    },
+    {
+     "key": "isa",
+     "value": 15030,
+     "source": "holdings",
+     "month": "2024-11"
+    }
+   ],
+   "total": 444730
+  },
+  "lead": "Your figures are from your record for September 2026: £444,730 in all.",
+  "start": {
+   "pot": 429700,
+   "isa": 15030
+  },
+  "rec": {
+   "pension": {
+    "value": 429700,
+    "source": "record",
+    "month": "September 2026"
+   },
+   "isa": {
+    "value": 15030,
+    "source": "hold",
+    "month": "November 2024"
+   }
+  },
+  "from": "your record for September 2026"
+ },
+ "corpus 18-moved-to-new-plan.json": {
+  "whereParts": [
+   {
+    "key": "pension",
+    "value": 419000,
+    "source": "holdings",
+    "asOf": "2025-03-05"
+   },
+   {
+    "key": "isa",
+    "value": 34400,
+    "source": "holdings",
+    "asOf": "2025-03-05"
+   }
+  ],
+  "figures": {
+   "from": "holdings",
+   "month": "2025-03",
+   "pots": [
+    {
+     "key": "pension",
+     "value": 419000,
+     "source": "holdings",
+     "month": "2025-03"
+    },
+    {
+     "key": "isa",
+     "value": 34400,
+     "source": "holdings",
+     "month": "2025-03"
+    }
+   ],
+   "total": 453400
+  },
+  "lead": "Your figures are the amounts you last saved, dated March 2025: £453,400 in all.",
+  "start": {
+   "pot": 419000,
+   "isa": 34400
+  },
+  "rec": {
+   "pension": {
+    "value": 419000,
+    "source": "hold",
+    "month": "March 2025"
+   },
+   "isa": {
+    "value": 34400,
+    "source": "hold",
+    "month": "March 2025"
+   }
+  },
+  "from": "what you hold (March 2025)"
+ },
+ "corpus 19-back-to-work.json": {
+  "whereParts": [
+   {
+    "key": "pension",
+    "value": 324100,
+    "source": "holdings",
+    "asOf": "2025-06-12"
+   },
+   {
+    "key": "isa",
+    "value": 23800,
+    "source": "holdings",
+    "asOf": "2025-06-12"
+   }
+  ],
+  "figures": {
+   "from": "holdings",
+   "month": "2025-06",
+   "pots": [
+    {
+     "key": "pension",
+     "value": 324100,
+     "source": "holdings",
+     "month": "2025-06"
+    },
+    {
+     "key": "isa",
+     "value": 23800,
+     "source": "holdings",
+     "month": "2025-06"
+    }
+   ],
+   "total": 347900
+  },
+  "lead": "Your figures are the amounts you last saved, dated June 2025: £347,900 in all.",
+  "start": {
+   "pot": 324100,
+   "isa": 23800
+  },
+  "rec": {
+   "pension": {
+    "value": 324100,
+    "source": "hold",
+    "month": "June 2025"
+   },
+   "isa": {
+    "value": 23800,
+    "source": "hold",
+    "month": "June 2025"
+   }
+  },
+  "from": "what you hold (June 2025)"
+ },
+ "corpus 20-locked-start-after-stop.json": {
+  "whereParts": [
+   {
+    "key": "pension",
+    "value": 613800,
+    "source": "record",
+    "asOf": "2026-09"
+   },
+   {
+    "key": "isa",
+    "value": 35052,
+    "source": "holdings",
+    "asOf": "2026-06-20"
+   }
+  ],
+  "figures": {
+   "from": "record",
+   "month": "2026-09",
+   "pots": [
+    {
+     "key": "pension",
+     "value": 613800,
+     "source": "record",
+     "month": "2026-09"
+    },
+    {
+     "key": "isa",
+     "value": 35052,
+     "source": "holdings",
+     "month": "2026-06"
+    }
+   ],
+   "total": 648852
+  },
+  "lead": "Your figures are from your record for September 2026: £648,852 in all.",
+  "start": {
+   "pot": 613800,
+   "isa": 35052
+  },
+  "rec": {
+   "pension": {
+    "value": 613800,
+    "source": "record",
+    "month": "September 2026"
+   },
+   "isa": {
+    "value": 35052,
+    "source": "hold",
+    "month": "June 2026"
+   }
+  },
+  "from": "your record for September 2026"
+ },
+ "stored closed.json": {
+  "whereParts": [
+   {
+    "key": "pension",
+    "value": 419000,
+    "source": "holdings",
+    "asOf": "2025-03-05"
+   },
+   {
+    "key": "isa",
+    "value": 34400,
+    "source": "holdings",
+    "asOf": "2025-03-05"
+   }
+  ],
+  "figures": {
+   "from": "holdings",
+   "month": "2025-03",
+   "pots": [
+    {
+     "key": "pension",
+     "value": 419000,
+     "source": "holdings",
+     "month": "2025-03"
+    },
+    {
+     "key": "isa",
+     "value": 34400,
+     "source": "holdings",
+     "month": "2025-03"
+    }
+   ],
+   "total": 453400
+  },
+  "lead": "Your figures are the amounts you last saved, dated March 2025: £453,400 in all.",
+  "start": {
+   "pot": 419000,
+   "isa": 34400
+  },
+  "rec": {
+   "pension": {
+    "value": 419000,
+    "source": "hold",
+    "month": "March 2025"
+   },
+   "isa": {
+    "value": 34400,
+    "source": "hold",
+    "month": "March 2025"
+   }
+  },
+  "from": "what you hold (March 2025)"
+ },
+ "stored locked-before-charges.json": {
+  "whereParts": null,
+  "figures": {
+   "from": "plan",
+   "month": null,
+   "pots": [
+    {
+     "key": "pension",
+     "value": 870000,
+     "source": "plan",
+     "month": null
+    },
+    {
+     "key": "isa",
+     "value": 30000,
+     "source": "plan",
+     "month": null
+    }
+   ],
+   "total": 900000
+  },
+  "lead": "No pot has been recorded since the plan was locked, so these are the plan's own starting figures: £900,000 in all.",
+  "start": {
+   "pot": 870000,
+   "isa": 30000
+  },
+  "rec": null,
+  "from": "the plan's own figures"
+ },
+ "stored locked-ladder-before-kept-yield.json": {
+  "whereParts": [
+   {
+    "key": "pension",
+    "value": 613800,
+    "source": "record",
+    "asOf": "2026-09"
+   },
+   {
+    "key": "isa",
+    "value": 35052,
+    "source": "holdings",
+    "asOf": "2026-06-20"
+   }
+  ],
+  "figures": {
+   "from": "record",
+   "month": "2026-09",
+   "pots": [
+    {
+     "key": "pension",
+     "value": 613800,
+     "source": "record",
+     "month": "2026-09"
+    },
+    {
+     "key": "isa",
+     "value": 35052,
+     "source": "holdings",
+     "month": "2026-06"
+    }
+   ],
+   "total": 648852
+  },
+  "lead": "Your figures are from your record for September 2026: £648,852 in all.",
+  "start": {
+   "pot": 613800,
+   "isa": 35052
+  },
+  "rec": {
+   "pension": {
+    "value": 613800,
+    "source": "record",
+    "month": "September 2026"
+   },
+   "isa": {
+    "value": 35052,
+    "source": "hold",
+    "month": "June 2026"
+   }
+  },
+  "from": "your record for September 2026"
+ },
+ "stored locked-with-months.json": {
+  "whereParts": [
+   {
+    "key": "pension",
+    "value": 587700,
+    "source": "record",
+    "asOf": "2026-09"
+   },
+   {
+    "key": "isa",
+    "value": 25040,
+    "source": "holdings",
+    "asOf": "2026-03-20"
+   }
+  ],
+  "figures": {
+   "from": "record",
+   "month": "2026-09",
+   "pots": [
+    {
+     "key": "pension",
+     "value": 587700,
+     "source": "record",
+     "month": "2026-09"
+    },
+    {
+     "key": "isa",
+     "value": 25040,
+     "source": "holdings",
+     "month": "2026-03"
+    }
+   ],
+   "total": 612740
+  },
+  "lead": "Your figures are from your record for September 2026: £612,740 in all.",
+  "start": {
+   "pot": 587700,
+   "isa": 25040
+  },
+  "rec": {
+   "pension": {
+    "value": 587700,
+    "source": "record",
+    "month": "September 2026"
+   },
+   "isa": {
+    "value": 25040,
+    "source": "hold",
+    "month": "March 2026"
+   }
+  },
+  "from": "your record for September 2026"
+ },
+ "walk households-a.json locked 0": {
+  "whereParts": [
+   {
+    "key": "pension",
+    "value": 429700,
+    "source": "record",
+    "asOf": "2026-09"
+   },
+   {
+    "key": "isa",
+    "value": 15030,
+    "source": "holdings",
+    "asOf": "2024-11-08"
+   }
+  ],
+  "figures": {
+   "from": "record",
+   "month": "2026-09",
+   "pots": [
+    {
+     "key": "pension",
+     "value": 429700,
+     "source": "record",
+     "month": "2026-09"
+    },
+    {
+     "key": "isa",
+     "value": 15030,
+     "source": "holdings",
+     "month": "2024-11"
+    }
+   ],
+   "total": 444730
+  },
+  "lead": "Your figures are from your record for September 2026: £444,730 in all.",
+  "start": {
+   "pot": 429700,
+   "isa": 15030
+  },
+  "rec": {
+   "pension": {
+    "value": 429700,
+    "source": "record",
+    "month": "September 2026"
+   },
+   "isa": {
+    "value": 15030,
+    "source": "hold",
+    "month": "November 2024"
+   }
+  },
+  "from": "your record for September 2026"
+ },
+ "walk households-b.json ladder 1": {
+  "whereParts": [
+   {
+    "key": "pension",
+    "value": 429700,
+    "source": "record",
+    "asOf": "2026-09"
+   },
+   {
+    "key": "isa",
+    "value": 15030,
+    "source": "holdings",
+    "asOf": "2024-11-08"
+   }
+  ],
+  "figures": {
+   "from": "record",
+   "month": "2026-09",
+   "pots": [
+    {
+     "key": "pension",
+     "value": 429700,
+     "source": "record",
+     "month": "2026-09"
+    },
+    {
+     "key": "isa",
+     "value": 15030,
+     "source": "holdings",
+     "month": "2024-11"
+    }
+   ],
+   "total": 444730
+  },
+  "lead": "Your figures are from your record for September 2026: £444,730 in all.",
+  "start": {
+   "pot": 429700,
+   "isa": 15030
+  },
+  "rec": {
+   "pension": {
+    "value": 429700,
+    "source": "record",
+    "month": "September 2026"
+   },
+   "isa": {
+    "value": 15030,
+    "source": "hold",
+    "month": "November 2024"
+   }
+  },
+  "from": "your record for September 2026"
+ },
+ "corpus 03-gilt-ladder-locked.json, as the ladder + rotation": {
+  "whereParts": [
+   {
+    "key": "pension",
+    "value": 613800,
+    "source": "record",
+    "asOf": "2026-09"
+   },
+   {
+    "key": "isa",
+    "value": 35052,
+    "source": "holdings",
+    "asOf": "2026-06-20"
+   }
+  ],
+  "figures": {
+   "from": "record",
+   "month": "2026-09",
+   "pots": [
+    {
+     "key": "pension",
+     "value": 613800,
+     "source": "record",
+     "month": "2026-09"
+    },
+    {
+     "key": "isa",
+     "value": 35052,
+     "source": "holdings",
+     "month": "2026-06"
+    }
+   ],
+   "total": 648852
+  },
+  "lead": "Your figures are from your record for September 2026: £648,852 in all.",
+  "start": {
+   "pot": 613800,
+   "isa": 35052
+  },
+  "rec": {
+   "pension": {
+    "value": 613800,
+    "source": "record",
+    "month": "September 2026"
+   },
+   "isa": {
+    "value": 35052,
+    "source": "hold",
+    "month": "June 2026"
+   }
+  },
+  "from": "your record for September 2026"
+ }
+}

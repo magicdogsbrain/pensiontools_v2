@@ -1,7 +1,9 @@
 /**
- * The pension a plan being drawn holds now (lead4.md D3; step F1): ONE rule, read by the pension today
- * (services/PensionToday.js pensionTodayOf) and by Where you are (services/PlanDocument.js potLikeTheBand), so the two can
- * never name two figures for one pension.
+ * The pension a plan being drawn holds now (lead4.md D3; step F1): the rule the pension today reads
+ * (services/PensionToday.js pensionTodayOf). Where you are, the Review and every test from today's figures read the pots as
+ * last recorded (7.25.1, below: PlanDocument.potsAsRecorded): dated candidates, the newest dated figure winning, with What you
+ * hold read from the plan's own statement (`heldNow`) where it has one. Where both read the same record and list they name
+ * the same pension.
  *
  *   drawingPensionOf({ history, holdings, diversifiers }) → null | {
  *     source  'record' (the newest month record's equity + bond + cash) | 'holdings' (the SIPP lines under What you hold)
@@ -13,6 +15,9 @@
  *   keep). Null when neither says a pension.
  *
  *   decisionPotRecordOf(history), wrapperFigure(holdings, wrapper), diversifierFigure(holdings), monthOf(x), monthsBetween(a, b)
+ *
+ *   The pots as last recorded (7.25.1; PlanDocument.potsAsRecorded) are read from DATED CANDIDATES by one rule:
+ *   monthRecordCandidates(history), heldCandidate({ held, holdings }) → { from, asOf, parts }; newestPart(candidates, key, tieTo)
  *
  * Pure: no storage, no clock.
  */
@@ -91,4 +96,84 @@ export function drawingPensionOf({ history = null, holdings = null, diversifiers
   }
   if (sipp && sipp.value > 0) return { source: 'holdings', pension: sipp.value, asOf: sipp.asOf, found: null };
   return null;
+}
+
+// ---- the pots as last recorded (7.25.1): dated candidates, the newest dated figure wins ----------------------------------
+
+/**
+ * The month records as candidates for the pots as last recorded: the pot record (decisionPotRecordOf: the newest, dated from
+ * a batch's first month) with its pension (equity + bond + cash, and its amounts by class where it holds them) and its taxable
+ * account (its own start-of-month balance; else £0 when the record before said it was drawn to nothing, as the Decision tool
+ * does not write a £0 balance); and the newest record that holds a typed ISA, with that ISA.
+ * @returns {Array<{ from: 'record', asOf: 'YYYY-MM', parts: object }>}
+ */
+export function monthRecordCandidates(history) {
+  const out = [];
+  const found = decisionPotRecordOf(history);
+  if (found) {
+    const rec = found.rec;
+    const parts = { pension: { value: (+rec.equity || 0) + (+rec.bond || 0) + (+rec.cash || 0), ...(rec.byClass && typeof rec.byClass === 'object' ? { byClass: { ...rec.byClass } } : {}) } };
+    if (numOrNull(rec.gia) != null) parts.gia = { value: +rec.gia };
+    else {
+      const prev = found.recs.slice(0, found.idx).reverse().find((h) => numOrNull(h.gia) != null);
+      if (prev && numOrNull(prev.giaBalanceAfter) != null && +prev.giaBalanceAfter <= 1) parts.gia = { value: 0 };
+    }
+    out.push({ from: 'record', asOf: String(rec.date).slice(0, 7), parts });
+  }
+  const recs = Array.isArray(history) ? history.filter((h) => h && h.date && numOrNull(h.isaBalance) != null) : [];
+  const typed = recs.length ? recs.reduce((a, b) => (String(b.date) > String(a.date) ? b : a)) : null;
+  if (typed) out.push({ from: 'record', asOf: String(typed.date).slice(0, 7), parts: { isa: { value: +typed.isaBalance } } });
+  return out;
+}
+
+const CLASS_KEYS = ['shares', 'bonds', 'cash', 'other'];
+const classSum = (c) => CLASS_KEYS.reduce((t, k) => t + (Number.isFinite(+(c && c[k])) ? +c[k] : 0), 0);
+
+/**
+ * What you hold as a candidate: the plan's dated statement of what is held (`held`, storage/stated.js heldNowOf: its pension,
+ * ISA and taxable account by class, its diversifiers the pension's "other"); for a plan not yet brought up to date (`held`
+ * undefined) its saved list, each wrapper with its own date (wrapperFigure). The pension only when above £0; `diversifiers`
+ * whenever the pension's lines are there (a plan holding diversifiers adds them to a record's pension). Null with nothing held.
+ * The statement's figures are dated as every page has dated the saved list it was written from (the day the list was saved,
+ * each wrapper's own: wrapperFigure), while that list is there; its own `asOf` (the latest day a line names) otherwise. The two
+ * can differ by days, and a later date can win a month the earlier one ties: so nothing a page says moves (7.25.1).
+ * @returns {null | { from: 'holdings', asOf, parts: object }}
+ */
+export function heldCandidate({ held = undefined, holdings = null } = {}) {
+  if (held !== undefined) {
+    if (!held || !held.pension || typeof held.pension !== 'object') return null;
+    const asOf = held.asOf ? String(held.asOf).slice(0, 10) : null;
+    const listed = held.from === 'saved-list';
+    const dated = (w) => { const f = listed ? wrapperFigure(holdings, w) : null; return f && f.asOf ? { asOf: f.asOf } : {}; };
+    const parts = {};
+    const pension = classSum(held.pension);
+    if (pension > 0) { parts.pension = { value: pension, byClass: { ...held.pension }, ...dated('SIPP') }; parts.diversifiers = { value: +held.pension.other || 0, ...dated('SIPP') }; }
+    if (held.isa && typeof held.isa === 'object') parts.isa = { value: classSum(held.isa), ...dated('ISA') };
+    if (held.taxable && typeof held.taxable === 'object') parts.gia = { value: classSum(held.taxable), ...dated('GIA') };
+    return Object.keys(parts).length ? { from: 'holdings', asOf, parts } : null;
+  }
+  const parts = {};
+  const sipp = wrapperFigure(holdings, 'SIPP');
+  if (sipp && sipp.value > 0) parts.pension = { value: sipp.value, asOf: sipp.asOf };
+  const div = diversifierFigure(holdings);
+  if (div) parts.diversifiers = { value: div.value, asOf: div.asOf };
+  for (const [key, w] of [['isa', 'ISA'], ['gia', 'GIA']]) { const f = wrapperFigure(holdings, w); if (f) parts[key] = { value: f.value, asOf: f.asOf }; }
+  return Object.keys(parts).length ? { from: 'holdings', asOf: null, parts } : null;
+}
+
+/**
+ * THE rule: of the candidates holding `key`, the newest dated figure wins (by month; a figure with no date loses to any dated
+ * one). Two of the same month: the one from `tieTo` ('record' | 'holdings'). → { from, asOf, value, part } or null.
+ */
+export function newestPart(candidates, key, tieTo) {
+  const monthKey = (x) => { const m = monthOf(x); return m ? m.y * 12 + m.m : -Infinity; };
+  let best = null, bestAt = -Infinity;
+  for (const c of candidates || []) {
+    const part = c && c.parts && c.parts[key];
+    if (!part) continue;
+    const asOf = part.asOf !== undefined ? part.asOf : c.asOf;
+    const at = monthKey(asOf);
+    if (!best || at > bestAt || (at === bestAt && c.from === tieTo && best.from !== tieTo)) { best = { from: c.from, asOf, value: part.value, part }; bestAt = at; }
+  }
+  return best;
 }

@@ -14,6 +14,7 @@
  *
  * Pure: no storage, no DOM, no clock of its own.
  */
+import { statedOf, isStatedPlan, noteFallback, READ_MARK } from '../storage/stated.js';
 
 /** The yields a plan uses until the person sets its own, and the date we set them. */
 export const LADDER_YIELD_ASSUMPTION = Object.freeze({
@@ -54,6 +55,15 @@ export function ladderYieldMarkOf(scenario, settings) {
   const stored = scenario && scenario.stressTool && scenario.stressTool.settings && typeof scenario.stressTool.settings === 'object' ? scenario.stressTool.settings : null;
   const saved = (stored && stored.strategyId) || s.strategyId;
   if (!usesLadder(saved) || saved !== s.strategyId) return s;
+  // (7.25.0) a plan brought up to date states whether its ladder keeps a cost and the yield that keeps it (storage/stated.js):
+  // read from there, never from the day it was made nor from the gilt price copy
+  const st = statedOf(scenario, 'stress');
+  if ('ladderYieldKeep' in st) {
+    if (!st.ladderYieldKeep) return s;
+    return { ...s, ladderYieldKeep: saved, [READ_MARK]: { ...(s[READ_MARK] && typeof s[READ_MARK] === 'object' ? s[READ_MARK] : {}), ladderRealYield: isYield(st.ladderRealYield) ? st.ladderRealYield : null } };
+  }
+  if (isStatedPlan(scenario)) return s;   // brought up to date with none kept: none
+  noteFallback('ladderKeep');
   // a copy carries the day its original was first made (`madeAt`, services/PlanCopy.js): it is read as its original is
   const madeOn = scenario ? [scenario.madeAt, scenario.createdAt].find((v) => typeof v === 'string' && v) : null;
   const made = madeOn ? madeOn.slice(0, 10) : null;

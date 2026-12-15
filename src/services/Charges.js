@@ -41,7 +41,10 @@ export function isChargesPct(v) {
  */
 export function chargesPctOf(settings) {
   const v = settings && typeof settings === 'object' ? settings.chargesPct : undefined;
-  return isChargesPct(v) ? v : 0;
+  if (isChargesPct(v)) return v;
+  // (7.25.0) what a plan brought up to date states (storage/stated.js), carried on the settings as read: no inference
+  const m = settings && typeof settings === 'object' && settings.readStated && typeof settings.readStated === 'object' ? settings.readStated.chargesPct : undefined;
+  return isChargesPct(m) ? m : 0;
 }
 
 /**

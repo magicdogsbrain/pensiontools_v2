@@ -24,6 +24,7 @@ import { holdingsLines, normaliseWrapper, numOrNull } from './HoldingsRecord.js'
 import { SUB_ASSET_PROFILES } from './SubAssetModel.js';
 import { savingPathMixes } from './SavingPath.js';
 import { deriveTiming } from './PlanTiming.js';
+import { heldNowOf, isStatedPlan, noteFallback } from '../storage/stated.js';
 
 export const CLASSES = Object.freeze(['shares', 'bonds', 'cash', 'other']);
 export const CLASS_WORDS = Object.freeze({ shares: 'Shares', bonds: 'Bonds', cash: 'Cash', other: 'Other' });
@@ -99,19 +100,41 @@ function classOfLine(l) {
  * @returns {{ pension: object, all: object, lines: number, asOf: string|null }|null}  pounds by class; null with no line of value
  */
 export function heldListByClass(holdings) {
+  const b = listByClass(holdings);
+  return b ? { pension: b.pension, all: b.all, lines: b.lines, asOf: b.asOf } : null;
+}
+
+/** The list summed by class, by wrapper too (the pension, ISAs, taxable accounts) — one loop, so every total is the same to the penny. */
+function listByClass(holdings) {
   const lines = holdingsLines(holdings).filter((l) => l && numOrNull(l.value) != null && numOrNull(l.value) > 0);
   if (!lines.length) return null;
-  const pension = zero(), all = zero();
-  let asOf = null;
+  const pension = zero(), all = zero(), isa = zero(), taxable = zero();
+  let asOf = null, anyIsa = false, anyTaxable = false;
   for (const l of lines) {
     const c = classOfLine(l), v = numOrNull(l.value);
     all[c] += v;
-    if (normaliseWrapper(l.wrapper) === 'SIPP') pension[c] += v;
+    const w = normaliseWrapper(l.wrapper);
+    if (w === 'SIPP') pension[c] += v;
+    else if (w === 'ISA') { isa[c] += v; anyIsa = true; }
+    else if (w === 'GIA') { taxable[c] += v; anyTaxable = true; }
     const d = typeof l.asOf === 'string' ? l.asOf.slice(0, 10) : null;
     if (d && (!asOf || d > asOf)) asOf = d;
   }
   const updated = holdings && typeof holdings.updatedAt === 'string' ? holdings.updatedAt.slice(0, 10) : null;
-  return { pension, all, lines: lines.length, asOf: asOf || updated };
+  return { pension, all, isa: anyIsa ? isa : null, taxable: anyTaxable ? taxable : null, lines: lines.length, asOf: asOf || updated };
+}
+
+/**
+ * What is held, as a dated statement (7.25.0; storage/stated.js HELD_SHAPE): a saved list's totals by class, written into
+ * the plan as `heldNow` by step 4 of the chain and by every later change of the list (answers/plan/hold.js holdPatch), so the
+ * mix today is read from the plan's own statement and the list is no longer read for it. Null with no line of value.
+ * @param {object} holdings   the holdings record
+ * @param {string} writtenAt  ISO: when it is written
+ */
+export function heldStatementOf(holdings, writtenAt) {
+  const b = listByClass(holdings);
+  if (!b) return null;
+  return { asOf: b.asOf || null, writtenAt: String(writtenAt), from: 'saved-list', pension: b.pension, isa: b.isa, taxable: b.taxable, all: b.all, lines: b.lines, ladderYears: null };
 }
 
 /**
@@ -128,8 +151,18 @@ export function mixTodayOf(plan, { settings = null } = {}) {
     const c = isObj(r.byClass) ? r.byClass : { shares: r.equity, bonds: r.bond, cash: r.cash, other: r.diversifier };
     return { ...mixOfAmounts(c), source: 'record', month: String(r.date || '').slice(0, 7) || null };
   }
-  const listed = heldListByClass(plan && plan.holdings);
-  if (listed && CLASSES.some((k) => listed.pension[k] > 0)) return { ...mixOfAmounts(listed.pension), source: 'list', month: listed.asOf ? listed.asOf.slice(0, 7) : null };
+  // what the plan states is held (7.25.0, heldNow): the saved list's totals, written once; the list is no longer read for it
+  const held = heldNowOf(plan);
+  if (held) return CLASSES.some((k) => num(held.pension[k]) > 0) ? { ...mixOfAmounts(held.pension), source: 'list', month: held.asOf ? String(held.asOf).slice(0, 7) : null } : planMix(plan, settings);
+  // a plan not yet brought up to date: the saved list itself, summed by class (the fallback, counted)
+  if (!isStatedPlan(plan)) {
+    const listed = heldListByClass(plan && plan.holdings);
+    if (listed && CLASSES.some((k) => listed.pension[k] > 0)) { noteFallback('heldList'); return { ...mixOfAmounts(listed.pension), source: 'list', month: listed.asOf ? listed.asOf.slice(0, 7) : null }; }
+  }
+  return planMix(plan, settings);
+}
+
+function planMix(plan, settings) {
   const s = settings || (plan && plan.stressTool && plan.stressTool.settings) || {};
   return { ...mixOfAmounts(splitOfSettings(s)), source: 'plan', month: null };
 }

@@ -42,6 +42,7 @@ import { isaTodayOf, pensionTodayOf } from './PensionToday.js';
 import { sippTodayOf } from './PotsAtRetirement.js';
 import { accessMethodOf } from '../reading/access.js';
 import { ladderYieldMarkOf } from './LadderYield.js';
+import { statedOf, isStatedPlan, statedLockHolds, noteFallback, readStatedOf, READ_MARK, ABSENT_KEYS, LADDER_KEYS, TIMING_KEYS, DECLINING_STRESS_KEYS, OURS_DEFAULT_KEYS } from '../storage/stated.js';
 
 /**
  * Default stress database structure.
@@ -100,12 +101,15 @@ export function getDefaultStressDB() {
  *   derived and pinned: a locked plan's own start (PlanMove.withLockedStart, 7.4.0), filled where the pin used to add it
  * @returns {object} Migrated database
  */
-export function migrateStressSettings(db, now = new Date(), { beforePin = null } = {}) {
+export function migrateStressSettings(db, now = new Date(), { beforePin = null, stated = null, bakeOut = null } = {}) {
   const migrated = { ...getDefaultStressDB() };
+  // (7.25.0) what a plan brought up to date states (storage/stated.js): the defaults it was tested with, laid over the code's
+  // and under what it saved, the same values the merge gave at the moment of the upgrade
+  const st = stated && typeof stated === 'object' ? stated : null;
 
   // Merge settings
   if (db.settings) {
-    migrated.settings = { ...migrated.settings, ...db.settings };
+    migrated.settings = { ...migrated.settings, ...(st ? st.defaults : {}), ...db.settings };
 
     // Migrate old field names
     if (db.settings.pacwMin !== undefined && db.settings.equityMin === undefined) {
@@ -131,7 +135,11 @@ export function migrateStressSettings(db, now = new Date(), { beforePin = null }
   // income steps themselves (per-step decline / glide). Bake it in once so the compiled schedule is
   // identical and the plan stops carrying a multiplier nothing shows any more.
   const ms = migrated.settings;
-  if (ms.spendingProfile === 'declining') {
+  if (ms.spendingProfile === 'declining' && st && st.bake) {
+    // (7.25.0) the bake as the plan states it (stated.stress), written once at the upgrade: not worked out again
+    for (const k of DECLINING_STRESS_KEYS) if (k in st.bake) ms[k] = copy(st.bake[k]);
+  } else if (ms.spendingProfile === 'declining') {
+    if (st && st.count) noteFallback('decliningStress');
     const ageNow = +ms.shapeAgeNow || 57;
     const steps = (ms.incomeShape === 'phases' && Array.isArray(ms.incomeSteps) && ms.incomeSteps.length) ? ms.incomeSteps : [{ fromAge: ageNow, amount: +ms.baseSalary || 0 }];
     ms.incomeShape = 'phases';
@@ -140,7 +148,11 @@ export function migrateStressSettings(db, now = new Date(), { beforePin = null }
     ms.targetSchedule = compileSteps(ms, ageNow);
     ms.spendingProfile = 'flat';
     ms.spendingMigratedFrom = 'declining';
+    if (typeof bakeOut === 'function') bakeOut(Object.fromEntries(DECLINING_STRESS_KEYS.map((k) => [k, copy(ms[k])])));
   }
+  // (7.25.0) the plan's start as a plan brought up to date states it, where the stored settings hold none: filled here, in the
+  // order the pin below would have added it, so the pin finds it and works nothing out from today
+  if (st && st.pin) for (const k of st.pinOrder || Object.keys(st.pin)) if (k in st.pin && ms[k] == null) ms[k] = copy(st.pin[k]);
   // 6.4.0: the plan's start (first tax year, retired / retire-at-age) is saved rather than implied by
   // today's date. Derived once from the age today + the income shape's start age; written back by the planner's load
   // path the first time (6.13.5 — StressRepository.loadStressDBAsync), never by the preview.
@@ -163,7 +175,33 @@ const isLockedScenario = (scenario) => !!(scenario && scenario.decisionTool && i
 export function storedStressSettings(scenario) {
   const s = scenario && scenario.stressTool && scenario.stressTool.settings;
   if (s && typeof s === 'object') return copy(s);
-  return scenario && !isLockedScenario(scenario) ? { ...getDefaultStressSettings(), chargesPct: DEFAULT_CHARGES_PCT, isaGrowth: DEFAULT_ISA_GROWTH } : getDefaultStressSettings();
+  if (scenario && !isLockedScenario(scenario)) return { ...getDefaultStressSettings(), chargesPct: DEFAULT_CHARGES_PCT, isaGrowth: DEFAULT_ISA_GROWTH };
+  // a locked plan with none saved (7.25.0): what it states it has been tested with, over the code's defaults
+  const fill = statedStressFill(scenario, undefined).defaults;
+  return { ...getDefaultStressSettings(), ...fill };
+}
+
+/**
+ * What a plan states for the Stress reading (storage/stated.js), split by where each value enters it, as text-free copies:
+ *   defaults  the defaults it was tested with, for every key it never saved (laid under the stored settings)
+ *   pin       the plan's start, for each start key the stored settings hold as absent or null
+ *   bake      the "Declining with age" rewrite
+ * A plan not yet brought up to date states nothing: `count` is then true, and every reader that infers in its place counts it.
+ */
+export function statedStressFill(scenario, raw) {
+  const st = statedOf(scenario, 'stress');
+  const stored = raw && typeof raw === 'object' ? raw : {};
+  const defaults = {}, pin = {}, bake = {};
+  const holds = statedLockHolds(scenario);
+  for (const [k, v] of Object.entries(st)) {
+    if (ABSENT_KEYS.includes(k) || LADDER_KEYS.includes(k)) continue;
+    if (TIMING_KEYS.includes(k)) { if (stored[k] == null) pin[k] = copy(v); continue; }
+    if (!holds) continue;   // the rest hold while the plan stays under the lock it was brought up to date with (stated.statedLockHolds)
+    if (DECLINING_STRESS_KEYS.includes(k) && st.spendingMigratedFrom === 'declining') { bake[k] = copy(v); continue; }
+    if (!(k in stored)) defaults[k] = copy(v);   // the defaults it was tested with
+  }
+  const order = scenario && scenario.stated && Array.isArray(scenario.stated.pinOrder) ? scenario.stated.pinOrder.filter((k) => k in pin) : null;
+  return { defaults, pin, pinOrder: order, bake: Object.keys(bake).length ? bake : null, count: !isStatedPlan(scenario) };
 }
 
 /**
@@ -190,6 +228,11 @@ export function effectiveStressSettings(scenario, { now = new Date(), env = {} }
   out = withDerivedPots(scenario, out, now, env);
   const potsAsOf = potsAsOfFor(scenario, out, now);
   if (potsAsOf) out = { ...out, potsAsOf };
+  // (7.25.0) the values whose old reading was an absent key, as the plan states them: one read-only mark (storage/stated.js
+  // READ_MARK), never the settings key itself, so every word reads as it did; stripped before any save (withoutPotsAsOf)
+  const mark = readStatedOf(scenario, storedSs);
+  if (mark) out = { ...out, [READ_MARK]: mark };
+  else if (!isStatedPlan(scenario) && isLockedScenario(scenario)) countAbsentFallbacks(storedSs);
   // the plan's ONE ladder yield (7.15.0): a saved ladder plan made before 7.15.0 is marked with its saved way, and the yield
   // that keeps that way's cost is worked out from the mark (reading/ladderYield.js); every what-if built from these settings
   // carries the mark and so reads that same yield
@@ -278,7 +321,7 @@ export function laterDraftReading(scenario, { now = new Date() } = {}) {
 }
 
 /** The stored Stress settings with the load-time migrations (and the Budget's newer age) in memory, as the planner loads them. */
-function migratedStressSettings(scenario, now) {
+function migratedStressSettings(scenario, now, { bakeOut = null } = {}) {
   const stressSettings = storedStressSettings(scenario);
   // "Age today" is maintained on the Budget page; a copy frozen in the Stress settings at the last save goes stale every
   // birthday. Prefer the newer figure — but only an age a person gave (budgetAgesKnown, 6.13.5).
@@ -289,9 +332,38 @@ function migratedStressSettings(scenario, now) {
   }
   // A locked plan that never saved its year 0 keeps the year it was locked with (7.4.0, PlanMove.withLockedStart), filled
   // where the pin used to add it, so every other key keeps its place.
+  // (7.25.0) a plan brought up to date states its start (stated.stress): filled where the stored settings hold none, so the
+  // pin below finds it there and works nothing out from today
+  const raw = scenario && scenario.stressTool && scenario.stressTool.settings && typeof scenario.stressTool.settings === 'object' ? scenario.stressTool.settings : null;
+  const fill = statedStressFill(scenario, raw);
   const beforePin = (s) => withLockedStart(scenario, s, now);
+  const lockedNoStart = fill.count && isLockedScenario(scenario);
+  const before = fill.count ? copy(stressSettings) : null;
   // Re-derived on every read, from the lock alone: a copy that once carried it and was saved by mistake decides nothing.
-  return withoutPotsAsOf(migrateStressSettings({ settings: stressSettings, budget: b || null, lastModified: null, checksum: null }, now, { beforePin }).settings);
+  const out = withoutPotsAsOf(migrateStressSettings({ settings: stressSettings, budget: b || null, lastModified: null, checksum: null }, now, { beforePin, bakeOut, stated: { defaults: raw ? fill.defaults : {}, bake: fill.bake, pin: fill.pin, pinOrder: fill.pinOrder, count: fill.count } }).settings);
+  if (fill.count) countReadFallbacks(scenario, raw, before, out, lockedNoStart);
+  return out;
+}
+
+/** The settings as the planner loads them before anything about today is laid on (exported for the chain's step 4). */
+export function loadedStressSettings(scenario, now = new Date(), o = {}) { return migratedStressSettings(scenario, now, o); }
+
+/** Count what the read inferred for a plan not yet brought up to date (storage/stated.js noteFallback). */
+function countReadFallbacks(scenario, raw, before, out, locked) {
+  if (TIMING_KEYS.some((k) => (raw ? raw[k] == null : true) && out[k] != null && JSON.stringify(out[k]) !== JSON.stringify(before[k] ?? null))) noteFallback('timingPin');
+  if (locked) {
+    const base = raw ? getDefaultStressDB().settings : getDefaultStressSettings();
+    if (Object.keys(base).some((k) => !OURS_DEFAULT_KEYS.includes(k) && !TIMING_KEYS.includes(k) && !(raw && k in raw))) noteFallback('settingsDefaults');
+  }
+}
+
+/** The absent keys a locked plan not yet brought up to date is read by (storage/stated.js ABSENT_KEYS), counted. */
+function countAbsentFallbacks(stored) {
+  const s = stored || {};
+  if (s.chargesPct === undefined) noteFallback('charges');
+  if (s.isaGrowth === undefined) { noteFallback('isaGrowth'); if (s.isaReturn === undefined) noteFallback('isaReturn'); }
+  if (s.accessMethod === undefined) noteFallback('accessMethod');
+  if (['protectionEscalateMonths', 'recoveryBuffer', 'dbIndexation', 'giaTaxBand', 'bedAndIsa'].some((k) => s[k] === undefined)) noteFallback('engineDefaults');
 }
 
 /** deriveStage on the effective settings, as the planner's refreshLifeStage does. */

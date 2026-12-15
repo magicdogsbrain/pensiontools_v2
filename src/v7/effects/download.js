@@ -17,26 +17,9 @@ import { shownNames } from '../state/select.js';
 // exportActivePlan and exportBudgetCsv name it (step F1): one plan, one file name in both views. Not read yet: "plan".
 const nameOf = (state, id) => { const m = shownNames(state); return (m && m.get(String(id))) || ''; };
 
-/** A Blob and an anchor; the object URL is let go once the browser has it. `type`: the file's media type (a plan's JSON by default). */
-export function saveFile(win, name, text, type = 'application/json') {
-  try {
-    if (!win || typeof win.Blob !== 'function' || !win.URL || typeof win.URL.createObjectURL !== 'function' || !win.document) return false;
-    const blob = new win.Blob([text], { type });
-    const url = win.URL.createObjectURL(blob);
-    const a = win.document.createElement('a');
-    a.href = url;
-    a.download = name;
-    a.rel = 'noopener';
-    (win.document.body || win.document.documentElement).appendChild(a);
-    a.click();
-    a.remove();
-    if (typeof win.setTimeout === 'function') win.setTimeout(() => { try { win.URL.revokeObjectURL(url); } catch { /* gone already */ } }, 1000);
-    else { try { win.URL.revokeObjectURL(url); } catch { /* gone already */ } }
-    return true;
-  } catch {
-    return false;
-  }
-}
+// the one way a file is saved on the person's computer, shared with the full view since 7.25.0 (src/ui/saveFile.js)
+export { saveFile } from '../../ui/saveFile.js';
+import { saveFile } from '../../ui/saveFile.js';
 
 /** The budget's file name (index.html exportBudgetCsv): budget-<plan name>-<date>.csv. */
 export const budgetCsvFileName = (name, at) => 'budget-' + String(name || 'plan').replace(/[^\w-]+/g, '-').toLowerCase() + '-' + at.toISOString().slice(0, 10) + '.csv';

@@ -2243,6 +2243,9 @@
   <!-- Tax Year Setup Wizard Container (shown when calculating for unconfigured tax year) -->
   <div id="taxYearWizard" style="display: none;"></div>
 
+  <!-- Bring your plans up to date (7.25.0): shown before the planner when a saved plan is below a step that asks -->
+  <div id="upToDatePage" class="hidden"></div>
+
   <!-- Main Application (hidden until authenticated) -->
   <div id="mainApp" class="hidden">
     <div class="app-container">
@@ -4273,6 +4276,7 @@
     import { shareBudgetWith, stopSharingBudget, getHouseholdSplitDismissed, setHouseholdSplitDismissed, budgetSharedFromOf, setHouseholdNeed, setHouseholdEstate } from './src/storage/ScenarioRepository.js';
     import { guestPlanRefusal, isExamplePlanError, DEMO_PLANS, EXAMPLE_PLAN_KEY, EXAMPLE_PLAN_DESCRIPTION } from './src/services/GuestPlans.js';   // three plans without an account; the read-only example (6.23.0)
     import { refreshDraftLines, paintDraftSettingsLine, openStressSettings, blankUnsetPots, missingWords, bedAndIsaTicked, DRAFT_WORDS } from './src/ui/draftPlanLine.js'; window.openStressSettingsTab = () => openStressSettings(window); import { planHasFigures } from './src/services/DraftDecision.js'; import { testReadyOf } from './src/services/PlanFigures.js'; import { sippTodayOf } from './src/services/PotsAtRetirement.js';   // an unlocked plan's own figures (7.12.0)
+    import { installUpToDate } from './src/ui/upToDatePage.js'; import { saveFile } from './src/ui/saveFile.js';   // "Bring your plans up to date" (7.25.0)
     import { installFromHere } from './src/ui/fromHereUi.js'; import { installReview } from './src/ui/reviewUi.js'; import { installThisPeriod } from './src/ui/thisPeriodUi.js'; import { overTheYearsOf } from './src/services/OverTheYears.js'; import { overTheYearsHtml } from './src/ui/overTheYearsView.js'; import { installAlertAway } from './src/ui/alertAwayUi.js';   // "From here" (7.13.0); the Review (7.14.0)
     import { familiesCardHtml } from './src/ui/familiesView.js';   // the three kinds of strategy (7.13.0)
     window.setFamilyAnswer = (k, v) => { window._famQ = { ...(window._famQ || {}), [k]: v }; const el = document.getElementById('familiesCard'); if (el) el.outerHTML = familiesCardHtml({ ...window._famQ, names: STRATEGY_NAMES, active: window._famActive }); };
@@ -4356,7 +4360,7 @@
 
     // Import auth helpers and data check
     import { isLoggedIn, logOut, getCurrentUser, deleteAccount, onAuthStateChange } from './src/firebase/index.js';
-    import { hasCloudData, wipeAllUserData, loadUserProfile, saveUserProfile, guestSnapshot, loadAllScenarios, createScenario as createScenarioDoc, saveScenario as saveScenarioDoc, loadScenario as loadScenarioDoc } from './src/firebase/FirestoreService.js';
+    import { hasCloudData, wipeAllUserData, loadUserProfile, saveUserProfile, guestSnapshot, loadAllScenarios, createScenario as createScenarioDoc, saveScenario as saveScenarioDoc, loadScenario as loadScenarioDoc, plansToBringUpToDate, bringPlansUpToDate } from './src/firebase/FirestoreService.js';
     import { startSeedEntry, planFromAnswer, planTargetGuide, budgetSummaryWords } from './src/ui/components/NewPlanFromSeed.js'; import { householdStartWords } from './src/services/PlanSeed.js';   // a plan from a V7 answer (V7 design: save-as-plan.md, C.2); the Household tab's line when one plan begins later (couples-different-years.md 7)
     import { startSummaryHtml, potsAtRetirementLine } from './src/ui/startingPotsWords.js'; import { potAtStop } from './src/reading/atStop.js'; import { stepBoxValue, stepFromBox, firstStepNoteOfPlan, planBandsOf, documentStepsOf, documentShareOf, accessAssumedNoteOf, spLineOfPlan } from './src/ui/incomeStepBox.js'; import { statePensionOf } from './src/reading/statePension.js'; import { spKindOfSettings, spKindForSave, FULL_SP_WEEKLY } from './src/ui/spKindBox.js'; import { stageWordsHtml, whereYouAreHtml } from './src/ui/stageWords.js'; import { stage as readingStage, yearsToGo as readingYearsToGo, ageToday as readingAgeToday, planName as readingPlanName } from './src/reading/timing.js'; import { formatFact, money as fmtMoney } from './src/reading/format.js'; import { budgetLineOf } from './src/reading/budget.js'; import { isaToday as readingIsaToday, pensionBoxOf, isaBoxOf, settingsOf as readingSettingsOf } from './src/reading/money.js'; import { savingInputsOf } from './src/services/PotsAtStop.js'; import { shownPlanName } from './src/services/PlanName.js';
     import { thisYearOfPlan, yearIncomeHtml, yearFromHtml, yearChangedHtml, yearPlanHtml } from './src/ui/thisYearHtml.js'; import { setUpAgainConfig } from './src/reading/thisYear.js'; import { incomeStepsOf as incomeStepsOfPlan, stepBeforeTaxFor } from './src/reading/income.js'; import { decisionPlanHeaderHtml } from './src/ui/decisionReportHeader.js';
@@ -4606,7 +4610,19 @@
      */
     // the page carries the busy mark (src/reading/busy.js) until the opening tab's loader has run, so a reader waits for it
     function showMainApp(user, initialTab = null) { return trackBusy(showMainAppNow(user, initialTab), 'open'); }
+    // "Bring your plans up to date" (7.25.0, src/ui/upToDatePage.js): before the planner opens for a signed-in person, once a
+    // page, the page instead when any of their plans is below a step that asks; its press (or "Carry on") opens the planner
+    let upToDateCheckedFor = null;
+    const upToDate = installUpToDate(window, document, {
+      plansToBringUpToDate, bringPlansUpToDate, now: () => todayOf(), version: VERSION, saveFile,   // the day every reading of the plan is worked on (src/reading/clock.js)
+      carryOn: (u) => { upToDateCheckedFor = null; invalidateScenarioCache(); invalidateCache(); invalidateStressCache(); showMainApp(u || getCurrentUser()).then(() => maybeAnnounceRelease({ isGuestUser: false, hasData: true })); }
+    });
     async function showMainAppNow(user, initialTab = null) {
+      if (user && !user.isGuest && upToDateCheckedFor !== user.uid) {
+        hideLandingPage(); hideAuthScreen(); hideSetupWizard();
+        if (await upToDate.gate(user)) return;
+        upToDateCheckedFor = user.uid;
+      }
       hideLandingPage();
       hideAuthScreen();
       hideSetupWizard();
@@ -5052,7 +5068,7 @@
         const rels = releasesSince(seen);
         refreshVersionChips();
         if (!rels.length) return;
-        const blocked = () => WIZARD_IDS.some((id) => { const el = document.getElementById(id); return el && el.style.display !== 'none' && el.offsetParent !== null; }) || !!document.getElementById('planLockExplainer') || openPlace.showing();
+        const blocked = () => WIZARD_IDS.some((id) => { const el = document.getElementById(id); return el && el.style.display !== 'none' && el.offsetParent !== null; }) || !!document.getElementById('planLockExplainer') || openPlace.showing() || !document.getElementById('upToDatePage').classList.contains('hidden');   // (7.25.0) told after the plans are brought up to date
         setTimeout(() => { if (!blocked()) showWhatsNew(rels); }, 600);
       } catch (e) { console.error('release announce', e); }
     }

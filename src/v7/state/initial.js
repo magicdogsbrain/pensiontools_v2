@@ -234,11 +234,13 @@ export function initialState({ today, build = 'prod', draft = null } = {}) {
  *   several   "Delete several" (6.59.0): null, or { ticked: [plan ids], confirm, step? } — the ticks on the rows, the one confirm
  *             open, and (step 2) the second confirm a locked plan among them needs
  *   severalDone what the last "Delete several" did: { deleted: [{ id, name, example? }], refused: [{ id, name, problem, example? }] } or null
+ *   upToDate  "Bring your plans up to date" (7.25.0): null, or { busy, downloaded, downloadFailed, readFailed, result, count } —
+ *             the press under way, the file saved, and (after the press) what it did, kept until "Carry on"
  */
 export const emptyAccount = () => ({ mode: 'signIn', busy: null, problem: null, note: null, confirm: null, deleted: null });
 export const emptyGuest = () => ({ minutes: 0, usedUp: false, nag: null });
 export const emptyNews = () => ({ popup: null, page: null, seen: null });
-export const emptyShellUi = () => ({ action: null, download: null, guest: emptyGuest(), bringIn: null, account: emptyAccount(), profile: null, news: emptyNews(), assumptions: null, several: null, severalDone: null });
+export const emptyShellUi = () => ({ action: null, download: null, guest: emptyGuest(), bringIn: null, account: emptyAccount(), profile: null, news: emptyNews(), assumptions: null, several: null, severalDone: null, upToDate: null });
 export const ACCOUNT_MODES = Object.freeze(['signIn', 'signUp', 'reset']);
 export const ACCOUNT_ASKS = Object.freeze(['signIn', 'signUp', 'google', 'reset', 'verifyCheck', 'verifySend', 'download', 'delete', 'signOut']);
 export const PLAN_ACTION_KINDS = Object.freeze(['rename', 'copy', 'delete', 'close']);

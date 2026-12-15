@@ -752,9 +752,10 @@ export const isHoldPath = (path) => HOLD_PATHS.includes(String(path)) || HOLD_CA
 export const isMovePath = () => false;
 /**
  * The ONLY field paths "What you hold" may change (§2.2): the whole record as ONE field in one write (the planner's
- * saveActiveHoldings writes it whole too), and the planner's stamp.
+ * saveActiveHoldings writes it whole too), the statement of what is held by class that goes with it (7.25.0, `heldNow`:
+ * MovingByClass.heldStatementOf, which replaces the one before whole), and the planner's stamp.
  */
-export const HOLD_WRITES = Object.freeze(['holdings', 'lastModified']);
+export const HOLD_WRITES = Object.freeze(['holdings', 'heldNow', 'lastModified']);
 /** The ONLY field paths "Moving to your plan's mix" may change (§3.8): the whole `transition` object (its tick-offs) in one write, and the stamp. */
 export const MOVE_WRITES = Object.freeze(['transition', 'lastModified']);
 /**

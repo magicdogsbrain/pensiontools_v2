@@ -43,6 +43,7 @@ import { standInPays } from '../../services/TransitionPlanner.js';
 import { isClosedPlan } from '../../services/PlanClosed.js';
 import { closedReading } from '../../services/PlanClosedReading.js';
 import { shownPlanNameOn } from '../../services/PlanName.js';
+import { heldStatementOf } from '../../services/MovingByClass.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const blank = (v) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
@@ -244,7 +245,7 @@ const lineName = (l) => (l && (l.name || l.ticker || l.sedol)) || '';
 export function holdPatch(plan, change, { today }) {
   const c = change && typeof change === 'object' ? change : {};
   const rec = holdRecordOf(plan);
-  const previous = { holdings: plan && Object.prototype.hasOwnProperty.call(plan, 'holdings') ? copy(plan.holdings) : undefined };
+  const previous = { holdings: plan && Object.prototype.hasOwnProperty.call(plan, 'holdings') ? copy(plan.holdings) : undefined, heldNow: plan && Object.prototype.hasOwnProperty.call(plan, 'heldNow') ? copy(plan.heldNow) : undefined };
   const fail = (why) => ({ ok: false, errors: { change: why }, patch: {}, previous: {}, line: null, record: rec });
   let next, line;
   try {
@@ -292,7 +293,9 @@ export function holdPatch(plan, change, { today }) {
       line = { id: 'pasted', slots: { updated: String(done.updated.length), added: String(done.added.length), wrapper } };
     } else return fail('unknown');
   } catch (e) { return fail(e && e.message ? e.message : 'failed'); }
-  return { ok: true, errors: {}, patch: declared({ holdings: next }), previous, line, record: next };
+  // (7.25.0) the statement of what is held by class goes with the list, written whole (null when the list holds nothing):
+  // the readers take it, never the list (services/MovingByClass.js mixTodayOf)
+  return { ok: true, errors: {}, patch: declared({ holdings: next, heldNow: heldStatementOf(next, String(today)) || null }), previous, line, record: next };
 }
 
 // ---- the words ---------------------------------------------------------------------------------------------------------------

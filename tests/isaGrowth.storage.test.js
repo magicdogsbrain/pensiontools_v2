@@ -41,6 +41,8 @@ const normalised = (f) => normalizeScenario(load(f)).scenario;
 const NOW = new Date('2026-10-02T08:00:00.000Z');
 const AFTER_APRIL = new Date('2027-04-06T12:00:00.000Z');
 /** The fixture as a 6.19.0–6.21.0 app stored it: version 2, through the shipped steps 1 and 2 alone. */
+/** Steps 1 to 3 alone: what step 3 does, before step 4 (7.25.0) writes beside the settings. */
+const UP3 = { target: 3, migrations: MIGRATIONS.slice(0, 3) };
 const atV2 = (f) => migrateScenario(normalised(f), { now: NOW, target: 2, migrations: MIGRATIONS.slice(0, 2) }).scenario;
 const isLocked = (s) => !!(s && s.decisionTool && s.decisionTool.settings && s.decisionTool.settings.locked);
 const LOCKED = names.filter((f) => isLocked(normalised(f)));
@@ -48,9 +50,9 @@ const UNLOCKED = names.filter((f) => !isLocked(normalised(f)));
 const bytes = (v) => JSON.stringify(v);
 
 describe('the step itself', () => {
-  it('is the third entry, named in plain English, and SCHEMA_VERSION is 3', () => {
-    expect(SCHEMA_VERSION).toBe(3);
-    expect(MIGRATIONS.length).toBe(3);
+  it('is the third entry, named in plain English (SCHEMA_VERSION has moved on past it: 7.25.0, step 4)', () => {
+    expect(SCHEMA_VERSION).toBeGreaterThanOrEqual(3);
+    expect(MIGRATIONS.length).toBeGreaterThanOrEqual(3);
     expect(MIGRATIONS[2].to).toBe(3);
     expect(MIGRATIONS[2].name).toMatch(/ISAs and savings grow/);
     expect(MIGRATIONS[2].name).toMatch(/Mostly cash/);
@@ -70,7 +72,7 @@ describe('an UNLOCKED plan is given "Mostly cash" in its Stress settings — and
       expect(v2.schemaVersion).toBe(2);
       expect('isaGrowth' in v2.stressTool.settings).toBe(false);
       for (const input of [normalised(f), v2]) {
-        const m = migrateScenario(input, { now: NOW });
+        const m = migrateScenario(input, { now: NOW, ...UP3 });
         expect(m.error).toBeNull();
         expect(m.to).toBe(3);
         const out = m.scenario;
@@ -98,7 +100,7 @@ describe('a LOCKED plan is not touched at all', () => {
       const raw = load(f);
       for (const input of [normalised(f), atV2(f)]) {
         const v2 = input.schemaVersion === 2 ? input : atV2(f);
-        const m = migrateScenario(input, { now: NOW });
+        const m = migrateScenario(input, { now: NOW, ...UP3 });
         expect(m.error).toBeNull();
         expect(m.scenario.schemaVersion).toBe(3);
         const out = m.scenario;
@@ -172,22 +174,22 @@ describe('shape by shape', () => {
     up(s);
     expect(bytes(s)).toBe(before);
   });
-  it('every corpus plan\'s Decision checksum is the same after the whole read path (upgradeScenario) to version 3', () => {
+  it('every corpus plan\'s Decision checksum is the same after the whole read path (upgradeScenario) to the current version', () => {
     for (const f of names) {
       const raw = load(f);
       const u = upgradeScenario(raw, { now: NOW });
       expect(u.error, f).toBeNull();
-      expect(u.scenario.schemaVersion, f).toBe(3);
+      expect(u.scenario.schemaVersion, f).toBe(SCHEMA_VERSION);
       expect(decisionSettingsChecksum(u.scenario.decisionTool.settings), f).toBe(decisionSettingsChecksum(normalised(f).decisionTool.settings));
     }
   });
   it('a version-3 plan is newer than a 6.21.0 app: handed back untouched', () => {
-    const v3 = migrateScenario(normalised('02-pnv-draft.json'), { now: NOW }).scenario;
+    const v3 = migrateScenario(normalised('02-pnv-draft.json'), { now: NOW, ...UP3 }).scenario;
     const old = migrateScenario(v3, { now: NOW, target: 2, migrations: MIGRATIONS.slice(0, 2) });
     expect(old.newer).toBe(true);
     expect(old.scenario).toBe(v3);
     expect(isNewerSchema({ schemaVersion: 3 })).toBe(false);
-    expect(isNewerSchema({ schemaVersion: 4 })).toBe(true);
+    expect(isNewerSchema({ schemaVersion: SCHEMA_VERSION + 1 })).toBe(true);
   });
 });
 
@@ -213,7 +215,7 @@ describe('the defaults', () => {
     expect(s.stressTool.settings.isaGrowth).toBe('cash');
     expect(s.stressTool.settings.chargesPct).toBe(DEFAULT_CHARGES_PCT);
     expect('isaGrowth' in s.decisionTool.settings).toBe(false);
-    expect(s.schemaVersion).toBe(3);
+    expect(s.schemaVersion).toBe(SCHEMA_VERSION);
   });
   it('the defaults merged UNDER a stored plan never carry it (or a locked plan would read it)', () => {
     expect('isaGrowth' in getDefaultStressSettings()).toBe(false);
@@ -265,7 +267,7 @@ describe('loading a plan', () => {
     expect(s.isaGrowth).toBe('cash');
     expect(stored()[0]).toEqual(plan);                    // as it was stored
     await saveStressSettings({});                         // the person's next save of the settings
-    expect(stored()[0].schemaVersion).toBe(3);
+    expect(stored()[0].schemaVersion).toBe(SCHEMA_VERSION);
     expect(stored()[0].stressTool.settings.isaGrowth).toBe('cash');
     expect(createSimulationConfigFromSettings({}, s).isaGrowth).toBe('cash');
   });

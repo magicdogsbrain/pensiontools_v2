@@ -58,6 +58,8 @@ import { isaBoxOf } from '../reading/money.js';
 import { partnerOf } from '../services/HouseholdLink.js';
 import { withV7Keys } from '../services/SaverPayIn.js';
 import { LOG_ROOT, logOf } from '../services/WayChange.js';
+import { heldStatementOf } from '../services/MovingByClass.js';
+import { todayOf, dayKeyOf } from '../reading/clock.js';
 
 /** A closed plan's household is read, not changed (6.56.0, PlanClosed.js): its partner's plan pairs with its successor. */
 function refuseClosedHousehold(scenario) {
@@ -795,8 +797,11 @@ export async function saveActiveHoldings(record) {
   const scenario = await getActiveScenarioAsync();
   if (!scenario) throw new Error('No active scenario');
   const holdings = normaliseHoldings(record);   // every field present, null not undefined — Firestore-safe
-  await saveScenario(scenario.id, { holdings });
-  if (cachedActiveScenario) cachedActiveScenario.holdings = holdings;
+  // (7.25.0) the statement of what is held by class goes with the list, written whole (null when the list holds nothing): the
+  // readers take it, never the list (MovingByClass.mixTodayOf); dated by the day, as the simple view's hold.js dates it
+  const heldNow = heldStatementOf(holdings, dayKeyOf(todayOf())) || null;
+  await saveScenario(scenario.id, { holdings, heldNow });
+  if (cachedActiveScenario) { cachedActiveScenario.holdings = holdings; cachedActiveScenario.heldNow = heldNow; }
   return holdings;
 }
 

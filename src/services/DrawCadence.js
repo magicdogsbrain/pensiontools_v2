@@ -12,6 +12,7 @@
  *
  * Pure: no storage, no DOM.
  */
+import { noteFallback } from '../storage/stated.js';
 
 export const CADENCES = Object.freeze(['monthly', 'quarterly', 'annual']);
 export const DEFAULT_CADENCE = 'monthly';
@@ -36,6 +37,7 @@ export function cadenceOf(decisionTool) {
   const dt = decisionTool && typeof decisionTool === 'object' ? decisionTool : {};
   if (CADENCES.includes(dt.cadence)) return dt.cadence;
   const legacy = dt.settings && typeof dt.settings === 'object' ? dt.settings.cadence : undefined;
+  if (CADENCES.includes(legacy)) noteFallback('drawCadence');   // the old name: step 4 writes it under the new one (7.25.0)
   return normaliseCadence(legacy);
 }
 

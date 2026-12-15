@@ -33,7 +33,9 @@
  *   GUEST_PLANS_KEY                     'pt_guest_scenarios' (getItem only, never setItem)
  *   OFFER_DECLINED_KEY                  'pt_guest_offer_declined': "No, leave them here" answered in this window
  *   viewFor(state)                      the reading for a state: { today, rows, page } (page: the route's plan and step)
- *   upgradedList(raws, now)             the entries the readers take: [{ plan, newer, failed }]
+ *   upgradedList(raws, now, { ask })    the entries the readers take: [{ plan, newer, failed, ask? }] (ask, 7.25.0: an account's
+ *                                       plan below a step that asks, which nothing writes until "Bring my plans up to date")
+ *   upToDateFor(raws, day)              that page's reading of the account's plans as stored (storage/upToDate.js), or null
  *   startPlanSource(store, { win, local, session, now, fb, fbWrite, client }) → stop()
  *
  * Editing (research/v7/editing-in-v7.md 1): the ONE file that writes a plan, effects/planWrite.js, is started from here with
@@ -47,6 +49,9 @@ import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, bro
 import { getFirestore, collection, getDocs, connectFirestoreEmulator } from 'firebase/firestore/lite';
 import { firebaseConfig, isFirebaseConfigured, EMULATOR_HOSTS } from '../../firebase/projectConfig.js';
 import { upgradeScenario } from '../../firebase/scenarioMigration.js';
+import { needsAsk } from '../../storage/migrations.js';
+import { upToDateOf } from '../../storage/upToDate.js';
+import { dateOf } from '../../answers/plan/dates.js';
 import { readMinutes, isBlocked } from '../../services/GuestMeter.js';
 import { guestOwnPlans } from '../../services/GuestPlans.js';
 import { A } from '../state/actions.js';
@@ -92,15 +97,25 @@ export const OLD_APP_NAME = 'pt-preview';
 const IDLE_CHECK_MS = 60 * 1000;
 
 /** The plans as the readers take them: brought up to date in memory; a plan newer than this code, or one whose upgrade failed, is shown as saved. */
-export function upgradedList(raws, now) {
+export function upgradedList(raws, now, { ask = false } = {}) {
   const out = [];
   for (const raw of raws) {
     if (!raw || typeof raw !== 'object' || raw.id == null) continue;
     let u;
     try { u = upgradeScenario(raw, { now }); } catch (e) { u = { scenario: raw, newer: false, error: e }; }
-    out.push({ plan: u.scenario && typeof u.scenario === 'object' ? u.scenario : raw, newer: !!u.newer, failed: !!u.error });
+    // (7.25.0) an account's plan below a step that asks: read as it will be, written by nothing until the page's press
+    const asks = ask && !u.error && !u.newer && needsAsk(raw);
+    out.push({ plan: u.scenario && typeof u.scenario === 'object' ? u.scenario : raw, newer: !!u.newer, failed: !!u.error, ...(asks ? { ask: true } : {}) });
   }
   return out;
+}
+
+/** "Bring your plans up to date" (7.25.0): the page's reading of the account's plans as stored, with the documents it names (for the download). */
+export function upToDateFor(raws, now) {
+  const r = upToDateOf(raws, { now });
+  if (!r.ask) return null;
+  const named = new Set(r.plans.map((p) => p.id));
+  return { ...r, raws: raws.filter((x) => x && named.has(String(x.id))) };
 }
 
 /** The window's plans kept without an account, as text, parsed afresh (never the planner's own objects). */
@@ -111,6 +126,9 @@ export function windowPlans(session) {
   if (!text) return [];
   try { const v = JSON.parse(text); return Array.isArray(v) ? v : []; } catch { return []; }
 }
+
+/** The day the pages read the plans on (state.env.today, at noon), else the clock. */
+const dayOf = (state, fallback) => { try { return dateOf(state.env.today); } catch { return fallback; } };
 
 const clock = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 
@@ -330,7 +348,9 @@ export function startPlanSource(store, { win, local = null, session = null, now 
       const raws = [];
       snap.forEach((d) => { raws.push({ id: d.id, ...d.data() }); });
       if (stopped || !user || user.uid !== uid) return;
-      dispatch({ type: A.PLANS_SET, list: upgradedList(raws, now()), source: 'account', readAt: clock(now()) });
+      // the day the pages read the plans on (state.env.today): what the page says will be written is what they read
+      const day = dayOf(store.getState(), now());
+      dispatch({ type: A.PLANS_SET, list: upgradedList(raws, now(), { ask: true }), source: 'account', readAt: clock(now()), upToDate: upToDateFor(raws, day) });
     } catch {
       if (!stopped) dispatch({ type: A.PLANS_FAILED });
     }

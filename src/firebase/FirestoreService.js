@@ -13,7 +13,7 @@
  *         stressTool: { settings }
  */
 
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, addDoc, writeBatch, query, where } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, addDoc, writeBatch, query, where, runTransaction } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from './config.js';
 import { getCurrentUser , isGuest } from './AuthService.js';
 import { normalizeScenario, upgradeScenario } from './scenarioMigration.js';
@@ -21,6 +21,20 @@ import { isNewerSchema, PlanNewerThanAppError, PLAN_NEWER_EVENT } from '../stora
 import { PlanLockedError, isPlanLockedError, writeNeedsGuard, lockedPlanWriteRefusal } from '../services/LockedPlanGuard.js';
 import { getDefaultStressSettings } from '../storage/stressDefaults.js';
 import { ExamplePlanError, examplePlanWriteRefusal } from '../services/GuestPlans.js';
+import { needsUpToDate, upToDateWhole, upToDateRefusal, upToDateOf } from '../storage/upToDate.js';
+
+/**
+ * A save of a signed-in plan that is still below a step of the chain that asks (7.25.0, storage/upToDate.js): refused,
+ * nothing written, until the person brings their plans up to date (the page both views show first). Code 'plan-needs-update'.
+ */
+export class PlanNeedsUpdateError extends Error {
+  constructor(scenarioId) {
+    super('This plan has to be brought up to date before it can be changed.');
+    this.name = 'PlanNeedsUpdateError';
+    this.code = 'plan-needs-update';
+    this.scenarioId = scenarioId;
+  }
+}
 
 /**
  * Get current user's document path
@@ -253,8 +267,10 @@ export async function saveScenario(scenarioId, data, { stamp = true } = {}) {
       // let the write go ahead as it did before 6.15.0. Only a plan actually seen to be newer is refused.
       let stored = null; try { stored = await getDoc(docRef); } catch (e) { stored = null; }
       if (stored && stored.exists() && isNewerSchema(stored.data())) { flagNewer(scenarioId); throw new PlanNewerThanAppError(scenarioId); }
+      // below a step that asks (7.25.0): nothing but the page's own write may touch it (no silent upgrade on save)
+      if (stored && stored.exists() && needsUpToDate(stored.data())) throw new PlanNeedsUpdateError(scenarioId);
       if (stored && stored.exists()) refuseIfStoredLocked(stored.data(), data);
-      // the plan as stored still needs its upgrade (nothing is written on opening, 7.12.0): this save writes it whole
+      // the plan as stored still needs a step that does not ask (nothing is written on opening, 7.12.0): this save writes it whole
       const whole = stored && stored.exists() ? upgradedForSave(stored.data(), data, stamp ? new Date().toISOString() : null) : null;
       if (whole) return setDoc(docRef, whole);
     }
@@ -263,11 +279,64 @@ export async function saveScenario(scenarioId, data, { stamp = true } = {}) {
   try {
     await withTimeout(write(), WRITE_TIMEOUT_MS, 'Saving took too long');
   } catch (first) {
-    if (first instanceof PlanNewerThanAppError || isPlanLockedError(first)) throw first;   // not a connection problem: never retried
+    if (first instanceof PlanNewerThanAppError || first instanceof PlanNeedsUpdateError || isPlanLockedError(first)) throw first;   // not a connection problem: never retried
     console.error('Error saving scenario (first attempt):', first);
     try { await withTimeout(write(), WRITE_TIMEOUT_MS, 'Saving took too long'); }
     catch (error) { console.error('Error saving scenario:', error); throw error; }
   }
+}
+
+// ---- Bringing plans up to date (7.25.0; storage/upToDate.js) -------------------------------------------------------
+
+/**
+ * The page's reading for the signed-in person's plans AS STORED: { ask, plans, says, raws } (raws: the stored documents of
+ * the plans named, for "Download these plans as they are"). A guest is never asked (their plans are upgraded in memory and
+ * live only in this window); nobody signed in, nothing to ask. A read the store refuses throws, as loadAllScenarios does.
+ */
+export async function plansToBringUpToDate({ now = new Date() } = {}) {
+  const none = { ask: false, plans: [], says: [], raws: [] };
+  if (isGuest() || !isFirebaseConfigured()) return none;
+  const collRef = getUserCollection('scenarios');
+  if (!collRef) return none;
+  const snap = await getDocs(collRef);
+  const raws = [];
+  snap.forEach((d) => { raws.push({ id: d.id, ...d.data() }); });
+  const r = upToDateOf(raws, { now });
+  const named = new Set(r.plans.map((p) => p.id));
+  return { ...r, raws: raws.filter((x) => named.has(String(x.id))) };
+}
+
+/**
+ * "Bring my plans up to date": each plan named, in its own transaction — the plan read as stored, written WHOLE as the
+ * chain makes it (upToDateWhole), past the guard (upToDateRefusal: exactly what the chain writes, nothing else; the lock and
+ * the close are not asked, as this is the one write allowed on a locked or closed plan for exactly this) — so each plan is
+ * either all new or untouched. A plan already brought up to date (another tab, another device, a press before the
+ * connection dropped) is left alone. Returns { [planId]: 'written' | 'skipped' | 'read' | 'refused' | 'write' }.
+ */
+export async function bringPlansUpToDate(planIds, { now = new Date() } = {}) {
+  const out = {};
+  if (isGuest() || !isFirebaseConfigured() || !db) return out;
+  for (const id of Array.isArray(planIds) ? planIds : []) {
+    const ref = getUserDoc('scenarios', String(id));
+    if (!ref) { out[id] = 'write'; continue; }
+    try {
+      out[id] = await withTimeout(runTransaction(db, async (tx) => {
+        const snap = await tx.get(ref);
+        if (!snap.exists()) return 'skipped';
+        const raw = snap.data();
+        const w = upToDateWhole(raw, { now });
+        if (w.skip) return 'skipped';
+        if (!w.ok) return 'read';
+        if (upToDateRefusal(raw, w.whole)) return 'refused';
+        tx.set(ref, w.whole);
+        return 'written';
+      }), WRITE_TIMEOUT_MS, 'Saving took too long');
+    } catch (e) {
+      console.error('Plan ' + id + ' was not brought up to date:', e);
+      out[id] = 'write';
+    }
+  }
+  return out;
 }
 
 const WRITE_TIMEOUT_MS = 20000;

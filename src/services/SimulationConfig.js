@@ -58,6 +58,9 @@ export function simulationConfigFromSettings(overrides = {}, settings, now = und
   const ps = potScaleOf(settings);
   const kS = (v) => (v == null ? v : v * ps.sipp);
 
+  // (7.25.0) what a plan brought up to date states for the keys its settings never held (storage/stated.js READ_MARK): taken
+  // before the code's own fallbacks below, so a later change of one of those cannot move a locked plan's figures
+  const stated = settings.readStated && typeof settings.readStated === 'object' ? settings.readStated : {};
   const cfg = {
     ...(isaMix ? { isaMix } : {}),
     equityStart: kS(overrides.equityStart ?? settings.equityMin),
@@ -77,7 +80,7 @@ export function simulationConfigFromSettings(overrides = {}, settings, now = und
     hrl: settings.hrl,
     taxMode: settings.taxMode,
     protectionMult: settings.protectionMult,
-    protectionEscalateMonths: settings.protectionEscalateMonths ?? 12
+    protectionEscalateMonths: settings.protectionEscalateMonths ?? stated.protectionEscalateMonths ?? 12
       ?? (settings.protectionFactor != null ? 1 - settings.protectionFactor / 100 : SIMULATION_DEFAULTS.PROTECTION_MULTIPLIER),
     consecutiveLimit: settings.consecutiveLimit,
     disableProtection: settings.disableProtection,
@@ -87,7 +90,7 @@ export function simulationConfigFromSettings(overrides = {}, settings, now = und
     // ISA at retirement — or, with no ISA today but money going into one, that ISA itself (a scale cannot lift £0; review of
     // 6.22.0, PlanTiming.isaAtRetirementOf). A plan without the ISA choice: exactly as before.
     isaBalance: isaAtRetirementOf(settings),
-    isaReturn: settings.isaReturn,
+    isaReturn: settings.isaReturn ?? stated.isaReturn,
     // Tax bands from settings (previously only supplied by UI call-site overrides — configs
     // built without overrides had pa/brl/hrl undefined, which NaN'd every draw).
     strategyId: settings.strategyId || 'pots-and-valves',
@@ -97,18 +100,18 @@ export function simulationConfigFromSettings(overrides = {}, settings, now = und
     pa: settings.pa ?? 12570,
     brl: settings.brl ?? 50270,
     hrl: settings.hrl ?? 125140,
-    accessMethod: settings.accessMethod || 'drawdown',
+    accessMethod: settings.accessMethod || stated.accessMethod || 'drawdown',
     // Protection knobs — pass the USER'S values through (previously recoveryBuffer was never
     // emitted, so the engine always used its default regardless of settings). protectionMult
     // falls back to the Decision-side protectionFactor (one unit, translated at this seam).
-    recoveryBuffer: settings.recoveryBuffer ?? DRAWDOWN_DEFAULTS.RECOVERY_BUFFER,
+    recoveryBuffer: settings.recoveryBuffer ?? stated.recoveryBuffer ?? DRAWDOWN_DEFAULTS.RECOVERY_BUFFER,
     ufplsYears: settings.ufplsYears || null,
     ufplsThenPcls: !!settings.ufplsThenPcls,
     bandFillRecycle: !!settings.bandFillRecycle,
     targetSchedule: scheduleFromSteps(settings),
     dbAmount: settings.dbAmount || 0,
     dbStartYear: settings.dbStartYear || 0,
-    dbIndexation: settings.dbIndexation || 'lpi5',
+    dbIndexation: settings.dbIndexation || stated.dbIndexation || 'lpi5',
     // Lumpy income (user-defined): income streams with start/end years + one-off lump sums.
     extraIncomes: Array.isArray(settings.extraIncomes) ? settings.extraIncomes : [],
     windfalls: Array.isArray(settings.windfalls) ? settings.windfalls : [],
@@ -117,8 +120,8 @@ export function simulationConfigFromSettings(overrides = {}, settings, now = und
     // a GIA holding gilts is near tax-free (CGT-exempt uplift) and the engine models that.
     taxableStart: +settings.taxableStart || 0,
     taxableMix: settings.taxableMix || null,        // 'equity' | 'gilt' | 'bond' | 'cash' | 'balanced' | { equity, bond, gilt, cash }
-    giaTaxBand: settings.giaTaxBand || 'basic',
-    bedAndIsa: settings.bedAndIsa !== false,
+    giaTaxBand: settings.giaTaxBand || stated.giaTaxBand || 'basic',
+    bedAndIsa: (settings.bedAndIsa !== undefined ? settings.bedAndIsa : stated.bedAndIsa) !== false,
     relevantEarnings: +settings.relevantEarnings || 0,
     extraWithdrawals: Array.isArray(settings.extraWithdrawals) ? settings.extraWithdrawals : [],
     isaDrawdownStrategy: settings.isaDrawdownStrategy,

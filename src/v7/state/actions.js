@@ -289,7 +289,15 @@ export const A = Object.freeze({
   NEWS_DISMISS:    'news/dismiss',        // {}                               "Got it"
   NEWS_PAGE:       'news/page',           // { releases, history } | { page: null }   the page's data, plain (every release, the reconstructed history)
   NEWS_SEEN:       'news/seen',           // { version }                      marked seen (the account effect writes the profile)
-  ASSUMPTIONS_SET: 'assumptions/set'      // { facts | null }                 "Assumptions and data" (road-to-7.md step 11b): the page's figures, loaded lazily; null when they could not be read
+  ASSUMPTIONS_SET: 'assumptions/set',     // { facts | null }                 "Assumptions and data" (road-to-7.md step 11b): the page's figures, loaded lazily; null when they could not be read
+
+  // "Bring your plans up to date" (7.25.0, storage/upToDate.js): the page shown before anything else while a plan of the
+  // account's is below a step that asks; the plan write effect does both controls
+  UP_TO_DATE_DOWNLOAD:   'upToDate/download',   // {}                         "Download these plans as they are"
+  UP_TO_DATE_DOWNLOADED: 'upToDate/downloaded', // { file } | { failed: true } the file saved on this device, or not
+  UP_TO_DATE_PRESS:      'upToDate/press',      // {}                         "Bring my plans up to date": busy
+  UP_TO_DATE_DONE:       'upToDate/done',       // { result: { done, failed }, count } | { readFailed: true }   what the press did
+  UP_TO_DATE_CARRY_ON:   'upToDate/carryOn'     // {}                         "Carry on": the page goes
 });
 
 /**

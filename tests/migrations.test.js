@@ -57,11 +57,12 @@ describe('the schema contract', () => {
       expect(typeof m.up, 'entry ' + i + ' up').toBe('function');
     });
   });
-  it('this release is schema version 3', () => {
+  it('this release is schema version 4', () => {
     // Moving this number is a deliberate act: add the next MIGRATIONS entry and a fixture of the old shape
     // (RELEASING.md, "Saved-plan schema version"), then change it here. 6.19.0: step 2, fund and platform charges.
-    // 6.22.0: step 3, how the ISA and savings grow (tests/isaGrowth.storage.test.js).
-    expect(SCHEMA_VERSION).toBe(3);
+    // 6.22.0: step 3, how the ISA and savings grow (tests/isaGrowth.storage.test.js). 7.25.0: step 4, what each plan is
+    // read by written into the plan itself (tests/stated.test.js, tests/storedFixtures.test.js).
+    expect(SCHEMA_VERSION).toBe(4);
   });
   it('a plan with no version, or a version that is not a whole number, reads as 0', () => {
     for (const v of [undefined, null, '1', 1.5, -1, NaN, {}]) expect(schemaVersionOf({ schemaVersion: v })).toBe(0);
@@ -92,22 +93,29 @@ describe('the schema contract', () => {
 });
 
 describe('the chain over the plan corpus', () => {
-  it('covers all 12 fixtures saved before versions, none of which carries one; every later fixture is at the current version', () => {
+  it('covers all 12 fixtures saved before versions, none of which carries one; every later fixture was saved at version 3', () => {
     expect(names.length).toBe(12);
     for (const f of names) expect(schemaVersionOf(load(f)), f).toBe(0);
     expect(current.length).toBeGreaterThanOrEqual(1);
-    for (const f of current) expect(schemaVersionOf(load(f)), f).toBe(SCHEMA_VERSION);
+    for (const f of current) expect(schemaVersionOf(load(f)), f).toBe(3);
   });
 
   for (const f of current) {
-    it(f + ': saved at the current version, the chain hands it back as it is and the read path writes nothing', () => {
+    it(f + ': saved at version 3, steps 1 to 3 hand it back as it is; step 4 writes beside the settings and nothing else', () => {
       const input = normalised(f);
+      const m3 = migrateScenario(input, { now: NOW, target: 3 });
+      expect(m3.error).toBeNull();
+      expect([m3.from, m3.to, m3.changed, m3.newer]).toEqual([3, 3, false, false]);
+      expect(m3.scenario).toBe(input);
       const m = migrateScenario(input, { now: NOW });
       expect(m.error).toBeNull();
-      expect([m.from, m.to, m.changed, m.newer]).toEqual([SCHEMA_VERSION, SCHEMA_VERSION, false, false]);
-      expect(m.scenario).toBe(input);
+      expect([m.from, m.to, m.changed]).toEqual([3, SCHEMA_VERSION, true]);
+      for (const k of Object.keys(input)) if (k !== 'schemaVersion' && k !== 'decisionTool') expect(JSON.stringify(m.scenario[k]), k).toBe(JSON.stringify(input[k]));
+      expect(JSON.stringify(m.scenario.decisionTool.settings)).toBe(JSON.stringify(input.decisionTool.settings));
+      expect(Object.keys(m.scenario).filter((k) => !(k in input)).every((k) => ['stated', 'heldNow'].includes(k))).toBe(true);
       const u = upgradeScenario(load(f), { now: NOW });
-      expect(u.write).toBe(false);
+      expect(u.write).toBe(true);
+      expect(upgradeScenario(u.scenario, { now: NOW }).write).toBe(false);
     });
   }
 
@@ -152,7 +160,8 @@ describe('the chain over the plan corpus', () => {
         for (const k of Object.keys(input)) expect(k in out, 'root key ' + k).toBe(true);
         const mayChange = new Set(['schemaVersion', 'strategy', 'stressTool', 'holdings']);
         for (const k of Object.keys(input)) if (!mayChange.has(k)) expect(JSON.stringify(out[k]), 'root key ' + k).toBe(JSON.stringify(input[k]));
-        expect(Object.keys(out).filter((k) => !(k in input))).toEqual(['schemaVersion']);   // every fixture already has a strategy block
+        // every fixture already has a strategy block; step 4 adds what the plan states beside its settings (7.25.0)
+        expect(Object.keys(out).filter((k) => !(k in input)).filter((k) => k !== 'heldNow')).toEqual(['schemaVersion', 'stated']);
         // Stress settings: nothing removed, nothing already there changed.
         const a = input.stressTool.settings, b = out.stressTool.settings;
         for (const k of Object.keys(a)) expect(JSON.stringify(b[k]), 'stress ' + k).toBe(JSON.stringify(a[k]));
@@ -172,12 +181,19 @@ describe('the chain over the plan corpus', () => {
         expect(JSON.stringify(out.planDocumentArchive)).toBe(JSON.stringify(raw.planDocumentArchive));
       });
 
-      it('the result is the same with "now" either side of 6 April 2027', () => {
-        const a = migrateScenario(normalised(f), { now: BEFORE_APRIL }).scenario;
-        const b = migrateScenario(normalised(f), { now: AFTER_APRIL }).scenario;
+      it('steps 1 to 3 give the same result with "now" either side of 6 April 2027', () => {
+        const a = migrateScenario(normalised(f), { now: BEFORE_APRIL, target: 3 }).scenario;
+        const b = migrateScenario(normalised(f), { now: AFTER_APRIL, target: 3 }).scenario;
         expect(JSON.stringify(a)).toBe(JSON.stringify(b));
-        const c = migrateScenario(normalised(f), { now: '2031-01-01T00:00:00.000Z' }).scenario;
+        const c = migrateScenario(normalised(f), { now: '2031-01-01T00:00:00.000Z', target: 3 }).scenario;
         expect(JSON.stringify(c)).toBe(JSON.stringify(a));
+      });
+
+      it('step 4 is pure given "now": the same moment gives the same plan, dated with it (what depends on today is written as at the upgrade)', () => {
+        const a = migrateScenario(normalised(f), { now: BEFORE_APRIL }).scenario;
+        const b = migrateScenario(normalised(f), { now: BEFORE_APRIL }).scenario;
+        expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+        expect(a.stated.at).toBe(BEFORE_APRIL.toISOString());
       });
     });
   }
@@ -276,7 +292,7 @@ describe('step 0 → 1, shape by shape', () => {
   it('a plan with almost nothing in it is stamped and not invented', () => {
     const out = migrateScenario({ planDetails: { name: 'Bare' } }, { now: NOW });
     expect(out.error).toBeNull();
-    expect(Object.keys(out.scenario).sort()).toEqual(['planDetails', 'schemaVersion', 'strategy']);
+    expect(Object.keys(out.scenario).sort()).toEqual(['planDetails', 'schemaVersion', 'stated', 'strategy']);
     for (const junk of [null, undefined, 'x', 7, []]) {
       const m = migrateScenario(junk, { now: NOW });
       expect(m.scenario).toBe(junk); expect(m.changed).toBe(false); expect(m.error).toBeNull();

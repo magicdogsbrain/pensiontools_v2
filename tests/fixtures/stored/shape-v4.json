@@ -1,0 +1,2405 @@
+{
+ "schemaVersion": 4,
+ "paths": {
+  ".": [
+   "object"
+  ],
+  "accumulationTool": [
+   "object"
+  ],
+  "accumulationTool.history": [
+   "array"
+  ],
+  "accumulationTool.history[]": [
+   "object"
+  ],
+  "accumulationTool.history[].date": [
+   "string"
+  ],
+  "accumulationTool.history[].gia": [
+   "number"
+  ],
+  "accumulationTool.history[].isa": [
+   "number"
+  ],
+  "accumulationTool.history[].recordedAt": [
+   "string"
+  ],
+  "accumulationTool.history[].sipp": [
+   "number"
+  ],
+  "accumulationTool.history[].total": [
+   "number"
+  ],
+  "accumulationTool.settings": [
+   "object"
+  ],
+  "accumulationTool.settings.currentAge": [
+   "number"
+  ],
+  "accumulationTool.settings.employerMonthly": [
+   "number"
+  ],
+  "accumulationTool.settings.escalationPct": [
+   "number"
+  ],
+  "accumulationTool.settings.netMonthly": [
+   "number"
+  ],
+  "accumulationTool.settings.potNow": [
+   "number"
+  ],
+  "accumulationTool.settings.retirementAge": [
+   "number"
+  ],
+  "accumulationTool.settings.salary": [
+   "number"
+  ],
+  "accumulationTool.settings.schemeType": [
+   "string"
+  ],
+  "before": [
+   "object"
+  ],
+  "before.from": [
+   "string"
+  ],
+  "before.kind": [
+   "string"
+  ],
+  "before.planId": [
+   "string"
+  ],
+  "budgetTool": [
+   "object"
+  ],
+  "budgetTool.settings": [
+   "object"
+  ],
+  "budgetTool.settings.currentAge": [
+   "number"
+  ],
+  "budgetTool.settings.currentAgeAsOf": [
+   "string"
+  ],
+  "budgetTool.settings.derived": [
+   "object"
+  ],
+  "budgetTool.settings.derived.allInComfortableAnnual": [
+   "number"
+  ],
+  "budgetTool.settings.derived.allInComfortableMonthly": [
+   "number"
+  ],
+  "budgetTool.settings.derived.comfortableAnnualNet": [
+   "number"
+  ],
+  "budgetTool.settings.derived.comfortableMonthlyNet": [
+   "number"
+  ],
+  "budgetTool.settings.derived.essentialAnnualNet": [
+   "number"
+  ],
+  "budgetTool.settings.derived.essentialMonthlyNet": [
+   "number"
+  ],
+  "budgetTool.settings.derived.householdComfortableAnnual": [
+   "number"
+  ],
+  "budgetTool.settings.derived.householdComfortableMonthly": [
+   "number"
+  ],
+  "budgetTool.settings.derived.partnerAllInAnnual": [
+   "number"
+  ],
+  "budgetTool.settings.derived.partnerAllInMonthly": [
+   "number"
+  ],
+  "budgetTool.settings.derived.periodicAnnualAverage": [
+   "number"
+  ],
+  "budgetTool.settings.derived.periodicMonthlyAverage": [
+   "number"
+  ],
+  "budgetTool.settings.derived.sharedWithPartner": [
+   "boolean"
+  ],
+  "budgetTool.settings.derived.suggestedGrossAnnual": [
+   "number"
+  ],
+  "budgetTool.settings.endAge": [
+   "number"
+  ],
+  "budgetTool.settings.lines": [
+   "array"
+  ],
+  "budgetTool.settings.mySharePct": [
+   "number"
+  ],
+  "budgetTool.settings.oneOffs": [
+   "array"
+  ],
+  "budgetTool.settings.plsaTier": [
+   "string"
+  ],
+  "budgetTool.settings.retired": [
+   "boolean"
+  ],
+  "budgetTool.settings.retirementAge": [
+   "number"
+  ],
+  "budgetTool.settings.sharedWithPartner": [
+   "boolean"
+  ],
+  "budgetTool.settings.version": [
+   "number"
+  ],
+  "closedAt": [
+   "string"
+  ],
+  "createdAt": [
+   "string"
+  ],
+  "decisionTool": [
+   "object"
+  ],
+  "decisionTool.history": [
+   "array"
+  ],
+  "decisionTool.history[]": [
+   "object"
+  ],
+  "decisionTool.history[].accessMethod": [
+   "string"
+  ],
+  "decisionTool.history[].adjBond": [
+   "number"
+  ],
+  "decisionTool.history[].adjCash": [
+   "number"
+  ],
+  "decisionTool.history[].adjEquity": [
+   "number"
+  ],
+  "decisionTool.history[].belowGlide": [
+   "boolean"
+  ],
+  "decisionTool.history[].belowTrack": [
+   "boolean"
+  ],
+  "decisionTool.history[].bond": [
+   "number"
+  ],
+  "decisionTool.history[].boostAmount": [
+   "number"
+  ],
+  "decisionTool.history[].boostEligible": [
+   "boolean"
+  ],
+  "decisionTool.history[].bridgeYear": [
+   "boolean"
+  ],
+  "decisionTool.history[].brl": [
+   "number"
+  ],
+  "decisionTool.history[].cash": [
+   "number"
+  ],
+  "decisionTool.history[].consecutiveDraws": [
+   "number"
+  ],
+  "decisionTool.history[].contract": [
+   "boolean"
+  ],
+  "decisionTool.history[].cumulativeIsaSavingsUsed": [
+   "number"
+  ],
+  "decisionTool.history[].dBond": [
+   "number"
+  ],
+  "decisionTool.history[].dCash": [
+   "number"
+  ],
+  "decisionTool.history[].dEquity": [
+   "number"
+  ],
+  "decisionTool.history[].date": [
+   "string"
+  ],
+  "decisionTool.history[].equity": [
+   "number"
+  ],
+  "decisionTool.history[].inProtection": [
+   "boolean"
+  ],
+  "decisionTool.history[].isTaxEfficientYear": [
+   "boolean"
+  ],
+  "decisionTool.history[].isa": [
+   "number"
+  ],
+  "decisionTool.history[].isaSavingsUsedThisMonth": [
+   "number"
+  ],
+  "decisionTool.history[].mode": [
+   "string"
+  ],
+  "decisionTool.history[].monthlyNet": [
+   "number"
+  ],
+  "decisionTool.history[].monthlyTax": [
+   "number"
+  ],
+  "decisionTool.history[].other": [
+   "number"
+  ],
+  "decisionTool.history[].pa": [
+   "number"
+  ],
+  "decisionTool.history[].planStartYear": [
+   "number"
+  ],
+  "decisionTool.history[].protectionInducedTaxEfficiency": [
+   "boolean"
+  ],
+  "decisionTool.history[].reason": [
+   "string"
+  ],
+  "decisionTool.history[].rebal": [
+   "string"
+  ],
+  "decisionTool.history[].recycleNet": [
+   "number"
+  ],
+  "decisionTool.history[].remainingMonths": [
+   "number"
+  ],
+  "decisionTool.history[].settingsChecksum": [
+   "string"
+  ],
+  "decisionTool.history[].sipp": [
+   "number"
+  ],
+  "decisionTool.history[].source": [
+   "string"
+  ],
+  "decisionTool.history[].state": [
+   "number"
+  ],
+  "decisionTool.history[].stdSipp": [
+   "number"
+  ],
+  "decisionTool.history[].strategyId": [
+   "string"
+  ],
+  "decisionTool.history[].strategyNote": [
+   "string"
+  ],
+  "decisionTool.history[].strategySource": [
+   "string"
+  ],
+  "decisionTool.history[].taxFree": [
+   "number"
+  ],
+  "decisionTool.history[].taxPaidMonthly": [
+   "number"
+  ],
+  "decisionTool.history[].taxPaidYTD": [
+   "number"
+  ],
+  "decisionTool.history[].taxProjectedAnnual": [
+   "number"
+  ],
+  "decisionTool.history[].taxSavedMonthly": [
+   "number"
+  ],
+  "decisionTool.history[].taxSavedProjectedAnnual": [
+   "number"
+  ],
+  "decisionTool.history[].taxSavedYTD": [
+   "number"
+  ],
+  "decisionTool.history[].taxYear": [
+   "string"
+  ],
+  "decisionTool.history[].total": [
+   "number"
+  ],
+  "decisionTool.history[].yearNum": [
+   "number"
+  ],
+  "decisionTool.history[].yearlyIsaSavingsAllocation": [
+   "number"
+  ],
+  "decisionTool.planOfRecord": [
+   "object"
+  ],
+  "decisionTool.planOfRecord.assumedCpi": [
+   "number"
+  ],
+  "decisionTool.planOfRecord.baseSalary": [
+   "number"
+  ],
+  "decisionTool.planOfRecord.drawdown": [
+   "array"
+  ],
+  "decisionTool.planOfRecord.drawdown[]": [
+   "object"
+  ],
+  "decisionTool.planOfRecord.drawdown[].isaBalance": [
+   "number"
+  ],
+  "decisionTool.planOfRecord.drawdown[].isaDraw": [
+   "number"
+  ],
+  "decisionTool.planOfRecord.drawdown[].months": [
+   "number"
+  ],
+  "decisionTool.planOfRecord.drawdown[].sippDraw": [
+   "number"
+  ],
+  "decisionTool.planOfRecord.drawdown[].spendable": [
+   "number"
+  ],
+  "decisionTool.planOfRecord.drawdown[].tax": [
+   "number"
+  ],
+  "decisionTool.planOfRecord.drawdown[].year": [
+   "number"
+  ],
+  "decisionTool.planOfRecord.engineVersion": [
+   "string"
+  ],
+  "decisionTool.planOfRecord.glidepath": [
+   "array"
+  ],
+  "decisionTool.planOfRecord.glidepath[]": [
+   "object"
+  ],
+  "decisionTool.planOfRecord.glidepath[].totalMin": [
+   "number"
+  ],
+  "decisionTool.planOfRecord.glidepath[].year": [
+   "number"
+  ],
+  "decisionTool.planOfRecord.savedAt": [
+   "string"
+  ],
+  "decisionTool.planOfRecord.settingsChecksum": [
+   "string"
+  ],
+  "decisionTool.settings": [
+   "object"
+  ],
+  "decisionTool.settings.accessMethod": [
+   "string"
+  ],
+  "decisionTool.settings.allocMode": [
+   "string"
+  ],
+  "decisionTool.settings.bandFillRecycle": [
+   "boolean"
+  ],
+  "decisionTool.settings.baseSalary": [
+   "number"
+  ],
+  "decisionTool.settings.bedAndIsa": [
+   "boolean"
+  ],
+  "decisionTool.settings.bondMin": [
+   "number"
+  ],
+  "decisionTool.settings.cashTarget": [
+   "number"
+  ],
+  "decisionTool.settings.configured": [
+   "boolean"
+  ],
+  "decisionTool.settings.consecutiveLimit": [
+   "number"
+  ],
+  "decisionTool.settings.disableProtection": [
+   "boolean"
+  ],
+  "decisionTool.settings.diversifierStart": [
+   "number"
+  ],
+  "decisionTool.settings.duration": [
+   "number"
+  ],
+  "decisionTool.settings.equityGlideEnabled": [
+   "boolean"
+  ],
+  "decisionTool.settings.equityMin": [
+   "number"
+  ],
+  "decisionTool.settings.firstTaxYear": [
+   "number"
+  ],
+  "decisionTool.settings.giaTaxBand": [
+   "string"
+  ],
+  "decisionTool.settings.glideEndgame": [
+   "null"
+  ],
+  "decisionTool.settings.incomeShape": [
+   "string"
+  ],
+  "decisionTool.settings.incomeSteps": [
+   "array"
+  ],
+  "decisionTool.settings.incomeSteps[]": [
+   "object"
+  ],
+  "decisionTool.settings.incomeSteps[].amount": [
+   "number"
+  ],
+  "decisionTool.settings.incomeSteps[].decline": [
+   "number"
+  ],
+  "decisionTool.settings.incomeSteps[].fromAge": [
+   "number"
+  ],
+  "decisionTool.settings.isaBalance": [
+   "number"
+  ],
+  "decisionTool.settings.isaDrawdownStrategy": [
+   "string"
+  ],
+  "decisionTool.settings.isaMin": [
+   "number"
+  ],
+  "decisionTool.settings.isaReturn": [
+   "number"
+  ],
+  "decisionTool.settings.locked": [
+   "boolean"
+  ],
+  "decisionTool.settings.lockedAt": [
+   "string"
+  ],
+  "decisionTool.settings.lockedBy": [
+   "string"
+  ],
+  "decisionTool.settings.lockedPosition": [
+   "object"
+  ],
+  "decisionTool.settings.lockedPosition.elapsedYears": [
+   "number"
+  ],
+  "decisionTool.settings.lockedPosition.monthsIntoYear": [
+   "number"
+  ],
+  "decisionTool.settings.protectionEscalateMonths": [
+   "number"
+  ],
+  "decisionTool.settings.protectionFactor": [
+   "number"
+  ],
+  "decisionTool.settings.recoveryBuffer": [
+   "number"
+  ],
+  "decisionTool.settings.relevantEarnings": [
+   "number"
+  ],
+  "decisionTool.settings.seededFrom": [
+   "string"
+  ],
+  "decisionTool.settings.shapeAgeNow": [
+   "number"
+  ],
+  "decisionTool.settings.spStartDate": [
+   "null",
+   "string"
+  ],
+  "decisionTool.settings.spWeeklyAmount": [
+   "number"
+  ],
+  "decisionTool.settings.spendingProfile": [
+   "string"
+  ],
+  "decisionTool.settings.statePension": [
+   "number"
+  ],
+  "decisionTool.settings.statePensionYear": [
+   "number"
+  ],
+  "decisionTool.settings.strategyId": [
+   "string"
+  ],
+  "decisionTool.settings.strategyParams": [
+   "object"
+  ],
+  "decisionTool.settings.strategyParams.bridgeCash": [
+   "number"
+  ],
+  "decisionTool.settings.strategyParams.bucketBand": [
+   "number"
+  ],
+  "decisionTool.settings.strategyParams.cashYears": [
+   "number"
+  ],
+  "decisionTool.settings.strategyParams.isaTotal": [
+   "number"
+  ],
+  "decisionTool.settings.strategyParams.sippTotal": [
+   "number"
+  ],
+  "decisionTool.settings.subAsset": [
+   "null"
+  ],
+  "decisionTool.settings.taggedFunds": [
+   "array"
+  ],
+  "decisionTool.settings.targetSchedule": [
+   "array",
+   "null"
+  ],
+  "decisionTool.settings.targetSchedule[]": [
+   "number"
+  ],
+  "decisionTool.settings.taxableMix": [
+   "string"
+  ],
+  "decisionTool.settings.taxableStart": [
+   "number"
+  ],
+  "decisionTool.settings.ufplsThenPcls": [
+   "boolean"
+  ],
+  "decisionTool.settings.ufplsYears": [
+   "null"
+  ],
+  "decisionTool.settings.windfalls": [
+   "array"
+  ],
+  "decisionTool.taxYears": [
+   "object"
+  ],
+  "decisionTool.taxYears.*": [
+   "object"
+  ],
+  "decisionTool.taxYears.*.brl": [
+   "number"
+  ],
+  "decisionTool.taxYears.*.cgtExemptionUsed": [
+   "number"
+  ],
+  "decisionTool.taxYears.*.confirmedSalary": [
+   "number"
+  ],
+  "decisionTool.taxYears.*.cpi": [
+   "number"
+  ],
+  "decisionTool.taxYears.*.expectedMonthly": [
+   "object"
+  ],
+  "decisionTool.taxYears.*.expectedMonthly.isa": [
+   "object"
+  ],
+  "decisionTool.taxYears.*.expectedMonthly.isa.gross": [
+   "number"
+  ],
+  "decisionTool.taxYears.*.expectedMonthly.isa.net": [
+   "number"
+  ],
+  "decisionTool.taxYears.*.expectedMonthly.isa.tax": [
+   "number"
+  ],
+  "decisionTool.taxYears.*.expectedMonthly.other": [
+   "object"
+  ],
+  "decisionTool.taxYears.*.expectedMonthly.other.gross": [
+   "number"
+  ],
+  "decisionTool.taxYears.*.expectedMonthly.other.net": [
+   "number"
+  ],
+  "decisionTool.taxYears.*.expectedMonthly.other.tax": [
+   "number"
+  ],
+  "decisionTool.taxYears.*.expectedMonthly.sipp": [
+   "object"
+  ],
+  "decisionTool.taxYears.*.expectedMonthly.sipp.gross": [
+   "number"
+  ],
+  "decisionTool.taxYears.*.expectedMonthly.sipp.net": [
+   "number"
+  ],
+  "decisionTool.taxYears.*.expectedMonthly.sipp.tax": [
+   "number"
+  ],
+  "decisionTool.taxYears.*.expectedMonthly.statePension": [
+   "object"
+  ],
+  "decisionTool.taxYears.*.expectedMonthly.statePension.gross": [
+   "number"
+  ],
+  "decisionTool.taxYears.*.expectedMonthly.statePension.net": [
+   "number"
+  ],
+  "decisionTool.taxYears.*.expectedMonthly.statePension.tax": [
+   "number"
+  ],
+  "decisionTool.taxYears.*.expectedMonthly.totalGross": [
+   "number"
+  ],
+  "decisionTool.taxYears.*.expectedMonthly.totalNet": [
+   "number"
+  ],
+  "decisionTool.taxYears.*.expectedMonthly.totalTax": [
+   "number"
+  ],
+  "decisionTool.taxYears.*.grossIncomeToDate": [
+   "number"
+  ],
+  "decisionTool.taxYears.*.hrl": [
+   "number"
+  ],
+  "decisionTool.taxYears.*.isTaxEfficient": [
+   "boolean"
+  ],
+  "decisionTool.taxYears.*.isaSavingsAllocation": [
+   "number"
+  ],
+  "decisionTool.taxYears.*.isaSavingsUsed": [
+   "number"
+  ],
+  "decisionTool.taxYears.*.other": [
+   "number"
+  ],
+  "decisionTool.taxYears.*.pa": [
+   "number"
+  ],
+  "decisionTool.taxYears.*.remainingMonths": [
+   "number"
+  ],
+  "decisionTool.taxYears.*.startMonth": [
+   "number"
+  ],
+  "decisionTool.taxYears.*.statePension": [
+   "number"
+  ],
+  "decisionTool.taxYears.*.taxEfficiencyChoice": [
+   "string"
+  ],
+  "decisionTool.taxYears.*.taxPaidToDate": [
+   "null",
+   "number"
+  ],
+  "decisionTool.taxYears.*.yearSetupComplete": [
+   "boolean"
+  ],
+  "enabledTools": [
+   "array"
+  ],
+  "enabledTools[]": [
+   "string"
+  ],
+  "flexibleAccess": [
+   "object"
+  ],
+  "flexibleAccess.fromPlanId": [
+   "string"
+  ],
+  "flexibleAccess.since": [
+   "string"
+  ],
+  "heldNow": [
+   "object"
+  ],
+  "heldNow.all": [
+   "object"
+  ],
+  "heldNow.all.bonds": [
+   "number"
+  ],
+  "heldNow.all.cash": [
+   "number"
+  ],
+  "heldNow.all.other": [
+   "number"
+  ],
+  "heldNow.all.shares": [
+   "number"
+  ],
+  "heldNow.asOf": [
+   "string"
+  ],
+  "heldNow.from": [
+   "string"
+  ],
+  "heldNow.isa": [
+   "null",
+   "object"
+  ],
+  "heldNow.isa.bonds": [
+   "number"
+  ],
+  "heldNow.isa.cash": [
+   "number"
+  ],
+  "heldNow.isa.other": [
+   "number"
+  ],
+  "heldNow.isa.shares": [
+   "number"
+  ],
+  "heldNow.ladderYears": [
+   "null"
+  ],
+  "heldNow.lines": [
+   "number"
+  ],
+  "heldNow.pension": [
+   "object"
+  ],
+  "heldNow.pension.bonds": [
+   "number"
+  ],
+  "heldNow.pension.cash": [
+   "number"
+  ],
+  "heldNow.pension.other": [
+   "number"
+  ],
+  "heldNow.pension.shares": [
+   "number"
+  ],
+  "heldNow.taxable": [
+   "null",
+   "object"
+  ],
+  "heldNow.taxable.bonds": [
+   "number"
+  ],
+  "heldNow.taxable.cash": [
+   "number"
+  ],
+  "heldNow.taxable.other": [
+   "number"
+  ],
+  "heldNow.taxable.shares": [
+   "number"
+  ],
+  "heldNow.writtenAt": [
+   "string"
+  ],
+  "holdings": [
+   "object"
+  ],
+  "holdings.lines": [
+   "array"
+  ],
+  "holdings.lines[]": [
+   "object"
+  ],
+  "holdings.lines[].asOf": [
+   "null",
+   "string"
+  ],
+  "holdings.lines[].contribution": [
+   "null",
+   "number"
+  ],
+  "holdings.lines[].kind": [
+   "null",
+   "string"
+  ],
+  "holdings.lines[].name": [
+   "string"
+  ],
+  "holdings.lines[].ocf": [
+   "null",
+   "number"
+  ],
+  "holdings.lines[].sedol": [
+   "null"
+  ],
+  "holdings.lines[].subClass": [
+   "null",
+   "string"
+  ],
+  "holdings.lines[].ticker": [
+   "null",
+   "string"
+  ],
+  "holdings.lines[].units": [
+   "null",
+   "number"
+  ],
+  "holdings.lines[].value": [
+   "number"
+  ],
+  "holdings.lines[].wrapper": [
+   "string"
+  ],
+  "holdings.offerDismissed": [
+   "boolean"
+  ],
+  "holdings.source": [
+   "string"
+  ],
+  "holdings.updatedAt": [
+   "string"
+  ],
+  "holdings.version": [
+   "number"
+  ],
+  "household": [
+   "object"
+  ],
+  "household.partnerScenarioId": [
+   "string"
+  ],
+  "isActive": [
+   "boolean"
+  ],
+  "journey": [
+   "array"
+  ],
+  "journey[]": [
+   "object"
+  ],
+  "journey[].at": [
+   "string"
+  ],
+  "journey[].label": [
+   "string"
+  ],
+  "journey[].note": [
+   "string"
+  ],
+  "journey[].stage": [
+   "string"
+  ],
+  "lastModified": [
+   "string"
+  ],
+  "madeAt": [
+   "string"
+  ],
+  "nextPlanId": [
+   "string"
+  ],
+  "planDetails": [
+   "object"
+  ],
+  "planDetails.description": [
+   "string"
+  ],
+  "planDetails.name": [
+   "string"
+  ],
+  "planDocument": [
+   "object"
+  ],
+  "planDocument.accumulation": [
+   "null",
+   "object"
+  ],
+  "planDocument.accumulation.mixRealReturn": [
+   "number"
+  ],
+  "planDocument.accumulation.mixText": [
+   "string"
+  ],
+  "planDocument.accumulation.path": [
+   "array"
+  ],
+  "planDocument.accumulation.path[]": [
+   "object"
+  ],
+  "planDocument.accumulation.path[].age": [
+   "number"
+  ],
+  "planDocument.accumulation.path[].contributedToDate": [
+   "number"
+  ],
+  "planDocument.accumulation.path[].potHigh": [
+   "number"
+  ],
+  "planDocument.accumulation.path[].potLow": [
+   "number"
+  ],
+  "planDocument.accumulation.path[].potMid": [
+   "number"
+  ],
+  "planDocument.accumulation.path[].potMix": [
+   "number"
+  ],
+  "planDocument.accumulation.path[].year": [
+   "number"
+  ],
+  "planDocument.accumulation.potNow": [
+   "number"
+  ],
+  "planDocument.accumulation.potSource": [
+   "string"
+  ],
+  "planDocument.accumulation.retireAge": [
+   "number"
+  ],
+  "planDocument.accumulation.startAge": [
+   "number"
+  ],
+  "planDocument.accumulation.totalMonthly": [
+   "number"
+  ],
+  "planDocument.accumulation.years": [
+   "number"
+  ],
+  "planDocument.appVersion": [
+   "string"
+  ],
+  "planDocument.assumptions": [
+   "object"
+  ],
+  "planDocument.assumptions.bridgeCash": [
+   "number"
+  ],
+  "planDocument.assumptions.bridgeMonths": [
+   "number"
+  ],
+  "planDocument.assumptions.brl": [
+   "number"
+  ],
+  "planDocument.assumptions.cashYears": [
+   "null",
+   "number"
+  ],
+  "planDocument.assumptions.chargesPct": [
+   "number"
+  ],
+  "planDocument.assumptions.cpiDecision": [
+   "number"
+  ],
+  "planDocument.assumptions.duration": [
+   "number"
+  ],
+  "planDocument.assumptions.firstTaxYear": [
+   "number"
+  ],
+  "planDocument.assumptions.giltPricesAsOf": [
+   "null",
+   "string"
+  ],
+  "planDocument.assumptions.hrl": [
+   "number"
+  ],
+  "planDocument.assumptions.isaGrowth": [
+   "string"
+  ],
+  "planDocument.assumptions.pa": [
+   "number"
+  ],
+  "planDocument.assumptions.spStartDate": [
+   "string"
+  ],
+  "planDocument.assumptions.spWeeklyAmount": [
+   "number"
+  ],
+  "planDocument.assumptions.success": [
+   "object"
+  ],
+  "planDocument.assumptions.success.confidence": [
+   "number"
+  ],
+  "planDocument.assumptions.success.level": [
+   "string"
+  ],
+  "planDocument.assumptions.success.levelFails20": [
+   "number"
+  ],
+  "planDocument.assumptions.success.lines": [
+   "object"
+  ],
+  "planDocument.assumptions.success.lines.close": [
+   "number"
+  ],
+  "planDocument.assumptions.success.lines.yes": [
+   "number"
+  ],
+  "planDocument.assumptions.success.planTo": [
+   "object"
+  ],
+  "planDocument.assumptions.success.planTo.age": [
+   "number"
+  ],
+  "planDocument.assumptions.success.planTo.ageRule": [
+   "string"
+  ],
+  "planDocument.assumptions.success.planTo.rule": [
+   "string"
+  ],
+  "planDocument.assumptions.success.tablesVersion": [
+   "string"
+  ],
+  "planDocument.assumptions.success.weightToAge": [
+   "number"
+  ],
+  "planDocument.assumptions.success.weighted": [
+   "object"
+  ],
+  "planDocument.assumptions.success.weighted.chance": [
+   "number"
+  ],
+  "planDocument.assumptions.success.weighted.fixedAge": [
+   "number"
+  ],
+  "planDocument.assumptions.success.weighted.joint": [
+   "boolean"
+  ],
+  "planDocument.assumptions.success.weighted.sex": [
+   "string"
+  ],
+  "planDocument.assumptions.success.weighted.sexGiven": [
+   "boolean"
+  ],
+  "planDocument.assumptions.taxMode": [
+   "string"
+  ],
+  "planDocument.createdAt": [
+   "string"
+  ],
+  "planDocument.decisionRun": [
+   "object"
+  ],
+  "planDocument.decisionRun.bridgeMonths": [
+   "number"
+  ],
+  "planDocument.decisionRun.contract": [
+   "boolean"
+  ],
+  "planDocument.decisionRun.monthlyAsks": [
+   "array"
+  ],
+  "planDocument.decisionRun.monthlyAsks[]": [
+   "string"
+  ],
+  "planDocument.decisionRun.year0": [
+   "string"
+  ],
+  "planDocument.engineVersion": [
+   "string"
+  ],
+  "planDocument.holdingsAtLock": [
+   "object"
+  ],
+  "planDocument.holdingsAtLock.lines": [
+   "array"
+  ],
+  "planDocument.holdingsAtLock.lines[]": [
+   "object"
+  ],
+  "planDocument.holdingsAtLock.lines[].asOf": [
+   "string"
+  ],
+  "planDocument.holdingsAtLock.lines[].contribution": [
+   "null",
+   "number"
+  ],
+  "planDocument.holdingsAtLock.lines[].kind": [
+   "string"
+  ],
+  "planDocument.holdingsAtLock.lines[].name": [
+   "string"
+  ],
+  "planDocument.holdingsAtLock.lines[].ocf": [
+   "null",
+   "number"
+  ],
+  "planDocument.holdingsAtLock.lines[].sedol": [
+   "null"
+  ],
+  "planDocument.holdingsAtLock.lines[].subClass": [
+   "null",
+   "string"
+  ],
+  "planDocument.holdingsAtLock.lines[].ticker": [
+   "null",
+   "string"
+  ],
+  "planDocument.holdingsAtLock.lines[].units": [
+   "null",
+   "number"
+  ],
+  "planDocument.holdingsAtLock.lines[].value": [
+   "number"
+  ],
+  "planDocument.holdingsAtLock.lines[].wrapper": [
+   "string"
+  ],
+  "planDocument.holdingsAtLock.source": [
+   "string"
+  ],
+  "planDocument.holdingsAtLock.updatedAt": [
+   "null",
+   "string"
+  ],
+  "planDocument.journey": [
+   "array"
+  ],
+  "planDocument.journey[]": [
+   "object"
+  ],
+  "planDocument.journey[].at": [
+   "string"
+  ],
+  "planDocument.journey[].label": [
+   "string"
+  ],
+  "planDocument.journey[].stage": [
+   "string"
+  ],
+  "planDocument.layers": [
+   "object"
+  ],
+  "planDocument.layers.ageNow": [
+   "number"
+  ],
+  "planDocument.layers.budgetGross": [
+   "number"
+  ],
+  "planDocument.layers.essentials": [
+   "number"
+  ],
+  "planDocument.layers.events": [
+   "array"
+  ],
+  "planDocument.layers.floorVals": [
+   "array"
+  ],
+  "planDocument.layers.floorVals[]": [
+   "number"
+  ],
+  "planDocument.layers.horizonAge": [
+   "number"
+  ],
+  "planDocument.layers.other": [
+   "array"
+  ],
+  "planDocument.layers.sp": [
+   "object"
+  ],
+  "planDocument.layers.sp.annual": [
+   "number"
+  ],
+  "planDocument.layers.sp.firstYearRatio": [
+   "number"
+  ],
+  "planDocument.layers.sp.fromAge": [
+   "number"
+  ],
+  "planDocument.lockedAt": [
+   "string"
+  ],
+  "planDocument.lockedBy": [
+   "string"
+  ],
+  "planDocument.planName": [
+   "string"
+  ],
+  "planDocument.pots": [
+   "object"
+  ],
+  "planDocument.pots.allocation": [
+   "object"
+  ],
+  "planDocument.pots.allocation.allocMode": [
+   "string"
+  ],
+  "planDocument.pots.allocation.bondMin": [
+   "number"
+  ],
+  "planDocument.pots.allocation.cashTarget": [
+   "number"
+  ],
+  "planDocument.pots.allocation.diversifierStart": [
+   "number"
+  ],
+  "planDocument.pots.allocation.equityMin": [
+   "number"
+  ],
+  "planDocument.pots.allocation.taggedFunds": [
+   "array"
+  ],
+  "planDocument.pots.asOfPlanYear": [
+   "number"
+  ],
+  "planDocument.pots.gia": [
+   "number"
+  ],
+  "planDocument.pots.isa": [
+   "number"
+  ],
+  "planDocument.pots.isaPolicy": [
+   "string"
+  ],
+  "planDocument.pots.potAtRetirement": [
+   "null",
+   "object"
+  ],
+  "planDocument.pots.potAtRetirement.isa": [
+   "number"
+  ],
+  "planDocument.pots.potAtRetirement.sipp": [
+   "number"
+  ],
+  "planDocument.pots.potAtRetirement.source": [
+   "string"
+  ],
+  "planDocument.pots.sipp": [
+   "number"
+  ],
+  "planDocument.pots.taxableMix": [
+   "string"
+  ],
+  "planDocument.steps": [
+   "array"
+  ],
+  "planDocument.steps[]": [
+   "object"
+  ],
+  "planDocument.steps[].amount": [
+   "number"
+  ],
+  "planDocument.steps[].decline": [
+   "number"
+  ],
+  "planDocument.steps[].fromAge": [
+   "number"
+  ],
+  "planDocument.steps[].glideToNext": [
+   "boolean"
+  ],
+  "planDocument.steps[].slope": [
+   "string"
+  ],
+  "planDocument.steps[].taxYear": [
+   "string"
+  ],
+  "planDocument.strategy": [
+   "object"
+  ],
+  "planDocument.strategy.contract": [
+   "boolean"
+  ],
+  "planDocument.strategy.id": [
+   "string"
+  ],
+  "planDocument.strategy.name": [
+   "string"
+  ],
+  "planDocument.strategy.p": [
+   "object"
+  ],
+  "planDocument.strategy.p.chargesPct": [
+   "number"
+  ],
+  "planDocument.strategy.p.durationYears": [
+   "number"
+  ],
+  "planDocument.strategy.p.essentialsAnnual": [
+   "number"
+  ],
+  "planDocument.strategy.p.extraNeedByYear": [
+   "array"
+  ],
+  "planDocument.strategy.p.extraNeedByYear[]": [
+   "number"
+  ],
+  "planDocument.strategy.p.firstTaxYear": [
+   "number"
+  ],
+  "planDocument.strategy.p.incomeShape": [
+   "string"
+  ],
+  "planDocument.strategy.p.incomeSteps": [
+   "array"
+  ],
+  "planDocument.strategy.p.incomeSteps[]": [
+   "object"
+  ],
+  "planDocument.strategy.p.incomeSteps[].amount": [
+   "number"
+  ],
+  "planDocument.strategy.p.incomeSteps[].decline": [
+   "number"
+  ],
+  "planDocument.strategy.p.incomeSteps[].fromAge": [
+   "number"
+  ],
+  "planDocument.strategy.p.isa": [
+   "number"
+  ],
+  "planDocument.strategy.p.isaHold": [
+   "boolean"
+  ],
+  "planDocument.strategy.p.ladderYield": [
+   "number"
+  ],
+  "planDocument.strategy.p.ladderYieldFrom": [
+   "string"
+  ],
+  "planDocument.strategy.p.mcRuns": [
+   "number"
+  ],
+  "planDocument.strategy.p.needByYear": [
+   "array"
+  ],
+  "planDocument.strategy.p.needByYear[]": [
+   "number"
+  ],
+  "planDocument.strategy.p.otherIncomeByYear": [
+   "array"
+  ],
+  "planDocument.strategy.p.otherIncomeByYear[]": [
+   "number"
+  ],
+  "planDocument.strategy.p.params": [
+   "object"
+  ],
+  "planDocument.strategy.p.params.bridgeCash": [
+   "number"
+  ],
+  "planDocument.strategy.p.params.bucketBand": [
+   "number"
+  ],
+  "planDocument.strategy.p.params.cashYears": [
+   "number"
+  ],
+  "planDocument.strategy.p.pot": [
+   "number"
+  ],
+  "planDocument.strategy.p.rawSchedule": [
+   "array",
+   "null"
+  ],
+  "planDocument.strategy.p.rawSchedule[]": [
+   "number"
+  ],
+  "planDocument.strategy.p.runUpSpent": [
+   "boolean"
+  ],
+  "planDocument.strategy.p.shapeAgeNow": [
+   "number"
+  ],
+  "planDocument.strategy.p.spAnnual": [
+   "number"
+  ],
+  "planDocument.strategy.p.spAssumed": [
+   "boolean"
+  ],
+  "planDocument.strategy.p.spFirstYearRatio": [
+   "number"
+  ],
+  "planDocument.strategy.p.spFirstYearRatioTaxYear": [
+   "number"
+  ],
+  "planDocument.strategy.p.spStartYear": [
+   "number"
+  ],
+  "planDocument.strategy.p.startAge": [
+   "number"
+  ],
+  "planDocument.strategy.p.stride": [
+   "number"
+  ],
+  "planDocument.strategy.p.targetAnnual": [
+   "number"
+  ],
+  "planDocument.strategy.p.targetSchedule": [
+   "array",
+   "null"
+  ],
+  "planDocument.strategy.p.targetSchedule[]": [
+   "number"
+  ],
+  "planDocument.strategy.p.timingMode": [
+   "string"
+  ],
+  "planDocument.strategy.p.windfallByYear": [
+   "array"
+  ],
+  "planDocument.strategy.p.windfallByYear[]": [
+   "number"
+  ],
+  "planDocument.strategy.p.windfallCarryByYear": [
+   "null"
+  ],
+  "planDocument.strategy.p.year0Months": [
+   "number"
+  ],
+  "planDocument.strategy.p.yearsToStart": [
+   "number"
+  ],
+  "planDocument.strategy.params": [
+   "object"
+  ],
+  "planDocument.strategy.params.bridgeCash": [
+   "number"
+  ],
+  "planDocument.strategy.params.bucketBand": [
+   "number"
+  ],
+  "planDocument.strategy.params.cashYears": [
+   "number"
+  ],
+  "planDocument.strategy.params.isaTotal": [
+   "number"
+  ],
+  "planDocument.strategy.params.sippTotal": [
+   "number"
+  ],
+  "planDocument.strategy.r": [
+   "object"
+  ],
+  "planDocument.strategy.r.affordable": [
+   "boolean"
+  ],
+  "planDocument.strategy.r.cones": [
+   "object"
+  ],
+  "planDocument.strategy.r.cones.income": [
+   "object"
+  ],
+  "planDocument.strategy.r.cones.income.p10": [
+   "array"
+  ],
+  "planDocument.strategy.r.cones.income.p10[]": [
+   "number"
+  ],
+  "planDocument.strategy.r.cones.income.p25": [
+   "array"
+  ],
+  "planDocument.strategy.r.cones.income.p25[]": [
+   "number"
+  ],
+  "planDocument.strategy.r.cones.income.p50": [
+   "array"
+  ],
+  "planDocument.strategy.r.cones.income.p50[]": [
+   "number"
+  ],
+  "planDocument.strategy.r.cones.income.p75": [
+   "array"
+  ],
+  "planDocument.strategy.r.cones.income.p75[]": [
+   "number"
+  ],
+  "planDocument.strategy.r.cones.income.p90": [
+   "array"
+  ],
+  "planDocument.strategy.r.cones.income.p90[]": [
+   "number"
+  ],
+  "planDocument.strategy.r.cones.income.years": [
+   "array"
+  ],
+  "planDocument.strategy.r.cones.income.years[]": [
+   "number"
+  ],
+  "planDocument.strategy.r.cones.wealth": [
+   "object"
+  ],
+  "planDocument.strategy.r.cones.wealth.p10": [
+   "array"
+  ],
+  "planDocument.strategy.r.cones.wealth.p10[]": [
+   "number"
+  ],
+  "planDocument.strategy.r.cones.wealth.p25": [
+   "array"
+  ],
+  "planDocument.strategy.r.cones.wealth.p25[]": [
+   "number"
+  ],
+  "planDocument.strategy.r.cones.wealth.p50": [
+   "array"
+  ],
+  "planDocument.strategy.r.cones.wealth.p50[]": [
+   "number"
+  ],
+  "planDocument.strategy.r.cones.wealth.p75": [
+   "array"
+  ],
+  "planDocument.strategy.r.cones.wealth.p75[]": [
+   "number"
+  ],
+  "planDocument.strategy.r.cones.wealth.p90": [
+   "array"
+  ],
+  "planDocument.strategy.r.cones.wealth.p90[]": [
+   "number"
+  ],
+  "planDocument.strategy.r.cones.wealth.years": [
+   "array"
+  ],
+  "planDocument.strategy.r.cones.wealth.years[]": [
+   "number"
+  ],
+  "planDocument.strategy.r.configs": [
+   "object"
+  ],
+  "planDocument.strategy.r.coverage": [
+   "number"
+  ],
+  "planDocument.strategy.r.cuts": [
+   "object"
+  ],
+  "planDocument.strategy.r.cuts.cutN": [
+   "number"
+  ],
+  "planDocument.strategy.r.cuts.cutPct": [
+   "number"
+  ],
+  "planDocument.strategy.r.cuts.futures": [
+   "number"
+  ],
+  "planDocument.strategy.r.cuts.ranOutN": [
+   "number"
+  ],
+  "planDocument.strategy.r.cuts.typicalCutPerYear": [
+   "number"
+  ],
+  "planDocument.strategy.r.cuts.typicalCutTotal": [
+   "number"
+  ],
+  "planDocument.strategy.r.cuts.typicalCutYears": [
+   "number"
+  ],
+  "planDocument.strategy.r.cuts.worstCutTotal": [
+   "number"
+  ],
+  "planDocument.strategy.r.failAges": [
+   "array"
+  ],
+  "planDocument.strategy.r.failAges[]": [
+   "number"
+  ],
+  "planDocument.strategy.r.guaranteedToAge": [
+   "string"
+  ],
+  "planDocument.strategy.r.n": [
+   "object"
+  ],
+  "planDocument.strategy.r.n.hist": [
+   "number"
+  ],
+  "planDocument.strategy.r.n.mc": [
+   "number"
+  ],
+  "planDocument.strategy.r.name": [
+   "string"
+  ],
+  "planDocument.strategy.r.plan": [
+   "object"
+  ],
+  "planDocument.strategy.r.plan.affordable": [
+   "boolean"
+  ],
+  "planDocument.strategy.r.plan.cash": [
+   "number"
+  ],
+  "planDocument.strategy.r.plan.cashYears": [
+   "array"
+  ],
+  "planDocument.strategy.r.plan.cashYears[]": [
+   "object"
+  ],
+  "planDocument.strategy.r.plan.cashYears[].Y": [
+   "number"
+  ],
+  "planDocument.strategy.r.plan.cashYears[].age": [
+   "number"
+  ],
+  "planDocument.strategy.r.plan.cashYears[].cost": [
+   "number"
+  ],
+  "planDocument.strategy.r.plan.cashYears[].gross": [
+   "number"
+  ],
+  "planDocument.strategy.r.plan.cashYears[].need": [
+   "number"
+  ],
+  "planDocument.strategy.r.plan.firstTaxYear": [
+   "number"
+  ],
+  "planDocument.strategy.r.plan.giltsCost": [
+   "number"
+  ],
+  "planDocument.strategy.r.plan.lastTaxYear": [
+   "number"
+  ],
+  "planDocument.strategy.r.plan.orders": [
+   "array"
+  ],
+  "planDocument.strategy.r.plan.orders[]": [
+   "object"
+  ],
+  "planDocument.strategy.r.plan.orders[].cleanPrice": [
+   "number"
+  ],
+  "planDocument.strategy.r.plan.orders[].cost": [
+   "number"
+  ],
+  "planDocument.strategy.r.plan.orders[].indexRatio": [
+   "number"
+  ],
+  "planDocument.strategy.r.plan.orders[].isin": [
+   "string"
+  ],
+  "planDocument.strategy.r.plan.orders[].matures": [
+   "string"
+  ],
+  "planDocument.strategy.r.plan.orders[].name": [
+   "string"
+  ],
+  "planDocument.strategy.r.plan.orders[].nominal": [
+   "number"
+  ],
+  "planDocument.strategy.r.plan.orders[].pays": [
+   "number"
+  ],
+  "planDocument.strategy.r.plan.orders[].sedol": [
+   "string"
+  ],
+  "planDocument.strategy.r.plan.orders[].spread": [
+   "number"
+  ],
+  "planDocument.strategy.r.plan.orders[].taxYears": [
+   "array"
+  ],
+  "planDocument.strategy.r.plan.orders[].taxYears[]": [
+   "number"
+  ],
+  "planDocument.strategy.r.plan.orders[].tidm": [
+   "string"
+  ],
+  "planDocument.strategy.r.plan.reason": [
+   "null"
+  ],
+  "planDocument.strategy.r.plan.spare": [
+   "number"
+  ],
+  "planDocument.strategy.r.plan.total": [
+   "number"
+  ],
+  "planDocument.strategy.r.plan.uncoveredYears": [
+   "array"
+  ],
+  "planDocument.strategy.r.plan.years": [
+   "array"
+  ],
+  "planDocument.strategy.r.plan.years[]": [
+   "object"
+  ],
+  "planDocument.strategy.r.plan.years[].Y": [
+   "number"
+  ],
+  "planDocument.strategy.r.plan.years[].age": [
+   "number"
+  ],
+  "planDocument.strategy.r.plan.years[].cost": [
+   "number"
+  ],
+  "planDocument.strategy.r.plan.years[].from": [
+   "string"
+  ],
+  "planDocument.strategy.r.plan.years[].gross": [
+   "number"
+  ],
+  "planDocument.strategy.r.plan.years[].held": [
+   "boolean"
+  ],
+  "planDocument.strategy.r.plan.years[].matures": [
+   "string"
+  ],
+  "planDocument.strategy.r.plan.years[].need": [
+   "number"
+  ],
+  "planDocument.strategy.r.ruin": [
+   "object"
+  ],
+  "planDocument.strategy.r.ruin.hist": [
+   "number"
+  ],
+  "planDocument.strategy.r.ruin.mc": [
+   "number"
+  ],
+  "planDocument.strategy.r.signature": [
+   "object"
+  ],
+  "planDocument.strategy.r.signature.band": [
+   "number"
+  ],
+  "planDocument.strategy.r.signature.cash": [
+   "number"
+  ],
+  "planDocument.strategy.r.signature.cashYears": [
+   "number"
+  ],
+  "planDocument.strategy.r.signature.doubleDrops": [
+   "number"
+  ],
+  "planDocument.strategy.r.signature.eqPath": [
+   "number"
+  ],
+  "planDocument.strategy.r.signature.failAgeP10": [
+   "number"
+  ],
+  "planDocument.strategy.r.signature.firstTaxYear": [
+   "number"
+  ],
+  "planDocument.strategy.r.signature.floors": [
+   "object"
+  ],
+  "planDocument.strategy.r.signature.floors.bond": [
+   "number"
+  ],
+  "planDocument.strategy.r.signature.floors.cash": [
+   "number"
+  ],
+  "planDocument.strategy.r.signature.floors.equity": [
+   "number"
+  ],
+  "planDocument.strategy.r.signature.giltsCost": [
+   "number"
+  ],
+  "planDocument.strategy.r.signature.order": [
+   "array"
+  ],
+  "planDocument.strategy.r.signature.order[]": [
+   "string"
+  ],
+  "planDocument.strategy.r.signature.ordered": [
+   "boolean"
+  ],
+  "planDocument.strategy.r.signature.orders": [
+   "number"
+  ],
+  "planDocument.strategy.r.signature.pots": [
+   "object"
+  ],
+  "planDocument.strategy.r.signature.pots.bond": [
+   "number"
+  ],
+  "planDocument.strategy.r.signature.pots.cash": [
+   "number"
+  ],
+  "planDocument.strategy.r.signature.pots.diversifier": [
+   "number"
+  ],
+  "planDocument.strategy.r.signature.pots.equity": [
+   "number"
+  ],
+  "planDocument.strategy.r.signature.pots.isa": [
+   "number"
+  ],
+  "planDocument.strategy.r.signature.protMonthsMedian": [
+   "number"
+  ],
+  "planDocument.strategy.r.signature.protection": [
+   "object"
+  ],
+  "planDocument.strategy.r.signature.protection.cutPct": [
+   "number"
+  ],
+  "planDocument.strategy.r.signature.protection.enabled": [
+   "boolean"
+  ],
+  "planDocument.strategy.r.signature.protection.limit": [
+   "number"
+  ],
+  "planDocument.strategy.r.signature.spare": [
+   "number"
+  ],
+  "planDocument.strategy.r.signature.total": [
+   "number"
+  ],
+  "planDocument.strategy.r.spentMedian": [
+   "number"
+  ],
+  "planDocument.strategy.r.strategyId": [
+   "string"
+  ],
+  "planDocument.strategy.r.terminal": [
+   "object"
+  ],
+  "planDocument.strategy.r.terminal.histMedian": [
+   "number"
+  ],
+  "planDocument.strategy.r.terminal.p10": [
+   "number"
+  ],
+  "planDocument.strategy.r.terminal.p50": [
+   "number"
+  ],
+  "planDocument.strategy.r.terminal.p90": [
+   "number"
+  ],
+  "planDocument.strategy.r.wealthLabel": [
+   "string"
+  ],
+  "planDocument.strategy.r.worst12": [
+   "object"
+  ],
+  "planDocument.strategy.r.worst12.median": [
+   "number"
+  ],
+  "planDocument.strategy.r.worst12.min": [
+   "number"
+  ],
+  "planDocument.targetMix": [
+   "array"
+  ],
+  "planDocument.targetMix[]": [
+   "object"
+  ],
+  "planDocument.targetMix[].bond": [
+   "number"
+  ],
+  "planDocument.targetMix[].cash": [
+   "number"
+  ],
+  "planDocument.targetMix[].equity": [
+   "number"
+  ],
+  "planDocument.targetMix[].y": [
+   "number"
+  ],
+  "planDocument.timeline": [
+   "array"
+  ],
+  "planDocument.timeline[]": [
+   "object"
+  ],
+  "planDocument.timeline[].age": [
+   "number"
+  ],
+  "planDocument.timeline[].cashYear": [
+   "boolean"
+  ],
+  "planDocument.timeline[].contract": [
+   "number"
+  ],
+  "planDocument.timeline[].gross": [
+   "number"
+  ],
+  "planDocument.timeline[].lump": [
+   "number"
+  ],
+  "planDocument.timeline[].lumpIn": [
+   "array"
+  ],
+  "planDocument.timeline[].lumpOut": [
+   "array"
+  ],
+  "planDocument.timeline[].market": [
+   "number"
+  ],
+  "planDocument.timeline[].other": [
+   "number"
+  ],
+  "planDocument.timeline[].source": [
+   "null",
+   "string"
+  ],
+  "planDocument.timeline[].sp": [
+   "number"
+  ],
+  "planDocument.timeline[].taxYear": [
+   "string"
+  ],
+  "planDocument.timeline[].y": [
+   "number"
+  ],
+  "planDocument.timing": [
+   "object"
+  ],
+  "planDocument.timing.bridgeMonths": [
+   "number"
+  ],
+  "planDocument.timing.currentAge": [
+   "number"
+  ],
+  "planDocument.timing.currentAgeAsOf": [
+   "string"
+  ],
+  "planDocument.timing.elapsedYears": [
+   "number"
+  ],
+  "planDocument.timing.firstTaxYear": [
+   "number"
+  ],
+  "planDocument.timing.mode": [
+   "string"
+  ],
+  "planDocument.timing.monthsIntoYear": [
+   "number"
+  ],
+  "planDocument.timing.planYearNow": [
+   "number"
+  ],
+  "planDocument.timing.potScale": [
+   "object"
+  ],
+  "planDocument.timing.potScale.isa": [
+   "number"
+  ],
+  "planDocument.timing.potScale.sipp": [
+   "number"
+  ],
+  "planDocument.timing.retireAge": [
+   "null",
+   "number"
+  ],
+  "planDocument.timing.shapeAgeNow": [
+   "number"
+  ],
+  "planDocument.timing.startMonth": [
+   "string"
+  ],
+  "planDocument.timing.startOptions": [
+   "array"
+  ],
+  "planDocument.timing.startOptions[]": [
+   "number"
+  ],
+  "planDocument.timing.stoppedWork": [
+   "string"
+  ],
+  "planDocument.timing.text": [
+   "string"
+  ],
+  "planDocument.timing.yearsToStart": [
+   "number"
+  ],
+  "planDocument.version": [
+   "number"
+  ],
+  "previousPlanId": [
+   "string"
+  ],
+  "schemaVersion": [
+   "number"
+  ],
+  "stated": [
+   "object"
+  ],
+  "stated.at": [
+   "string"
+  ],
+  "stated.decision": [
+   "object"
+  ],
+  "stated.lockedAt": [
+   "string"
+  ],
+  "stated.pinOrder": [
+   "array"
+  ],
+  "stated.pinOrder[]": [
+   "string"
+  ],
+  "stated.stress": [
+   "object"
+  ],
+  "stated.stress.accessMethod": [
+   "string"
+  ],
+  "stated.stress.bedAndIsa": [
+   "boolean"
+  ],
+  "stated.stress.chargesPct": [
+   "number"
+  ],
+  "stated.stress.dbIndexation": [
+   "string"
+  ],
+  "stated.stress.giaTaxBand": [
+   "string"
+  ],
+  "stated.stress.incomeShape": [
+   "string"
+  ],
+  "stated.stress.incomeSteps": [
+   "array"
+  ],
+  "stated.stress.incomeSteps[]": [
+   "object"
+  ],
+  "stated.stress.incomeSteps[].amount": [
+   "number"
+  ],
+  "stated.stress.incomeSteps[].decline": [
+   "number"
+  ],
+  "stated.stress.incomeSteps[].fromAge": [
+   "number"
+  ],
+  "stated.stress.isaGrowth": [
+   "string"
+  ],
+  "stated.stress.ladderRealYield": [
+   "number"
+  ],
+  "stated.stress.ladderYieldKeep": [
+   "string"
+  ],
+  "stated.stress.legacyFirstTaxYear": [
+   "number"
+  ],
+  "stated.stress.protectionEscalateMonths": [
+   "number"
+  ],
+  "stated.stress.shapeAgeNow": [
+   "number"
+  ],
+  "stated.stress.spendingMigratedFrom": [
+   "string"
+  ],
+  "stated.stress.spendingProfile": [
+   "string"
+  ],
+  "stated.stress.targetSchedule": [
+   "array"
+  ],
+  "stated.stress.targetSchedule[]": [
+   "number"
+  ],
+  "stated.wrote": [
+   "array"
+  ],
+  "strategy": [
+   "object"
+  ],
+  "strategy.engineVersion": [
+   "string"
+  ],
+  "strategy.id": [
+   "string"
+  ],
+  "strategy.lockedAt": [
+   "string"
+  ],
+  "strategy.params": [
+   "object"
+  ],
+  "strategy.params.bridgeCash": [
+   "number"
+  ],
+  "strategy.params.bucketBand": [
+   "number"
+  ],
+  "strategy.params.cashYears": [
+   "number"
+  ],
+  "strategy.params.isaTotal": [
+   "number"
+  ],
+  "strategy.params.sippTotal": [
+   "number"
+  ],
+  "stressTool": [
+   "object"
+  ],
+  "stressTool.settings": [
+   "object"
+  ],
+  "stressTool.settings.accessMethod": [
+   "string"
+  ],
+  "stressTool.settings.allocMode": [
+   "string"
+  ],
+  "stressTool.settings.bandFillRecycle": [
+   "boolean"
+  ],
+  "stressTool.settings.baseSalary": [
+   "number"
+  ],
+  "stressTool.settings.bedAndIsa": [
+   "boolean"
+  ],
+  "stressTool.settings.bondMin": [
+   "number"
+  ],
+  "stressTool.settings.brl": [
+   "number"
+  ],
+  "stressTool.settings.cashTarget": [
+   "number"
+  ],
+  "stressTool.settings.chargesPct": [
+   "number"
+  ],
+  "stressTool.settings.configured": [
+   "boolean"
+  ],
+  "stressTool.settings.consecutiveLimit": [
+   "number"
+  ],
+  "stressTool.settings.currentAge": [
+   "null",
+   "number"
+  ],
+  "stressTool.settings.currentAgeAsOf": [
+   "null",
+   "string"
+  ],
+  "stressTool.settings.dbAmount": [
+   "number"
+  ],
+  "stressTool.settings.dbIndexation": [
+   "string"
+  ],
+  "stressTool.settings.dbStartYear": [
+   "number"
+  ],
+  "stressTool.settings.disableProtection": [
+   "boolean"
+  ],
+  "stressTool.settings.diversifierStart": [
+   "number"
+  ],
+  "stressTool.settings.duration": [
+   "number"
+  ],
+  "stressTool.settings.equityGlideEnabled": [
+   "boolean"
+  ],
+  "stressTool.settings.equityMin": [
+   "number"
+  ],
+  "stressTool.settings.extraIncomes": [
+   "array"
+  ],
+  "stressTool.settings.extraIncomes[]": [
+   "object"
+  ],
+  "stressTool.settings.extraIncomes[].annual": [
+   "number"
+  ],
+  "stressTool.settings.extraIncomes[].endYear": [
+   "number"
+  ],
+  "stressTool.settings.extraIncomes[].indexation": [
+   "string"
+  ],
+  "stressTool.settings.extraIncomes[].label": [
+   "string"
+  ],
+  "stressTool.settings.extraIncomes[].startYear": [
+   "number"
+  ],
+  "stressTool.settings.extraWithdrawals": [
+   "array"
+  ],
+  "stressTool.settings.extraWithdrawals[]": [
+   "object"
+  ],
+  "stressTool.settings.extraWithdrawals[].amount": [
+   "number"
+  ],
+  "stressTool.settings.extraWithdrawals[].label": [
+   "string"
+  ],
+  "stressTool.settings.extraWithdrawals[].year": [
+   "number"
+  ],
+  "stressTool.settings.extraWithdrawals[].years": [
+   "number"
+  ],
+  "stressTool.settings.firstTaxYear": [
+   "null",
+   "number"
+  ],
+  "stressTool.settings.giaTaxBand": [
+   "string"
+  ],
+  "stressTool.settings.glideEndgame": [
+   "null"
+  ],
+  "stressTool.settings.hodlEnabled": [
+   "boolean"
+  ],
+  "stressTool.settings.hodlValue": [
+   "number"
+  ],
+  "stressTool.settings.hrl": [
+   "number"
+  ],
+  "stressTool.settings.incomeShape": [
+   "string"
+  ],
+  "stressTool.settings.incomeSteps": [
+   "array"
+  ],
+  "stressTool.settings.incomeSteps[]": [
+   "object"
+  ],
+  "stressTool.settings.incomeSteps[].amount": [
+   "number"
+  ],
+  "stressTool.settings.incomeSteps[].decline": [
+   "number"
+  ],
+  "stressTool.settings.incomeSteps[].fromAge": [
+   "number"
+  ],
+  "stressTool.settings.incomeSteps[].glideToNext": [
+   "boolean"
+  ],
+  "stressTool.settings.isaBalance": [
+   "number"
+  ],
+  "stressTool.settings.isaDrawdownStrategy": [
+   "string"
+  ],
+  "stressTool.settings.isaGrowth": [
+   "string"
+  ],
+  "stressTool.settings.isaMin": [
+   "number"
+  ],
+  "stressTool.settings.isaReturn": [
+   "number"
+  ],
+  "stressTool.settings.legacyFirstTaxYear": [
+   "number"
+  ],
+  "stressTool.settings.other": [
+   "number"
+  ],
+  "stressTool.settings.pa": [
+   "number"
+  ],
+  "stressTool.settings.potAtRetirement": [
+   "null",
+   "object"
+  ],
+  "stressTool.settings.potAtRetirement.isa": [
+   "number"
+  ],
+  "stressTool.settings.potAtRetirement.sipp": [
+   "number"
+  ],
+  "stressTool.settings.potAtRetirement.source": [
+   "string"
+  ],
+  "stressTool.settings.protectionEscalateMonths": [
+   "number"
+  ],
+  "stressTool.settings.protectionMult": [
+   "number"
+  ],
+  "stressTool.settings.recoveryBuffer": [
+   "number"
+  ],
+  "stressTool.settings.relevantEarnings": [
+   "number"
+  ],
+  "stressTool.settings.retireAge": [
+   "null",
+   "number"
+  ],
+  "stressTool.settings.retired": [
+   "boolean",
+   "null"
+  ],
+  "stressTool.settings.shapeAgeNow": [
+   "number"
+  ],
+  "stressTool.settings.spStartDate": [
+   "string"
+  ],
+  "stressTool.settings.spWeeklyAmount": [
+   "number"
+  ],
+  "stressTool.settings.spendingProfile": [
+   "string"
+  ],
+  "stressTool.settings.statePension": [
+   "number"
+  ],
+  "stressTool.settings.statePensionYear": [
+   "number"
+  ],
+  "stressTool.settings.stoppedWork": [
+   "string"
+  ],
+  "stressTool.settings.strategyId": [
+   "string"
+  ],
+  "stressTool.settings.strategyParams": [
+   "object"
+  ],
+  "stressTool.settings.strategyParams.bridgeCash": [
+   "number"
+  ],
+  "stressTool.settings.strategyParams.bucketBand": [
+   "number"
+  ],
+  "stressTool.settings.strategyParams.cashYears": [
+   "number"
+  ],
+  "stressTool.settings.strategyParams.isaTotal": [
+   "number"
+  ],
+  "stressTool.settings.strategyParams.sippTotal": [
+   "number"
+  ],
+  "stressTool.settings.strategyState": [
+   "object"
+  ],
+  "stressTool.settings.subAsset": [
+   "null"
+  ],
+  "stressTool.settings.taggedFunds": [
+   "array"
+  ],
+  "stressTool.settings.targetSchedule": [
+   "array",
+   "null"
+  ],
+  "stressTool.settings.targetSchedule[]": [
+   "number"
+  ],
+  "stressTool.settings.taxMode": [
+   "string"
+  ],
+  "stressTool.settings.taxableMix": [
+   "string"
+  ],
+  "stressTool.settings.taxableStart": [
+   "number"
+  ],
+  "stressTool.settings.ufplsThenPcls": [
+   "boolean"
+  ],
+  "stressTool.settings.ufplsYears": [
+   "null"
+  ],
+  "stressTool.settings.windfalls": [
+   "array"
+  ],
+  "stressTool.settings.windfalls[]": [
+   "object"
+  ],
+  "stressTool.settings.windfalls[].amount": [
+   "number"
+  ],
+  "stressTool.settings.windfalls[].label": [
+   "string"
+  ],
+  "stressTool.settings.windfalls[].wrapper": [
+   "string"
+  ],
+  "stressTool.settings.windfalls[].year": [
+   "number"
+  ]
+ }
+}

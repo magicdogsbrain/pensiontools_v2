@@ -340,7 +340,12 @@ const anyAction = fc.oneof(
   fc.constantFrom('p1', 'p2').map((planId) => ({ type: A.PLAN_REVIEW_SAVE, planId })),
   fc.tuple(fc.constantFrom('p1', 'p2'), fc.constantFrom(['window', 4], ['saving.level', 'cautious'], ['review.every', 'quarter'], ['review.rule', 'success:16'])).map(([planId, [part, value]]) => ({ type: A.PLAN_PHASE_SET, planId, part, value })),
   // "I accept this as my plan" and its withdrawal (7.10.0): one write each by the plan write
-  fc.tuple(fc.constantFrom('p1', 'p2'), fc.constantFrom(A.PLAN_AGREE, A.PLAN_AGREE_WITHDRAW)).map(([planId, type]) => ({ type, planId }))
+  fc.tuple(fc.constantFrom('p1', 'p2'), fc.constantFrom(A.PLAN_AGREE, A.PLAN_AGREE_WITHDRAW)).map(([planId, type]) => ({ type, planId })),
+  // "Bring your plans up to date" (7.25.0): an account read with a plan that asks, the two controls, what the press did, "Carry on"
+  fc.constant({ type: A.PLANS_SET, source: 'account', readAt: '10:00', list: [{ plan: { id: 'U1', schemaVersion: 3 }, ask: true }], upToDate: { ask: true, plans: [{ id: 'U1', name: 'Alex', lines: ['x'], problem: null }], says: ['y'], raws: [{ id: 'U1', schemaVersion: 3 }] } }),
+  fc.constantFrom(A.UP_TO_DATE_DOWNLOAD, A.UP_TO_DATE_PRESS, A.UP_TO_DATE_CARRY_ON).map((type) => ({ type })),
+  fc.constantFrom({ file: 'pensiontools-plans-as-saved-2026-12-15.json' }, { failed: true }).map((x) => ({ type: A.UP_TO_DATE_DOWNLOADED, ...x })),
+  fc.constantFrom({ readFailed: true }, { result: { done: true, failed: [] }, count: 1 }, { result: { done: false, failed: [{ id: 'U1', name: 'Alex', problem: 'write', again: true }] }, count: 0 }).map((x) => ({ type: A.UP_TO_DATE_DONE, ...x }))
 );
 
 /** 'NOW' is the key of what is typed at that moment, as the runner would send it; 'fillA'/'fillB' type a whole draft. */

@@ -1570,3 +1570,17 @@ export function fullLinkView(state) {
   const place = r.step === 'lasts' && r.focus === 'stress' ? 'badYears' : (r.step && FULL_PLACE[r.step]) || 'home';
   return { planId: r.planId, place, back: `#/plan/${r.planId}` + (r.step ? `/${r.step}` : '') };
 }
+
+/**
+ * "Bring your plans up to date" (7.25.0): what the page draws, or null when it is not shown. Shown to a signed-in person whose
+ * account holds a plan below a step that asks (plans.upToDate, read by the plan source), whatever the address — and, after
+ * the press, until "Carry on" (ui.upToDate.result), even once the plans read again ask nothing.
+ */
+export function upToDateView(state) {
+  if (!state || !state.session || state.session.kind !== 'in') return null;
+  const plans = state.plans;
+  const ui = state.ui && state.ui.upToDate ? state.ui.upToDate : {};
+  const reading = plans && plans.source === 'account' && plans.upToDate ? plans.upToDate : null;
+  if (!reading && !ui.result) return null;
+  return { plans: reading ? reading.plans : [], ui };
+}

@@ -11,12 +11,14 @@
  *     the rule changed on 17 Oct 2026 from "V7 can reach no write" when "About you and when" became editable in V7):
  *     3a. Reach: every import reachable from V7's entry points — static, dynamic, `export from`, worker URLs — is
  *         walked. No file reached is under src/storage, src/firebase or src/workers, nor is src/ui/inlineHandlers.js,
- *         with five named pure exceptions (the project's public settings, the upgrade, the migrations, the schema, the
- *         stress defaults), each of which may import only the others, src/constants.js, src/services, src/utils,
+ *         with seven named pure exceptions (the project's public settings, the upgrade, the migrations, the schema, the
+ *         stress defaults, and since 7.25.0 what a plan states and the reading of "Bring your plans up to date"), each of
+ *         which may import only the others, src/constants.js, src/services, src/utils,
  *         src/strategies and src/data.
  *     3b. Firebase: exactly three V7 files import a `firebase` package, each by its own names — src/v7/effects/planSource.js
  *         (reads: firebase/app, firebase/auth, firebase/firestore/lite, read-only names), src/v7/effects/planWrite.js
- *         (writes: firebase/firestore/lite, `doc`, `updateDoc`, `addDoc`, `deleteDoc` and `collection` only) and, since
+ *         (writes: firebase/firestore/lite, `doc`, `updateDoc`, `addDoc`, `deleteDoc`, `collection` and, since 7.25.0,
+ *         `runTransaction` only) and, since
  *         road-to-7.md step 11 (6.44.0), src/v7/effects/account.js (the account page: firebase/auth by the names the
  *         planner's AuthService uses for sign-in, sign-up, the Google pop-up, the confirmation and reset emails, deleteUser,
  *         signOut and reloading the user — no reauthenticate: the planner has none; firebase/firestore/lite by doc,
@@ -27,8 +29,11 @@
  *         step 7: "Keep this as a plan" makes a NEW plan itself; the copy, the opened file, the example and the hand-over
  *         go through it too); `deleteDoc` appears in planWrite.js (its one delete of one plan, after a confirm that names it:
  *         road step 11) and in account.js (the account's deletion, document by document: three call sites); setDoc
- *         (but that one), writeBatch and runTransaction appear nowhere V7 can reach. V7 can update fields of a plan that exists, add a new
- *         one and delete one; it cannot replace one, nor write two at once.
+ *         (but that one), writeBatch and runTransaction appear nowhere V7 can reach — but for (7.25.0) ONE runTransaction in
+ *         planWrite.js: "Bring my plans up to date", each plan read and written whole in its own transaction, past the guard
+ *         of src/storage/upToDate.js (exactly what the chain writes for the plan as stored, nothing else). V7 can update fields
+ *         of a plan that exists, add a new one and delete one; it replaces a plan only to bring it up to date, and never
+ *         writes two at once.
  *     3d. Browser storage: only named effects files touch it, each only the keys its row allows; the window's plans
  *         (pt_guest_scenarios) are read by planSource.js with getItem only and written by planWrite.js only (setItem, never
  *         removed: a delete is the list without the plan). The visitor's count and reminders (pt_guest_minutes,
@@ -234,7 +239,9 @@ describe('rule 2 — screens and components work out nothing', () => {
 const ENTRIES = ['src/v7/main.jsx', 'src/v7/effects/answerWorker.js'];
 const REACHED = reach(ENTRIES);
 /** The five pure files of today's code the walk may reach (3a). */
-const PURE_EXCEPTIONS = ['src/firebase/projectConfig.js', 'src/firebase/scenarioMigration.js', 'src/storage/migrations.js', 'src/storage/schema.js', 'src/storage/stressDefaults.js'];
+// (7.25.0) src/storage/stated.js: the inventory of what a stored plan says, read by the services that used to infer it — a leaf;
+// src/storage/upToDate.js: the reading and the one guarded write of "Bring your plans up to date", for both views
+const PURE_EXCEPTIONS = ['src/firebase/projectConfig.js', 'src/firebase/scenarioMigration.js', 'src/storage/migrations.js', 'src/storage/schema.js', 'src/storage/stated.js', 'src/storage/stressDefaults.js', 'src/storage/upToDate.js'];
 const FORBIDDEN_DIRS = ['src/storage', 'src/firebase', 'src/workers'];
 const FORBIDDEN_FILES = ['src/ui/inlineHandlers.js'];
 /** The three Firebase files (3b): the reader, the writer and the account effect, each with its packages and the names it may import from each. */
@@ -250,7 +257,8 @@ const FIREBASE_FILES = {
     'firebase/firestore/lite': ['getFirestore', 'collection', 'getDocs', 'connectFirestoreEmulator']
   },
   [WRITE_FILE]: {
-    'firebase/firestore/lite': ['doc', 'updateDoc', 'addDoc', 'deleteDoc', 'collection']
+    // (7.25.0) runTransaction: "Bring my plans up to date", each plan written whole in its own transaction (storage/upToDate.js)
+    'firebase/firestore/lite': ['doc', 'updateDoc', 'addDoc', 'deleteDoc', 'collection', 'runTransaction']
   },
   // road-to-7.md step 11: the names the planner's AuthService uses (src/firebase/AuthService.js) — no reauthenticate — and the
   // account's own Firestore names: its settings document's one write, the deletion document by document, the query for the
@@ -263,6 +271,8 @@ const FIREBASE_FILES = {
 };
 /** Never, anywhere V7 can reach: V7 cannot replace a plan, nor write two at once. (`deleteDoc` left this list with road step 11: one plan deleted after a confirm that names it, and the account's own deletion; `setDoc` with 7.1.0, in the account effect alone: its settings document's one write, merged.) */
 const NEVER_WORDS = /\b(setDoc|writeBatch|runTransaction)\b/;
+/** (7.25.0) The one transaction: "Bring my plans up to date" — in the one write file only, the import, the default and ONE call, whose one write is the plan brought up to date, past storage/upToDate.js's guard. */
+const TRANSACTION_WORD = /\brunTransaction\b/g;
 /** The settings document's one write (7.1.0): in the account effect only — the import, the default and ONE call, on users/{uid}/profile/settings, merged. */
 const SETTINGS_WORD = /\bsetDoc\b/g;
 /** The one write word, in the one write file (its one write) only (the account effect's settings write is SETTINGS_WORD since 7.1.0). */
@@ -448,8 +458,8 @@ describe('rule 3b — exactly three V7 files talk to Firebase: the reader, the w
       for (const n of names) expect(allowed, `${file} imports ${n} from ${pkg}`).toContain(n);
     }
   });
-  it('the writer imports exactly doc, updateDoc, addDoc, deleteDoc and collection; the reader imports none of the write names; the account effect no app, auth or firestore handle of its own', () => {
-    expect(namesImportedFrom(read(WRITE_FILE), 'firebase/firestore/lite').sort()).toEqual(['addDoc', 'collection', 'deleteDoc', 'doc', 'updateDoc']);
+  it('the writer imports exactly doc, updateDoc, addDoc, deleteDoc, collection and (7.25.0) runTransaction; the reader imports none of the write names; the account effect no app, auth or firestore handle of its own', () => {
+    expect(namesImportedFrom(read(WRITE_FILE), 'firebase/firestore/lite').sort()).toEqual(['addDoc', 'collection', 'deleteDoc', 'doc', 'runTransaction', 'updateDoc']);
     for (const n of ['updateDoc', 'doc', 'addDoc', 'deleteDoc']) expect(namesImportedFrom(read(FIREBASE_FILE), 'firebase/firestore/lite')).not.toContain(n);
     expect(namesImportedFrom(read(ACCOUNT_FILE), 'firebase/auth').sort()).toEqual(['GoogleAuthProvider', 'browserPopupRedirectResolver', 'createUserWithEmailAndPassword', 'deleteUser', 'reload', 'sendEmailVerification', 'sendPasswordResetEmail', 'signInWithEmailAndPassword', 'signInWithPopup', 'signOut']);
     expect(namesImportedFrom(read(ACCOUNT_FILE), 'firebase/firestore/lite').sort()).toEqual(['collection', 'deleteDoc', 'doc', 'getDocs', 'query', 'setDoc', 'where']);
@@ -470,7 +480,7 @@ describe('rule 3c — the one write word and the one create word in the one writ
   it.each(REACHED)('%s', (file) => {
     const code = codeOf(file);
     // the account effect's one settings write (7.1.0) is counted below; every other file holds no setDoc at all
-    const never = NEVER_WORDS.exec(file === ACCOUNT_FILE ? code.replace(SETTINGS_WORD, '') : code);
+    const never = NEVER_WORDS.exec(file === ACCOUNT_FILE ? code.replace(SETTINGS_WORD, '') : file === WRITE_FILE ? code.replace(TRANSACTION_WORD, '') : code);
     expect(never && never[0], `${file} contains ${never && never[0]}`).toBeFalsy();
     const writes = code.match(WRITE_WORD) || [];
     const creates = code.match(CREATE_WORD) || [];
@@ -479,6 +489,7 @@ describe('rule 3c — the one write word and the one create word in the one writ
       expect(writes.length, 'the import, the default and the one call').toBe(3);
       expect(creates.length, 'the import, the default and the one call').toBe(3);
       expect(deletes.length, 'the import, the default and the one call (road step 11)').toBe(3);
+      expect((code.match(TRANSACTION_WORD) || []).length, 'the import, the default and the one call (7.25.0)').toBe(3);
     } else if (file === ACCOUNT_FILE) {
       // 7.1.0: the import, the default and the one call of setDoc (the settings document, merged); road step 11: the import,
       // the default and the three call sites of deleteDoc (every plan, the settings document, every fund-suggestion row of the person's)
@@ -491,6 +502,13 @@ describe('rule 3c — the one write word and the one create word in the one writ
       expect(creates.length, `${file} contains addDoc`).toBe(0);
       expect(deletes.length, `${file} contains deleteDoc`).toBe(0);
     }
+  });
+  it('the one transaction (7.25.0): ONE F.runTransaction in the writer, whose ONE tx.set is the plan brought up to date, only past storage/upToDate.js\'s guard, on a plan the page named', () => {
+    const code = strip(read(WRITE_FILE), { keepStrings: true });
+    expect((code.match(/F\.runTransaction\(/g) || []).length).toBe(1);
+    expect((code.match(/\btx\.set\(/g) || []).length).toBe(1);
+    expect(code).toMatch(/const w = upToDateWhole\(raw, \{ now: at \}\);\s*if \(w\.skip\) return 'skipped';\s*if \(!w\.ok\) return 'read';\s*if \(upToDateRefusal\(raw, w\.whole\)\) return 'refused';\s*tx\.set\(ref, w\.whole\);/);
+    expect(code).toMatch(/const ref = F\.doc\(h\.db, 'users', h\.user\.uid, 'scenarios', String\(p\.id\)\);/);
   });
   it('the delete (road-to-7.md step 11): ONE F.deleteDoc call site in the writer, of doc(place.db, users, uid, scenarios, id), after the confirm the reducer insists on; the account effect\'s three, each named; the window\'s plans never removed', () => {
     const code = strip(read(WRITE_FILE), { keepStrings: true });

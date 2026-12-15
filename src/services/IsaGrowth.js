@@ -47,7 +47,11 @@ export const isIsaGrowth = (v) => v === ISA_GROWTH.CASH || v === ISA_GROWTH.INVE
  */
 export function isaGrowthOf(settings) {
   const v = settings && typeof settings === 'object' ? settings.isaGrowth : undefined;
-  return isIsaGrowth(v) ? v : null;
+  if (isIsaGrowth(v)) return v;
+  // (7.25.0) what a plan brought up to date states (storage/stated.js, on the settings as read): 'fixed' is the fixed rate,
+  // stated, never inferred from an absent key
+  const m = settings && typeof settings === 'object' && settings.readStated && typeof settings.readStated === 'object' ? settings.readStated.isaGrowth : undefined;
+  return isIsaGrowth(m) ? m : null;
 }
 
 const finiteNonNeg = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0;

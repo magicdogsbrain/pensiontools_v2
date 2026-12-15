@@ -17,7 +17,17 @@ const fs = vi.hoisted(() => {
     addDoc: async (coll, data) => { const id = 'new' + (++state.n); state.calls.push({ op: 'addDoc', path: coll.path + '/' + id, data: clone(data) }); state.docs.set(coll.path + '/' + id, clone(data)); return { id }; },
     deleteDoc: async (ref) => { state.docs.delete(ref.path); },
     writeBatch: () => { const ops = []; return { update: (ref, data) => ops.push(() => api.updateDoc(ref, data)), delete: (ref) => ops.push(() => api.deleteDoc(ref)), commit: async () => { for (const o of ops) await o(); } }; },
-    query: (c) => c, where: () => null
+    query: (c) => c, where: () => null,
+    // (7.25.0) one transaction: its reads as getDoc's, its writes kept back and made together at the end, or none of them
+    runTransaction: async (db, fn) => {
+      state.calls.push({ op: 'runTransaction' });
+      const writes = [];
+      const tx = { get: async (ref) => snap(ref.path), set: (ref, data) => { writes.push([ref.path, clone(data)]); return tx; } };
+      const r = await fn(tx);
+      if (state.failSetDoc && writes.length) throw new Error('offline');
+      for (const [p, d] of writes) { state.calls.push({ op: 'tx.set', path: p, data: clone(d) }); state.docs.set(p, d); }
+      return r;
+    }
   };
   return { state, api, clone };
 });
@@ -26,7 +36,7 @@ vi.mock('../src/firebase/config.js', () => ({ db: {}, auth: null, app: null, isF
 vi.mock('../src/firebase/AuthService.js', () => ({ getCurrentUser: () => ({ uid: 'u1' }), isGuest: () => false }));
 
 import { normalizeScenario, upgradeScenario } from '../src/firebase/scenarioMigration.js';
-import { loadAllScenarios, loadScenario, saveScenario, createScenario, setActiveScenarioDoc, isScenarioNewerThanApp, scenarioUpgradeError } from '../src/firebase/FirestoreService.js';
+import { loadAllScenarios, loadScenario, saveScenario, createScenario, setActiveScenarioDoc, isScenarioNewerThanApp, scenarioUpgradeError, plansToBringUpToDate, bringPlansUpToDate, PlanNeedsUpdateError } from '../src/firebase/FirestoreService.js';
 import { SCHEMA_VERSION, PLAN_NEWER_MESSAGE, PLAN_NEWER_CODE, PLAN_NEWER_EVENT } from '../src/storage/schema.js';
 import { MIGRATIONS } from '../src/storage/migrations.js';
 import { handoffPayload } from '../src/services/GuestMeter.js';
@@ -182,61 +192,97 @@ const fullPlan = () => ({
   somethingFromTheFuture: { keep: ['me'] }
 });
 
-describe('the read path upgrades in memory and writes nothing; the next save writes the upgrade whole (7.12.0)', () => {
+describe('the read path upgrades in memory and writes nothing; a plan below a step that asks is written only by "Bring my plans up to date" (7.12.0, 7.25.0)', () => {
   beforeEach(() => { fs.state.docs.clear(); fs.state.calls.length = 0; fs.state.failSetDoc = false; });
+  const NOW = new Date(2026, 11, 15, 12);
+  const writesOf = () => fs.state.calls.filter((c) => ['setDoc', 'updateDoc', 'tx.set'].includes(c.op));
 
-  it('a version-0 plan opens upgraded, nothing written; the next save is ONE full replace with every root key and sub-key it had', async () => {
+  it('a version-0 plan opens upgraded, nothing written; its saves are refused, nothing written; the press is ONE whole write with every root key and sub-key it had', async () => {
     const plan = fullPlan(); put('a', plan);
     const [loaded] = await loadAllScenarios();
     expect(loaded.id).toBe('a');
     expect(loaded.schemaVersion).toBe(SCHEMA_VERSION);
-    expect(callsOf('setDoc').length).toBe(0);              // opening writes nothing
+    expect(writesOf().length).toBe(0);                    // opening writes nothing
     expect(stored('a')).toEqual(plan);
     const again = await loadScenario('a');
-    expect(again).toEqual(loaded);                        // read again: upgraded again to the same thing
-    // the person's own next save: the upgrade goes with it, as one full replace (no merge)
-    await saveScenario('a', { 'planDetails.name': 'Mine' });
-    const writes = callsOf('setDoc');
+    const atOff = (x) => ({ ...x, stated: { ...x.stated, at: null }, ...(x.heldNow ? { heldNow: { ...x.heldNow, writtenAt: null } } : {}) });
+    expect(atOff(again)).toEqual(atOff(loaded));          // read again: upgraded again to the same thing (stated at the moment it is read)
+    // the silent upgrade on the next save (7.12.0) is closed for a step that asks: the save is refused, nothing written
+    const err = await saveScenario('a', { 'planDetails.name': 'Mine' }).catch((e) => e);
+    expect(err).toBeInstanceOf(PlanNeedsUpdateError);
+    expect(err.code).toBe('plan-needs-update');
+    expect(writesOf().length).toBe(0);
+    expect(stored('a')).toEqual(plan);
+    // switching plans touches the one flag no step moves: still allowed
+    await saveScenario('a', { isActive: true });
+    fs.state.calls.length = 0; put('a', plan);
+    // the page's reading names it; the press writes it whole, in one transaction, past the lock (it is locked)
+    const page = await plansToBringUpToDate({ now: NOW });
+    expect(page.ask).toBe(true);
+    expect(page.plans.map((p) => p.id)).toEqual(['a']);
+    expect(page.raws).toEqual([{ id: 'a', ...plan }]);
+    expect(await bringPlansUpToDate(['a'], { now: NOW })).toEqual({ a: 'written' });
+    const writes = writesOf();
     expect(writes.length).toBe(1);
-    expect(writes[0].path).toBe(PATH('a'));
-    expect(writes[0].options).toBeUndefined();
+    expect(writes[0]).toMatchObject({ op: 'tx.set', path: PATH('a') });
     const after = stored('a');
     expect('id' in after).toBe(false);                    // the doc id is never written into the document
-    const { lastModified, ...rest } = after;
-    expect(rest).toEqual({ ...plan, lastModified: undefined, schemaVersion: SCHEMA_VERSION, planDetails: { ...plan.planDetails, name: 'Mine' } });
-    expect(JSON.stringify(after.planDocument)).toBe(JSON.stringify(plan.planDocument));
-    // every later save: nothing to upgrade, an ordinary update of its own fields
+    expect(after.lastModified).toBe(plan.lastModified);  // nothing the person did changed: the stamp stays as stored
+    const { stated, heldNow, ...rest } = after;
+    expect(rest).toEqual({ ...upgradeScenario({ id: 'a', ...plan }, { now: NOW }).scenario, id: undefined, stated: undefined, heldNow: undefined });
+    for (const k of Object.keys(plan)) if (!['strategy', 'stressTool'].includes(k)) expect(JSON.stringify(after[k]), k).toBe(JSON.stringify(plan[k]));   // step 1 writes the strategy block and the per-strategy params
+    expect(stated.at).toBe(NOW.toISOString());
+    // pressed again (a second tab, a press after the connection came back): nothing to do, nothing written
     fs.state.calls.length = 0;
+    expect(await bringPlansUpToDate(['a'], { now: new Date(2027, 0, 2) })).toEqual({ a: 'skipped' });
+    expect(writesOf().length).toBe(0);
+    expect((await plansToBringUpToDate({ now: NOW })).ask).toBe(false);
+    // every later save: an ordinary update of its own fields
     await saveScenario('a', { 'planDetails.name': 'Mine again' });
     expect(callsOf('setDoc').length).toBe(0);
     expect(stored('a').planDetails.name).toBe('Mine again');
   });
 
-  it('a plan with phantom dotted fields opens repaired in memory; the next save writes the repair and its own change in one write', async () => {
+  it('a plan with phantom dotted fields: refused until the press, which writes the repair whole', async () => {
     put('b', { ...fullPlan(), 'stressTool.settings': { equityMin: 999 }, 'household.partnerScenarioId': 'p2' });
     const loaded = await loadScenario('b');
-    expect(callsOf('setDoc').length).toBe(0);
     expect(loaded.stressTool.settings.equityMin).toBe(999);
-    await saveScenario('b', { 'planDetails.name': 'Mine' });   // (a locked plan: its settings cannot be the change)
-    expect(callsOf('setDoc').length).toBe(1);
+    await expect(saveScenario('b', { 'planDetails.name': 'Mine' })).rejects.toBeInstanceOf(PlanNeedsUpdateError);
+    expect(await bringPlansUpToDate(['b'], { now: NOW })).toEqual({ b: 'written' });
     const after = stored('b');
     expect(Object.keys(after).some((k) => k.includes('.'))).toBe(false);
     expect(after.schemaVersion).toBe(SCHEMA_VERSION);
-    expect(after.planDetails.name).toBe('Mine');
     expect(after.stressTool.settings).toEqual({ equityMin: 999 });
     expect(after.household.partnerScenarioId).toBe('p2');
     for (const k of ['strategy', 'planDocument', 'planDocumentArchive', 'journey', 'transition', 'holdings', 'budgetTool', 'accumulationTool', 'decisionTool', 'somethingFromTheFuture']) expect(after[k], k).toEqual(fullPlan()[k]);
   });
 
-  it('a failed save leaves the stored plan as it was; the next save writes the upgrade', async () => {
+  it('a write that fails leaves the stored plan exactly as it was, and says so; the next press writes it', async () => {
     const plan = fullPlan(); put('c', plan);
-    await loadScenario('c');
     fs.state.failSetDoc = true;
-    await expect(saveScenario('c', { 'planDetails.name': 'Mine' })).rejects.toBeTruthy();
+    expect(await bringPlansUpToDate(['c'], { now: NOW })).toEqual({ c: 'write' });
     expect(stored('c')).toEqual(plan);
     fs.state.failSetDoc = false;
-    await saveScenario('c', { 'planDetails.name': 'Mine' });
+    expect(await bringPlansUpToDate(['c'], { now: NOW })).toEqual({ c: 'written' });
     expect(stored('c').schemaVersion).toBe(SCHEMA_VERSION);
+  });
+
+  it('one plan that cannot be brought up to date is left as stored and named; the rest are written', async () => {
+    put('g', fullPlan()); put('h', { ...fullPlan(), planDetails: { name: 'Odd one', description: '' } });
+    const orig = MIGRATIONS[3].up;
+    MIGRATIONS[3].up = (sc, o) => { if (sc.planDetails && sc.planDetails.name === 'Odd one') throw new Error('boom'); return orig(sc, o); };
+    try {
+      const page = await plansToBringUpToDate({ now: NOW });
+      expect(page.plans.map((p) => [p.id, p.problem])).toEqual([['g', null], ['h', 'read']]);
+      const before = stored('h');
+      expect(await bringPlansUpToDate(['g', 'h'], { now: NOW })).toEqual({ g: 'written', h: 'read' });
+      expect(stored('h')).toEqual(before);
+      expect(stored('g').schemaVersion).toBe(SCHEMA_VERSION);
+      // it opens and saves as it does today (an ordinary save of a plan whose upgrade fails), and asks nothing on its own
+      expect((await plansToBringUpToDate({ now: NOW })).ask).toBe(false);
+      await saveScenario('h', { 'planDetails.description': 'still mine' });
+      expect(stored('h').planDetails.description).toBe('still mine');
+    } finally { MIGRATIONS[3].up = orig; }
   });
 
   it('a migration that throws leaves the stored plan untouched and opens it as it is — never an empty list', async () => {

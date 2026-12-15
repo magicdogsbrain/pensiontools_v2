@@ -19,7 +19,9 @@ import { cashCostFactor, spreadFor, LADDER_DEFAULTS, buildGiltLadder } from '../
 import { ladderInputsOf } from '../strategies/stressTest.js';
 import { deriveCompareConfigs } from '../strategies/compareRunner.js';
 import { spIn as spInYear } from './PaidYear.js';
-import { solveYield, usesLadder } from './LadderYield.js';
+import { solveYield, usesLadder, isYield } from './LadderYield.js';
+import { planFromSettings } from '../strategies/stressTest.js';
+import { simulationConfigFromSettings } from './SimulationConfig.js';
 import { taxYearPaidBy } from './PlanFromToday.js';
 
 /** The last prices, as the old loader read them: the 3-month-lag index-linked gilts with a price, and the real curve. */
@@ -134,3 +136,20 @@ export function yieldKeepingCost(strategyId, p, { todayIso, prices = null } = {}
 
 /** The date of the last prices (said beside the yield found). */
 export const lastPricesAsOf = (prices = null) => pricesOf(prices).asOf;
+
+/**
+ * The kept yield of a plan's SAVED way (7.15.0; worked out here since 7.25.0 so the chain's step 4 can write it once): the one
+ * yield at which `saved`'s ladder costs what it did on the prices copy, from the settings as read with `strategyId` the saved
+ * way, on the day `now`; rounded to 1e-7; null when none is found. reading/ladderYield.js withLadderYield reads it for a plan
+ * not yet brought up to date; storage/migrations.js toV4 writes it into the plan.
+ */
+export function keptYieldFor(saved, now) {
+  let y;
+  try {
+    const at = now instanceof Date ? now : new Date(now);
+    const day = at.toISOString().slice(0, 10);
+    const p = planFromSettings(saved, simulationConfigFromSettings({}, saved, at), { startAge: +saved.shapeAgeNow || 57, now: at });
+    y = yieldKeepingCost(saved.strategyId, p, { todayIso: day });
+  } catch (e) { y = null; }
+  return isYield(y) ? Math.round(y * 1e7) / 1e7 : null;
+}

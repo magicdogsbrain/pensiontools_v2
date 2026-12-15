@@ -17,10 +17,19 @@
  *    the recorded months and the plan of record;
  *  - from step 2 on, it never touches ANY key inside `stressTool.settings` of a LOCKED plan (enforced, byte for
  *    byte, per step): the lock promises the plan's figures do not move (6.19.0, fund and platform charges);
+ *  - from step 4 on, it never touches ANY key inside `stressTool.settings` or `decisionTool.settings` of a locked plan
+ *    (enforced, byte for byte, per step — the Decision side already is for a plan with records), and the only root keys it
+ *    may add are the ones its entry names in `roots` (enforced): step 4 adds `stated` and `heldNow` beside the settings,
+ *    never inside them (storage/stated.js), so no checksum, fingerprint or recorded month moves;
  *  - a step that throws, or breaks a rule above, abandons the WHOLE chain: the caller gets the object it
  *    passed in, `error` set, `changed` false — the stored plan is left as it is and opens as it is.
  *
- * Deliberately NOT in step 1 (each stays the lazy reader it is today):
+ * Every step says (7.25.0) whether it needs the person (`ask`: a signed-in person whose plans are below a step that asks sees
+ * one page and brings them up to date with one press — services/PlansUpToDate.js — and nothing writes such a step silently)
+ * and what it does in plain words (`says`, for that page). There are no reverse steps: the way back is the copy the page
+ * offers to download first (RELEASING.md, "Saved-plan schema version").
+ *
+ * Deliberately NOT in step 1 (each stayed the lazy reader it was until step 4 wrote it down, 7.25.0):
  *  - the plan's start / timing pin (PlanTiming.pinTiming): it is derived from today's date and from the
  *    Budget's age, so it cannot be a pure step whose result is the same either side of 6 April. It is read in
  *    memory on load (StressRepository.loadStressDBAsync) and stored with the person's next save of the settings (7.12.0);
@@ -34,6 +43,16 @@ import { sortLegacyParams } from '../services/StrategyState.js';
 import { normaliseHoldings, HOLDINGS_VERSION } from '../services/HoldingsRecord.js';
 import { isChargesPct, DEFAULT_CHARGES_PCT } from '../services/Charges.js';
 import { isIsaGrowth, DEFAULT_ISA_GROWTH } from '../services/IsaGrowth.js';
+import { lockDateOf, STATED_ROOT, HELD_ROOT, ISA_FIXED, OURS_DEFAULT_KEYS, TIMING_KEYS, DECLINING_STRESS_KEYS, uncounted } from './stated.js';
+import { getDefaultStressDB, loadedStressSettings, effectiveStressSettings } from '../services/PlanReading.js';
+import { getDefaultStressSettings } from './stressDefaults.js';
+import { timingPinPatch } from '../services/PlanTiming.js';
+import { heldStatementOf } from '../services/MovingByClass.js';
+import { usesLadder, isYield } from '../services/LadderYield.js';
+import { keptYieldFor } from '../services/LadderYieldFromPrices.js';
+import { spendingSmileFactor } from '../services/SpendingModel.js';
+import { CADENCES } from '../services/DrawCadence.js';
+import { ISA_DEFAULTS, DRAWDOWN_DEFAULTS } from '../constants.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const isPlain = (v) => { if (!isObj(v)) return false; const p = Object.getPrototypeOf(v); return p === Object.prototype || p === null; };
@@ -72,6 +91,9 @@ export function planLocked(scenario) {
 /** From this step on, a LOCKED plan's Stress settings are byte-for-byte protected (6.19.0). Step 1 shipped before the rule. */
 const LOCKED_STRESS_GUARD_FROM = 2;
 const stressSettingsBytes = (s) => bytes(s && isObj(s.stressTool) ? s.stressTool.settings : undefined);
+/** From this step on, a locked plan's Decision settings are byte-for-byte protected too, and a step adds only the root keys it names (7.25.0). */
+const SETTINGS_GUARD_FROM = 4;
+const decisionSettingsBytes = (s) => bytes(s && isObj(s.decisionTool) ? s.decisionTool.settings : undefined);
 
 /** The parts of a plan no migration may change, as text. */
 function protectedParts(scenario) {
@@ -192,11 +214,104 @@ function seededIsaStandIn(s, st) {
     && par.isa === atStop && st.isaBalance === atStop;
 }
 
+/**
+ * 3 → 4 (7.25.0). A plan says, in its own stored fields, everything its test and its pages read (storage/stated.js, the
+ * inventory). For each entry that applies, the value today's reader gives, at the moment of the upgrade (`now`), written
+ * BESIDE the settings: `stated` ({ at, stress, decision, wrote }) and, for a saved list of funds, `heldNow` (what is held,
+ * by class, dated). No figure moves: every reader takes the stated value where it used to infer the same one. Neither
+ * settings map is touched on any plan, so no checksum, agreement or recorded month moves. One key outside both maps is
+ * written in place: how often money is taken, under its new name (`decisionTool.cadence`), when only the old one holds it.
+ * Pure given `now`, idempotent (a plan that already states is left as it is), every key kept.
+ */
+function toV4(s, { now }) {
+  if (isObj(s[STATED_ROOT])) return s;
+  const at = iso(now);
+  const day = new Date(at);
+  const raw = isObj(s.stressTool) && isObj(s.stressTool.settings) ? s.stressTool.settings : null;
+  const stored = raw || {};
+  const locked = planLocked(s);
+  const stress = {}, decision = {}, wrote = [];
+  let pinOrder = null;
+  uncounted(() => {
+    // the plan as it is read today, the old way, once (nothing it reads is counted)
+    let bake = null;
+    const loaded = loadedStressSettings(s, day, { bakeOut: (b) => { bake = b; } });
+    if (locked) {
+      // the defaults it has been tested with: every key it never saved, except ours (tax bands, the State Pension)
+      const base = raw ? getDefaultStressDB().settings : getDefaultStressSettings();
+      for (const k of Object.keys(base)) if (!OURS_DEFAULT_KEYS.includes(k) && !TIMING_KEYS.includes(k) && !(k in stored)) stress[k] = deepCopy(base[k]);
+      // the absent keys its engines read as an old behaviour or a default in code
+      if (!isChargesPct(stored.chargesPct)) stress.chargesPct = 0;
+      if (!isIsaGrowth(stored.isaGrowth)) {
+        stress.isaGrowth = ISA_FIXED;
+        if (stored.isaReturn === undefined && !('isaReturn' in stress)) stress.isaReturn = ISA_DEFAULTS.RETURN;
+      }
+      if (!['ufpls', 'drawdown'].includes(stored.accessMethod)) stress.accessMethod = 'drawdown';   // reading/access.js ACCESS_METHODS; locked: every pound taxed
+      if (loaded.protectionEscalateMonths == null) stress.protectionEscalateMonths = 12;
+      if (loaded.recoveryBuffer == null) stress.recoveryBuffer = DRAWDOWN_DEFAULTS.RECOVERY_BUFFER;
+      if (!loaded.dbIndexation) stress.dbIndexation = 'lpi5';
+      if (!loaded.giaTaxBand) stress.giaTaxBand = 'basic';
+      if (loaded.bedAndIsa === undefined) stress.bedAndIsa = true;
+      // the Decision copy's "Declining with age" rewrite, made on every load (DecisionRepository.loadDecisionDBAsync)
+      const ds = isObj(s.decisionTool) && isObj(s.decisionTool.settings) ? s.decisionTool.settings : null;
+      if (ds && ds.spendingProfile === 'declining') {
+        if (Array.isArray(ds.targetSchedule) && ds.targetSchedule.length) decision.targetSchedule = ds.targetSchedule.map((v, y) => Math.round((+v || 0) * spendingSmileFactor(y, 'declining')));
+        decision.spendingProfile = 'flat';
+        decision.spendingMigratedFrom = 'declining';
+      }
+    }
+    // the plan's start, worked out from today when it was never saved (or, locked, from its lock)
+    const pin = timingPinPatch(stored, loaded);
+    if (pin) {
+      for (const [k, v] of Object.entries(pin)) stress[k] = deepCopy(v);
+      pinOrder = Object.keys(loaded).filter((k) => k in pin);   // where the reading put them: filled in the same order
+    }
+    // the Stress copy's "Declining with age" rewrite, made on every load (locked: what it reads can no longer change; a draft
+    // is worked out from its own saved figures as ever, which is the same arithmetic on the same figures)
+    if (bake && locked) for (const k of DECLINING_STRESS_KEYS) stress[k] = deepCopy(bake[k]);
+    // the ladder: whether it keeps a cost (the day the plan was made) and the yield that keeps it (the gilt price copy)
+    if (raw) {
+      const eff = effectiveStressSettings(s, { now: day });
+      if (eff && usesLadder(eff.ladderYieldKeep) && !isYield(eff.ladderRealYield) && !eff.ladderYieldFrom) {
+        stress.ladderYieldKeep = eff.ladderYieldKeep;
+        stress.ladderRealYield = keptYieldFor({ ...eff, strategyId: eff.ladderYieldKeep }, day);
+      }
+    }
+  });
+  // how often money is taken: under its new name, when only the old one holds it (outside both settings maps)
+  const dt = isObj(s.decisionTool) ? s.decisionTool : null;
+  if (dt && !CADENCES.includes(dt.cadence) && isObj(dt.settings) && CADENCES.includes(dt.settings.cadence)) {
+    s.decisionTool = { ...dt, cadence: dt.settings.cadence };
+    wrote.push('decisionTool.cadence');
+  }
+  s[STATED_ROOT] = { at, ...(locked ? { lockedAt: lockDateOf(s) } : {}), stress, decision, wrote, ...(pinOrder ? { pinOrder } : {}) };
+  const held = heldStatementOf(s.holdings, at);
+  if (held) s[HELD_ROOT] = held;
+  return s;
+}
+
 export const MIGRATIONS = [
-  { to: 1, name: 'Version stamp; strategy block, renamed Stress keys, per-strategy settings and holdings shape written once', up: toV1 },
-  { to: 2, name: 'Fund and platform charges: 0.5% a year written into every unlocked plan; locked plans untouched', up: toV2 },
-  { to: 3, name: 'How ISAs and savings grow: "Mostly cash" written into every unlocked plan; locked plans untouched', up: toV3 }
+  { to: 1, name: 'Version stamp; strategy block, renamed Stress keys, per-strategy settings and holdings shape written once', up: toV1,
+    ask: false, says: 'Older settings are written in today\'s shape; nothing about the plan changes.' },
+  { to: 2, name: 'Fund and platform charges: 0.5% a year written into every unlocked plan; locked plans untouched', up: toV2,
+    ask: false, says: 'A plan that is not locked is given fund and platform charges of 0.5% a year.' },
+  { to: 3, name: 'How ISAs and savings grow: "Mostly cash" written into every unlocked plan; locked plans untouched', up: toV3,
+    ask: false, says: 'A plan that is not locked has its ISAs and savings grow like cash.' },
+  { to: 4, name: 'What the plan is read by, written into the plan itself (storage/stated.js); no figure moves', up: toV4, ask: true, roots: [STATED_ROOT, HELD_ROOT],
+    says: 'The planner has changed since these plans were last saved. Some of what each plan is tested with was worked out every time it was opened: from the day it was made, from defaults it never saved, from a saved list of investments. Bringing a plan up to date writes those values into the plan as they are today, so no figure moves.' }
 ];
+
+/** The first step above `version` that needs the person, or null: the page that brings plans up to date is shown for it. */
+export function askingStepAbove(version, migrations = MIGRATIONS) {
+  return migrations.find((m) => m.to > version && m.ask) || null;
+}
+
+/** True when a stored plan (normalised or raw) is below a step that needs the person (and not newer than this code). */
+export function needsAsk(plan, migrations = MIGRATIONS) {
+  if (!isObj(plan)) return false;
+  const v = schemaVersionOf(plan);
+  return v <= SCHEMA_VERSION && !!askingStepAbove(v, migrations);
+}
 
 /**
  * Move a plan up the chain.
@@ -221,10 +336,17 @@ export function migrateScenario(raw, { now = new Date(), migrations = MIGRATIONS
       if (!(step.to > at)) continue;
       if (step.to !== at + 1) throw new Error('Migration chain has a gap: no step from version ' + at + ' to ' + (at + 1));
       const lockedStress = step.to >= LOCKED_STRESS_GUARD_FROM && planLocked(cur) ? stressSettingsBytes(cur) : null;
+      const lockedDecision = step.to >= SETTINGS_GUARD_FROM && planLocked(cur) ? decisionSettingsBytes(cur) : null;
+      const rootsBefore = step.to >= SETTINGS_GUARD_FROM ? new Set(Object.keys(cur)) : null;
       const out = step.up(cur, { now });
       if (out !== undefined) cur = out;
       if (!isObj(cur)) throw new Error('Migration to version ' + step.to + ' did not return a plan');
       if (lockedStress !== null && stressSettingsBytes(cur) !== lockedStress) throw new Error('Migration to version ' + step.to + ' changed the Stress settings of a locked plan, which no migration may touch');
+      if (lockedDecision !== null && decisionSettingsBytes(cur) !== lockedDecision) throw new Error('Migration to version ' + step.to + ' changed the Decision settings of a locked plan, which no migration may touch');
+      if (rootsBefore) {
+        const added = Object.keys(cur).filter((k) => !rootsBefore.has(k) && k !== 'schemaVersion' && !(step.roots || []).includes(k));
+        if (added.length) throw new Error('Migration to version ' + step.to + ' added root key(s) its entry does not name: ' + added.join(', '));
+      }
       cur.schemaVersion = step.to;
       at = step.to;
       if (at === target) break;

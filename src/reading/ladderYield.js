@@ -17,10 +17,9 @@
  *                                         plan with no ladder to a way that buys one, the mark that it reads the assumption
  *                                         (never a kept cost); null otherwise, and when the plan already holds either
  */
-import { planFromSettings } from '../strategies/stressTest.js';
-import { simulationConfigFromSettings } from '../services/SimulationConfig.js';
-import { yieldKeepingCost } from '../services/LadderYieldFromPrices.js';
+import { keptYieldFor } from '../services/LadderYieldFromPrices.js';
 import { isYield, usesLadder } from '../services/LadderYield.js';
+import { markedValue, noteFallback } from '../storage/stated.js';
 
 export function needsKeptYield(settings) {
   const s = settings && typeof settings === 'object' ? settings : null;
@@ -31,6 +30,10 @@ const kept = new Map();   // settings (as text) + day → the yield found (or nu
 
 export function withLadderYield(settings, { now = new Date() } = {}) {
   if (!needsKeptYield(settings)) return settings;
+  // (7.25.0) the yield the plan states (storage/stated.js; carried on the settings as read): no price copy, no solve
+  const stated = markedValue(settings, 'ladderRealYield');
+  if (stated !== undefined) return isYield(stated) ? { ...settings, ladderRealYield: stated, ladderYieldFrom: 'cost' } : settings;
+  noteFallback('ladderYield');
   const day = (now instanceof Date ? now : new Date(now)).toISOString().slice(0, 10);
   // the SAVED way's ladder, whatever way these settings name (a what-if reads the plan's one yield)
   const saved = { ...settings, strategyId: settings.ladderYieldKeep };
@@ -38,12 +41,7 @@ export function withLadderYield(settings, { now = new Date() } = {}) {
   let y;
   if (kept.has(key)) y = kept.get(key);
   else {
-    try {
-      const at = now instanceof Date ? now : new Date(now);
-      const p = planFromSettings(saved, simulationConfigFromSettings({}, saved, at), { startAge: +saved.shapeAgeNow || 57, now: at });
-      y = yieldKeepingCost(saved.strategyId, p, { todayIso: day });
-    } catch (e) { y = null; }
-    y = isYield(y) ? Math.round(y * 1e7) / 1e7 : null;
+    y = keptYieldFor(saved, now instanceof Date ? now : new Date(now));
     if (kept.size > 200) kept.clear();
     kept.set(key, y);
   }

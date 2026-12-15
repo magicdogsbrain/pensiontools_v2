@@ -7,6 +7,7 @@
  * Requires user to be logged in - no local storage fallback.
  */
 
+import { statedOf, isStatedPlan, statedLockHolds, noteFallback, DECLINING_DECISION_KEYS } from './stated.js';
 import { spendingSmileFactor } from '../services/SpendingModel.js';
 import { DRAWDOWN_DEFAULTS, TAX_DEFAULTS } from '../constants.js';
 import { DECISION_ASSUMED_CPI } from '../services/InflationModel.js';
@@ -166,7 +167,12 @@ export async function loadDecisionDBAsync() {
     // steps and arrives here baked into targetSchedule. A Decision copy still carrying the flag gets
     // its saved schedule multiplied by the old smile once, so the tax-year wizard's suggestions and
     // the drawdown projection do not change.
-    if (settingsIn.spendingProfile === 'declining') {
+    // (7.25.0) a plan brought up to date states the rewrite (stated.decision, storage/stated.js): taken as written, not worked out
+    const statedDecision = statedOf(scenario, 'decision');
+    if (settingsIn.spendingProfile === 'declining' && statedDecision.spendingMigratedFrom === 'declining' && statedLockHolds(scenario)) {
+      for (const k of DECLINING_DECISION_KEYS) if (k in statedDecision) settingsIn[k] = JSON.parse(JSON.stringify(statedDecision[k]));
+    } else if (settingsIn.spendingProfile === 'declining') {
+      if (!isStatedPlan(scenario)) noteFallback('decliningDecision');
       if (Array.isArray(settingsIn.targetSchedule) && settingsIn.targetSchedule.length) settingsIn.targetSchedule = settingsIn.targetSchedule.map((v, y) => Math.round((+v || 0) * spendingSmileFactor(y, 'declining')));
       settingsIn.spendingProfile = 'flat';
       settingsIn.spendingMigratedFrom = 'declining';

@@ -514,6 +514,9 @@ export function stressKeyOf(plan, today) {
   if (!plan || plan.id == null) return null;
   let eff = null;
   try { eff = effectiveStressSettings(plan, { now: dateOf(today) }); } catch { eff = null; }
+  // the plan's stated values (7.25.0, storage/stated.js) ride on the settings as a read-only mark: written once and never
+  // changed, they are what the plan was read with before it was brought up to date, so the key leaves them out
+  if (eff && eff.readStated !== undefined) { eff = { ...eff }; delete eff.readStated; }
   return [String(plan.id), String(today), hashOf(canonical(eff)), hashOf(canonical(elsewhereOf(plan))), isLocked(plan) ? 'L' : 'U',
     hashOf(holdingsKeyOf(plan && plan.holdings)), keptSexOf(plan) || '-', householdReasonOf(plan) || '-', String(documentAtOf(plan) || '-')].join('|');
 }

@@ -718,8 +718,11 @@ function reduceAction(state, action) {
     case A.PLANS_SET: {
       if (!Array.isArray(action.list)) return refuse('plans/set: the list must be a list');
       const source = action.source === 'window' ? 'window' : 'account';
-      const list = action.list.filter((e) => e && e.plan && typeof e.plan === 'object' && e.plan.id != null).map((e) => ({ plan: e.plan, newer: !!e.newer, failed: !!e.failed }));
-      return { ...state, plans: { status: 'read', source, readAt: typeof action.readAt === 'string' ? action.readAt : null, list, usedUp: action.usedUp === true } };
+      // (7.25.0) `ask`: the plan as stored is below a step that asks — nothing writes it until the page's press
+      const list = action.list.filter((e) => e && e.plan && typeof e.plan === 'object' && e.plan.id != null).map((e) => ({ plan: e.plan, newer: !!e.newer, failed: !!e.failed, ...(e.ask ? { ask: true } : {}) }));
+      // "Bring your plans up to date" (storage/upToDate.js upToDateOf, with the stored documents it names): an account's only
+      const up = source === 'account' && action.upToDate && typeof action.upToDate === 'object' && action.upToDate.ask === true && Array.isArray(action.upToDate.plans) ? action.upToDate : null;
+      return { ...state, plans: { status: 'read', source, readAt: typeof action.readAt === 'string' ? action.readAt : null, list, usedUp: action.usedUp === true, upToDate: up } };
     }
     case A.PLANS_FAILED:
       return { ...state, plans: { status: 'failed', source: state.plans ? state.plans.source : null, readAt: state.plans ? state.plans.readAt : null, list: [] } };
@@ -738,7 +741,7 @@ function reduceAction(state, action) {
     case A.PLANS_CLEAR:
       if (state.plans === null && state.session.kind === 'none' && planDraftOf(state).id === null && (state.lasts || emptyLasts()).key === null && (state.ways || emptyWays()).key === null && (state.mix || emptyMix()).key === null && (state.household || emptyHousehold()).key === null && (state.move || emptyMove()).key === null && (state.saver || emptySaver()).key === null && (state.checkIn || emptyCheckIn()).planId === null && (state.keepTest || emptyKeepTest()).key === null && (state.stressPanel || emptyStressPanel()).key === null && (state.review || emptyReview()).key === null) return state;
       // the plans leave the page's memory, and the one test's result, the nine ways', the mix's and the held run with them (editing-in-v7.md 10.1; way-and-mix.md 2.2, 3.2); the index the watch read is the page's, and stays
-      return withPlanDraft({ ...state, plans: null, lasts: emptyLasts(), ways: emptyWays(), mix: emptyMix(), household: emptyHousehold(), move: { ...emptyMove(), index: (state.move || emptyMove()).index || null }, saver: emptySaver(), checkIn: emptyCheckIn(), keepTest: emptyKeepTest(), stressPanel: emptyStressPanel(), review: emptyReview(), session: { kind: 'checking', email: null, signingOut: false }, ui: { ...state.ui, saving: null, saveProblem: null, toast: null } }, emptyPlanDraft());
+      return withPlanDraft({ ...state, plans: null, lasts: emptyLasts(), ways: emptyWays(), mix: emptyMix(), household: emptyHousehold(), move: { ...emptyMove(), index: (state.move || emptyMove()).index || null }, saver: emptySaver(), checkIn: emptyCheckIn(), keepTest: emptyKeepTest(), stressPanel: emptyStressPanel(), review: emptyReview(), session: { kind: 'checking', email: null, signingOut: false }, ui: { ...state.ui, saving: null, saveProblem: null, toast: null, upToDate: null } }, emptyPlanDraft());
     case A.PLAN_CHANGE: {
       const { planId = null, place, back, month = null } = action;
       if (typeof place !== 'string' || typeof back !== 'string') return refuse('plan/change: needs a place and a way back');
@@ -1997,6 +2000,27 @@ function reduceAction(state, action) {
       const g = state.ui.guest || emptyGuest();
       return g.nag === null ? state : { ...state, ui: { ...state.ui, guest: { ...g, nag: null } } };
     }
+    // ---- "Bring your plans up to date" (7.25.0): the effect does both controls; the state says what is shown and under way ----
+    case A.UP_TO_DATE_DOWNLOAD:
+      if (!state.plans || !state.plans.upToDate) return state;
+      return { ...state, ui: { ...state.ui, upToDate: { ...(state.ui.upToDate || {}), downloaded: null, downloadFailed: false } } };
+    case A.UP_TO_DATE_DOWNLOADED:
+      return { ...state, ui: { ...state.ui, upToDate: { ...(state.ui.upToDate || {}), downloaded: typeof action.file === 'string' ? action.file : null, downloadFailed: action.failed === true } } };
+    case A.UP_TO_DATE_PRESS: {
+      const u = state.ui.upToDate || {};
+      if (u.busy || !state.plans || !state.plans.upToDate || state.session.kind !== 'in') return state;
+      return { ...state, ui: { ...state.ui, upToDate: { ...u, busy: true, readFailed: false } } };
+    }
+    case A.UP_TO_DATE_DONE: {
+      const u = state.ui.upToDate || {};
+      if (action.readFailed === true) return { ...state, ui: { ...state.ui, upToDate: { ...u, busy: false, readFailed: true } } };
+      const r = action.result;
+      if (!r || typeof r !== 'object' || !Array.isArray(r.failed)) return refuse('upToDate/done: needs a result');
+      return { ...state, ui: { ...state.ui, upToDate: { ...u, busy: false, result: { done: r.done === true, failed: r.failed.map((f) => ({ id: String(f.id), name: String(f.name), problem: ['read', 'write', 'refused'].includes(f.problem) ? f.problem : 'read', again: f.again === true })) }, count: Math.max(0, Math.floor(Number(action.count) || 0)) } } };
+    }
+    case A.UP_TO_DATE_CARRY_ON:
+      return state.ui.upToDate === null ? state : { ...state, ui: { ...state.ui, upToDate: null } };
+
     case A.GUEST_OFFER: {
       const count = Math.floor(Number(action.count));
       if (!(count >= 1)) return refuse('guest/offer: needs a count of plans');

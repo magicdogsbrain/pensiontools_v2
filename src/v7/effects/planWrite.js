@@ -169,7 +169,10 @@
  *   guestPlanId(rand, taken)   a window plan's id, as the planner's guest store makes them, not among `taken`
  *   startPlanWrite(store, { win, session, local, now, fb, client, handles, rand }) → stop()
  */
-import { doc, updateDoc, addDoc, deleteDoc, collection } from 'firebase/firestore/lite';
+import { doc, updateDoc, addDoc, deleteDoc, collection, runTransaction } from 'firebase/firestore/lite';
+import { upToDateWhole, upToDateRefusal, upToDateResultOf, upToDateCount, upToDateFile, upToDateFileName } from '../../storage/upToDate.js';
+import { saveFile } from '../../ui/saveFile.js';
+import { VERSION } from '../../constants.js';
 import { A } from '../state/actions.js';
 import { keepView } from '../state/select.js';
 import { parse, href } from '../router/routes.js';
@@ -262,7 +265,7 @@ function declaredOnly(data) {
  * @param {() => number} [o.rand]           the window plans' ids (the tests hand in their own)
  */
 export function startPlanWrite(store, { win = null, session = null, local = null, now = () => new Date(), fb = null, client = null, handles, rand = Math.random }) {
-  const F = fb || { doc, updateDoc, addDoc, deleteDoc, collection };
+  const F = fb || { doc, updateDoc, addDoc, deleteDoc, collection, runTransaction };
   let stopped = false;
   let busy = false;
   let timer = null;
@@ -283,7 +286,7 @@ export function startPlanWrite(store, { win = null, session = null, local = null
     const plans = state.plans;
     const entry = plans && Array.isArray(plans.list) ? plans.list.find((e) => e && e.plan && String(e.plan.id) === String(planId)) : null;
     if (!entry) return { problem: 'notHere' };
-    if (entry.newer || entry.failed) return { problem: 'readonly' };
+    if (entry.newer || entry.failed || entry.ask) return { problem: 'readonly' };   // (7.25.0) ask: below a step that asks, written only by the page's press
     if (!allowExample && isExamplePlan(entry.plan)) return { problem: 'example' };
     const h = handles() || {};
     if (state.session.kind === 'in' && h.user && h.db && plans.source === 'account') return { kind: 'account', entry, db: h.db, uid: h.user.uid, reread: h.reread };
@@ -1933,7 +1936,55 @@ export function startPlanWrite(store, { win = null, session = null, local = null
   // "Look around an example" pressed on the front door, before this file was loaded: picked up now
   { const s0 = store.getState().ui.saving; if (s0 && s0.kind === 'example') { busy = true; makeExample().catch(() => fail(null, 'failed')).finally(() => { busy = false; }); } }
 
+  /**
+   * "Bring my plans up to date" (7.25.0, storage/upToDate.js): each plan the page names, in its own transaction — read as
+   * stored, written WHOLE as the chain makes it on the day the pages read (upToDateWhole), past the guard (upToDateRefusal:
+   * exactly that, nothing else; the one write allowed on a locked or closed plan for this) — so each plan is all new or
+   * untouched; one already brought up to date (another tab, another device) is left alone. Then what it did, then the plans
+   * read again. The only replace V7 makes, and the only transaction (tests/v7/boundaries.test.js 3c).
+   */
+  let upBusy = false;
+  async function bringUpToDate() {
+    const state = store.getState();
+    const h = handles() || {};
+    const up = state.plans && state.plans.upToDate;
+    if (state.session.kind !== 'in' || !h.user || !h.db || !up) { dispatch({ type: A.UP_TO_DATE_DONE, readFailed: true }); return; }
+    const at = todayOf(state);
+    const outcomes = {};
+    for (const p of up.plans) {
+      if (p.problem) continue;
+      const ref = F.doc(h.db, 'users', h.user.uid, 'scenarios', String(p.id));
+      try {
+        outcomes[p.id] = await F.runTransaction(h.db, async (tx) => {
+          const snap = await tx.get(ref);
+          if (!snap.exists()) return 'skipped';
+          const raw = snap.data();
+          const w = upToDateWhole(raw, { now: at });
+          if (w.skip) return 'skipped';
+          if (!w.ok) return 'read';
+          if (upToDateRefusal(raw, w.whole)) return 'refused';
+          tx.set(ref, w.whole);
+          return 'written';
+        });
+      } catch { outcomes[p.id] = 'write'; }
+      if (stopped) return;
+    }
+    dispatch({ type: A.UP_TO_DATE_DONE, result: upToDateResultOf(outcomes, up.plans), count: upToDateCount(outcomes) });
+    try { if (typeof h.reread === 'function') await h.reread(); } catch { /* read again on the next page */ }
+  }
+  /** "Download these plans as they are": ONE file, the plans the page names exactly as stored (upToDateFile). */
+  function downloadAsSaved(state) {
+    const up = state.plans && state.plans.upToDate;
+    if (!up) return;
+    const at = now();
+    const name = upToDateFileName(at);
+    const ok = saveFile(win, name, upToDateFile(up.raws, { version: VERSION, now: at }));
+    dispatch(ok ? { type: A.UP_TO_DATE_DOWNLOADED, file: name } : { type: A.UP_TO_DATE_DOWNLOADED, failed: true });
+  }
+
   const off = store.subscribe((state, action) => {
+    if (action.type === A.UP_TO_DATE_DOWNLOAD) { downloadAsSaved(state); return; }
+    if (action.type === A.UP_TO_DATE_PRESS) { if (!upBusy && state.ui.upToDate && state.ui.upToDate.busy) { upBusy = true; bringUpToDate().catch(() => dispatch({ type: A.UP_TO_DATE_DONE, readFailed: true })).finally(() => { upBusy = false; }); } return; }
     if (action.type === A.KEEP_SAVE) { const k = state.keep && state.keep[action.q]; if (k && k.saving) queueKeep(action.q); return; }
     if (busy) return;
     const s = state.ui.saving;

@@ -18,6 +18,8 @@
  *
  * Pure.
  */
+import { readStatedOf } from '../storage/stated.js';
+
 export const ACCESS_METHODS = Object.freeze(['ufpls', 'drawdown']);
 export const DEFAULT_ACCESS_METHOD = 'ufpls';
 
@@ -38,6 +40,9 @@ export function accessMethodOf(stored, { locked = false } = {}) {
 export function accessOf(plan) {
   const stored = plan && isObj(plan.stressTool) && isObj(plan.stressTool.settings) ? plan.stressTool.settings : {};
   const chosen = ACCESS_METHODS.includes(stored.accessMethod);
+  // (7.25.0) a locked plan brought up to date states the way it has been tested with (storage/stated.js): read from there
+  const stated = !chosen && isLocked(plan) ? readStatedOf(plan, stored) : null;
+  if (stated && ACCESS_METHODS.includes(stated.accessMethod)) return { method: stated.accessMethod, chosen };
   return { method: accessMethodOf(stored, { locked: isLocked(plan) }), chosen };
 }
 

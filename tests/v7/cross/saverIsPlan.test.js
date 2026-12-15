@@ -281,3 +281,26 @@ describe('a saver\'s plan in today\'s shape whose middle pot cannot buy its way:
     }, 120000);
   }
 });
+
+/**
+ * A WAY THAT IS ONLY PART BOUGHT (7.26.1): a ladder for some years with the rest left invested, a floor to an age. At the
+ * least pot that buys it nothing is left over, so some futures run out there, where a life with more could last. Reading
+ * every life at that pot would count too few, so such a way keeps no figure when the middle pot cannot buy it, as before.
+ */
+describe('a saver\'s plan whose middle pot cannot buy a way that is only part bought: no figure, as before', () => {
+  for (const way of ['ladder-and-ratchet', 'floor-to-age']) {
+    it(`Sam wanting more, on ${way}: the test still says it cannot be bought, and counts no lives`, () => {
+      const plan = { ...withSettings(keptB(SAM, 2600), { strategyId: way }), id: 'p1' };
+      const now = dateOf(TODAY);
+      const p = planFor(effectiveStressSettings(plan, { now }), now);
+      expect(p.stopLives, 'a plan still saving, read over its lives').toBeTruthy();
+      const mid = stressTestStrategy(way, { ...p, mcRuns: N, stopLives: null });
+      expect(mid.affordable, 'the middle pot at the stop cannot buy it').toBe(false);
+      const own = stressTestStrategy(way, { ...p, mcRuns: N });
+      expect(own.affordable).toBe(false);
+      expect(own.middleBuys).toBe(undefined);
+      expect(own.lives).toBe(undefined);
+      expect(middleNoBuyHtml(own, { ...p, mcRuns: N })).toBe('');
+    }, 120000);
+  }
+});

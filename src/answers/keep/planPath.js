@@ -67,7 +67,7 @@ import { firstOpenAge } from '../shared/household.js';
 import { LEVEL_IDS } from '../shared/levels.js';
 import { RISK_PRESETS } from '../../services/GlidepathService.js';
 import { wantWrites, scaledSpendPlan } from '../plan/saving.js';
-import { stressTestStrategy, pnvFamilyPlan, buysIncome, boughtCostOf, boughtLifeOf, lifeAvailableOf, leastBuyingPlanOf } from '../../strategies/stressTest.js';
+import { stressTestStrategy, pnvFamilyPlan, buysIncome, boughtCostOf, boughtLifeOf, lifeAvailableOf, leastBuyingPlanOf, lastsOnceBought } from '../../strategies/stressTest.js';
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 /** The more careful of some levels: the one that lets the fewest futures fail (rules.js LEVEL_FAILS20). */
@@ -389,9 +389,10 @@ export function planCaseOf(source, ins, env, { lives = null, dragPct = 0, fromAg
     const q = { ...at(H).p, mcRuns: n, stride: 1e9, stopLives: null, ...(isNum(dragPct) && dragPct > 0 ? { returnDragPct: dragPct } : {}) };
     let r = stressTestStrategy(strategyId, q);
     // the middle pot cannot buy it (7.26.1): the way at the least pot that buys it, as the plan test reads it
-    // (stressTest.leastBuyingPlanOf), so each life still buys with its own pot
+    // (stressTest.leastBuyingPlanOf), so each life still buys with its own pot — only for a way that lasts in every future
+    // once bought (stressTest.lastsOnceBought), as the plan test; any other is read as before
     const least = r.affordable ? null : leastBuyingPlanOf(strategyId, r, q);
-    if (least) { const r2 = stressTestStrategy(strategyId, least); if (r2.affordable) r = { ...r2, middleBuys: false }; }
+    if (least) { const r2 = stressTestStrategy(strategyId, least); if (lastsOnceBought(r2)) r = { ...r2, middleBuys: false }; }
     b = { r, cost: boughtCostOf(strategyId, r, r.configs) };
     boughtMemo.set(H, b);
     return b;

@@ -1030,6 +1030,18 @@ function closedYearsCut(r, p) {
   }
 }
 
+/**
+ * Whether a way, once bought at this pot, lasts in every future (7.26.1): a gilt ladder, a schedule bought up front. Then the
+ * lives that last are exactly the lives whose pots buy it, whatever each has left over. A way whose later years still lean on
+ * what is left invested fails some futures at the least pot that buys it; a life with more could last where that pot does
+ * not, so reading every life at that pot would count too few.
+ */
+export function lastsOnceBought(r) {
+  if (!r || !r.affordable) return false;
+  if (Array.isArray(r.survivedMc) && r.survivedMc.some((x) => x === false)) return false;
+  return !(r.ruin && +r.ruin.mc > 0);
+}
+
 /** The plan at the least pot that buys its way, from that way's result `r0` on the plan `p` when `p` cannot buy it; null when it can, or there is no cost to read. */
 export function leastBuyingPlanOf(strategyId, r0, p, configs) {
   const f = BOUGHT_COST[strategyId];
@@ -1045,6 +1057,7 @@ export function leastBuyingPlanOf(strategyId, r0, p, configs) {
  * what the middle pot is short, and one pound — and each life then buys or not with its own pot (boughtOnLives). The result
  * says `middleBuys: false`: in the middle case the pot at the stop does not buy this way. Before, the test stopped at the
  * middle pot: no figure, and every life read as failed. Question B on the plan reads the same (keep/planPath.js).
+ * Only for a way that lasts in every future once bought (lastsOnceBought); any other keeps no figure, as before.
  */
 function boughtAtLeastPot(strategyId, fn, r0, p, configs) {
   const q = leastBuyingPlanOf(strategyId, r0, p, configs);
@@ -1052,6 +1065,9 @@ function boughtAtLeastPot(strategyId, fn, r0, p, configs) {
   const qc = deriveCompareConfigs(q);
   const r = fn(q, qc);
   if (!r || !r.affordable) return null;
+  // only where buying it is the whole question (lastsOnceBought): a way that still leans on what is left invested would be
+  // read here at a pot with nothing left over, and every life that buys it counted as that pot — too low. It keeps no figure
+  if (!lastsOnceBought(r)) return null;
   // what the middle pot is short and why, as its own test said it (the lock still refuses on it: PlanCommit.lockFitOf)
   r.middleBuys = false;
   r.middleShort = q.pot - 1 - (p.pot || 0);

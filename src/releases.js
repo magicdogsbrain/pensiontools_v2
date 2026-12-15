@@ -38,6 +38,27 @@ const gbp = (v) => '£' + Math.round(+v || 0).toLocaleString('en-GB');
 
 export const RELEASES = [
   {
+    version: '7.25.1', date: '2026-12-15', engineVersion: ENGINE_VERSION,
+    title: 'A locked plan with months recorded is read from your latest record',
+    summary: 'On some locked plans the Review said no pot had been recorded since the plan was locked, though the months were listed on the same page, and every test from today’s figures started from the plan’s own starting figures instead. We now read your latest record on every locked plan. The Review says which record its figures are from, and This period, From here and Try a strategy start from it. On a plan this touched, a chance shown from today’s figures can differ from the one shown before, because it now starts from your money as you last recorded it.',
+    changes: [],
+    corrections: [
+      'A plan locked by its first monthly record, and a few older locked plans, were read from the plan’s own starting figures, however many months had been recorded. They are now read from the latest record, or from what you hold when that is newer: “Your figures are from your record for November 2026”, for example.',
+      'This period, From here and Try a strategy start their test from those figures and say so. Where the plan has nothing to compare them with, the line about the range the plan expected is left out.',
+      'Save Settings stopped with an error when shares, bonds and cash were each under £10,000, as for most people starting to save. It now asks whether those low figures are right, and saves when you say yes.'
+    ],
+    effects: {
+      budget: [],
+      stress: ['On a locked plan with months recorded that was read from its starting figures, From here and Try a strategy now start from your latest record, so their chance can differ from before. Plans that already read their records show the same figures as before.'],
+      strategies: [],
+      decision: ['The Review and This period on such a plan now name the record their figures are from. Your recorded months are not changed.'],
+      accumulation: ['Settings with small pots can be saved again.'],
+      household: []
+    },
+    actions: [],
+    notes: []
+  },
+  {
     version: '7.25.0', date: '2026-12-15', engineVersion: ENGINE_VERSION,
     title: 'Your plans now keep what they are tested with',
     summary: 'Some of what each saved plan is tested with was worked out again every time it was opened: from the day it was made, from settings it never saved, from a saved list of investments. We now write those values into the plan once, as they are today, so the plan reads the same whichever release of the planner opens it. The first time you sign in after this release, a page lists your plans and what will be written into each, offers you a copy of them as they are, and brings them up to date with one press. No figure moves.',

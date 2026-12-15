@@ -9,7 +9,7 @@
   "env": {
     "today": "2026-09-30",
     "build": "test",
-    "appVersion": "7.25.0",
+    "appVersion": "7.25.1",
     "historyEnd": null
   },
   "session": {

@@ -41,6 +41,9 @@ function draft() {
   delete p.decisionTool.settings.lockedAt; delete p.decisionTool.settings.lockedBy;
   delete p.decisionTool.planOfRecord; delete p.planDocument; delete p.journey;
   p.decisionTool.history = [];
+  // (7.26.0) nothing dated (its saved list taken off): the pots are the figures typed, placed today, as this test is about
+  // when the plan starts; a plan that has stopped and reads a dated figure is walked in planner-starts-from-held.spec.js
+  delete p.holdings; delete p.heldNow;
   p.decisionTool.taxYears = { '26/27': p.decisionTool.taxYears['26/27'] };
   return p;
 }

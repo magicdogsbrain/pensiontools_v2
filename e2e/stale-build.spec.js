@@ -51,7 +51,10 @@ function nextRelease(folder) {
     const base = f.split('/').pop();
     const m = HASHED.exec(base);
     if (!m) continue;
-    const next = `${m[1]}${m[2].slice(0, 7)}Z${m[3]}`;
+    // the last letter made Z; a name that would differ only in case (a hash ending in z) changes one more letter, as a disk
+    // that ignores case (macOS by default) would still serve the old name
+    const tail = m[2].slice(-1).toLowerCase() === 'z' ? (m[2].slice(-2, -1).toLowerCase() === 'y' ? 'XZ' : 'YZ') : null;
+    const next = tail ? `${m[1]}${m[2].slice(0, 6)}${tail}${m[3]}` : `${m[1]}${m[2].slice(0, 7)}Z${m[3]}`;
     renameSync(join(folder, f), join(folder, f.slice(0, -base.length) + next));
     renames.push([base, next]);
   }

@@ -29,6 +29,9 @@ function lumpyPlan() {
   plan.planDetails.name = 'Alex’s plan';
   plan.isActive = true;
   delete plan.household;
+  // (7.26.0) nothing dated (its saved list taken off): the pots are the figures typed, as this page's writes were written for;
+  // a plan that has stopped and reads a dated figure is walked in planner-starts-from-held.spec.js
+  delete plan.holdings; delete plan.heldNow;
   return plan;
 }
 function lockedPlan() {
@@ -40,7 +43,8 @@ function lockedPlan() {
 /** A plan's text with the declared paths and the stamp taken out: what must be byte-identical across a save. */
 function stripped(plan) {
   const out = JSON.parse(JSON.stringify(plan));
-  for (const path of [...POTS_WRITES, 'lastModified']) { const parts = path.split('.'); let o = out; for (let i = 0; i < parts.length - 1 && o; i++) o = o[parts[i]]; if (o) delete o[parts[parts.length - 1]]; }
+  // (7.26.0) heldNow: the pots typed on a plan that has stopped
+  for (const path of [...POTS_WRITES, 'heldNow', 'lastModified']) { const parts = path.split('.'); let o = out; for (let i = 0; i < parts.length - 1 && o; i++) o = o[parts[i]]; if (o) delete o[parts[parts.length - 1]]; }
   return JSON.stringify(out);
 }
 

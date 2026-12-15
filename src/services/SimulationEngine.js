@@ -389,12 +389,15 @@ export function simulate(config, returns, seed = 0) {
 
     const draw = sippMonthly;
     const standardMonthDraw = draw;
+    // A pension draw said in pounds (the test as held: config.pensionDraw, calculateMonthlyDraw) is taken whatever happens: the
+    // way's cut rule does not cut it and nothing is caught up on top of it. Absent: false, and the month is as it always was.
+    const fixedDraw = !!monthDrawPlan.fixedDraw;
     // G-K-aligned escalation: the first year of a protection episode cuts half as deep as the
     // configured multiplier; only persistent stress reaches the full cut (research: a single
     // 20% cut is double the published guardrail norm).
     // A closed month's need is paid from other savings (above), so protection, which spares the pension's pots, trims nothing.
-    const protMult = prot && !closed ? protectionMultForStreak(Math.max(0, curStreak - 1), config.protectionMult, config.protectionEscalateMonths) : 1;
-    let effectiveDraw = prot && !closed ? draw * protMult : draw;
+    const protMult = prot && !closed && !fixedDraw ? protectionMultForStreak(Math.max(0, curStreak - 1), config.protectionMult, config.protectionEscalateMonths) : 1;
+    let effectiveDraw = prot && !closed && !fixedDraw ? draw * protMult : draw;
     let monthDraw = effectiveDraw;
     // Band-fill recycle executes only OUTSIDE protection months (conserve during a downturn;
     // matches the Decision engine's advice gate). Extra gross leaves the SIPP pots with the
@@ -577,7 +580,7 @@ export function simulate(config, returns, seed = 0) {
     // per-month cap and BRL headroom as the Decision engine). Months remaining in the tax year =
     // 12 - monthInYear (April..March under the year-aligned tax year).
     let boostAmount = 0;
-    if (!prot && !closed && !notYet) {
+    if (!prot && !closed && !notYet && !fixedDraw) {
       const monthsRemaining = 12 - monthInYear;
       const projectedAnnualTaxable = annualSippSoFar + standardMonthDraw * monthsRemaining + planInputs.fixed;
       boostAmount = planTaxBoost({
@@ -1023,6 +1026,8 @@ function calculateMonthlyDraw(config, year, cumInf, yearlyInf, isaBalance = 0, l
   const pa = config.taxMode === 'frozen' ? config.pa : config.pa * cumInf;
   const brl = config.taxMode === 'frozen' ? config.brl : config.brl * cumInf;
   const hrl = config.taxMode === 'frozen' ? config.hrl : (config.hrl || 125140) * cumInf;
+  const pd = config.pensionDraw;
+  if (pd && pd.annual > 0 && year < pd.years) return fixedPensionDraw(config, pd, year, cumInf, yearlyInf, pa, brl, hrl, lsaRemaining);
 
   // Target income
   // Per-year target schedule (today's money, from the Budget tool's dated lines + one-offs):
@@ -1082,6 +1087,26 @@ function calculateMonthlyDraw(config, year, cumInf, yearlyInf, isaBalance = 0, l
     // Exact planDrawdown inputs, surfaced so the cross-validation harness can build
     // Decision-engine tax-year configs that reproduce this call rather than re-deriving them.
     planInputs: { target, other, statePension, fixed, pa, brl, hrl, yearsUntilSp }
+  };
+}
+
+/**
+ * A PENSION DRAW SAID IN POUNDS (the test as held: strategies/AsHeld.js heldPotsPlan → config.pensionDraw = { annual, rises,
+ * years }): for the plan's first `years` years the pension pays `annual` a year before tax (today's money; rising with prices,
+ * or with `rises` 'none' the same pounds every year, so its real value falls with the future's own prices), whatever the
+ * plan's target says. The income that year is that and the other income, taxed as usual (UFPLS: a quarter of it tax-free
+ * while the allowance lasts); the ISA tops nothing up and no band is filled to recycle. Same shape as calculateMonthlyDraw's.
+ */
+function fixedPensionDraw(config, pd, year, cumInf, yearlyInf, pa, brl, hrl, lsaRemaining) {
+  const draw = pd.rises === 'none' ? pd.annual : pd.annual * cumInf;
+  const { other, statePension, fixed } = fixedIncomeFor(config, year, cumInf, yearlyInf);
+  const inUfplsPhase = !config.ufplsYears || year < config.ufplsYears;
+  const f = (config.accessMethod === 'ufpls' && inUfplsPhase && lsaRemaining > 0) ? 0.25 : 0;
+  const taxable = draw * (1 - f) + fixed;
+  return {
+    sippMonthly: draw / 12, isaMonthly: 0, taxFreeMonthly: (draw * f) / 12, recycleGrossMonthly: 0, recycleNetMonthly: 0,
+    taxAnnual: taxable - grossToNet(taxable, pa, brl, hrl), higherRate: taxable > brl + 1, fixedDraw: true,
+    planInputs: { target: draw + fixed, other, statePension, fixed, pa, brl, hrl, yearsUntilSp: yearsUntilStatePension(config, year) }
   };
 }
 

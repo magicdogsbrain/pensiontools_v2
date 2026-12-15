@@ -51,6 +51,16 @@ export function payInSharesOf(verdict, result) {
   return out;
 }
 
+/**
+ * (7.26.1) The line a saver's result gets when its way buys its income and the middle case's pots at the stop cannot buy it
+ * (answers/b/answer.js boughtAtStop): { id: 'middleNoBuy', slots: { buys, n } }, the home's and the Saving page's one line
+ * (HOME.saver.lines.middleNoBuy); null otherwise.
+ */
+export function middleNoBuyLineOf(result) {
+  const m = isObj(result) && isObj(result.boughtAtStop) && result.boughtAtStop.middleBuys === false && isNum(result.boughtAtStop.buys) && isNum(result.boughtAtStop.n) ? result.boughtAtStop : null;
+  return m ? { id: 'middleNoBuy', slots: { buys: m.buys.toLocaleString('en-GB'), n: m.n.toLocaleString('en-GB') } } : null;
+}
+
 export function saverBlockOf(verdict, run) {
   if (!isObj(verdict)) return null;
   if (!verdict.ok) return verdict.why === 'noAim' ? { state: 'noAim', status: null, reason: null, band: null, lines: [] } : null;
@@ -72,8 +82,8 @@ export function saverBlockOf(verdict, run) {
   if (s.verdictLine) lines.push({ id: 'line', s: s.verdictLine });
   if (s.verdictEnough) lines.push({ id: 'lineEnough', s: s.verdictEnough });
   // (7.26.1) a way that buys its income whose middle pot at the stop cannot buy it: how many futures' pots do, said once
-  const m = isObj(r.boughtAtStop) && r.boughtAtStop.middleBuys === false && isNum(r.boughtAtStop.buys) && isNum(r.boughtAtStop.n) ? r.boughtAtStop : null;
-  if (m) lines.push({ id: 'middleNoBuy', slots: { buys: m.buys.toLocaleString('en-GB'), n: m.n.toLocaleString('en-GB') } });
+  const m = middleNoBuyLineOf(r);
+  if (m) lines.push(m);
   // (7.12.0) what could be spent a month from the stop paying in as now: the figure What you pay in gives, in its words
   if (s.income) lines.push({ id: 'income', s: s.income });
   if (band !== 'yes') {

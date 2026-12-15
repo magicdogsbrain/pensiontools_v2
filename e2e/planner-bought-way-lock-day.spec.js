@@ -6,9 +6,10 @@
  *     futures they can. "Does it last?" gives a count, and says once that in the middle case the pots at the stop do not buy
  *     this way and in how many futures they do; the Stress tester's result says the same count and the same line.
  *  2. Alex, stopped, drawing, a record for November (e2e/fixtures/starts-from-held/alex.json), locked on 12 December, part-way
- *     through the tax year. The same day: the plan document has no "earlier test" note and its guardrail line says a year's
- *     amount (£22,000); the Review gives one income step before tax before the lock and after; the Stress tester's starting
- *     balances say the pots the plan was locked with, from the November record, and never "Edit them".
+ *     through the tax year. The same day: the plan document has no "earlier test" note and its first step is the Review's;
+ *     the Review gives one income step before tax before the lock and after; the Stress tester's starting balances say the
+ *     pots the plan was locked with, from the November record, and never "Edit them". (The guardrail line is shown only
+ *     once a month is recorded: tests/lockedPartYear.test.js reads it on the day.)
  * No sideways scroll. Firebase is never reached: every request outside the site is stopped (`outside: 'block'`).
  */
 import { readFileSync } from 'node:fs';
@@ -70,6 +71,17 @@ test.describe('7.26.1, without an account', () => {
       await noSideways(page);
     });
 
+    await test.step('"Are you paying in enough?", on the home and the Saving page: the same line once', async () => {
+      for (const [hash, region] of [['', 'plan'], ['/saving', 'plan.saving']]) {
+        await page.goto(PROD + V7_PATH + '#/plan/' + sam.id + hash);
+        await expect(page.locator('#app [data-screen]')).toHaveAttribute('data-screen', region, { timeout: 45_000 });
+        const line = page.locator('[data-line="middleNoBuy"]');
+        await expect(line).toHaveCount(1, { timeout: 180_000 * CI_FACTOR });
+        await expect(line).toHaveText(`In the middle case your pots when work stops are not enough to buy this way of drawing; in ${count.buys.toLocaleString('en-GB')} of ${count.n.toLocaleString('en-GB')} futures they are.`);
+        await noSideways(page);
+      }
+    });
+
     await test.step('the Stress tester: the same count, and the same line once', async () => {
       await openPlanner(page, sam.id, 'test', NOW);
       await page.locator('#stress-content button[data-on-click="runMonteCarloUI()"]').click();
@@ -112,11 +124,14 @@ test.describe('7.26.1, without an account', () => {
       expect(s.stressTool.settings.accessMethod).toBe('ufpls');   // how the tax-free part is taken, as the plan was tested
     });
 
-    await test.step('the plan document: no "earlier test" note; the guardrail says a year\'s amount', async () => {
+    await test.step('the plan document: no "earlier test" note; its first step is the Review\'s', async () => {
       await openPlanner(page, alex.id, 'document', NOW);
       const doc = page.locator('#decision-plandoc');
       await expect(doc).toContainText('from your record for November 2026', { timeout: 45_000 * CI_FACTOR });
-      await expect(doc).toContainText('Your plan takes £22,000 a year from your pots', { timeout: 60_000 * CI_FACTOR });
+      await expect(doc).toContainText(`Income step 1 of 1: ${stepBefore[1]} a year before tax`);
+      // today's test set beside the document's figure: the same run, so no note
+      await expect(page.locator('#pdEarlierTest')).toHaveAttribute('data-checked', '1', { timeout: 120_000 * CI_FACTOR });
+      await expect(page.locator('#pdEarlierTest')).toHaveText('');
       expect(await doc.innerText()).not.toMatch(/worked out under the earlier test/);
       await noSideways(page);
     });

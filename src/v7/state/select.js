@@ -69,7 +69,7 @@ export { typedShape, isShapePath, stepsOf as shapeStepsOf } from './shapeDraft.j
 import { yearFigures, shownShare } from './shapeModel.js';
 import { takeReading as cTakeReading } from './pictures.js';
 import { money } from '../../answers/shared/format.js';
-import { saverBlockOf, payInSharesOf } from './saverBlock.js';
+import { saverBlockOf, payInSharesOf, middleNoBuyLineOf } from './saverBlock.js';
 import { payInWithinReach } from '../../answers/shared/shown.js';
 /** The one reader of a pay-in, every kind (schemaParts.js), for the components and the rail, which read it only through this file. */
 export { payInParts };
@@ -1340,7 +1340,8 @@ export function planSavingView(state) {
     : S && S.key === v.key ? { status: S.status === 'idle' ? 'working' : S.status, result: S.result, reason: S.reason }
       : { status: 'working', result: null, reason: null };
   // (ruling Z4) the pay-in as a share of pay, the one reading the home and the full view's block draw
-  return { ...V, run, shares: payInSharesOf(v, run && run.result) };
+  // (7.26.1) middleNoBuy: the home's line when the way bought cannot be bought by the middle case's pots at the stop
+  return { ...V, run, shares: payInSharesOf(v, run && run.result), middleNoBuy: middleNoBuyLineOf(run && run.result) };
 }
 /**
  * "Check in" (research/saving-enough-and-check-in.md 5.4–5.7; release step R3): the plan source's reading of the step

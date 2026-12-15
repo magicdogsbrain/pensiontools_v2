@@ -114,6 +114,8 @@ function Verdict({ V, planId, dispatch }) {
             </div>
             <Sentence s={s.verdictLine} source={result} class="line" data-sentence="verdict" marks={SAVER_MARKS.line} />
           {s.verdictEnough && <Sentence s={s.verdictEnough} source={result} class="line enough-now" data-sentence="verdict-enough" marks={SAVER_MARKS.lineEnough} />}
+            {/* (7.26.1) a way that buys its income, whose middle pot at the stop cannot buy it: the home's one line */}
+            {V.middleNoBuy && <p class="line" data-line="middleNoBuy" data-testid={`${T}.verdict.middleNoBuy`}>{fill(HOME.saver.lines.middleNoBuy, V.middleNoBuy.slots)}</p>}
             {/* (ruling Z4) what goes in now as a share of pay: the home's line, from the one reading (saverBlock.js payInSharesOf) */}
             {V.shares && V.shares.now && <p class="line" data-line="nowShare" data-testid={`${T}.verdict.nowShare`}>{fillMarked(HOME.saver.lines.nowShare, V.shares.now.slots, saverSlotsOf('nowShare'))}</p>}
             {s.verdictFour && <Sentence s={s.verdictFour} source={result} class="four" data-testid={`${T}.verdict.four`} />}

@@ -7058,7 +7058,7 @@
         if ((s.strategyId || 'pots-and-valves') !== doc.strategy.id) return;
         const { r } = await oneTestFor(s);
         const el = document.getElementById('pdEarlierTest');
-        if (el && window._planDocLast === doc) el.innerHTML = earlierTestNoteHtml(earlierTestNote(stored, r, { changedOn: doc.changedAt ? dayWords(doc.changedAt) : null }));
+        if (el && window._planDocLast === doc) { el.innerHTML = earlierTestNoteHtml(earlierTestNote(stored, r, { changedOn: doc.changedAt ? dayWords(doc.changedAt) : null })); el.dataset.checked = '1'; }   // (7.26.1) checked: today's test has been set beside the document's
       } catch (e) { /* the document stands on its own */ }
     }
     window.showArchivedPlanDocument = async function (idx) {

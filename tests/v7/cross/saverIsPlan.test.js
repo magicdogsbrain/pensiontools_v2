@@ -34,7 +34,7 @@ import { runForDocument } from '../../../src/answers/plan/lastsRun.js';
 import { lockFitOf } from '../../../src/services/PlanCommit.js';
 import { lockPatch } from '../../../src/answers/plan/lock.js';
 import { lockFitWords } from '../../../src/ui/plannerWords.js';
-import { middleNoBuyHtml } from '../../../src/ui/stressResultView.js';
+import { middleNoBuyHtml, whyShortHtml } from '../../../src/ui/stressResultView.js';
 
 const TODAY = '2026-09-30';
 const N = 40;
@@ -249,6 +249,8 @@ describe('a saver\'s plan in today\'s shape whose middle pot cannot buy its way:
       expect(own.affordable).toBe(true);
       expect(own.middleBuys).toBe(false);
       expect(own.lives).toMatchObject({ cannotBuy: N - buys, n: N });
+      // why it might fall short: the futures whose pots at the stop cannot buy it, never a fall in markets while drawing
+      if (way === 'full-il-gilt') { const w = whyShortHtml(own, { ...p, mcRuns: N }); expect(w).toContain('data-why="cannotBuy"'); expect(w).not.toMatch(/fall in markets/); }
       // the Stress tester's result says the same count, once, in the same words
       expect(middleNoBuyHtml(own, { ...p, mcRuns: N }).replace(/<[^>]+>/g, '')).toBe(`In the middle case your pots when work stops are not enough to buy this way of drawing; in ${buys} of ${N} futures they are.`);
       const test = planTest(plan);

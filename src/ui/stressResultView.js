@@ -137,6 +137,15 @@ export function whyShortHtml(r, p) {
   const cut = cutKind(r);
   const ages = shortAgesOf(r, t);
   const verb = flexKind(r) ? 'had a lean year' : cut ? 'were cut' : 'ran out of money';
+  // (7.26.1) a plan still saving whose middle pot at the stop cannot buy its way: the futures that fall short are the ones
+  // whose own pots when work stops cannot buy it (each counted short from the stop), never a fall in markets while drawing
+  const cannot = r.middleBuys === false && r.lives ? Math.round(+r.lives.cannotBuy || 0) : 0;
+  if (cannot > 0 && cannot === t.short) {
+    const tries = ['paying in more, or for longer, so the pots when work stops are larger (Saving)', 'stopping work a year or two later', 'another way of drawing (Strategies)'];
+    return '<div class="callout" data-why-short="1" data-why="cannotBuy"><div class="callout-title">Why it might fall short</div><p>'
+      + esc(n0(t.short) + ' of ' + n0(t.n) + ' futures fell short because their pots when work stops are not enough to buy this way of drawing, so they count as short from the start. In every future whose pots buy it, it pays the plan as bought.') + '</p>'
+      + '<p class="lever"><strong>What you can try:</strong> you can test ' + tries.map(esc).join('; ') + '. Each changes the chance above; trying one never changes your plan until you save it.</p></div>';
+  }
   let why = n0(t.short) + ' of ' + n0(t.n) + ' futures ' + verb + ' before the plan ended. Half of them had done so before age ' + ages.middle + '; the earliest at ' + ages.earliest + '. '
     + 'Those that fell short paid in full for ' + (Math.round(t.meanLasted * 10) / 10).toLocaleString('en-GB') + ' years on average, of ' + N + '. ';
   why += t.early

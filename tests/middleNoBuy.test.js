@@ -4,7 +4,7 @@
  * and nothing anywhere else. Made-up results only; the engine's side is tests/v7/cross/saverIsPlan.test.js.
  */
 import { describe, it, expect } from 'vitest';
-import { saverBlockOf } from '../src/v7/state/saverBlock.js';
+import { saverBlockOf, middleNoBuyLineOf } from '../src/v7/state/saverBlock.js';
 import { middleNoBuyHtml } from '../src/ui/stressResultView.js';
 import { HOME } from '../src/v7/copy/home.js';
 import { LASTS } from '../src/v7/copy/lasts.js';
@@ -30,6 +30,11 @@ describe('"Are you paying in enough?" (saverBlock.js)', () => {
     const lines = b.lines.filter((l) => l.id === 'middleNoBuy');
     expect(lines).toEqual([{ id: 'middleNoBuy', slots: { buys: '390', n: '1,000' } }]);
     expect(fill(HOME.saver.lines.middleNoBuy, lines[0].slots)).toBe('In the middle case your pots when work stops are not enough to buy this way of drawing; in 390 of 1,000 futures they are.');
+  });
+  it('the Saving page reads the same line from the same result (middleNoBuyLineOf)', () => {
+    expect(middleNoBuyLineOf({ boughtAtStop: { middleBuys: false, buys: 390, n: 1000 } })).toEqual({ id: 'middleNoBuy', slots: { buys: '390', n: '1,000' } });
+    expect(middleNoBuyLineOf({})).toBe(null);
+    expect(middleNoBuyLineOf(null)).toBe(null);
   });
   it('says nothing of it otherwise', () => {
     expect(saverBlockOf(verdict, run({})).lines.some((l) => l.id === 'middleNoBuy')).toBe(false);

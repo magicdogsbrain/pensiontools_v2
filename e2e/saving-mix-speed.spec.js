@@ -141,7 +141,8 @@ test.describe('Your mix: speed and risk, without an account', () => {
     const STAMPS = ['lastModified', 'updatedAt'];
     // the first save of an old fixture brings it up to its schema, as every save from the planner does (J23, J24 say the same):
     // those paths move without a figure changing; beyond them, only `phases`
-    const UPGRADE = ['schemaVersion', 'stressTool.settings.chargesPct', 'stressTool.settings.isaGrowth'];
+    // (7.25.0) and, for a plan of the older shape, what it states it is tested with and what it holds by class, beside the settings
+    const UPGRADE = ['schemaVersion', 'stressTool.settings.chargesPct', 'stressTool.settings.isaGrowth', 'stated', 'heldNow'];
     const paths = (x, y, at = '') => (JSON.stringify(x) === JSON.stringify(y) ? [] : !x || !y || typeof x !== 'object' || typeof y !== 'object' || at === 'phases' ? [at] : [...new Set([...Object.keys(x), ...Object.keys(y)])].flatMap((k) => paths(x[k], y[k], at ? at + '.' + k : k)));
     const moved = paths(before, after).filter((k) => !STAMPS.includes(k) && !UPGRADE.includes(k));
     expect(moved).toEqual(['phases']);

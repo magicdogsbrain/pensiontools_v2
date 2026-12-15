@@ -10,6 +10,7 @@ import { readFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, PROD, REPO, FIXED_NOW, V7_PATH, CLASSIC_PATH } from './helpers/app.js';
 import { OPEN_PLACE_KEY, makeRequest } from '../src/services/OpenPlace.js';
+import { upToDateWhole } from '../src/storage/upToDate.js';
 
 test.use({ outside: 'block' });
 
@@ -39,14 +40,16 @@ function plan() {
     { asOf: '2026-09-01', contribution: null, kind: 'gilt', name: 'Example Treasury Gilt 2027', ocf: null, sedol: null, subClass: null, ticker: null, units: 20000, value: 19600, wrapper: 'SIPP' },
     { asOf: '2026-09-01', contribution: null, kind: null, name: 'Example Shares plc', ocf: null, sedol: null, subClass: null, ticker: 'EXMPL', units: 100, value: 15000, wrapper: 'SIPP' }
   );
-  return p;
+  // (7.25.0) as kept in this window once read in today's shape (what it is tested with stated beside its settings), so a keep
+  // writes the record and nothing else of the plan
+  return { id: p.id, ...upToDateWhole(p, { now: new Date(FIXED_NOW) }).whole };
 }
 const GILT = 8, SHARE = 9;
 const stored = (page) => page.evaluate((k) => sessionStorage.getItem(k), GUEST_KEY);
 /** The plan as stored, without what a keep may change: the record and the stamp. */
 // schemaVersion: the store's upgrade stamp goes with a plan's first write; since step S (lead4.md R9) the full view writes
-// nothing on opening a plan, so Keep this is that first write
-const withoutRecord = (p) => { const o = JSON.parse(JSON.stringify(p)); delete o.holdings; delete o.lastModified; delete o.schemaVersion; return JSON.stringify(o); };
+// nothing on opening a plan, so Keep this is that first write; the record's statement by class (`heldNow`, 7.25.0) goes with the record
+const withoutRecord = (p) => { const o = JSON.parse(JSON.stringify(p)); delete o.holdings; delete o.heldNow; delete o.lastModified; delete o.schemaVersion; return JSON.stringify(o); };
 const shots = (name, info) => { const dir = process.env.SHOTS_DIR; if (!dir) return null; mkdirSync(dir, { recursive: true }); return join(dir, name + '-' + info.project.name + '.png'); };
 
 test.describe('"Keep this", without an account', () => {

@@ -14,6 +14,7 @@ import { test, expect, PROD, REPO, FIXED_NOW, V7_PATH } from './helpers/app.js';
 import { holdInNode } from './helpers/holdInNode.js';
 import { HOLD_WRITES } from '../src/answers/plan/schema.js';
 import { applyPatch } from '../src/answers/plan/about.js';
+import { upToDateWhole } from '../src/storage/upToDate.js';
 
 test.use({ outside: 'block' });
 
@@ -27,7 +28,10 @@ function plans() {
   const sam = JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'plans', '20-locked-start-after-stop.json'), 'utf8'));
   alex.id = 'HoldPlan01'; alex.planDetails.name = 'Alex’s plan'; alex.isActive = true; delete alex.household;
   sam.id = 'HoldLocked02'; sam.planDetails.name = 'Sam’s plan'; sam.isActive = false; delete sam.household;
-  return { alex, sam };
+  // (7.25.0) as kept in this window once read in today's shape: what each plan is tested with stated beside its settings, so a
+  // hold writes the record and nothing else of the plan (a window's plan of the older shape is brought up to date by its first save)
+  const up = (p) => ({ id: p.id, ...upToDateWhole(p, { now: new Date(FIXED_NOW) }).whole });
+  return { alex: up(alex), sam: up(sam) };
 }
 function stripped(plan, paths) {
   const out = JSON.parse(JSON.stringify(plan));

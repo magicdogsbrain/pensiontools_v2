@@ -350,7 +350,7 @@ export function loadedStressSettings(scenario, now = new Date(), o = {}) { retur
 
 /** Count what the read inferred for a plan not yet brought up to date (storage/stated.js noteFallback). */
 function countReadFallbacks(scenario, raw, before, out, locked) {
-  if (TIMING_KEYS.some((k) => (raw ? raw[k] == null : true) && out[k] != null && JSON.stringify(out[k]) !== JSON.stringify(before[k] ?? null))) noteFallback('timingPin');
+  if (isLockedScenario(scenario) && TIMING_KEYS.some((k) => (raw ? raw[k] == null : true) && out[k] != null && JSON.stringify(out[k]) !== JSON.stringify(before[k] ?? null))) noteFallback('timingPin');
   if (locked) {
     const base = raw ? getDefaultStressDB().settings : getDefaultStressSettings();
     if (Object.keys(base).some((k) => !OURS_DEFAULT_KEYS.includes(k) && !TIMING_KEYS.includes(k) && !(raw && k in raw))) noteFallback('settingsDefaults');

@@ -260,8 +260,8 @@ function toV4(s, { now }) {
         decision.spendingMigratedFrom = 'declining';
       }
     }
-    // the plan's start, worked out from today when it was never saved (or, locked, from its lock)
-    const pin = timingPinPatch(stored, loaded);
+    // a locked plan's start, worked out from its lock when it was never saved (a draft is read from today by design: stated.js draftStart)
+    const pin = locked ? timingPinPatch(stored, loaded) : null;
     if (pin) {
       for (const [k, v] of Object.entries(pin)) stress[k] = deepCopy(v);
       pinOrder = Object.keys(loaded).filter((k) => k in pin);   // where the reading put them: filled in the same order

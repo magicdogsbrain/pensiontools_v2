@@ -174,7 +174,7 @@ export const INVENTORY = Object.freeze([
     applies: 'a plan with a kept ladder yield (above)', today: 'the one yield at which its ladder costs what it did on the gilt price copy bundled in the app, solved on every read (reading/ladderYield.js withLadderYield)',
     reader: 'reading/ladderYield.js withLadderYield' },
   { id: 'timingPin', kind: 'everyLoad', step: 4, since: '6.4.0 / 6.13.5 / 7.4.0', stored: 'stated.stress.{firstTaxYear, retired, retireAge, currentAgeAsOf, legacyFirstTaxYear}',
-    applies: 'a plan whose start was never saved: worked out from today and the age (PlanTiming.pinTiming), on a locked plan from its lock (PlanMove.withLockedStart)',
+    applies: 'a locked plan whose start was never saved: worked out from its lock (PlanMove.withLockedStart) and the age (PlanTiming.pinTiming)',
     today: 'the start as read at the moment of the upgrade (PlanTiming.timingPinPatch)', reader: 'PlanReading.migratedStressSettings' },
   { id: 'decliningStress', kind: 'everyLoad', step: 4, since: '6.2.1', stored: 'stated.stress.{incomeShape, incomeSteps, shapeAgeNow, targetSchedule, spendingProfile, spendingMigratedFrom}',
     applies: "a plan whose Stress settings still say 'declining'", today: 'the old smile baked into the income steps on every load (PlanReading.migrateStressSettings)',
@@ -203,6 +203,7 @@ export const INVENTORY = Object.freeze([
   { id: 'marketAssumptions', ours: true, kind: 'absent', since: '—', stored: null, applies: 'returns, inflation, the cash model, the plan of record\'s CPI', today: 'the dated assumptions', reason: 'market assumptions are ours, dated on the Assumptions page' },
   // ---- left in this release, with the reason -------------------------------------------------------------------------
   { id: 'draftDefaults', left: 'drafts follow the app: an unlocked plan reads the defaults, the plan\'s start from today and the default way of taking the tax-free part until it is locked (the lock writes what it was tested with: answers/plan/lock.js)', kind: 'absent', since: '—', stored: null },
+  { id: 'draftStart', left: 'a draft that never saved its start is read from today by design (it starts now until it is saved), and its own first save in the planner writes the start (StressRepository, 6.13.5); writing it here would stop a draft following today', kind: 'everyLoad', since: '6.4.0', stored: null },
   { id: 'laterDraft', left: 'a draft whose saved start is later than it should be is read from today by design and written by its own next Save (PlanMove.laterDraftOf); locked plans never are', kind: 'everyLoad', since: '7.4.0', stored: null },
   { id: 'lockedWords', left: 'the words "this plan was locked before charges / the choice were added" read the stored settings and the lock; they stay true after the upgrade and `stated` says the same fact; they move to `stated` when the fallbacks are removed', kind: 'absent', since: '6.19.0 / 6.22.0', stored: null },
   { id: 'heldListElsewhere', left: 'the pension today read from the saved list (PensionToday, SaverReading, Review), and the list shown by class on the plan document and the close: they show the list itself, a fact the person typed; the next release reads them from the statement', kind: 'list', since: '7.6.0 / 7.15.0', stored: null },

@@ -12,7 +12,9 @@
  *   saverBlockHtml(block, planId)                          the block as HTML (escaped)
  *   paintSaverAnswer(doc, deps)                            index.html: reads the plans, draws "Working…", runs B (deps.run), draws the block
  *
- * Nothing is written but by the want's Save (deps.saveWant).
+ * Nothing is written but by the want's Save (deps.saveWant). (7.24.0) A plan linked to a partner's, while the Household tab's
+ * "Saving together" shows for the two, has one line under the answer: this reads the plan alone, the two are read together
+ * there, and a button that goes there (win.openSavingTogether, src/ui/savingTogetherUi.js).
  */
 import { saverVerdictOf, savedWant } from '../answers/plan/saving.js';
 import { saverBlockOf } from '../v7/state/saverBlock.js';
@@ -23,6 +25,8 @@ import { SAVER_MARKS, saverSlotsOf, sentenceHtml } from '../reading/sentenceMark
 import { markFact } from '../reading/mark.js';
 import { fieldAttrOf } from '../reading/fields.js';
 import { SAVER_RUN } from '../reading/runs.js';
+import { savingTogetherOf } from '../answers/plan/savingTogether.js';
+import { savingTabLineHtml } from './savingTogetherView.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fill = (text, slots) => String(text || '').replace(/\{(\w+)\}/g, (m, k) => (slots && slots[k] != null ? String(slots[k]) : m));
@@ -155,6 +159,8 @@ export async function paintSaverAnswer(doc, deps, problem = null) {
     const entry = entries.find((e) => e && e.plan && String(e.plan.id) === String(id));
     let want = null; try { want = entry ? savedWant(entry.plan, { today }) : null; } catch { want = null; }
     const form = deps.saveWant ? wantFormHtml(want, problem) : '';
+    let together = '';
+    try { const t = savingTogetherOf(entries, id, { today }); together = t && t.show ? savingTabLineHtml() : ''; } catch { together = ''; }
     const wire = () => {
       const btn = doc.getElementById('acWantSave');
       if (!btn || !deps.saveWant) return;
@@ -165,11 +171,11 @@ export async function paintSaverAnswer(doc, deps, problem = null) {
         if (r && r.ok && r.written && typeof deps.afterSave === 'function') deps.afterSave();
       });
     };
-    el.innerHTML = saverBlockHtml(first, id, form); wire();
+    el.innerHTML = saverBlockHtml(first, id, form) + together; wire();
     if (first.state !== 'working') return first;
     // the one run (deps.run: the engine worker), never a first pass on fewer futures; "Working…" stands until it lands
     const block = await saverAnswerBlock(entries, id, { today, answer: keptRun(deps.run) });
-    el.innerHTML = saverBlockHtml(block, id, form); wire();
+    el.innerHTML = saverBlockHtml(block, id, form) + together; wire();
     return block;
   } catch (e) {
     el.innerHTML = '<div class="alert alert-warning">' + esc(HOME.saver.failed) + '</div>';

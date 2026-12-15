@@ -2,7 +2,8 @@
  * Engine Web Worker — runs the heavy, synchronous strategy maths off the main thread so a phone
  * never freezes: the six-strategy overview, a single strategy stress test, the household checks (the simple view's own
  * answers/plan/householdRun.js, on the two plans and the day), a row of "Try the bad
- * years" (the plan as stored: answers/plan/stressPanelRun.js), "Test what you keep" (answers/plan/keepRun.js), the saver's verdict (question B, src/reading/runs.js SAVER_RUN).
+ * years" (the plan as stored: answers/plan/stressPanelRun.js), "Test what you keep" (answers/plan/keepRun.js), the saver's verdict (question B, src/reading/runs.js SAVER_RUN),
+ * and Saving together on the Household tab (answers/plan/savingTogetherRun.js, 7.24.0).
  * Inputs are plain settings/config objects; the plan is rebuilt here (planFromSettings) because a
  * plan carries pricing closures that cannot cross the worker boundary. The market is the one loader's (src/reading/market.js),
  * from the data folder the page hands in with every job (`market`), so ladder prices match the page and the simple view's
@@ -27,6 +28,7 @@ import * as PLAN_PATH from '../answers/keep/planPath.js';
 import { fourNumbersJob } from '../answers/plan/fourNumbersRun.js';
 import { gridFor, runRiskLength } from '../answers/plan/riskLengthRun.js';
 import { boughtBasis, runBought } from '../answers/plan/boughtRun.js';
+import { savingTogetherJob } from '../answers/plan/savingTogetherRun.js';
 const onPlanPath = (env) => ({ ...(env || {}), planPath: PLAN_PATH });
 
 // The page's one clock (src/reading/clock.js), handed in with every job (engineClient.runInWorker): the plan is seen from the
@@ -85,6 +87,9 @@ self.onmessage = async (e) => {
     } else if (type === 'bought') {   // Tools (7.23.0, boughtRun.js): what the tools read of the plan, or one side of "your plan with this bought"
       const today = payload.today || (jobNow ? dayOf(jobNow) : undefined);
       post({ id, result: cloneSafe(payload.basis ? boughtBasis(payload.plan, { today }) : runBought(payload.plan, { today, trial: payload.trial || null, onProgress: (i, n) => self.postMessage({ id, progress: { i, n, name: '' } }) })) });
+    } else if (type === 'savingTogether') {   // Saving together (7.24.0, savingTogetherRun.js): each alone and together, what would change it, what would be enough
+      const today = payload.today || (jobNow ? dayOf(jobNow) : undefined);
+      post({ id, result: cloneSafe(savingTogetherJob({ ...payload, today }, { answerB, planPath: PLAN_PATH, onProgress: (i, n) => self.postMessage({ id, progress: { i, n, name: '' } }) })) });
     } else {
       throw new Error('unknown job ' + type);
     }

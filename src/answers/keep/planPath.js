@@ -1116,6 +1116,9 @@ export function coupleCaseOf(source, ins, env, { lives = null, dragPct = 0, phas
     // an answer's stop runner (stopAt.js createStopRunner): the same household run, each life from the answer's own pots at
     // each one's stop (`potsOf(i)`, plan order), `refOf(i)` the stop plan's own (partsWith)
     runnerWith: (potsOf, refOf) => runnerOver(partsWith(potsOf, refOf), potsOf),
+    // (7.24.0) each plan's own saving lives as the runner reads them (plan order): its stop lives (stressTest.js stopLivesOf)
+    // for a plan that starts drawing in a later tax year, else null — what runnerWith scales a saver's pots at the stop against
+    stopLivesOf: () => first.map((x, idx) => (gOf[idx] > 0 && x.p.stopLives ? x.p.stopLives : null)),
     // what comes in anyway, a month after tax at today's prices, in whole £10 steps, the least over the plan's years (each
     // one's own taxed alone)
     anywayK: Math.floor(Math.min(...anywayNet) / 12 / STEP + 1e-9)
@@ -1219,8 +1222,9 @@ function anywayByYear(p, settings, planYears) {
  *   'notSameStart' (two plans that do not read "this tax year" alike). Two plans that draw from different tax years (one
  *   still saving) are read on two clocks (coupleCaseOf).
  */
-export function householdReadingOf(plan, partner, { today, futures = 1000, weighted = undefined, lifeTable = undefined } = {}) {
-  const env = { today, futures, seed: 0, ...(weighted === undefined ? {} : { weighted }), ...(lifeTable ? { lifeTable } : {}) };
+export function householdReadingOf(plan, partner, { today, futures = 1000, weighted = undefined, lifeTable = undefined, futureReturns = undefined } = {}) {
+  // (futureReturns: tests only, replaces the market history — 7.24.0's flat-future case, worked by hand)
+  const env = { today, futures, seed: 0, ...(weighted === undefined ? {} : { weighted }), ...(lifeTable ? { lifeTable } : {}), ...(typeof futureReturns === 'function' ? { futureReturns } : {}) };
   let c;
   try { c = coupleCaseOf(null, null, env, { planAt: () => ({ yours: plan, partner: partner || null }) }); } catch (e) { return { reason: (e && e.reason) || 'notPotsAndValves', why: String(e && e.message) }; }
   const v = verdictAt(c.sp, c.runner, 0, { weigher: c.weigher, level: c.level, toMonth: c.toMonth });

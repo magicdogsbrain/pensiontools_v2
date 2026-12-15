@@ -23,7 +23,9 @@
  * win.typeHouseholdNeed (repaints the lines, never the box), win.keepHouseholdNeed / win.clearHouseholdNeed (deps.setHouseholdNeed:
  * `household.need` only). More deps: runInWorker, setHouseholdNeed, getHouseholdSplitDismissed, marketReady().
  * (7.21.0) win.runSurvivorUI (from index.html): "If one of you dies first", asked in ages and read as the simple view reads it;
- * win.drawHouseholdFaster: the "Draw it faster" button beside the comparison. "After you both": win.typeHouseholdEstate (repaints the
+ * win.drawHouseholdFaster: the "Draw it faster" button beside the comparison.
+ * (7.24.0) "Saving together" (src/ui/savingTogetherUi.js): drawn into #hhTogether on every load of the tab, for two linked plans while
+ * one or both still save; its presses are win.workSavingTogether, win.workSavingTogetherChanges and win.workSavingTogetherEnough. "After you both": win.typeHouseholdEstate (repaints the
  * figures, never the boxes), win.keepHouseholdEstate / win.clearHouseholdEstate (deps.setHouseholdEstate: `household.estate` only).
  */
 import { partnerOf, linkedByOf } from '../services/HouseholdLink.js';
@@ -45,6 +47,7 @@ import { budgetSharedFromOf } from '../services/PlanCommit.js';
 import { contextFor } from '../reading/context.js';
 import { dayKeyOf, todayOf } from '../reading/clock.js';
 import { planName as readingPlanName } from '../reading/timing.js';
+import { installSavingTogether } from './savingTogetherUi.js';
 import { splitSectionHtml, splitNoneHtml, splitDismissedHtml, verdictSectionHtml, waysNoteHtml, timelineSectionHtml, wealthSectionHtml, whatToDoHtml, survivorCareHtml, survivorResultHtml, estateSectionHtml, estateBodyHtml, budgetShareHtml, householdNotSetWords, needSectionHtml, needLinesHtml, needButtonsHtml } from './householdView.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -92,6 +95,8 @@ export function installHouseholdTab(win, doc, deps) {
   const opening = results ? results.innerHTML : '';   // the tab's opening words, put back when a result is put away
   const nowOf = () => (deps.now ? deps.now() : new Date());
   const put = (id, text) => { const el = doc.getElementById(id); if (el) { el.textContent = text; el.hidden = !text; } };
+  // (7.24.0) "Saving together": drawn with the tab (no run), its presses in the engine worker (src/ui/savingTogetherUi.js)
+  const together = installSavingTogether(win, doc, { listScenariosAsync: deps.listScenariosAsync, getActiveScenarioId: deps.getActiveScenarioId, runInWorker: deps.runInWorker, marketReady: deps.marketReady });
 
   /** A result from another pair is put away: the split and the verdict go, the opening words come back. */
   function forgetOtherPair(activeId, partnerId) {
@@ -129,6 +134,7 @@ export function installHouseholdTab(win, doc, deps) {
       if (deps.getBudgetAsync) { let b = null; try { b = await deps.getBudgetAsync(); } catch (e) { b = null; } fillNewPartnerBoxes(doc, b); }
       forgetOtherPair(activeId, lines.partnerId);
       paintNeed(entries, activeId, now, true);
+      together.paint(entries, activeId, now);
     } catch (e) { console.error('Household load error:', e); }
   };
 

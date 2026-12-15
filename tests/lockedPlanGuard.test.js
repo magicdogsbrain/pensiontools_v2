@@ -238,7 +238,7 @@ describe('the phases, the dismissals and how often months are recorded (7.10.0)'
   const PHASES = { of: 'x', review: { every: 'quarter' } };
   const TASKS = { of: 'x', dismissed: { 'month.record@2026-10': { at: '2026-10-02T12:00:00.000Z', until: '2026-11' } } };
   it('the close freezes `phases` (and every other frozen root, compared whole); never `tasks`', () => {
-    expect(FROZEN_WHEN_CLOSED).toEqual(['decisionTool', 'holdings', 'transition', 'planDocument', 'planDocumentArchive', 'flexibleAccess', 'planAmendments', 'phases']);
+    expect(FROZEN_WHEN_CLOSED).toEqual(['decisionTool', 'holdings', 'heldNow', 'transition', 'planDocument', 'planDocumentArchive', 'flexibleAccess', 'planAmendments', 'phases']);
     expect(lockedPlanWriteRefusal(CLOSED, { phases: PHASES }, DEFAULTS)).toEqual(['phases']);
     expect(lockedPlanWriteRefusal(CLOSED, { 'phases.review.every': 'month' }, DEFAULTS)).toEqual(['phases']);
     expect(lockedPlanWriteRefusal(CLOSED, { tasks: TASKS }, DEFAULTS)).toBe(null);

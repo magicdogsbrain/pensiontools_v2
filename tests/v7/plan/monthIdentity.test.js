@@ -65,6 +65,7 @@ import { upgradeScenario } from '../../../src/firebase/scenarioMigration.js';
 import { applyPatch } from '../../../src/answers/plan/about.js';
 import { readMonth, monthRecordPatch, taxYearPatch } from '../../../src/answers/plan/month.js';
 import { monthWriteRefusal } from '../../../src/services/LockedPlanGuard.js';
+import { upToDateSeed } from '../../helpers/upToDateSeed.js';   // a plan of an older shape as the account holds it once brought up to date (7.25.0)
 
 const PATH = 'users/u1/scenarios/p1';
 const fixture = (name) => { const { id, ...p } = JSON.parse(readFileSync('tests/fixtures/plans/' + name + '.json', 'utf8')); return p; };
@@ -80,7 +81,7 @@ const noon = (today) => { const [y, m, d] = today.split('-').map(Number); return
 /** Open a plan as the classic page does on load (the upgrade, the timing pin), signed in; the plan as stored then. */
 async function open(plan, today) {
   vi.setSystemTime(noon(today));
-  fs.state.docs = new Map([[PATH, { ...plan, isActive: true }]]);
+  fs.state.docs = new Map([[PATH, upToDateSeed({ ...plan, isActive: true })]]);
   fresh();
   await getActiveScenarioAsync(); await getStressSettingsAsync(); await getDecisionSettingsAsync(); await timingPinSettled();
   fresh();

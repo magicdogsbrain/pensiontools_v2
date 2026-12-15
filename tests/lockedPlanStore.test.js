@@ -49,6 +49,7 @@ import { defaultBudget } from '../src/services/BudgetModel.js';
 import { PLAN_LOCKED_CODE, PLAN_LOCKED_MESSAGE } from '../src/services/LockedPlanGuard.js';
 import { saveScenario } from '../src/firebase/FirestoreService.js';
 import { TIMING_PIN_KEYS } from '../src/services/PlanTiming.js';
+import { upToDateSeed } from './helpers/upToDateSeed.js';   // a plan of an older shape as the account holds it once brought up to date (7.25.0)
 
 const PATH = 'users/u1/scenarios/p1';
 const fixture = (name) => { const { id, ...p } = JSON.parse(readFileSync('tests/fixtures/plans/' + name + '.json', 'utf8')); return p; };
@@ -59,7 +60,7 @@ const writesTo = () => fs.state.calls.filter((c) => c.path === PATH && (c.op ===
 
 /** Open a plan as the app does on load (upgrade write-back, the timing pin), signed in. */
 async function open(plan) {
-  fs.state.docs = new Map([[PATH, { ...plan, isActive: true }]]);
+  fs.state.docs = new Map([[PATH, upToDateSeed({ ...plan, isActive: true })]]);
   fs.state.calls = []; fs.state.failGetDoc = false;
   fresh();
   await getActiveScenarioAsync(); await getStressSettingsAsync(); await getDecisionSettingsAsync(); await timingPinSettled();
@@ -70,7 +71,7 @@ function lockElsewhere() {
   const p = storedPlan();
   p.decisionTool.settings = { ...p.decisionTool.settings, locked: true, lockedAt: '2026-10-02T07:30:00.000Z', lockedBy: 'first monthly entry' };
   p.decisionTool.history = [...(p.decisionTool.history || []), { date: '2026-10', taxYear: '26/27', sipp: 900000, settingsChecksum: decisionSettingsChecksum(p.decisionTool.settings) }];
-  fs.state.docs.set(PATH, p);
+  fs.state.docs.set(PATH, upToDateSeed(p));
   fs.state.calls = [];
 }
 
@@ -280,7 +281,7 @@ describe('signed in: where a plan\'s pots belong is said on the copy in memory, 
 describe('signed in: the stamp, and the phases on a plan with a close (7.10.0)', () => {
   const TASKS = { of: 'x', dismissed: { 'month.record@2026-10': { at: '2026-10-02T12:00:00.000Z', until: '2026-11' } } };
   it('{ stamp: false } leaves lastModified as stored: one updateDoc of exactly the data handed in', async () => {
-    fs.state.docs = new Map([[PATH, { ...fixture('13-stopped-drawing-since'), lastModified: '2026-09-30T08:00:00.000Z' }]]);
+    fs.state.docs = new Map([[PATH, upToDateSeed({ ...fixture('13-stopped-drawing-since'), lastModified: '2026-09-30T08:00:00.000Z' })]]);
     fs.state.calls = [];
     await saveScenario('p1', { tasks: TASKS }, { stamp: false });
     const w = writesTo();
@@ -293,11 +294,11 @@ describe('signed in: the stamp, and the phases on a plan with a close (7.10.0)',
     expect(storedPlan().lastModified).not.toBe('2026-09-30T08:00:00.000Z');
   });
   it('the store refuses `phases` on a closed plan and on one closing ahead, and lets the closing plan\'s dismissals through', async () => {
-    fs.state.docs = new Map([[PATH, fixture('18-moved-to-new-plan')]]);
+    fs.state.docs = new Map([[PATH, upToDateSeed(fixture('18-moved-to-new-plan'))]]);
     fs.state.calls = [];
     await expect(saveScenario('p1', { phases: { review: { every: 'month' } } })).rejects.toMatchObject({ code: PLAN_LOCKED_CODE, keys: ['phases'] });
     expect(writesTo()).toHaveLength(0);
-    fs.state.docs = new Map([[PATH, { ...fixture('13-stopped-drawing-since'), closedAt: '2099-12', nextPlanId: 'NextPlanAlex' }]]);
+    fs.state.docs = new Map([[PATH, upToDateSeed({ ...fixture('13-stopped-drawing-since'), closedAt: '2099-12', nextPlanId: 'NextPlanAlex' })]]);
     await expect(saveScenario('p1', { phases: { review: { every: 'month' } } })).rejects.toMatchObject({ code: PLAN_LOCKED_CODE, keys: ['phases'] });
     await saveScenario('p1', { tasks: TASKS }, { stamp: false });
     expect(storedPlan().tasks).toEqual(TASKS);

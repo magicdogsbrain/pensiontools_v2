@@ -408,7 +408,7 @@ describe('index.html: the hand-over is one call in the inline script', () => {
     expect(main).toContain("initialTab = openPlace.atMainApp(initialTab, (page) => showStrategyPage(page), personPressed);");   // a tab pressed while the page opens wins (S, lead4.md R2)
   });
   it('the release pop-up waits while the line is on screen; the plan menu and What\'s new read the window\'s plan', () => {
-    expect(script).toMatch(/\|\| openPlace\.showing\(\);\n\s*setTimeout\(\(\) => \{ if \(!blocked\(\)\) showWhatsNew\(rels\); \}, 600\);/);
+    expect(script).toMatch(/\|\| openPlace\.showing\(\) \|\| !document\.getElementById\('upToDatePage'\)\.classList\.contains\('hidden'\);[^\n]*\n\s*setTimeout\(\(\) => \{ if \(!blocked\(\)\) showWhatsNew\(rels\); \}, 600\);/);
     const menu = script.slice(script.indexOf('async function renderScenarioSelector()'), script.indexOf('async function renderScenarioSelector()') + 4000);
     expect(menu).toContain("const activeId = await getActiveScenarioId(), active = scenarios.find(s => s.id === activeId);");
     expect(menu).toContain("${s.id === activeId ? 'active' : ''}");

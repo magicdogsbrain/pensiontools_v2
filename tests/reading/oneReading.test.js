@@ -37,13 +37,14 @@ import { effectiveStressSettings } from '../../src/services/PlanReading.js';
 import { upgradeScenario } from '../../src/firebase/scenarioMigration.js';
 import { todayOf, dayKeyOf } from '../../src/reading/clock.js';
 import { settingsOrFault, READ_FAULT_WORDS, PlanReadError, isPlanReadError } from '../../src/reading/readFault.js';
+import { upToDateSeed } from '../helpers/upToDateSeed.js';   // a plan of an older shape as the account holds it once brought up to date (7.25.0)
 
 const PATH = 'users/u1/scenarios/p1';
 const fixture = (name) => { const { id, ...p } = JSON.parse(readFileSync('tests/fixtures/plans/' + name + '.json', 'utf8')); return p; };
 const fresh = () => { invalidateScenarioCache(); invalidateStressCache(); invalidateDecisionCache(); };
 const storedPlan = () => fs.clone(fs.state.docs.get(PATH));
 async function open(plan) {
-  fs.state.docs = new Map([[PATH, { ...plan, isActive: true }]]);
+  fs.state.docs = new Map([[PATH, upToDateSeed({ ...plan, isActive: true })]]);
   fs.state.calls = [];
   fresh();
   return getActiveScenarioAsync();

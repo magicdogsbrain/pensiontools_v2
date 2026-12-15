@@ -43,6 +43,7 @@ import { withLadderYield } from '../../../src/reading/ladderYield.js';
 import { oneAnswer } from '../../../src/services/OneAnswer.js';
 import { HOLD_WRITES, MOVE_WRITES } from '../../../src/answers/plan/schema.js';
 import { corpus, entryOf, TODAY, noon } from './_plans.js';
+import { heldStatementOf } from '../../../src/services/MovingByClass.js';
 
 const C = corpus();
 const now = noon(TODAY);
@@ -87,7 +88,8 @@ describe('gate 10 — the record round-trips byte for byte, and the move reads a
       // … and written back unchanged: an edit that sets a field to what it is, stamped with the record's own day
       const same = holdPatch(plan, { kind: 'edit', index: 0, field: 'value', value: rec.lines[0].value }, { today: rec.updatedAt });
       expect(same.ok).toBe(true);
-      expect(Object.keys(same.patch)).toEqual(['holdings']);
+      expect(Object.keys(same.patch)).toEqual(['holdings', 'heldNow']);   // the record and its dated statement by class (7.25.0)
+      expect(same.patch.heldNow).toEqual(heldStatementOf(same.patch.holdings, String(rec.updatedAt)) || null);
       for (const k of Object.keys(same.patch)) expect(HOLD_WRITES).toContain(k);
       expect(bytes(same.patch.holdings)).toBe(bytes(raw.holdings));
       expect(bytes(same.previous.holdings)).toBe(bytes(raw.holdings));

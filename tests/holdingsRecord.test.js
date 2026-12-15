@@ -143,7 +143,7 @@ describe('ScenarioRepository: getActiveHoldings / saveActiveHoldings / duplicate
     expect(saved.lines).toEqual([{ wrapper: 'SIPP', ticker: 'VWRP', name: null, sedol: null, units: null, value: 1000, ocf: null, contribution: null, subClass: null, kind: null, asOf: null }]);
     expect(store.writes.length).toBe(1);
     expect(store.writes[0].id).toBe('a');
-    expect(Object.keys(store.writes[0].data)).toEqual(['holdings']);
+    expect(Object.keys(store.writes[0].data)).toEqual(['holdings', 'heldNow']);   // the record and its dated statement by class (7.25.0)
     expect(hasUndefined(store.writes[0].data)).toBe(false);
     expect(await repo.getActiveHoldings()).toEqual(saved);
   });

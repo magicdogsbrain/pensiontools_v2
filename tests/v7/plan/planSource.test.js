@@ -18,6 +18,7 @@ import { runKeyOf } from '../../../src/answers/plan/lasts.js';
 import { runLasts } from '../../../src/answers/plan/lastsRun.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { SCHEMA_VERSION } from '../../../src/storage/schema.js';
 
 const C = corpus();
 
@@ -86,7 +87,10 @@ describe('the adapter is read-only (T3)', () => {
     expect(plans.readAt).toBe('14:03');
     expect(plans.list.length).toBe(18);   // the 12 saved-plan shapes, from 6.51.0 the starting situation 13, from 6.56.0 the closed plan and its successor (18), the drawing plan closed on going back to work and its saving plan (19), and from 7.4.2 the frozen 20 (03 as it was)
     // the upgrade ran in memory: every committed plan comes back current (13 was saved current), but nothing is written back
-    for (const e of plans.list) { expect(e.plan.schemaVersion).toBe(3); expect(e.newer).toBe(false); expect(e.failed).toBe(false); }
+    for (const e of plans.list) { expect(e.plan.schemaVersion).toBe(SCHEMA_VERSION); expect(e.newer).toBe(false); expect(e.failed).toBe(false); }
+    // (7.25.0) every one was saved below the step that asks: each is marked, and the page that brings them up to date is read
+    for (const e of plans.list) expect(e.ask, e.plan.id).toBe(true);
+    expect(plans.upToDate && plans.upToDate.ask).toBe(true);
     expect(fb.calls.filter((c) => c[0] === 'getDocs')).toEqual([['getDocs', 'users/u1/scenarios']]);
     // Auth is made with getAuth()'s own persistence list (IndexedDB, local, session — a sign-in stored by the planner before or after 6.46.0 is found) and no pop-up resolver
     expect(fb.calls.find((c) => c[0] === 'initializeAuth')).toEqual(['initializeAuth', ['IDB', 'LOCAL', 'SESSION'], false]);

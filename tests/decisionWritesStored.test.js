@@ -42,6 +42,7 @@ import { invalidateScenarioCache, getActiveScenarioAsync } from '../src/storage/
 import { getStressSettingsAsync, saveStressSettings, invalidateStressCache, timingPinSettled } from '../src/storage/StressRepository.js';
 import { getDecisionSettingsAsync, saveDecisionSettings, saveTaxYearConfig, invalidateCache as invalidateDecisionCache } from '../src/storage/DecisionRepository.js';
 import { settingsWithPatch } from '../src/services/DraftDecision.js';
+import { upToDateSeed } from './helpers/upToDateSeed.js';   // a plan of an older shape as the account holds it once brought up to date (7.25.0)
 
 const PATH = 'users/u1/scenarios/p1';
 const fixture = (name) => { const { id, ...p } = JSON.parse(readFileSync('tests/fixtures/plans/' + name + '.json', 'utf8')); return p; };
@@ -53,7 +54,7 @@ async function openDraft(decision) {
   const p = fixture('02-pnv-draft');
   p.decisionTool = { ...p.decisionTool, history: [], taxYears: {} };
   if (decision === undefined) delete p.decisionTool.settings; else p.decisionTool.settings = decision;
-  fs.state.docs = new Map([[PATH, { ...p, isActive: true }]]);
+  fs.state.docs = new Map([[PATH, upToDateSeed({ ...p, isActive: true })]]);
   fs.state.calls = [];
   fresh();
   await getActiveScenarioAsync(); await getStressSettingsAsync(); await getDecisionSettingsAsync(); await timingPinSettled();

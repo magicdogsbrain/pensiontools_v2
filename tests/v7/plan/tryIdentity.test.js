@@ -93,7 +93,10 @@ describe('gate 8b — Try a change equals the planner\'s what-if on every fixtur
       for (const row of table(s)) {
         const c = trySettingsOf(s, row.boxes);
         expect(trySettings(plan, row.boxes, TODAY), row.id).toEqual(c);                         // the plan's path is the settings' path
-        made[name][row.id] = { boxes: row.boxes, copy: sha(c) };
+        // (7.25.0) a plan brought up to date carries what it states as the read's mark (storage/stated.js READ_MARK): the copy is
+        // pinned without it; the verdict below still runs on the copy with it, to the pound
+        const { readStated: _mark, ...unmarked } = c;
+        made[name][row.id] = { boxes: row.boxes, copy: sha(unmarked) };
         if (pinned) expect(made[name][row.id], `${name} ${row.id}: the copy Try runs has changed`).toEqual(pinned[name][row.id]);
         // the verdict
         const mine = runTry(plan, { today: TODAY, boxes: row.boxes });

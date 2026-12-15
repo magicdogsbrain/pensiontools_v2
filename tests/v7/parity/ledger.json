@@ -3849,6 +3849,7 @@
       "who": "Everyone",
       "keys": [
         "plan.holdings",
+        "plan.heldNow",
         "holdings.version",
         "holdings.updatedAt",
         "holdings.source",

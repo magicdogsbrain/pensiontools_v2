@@ -129,7 +129,7 @@ describe('the one write file: the record, one change at a time (road-to-7.md ste
     p.store.dispatch({ type: A.PLAN_UNDO, planId: 'H1' });
     await tick(12);
     expect(f.writes).toHaveLength(2);
-    expect(f.writes[1].data).toEqual({ holdings: null, lastModified: raw.lastModified });
+    expect(f.writes[1].data).toEqual({ holdings: null, heldNow: null, lastModified: raw.lastModified });   // the statement by class with it (7.25.0)
     stop();
   });
   it('a paste merged, a line edited, a line removed on a plan with a pasted record: each ONE write equal to holdPatch (applyPaste, holdingsWith); a change that cannot be made writes nothing ("problems")', async () => {
@@ -162,7 +162,7 @@ describe('the one write file: the record, one change at a time (road-to-7.md ste
     expect(f.writes).toHaveLength(3);
     expect(f.writes[2].data.holdings.lines).toHaveLength(rec.lines.length - 1);
     expect(f.writes[2].data.holdings.lines[0].ticker).toBe(rec.lines[1].ticker);
-    expect(p.store.getState().ui.toast.previous).toEqual({ holdings: raw.holdings, lastModified: raw.lastModified });
+    expect(p.store.getState().ui.toast.previous).toEqual({ holdings: raw.holdings, heldNow: p.plan.heldNow, lastModified: raw.lastModified });
     p.store.dispatch({ type: A.PLAN_TOAST_CLOSE });
     p.store.dispatch({ type: A.PLAN_HOLD, planId: 'H2', change: { kind: 'remove', index: 99 } });
     await tick(12);

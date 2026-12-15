@@ -265,7 +265,7 @@ describe('both apps: the writes and the views', () => {
     const p = withLines(sam(), [conv(2027, 20000), shares]);
     const w = holdPatch(p, { kind: 'keep', index: 1, keep: { as: 'mine', fundsGaps: true } }, { today: BEFORE });
     expect(w.ok).toBe(true);
-    expect(Object.keys(w.patch)).toEqual(['holdings']);
+    expect(Object.keys(w.patch)).toEqual(['holdings', 'heldNow']);   // the record and its dated statement by class (7.25.0)
     expect(w.patch.holdings.lines[1].keep).toEqual({ as: 'mine', fundsGaps: true });
     expect(w.line).toEqual({ id: 'kept', slots: { name: 'Example Shares plc' } });
     expect(holdPatch(p, { kind: 'keep', index: 9, keep: { as: 'mine' } }, { today: BEFORE }).ok).toBe(false);

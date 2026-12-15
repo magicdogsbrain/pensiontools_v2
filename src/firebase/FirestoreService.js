@@ -22,6 +22,10 @@ import { PlanLockedError, isPlanLockedError, writeNeedsGuard, lockedPlanWriteRef
 import { getDefaultStressSettings } from '../storage/stressDefaults.js';
 import { ExamplePlanError, examplePlanWriteRefusal } from '../services/GuestPlans.js';
 import { needsUpToDate, upToDateWhole, upToDateRefusal, upToDateOf } from '../storage/upToDate.js';
+import { todayOf } from '../reading/clock.js';
+
+/** The moment every upgrade in memory is made at (7.25.0): the day at noon, as the readers read it, so two reads the same day agree. */
+const upgradeDay = () => ({ now: todayOf() });
 
 /**
  * A save of a signed-in plan that is still below a step of the chain that asks (7.25.0, storage/upToDate.js): refused,
@@ -102,7 +106,7 @@ const onlyActiveFlag = (data) => { const k = Object.keys(data || {}); return k.l
  * @returns {object} The scenario the app should use (with id)
  */
 function upgradedForReading(raw) {
-  return noteUpgrade(raw.id, upgradeScenario(raw));
+  return noteUpgrade(raw.id, upgradeScenario(raw, upgradeDay()));
 }
 
 /** The guest store, upgraded in memory as a signed-in read is (nothing written back: 7.12.0). */
@@ -117,7 +121,7 @@ function guestUpgraded() {
  */
 export function upgradedForSave(storedRaw, data, stampAt = null) {
   if (!storedRaw || typeof storedRaw !== 'object') return null;
-  const u = upgradeScenario(storedRaw);
+  const u = upgradeScenario(storedRaw, upgradeDay());
   if (!u.write) return null;
   const { id, ...up } = u.scenario;
   const whole = normalizeScenario({ ...up, ...data, ...(stampAt ? { lastModified: stampAt } : {}) }).scenario;
@@ -137,7 +141,7 @@ export function upgradedForSave(storedRaw, data, stampAt = null) {
  */
 function refuseIfStoredLocked(storedRaw, data) {
   if (!storedRaw || !writeNeedsGuard(storedRaw, data)) return;
-  const keys = lockedPlanWriteRefusal(upgradeScenario(storedRaw).scenario, data, getDefaultStressSettings());
+  const keys = lockedPlanWriteRefusal(upgradeScenario(storedRaw, upgradeDay()).scenario, data, getDefaultStressSettings());
   if (keys) throw new PlanLockedError(keys, { fromStore: true, closed: storedRaw.closedAt != null });
 }
 
@@ -148,7 +152,7 @@ function refuseIfStoredLocked(storedRaw, data) {
  */
 function readyToCreate(data) {
   if (!data || typeof data !== 'object') return data;
-  return upgradeScenario(data).scenario;
+  return upgradeScenario(data, upgradeDay()).scenario;
 }
 
 /**

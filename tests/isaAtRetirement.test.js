@@ -191,7 +191,7 @@ describe('2b. a plan saved from a V7 answer before 6.22.0 with no savings today:
   });
   it('unlocked: today\'s £0 is written with "Mostly cash"; the runs start from the very same ISA; nothing else moves', () => {
     const before = asSaved();
-    const m = migrateScenario(before, { now: day });
+    const m = migrateScenario(before, { now: day, target: 3 });   // the move to version 3 (step 4 writes beside it: tests/stated.test.js)
     expect(m.error).toBeNull();
     const S = m.scenario.stressTool.settings;
     expect([S.isaBalance, S.isaGrowth, S.potAtRetirement.isa]).toEqual([0, 'cash', atStop]);

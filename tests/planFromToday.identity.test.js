@@ -237,7 +237,7 @@ function withoutYearSp(v) {
 /**
  * 7.21.0: the household split marks the first year a plan's own pages count for fewer than twelve months (a profile row's
  * `months`, a year row's `monthsA` / `monthsB`); fields, never a figure moved (the split still counts that year whole and
- * says so). The pins are read without them.
+ * says so). The pins are read without them, and without the read's mark of what a brought-up-to-date plan states (7.25.0).
  */
 function withoutPartYear(v) {
   if (Array.isArray(v)) return v.map(withoutPartYear);
@@ -245,6 +245,8 @@ function withoutPartYear(v) {
   const out = {};
   for (const [k, x] of Object.entries(v)) {
     if (k === 'monthsA' || k === 'monthsB') continue;
+    if (k === 'readStated') continue;   // 7.25.0: the read's mark of what a plan states (storage/stated.js), carried on the settings the split echoes; never a figure
+
     if (k === 'months' && 'planYear' in v && 'target' in v) continue;
     out[k] = withoutPartYear(x);
   }

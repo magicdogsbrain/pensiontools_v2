@@ -27,6 +27,7 @@ import { createHandler } from '../../../src/v7/effects/answerWorker.js';
 import { effectiveStressSettings } from '../../../src/services/PlanReading.js';
 import { planFor } from '../../../src/answers/plan/lastsRun.js';
 import { dateOf } from '../../../src/answers/plan/dates.js';
+import { upToDateSeed } from '../../helpers/upToDateSeed.js';
 import { stressTestStrategy } from '../../../src/strategies/stressTest.js';
 import { stopPotsByLife } from '../../../src/services/SavingPath.js';
 
@@ -176,7 +177,11 @@ describe('a stop before the pension opens: the answer, the kept plan and its sav
  */
 const SAM = { household: 'single', you: { age: 45, pot: 60000, statePension: { kind: 'full' }, finalSalary: { has: false }, payIn: { kind: 'split', own: 500, employer: 300 } },
   savings: 10000, savingsIn: 0, savingRisk: 'balanced', risk: 'balanced', charge: 0.5, endAge: 95, stop: { age: 62 }, confidence: 'balanced' };
-const onWay = (plan, strategyId) => withSettings(plan, { strategyId });
+/**
+ * The plan on another way, as it was made on this file's day (before 7.15.0, so its ladder keeps its cost) and stored then, at
+ * version 3; read as the account holds it once brought up to date on that day (7.25.0), which states the kept yield.
+ */
+const onWay = (plan, strategyId) => upToDateSeed({ ...withSettings(plan, { strategyId }), schemaVersion: 3 }, dateOf(TODAY));
 /**
  * The plan's test said as B says it: a way whose purchases follow the plan's length has no weighted figure (life.js
  * DURATION_SHAPED: null in the plan's reading), and B's chance block then carries the count's share in that field

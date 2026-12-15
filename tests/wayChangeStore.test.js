@@ -44,6 +44,7 @@ import { PLAN_LOCKED_CODE } from '../src/services/LockedPlanGuard.js';
 import { saveScenario } from '../src/firebase/FirestoreService.js';
 import { wayChangePatch, mixOfChoice, wayOf, logOf, latestChangeOf, LOG_ROOT } from '../src/services/WayChange.js';
 import { getDefaultStressSettings } from '../src/storage/stressDefaults.js';
+import { upToDateSeed } from './helpers/upToDateSeed.js';   // a plan of an older shape as the account holds it once brought up to date (7.25.0)
 
 const PATH = 'users/u1/scenarios/p1';
 const fixture = (name) => { const { id, ...p } = JSON.parse(readFileSync('tests/fixtures/plans/' + name + '.json', 'utf8')); return p; };
@@ -54,7 +55,7 @@ const AT = '2026-12-13T12:00:00.000Z';
 const LATER = '2027-01-20T12:00:00.000Z';
 
 async function open(plan) {
-  fs.state.docs = new Map([[PATH, { ...plan, isActive: true }]]);
+  fs.state.docs = new Map([[PATH, upToDateSeed({ ...plan, isActive: true })]]);
   fs.state.calls = []; fs.state.failGetDoc = false;
   fresh();
   await getActiveScenarioAsync(); await getStressSettingsAsync(); await getDecisionSettingsAsync(); await timingPinSettled();

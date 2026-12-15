@@ -38,6 +38,39 @@ const gbp = (v) => '£' + Math.round(+v || 0).toLocaleString('en-GB');
 
 export const RELEASES = [
   {
+    version: '7.26.1', date: '2026-12-15', engineVersion: ENGINE_VERSION,
+    title: 'A bought way of drawing on a plan still saving gets a figure, and a plan locked part-way through a year reads true',
+    summary: 'On a plan still saving with a gilt ladder or an annuity-like way of drawing, “Does it last?” gave no figure when the pots you would have in the middle case when work stops were not enough to buy it, though in many futures your pots then would be. We now test every future with its own pots when work stops: a future whose pots cannot buy the way counts as not lasting, and the page says once that in the middle case the pots do not buy it, and in how many futures they do. On the day a plan is locked part-way through a tax year, four statements were wrong; they now agree with the plan.',
+    changes: [
+      '“Does it last?”, the Stress tester and “Are you paying in enough?” give one count for a bought way of drawing on a plan still saving, and say once when the middle case’s pots at the stop do not buy it.'
+    ],
+    corrections: [
+      'A plan locked part-way through a tax year could have its plan document say its figure “was worked out under the earlier test” on the very day it was locked. The lock now keeps how the tax-free part of each payment is taken as the plan was tested, so the document and the plan’s own test agree.',
+      'The plan document’s line on what the plan takes from your pots called the months left in the tax year “a year”, so the amount and its share of the pots read low, and in later years the plan could be said to take more than a fifth above the share it began at when it did not. It now uses a full year’s amount and rate.',
+      'The Review gave one income step before tax before the lock and another after it, beside the same monthly figure after tax. It now gives one.',
+      'A locked plan’s starting balances on the Stress tester said they came from Settings and could be edited there. They now say they are the pots the plan was locked with, and where those came from when the plan document says so.'
+    ],
+    effects: {
+      budget: [],
+      stress: ['A plan still saving on a gilt ladder or an annuity-like way, whose middle-case pots at the stop cannot buy it, now has a figure where it had none. Every plan that had a figure keeps it. A locked plan’s starting balances say the pots it was locked with.'],
+      strategies: ['Such a way is still shown as not affordable in the comparison and on its own page, as before.'],
+      decision: ['Locking such a plan is still refused, with the same words as before. A plan already locked keeps its figures; if it was locked part-way through a tax year, the line on what it takes from your pots now reads a full year. A plan locked from now on keeps how the tax-free part is taken as it was tested.'],
+      accumulation: ['“Are you paying in enough?” gives the same count as “Does it last?” for such a plan, with the same line.'],
+      household: []
+    },
+    actions: [],
+    notes: ['The arithmetic of each way of drawing is unchanged, so the engine version a plan is locked with stays the same: the new count is only given to plans that cannot be locked on that way until their middle-case pots buy it.'],
+    affects(scenario) {
+      const sc = scenario && typeof scenario === 'object' ? scenario : {};
+      const ss = sc.stressTool && sc.stressTool.settings && typeof sc.stressTool.settings === 'object' ? sc.stressTool.settings : {};
+      const ds = sc.decisionTool && sc.decisionTool.settings && typeof sc.decisionTool.settings === 'object' ? sc.decisionTool.settings : {};
+      if (ds.locked) return ['The Stress tester’s starting balances now say these are the pots this plan was locked with.'];
+      const bought = ['full-il-gilt', 'gilt-rotation', 'ladder-and-ratchet', 'floor-and-flex', 'floor-the-schedule', 'floor-to-age', 'bridge-and-engine'];
+      if (ss.retired === false && bought.includes(ss.strategyId)) return ['If your pots when work stops in the middle case are not enough to buy this way of drawing, “Does it last?” now gives a count of the futures in which they are, where it gave none.'];
+      return [];
+    }
+  },
+  {
     version: '7.26.0', date: '2026-12-15', engineVersion: ENGINE_VERSION,
     title: 'A plan you draw from starts from what you hold',
     summary: 'A plan that had stopped and was not yet locked was tested on the figures first typed into it, even when you had since recorded a month, saved a record or check-in, or said what you hold. We now start it from the newest dated figure you have given, and every page that tests or prices it says where that figure came from and when: “from your record for March 2027”, “from what you said you hold on 4 March 2027”, or “the figures typed into this plan” when nothing is dated. Locking writes those figures down with the plan. On a plan this touches, its chance and the pots it is priced on can differ from before.',

@@ -9577,7 +9577,7 @@
       // Soft plausibility guard: the sims start from these Fund Minimums, so catch values
       // probably typed in thousands before saving.
       const ssAlloc = readAlloc('ss');
-      if (!quiet && !await confirmFundsIfLow(ssAlloc.equityMin, ssAlloc.bondMin, ssAlloc.cashTarget)) return;
+      if (!quiet && !await confirmFundsIfLow(ssAlloc.equityMin, ssAlloc.bondMin, ssAlloc.cashTarget, appConfirm)) return;
 
       if (!quiet) showLoading('Saving settings...');
       try {

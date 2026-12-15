@@ -38,6 +38,34 @@ const gbp = (v) => '£' + Math.round(+v || 0).toLocaleString('en-GB');
 
 export const RELEASES = [
   {
+    version: '7.24.0', date: '2026-12-15', engineVersion: ENGINE_VERSION,
+    title: 'Saving together: two linked plans read as one household while you still save',
+    summary: 'When your plan is linked to a partner’s on the Household tab and one or both of you are still saving, a new section, Saving together, reads the two plans as one household. It lists the years that matter for you both, with both ages. On a press it shows how sure each plan is on its own and how sure the two are together, what one change would do (a year later, £100 a month more, spending 10% less), and what would be enough together. Nothing there changes either plan.',
+    changes: [
+      'The years that matter: this tax year, the year each of you stops work, the year each pension can first be taken, each State Pension and final-salary pension, and the last year each plan is tested to, with both ages in each year. Every date is the one each plan’s own test uses.',
+      'Alone and together: each plan on its own gives the figure its own Saving tab gives (or Will it last?, for someone already drawing), with whether what goes in is enough at the plan’s level. Together, the two plans as they are, on the same futures: how sure the household is, at the more careful of your two levels, the ages the money lasts to in a middle and a poor future, and what is typically left. One sentence sets the three figures side by side.',
+      'A short paragraph says how the two are read together: until each of you stops, what goes in grows with the markets and nothing is taken out; each plan pays its own spending from its own pots; the pay of the one still working is not counted towards the other’s spending; once you both draw, when one plan’s money runs out the other’s pays that spending too.',
+      'What would change it: a small table with how sure the household is if one of you stops a year later, pays in £100 a month more, or if you both spend 10% less, one change at a time, beside the figure as the plans are. Only the rows that apply are shown.',
+      'What would be enough together: the least more a month going into your pensions, shared as you pay in now, that brings the household to its level, and the earliest age the first of you to stop could stop with the household still at its level.',
+      'On the Saving tab of a linked plan, a line says the answer there reads your plan on its own, with a button that opens Saving together.',
+      'Each figure is worked out only when you press, and stays while the page is open.'
+    ],
+    corrections: [],
+    effects: {
+      budget: [],
+      stress: [],
+      strategies: [],
+      decision: [],
+      accumulation: [],
+      household: []
+    },
+    actions: [],
+    notes: [
+      'Together is worked out only when both plans draw by Pots & Valves. For a way of drawing that buys a ladder or a floor, the years and each plan on its own are shown, with a sentence saying why.',
+      'Together reads what each plan spends, year by year. If you have kept an amount for the two of you on the Household tab, the household check runs at that amount, so its figure can differ from this one; with no amount kept, the two are the same figure.'
+    ]
+  },
+  {
     version: '7.23.0', date: '2026-12-14', engineVersion: ENGINE_VERSION,
     title: 'A Tools tab: test an annuity quote, price a gilt ladder, and the kinds of investment',
     summary: 'The planner has a new Tools tab, last in the row, for every plan and also from the front page. You can type an annuity quote and see what it pays for each £100,000, when it pays back in today’s money, and how many people your age live that long. You can price a gilt ladder for the years you choose. For a plan drawing by Pots & Valves or Buckets in order, either one is then tested in your plan, beside your plan as it is, on the same futures. A page sets out the kinds of investment the planner knows. Nothing you try there changes your plan.',

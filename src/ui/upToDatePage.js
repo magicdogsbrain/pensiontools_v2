@@ -20,7 +20,7 @@ export function upToDateHtml(r, ui = {}) {
   const W = UP_TO_DATE;
   const plans = (r && Array.isArray(r.plans) ? r.plans : []);
   const res = ui.result || null;
-  let h = '<section class="up-to-date" aria-labelledby="upToDateTitle" style="max-width:760px;margin:32px auto;padding:24px;background:var(--card-bg,#fff);border-radius:12px;line-height:1.5">';
+  let h = '<section class="card up-to-date" aria-labelledby="upToDateTitle" style="max-width:760px;margin:32px auto;line-height:1.5">';
   h += '<h1 id="upToDateTitle" style="margin-top:0">' + esc(W.title) + '</h1>';
   if (res) {
     if (!res.failed.length) h += '<p data-up-to-date="done" role="status">' + esc(W.done(ui.count || 1)) + '</p>';

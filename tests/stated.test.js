@@ -18,7 +18,7 @@ import { join } from 'node:path';
 import { SCHEMA_VERSION } from '../src/storage/schema.js';
 import { MIGRATIONS, migrateScenario, needsAsk, askingStepAbove } from '../src/storage/migrations.js';
 import { normalizeScenario, upgradeScenario } from '../src/firebase/scenarioMigration.js';
-import { INVENTORY, STATED_FROM, statedOf, heldNowOf, fallbackCounts, fallbackTotal, resetFallbacks, statedLines, readStatedOf, ABSENT_KEYS } from '../src/storage/stated.js';
+import { INVENTORY, STATED_FROM, statedOf, heldNowOf, fallbackCounts, fallbackTotal, resetFallbacks, statedLines, dayWords, readStatedOf, ABSENT_KEYS } from '../src/storage/stated.js';
 import { decisionSettingsChecksum } from '../src/services/PlanCommit.js';
 import { settingsHashOf } from '../src/answers/plan/stressPanel.js';
 import { effectiveStressSettings } from '../src/services/PlanReading.js';
@@ -159,6 +159,10 @@ describe('step 4 over the plan corpus', () => {
   it('the page\'s lines for a plan are in the person\'s terms: no "tab", "migration", "schema" or "version"', () => {
     for (const f of FILES) for (const line of statedLines(at(f))) for (const w of [/\btab\b/i, /migration/i, /schema/i, /version/i, /run-up/i, /bridge/i, /you should/i, /undefined|NaN|null/]) expect(w.test(line), f + ': ' + line).toBe(false);
     expect(statedLines(at('04-buckets-running.json'))).toContain('Fund and platform charges: none, as this plan has been tested since it was locked');
+    // a day is written as a person reads it, never as stored
+    for (const f of FILES) for (const line of statedLines(at(f))) expect(/\d{4}-\d{2}-\d{2}/.test(line), f + ': ' + line).toBe(false);
+    expect(dayWords('2025-03-04')).toBe('4 March 2025');
+    expect(dayWords('soon')).toBe('');
   });
 });
 

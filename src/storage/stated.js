@@ -221,6 +221,13 @@ const CADENCE_WORDS = Object.freeze({ monthly: 'every month', quarterly: 'every 
 const pctWords = (v) => (Math.round(v * 1000) / 10).toFixed(1) + '%';
 const taxYearWords = (y) => y + ' to ' + (y + 1);
 
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** A stored day ('YYYY-MM-DD') as a person reads it ('4 March 2025'); '' when it is not one. */
+export function dayWords(day) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(typeof day === 'string' ? day : '');
+  return m && +m[2] >= 1 && +m[2] <= 12 ? (+m[3]) + ' ' + MONTHS[+m[2] - 1] + ' ' + m[1] : '';
+}
+
 /**
  * The lines the page lists for one plan: what step 4 writes into it, in the person's terms, from its stated values (the plan
  * as it will be stored). Every line ends by saying it is read as it is today, so no figure moves.
@@ -246,7 +253,7 @@ export function statedLines(upgraded) {
   }
   if (st.spendingMigratedFrom === 'declining' || dc.spendingMigratedFrom === 'declining') out.push('Spending that falls with age: written into your income steps as the plan reads it today');
   const held = heldNowOf(upgraded);
-  if (held) out.push('What you hold: your saved list of investments added up into shares, bonds, cash and other' + (held.asOf ? ', as at ' + held.asOf : ''));
+  if (held) out.push('What you hold: your saved list of investments added up into shares, bonds, cash and other' + (dayWords(held.asOf) ? ', as at ' + dayWords(held.asOf) : ''));
   const wrote = upgraded && isObj(upgraded[STATED_ROOT]) && Array.isArray(upgraded[STATED_ROOT].wrote) ? upgraded[STATED_ROOT].wrote : [];
   if (wrote.includes('decisionTool.cadence')) out.push('How often you take money: ' + (CADENCE_WORDS[upgraded.decisionTool.cadence] || upgraded.decisionTool.cadence) + ', as you chose it, kept where the planner now looks for it');
   return out;

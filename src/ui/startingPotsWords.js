@@ -2,7 +2,7 @@
  * What the Stress tester says about the pots a run starts from — the two lines that disagreed with what the engine
  * runs on (review of "save this as a plan", 1 Oct 2026). Pure: settings in, HTML out (figures only, no user text).
  *
- *   startSummaryHtml(settings, { fromAnswer, locked, atStop })
+ *   startSummaryHtml(settings, { fromAnswer, locked, atStop, lockedPots })
  *                                                the line above Monte Carlo, History and Scenarios. Retiring later, the
  *                                                runs start from the pots AT RETIREMENT (today's pots scaled to the pot at
  *                                                the stop — potScaleOf, as createSimulationConfigFromSettings does), said
@@ -27,13 +27,23 @@ import { isaGrowthRunLine } from './isaGrowthSetting.js';
 import { markFact } from '../reading/mark.js';
 import { money, moneyK } from '../reading/format.js';
 import { dayWords } from '../answers/plan/dates.js';
-import { potsFromWords } from '../reading/potsFrom.js';
+import { potsFromWords, TYPED_WORDS } from '../reading/potsFrom.js';
 
 const fmt = (n) => '£' + Math.round(+n || 0).toLocaleString('en-GB');
 
 /** Where the pots of a plan read from what is held came from (PlanReading.withHeldPots `potsFrom`), in the one wording; null otherwise. */
 function heldWords(s, now) {
   return s && s.potsFrom && s.potsFrom.from && s.retired !== false ? potsFromWords(s.potsFrom, { now }) : null;
+}
+
+/**
+ * (7.26.1) A locked plan's pots: the ones it was locked with, and, where its document says where they came from (its
+ * `pots.from` and `pots.asOf`, a dated figure), that in the one wording (src/reading/potsFrom.js). A locked plan's settings
+ * cannot be edited, so nothing says to edit them.
+ */
+function lockedWords(lockedPots, now) {
+  const P = lockedPots && typeof lockedPots === 'object' && lockedPots.from ? potsFromWords(lockedPots, { now }).said : null;
+  return 'the pots your plan was locked with' + (P && P !== TYPED_WORDS ? ', ' + P : '');
 }
 
 /** The ISA the runs start from when there is none today but one at retirement (money going into it), else 0 (review of 6.22.0). */
@@ -71,12 +81,12 @@ export function ladderPotsOf(settings) {
   return { pinned, pension, isa, held, used: pension + (held ? 0 : isa) };
 }
 
-function ladderLine(s, locked, atStop = null, now = null) {
+function ladderLine(s, locked, atStop = null, now = null, lockedPots = null) {
   const L = ladderPotsOf(s);
   const name = LADDER_NAMES[s.strategyId];
   // (7.26.0) a plan that has stopped and is not locked buys from what is held (PlanReading.withHeldPots), said where from
   const held = heldWords(s, now);
-  const from = held ? 'what you hold, ' + held.said : L.pinned ? 'the pension total in this strategy\'s own settings' : 'the total of your <strong>Settings</strong> fund boxes';
+  const from = held ? 'what you hold, ' + held.said : locked === true ? lockedWords(lockedPots, now) : L.pinned ? 'the pension total in this strategy\'s own settings' : 'the total of your <strong>Settings</strong> fund boxes';
   let text;
   if (startsScaled(s)) {
     // a plan still saving buys the ladder when it stops, from the pots then: the reading's pot at the stop, to £1,000 and
@@ -106,7 +116,7 @@ function ladderLine(s, locked, atStop = null, now = null) {
   return text;
 }
 
-export function startSummaryHtml(settings, { fromAnswer = null, locked = null, atStop = null, sp = null, now = new Date() } = {}) {
+export function startSummaryHtml(settings, { fromAnswer = null, locked = null, atStop = null, sp = null, now = new Date(), lockedPots = null } = {}) {
   const s = settings || {};
   // (step F2, lead4.md D2) an assumed State Pension is said in the words both views use, from the one reading of it
   // (src/reading/statePension.js `sp`): its age is the one the runs start it at, never a fixed one
@@ -114,7 +124,7 @@ export function startSummaryHtml(settings, { fromAnswer = null, locked = null, a
   const spNote = spWords ? ` <span style="color:var(--warning, #f59e0b);">${spWords} ${SP_CHANGE_IT} (in Settings)</span>` : '';
   if (GILT_LADDER_IDS.has(s.strategyId)) {
     const lasted = fromAnswer ? answerLastedWords(fromAnswer) : '';
-    return ladderLine(s, locked, atStop, now) + (lasted ? ` <span class="hint">This plan was made from a quick answer, where ${lasted}. These runs are the planner's own test, so they can differ.</span>` : '') + spNote + accessNote(s, now);
+    return ladderLine(s, locked, atStop, now, lockedPots) + (lasted ? ` <span class="hint">This plan was made from a quick answer, where ${lasted}. These runs are the planner's own test, so they can differ.</span>` : '') + spNote + accessNote(s, now);
   }
   const k = potScaleOf(s);
   let text;
@@ -139,6 +149,10 @@ export function startSummaryHtml(settings, { fromAnswer = null, locked = null, a
     const div = (+s.diversifierStart || 0) > 0 ? ` · Diversifiers ${fmt(s.diversifierStart)}` : '';
     text = `Starting balances are what you hold, ${held.said}: `
       + `Equity ${fmt(s.equityMin)} · Bond ${fmt(s.bondMin)}${div} · Cash ${fmt(s.cashTarget)}.${held.line ? ' ' + held.line : ''} You can type what you hold today in the Settings tab.`;
+  } else if (locked === true) {
+    // (7.26.1) a locked plan: the pots it was locked with, where they came from as its document says (lockedWords)
+    const div = (+s.diversifierStart || 0) > 0 ? ` · Diversifiers ${fmt(s.diversifierStart * k.sipp)}` : '';
+    text = `Starting balances are ${lockedWords(lockedPots, now)}: Equity ${fmt(s.equityMin)} · Bond ${fmt(s.bondMin)}${div} · Cash ${fmt(s.cashTarget)}.`;
   } else {
     const div = (+s.diversifierStart || 0) > 0 ? ` · Diversifiers ${fmt(s.diversifierStart * k.sipp)}` : '';
     text = 'Starting balances come from your <strong>Settings</strong> (Fund Minimums): '

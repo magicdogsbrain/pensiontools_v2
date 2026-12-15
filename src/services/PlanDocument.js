@@ -724,7 +724,16 @@ function potDrawOf(doc, row) {
     : events && events.length
       ? events.filter((e) => row.age >= +e.age && row.age < +e.age + Math.max(1, +e.years || 1)).reduce((t, e) => t + (+e.amount), 0)
       : (Array.isArray(row.lumpOut) ? row.lumpOut.reduce((t, x) => t + (+x.amount || 0), 0) : 0);
-  return (+row.gross || 0) - (+row.sp || 0) - (+row.other || 0) - oneOff;
+  const draw = (+row.gross || 0) - (+row.sp || 0) - (+row.other || 0) - oneOff;
+  // (7.26.1) a run year of fewer than twelve months (a plan locked part-way through a tax year: PaidYear.monthsOf) holds its
+  // months' figures: said as a year's, at that year's rate (the plan's own yearly figure, as buildTimeline read it before it
+  // took the year's months, so no rounding is scaled up), the one-off spends as they are
+  const m = p && k >= 0 ? monthsOf(p, k) : 12;
+  if (!(m > 0 && m < 12)) return draw;
+  const yearGross = Array.isArray(p.needByYear) && p.needByYear[k] != null ? +p.needByYear[k]
+    : Array.isArray(p.targetSchedule) && p.targetSchedule[k] != null ? +p.targetSchedule[k] + ((p.otherIncomeByYear && +p.otherIncomeByYear[k]) || 0)
+      : (+row.gross || 0) * 12 / m;
+  return yearGross - ((+row.sp || 0) + (+row.other || 0)) * 12 / m - oneOff;
 }
 
 /**

@@ -417,6 +417,9 @@ export const LOCK_POTS_KEYS = Object.freeze(['equityMin', 'bondMin', 'cashTarget
 export const LOCK_AS_READ_WRITES = Object.freeze([
   'stressTool.settings.chargesPct',
   'stressTool.settings.isaGrowth',
+  // (7.26.1) how the tax-free part is taken, when the plan chose nothing: the one default rule the draft read (reading/access.js),
+  // which a locked plan with nothing stored no longer reads
+  'stressTool.settings.accessMethod',
   // (7.26.0) the pots it was priced on: a plan that has stopped and is not locked reads its pots from what is held
   // (PlanReading.withHeldPots), which a locked plan no longer does, so the lock writes them down, or the locked plan would go
   // back to the figures typed into it, unlike its document

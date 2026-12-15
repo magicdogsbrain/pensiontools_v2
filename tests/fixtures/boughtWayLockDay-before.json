@@ -1,0 +1,383 @@
+{
+ "corpus 01-fresh-default.json": {
+  "retired": null,
+  "lasts": "e2d11075aeab023a",
+  "ladder": "7bff87a812eac2c4",
+  "bought": "7bff87a812eac2c4"
+ },
+ "corpus 02-pnv-draft.json": {
+  "retired": true,
+  "lasts": "1be174ce22ef4efa",
+  "ladder": "ddb230f00564abf0",
+  "bought": "9be1984e1a28649e"
+ },
+ "corpus 03-gilt-ladder-locked.json": {
+  "retired": true,
+  "lasts": "0da9f15bbd4f9540",
+  "earlierNote": "1b9092ad3fcca45a",
+  "guardrail": "74234e98afe7498f",
+  "steps": "9c6617c70cb55acc",
+  "stressWords": "82c7463118a04695"
+ },
+ "corpus 04-buckets-running.json": {
+  "retired": true,
+  "lasts": "d1d14525403a89e4",
+  "earlierNote": "ee9d52c54b30e194",
+  "guardrail": "bda1086f197943b4",
+  "steps": "2f2f6e2917f47c92",
+  "stressWords": "3f35947bc7de483e"
+ },
+ "corpus 05-saver-committed.json": {
+  "retired": false,
+  "lasts": "0944bc35d48c8396",
+  "earlierNote": "89e22231c07b38a8",
+  "guardrail": "74234e98afe7498f",
+  "steps": "3ec3c95cfbfb8834",
+  "stressWords": "3b40da290a316dca"
+ },
+ "corpus 06-pre-6.4-no-timing.json": {
+  "lasts": "d05ddbdb373719fe",
+  "earlierNote": "74234e98afe7498f",
+  "guardrail": "74234e98afe7498f",
+  "steps": "41ab5f1e98562afa",
+  "stressWords": "73efe29cc66dd94b"
+ },
+ "corpus 07-pre-6.13-flat-params.json": {
+  "retired": true,
+  "lasts": "c81d80d5b79e4156",
+  "ladder": "75dc8a8e18dd09ba",
+  "bought": "487a4ac668f77037"
+ },
+ "corpus 08-dotted-keys.json": {
+  "lasts": "00ecf7ee1e597e8c",
+  "ladder": "0e606bb0ea6a30ad",
+  "bought": "64be413b7ffa9e6f"
+ },
+ "corpus 09-couple-a.json": {
+  "retired": true,
+  "lasts": "36acf99015fdb926",
+  "ladder": "728294b986d20138",
+  "bought": "000a012f7a945473"
+ },
+ "corpus 10-couple-b.json": {
+  "retired": false,
+  "lasts": "3ad83927bb0f2589",
+  "ladder": "a02a9639f9fd079a",
+  "bought": "5515e1153c0018ad"
+ },
+ "corpus 11-guest-demo.json": {
+  "retired": true,
+  "lasts": "bc38ca118e34762b",
+  "ladder": "390b6225ce5997b9",
+  "bought": "03fad355e7ee9a28"
+ },
+ "corpus 12-lumpy-db-gia.json": {
+  "retired": true,
+  "lasts": "ab4b110d5786ae1b",
+  "ladder": "187bdcb0f9df6e4a",
+  "bought": "e37d508061c14988"
+ },
+ "corpus 13-stopped-drawing-since.json": {
+  "retired": true,
+  "lasts": "e2c73d466875ccef",
+  "earlierNote": "e48c44bbb02041b2",
+  "guardrail": "74234e98afe7498f",
+  "steps": "5e5e8d1069829e1a",
+  "stressWords": "d3946bfdeb991533"
+ },
+ "corpus 18-moved-to-new-plan-next.json": {
+  "retired": true,
+  "lasts": "92bc5d216976022a",
+  "ladder": "29e7774dcd87a333",
+  "bought": "a745ebeb198500ce"
+ },
+ "corpus 18-moved-to-new-plan.json": {
+  "retired": true,
+  "lasts": "bc74e195fb099bed",
+  "earlierNote": "498121b22e3d392b",
+  "guardrail": "22078daa39e77e1f",
+  "steps": "3411ad4d2bded441",
+  "stressWords": "d28b15f5b85392e4"
+ },
+ "corpus 19-back-to-work-saving.json": {
+  "retired": false,
+  "lasts": "e9107b054d75d612",
+  "ladder": "01121d0ff5e457aa",
+  "bought": "6e4dd4b094cfd251"
+ },
+ "corpus 19-back-to-work.json": {
+  "retired": true,
+  "lasts": "c1b5eebafc6f2204",
+  "earlierNote": "daa346cd1b0c2e0e",
+  "guardrail": "1231e5ac96c7034e",
+  "steps": "b1d8ceba4bd84c6b",
+  "stressWords": "61b730d791e167ae"
+ },
+ "corpus 20-locked-start-after-stop.json": {
+  "retired": true,
+  "lasts": "385b44b4b18a7116",
+  "earlierNote": "903ba9e2e6238bc5",
+  "guardrail": "74234e98afe7498f",
+  "steps": "9c6617c70cb55acc",
+  "stressWords": "9d60271c86e3b32a"
+ },
+ "stored closed.json": {
+  "retired": true,
+  "lasts": "bc74e195fb099bed",
+  "earlierNote": "498121b22e3d392b",
+  "guardrail": "22078daa39e77e1f",
+  "steps": "3411ad4d2bded441",
+  "stressWords": "d28b15f5b85392e4"
+ },
+ "stored linked-a.json": {
+  "retired": true,
+  "lasts": "36acf99015fdb926",
+  "ladder": "728294b986d20138",
+  "bought": "000a012f7a945473"
+ },
+ "stored linked-b.json": {
+  "retired": false,
+  "lasts": "3ad83927bb0f2589",
+  "ladder": "a02a9639f9fd079a",
+  "bought": "5515e1153c0018ad"
+ },
+ "stored locked-before-charges.json": {
+  "lasts": "d05ddbdb373719fe",
+  "earlierNote": "74234e98afe7498f",
+  "guardrail": "74234e98afe7498f",
+  "steps": "41ab5f1e98562afa",
+  "stressWords": "73efe29cc66dd94b"
+ },
+ "stored locked-ladder-before-kept-yield.json": {
+  "retired": true,
+  "lasts": "4d57029d4a43c1e0",
+  "earlierNote": "903ba9e2e6238bc5",
+  "guardrail": "74234e98afe7498f",
+  "steps": "9c6617c70cb55acc",
+  "stressWords": "9d60271c86e3b32a"
+ },
+ "stored locked-with-months.json": {
+  "retired": true,
+  "lasts": "d1d14525403a89e4",
+  "earlierNote": "ee9d52c54b30e194",
+  "guardrail": "bda1086f197943b4",
+  "steps": "2f2f6e2917f47c92",
+  "stressWords": "3f35947bc7de483e"
+ },
+ "stored open-pots-and-valves.json": {
+  "retired": true,
+  "lasts": "0086dfa0dfce2e00",
+  "ladder": "5c6906c5b7600acd",
+  "bought": "6db343e8c37c252b"
+ },
+ "stored saved-list.json": {
+  "retired": true,
+  "lasts": "ab4b110d5786ae1b",
+  "ladder": "187bdcb0f9df6e4a",
+  "bought": "e37d508061c14988"
+ },
+ "stored saver-from-answer.json": {
+  "retired": false,
+  "lasts": "0944bc35d48c8396",
+  "earlierNote": "89e22231c07b38a8",
+  "guardrail": "74234e98afe7498f",
+  "steps": "3ec3c95cfbfb8834",
+  "stressWords": "3b40da290a316dca"
+ },
+ "stored successor.json": {
+  "retired": true,
+  "lasts": "92bc5d216976022a",
+  "ladder": "29e7774dcd87a333",
+  "bought": "a745ebeb198500ce"
+ },
+ "walk households-a.json same 0": {
+  "retired": true,
+  "lasts": "23c43dc255db297e",
+  "ladder": "e37a87ea30018960",
+  "bought": "1efcdbf8554527f4"
+ },
+ "walk households-a.json same 1": {
+  "retired": true,
+  "lasts": "316a1529d4a11cc4",
+  "ladder": "5fbf2bb632bb3664",
+  "bought": "d5d1b7e27733948b"
+ },
+ "walk households-a.json apart 0": {
+  "retired": true,
+  "lasts": "3553f73fe2950d8e",
+  "ladder": "d93edb4c44b8fd23",
+  "bought": "ab7c7702206a8914"
+ },
+ "walk households-a.json apart 1": {
+  "retired": false,
+  "lasts": "2c8a008dccbd9e2a",
+  "ladder": "fc7451d5fca17377",
+  "bought": "3b31b8fb3d2600ca"
+ },
+ "walk households-a.json finalsalary 0": {
+  "retired": true,
+  "lasts": "933d9f356d351624",
+  "ladder": "c779d7ec75c163b8",
+  "bought": "4c553c502013ec0f"
+ },
+ "walk households-a.json finalsalary 1": {
+  "retired": true,
+  "lasts": "0369738f73bce3c3",
+  "ladder": "94baff78e9ca497a",
+  "bought": "65f03730a92f3aa7"
+ },
+ "walk households-a.json bigsmall 0": {
+  "retired": true,
+  "lasts": "80eef8f74f8eba6c",
+  "ladder": "a4ef8f37dcfc01d7",
+  "bought": "039f3fd4df228aad"
+ },
+ "walk households-a.json bigsmall 1": {
+  "retired": true,
+  "lasts": "21a17ff6382a26fc",
+  "ladder": "f3100633bd5d0e3d",
+  "bought": "09b7b8b1183528e1"
+ },
+ "walk households-a.json locked 0": {
+  "retired": true,
+  "lasts": "c3382797528fe3cc",
+  "earlierNote": "e48c44bbb02041b2",
+  "guardrail": "74234e98afe7498f",
+  "steps": "5e5e8d1069829e1a",
+  "stressWords": "d3946bfdeb991533"
+ },
+ "walk households-a.json locked 1": {
+  "retired": false,
+  "lasts": "3ad83927bb0f2589",
+  "ladder": "a02a9639f9fd079a",
+  "bought": "5515e1153c0018ad"
+ },
+ "walk households-a.json unmarried 0": {
+  "retired": true,
+  "lasts": "659686cf16d7035d",
+  "ladder": "02deb5dcd4f3738a",
+  "bought": "18cf6dd3fce63bbf"
+ },
+ "walk households-a.json unmarried 1": {
+  "retired": false,
+  "lasts": "7f19a4e2da6b1fb3",
+  "ladder": "42421a22d605e92d",
+  "bought": "ffd16a44b5b03b65"
+ },
+ "walk households-a.json home 0": {
+  "retired": true,
+  "lasts": "c49fead829d82a85",
+  "ladder": "38eacc72fe590f1b",
+  "bought": "7ed43d944d4b6747"
+ },
+ "walk households-a.json home 1": {
+  "retired": true,
+  "lasts": "69a882fbf723d893",
+  "ladder": "7bff87a812eac2c4",
+  "bought": "7bff87a812eac2c4"
+ },
+ "walk households-a.json single 0": {
+  "retired": true,
+  "lasts": "ee41b823f1bd8762",
+  "ladder": "d816bd901dd25d85",
+  "bought": "88da7e5251832a06"
+ },
+ "walk households-b.json sameYear 0": {
+  "retired": false,
+  "lasts": "0b247852755e6f38",
+  "ladder": "427a5bdc24ae578a",
+  "bought": "3f1685a2f0c53d57"
+ },
+ "walk households-b.json sameYear 1": {
+  "retired": false,
+  "lasts": "392661f2b3beb5a9",
+  "ladder": "807814df5294b43e",
+  "bought": "81442bd342bd9270"
+ },
+ "walk households-b.json apart 0": {
+  "retired": false,
+  "lasts": "059b57a3de679281",
+  "ladder": "6c84a90ff4096f02",
+  "bought": "3ae26cad4001f52e"
+ },
+ "walk households-b.json apart 1": {
+  "retired": false,
+  "lasts": "9bcecb47460f02fa",
+  "ladder": "8c538595eb9b2fa2",
+  "bought": "e4942ec20b69dec5"
+ },
+ "walk households-b.json oneDrawing 0": {
+  "retired": false,
+  "lasts": "3c08f7b41df146d6",
+  "ladder": "d2a3ebebfed7c16c",
+  "bought": "367f813244323d80"
+ },
+ "walk households-b.json oneDrawing 1": {
+  "retired": true,
+  "lasts": "4ded8e7ccaede407",
+  "ladder": "45a7e30aca473d82",
+  "bought": "2797377c4028e155"
+ },
+ "walk households-b.json ladder 0": {
+  "retired": false,
+  "lasts": "3ad83927bb0f2589",
+  "ladder": "a02a9639f9fd079a",
+  "bought": "5515e1153c0018ad"
+ },
+ "walk households-b.json ladder 1": {
+  "retired": true,
+  "lasts": "c3382797528fe3cc",
+  "earlierNote": "e48c44bbb02041b2",
+  "guardrail": "74234e98afe7498f",
+  "steps": "5e5e8d1069829e1a",
+  "stressWords": "d3946bfdeb991533"
+ },
+ "walk households-b.json small 0": {
+  "retired": false,
+  "lasts": "c2eef7dedd88b142",
+  "ladder": "e85eb2f6a8798918",
+  "bought": "79f8eaf63db68ecc"
+ },
+ "walk households-b.json small 1": {
+  "retired": false,
+  "lasts": "d6e1580cb4c19305",
+  "ladder": "b8de317ed690e39d",
+  "bought": "7edbb69336e04bf3"
+ },
+ "walk households-b.json large 0": {
+  "retired": false,
+  "lasts": "76fca6731d986b62",
+  "ladder": "03da2dc91b643f38",
+  "bought": "ecb9c3f35c9c4267"
+ },
+ "walk households-b.json large 1": {
+  "retired": false,
+  "lasts": "46cbe1b612e7f076",
+  "ladder": "3f2a22d11e55aafc",
+  "bought": "06ad1c82e2b478a5"
+ },
+ "walk households-b.json single 0": {
+  "retired": false,
+  "lasts": "9bcecb47460f02fa",
+  "ladder": "8c538595eb9b2fa2",
+  "bought": "e4942ec20b69dec5"
+ },
+ "walk savers.json onCourse 0": {
+  "retired": false,
+  "lasts": "77b5503acdcdb68d",
+  "ladder": "e942b4c9fefc41d2",
+  "bought": "a9f1fb3be1fbf805"
+ },
+ "walk savers.json ahead 0": {
+  "retired": false,
+  "lasts": "7d850d084bdea9f8",
+  "ladder": "72d1d7aa99f21f09",
+  "bought": "f2722341012b9057"
+ },
+ "walk savers.json large3 0": {
+  "retired": false,
+  "lasts": "cada9ef62875c60c",
+  "ladder": "02077c49cc7157bf",
+  "bought": "169819fa9fde8c17"
+ }
+}

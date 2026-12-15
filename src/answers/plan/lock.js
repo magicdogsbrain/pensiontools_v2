@@ -34,6 +34,7 @@ import { seedSettingsOf } from '../../services/HeldToday.js';
 import { DECISION_SEED_KEYS, LOCK_WRITES, UNLOCK_WRITES, DOCUMENT_WRITES, BOOKKEEPING_WRITES, LATER_DRAFT_WRITES, LOCK_AS_READ_WRITES, LOCK_POTS_KEYS } from './schema.js';
 import { isChargesPct } from '../../services/Charges.js';
 import { isIsaGrowth } from '../../services/IsaGrowth.js';
+import { ACCESS_METHODS } from '../../reading/access.js';
 import { applyPatch } from './about.js';
 import { laterDraftPatch } from './moveStart.js';
 import { dayWords } from './dates.js';
@@ -108,6 +109,10 @@ export function lockPatch(plan, { now, run, entries = [] }) {
   const st = plan.stressTool && isObj(plan.stressTool.settings) ? plan.stressTool.settings : null;
   if (st && isChargesPct(st.chargesPct)) asRead['stressTool.settings.chargesPct'] = st.chargesPct;
   if (st && isIsaGrowth(st.isaGrowth)) asRead['stressTool.settings.isaGrowth'] = st.isaGrowth;
+  // (7.26.1) how the tax-free part is taken, as the run read it: with nothing chosen a draft reads the one default rule (a quarter
+  // of each payment tax-free: reading/access.js), a locked plan with nothing stored reads every pound taxed, so a lock that did
+  // not write it would leave the locked plan testing another plan than its document's (on the day it was locked)
+  if (st && !ACCESS_METHODS.includes(st.accessMethod) && ACCESS_METHODS.includes(ss.accessMethod)) asRead['stressTool.settings.accessMethod'] = ss.accessMethod;
   // 1d. (7.26.0) the pots it was priced on, when the plan read them from what is held (PlanReading.withHeldPots `potsFrom`):
   // a locked plan reads its own pots, so they are written down, each that differs from the one saved; as 1c, out of `previous`
   if (st && isObj(ss.potsFrom)) {

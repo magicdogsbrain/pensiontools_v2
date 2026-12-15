@@ -5632,10 +5632,10 @@
       // The words (src/ui/startingPotsWords.js): retiring later, the pots at retirement every run starts from; a plan made from a V7 answer, the answer's own figure too.
       // a plan still saving: the pot at the stop and the pension today are the reading's (src/reading/atStop.js, step F1), marked
       // (step F2) the State Pension note is the reading's (src/reading/statePension.js): said only when it is assumed, in both views' words
-      const paint = (fromAnswer, locked, atStop, sp) => ['mcStartSummary', 'histStartSummary', 'scenStartSummary'].forEach((id) => { const el = document.getElementById(id); if (el) el.innerHTML = startSummaryHtml(s, { fromAnswer, locked, atStop, sp, now: todayOf() }); });   // + the charge the runs take (6.19.0)
+      const paint = (fromAnswer, locked, atStop, sp, lockedPots) => ['mcStartSummary', 'histStartSummary', 'scenStartSummary'].forEach((id) => { const el = document.getElementById(id); if (el) el.innerHTML = startSummaryHtml(s, { fromAnswer, locked, atStop, sp, now: todayOf(), lockedPots: locked === true ? lockedPots : null }); });   // (7.26.1) a locked plan: the pots its document says it was locked with   // + the charge the runs take (6.19.0)
       const atStopOf = async () => { const sc = await getActiveScenarioAsync(); return sc ? potAtStop(sc, contextFor(sc, { now: todayOf() })) : null; };
       const spOf = async () => { const sc = await getActiveScenarioAsync(); return sc ? statePensionOf(sc, contextFor(sc, { now: todayOf() })) : null; };
-      paint(null, null, null, null); Promise.all([planFromAnswer().catch(() => null), planIsLocked().catch(() => null), atStopOf().catch(() => null), spOf().catch(() => null)]).then(([fa, locked, at, sp]) => paint(fa || null, locked, at, sp));
+      paint(null, null, null, null, null); Promise.all([planFromAnswer().catch(() => null), planIsLocked().catch(() => null), atStopOf().catch(() => null), spOf().catch(() => null), getActivePlanDocument().catch(() => null)]).then(([fa, locked, at, sp, doc]) => paint(fa || null, locked, at, sp, doc && doc.pots ? doc.pots : null));
     }
 
     // Refresh the stress sub-tab summaries from current settings (called on tab switch).

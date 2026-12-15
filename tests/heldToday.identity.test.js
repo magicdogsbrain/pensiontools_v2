@@ -120,6 +120,28 @@ export const MIX_MOVED = Object.freeze({
   'stored closed.json': 'the same closed plan stored at version 4'
 });
 
+/**
+ * (7.26.1) A locked plan's starting balances on the Stress tester say the pots it was locked with, and where its document
+ * says they came from, in the one wording (src/reading/potsFrom.js), never "Edit them in the Settings tab": a locked plan's
+ * settings cannot be edited. Only `stressWords` may move on these, each named; everything else reads as 7.25.1 read it.
+ */
+const LOCKED = 'a locked plan: its starting balances are the pots it was locked with';
+export const LOCKED_START_WORDS = Object.freeze({
+  'corpus 03-gilt-ladder-locked.json': LOCKED + ' (its ladder is bought from them)',
+  'corpus 04-buckets-running.json': LOCKED,
+  'corpus 06-pre-6.4-no-timing.json': LOCKED,
+  'corpus 13-stopped-drawing-since.json': LOCKED,
+  'corpus 18-moved-to-new-plan.json': LOCKED + ' (a closed plan)',
+  'corpus 19-back-to-work.json': LOCKED,
+  'corpus 20-locked-start-after-stop.json': LOCKED,
+  'stored closed.json': LOCKED + ' (the closed plan stored at version 4)',
+  'stored locked-before-charges.json': LOCKED,
+  'stored locked-ladder-before-kept-yield.json': LOCKED + ' (its ladder is bought from them)',
+  'stored locked-with-months.json': LOCKED,
+  'walk households-a.json locked 0': LOCKED,
+  'walk households-b.json ladder 1': LOCKED + ' (its ladder is bought from them)'
+});
+
 describe('the corpus', () => {
   it('every plan here was read on 7.25.1 too', () => { expect(Object.keys(BEFORE).sort()).toEqual(CASES.map((c) => c.name).sort()); });
   it('it holds locked plans, plans still saving and plans that have stopped and are not locked', () => {
@@ -137,9 +159,17 @@ describe('the corpus', () => {
 
 describe('nothing moves where it was already right: every reading 7.25.1 gave, on every plan not named in MOVED', () => {
   for (const c of CASES) {
-    it(c.name + (MOVED[c.name] ? ' (moves: ' + MOVED[c.name].why + ')' : MIX_MOVED[c.name] ? ' (the mix today moves: ' + MIX_MOVED[c.name] + ')' : ''), () => {
-      const now = digestsOf(readingsOf(c.plan));
-      const was = BEFORE[c.name];
+    it(c.name + (MOVED[c.name] ? ' (moves: ' + MOVED[c.name].why + ')' : MIX_MOVED[c.name] ? ' (the mix today moves: ' + MIX_MOVED[c.name] + ')' : '') + (LOCKED_START_WORDS[c.name] ? ' (7.26.1: ' + LOCKED_START_WORDS[c.name] + ')' : ''), () => {
+      const r = readingsOf(c.plan);
+      const now = digestsOf(r);
+      const was = { ...BEFORE[c.name] };
+      if (LOCKED_START_WORDS[c.name]) {
+        expect(isLocked(c.plan)).toBe(true);
+        expect(now.stressWords, 'the starting balances move').not.toBe(was.stressWords);
+        expect(r.stressWords).toMatch(/the pots your plan was locked with/);
+        expect(r.stressWords).not.toMatch(/Edit them/);
+        was.stressWords = now.stressWords;
+      }
       if (MIX_MOVED[c.name] && !MOVED[c.name]) {
         expect(now.mixToday, 'the mix today moves').not.toBe(was.mixToday);
         expect({ ...now, mixToday: null }).toEqual({ ...was, mixToday: null });

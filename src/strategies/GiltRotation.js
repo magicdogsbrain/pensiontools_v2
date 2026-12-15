@@ -20,6 +20,7 @@ import { accretedValue, yearsToMaturity, ladderWealthByYear, rungKeyOf } from '.
 // so the preview's page can read the block without the engine; it keeps its name here for the engine and the planner.
 import { splitLadderAtAge } from '../services/RotationStatus.js';
 import { spIn, otherIn, monthsOf } from '../services/PaidYear.js';
+import { ownMonthlyPath, ownSeed, HIST_KEY } from '../services/OwnHolding.js';
 export { splitLadderAtAge };
 
 /**
@@ -61,27 +62,79 @@ export function spareGrowthRuns(N, spare, chargeM, runs = 400, shock = null, not
  * @param {number[]} series  monthly index, series[off] is month 0
  * @param {number} off       start offset into series
  * @param {object} ctx       precomputed context (see rotationPathsCtx)
+ * @param {number[][]|null} ownPaths  as held only: each holding of the person's own's monthly index for this future, aligned
+ *                           with month 0 (services/OwnHolding.js ownMonthlyPath; heldOwnPaths below)
  * @returns {{ wealth:number[], income:number[], failAge:number|null, triggeredYear:number|null, paidShort:number }}
+ *
+ * AS HELD (the test as held, strategies/AsHeld.js heldLadderCtx: `ctx.held`; absent, every line below runs as it always
+ * did). The ladder pays, by contract, the part of each year's need it holds (`held.contract[y]`, at most the need; what a
+ * rung pays above the need goes into cash when it pays, `held.surplus[y]`). What it does not pay — a year it does not hold,
+ * or holds short — is drawn from the money outside it MONTH BY MONTH, at the start of each month, in the order given
+ * (`held.order`: groups of kinds, a group drawn in proportion): cash and bonds keep their real value, shares ride the series
+ * (charged as the sleeve is), each holding of the person's own rides its own path (charged likewise). The money outside the
+ * ladder takes the place of the money left over (`spare`): it fills a sold year the sleeve cannot pay, at the year's end as
+ * the spare does, and the wealth reads it where the spare was. A year first short is the future's fail year; `short[y]` is
+ * what each year left unpaid and `outside[y]` the money outside the ladder at the start of each year.
+ * THE SALE (P4, a try; absent: as always): `ctx.fallFrom` 'start' measures the fall from the level at the start of the run,
+ * never from a later high ('high', the default, is the running high); `ctx.trigger` its size; the years sold are the split
+ * the ctx carries (rotationPathsCtx: above the cut age, or a split handed in).
  */
-export function runRotationPath(series, off, ctx) {
+export function runRotationPath(series, off, ctx, ownPaths = null) {
   const { N, startAge, cutAge, trigger, split, keptWealthByYear, blockWealthByYear, needAt, otherAtY, spAtY, lastRotateYear } = ctx;
   const chargeM = Number.isFinite(ctx.chargeM) && ctx.chargeM > 0 && ctx.chargeM <= 1 ? ctx.chargeM : 1;
   // A part year 0 (ctx.notYetMonths, spareGrowthPath): its months before the stop or the pots' day do not move the spare and
   // cannot fire the rotation (nothing is held yet); the market's high is counted from the first month after them.
   const notYet = ctx.notYetMonths > 0 && ctx.notYetMonths < 12 ? Math.round(ctx.notYetMonths) : 0;
+  const fromStart = ctx.fallFrom === 'start';
   let ath = series[off + notYet], sleeve = 0, rotated = false, triggeredMonth = null;
+  const H = ctx.held || null;
   // The money left over after the ladder is bought. In shares (spareGrowth, 6.35.0) it moves with the series and its
   // charges (spareGrowthPath); kept, it is held at its real value, as the ladder's own figures hold it. Either way it
   // fills a rotated year the sleeve cannot pay before that year counts as cut (shares from 6.36.0, kept from 6.37.0).
-  const spareFlat = ctx.spare > 0 ? ctx.spare : 0, spareGrows = !!ctx.spareGrowth && spareFlat > 0;
+  // As held: the money outside the ladder, by kind, in its place.
+  const spareFlat = H ? H.outside0 : ctx.spare > 0 ? ctx.spare : 0, spareGrows = !H && !!ctx.spareGrowth && spareFlat > 0;
   let spare = spareFlat;
+  const pots = H ? { cash: H.pots.cash, bonds: H.pots.bonds, shares: H.pots.shares, own: H.pots.own.slice() } : null;
+  const ownNow = () => { let t = 0; for (let j = 0; j < pots.own.length; j++) t += pots.own[j]; return t; };
+  const outsideNow = () => pots.cash + pots.bonds + pots.shares + ownNow();
+  // one kind (or all the holdings of one's own, in proportion) pays what it can of `rem`; returns what it paid
+  const takeKind = (k, rem) => {
+    if (k === 'own') {
+      const tot = ownNow();
+      if (!(tot > 0)) return 0;
+      const t = Math.min(tot, rem);
+      if (pots.own.length === 1) { pots.own[0] -= t; return t; }
+      const keep = 1 - t / tot;
+      for (let j = 0; j < pots.own.length; j++) pots.own[j] *= keep;
+      return t;
+    }
+    const t = Math.min(pots[k], rem); pots[k] -= t; return t;
+  };
+  // the money outside the ladder pays what it can of `amount`, group by group in the order given; returns what it paid
+  const drawOutside = (amount) => {
+    let got = 0;
+    for (const g of H.order) {
+      if (!(amount - got > 0)) break;
+      if (g.length === 1) { got += takeKind(g[0], amount - got); continue; }
+      // a tie: each kind in proportion to what it holds
+      const vals = g.map((k) => (k === 'own' ? ownNow() : pots[k]));
+      const tot = vals.reduce((a, v) => a + v, 0);
+      if (!(tot > 0)) continue;
+      const t = Math.min(tot, amount - got);
+      g.forEach((k, i) => { if (vals[i] > 0) takeKind(k, t * vals[i] / tot); });
+      got += t;
+    }
+    return got;
+  };
   const wealth = [], income = [];
+  const short = H ? [] : null, outside = H ? [] : null;
   let failAge = null, paidShort = 0, owed = 0, lastPaid = 0;
   for (let y = 0; y <= N; y++) {
     // wealth[y] is the start of plan year y, as the ladder's own figures count it: kept rungs left to pay + the sleeve if
     // rotated (else the block's years not yet paid, as the full ladder holds them) + the spare. Until 6.36.0 the sleeve
     // was counted after the year's growth and draw — a year ahead of the rungs beside it.
-    const spareNow = spare, blockVal = rotated ? sleeve : blockWealthByYear[y];
+    const spareNow = H ? outsideNow() : spare, blockVal = rotated ? sleeve : blockWealthByYear[y];
+    if (H) outside.push(spareNow);
     if (y === N) {
       // The end of the plan: its last bought year was N − 1. Nothing more is drawn (until 6.36.0 the rotation drew a
       // year no rung was bought for, and could count it as cut); the income point repeats the last year's, as the full
@@ -90,11 +143,22 @@ export function runRotationPath(series, off, ctx) {
       wealth.push(keptWealthByYear[y] + blockVal - spareFlat + spareNow);
       break;
     }
+    // as held: what the ladder pays of this year by contract, what the money outside it pays month by month
+    const needH = H ? needAt(y) : 0, contract = H ? H.contract[y] : 0, gap = H ? Math.max(0, needH - contract) : 0;
+    const m0 = Math.max(y * 12, notYet);
+    const gapM = gap > 0 ? gap / ((y + 1) * 12 - m0) : 0;
+    let gapPaid = 0;
+    if (H && H.surplus[y] > 0) pots.cash += H.surplus[y];
     // walk this plan year's months
-    for (let m = Math.max(y * 12, notYet); m < (y + 1) * 12 && off + m + 1 < series.length; m++) {
+    for (let m = m0; m < (y + 1) * 12 && off + m + 1 < series.length; m++) {
+      if (gapM > 0) gapPaid += drawOutside(gapM);
       if (spareGrows) { spare *= series[off + m + 1] / series[off + m]; if (chargeM !== 1) spare *= chargeM; }
+      if (H) {
+        if (pots.shares > 0) { pots.shares *= series[off + m + 1] / series[off + m]; if (chargeM !== 1) pots.shares *= chargeM; }
+        for (let j = 0; j < pots.own.length; j++) if (pots.own[j] > 0 && ownPaths && ownPaths[j]) { pots.own[j] *= ownPaths[j][m + 1] / ownPaths[j][m]; if (chargeM !== 1) pots.own[j] *= chargeM; }
+      }
       const lvl = series[off + m];
-      if (lvl > ath) ath = lvl;
+      if (lvl > ath && !fromStart) ath = lvl;
       if (!rotated && y <= lastRotateYear && lvl <= (1 - trigger) * ath) {
         rotated = true; triggeredMonth = m;
         // sell the block at its accreted value; proceeds become the equity sleeve
@@ -108,6 +172,24 @@ export function runRotationPath(series, off, ctx) {
       }
     }
     const age = startAge + y;
+    if (H) {
+      // as held: the ladder's part by contract while its rung is owned; once sold, the sleeve pays that part and the money
+      // outside the ladder fills what the sleeve cannot, at the year's end (as the spare does); the gap was paid month by month
+      const sold = ctx.soldAges ? ctx.soldAges.has(age) : age > cutAge;
+      let paidC = contract;
+      if (sold && rotated) {
+        const take = Math.min(sleeve, contract); sleeve -= take; paidC = take;
+        if (paidC < contract) paidC += drawOutside(contract - paidC);
+      }
+      const paid = paidC + gapPaid;
+      if (sold || gap > 0) owed += needH;
+      if (paid < needH - 1) { paidShort += needH - paid; if (failAge == null) failAge = age; }
+      short.push(Math.max(0, needH - paid));
+      lastPaid = paid;
+      income.push(paid + spAtY(y) + otherAtY(y));
+      wealth.push(keptWealthByYear[y] + blockVal - spareFlat + spareNow);
+      continue;
+    }
     const need = needAt(y);
     let paid = need;                                   // contracted while the rung is still owned
     // Only the years the sold block paid for are the sleeve's. A gilt paying two years either side of the cut age is
@@ -132,12 +214,26 @@ export function runRotationPath(series, off, ctx) {
     // never rotated ended with the block's whole income on top of what the full ladder leaves.
     wealth.push(keptWealthByYear[y] + blockVal - spareFlat + spareNow);
   }
-  return { wealth, income, failAge, triggeredYear: triggeredMonth == null ? null : Math.floor(triggeredMonth / 12), paidShort, owed };
+  const out = { wealth, income, failAge, triggeredYear: triggeredMonth == null ? null : Math.floor(triggeredMonth / 12), paidShort, owed };
+  if (H) { out.short = short; out.outside = outside; }
+  return out;
 }
 
-export function rotationPathsCtx(plan, p, { cutAge, trigger }) {
+/** As held: each holding of the person's own's monthly path for one future (none when there is none to ride). */
+export function heldOwnPaths(ctx, series, off, key) {
+  const own = ctx && ctx.held && Array.isArray(ctx.held.own) ? ctx.held.own : [];
+  if (!own.length) return null;
+  const months = (ctx.N + 1) * 12;
+  return own.map((h, j) => ownMonthlyPath(h, series, off, months, ownSeed(key, j)));
+}
+
+/**
+ * The rotation's context for a ladder plan. `split` (as held, a sale of the last years as a try: strategies/AsHeld.js) is the
+ * block to sell, handed in; absent, the rungs whose every year funds an age above `cutAge` (splitLadderAtAge), as always.
+ */
+export function rotationPathsCtx(plan, p, { cutAge, trigger, split: given = null }) {
   const N = p.durationYears;
-  const split = splitLadderAtAge(plan, cutAge);
+  const split = given || splitLadderAtAge(plan, cutAge);
   // years to maturity per sold order (from the plan's first tax year)
   const firstTY = plan.firstTaxYear;
   // Both ends in UTC (yearsToMaturity): a local 6 April is an hour (UK) to half a day (elsewhere) off, which moved the
@@ -171,7 +267,7 @@ export function runRotationWindows(ctx) {
   const hist = getRtr();
   const months = (ctx.N + 1) * 12;
   const out = [];
-  for (let s = 0; s + months < hist.length; s++) out.push(runRotationPath(hist, s, ctx));
+  for (let s = 0; s + months < hist.length; s++) out.push(runRotationPath(hist, s, ctx, heldOwnPaths(ctx, hist, s, HIST_KEY + s)));
   return out;
 }
 
@@ -180,7 +276,7 @@ export function runRotationMonteCarlo(ctx, runs = 400) {
   const out = [];
   for (let i = 0; i < runs; i++) {
     const rtr = shockRtr(bootstrapPaths(i * 7919 + 3, months + 1, 60).rtr, ctx.shock);   // the shared per-future market (a row's shock: 7.9.0)
-    out.push(runRotationPath(rtr, 0, ctx));
+    out.push(runRotationPath(rtr, 0, ctx, heldOwnPaths(ctx, rtr, 0, i)));
   }
   return out;
 }

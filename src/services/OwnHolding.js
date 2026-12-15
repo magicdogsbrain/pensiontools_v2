@@ -121,7 +121,7 @@ export function ownMonthlyPath(h, series, off, months, seed) {
     const i = off + k;
     const x = series && i + 1 < series.length && series[i] > 0 ? Math.log(series[i + 1] / series[i]) : muM;
     const e = gaussianRandom(0, 1, rng);
-    out[k + 1] = out[k] * Math.exp(mm + rho * v * (x - muM) / sdY + ind * vm * e);
+    out[k + 1] = out[k] * Math.exp(mm + (sdY > 0 ? rho * v * (x - muM) / sdY : 0) + ind * vm * e);
   }
   return out;
 }
@@ -140,7 +140,7 @@ export function ownYearlyReturns(h, rtr, off, years, seed) {
   for (let y = 0; y < years; y++) {
     const a = off + 12 * y, b = a + 12;
     const x = rtr && b < rtr.length && rtr[a] > 0 ? Math.log(rtr[b] / rtr[a]) : muY;
-    const z = (x - muY) / sdY;
+    const z = sdY > 0 ? (x - muY) / sdY : 0;
     const e = gaussianRandom(0, 1, rng);
     out[y] = Math.exp(m + v * (rho * z + ind * e)) - 1;
   }

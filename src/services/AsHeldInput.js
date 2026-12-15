@@ -1,0 +1,126 @@
+/**
+ * THE TEST AS HELD — its inputs, made whole (engine lane). Two optional, in-memory inputs the one test reads when they are
+ * given (strategies/stressTest.js stressTestStrategy: `p.held`, `p.pensionDraw`); with neither, every run is the run it
+ * always was. Nothing here is stored, and nothing here runs: it only checks and fills.
+ *
+ *   held = {
+ *     ladder:  [{ year, pays }],    the tax years (2031 = 2031/32) the person's ladder pays, and how much, today's money —
+ *                                   a ladder way's cash years count when their money is held set aside for them
+ *     outside: { shares, cash, bonds, diversifiers, own: [{ amount, growth, swings, link } | { amount, preset }] },
+ *                                   money not in the ladder, today's money (services/OwnHolding.js for `own`); on Pots &
+ *                                   Valves and Buckets, the pension's pots by class (`diversifiers` is read there only)
+ *     order:   ['cash', 'bonds', 'own', 'shares'],   optional, the order the outside money pays a year the ladder does not;
+ *                                   an inner list is a tie, drawn in proportion: ['cash', 'bonds', ['own', 'shares']]
+ *     sale:    { from: 'high' | 'start', fall, aboveAge | lastYears }   optional, a sale of ladder years on a fall, as a try
+ *                                   (the rotation's rule; absent: the way's own — the running high, its trigger, above its cut age)
+ *   }
+ *   pensionDraw = { monthly, rises: 'prices' | 'none', untilTaxYear }   what is taken from the pension before tax, a month,
+ *                                   today's money, for every tax year to `untilTaxYear` (inclusive); after it the plan's own steps
+ */
+
+/** The ways that can run as held, and the reason key for every other. */
+export const AS_HELD_LADDER_WAYS = Object.freeze(['full-il-gilt', 'gilt-rotation']);
+export const AS_HELD_POT_WAYS = Object.freeze(['pots-and-valves', 'buckets-in-order']);
+export const canRunAsHeld = (strategyId) => AS_HELD_LADDER_WAYS.includes(strategyId) || AS_HELD_POT_WAYS.includes(strategyId);
+
+/**
+ * Why a plan cannot be run as held (never a guess):
+ *   wayNotHeld   its way of drawing buys its income inside the test (Ladder & Ratchet, the floors, Bridge & engine): what a person
+ *                holds cannot stand in for what the test buys as it goes
+ *   saving       the plan's first year of drawing is still ahead: what is held today is not what will be held then
+ *   noHeld       nothing was said about what is held (and no pension draw either)
+ *   noPlan       there is no plan to read
+ */
+export const HELD_REASONS = Object.freeze({ wayNotHeld: 'wayNotHeld', saving: 'saving', noHeld: 'noHeld', noPlan: 'noPlan' });
+
+/**
+ * Each simplification a run as held makes, by key (a result's `assumes` lists the ones it made). The words are ours, for
+ * the code and the lead; a page words them itself.
+ */
+export const ASSUMES = Object.freeze({
+  cashHoldsValue: 'Cash outside the ladder keeps its real value (as the ladder engines hold cash and the money left over).',
+  bondsHoldValue: 'Bonds outside the ladder keep their real value: no market move, no default.',
+  sharesOnShareSeries: 'Shares outside the ladder follow the test\'s one share series, charged at the plan\'s fund and platform charges.',
+  ownByFigures: 'A holding of your own follows its stated growth, swings and link to shares, from its own seeded stream, charged like shares.',
+  drawnMonthly: 'A year the ladder does not pay, or pays short, is paid from the money outside it month by month, in the order given.',
+  rungSurplusToCash: 'A ladder year that pays more than the year needs puts the rest in cash when it pays.',
+  ladderPricedAsWay: 'The ladder years held are valued as the way values its own rungs (each rising from its cost to what it pays).',
+  ladderYearsOutsidePlan: 'Ladder years before the run starts or after the plan ends are left out.',
+  potsStartAsHeld: 'The pension\'s pots start as held; the way\'s own floors and targets stay as planned.',
+  isaAsPlanned: 'The ISA and the taxable account are as the plan has them.',
+  ownInSharesPot: 'A holding of your own sits inside the shares pot and is drawn and moved in proportion with it.',
+  drawInPounds: 'For the years given, the pension pays the stated draw whatever the plan\'s steps say; the way\'s cut rule does not cut it.',
+  drawLevelAt2_5: 'A draw that does not rise loses real value at a fixed 2.5% a year (the ladder engines\' assumption for sums fixed in pounds).',
+  drawLevelByFuture: 'A draw that does not rise loses real value with each future\'s own prices.',
+  saleOnFall: 'Ladder years are sold on a fall, as a try: the rule given, never bought back.'
+});
+
+/** The ladder engines' fixed inflation for sums fixed in pounds (services/PlanNeed.js lumpyByYear's assumedCpi). */
+export const LADDER_LEVEL_CPI = 0.025;
+export const DEFAULT_ORDER = Object.freeze(['cash', 'bonds', 'own', 'shares']);
+const KINDS = DEFAULT_ORDER;
+
+const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : (typeof v === 'string' && v.trim() !== '' && Number.isFinite(+v) ? +v : 0));
+const pos = (v) => Math.max(0, num(v));
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/** The order as groups (each a list of kinds drawn in proportion), every kind once, the missing ones after in the default order. */
+export function orderOf(order) {
+  const seen = new Set();
+  const groups = [];
+  for (const g of Array.isArray(order) ? order : []) {
+    const kinds = (Array.isArray(g) ? g : [g]).filter((k) => KINDS.includes(k) && !seen.has(k));
+    kinds.forEach((k) => seen.add(k));
+    if (kinds.length) groups.push(kinds);
+  }
+  for (const k of KINDS) if (!seen.has(k)) groups.push([k]);
+  return groups;
+}
+
+/** A sale on a fall made whole, or null (the way's own rule). */
+export function saleOf(sale) {
+  if (!isObj(sale)) return null;
+  const out = {};
+  if (sale.from === 'start' || sale.from === 'high') out.from = sale.from;
+  const f = num(sale.fall);
+  if (f > 0) out.fall = f > 1 ? Math.min(0.95, f / 100) : Math.min(0.95, f);
+  if (num(sale.lastYears) > 0) out.lastYears = Math.round(num(sale.lastYears));
+  else if (num(sale.aboveAge) > 0) out.aboveAge = Math.round(num(sale.aboveAge));
+  return Object.keys(out).length ? out : null;
+}
+
+/**
+ * `held` made whole: { ladder: [{ year, pays }] by year (one entry a year, summed), outside: { shares, cash, bonds, diversifiers,
+ * own: [raw holdings with an amount] }, order: groups, sale }. Null when it says nothing at all. `own` is passed on as given
+ * (services/OwnHolding.js normaliseOwn reads it where it is used).
+ */
+export function normaliseHeld(held) {
+  if (!isObj(held)) return null;
+  const by = new Map();
+  for (const r of Array.isArray(held.ladder) ? held.ladder : []) {
+    if (!isObj(r)) continue;
+    const Y = Math.round(num(r.year));
+    const v = pos(r.pays);
+    if (Y > 0 && v > 0) by.set(Y, (by.get(Y) || 0) + v);
+  }
+  const o = isObj(held.outside) ? held.outside : {};
+  const own = (Array.isArray(o.own) ? o.own : o.own ? [o.own] : []).filter((h) => isObj(h) && pos(h.amount) > 0);
+  return {
+    ladder: [...by.entries()].sort((a, b) => a[0] - b[0]).map(([year, pays]) => ({ year, pays })),
+    outside: { shares: pos(o.shares), cash: pos(o.cash), bonds: pos(o.bonds), diversifiers: pos(o.diversifiers), own },
+    order: orderOf(held.order),
+    sale: saleOf(held.sale)
+  };
+}
+
+/** `pensionDraw` made whole: { monthly, annual, rises, untilTaxYear }, or null when it draws nothing or names no year. */
+export function normalisePensionDraw(pd) {
+  if (!isObj(pd)) return null;
+  const monthly = pos(pd.monthly);
+  const until = Math.round(num(pd.untilTaxYear));
+  if (!(monthly > 0) || !(until > 0)) return null;
+  return { monthly, annual: monthly * 12, rises: pd.rises === 'none' ? 'none' : 'prices', untilTaxYear: until };
+}
+
+/** How many run years a pension draw covers: the run's first tax year to `untilTaxYear` inclusive (0 when it is already past). */
+export const drawYearsOf = (pd, runFirstTaxYear) => (pd ? Math.max(0, pd.untilTaxYear - Math.round(num(runFirstTaxYear)) + 1) : 0);

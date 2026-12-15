@@ -16,7 +16,10 @@ import { getRtr, getCpi, bootstrapPaths, annualNominal, pct, curvePricer, flatYi
 import { getStrategy } from './registry.js';
 import { runLadderWindows, runLadderMonteCarlo } from './LadderAndRatchet.js';
 import { runFlexWindows, runFlexMonteCarlo } from './FloorAndFlex.js';
-import { rotationPathsCtx, runRotationWindows, runRotationMonteCarlo, splitLadderAtAge, runRotationPath, spareGrowthRuns } from './GiltRotation.js';
+import { rotationPathsCtx, runRotationWindows, runRotationMonteCarlo, splitLadderAtAge, runRotationPath, spareGrowthRuns, heldOwnPaths } from './GiltRotation.js';
+import { normaliseHeld, normalisePensionDraw, prescribedHeldOf, heldLadderCtx, heldPotsPlan, withOwnReturns } from './AsHeld.js';
+import { canRunAsHeld, AS_HELD_LADDER_WAYS, AS_HELD_POT_WAYS, drawYearsOf, HELD_REASONS } from '../services/AsHeldInput.js';
+import { HIST_KEY } from '../services/OwnHolding.js';
 import { deriveCompareConfigs, compareAll } from './compareRunner.js';
 import { taxYearStartOf } from '../services/PlanTiming.js';
 import { spIn, otherIn, monthsOf, needAtK, paidYearOf } from '../services/PaidYear.js';
@@ -277,7 +280,9 @@ function pnvTest(p, configs) {
   const planYears = p.durationYears;
   const END = configs.END;
   const hist = [];
-  for (let s = 0; s < rtr.length - END; s += (p.stride || 1)) hist.push({ s, ...pnvRun(p.pnvCfg, annualNominal(rtr, cpi, s, planYears), s, planYears, p.startAge) });
+  // (as held, a holding of the person's own adds its yearly return from its own stream: strategies/AsHeld.js withOwnReturns —
+  // without one, the very returns given)
+  for (let s = 0; s < rtr.length - END; s += (p.stride || 1)) hist.push({ s, ...pnvRun(p.pnvCfg, withOwnReturns(annualNominal(rtr, cpi, s, planYears), p.pnvCfg, rtr, s, planYears, HIST_KEY + s), s, planYears, p.startAge) });
   const mc = [];
   const runs = p.mcRuns || 400;
   // Seed i*7919+3 is the SAME as runFlexMonteCarlo / runLadderMonteCarlo: future i is one market for every strategy.
@@ -286,7 +291,7 @@ function pnvTest(p, configs) {
   const lives = p.stopLives ? stopPotsByLife(p.stopLives.core, runs) : null;
   for (let i = 0; i < runs; i++) {
     if (lives) { const l = stopLifeOf(p, lives, i, END); mc.push(pnvRun(l.cfg, l.returns, i, planYears, p.startAge)); continue; }
-    const path = shockPath(bootstrapPaths(i * 7919 + 3, END), p.shock); mc.push(pnvRun(p.pnvCfg, annualNominal(path.rtr, path.cpi, 0, planYears), i, planYears, p.startAge));
+    const path = shockPath(bootstrapPaths(i * 7919 + 3, END), p.shock); mc.push(pnvRun(p.pnvCfg, withOwnReturns(annualNominal(path.rtr, path.cpi, 0, planYears), p.pnvCfg, path.rtr, 0, planYears, i), i, planYears, p.startAge));
   }
   const terms = mc.map((w) => w.terminal);
   return {
@@ -773,8 +778,12 @@ export function rotationReplay(p, startYear, configs = deriveCompareConfigs(p)) 
 function rotationTest(p, configs) {
   const { base, cutAge, trigger, ctx } = rotationSetup(p, configs);
   if (!ctx) return { ...base, strategyIdHint: 'gilt-rotation' };
-  const plan = base.plan;
   if (!ctx.split.soldOrders.length) return fullGiltTest(p, configs);   // nothing above the cut: it IS the full ladder
+  return rotationResultOf(p, base.plan, cutAge, trigger, ctx);
+}
+
+/** The rotation's result from its context: its walks over every real start and every future, read as every reader reads them. */
+function rotationResultOf(p, plan, cutAge, trigger, ctx) {
   const N = p.durationYears;
   const hist = runRotationWindows(ctx);
   const mc = runRotationMonteCarlo(ctx, p.mcRuns || 400);
@@ -789,6 +798,7 @@ function rotationTest(p, configs) {
   const coverage = 100 * (1 - (mc.reduce((s2, r) => s2 + r.paidShort, 0) / Math.max(1, mc.length * Math.max(1, owed))) * (owed / Math.max(1, mc[0] ? mc[0].income.slice(0, N).reduce((a, b) => a + b, 0) : 1)));   // the plan's N years (point N repeats the last)
   const triggeredShare = mc.filter((r) => r.triggeredYear != null).length / Math.max(1, mc.length);
   return {
+    ...(ctx.held ? { _shorts: mc.map((r) => r.short) } : {}),   // as held: what each year left unpaid, per future (heldLadderTest reads it, then drops it)
     affordable: true, plan,
     ruin: { hist: ruinOf(hist), mc: ruinOf(mc) },
     ruinLabel: 'chance the rotated years (after ' + cutAge + ') are cut' + (ctx.spare > 0 ? ' once the money left over' + (ctx.spareGrowth ? ' in shares' : '') + ' is spent' : '') + ' — the floor to ' + cutAge + ' and the State Pension never fail',
@@ -807,6 +817,114 @@ function rotationTest(p, configs) {
     signature: { rotateTrigger: trigger * 100, rotateCutAge: cutAge, spareGrowth: !!ctx.spareGrowth, blockValueToday: ctx.split.blockCostToday, blockIncome: ctx.split.soldIncomeTotal, soldRungs: ctx.split.soldOrders.length, giltsCost: plan.giltsCost, total: plan.total, cash: plan.cash, spare: plan.spare, firstTaxYear: plan.firstTaxYear, triggeredShare },
     n: { hist: hist.length, mc: mc.length },
     wealthLabel: 'Unpaid rungs + the rotation block (accreted, then the equity sleeve once the trigger fires)' + (ctx.spareGrowth ? ' + the money left over in shares' : '') + ', today\'s money'
+  };
+}
+
+/**
+ * Per future, the first run year a pension draw said in pounds (P5) could not be paid in full, within the years it covers:
+ * { years: how many run years it covers, futures: how many futures fell short in them, firstYear: per future, or null }.
+ * `shorts` are per-future lists of what each year left unpaid (the ladder ways' walker) or, for Pots & Valves and Buckets,
+ * `failYears` (the year the money ran out: the draw is never cut, so a year it cannot pay is the year it runs out).
+ */
+function drawShortOf(D, { shorts = null, failYears = null } = {}) {
+  if (!(D > 0)) return null;
+  const firstYear = shorts ? shorts.map((sh) => { const y = (sh || []).findIndex((v, k) => k < D && v > 1); return y >= 0 ? y : null; })
+    : (failYears || []).map((fy) => (fy != null && fy < D ? fy : null));
+  return { years: D, futures: firstYear.filter((y) => y != null).length, firstYear };
+}
+
+/**
+ * A LADDER WAY AS HELD (the full ladder, the ladder + rotation; strategies/AsHeld.js). The way's ladder is built and priced as
+ * the way builds it (fullGiltTest's plan, bought or not); the ladder years the person holds pay by contract, and the money
+ * outside the ladder pays the rest month by month in the order given — the rotation's own walker (GiltRotation.js
+ * runRotationPath), with the rotation's rule on the years held (the ladder + rotation, or a sale given as a try) or a trigger
+ * that never fires (the full ladder). `held` absent (a pension draw alone): the way as prescribed (prescribedHeldOf). The
+ * result has the way's own shape, so every reader reads it unchanged, plus `asHeld`, `assumes` (keys: services/AsHeldInput.js
+ * ASSUMES) and, with a pension draw, `drawShort`. Held exactly as prescribed, it is the way's own result, figure for figure.
+ */
+function heldLadderTest(strategyId, p, configs) {
+  const base = fullGiltTest(p, configs, { spareRuns: false });
+  if (!base.plan) return base;
+  const plan = base.plan;
+  const H = normaliseHeld(p.held) || normaliseHeld(prescribedHeldOf(plan, p));
+  const pd = normalisePensionDraw(p.pensionDraw);
+  const D = drawYearsOf(pd, p.runFirstTaxYear || p.firstTaxYear);
+  const rotate = strategyId === 'gilt-rotation' || !!H.sale;
+  const cutAge = Math.max(p.startAge + 1, Math.min(p.params?.rotateCutAge || 75, p.startAge + p.durationYears - 2));
+  const trigger = (p.params?.rotateTrigger > 0 ? p.params.rotateTrigger : 30) / 100;
+  const { ctx, assumes, deterministic } = heldLadderCtx(plan, p, H, { rotate, cutAge, trigger, pensionDraw: pd });
+  const held = { ladderYears: H.ladder.length, ladderPays: H.ladder.reduce((a, r) => a + r.pays, 0), outside: ctx.held.outside0,
+    byKind: { cash: ctx.held.pots.cash, bonds: ctx.held.pots.bonds, shares: ctx.held.pots.shares, own: ctx.held.pots.own.reduce((a, v) => a + v, 0) }, order: H.order, ...(H.sale ? { sale: H.sale } : {}) };
+  if (rotate && ctx.split.soldOrders.length) {
+    const r = rotationResultOf(p, plan, ctx.cutAge, ctx.trigger, ctx);
+    const ds = drawShortOf(D, { shorts: r._shorts });
+    delete r._shorts;
+    return { ...r, asHeld: true, assumes, held,
+      ruinLabel: 'chance a year is not paid in full: the ladder years held pay by contract (until sold on a fall), the rest from the money outside the ladder',
+      ...(ds ? { drawShort: ds } : {}) };
+  }
+  return { ...fullLadderHeldResult(p, plan, ctx, deterministic, pd, D), asHeld: true, assumes, held };
+}
+
+/** The full ladder as held: its own result's shape (one walk when nothing moves with a market, else every start and future). */
+function fullLadderHeldResult(p, plan, ctx, deterministic, pd, D) {
+  const N = p.durationYears;
+  const sched = Array.isArray(p.targetSchedule) && p.targetSchedule.length ? p.targetSchedule : null;
+  const amountAtAge = (age) => { const k = age - p.startAge; return sched ? (sched[Math.min(k, sched.length - 1)] ?? p.targetAnnual) : p.targetAnnual; };
+  // the way's own income (fullGiltTest), less what each year left unpaid; with a pension draw, what the walk paid
+  const wayIncome = Array.from({ length: N + 1 }, (_, y) => (y < N && plan.years[y] ? plan.years[y].gross : amountAtAge(Math.min(p.startAge + y, p.startAge + N - 1))) + otherIn(p, y));
+  const incomeOf = (r) => (pd ? r.income : wayIncome.map((v, y) => v - r.short[Math.min(y, N - 1)]));
+  const planned = Array.from({ length: N }, (_, y) => ctx.needAt(y) + ctx.spAtY(y) + ctx.otherAtY(y)).reduce((a, b) => a + b, 0);
+  const flat = (arr) => ({ years: arr.map((_, i) => i), p10: arr, p25: arr, p50: arr, p75: arr, p90: arr });
+  const q = (arr, pr) => arr[Math.min(arr.length - 1, Math.floor(arr.length * pr))] ?? 0;
+  const signature = { cash: plan.cash, giltsCost: plan.giltsCost, total: plan.total, spare: plan.spare, orders: plan.orders.length, doubleDrops: plan.orders.filter((o) => o.taxYears.length > 1).length, firstTaxYear: plan.firstTaxYear, cashYears: plan.cashYears.length };
+  const guaranteedToAge = 'the ladder years held by contract; the rest from the money outside the ladder';
+  const wealthLabel = "Unpaid ladder years held (each rising from its cost to what it pays, yields unchanged) + the money outside the ladder, today's money";
+  if (deterministic) {
+    const hist0 = getRtr();
+    const w = runRotationPath(hist0, 0, ctx, heldOwnPaths(ctx, hist0, 0, 0));
+    // the money outside the ladder untouched at a year's start: the ladder's own figure for that year, to the penny
+    const wealth = w.wealth.map((v, y) => (w.outside[y] === ctx.held.outside0 ? ctx.keptWealthByYear[y] + ctx.blockWealthByYear[y] : v));
+    const income = incomeOf(w);
+    const failed = w.failAge != null;
+    const minInc = lowestYear(income, partYearsAtFront(p), N);
+    const ds = drawShortOf(D, { shorts: [w.short] });
+    return {
+      affordable: true, plan,
+      ruin: { hist: failed ? 100 : 0, mc: failed ? 100 : 0 },
+      worst12: { min: minInc, median: minInc },
+      guaranteedToAge,
+      futuresMc: futuresOf([wealth], [!failed], [wealth[N]], [failed ? w.failAge - p.startAge : null], failed ? [w.paidShort] : null),
+      terminal: { p10: wealth[N], p50: wealth[N], p90: wealth[N], histMedian: wealth[N] },
+      cones: { wealth: flat(wealth), income: flat(income) },
+      failAges: failed ? [w.failAge] : [],
+      ...(failed ? { survivedMc: [false], coverage: Math.max(0, Math.min(100, 100 * (1 - w.paidShort / Math.max(1, planned)))) } : {}),
+      ...(ds ? { drawShort: ds } : {}),
+      signature, n: { hist: 1, mc: 1 }, wealthLabel
+    };
+  }
+  const hist = runRotationWindows(ctx), mc = runRotationMonteCarlo(ctx, p.mcRuns || 400);
+  const ruinOf = (rs) => 100 * rs.filter((r) => r.failAge != null).length / Math.max(1, rs.length);
+  const mcW = mc.map((r) => r.wealth), incs = mc.map(incomeOf);
+  const ends = mcW.map((w) => w[N]).sort((a, b) => a - b), histEnds = hist.map((r) => r.wealth[N]).sort((a, b) => a - b);
+  const failedAny = mc.some((r) => r.failAge != null);
+  const varies = incs.some((inc) => inc.some((v, y) => v !== incs[0][y]));
+  const worst = incs.map((inc) => lowestYear(inc, partYearsAtFront(p), N)).sort((a, b) => a - b);
+  const ds = drawShortOf(D, { shorts: mc.map((r) => r.short) });
+  return {
+    affordable: true, plan,
+    ruin: { hist: ruinOf(hist), mc: ruinOf(mc) },
+    worst12: { min: q(worst, 0), median: q(worst, 0.5) },
+    guaranteedToAge,
+    futuresMc: futuresOf(mcW, mc.map((r) => r.failAge == null), mcW.map((w) => w[N]), failedAny ? mc.map((r) => (r.failAge == null ? null : r.failAge - p.startAge)) : null, failedAny ? mc.map((r) => r.paidShort) : null),
+    terminal: { p10: q(ends, 0.1), p50: q(ends, 0.5), p90: q(ends, 0.9), histMedian: q(histEnds, 0.5) },
+    cones: { wealth: coneOf(mcW, N), income: varies ? coneOf(incs, N) : flat(incs[0]) },
+    samples: { wealth: sampleOf(mcW, N), ...(varies ? { income: sampleOf(incs, N) } : {}) },
+    survivedMc: mc.map((r) => r.failAge == null),
+    failAges: mc.filter((r) => r.failAge != null).map((r) => r.failAge),
+    ...(failedAny ? { coverage: Math.max(0, Math.min(100, 100 * (1 - mc.reduce((a, r) => a + r.paidShort, 0) / Math.max(1, mc.length * planned)))) } : {}),
+    ...(ds ? { drawShort: ds } : {}),
+    signature, n: { hist: hist.length, mc: mc.length }, wealthLabel
   };
 }
 
@@ -1080,15 +1198,28 @@ function boughtAtLeastPot(strategyId, fn, r0, p, configs) {
 }
 
 export function stressTestStrategy(strategyId, p, configs = deriveCompareConfigs(p)) {
-  const fn = { 'pots-and-valves': pnvPlain, 'buckets-in-order': bucketsTest, 'ladder-and-ratchet': ladderTest, 'bridge-and-engine': bridgeTest, 'floor-and-flex': flexTest, 'floor-the-schedule': scheduleFloorTest, 'floor-to-age': floorToAgeTest, 'full-il-gilt': fullGiltTest, 'gilt-rotation': rotationTest }[strategyId];
+  // THE TEST AS HELD (engine lane; services/AsHeldInput.js, strategies/AsHeld.js): `p.held` and `p.pensionDraw`, optional and in
+  // memory only. With neither, nothing below changes. A way that buys its income inside the test cannot run as held.
+  const asHeld = !!(p && (p.held || p.pensionDraw));
+  if (asHeld && !canRunAsHeld(strategyId)) throw new Error('stressTestStrategy: ' + strategyId + ' cannot run as held (' + HELD_REASONS.wayNotHeld + ')');
+  let potsHeld = null;
+  if (asHeld && AS_HELD_POT_WAYS.includes(strategyId)) { potsHeld = heldPotsPlan(p, normaliseHeld(p.held), normalisePensionDraw(p.pensionDraw)); p = potsHeld.p; }
+  const ladderHeld = asHeld && AS_HELD_LADDER_WAYS.includes(strategyId) ? (q, c) => heldLadderTest(strategyId, q, c) : null;
+  const fn = ladderHeld || { 'pots-and-valves': pnvPlain, 'buckets-in-order': bucketsTest, 'ladder-and-ratchet': ladderTest, 'bridge-and-engine': bridgeTest, 'floor-and-flex': flexTest, 'floor-the-schedule': scheduleFloorTest, 'floor-to-age': floorToAgeTest, 'full-il-gilt': fullGiltTest, 'gilt-rotation': rotationTest }[strategyId];
   if (!fn) throw new Error('unknown strategy ' + strategyId);
   let r = fn(p, configs);
-  if (p.stopLives && !r.affordable && BOUGHT_COST[strategyId]) {
+  if (!asHeld && p.stopLives && !r.affordable && BOUGHT_COST[strategyId]) {
     const least = boughtAtLeastPot(strategyId, fn, r, p, configs);
     if (least) { r = least.r; configs = least.configs; }
   }
+  if (potsHeld) {
+    r.asHeld = true; r.assumes = potsHeld.assumes;
+    const D = p.pnvCfg.pensionDraw ? p.pnvCfg.pensionDraw.years : 0;
+    const ds = drawShortOf(D, { failYears: r.futuresMc && r.futuresMc.failYear });
+    if (ds) r.drawShort = ds;
+  }
   // a plan still saving on a way that buys its income: each life buys it with its own pots at the stop, or cannot (ruling 7)
-  if (p.stopLives && r.affordable && BOUGHT_COST[strategyId]) boughtOnLives(strategyId, r, p, configs);
+  if (!asHeld && p.stopLives && r.affordable && BOUGHT_COST[strategyId]) boughtOnLives(strategyId, r, p, configs);
   if (strategyId !== 'pots-and-valves' && strategyId !== 'buckets-in-order') closedYearsCut(r, p);
   // A bought way's guaranteed line names, beside what the contract buys, every source that comes anyway (State Pension
   // first, as the Pots & Valves family's line: incomeAnyway.js), which its worst 12 months already count (7.12.0).

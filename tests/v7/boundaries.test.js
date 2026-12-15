@@ -361,7 +361,8 @@ describe('"Does it last?" — the engine reaches the worker lazily, and nowhere 
     // (7.22.0: "How much risk for how long" runs the one test on the plan's settings re-split — riskLengthRun.js, reached only by the full view's engine worker)
     // (7.23.0: the Tools tab's "your plan with this bought" runs the one test with and without a purchase — boughtRun.js, reached only by the full view's engine worker)
     // (7.24.0: the Household tab's "Saving together" reads a drawing plan alone through the one runner — savingTogetherRun.js, reached only by the full view's engine worker)
-    expect(importers.sort()).toEqual(['src/answers/keep/planPath.js', 'src/answers/plan/boughtRun.js', 'src/answers/plan/householdRun.js', 'src/answers/plan/keepRun.js', 'src/answers/plan/mixRun.js', 'src/answers/plan/moveRun.js', 'src/answers/plan/riskLengthRun.js', 'src/answers/plan/savingTogetherRun.js', 'src/answers/plan/stressPanelRun.js', 'src/answers/plan/waysRun.js', 'src/v7/effects/answerWorker.js']);
+    // (engine lane: the test as planned and as held — asHeldRun.js, reached only by the full view's engine worker)
+    expect(importers.sort()).toEqual(['src/answers/keep/planPath.js', 'src/answers/plan/asHeldRun.js', 'src/answers/plan/boughtRun.js', 'src/answers/plan/householdRun.js', 'src/answers/plan/keepRun.js', 'src/answers/plan/mixRun.js', 'src/answers/plan/moveRun.js', 'src/answers/plan/riskLengthRun.js', 'src/answers/plan/savingTogetherRun.js', 'src/answers/plan/stressPanelRun.js', 'src/answers/plan/waysRun.js', 'src/v7/effects/answerWorker.js']);
     expect(staticReach(['src/v7/effects/answerWorker.js']).has('src/answers/plan/lastsRun.js'), 'the worker imports the run statically').toBe(false);
     const planPathImporters = [...V7, ...ANSWERS].filter((f) => targetsOf(f).includes('src/answers/keep/planPath.js'));
     // (7.12.0, ruling 9: the Household run reads the two plans' household figure through the plan path's one adapter —

@@ -91,10 +91,15 @@ export function planFor(settings, now, essentialsAnnual = undefined, { maxYears 
   return enginePlanOf({ settings, essentialsAnnual, now: now instanceof Date ? now.toISOString() : now }, { maxYears });
 }
 
-/** One run of the one test on some settings (7.22.0, "How much risk for how long": riskLengthRun.js): the plan and the strategy's result. */
-export function oneTestRun(settings, now) {
+/**
+ * One run of the one test on some settings (7.22.0, "How much risk for how long": riskLengthRun.js): the plan and the strategy's
+ * result. `asHeld` (asHeldRun.js): { held, pensionDraw }, in memory only, laid on the engine's plan for this run (the test as
+ * held: strategies/AsHeld.js); absent, the run is the plan's own.
+ */
+export function oneTestRun(settings, now, asHeld = null) {
   const p = planFor(settings, now);
-  return { p, r: stressTestStrategy(settings.strategyId || 'pots-and-valves', p) };
+  const q = asHeld ? { ...p, ...(asHeld.held ? { held: asHeld.held } : {}), ...(asHeld.pensionDraw ? { pensionDraw: asHeld.pensionDraw } : {}) } : p;
+  return { p, r: stressTestStrategy(settings.strategyId || 'pots-and-valves', q) };
 }
 
 // ---- 7.8.0: the chance the money lasts as long as you do (research/v7/replan-nov-2026.md 5; answers/plan/life.js) -----------

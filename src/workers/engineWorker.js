@@ -29,6 +29,7 @@ import { fourNumbersJob } from '../answers/plan/fourNumbersRun.js';
 import { gridFor, runRiskLength } from '../answers/plan/riskLengthRun.js';
 import { boughtBasis, runBought } from '../answers/plan/boughtRun.js';
 import { savingTogetherJob } from '../answers/plan/savingTogetherRun.js';
+import { runAsHeld } from '../answers/plan/asHeldRun.js';
 const onPlanPath = (env) => ({ ...(env || {}), planPath: PLAN_PATH });
 
 // The page's one clock (src/reading/clock.js), handed in with every job (engineClient.runInWorker): the plan is seen from the
@@ -90,6 +91,11 @@ self.onmessage = async (e) => {
     } else if (type === 'savingTogether') {   // Saving together (7.24.0, savingTogetherRun.js): each alone and together, what would change it, what would be enough
       const today = payload.today || (jobNow ? dayOf(jobNow) : undefined);
       post({ id, result: cloneSafe(savingTogetherJob({ ...payload, today }, { answerB, planPath: PLAN_PATH, onProgress: (i, n) => self.postMessage({ id, progress: { i, n, name: '' } }) })) });
+    } else if (type === 'asHeld') {   // the test as planned and as held (asHeldRun.js): both figures on the plan, what is held and the day
+      // `ask` comes back as it went, so the caller keeps only its latest ask (a later call wins, as with the other jobs)
+      const today = payload.today || (jobNow ? dayOf(jobNow) : undefined);
+      const res = runAsHeld(payload.plan, { today, held: payload.held || null, pensionDraw: payload.pensionDraw || null, onProgress: (i, n) => self.postMessage({ id, progress: { i, n, name: '' } }) });
+      post({ id, result: cloneSafe(payload.ask != null ? { ...res, ask: payload.ask } : res) });
     } else {
       throw new Error('unknown job ' + type);
     }

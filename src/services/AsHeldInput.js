@@ -8,7 +8,9 @@
  *                                   a ladder way's cash years count when their money is held set aside for them
  *     outside: { shares, cash, bonds, diversifiers, own: [{ amount, growth, swings, link } | { amount, preset }] },
  *                                   money not in the ladder, today's money (services/OwnHolding.js for `own`); on Pots &
- *                                   Valves and Buckets, the pension's pots by class (`diversifiers` is read there only)
+ *                                   Valves and Buckets, the pension's pots by class (`diversifiers` is read there only; on
+ *                                   a ladder way it is a holding of one's own on the gold preset). A list of such objects is
+ *                                   several pots held in different places (a second pension, say): summed by class
  *     order:   ['cash', 'bonds', 'own', 'shares'],   optional, the order the outside money pays a year the ladder does not;
  *                                   an inner list is a tie, drawn in proportion: ['cash', 'bonds', ['own', 'shares']]
  *     sale:    { from: 'high' | 'start', fall, aboveAge | lastYears }   optional, a sale of ladder years on a fall, as a try
@@ -44,6 +46,7 @@ export const ASSUMES = Object.freeze({
   ownByFigures: 'A holding of your own follows its stated growth, swings and link to shares, from its own seeded stream, charged like shares.',
   drawnMonthly: 'A year the ladder does not pay, or pays short, is paid from the money outside it month by month, in the order given.',
   rungSurplusToCash: 'A ladder year that pays more than the year needs puts the rest in cash when it pays.',
+  diversifiersAsGold: 'On a ladder way, diversifiers held outside the ladder are taken as a holding of your own on the gold preset.',
   ladderPricedAsWay: 'The ladder years held are valued as the way values its own rungs (each rising from its cost to what it pays).',
   ladderYearsOutsidePlan: 'Ladder years before the run starts or after the plan ends are left out.',
   potsStartAsHeld: 'The pension\'s pots start as held; the way\'s own floors and targets stay as planned.',
@@ -103,11 +106,13 @@ export function normaliseHeld(held) {
     const v = pos(r.pays);
     if (Y > 0 && v > 0) by.set(Y, (by.get(Y) || 0) + v);
   }
-  const o = isObj(held.outside) ? held.outside : {};
-  const own = (Array.isArray(o.own) ? o.own : o.own ? [o.own] : []).filter((h) => isObj(h) && pos(h.amount) > 0);
+  // several pots (a second pension held elsewhere, say) are one by class: their kinds summed, their own holdings listed
+  const pots = (Array.isArray(held.outside) ? held.outside : [held.outside]).filter(isObj);
+  const sum = (k) => pots.reduce((t, o) => t + pos(o[k]), 0);
+  const own = pots.flatMap((o) => (Array.isArray(o.own) ? o.own : o.own ? [o.own] : [])).filter((h) => isObj(h) && pos(h.amount) > 0);
   return {
     ladder: [...by.entries()].sort((a, b) => a[0] - b[0]).map(([year, pays]) => ({ year, pays })),
-    outside: { shares: pos(o.shares), cash: pos(o.cash), bonds: pos(o.bonds), diversifiers: pos(o.diversifiers), own },
+    outside: { shares: sum('shares'), cash: sum('cash'), bonds: sum('bonds'), diversifiers: sum('diversifiers'), own },
     order: orderOf(held.order),
     sale: saleOf(held.sale)
   };

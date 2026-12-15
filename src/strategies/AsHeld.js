@@ -120,7 +120,7 @@ export function heldLadderCtx(plan, p, H, { rotate = false, cutAge, trigger, pen
   const gaps = contract.some((c, y) => needAt(y) - c > 1e-9);
   const assumes = ['ladderPricedAsWay',
     ...(pots.cash > 0 ? ['cashHoldsValue'] : []), ...(pots.bonds > 0 ? ['bondsHoldValue'] : []),
-    ...(pots.shares > 0 ? ['sharesOnShareSeries'] : []), ...(own.length ? ['ownByFigures'] : []),
+    ...(pots.shares > 0 ? ['sharesOnShareSeries'] : []), ...(own.length ? ['ownByFigures'] : []), ...(H.outside.diversifiers > 0 ? ['diversifiersAsGold'] : []),
     ...(gaps ? ['drawnMonthly'] : []), ...(surplus.some((v) => v > 0) ? ['rungSurplusToCash'] : []),
     ...(hp.outsideYears.length ? ['ladderYearsOutsidePlan'] : []),
     ...(pensionDraw && drawYearsOf(pensionDraw, p.runFirstTaxYear || p.firstTaxYear) > 0 ? ['drawInPounds', ...(pensionDraw.rises === 'none' ? ['drawLevelAt2_5'] : [])] : []),

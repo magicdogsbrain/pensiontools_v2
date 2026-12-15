@@ -73,6 +73,14 @@ export function simulate(config, returns, seed = 0) {
   let equity = config.equityStart;
   let bond = config.bondStart;
   let cash = config.cashStart;
+  // A HOLDING OF THE PERSON'S OWN inside the shares pot (the test as held: strategies/AsHeld.js heldPotsPlan, services/
+  // OwnHolding.js): each holding's share of the pot, moved only by the month's growth — each by its own yearly return
+  // (returns.own[j][year], nominal; none given: it keeps its real value) — so every draw, transfer, rebalance and charge takes it in
+  // proportion with the shares beside it, and money paid into the pot is shares. No random draw is read for it. Absent (every
+  // plan, every golden): null, and nothing below reads it.
+  const ownCfg = Array.isArray(config.own) && config.own.length && config.equityStart > 0 ? config.own : null;
+  let ownW = ownCfg ? ownCfg.map((h) => Math.min(1, Math.max(0, +h.amount || 0) / config.equityStart)) : null;
+  const ownReturnOf = (j, year, inf) => { const r = returns.own && returns.own[j] ? returns.own[j][year] : undefined; return Number.isFinite(r) ? r : inf; };
 
   // HODL (Break Glass) - emergency reserve
   let hodl = config.hodlEnabled ? (config.hodlStart !== undefined ? config.hodlStart : config.hodlValue) : 0;
@@ -230,6 +238,7 @@ export function simulate(config, returns, seed = 0) {
     if (glideShare != null && monthInYear === 0) {
       const growth = equity + bond;
       if (growth > 0) { equity = growth * glideShare; bond = growth * (1 - glideShare); }
+      if (ownW && !(equity > 0)) ownW = ownW.map(() => 0);
     }
 
     // Diversifiers: refresh trend's LAGGED position once a year. Fold LAST year's equity return
@@ -326,8 +335,10 @@ export function simulate(config, returns, seed = 0) {
           isa += split.toIsa;
           if (split.toSipp > 0) {
             const tot = equity + bond + cash;
+            const eqBefore = equity;
             if (tot <= 0) cash += split.toSipp;
             else { equity += split.toSipp * (equity / tot); bond += split.toSipp * (bond / tot); cash += split.toSipp * (cash / tot); }
+            if (ownW && equity > 0) ownW = ownW.map((w) => w * eqBefore / equity);   // what is paid in is shares
           }
           addToSleeve(gia, split.toGia, w.mix || null);   // held as the lump says, else like the existing account
         }
@@ -455,7 +466,14 @@ export function simulate(config, returns, seed = 0) {
     const fE = monthly(eqReturn);
     const fB = monthly(annualBondReturn);
     const fC = monthly(annualCashReturn);
-    equity *= fE;
+    if (ownW) {
+      // the shares pot as held: its shares by the month's share factor, each own holding by its own
+      const e0 = equity;
+      let ownNow = 0, grown = 0;
+      const parts = ownW.map((w, j) => { const v = w * e0; ownNow += v; const g = v * monthly(ownReturnOf(j, year, inf)); grown += g; return g; });
+      equity = Math.max(0, e0 - ownNow) * fE + grown;
+      ownW = equity > 0 ? parts.map((g) => g / equity) : ownW.map(() => 0);
+    } else equity *= fE;
     bond *= fB;
     cash *= fC;
     // The taxable sleeve grows at ITS OWN mix — a GIA gilt ladder and a GIA equity portfolio
@@ -712,6 +730,7 @@ export function simulate(config, returns, seed = 0) {
     bond = Math.max(0, bond);
     cash = Math.max(0, cash);
     diversifier = Math.max(0, diversifier);
+    if (ownW && !(equity > 0)) ownW = ownW.map(() => 0);
 
     // Record history (yearly snapshots)
     if (monthInYear === 0 || month === config.years * 12 - 1 || failed) {

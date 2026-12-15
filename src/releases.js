@@ -38,6 +38,44 @@ const gbp = (v) => '£' + Math.round(+v || 0).toLocaleString('en-GB');
 
 export const RELEASES = [
   {
+    version: '7.26.0', date: '2026-12-15', engineVersion: ENGINE_VERSION,
+    title: 'A plan you draw from starts from what you hold',
+    summary: 'A plan that had stopped and was not yet locked was tested on the figures first typed into it, even when you had since recorded a month, saved a record or check-in, or said what you hold. We now start it from the newest dated figure you have given, and every page that tests or prices it says where that figure came from and when: “from your record for March 2027”, “from what you said you hold on 4 March 2027”, or “the figures typed into this plan” when nothing is dated. Locking writes those figures down with the plan. On a plan this touches, its chance and the pots it is priced on can differ from before.',
+    changes: [
+      'The plan document says what the plan is priced on and where it came from; the starting balances in Settings and the tests, the Review and This period say the same.',
+      'Pots typed in Settings, or on the pots page, on a plan that has stopped and is not locked count as what you hold today.',
+      'A figure more than three months old is still used, with its month said, and one line that you can give newer figures at any time.'
+    ],
+    corrections: [
+      'On a plan that had stopped and was not locked, the Review said “Your plan is not locked, so these are the plan’s own starting figures” and tested the figures first typed in, however much newer your records were. It now starts from your newest figure and names it.',
+      'The mix today on the Moving tab now takes the newest figure by date: a statement of what you hold that is newer than your last recorded month is read over it.'
+    ],
+    effects: {
+      budget: [],
+      stress: ['A plan that has stopped and is not locked, with a record or a statement of what you hold, is now tested from the newest of them. Its chance can move. Plans with no dated figure, plans still saving and locked plans show the same figures as before.'],
+      strategies: ['A bought way of drawing (an annuity or a gilt ladder) on such a plan is priced on the same figure.'],
+      decision: ['Your recorded months are not changed. Unlocking and locking again with nothing changed leaves every month under the settings it was recorded under, as before.'],
+      accumulation: [],
+      household: []
+    },
+    actions: [
+      'A plan already locked on figures typed in before is not changed. If you want it priced on your newest figures, you can unlock it and lock it again; your recorded months stay as they are.'
+    ],
+    notes: [],
+    affects(scenario) {
+      const sc = scenario && typeof scenario === 'object' ? scenario : {};
+      const ss = sc.stressTool && sc.stressTool.settings && typeof sc.stressTool.settings === 'object' ? sc.stressTool.settings : {};
+      const ds = sc.decisionTool && sc.decisionTool.settings && typeof sc.decisionTool.settings === 'object' ? sc.decisionTool.settings : {};
+      if (ss.retired === false || ds.locked) return [];
+      const acc = sc.accumulationTool && typeof sc.accumulationTool === 'object' ? sc.accumulationTool : {};
+      const some = (a) => Array.isArray(a) && a.length > 0;
+      const held = sc.heldNow && typeof sc.heldNow === 'object' && sc.heldNow.pension;
+      const listed = sc.holdings && typeof sc.holdings === 'object' && some(sc.holdings.lines);
+      if (!(some(sc.decisionTool && sc.decisionTool.history) || some(acc.history) || some(acc.checkIns) || held || listed)) return [];
+      return ['This plan has stopped and is not locked, and you have given dated figures for it: it is now tested from the newest of them, and its pages say which. Its chance and the pots it is priced on can differ from before.'];
+    }
+  },
+  {
     version: '7.25.1', date: '2026-12-15', engineVersion: ENGINE_VERSION,
     title: 'A locked plan with months recorded is read from your latest record',
     summary: 'On some locked plans the Review said no pot had been recorded since the plan was locked, though the months were listed on the same page, and every test from today’s figures started from the plan’s own starting figures instead. We now read your latest record on every locked plan. The Review says which record its figures are from, and This period, From here and Try a strategy start from it. On a plan this touched, a chance shown from today’s figures can differ from the one shown before, because it now starts from your money as you last recorded it.',

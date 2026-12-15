@@ -330,6 +330,7 @@ export function rankedWays(strategies, p, own, score) {
     const mine = own && own.id === id && own.r ? own : null;
     const r = mine ? mine.r : strategies[id];
     const pp = mine ? (mine.p || p) : p;
-    return { id, r, p: pp, sc: r && r.affordable ? score(r, pp) : null, ...(mine ? { asLocked: true } : {}) };
+    // (7.26.1) a plan still saving whose middle pot at the stop cannot buy a way (stressTest middleBuys): not ranked, as before
+    return { id, r, p: pp, sc: r && r.affordable && r.middleBuys !== false ? score(r, pp) : null, ...(mine ? { asLocked: true } : {}) };
   }).filter((x) => x.sc);
 }

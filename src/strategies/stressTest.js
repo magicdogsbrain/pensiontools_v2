@@ -1030,10 +1030,43 @@ function closedYearsCut(r, p) {
   }
 }
 
+/** The plan at the least pot that buys its way, from that way's result `r0` on the plan `p` when `p` cannot buy it; null when it can, or there is no cost to read. */
+export function leastBuyingPlanOf(strategyId, r0, p, configs) {
+  const f = BOUGHT_COST[strategyId];
+  const cost = f && r0 && !r0.affordable ? f(r0, configs || r0.configs || {}) : null;
+  if (typeof cost !== 'number' || !Number.isFinite(cost) || !(cost > 0)) return null;
+  const short = cost - availablePot(p);
+  return short > 0 ? { ...p, pot: (p.pot || 0) + short + 1 } : null;
+}
+
+/**
+ * A plan still saving on a way that buys its income, when the middle pot at the stop cannot buy it (7.26.1): the way's cost
+ * is known all the same (its test priced it), so the way is run once at the least pot that buys it — the pension raised by
+ * what the middle pot is short, and one pound — and each life then buys or not with its own pot (boughtOnLives). The result
+ * says `middleBuys: false`: in the middle case the pot at the stop does not buy this way. Before, the test stopped at the
+ * middle pot: no figure, and every life read as failed. Question B on the plan reads the same (keep/planPath.js).
+ */
+function boughtAtLeastPot(strategyId, fn, r0, p, configs) {
+  const q = leastBuyingPlanOf(strategyId, r0, p, configs);
+  if (!q) return null;
+  const qc = deriveCompareConfigs(q);
+  const r = fn(q, qc);
+  if (!r || !r.affordable) return null;
+  // what the middle pot is short and why, as its own test said it (the lock still refuses on it: PlanCommit.lockFitOf)
+  r.middleBuys = false;
+  r.middleShort = q.pot - 1 - (p.pot || 0);
+  r.middleReason = r0.reason || null;
+  return { r, configs: qc };
+}
+
 export function stressTestStrategy(strategyId, p, configs = deriveCompareConfigs(p)) {
   const fn = { 'pots-and-valves': pnvPlain, 'buckets-in-order': bucketsTest, 'ladder-and-ratchet': ladderTest, 'bridge-and-engine': bridgeTest, 'floor-and-flex': flexTest, 'floor-the-schedule': scheduleFloorTest, 'floor-to-age': floorToAgeTest, 'full-il-gilt': fullGiltTest, 'gilt-rotation': rotationTest }[strategyId];
   if (!fn) throw new Error('unknown strategy ' + strategyId);
-  const r = fn(p, configs);
+  let r = fn(p, configs);
+  if (p.stopLives && !r.affordable && BOUGHT_COST[strategyId]) {
+    const least = boughtAtLeastPot(strategyId, fn, r, p, configs);
+    if (least) { r = least.r; configs = least.configs; }
+  }
   // a plan still saving on a way that buys its income: each life buys it with its own pots at the stop, or cannot (ruling 7)
   if (p.stopLives && r.affordable && BOUGHT_COST[strategyId]) boughtOnLives(strategyId, r, p, configs);
   if (strategyId !== 'pots-and-valves' && strategyId !== 'buckets-in-order') closedYearsCut(r, p);

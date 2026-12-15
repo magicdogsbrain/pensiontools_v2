@@ -23,7 +23,9 @@ export const HOME = {
     lines: {
       want: 'You want {amount} a month after tax, at today’s prices, from age {age}.',
       nowShare: 'In all that is {pct}% of your pay (you {ownPct}%).',
-      enoughShare: 'That is {pct}% of your pay in all (you {ownPct}%).'
+      enoughShare: 'That is {pct}% of your pay in all (you {ownPct}%).',
+      /** (7.26.1) a way that buys its income, which the middle pot when work stops cannot buy (state/saverBlock.js) */
+      middleNoBuy: 'In the middle case your pots when work stops are not enough to buy this way of drawing; in {buys} of {n} futures they are.'
     },
     invalid: 'Some of your plan’s figures are outside what this test can take, so it cannot say yet. Check “About you and when” and “What you pay in”.'
   },

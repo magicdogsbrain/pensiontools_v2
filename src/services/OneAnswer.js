@@ -165,7 +165,10 @@ function oneAnswerCount(r, p) {
     cutLabel: r.ruinLabel || null,
     // What a failed future IS for this strategy (sweep 20 Oct 2026): the money ran out; the plan was cut (a floor to an
     // age, a rotation — neither runs out); or a lean year (Floor & flex — the bills are always paid).
-    failKind: !r.ruinLabel ? 'ran-out' : r.strategyId === 'floor-and-flex' ? 'lean' : 'cut'
+    failKind: !r.ruinLabel ? 'ran-out' : r.strategyId === 'floor-and-flex' ? 'lean' : 'cut',
+    // (7.26.1) a plan still saving on a way that buys its income, whose middle pot at the stop cannot buy it (stressTest
+    // middleBuys): how many futures' own pots do, said once beside the count. Only then: every other answer is as it was
+    ...(r.middleBuys === false && r.lives && num(r.lives.n) > 0 ? { middleBuys: false, livesBuy: num(r.lives.n) - num(r.lives.cannotBuy) } : {})
   };
 }
 

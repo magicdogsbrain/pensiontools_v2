@@ -34,16 +34,24 @@ import { tagPortfolio, allocationFromTags } from './PortfolioTagger.js';
  */
 /**
  * Whether the way of drawing can be paid for (7.12.0): one reading, from the run the lock already makes ({ p, r }). Null when
- * it can (`r.affordable` is not false). A gilt ladder: what it costs, the pots it is paid from (the pension, and the ISA unless
+ * it can (`r.affordable` is not false, and a plan still saving's middle pot buys it: `r.middleBuys` is not false). A gilt ladder: what it costs, the pots it is paid from (the pension, and the ISA unless
  * it is held aside: stressTest.js availablePot) and how far short; any other way: its own shortfall and reason.
  * @returns {null | { ladder: boolean, cost: number|null, pots: number|null, short: number|null, isa: boolean, reason: string|null }}
  */
 export function lockFitOf(run) {
   const r = run && run.r;
-  if (!r || r.affordable !== false) return null;
+  // a plan still saving whose middle pot at the stop cannot buy its way (7.26.1, stressTest middleBuys): its lives are counted,
+  // each with its own pot, but the plan locks on the middle pot, so the lock refuses as it did, with what that pot is short
+  const middle = !!r && r.middleBuys === false && Number.isFinite(+r.middleShort);
+  if (!r || (r.affordable !== false && !middle)) return null;
   const p = (run && run.p) || {};
   const isa = !p.isaHold && (+p.isa || 0) > 0;
   const plan = r.plan && typeof r.plan === 'object' ? r.plan : null;
+  if (middle) {
+    const short = Math.round(+r.middleShort);
+    if (plan) { const cost = Math.round(+plan.total || 0); return { ladder: true, cost, pots: cost - short, short, isa, reason: null }; }
+    return { ladder: false, cost: null, pots: null, short, isa, reason: r.middleReason || null };
+  }
   if (plan) {
     const cost = Math.round(+plan.total || 0), short = Math.round(-(+plan.spare || 0));
     return { ladder: true, cost, pots: cost - short, short, isa, reason: null };

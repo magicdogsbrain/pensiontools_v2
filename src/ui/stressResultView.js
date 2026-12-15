@@ -8,6 +8,7 @@
  *                                         lasts the whole plan, and the share of retirement years funded
  *   reconcileHtml(r, p, o)                one sentence that puts the plain count beside the weighted chance ('' unweighed)
  *   savingNoteHtml(r, p, o)               a plan still saving: where the big chance starts, and why the weighted one differs
+ *   middleNoBuyHtml(r, p)                 a plan still saving whose middle pot at the stop cannot buy its way: how many futures' do
  *   whyShortHtml(r, p)                    "Why it might fall short" and "What you can try" ('' when no future falls short)
  *   tilesHtml(r, p)                       the worst future, typically left, futures where income was cut
  *   stillGoingHtml(r, p)                  "Chance your plan is still going, year by year"
@@ -21,6 +22,10 @@ import { markFact } from '../reading/mark.js';
 import { money, moneyK } from '../reading/format.js';
 import { headlineChanceOf, futureCountOf, stillGoingOf, worstFutureOf, shortfallTimingOf, shortAgesOf, terminalRangeOf } from '../services/FutureTiming.js';
 import { lineChartSvg } from './lineChart.js';
+import { LASTS } from '../v7/copy/lasts.js';
+
+const MIDDLE_NO_BUY = LASTS.rows.middleNoBuy;
+const fill = (text, slots) => String(text || '').replace(/\{(\w+)\}/g, (m, k) => (slots && slots[k] != null ? String(slots[k]) : m));
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const n0 = (v) => Math.round(+v || 0).toLocaleString('en-GB');
@@ -110,6 +115,17 @@ export function savingNoteHtml(r, p, o = {}) {
   const pot = p && Number.isFinite(+p.pot) && +p.pot > 0 ? markFact('pot.atStop', esc(moneyK(+p.pot))) : 'the middling pot';
   return '<p class="hint" data-saving-note="1" style="margin:0 0 12px;">The ' + pctText(headlineChanceOf(r), 1, CHANCE_BARS) + ' starts from ' + pot + ', the middling pot on the day work stops. The '
     + esc(chanceWords(a.weighted)) + ' below also counts the saving years, each future saving its own pot, so the two can differ.</p>';
+}
+
+/**
+ * (7.26.1) A plan still saving on a way that buys its income, whose middle pot at the stop cannot buy it (OneAnswer
+ * middleBuys): how many futures' pots do, said once under the big figures, in the words "Does it last?" uses. '' otherwise.
+ */
+export function middleNoBuyHtml(r, p) {
+  if (!r || !r.affordable || r.middleBuys !== false) return '';
+  const a = oneAnswer(r, p);
+  if (!a || a.middleBuys !== false) return '';
+  return '<p class="hint" data-line="middleNoBuy" style="margin:0 0 12px;">' + esc(fill(MIDDLE_NO_BUY, { buys: n0(a.livesBuy), n: n0(a.futures) })) + '</p>';
 }
 
 /** "Why it might fall short" and "What you can try", from when the futures fell short. '' when none did. */

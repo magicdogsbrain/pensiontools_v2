@@ -67,7 +67,7 @@ import { firstOpenAge } from '../shared/household.js';
 import { LEVEL_IDS } from '../shared/levels.js';
 import { RISK_PRESETS } from '../../services/GlidepathService.js';
 import { wantWrites, scaledSpendPlan } from '../plan/saving.js';
-import { stressTestStrategy, pnvFamilyPlan, buysIncome, boughtCostOf, boughtLifeOf, lifeAvailableOf } from '../../strategies/stressTest.js';
+import { stressTestStrategy, pnvFamilyPlan, buysIncome, boughtCostOf, boughtLifeOf, lifeAvailableOf, leastBuyingPlanOf } from '../../strategies/stressTest.js';
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 /** The more careful of some levels: the one that lets the fewest futures fail (rules.js LEVEL_FAILS20). */
@@ -387,7 +387,11 @@ export function planCaseOf(source, ins, env, { lives = null, dragPct = 0, fromAg
     let b = boughtMemo.get(H);
     if (b) return b;
     const q = { ...at(H).p, mcRuns: n, stride: 1e9, stopLives: null, ...(isNum(dragPct) && dragPct > 0 ? { returnDragPct: dragPct } : {}) };
-    const r = stressTestStrategy(strategyId, q);
+    let r = stressTestStrategy(strategyId, q);
+    // the middle pot cannot buy it (7.26.1): the way at the least pot that buys it, as the plan test reads it
+    // (stressTest.leastBuyingPlanOf), so each life still buys with its own pot
+    const least = r.affordable ? null : leastBuyingPlanOf(strategyId, r, q);
+    if (least) { const r2 = stressTestStrategy(strategyId, least); if (r2.affordable) r = { ...r2, middleBuys: false }; }
     b = { r, cost: boughtCostOf(strategyId, r, r.configs) };
     boughtMemo.set(H, b);
     return b;
@@ -624,6 +628,15 @@ export function planCaseOf(source, ins, env, { lives = null, dragPct = 0, fromAg
     level: planLevelOf(first.kept), capped: plan.runCapped, reason,
     keptAt: (H) => at(H).kept, settingsAt: (H) => at(H).settings,
     floorAgeOf, worstAgeOf, leftOf, leftTermsOf, shortfallAt,
+    // (7.26.1) a way that buys its income whose middle pot at the stop cannot buy it, at H a year: how many lives' own pots do
+    // (the answer's stop runner's pots as now), said beside the count; null when the middle pot buys it, and for every other way
+    ...(bought ? { boughtAtStop: (H, stopRunner) => {
+      const b = boughtAt(H);
+      if (!b.r || b.r.middleBuys !== false || b.cost === null || !stopRunner) return null;
+      let buys = 0;
+      for (let i = 0; i < n; i++) if (stopRunner.potsFor(0, i).avail >= b.cost) buys++;
+      return { middleBuys: false, buys, n };
+    } } : {}),
     get wordsPlan() { return wordsPlan(); },
     // what comes in anyway, a month after tax at today's prices, in whole £10 steps (band.js atLeastAnyway)
     // (the least over the plan's years: what comes in anyway for good — State Pension, final-salary — never work that ends)

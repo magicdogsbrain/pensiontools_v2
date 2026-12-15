@@ -103,7 +103,9 @@ const BOUGHT = ['ladder-and-ratchet', 'bridge-and-engine', 'floor-and-flex', 'fl
 export function wayResult(id, r, p, configs = null) {
   const defaults = dialDefaults(id, p);
   const dials = { defaults, ranWith: ranWith(id, p, defaults) };
-  if (!r || !r.affordable) return { id, affordable: false, reason: wayReasonOf(id, r, p, configs), a: null, bought: BOUGHT.includes(id), dials };
+  // (7.26.1) a plan still saving whose middle pot at the stop cannot buy the way (stressTest middleBuys) is listed as before:
+  // what it costs and how far short that pot is
+  if (!r || !r.affordable || r.middleBuys === false) return { id, affordable: false, reason: wayReasonOf(id, r, p, configs), a: null, bought: BOUGHT.includes(id), dials };
   const a = oneAnswer(r, p);
   const sc = scoreStrategy(r, p);
   const cost = wayCostOf(r);   // the one reader, the full view's overview reads it too

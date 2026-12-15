@@ -1,0 +1,278 @@
+{
+ "schemaVersion": 4,
+ "planDetails": {
+  "name": "Stop at 62 · £1,800 a month",
+  "description": "From 'Am I saving enough?' on 30 Sep 2026: a pension of about £311,000 and savings of about £11,000 at 62 in a middling case, £230,000 and £8,000 in a bad case (the worst 1 in 10).\nThis plan starts from the middling pot at 62 and does not vary the years before you stop, so its tests can differ from the quick answer, where the money lasted to 95 in 6 futures out of 10 (63%)."
+ },
+ "enabledTools": [
+  "budget",
+  "stress",
+  "decision",
+  "accumulation",
+  "household"
+ ],
+ "isActive": false,
+ "strategy": {
+  "id": "pots-and-valves",
+  "params": {},
+  "lockedAt": "2026-09-30T00:00:00.000Z",
+  "engineVersion": "6.42.0"
+ },
+ "decisionTool": {
+  "settings": {
+   "equityMin": 250000,
+   "bondMin": 200000,
+   "cashTarget": 50000,
+   "duration": 33,
+   "baseSalary": 30000,
+   "protectionFactor": 20,
+   "recoveryBuffer": 15000,
+   "consecutiveLimit": 3,
+   "spStartDate": null,
+   "spWeeklyAmount": 0,
+   "statePension": 0,
+   "statePensionYear": 0,
+   "isaBalance": 0,
+   "isaReturn": 0.03,
+   "isaMin": 0,
+   "isaDrawdownStrategy": "minimiseEarlyTax",
+   "taxableStart": 0,
+   "taxableMix": "equity",
+   "giaTaxBand": "basic",
+   "bedAndIsa": true,
+   "relevantEarnings": 0,
+   "firstTaxYear": 2043
+  },
+  "history": [],
+  "taxYears": {}
+ },
+ "stressTool": {
+  "settings": {
+   "equityMin": 30000,
+   "bondMin": 24000,
+   "cashTarget": 6000,
+   "duration": 33,
+   "baseSalary": 23858,
+   "other": 0,
+   "statePension": 12547.6,
+   "statePensionYear": 12,
+   "currentAge": 45,
+   "currentAgeAsOf": "2026-09-30",
+   "retired": false,
+   "retireAge": 62,
+   "firstTaxYear": 2043,
+   "potAtRetirement": {
+    "sipp": 311398,
+    "isa": 10742,
+    "source": "answer"
+   },
+   "pa": 12570,
+   "brl": 50270,
+   "hrl": 125140,
+   "taxMode": "inflates",
+   "protectionMult": 0.8,
+   "consecutiveLimit": 3,
+   "disableProtection": true,
+   "recoveryBuffer": 15000,
+   "hodlEnabled": false,
+   "hodlValue": 25000,
+   "isaBalance": 10000,
+   "isaReturn": 0.03,
+   "isaMin": 0,
+   "isaDrawdownStrategy": "minimiseEarlyTax",
+   "chargesPct": 0.5,
+   "isaGrowth": "cash",
+   "spStartDate": "2049-09-30",
+   "spWeeklyAmount": 241.3,
+   "configured": true,
+   "shapeAgeNow": 62,
+   "allocMode": "risk",
+   "taggedFunds": [],
+   "diversifierStart": 0,
+   "equityGlideEnabled": false,
+   "incomeShape": "level",
+   "incomeSteps": [
+    {
+     "fromAge": 62,
+     "amount": 23858
+    }
+   ],
+   "dbAmount": 0,
+   "dbStartYear": 0,
+   "dbIndexation": "lpi5",
+   "extraIncomes": [],
+   "accessMethod": "ufpls",
+   "ufplsYears": null,
+   "strategyId": "full-il-gilt",
+   "strategyParams": {}
+  }
+ },
+ "budgetTool": {
+  "settings": {
+   "version": 1,
+   "currentAge": 45,
+   "retirementAge": 62,
+   "agesSetByUser": true,
+   "endAge": 95,
+   "sharedWithPartner": false,
+   "mySharePct": 50,
+   "plsaTier": "moderate",
+   "lines": [],
+   "oneOffs": [],
+   "currentAgeAsOf": "2026-09-30",
+   "retired": false
+  }
+ },
+ "accumulationTool": {
+  "settings": {
+   "currentAge": 45,
+   "retirementAge": 62,
+   "potNow": 60000,
+   "salary": 0,
+   "schemeType": "ras",
+   "netMonthly": 400,
+   "employerMonthly": 300,
+   "escalationPct": 2.5
+  }
+ },
+ "fromAnswer": {
+  "seedVersion": 4,
+  "createdAt": "2026-09-30T00:00:00.000Z",
+  "today": "2026-09-30",
+  "source": "b",
+  "v7": {
+   "appVersion": "",
+   "engineVersion": "7.26.1",
+   "historyEnd": "2023-06"
+  },
+  "name": {
+   "suggested": "Stop at 62 · £1,800 a month",
+   "chosen": "Stop at 62 · £1,800 a month"
+  },
+  "inputs": {
+   "household": "single",
+   "you": {
+    "pot": 60000,
+    "age": 45,
+    "statePension": {
+     "kind": "full"
+    },
+    "finalSalary": {
+     "has": false
+    },
+    "payIn": {
+     "kind": "split",
+     "own": 500,
+     "employer": 300
+    },
+    "alreadyDrawing": false,
+    "sex": "notSaid"
+   },
+   "stop": {
+    "age": 62
+   },
+   "spend": {
+    "kind": "amount",
+    "amount": 1800
+   },
+   "savings": 10000,
+   "savingsIn": 0,
+   "savingRisk": "balanced",
+   "risk": "balanced",
+   "charge": 0.5,
+   "endAge": 95,
+   "isaGrowth": "cash",
+   "confidence": "balanced"
+  },
+  "household": "single",
+  "stop": {
+   "kind": "later",
+   "yearsFromNow": 17
+  },
+  "endAge": 95,
+  "years": 33,
+  "untilBothStop": null,
+  "risk": "balanced",
+  "spend": {
+   "perMonth": 1800,
+   "from": "typed",
+   "level": null,
+   "budgetSkipped": true
+  },
+  "answer": {
+   "level": "balanced",
+   "levelChosen": false,
+   "shown": {
+    "pot": 356000,
+    "payIn": 1190,
+    "byPerson": [
+     {
+      "who": "you",
+      "pot": 356000
+     }
+    ],
+    "weighted": 0.9004274705192075,
+    "fixedAge": 0.85,
+    "potFixedAge": 0.875
+   },
+   "chance": {
+    "weighted": 0.7048301255330444,
+    "fixedAge": 0.625,
+    "planToAge": 95
+   }
+  },
+  "people": [
+   {
+    "who": "you",
+    "ageToday": 45,
+    "ageAtStop": 62,
+    "pensionOpensAge": 57,
+    "pension": {
+     "today": 60000,
+     "atStop": {
+      "careful": 229941,
+      "middling": 311398
+     }
+    },
+    "savings": {
+     "today": 10000,
+     "atStop": {
+      "careful": 8211,
+      "middling": 10742
+     }
+    },
+    "payIn": {
+     "kind": "split",
+     "total": 800,
+     "own": 500,
+     "employer": 300,
+     "savingsIn": 0
+    },
+    "alreadyDrawing": false,
+    "statePension": {
+     "yearly": 12547.6,
+     "fromAge": 68,
+     "fromDate": "2049-09-30"
+    },
+    "finalSalary": null,
+    "taxFreeQuarter": true,
+    "partTime": null,
+    "takeHome": [
+     {
+      "fromAge": 62,
+      "perMonth": 1800
+     }
+    ],
+    "stop": {
+     "kind": "later",
+     "yearsFromNow": 17
+    },
+    "years": 33
+   }
+  ],
+  "who": "you",
+  "savedOn": "2026-09-30"
+ },
+ "id": "sam-ladder",
+ "name": "Sam"
+}

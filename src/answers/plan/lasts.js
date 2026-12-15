@@ -424,6 +424,10 @@ export function verdictOf(result, saved, { level = null, chance = null } = {}) {
   // there is no weighted figure) becomes the first row, so it stays in the band beside the weighted headline
   const contract = CONTRACT.includes(result.strategyId);
   if (wb && contract) rows.splice(0, 0, { id: wb.sub.id === 'lasts.subFixed' ? 'fixedW' : 'whyW', slots: { words: wb.sub.slots.words } });
+  // (7.26.1) a plan still saving on a way that buys its income, whose middle pot at the stop cannot buy it: how many futures'
+  // pots do, said once, first under the band (OneAnswer middleBuys)
+  const middleNoBuy = a.middleBuys === false && Number.isFinite(+a.livesBuy) && a.futures > 0;
+  if (middleNoBuy) rows.splice(0, 0, { id: 'middleNoBuy', slots: { buys: n0(a.livesBuy), n: n0(a.futures) } });
   return {
     ok: true,
     verdict: verdictWord(a.share, wb ? a : null), share: a.share, chancePct: a.chancePct,
@@ -439,7 +443,7 @@ export function verdictOf(result, saved, { level = null, chance = null } = {}) {
     // a contract strategy runs no futures: every year is bought (the test counts one window), so its line says that
     // (7.12.0) a plan still saving: the headline is the saving chance; the line under it says every figure below starts from
     // the middling pot when work stops (`saved.atStop`), so the two measures are never read as one
-    sub: contract ? { id: 'lasts.subContract', slots: { years: String(years), toAge } } : wb && a.chanceFrom === 'saving' ? { id: saved && saved.atStop ? 'lasts.subFromStop' : 'lasts.subFromStopNoPot', slots: { words: wb.sub.slots.words, pot: saved && saved.atStop ? moneyK(saved.atStop) : '' } } : wb ? wb.sub
+    sub: contract ? { id: middleNoBuy ? 'lasts.subContractBought' : 'lasts.subContract', slots: { years: String(years), toAge } } : wb && a.chanceFrom === 'saving' ? { id: saved && saved.atStop ? 'lasts.subFromStop' : 'lasts.subFromStopNoPot', slots: { words: wb.sub.slots.words, pot: saved && saved.atStop ? moneyK(saved.atStop) : '' } } : wb ? wb.sub
       : { id: 'lasts.sub', slots: { pct: pctText(a.chancePct, 1, CHANCE_BARS).replace(/%$/, ''), futures: n0(a.futures), histories: n0(a.histories), years: String(years), toAge } },
     rows, strategyId: result.strategyId || null,
     ...(closedShort ? { closedShort } : {}),

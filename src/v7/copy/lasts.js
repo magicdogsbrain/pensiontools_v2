@@ -18,6 +18,8 @@ export const LASTS = {
     'lasts.headlineDoc': 'When it was locked, counted to {toAge} and not by how long you might live, your plan lasted {words}.',
     'lasts.sub': '{pct}% of {futures} futures; {histories} real starts since 1871; {years} years, to {toAge}.',
     'lasts.subContract': 'Every year is bought by contract, so no future and no start year can run it out; {years} years, to {toAge}.',
+    /** (7.26.1) the same, on a plan still saving whose middle pot when work stops cannot buy it (the row under says how many can) */
+    'lasts.subContractBought': 'Once bought, every year is paid by contract, so no start year can run it out; {years} years, to {toAge}.',
     'lasts.unaffordable': 'This way of drawing cannot be bought with this plan’s pots, so there is no figure. Change the pots, the spending or the way of drawing.',
     /** 7.8.0: the chance the money lasts as long as you do (the sentences are OneAnswer.js weightedWordsOf's, both apps), the
      *  fixed-age line beside it with its age; with no weighted figure the fixed-age line leads and one line says why. */
@@ -54,7 +56,9 @@ export const LASTS = {
     /** the years covered and the worst 12 months, as the full view's block says them after its figures (step F3) */
     coverW: '{pct} of the plan’s years covered — the share of your planned income the money actually paid, averaged over every future.',
     worst12W: '{worst}: the worst year of income lived, at today’s prices.',
-    leftBadW: 'In a bad case (the worst tenth of the futures), {bad} is left then.'
+    leftBadW: 'In a bad case (the worst tenth of the futures), {bad} is left then.',
+    /** (7.26.1) a plan still saving on a way that buys its income, which the middle pot when work stops cannot buy */
+    middleNoBuy: 'In the middle case your pots when work stops are not enough to buy this way of drawing; in {buys} of {n} futures they are.'
   },
   /** Where the figures came from. */
   ran: { now: 'Worked out just now, on the plan as saved {date}.', nowUndated: 'Worked out just now, on the plan as saved.', document: 'Worked out when the plan was locked on {date}.', today: 'Today’s test on the same plan:' },

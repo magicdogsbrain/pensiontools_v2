@@ -21,7 +21,9 @@ export function boughtForMoving(strategyId, p, { saving = false } = {}) {
   // affordable: the way's own cost (stressTest BOUGHT_COST); not: the full ladder's total, else the pot and its shortfall
   const cost = r && r.affordable ? boughtCostOf(strategyId, r, r.configs) : (r && r.plan && +r.plan.total) || (r && Number.isFinite(+r.shortfall) ? pot + +r.shortfall : null);
   const cash = r && r.plan && Number.isFinite(+r.plan.cash) ? +r.plan.cash : 0;
-  return { bought: cost > 0 ? { pot, cost, cash, spareInvested, affordable: !!(r && r.affordable) } : null, spareInvested };
+  // (7.26.1) a plan whose middle pot at the stop cannot buy it is run at the least pot that does (stressTest middleBuys): the
+  // middle pot still does not buy it, as before
+  return { bought: cost > 0 ? { pot, cost, cash, spareInvested, affordable: !!(r && r.affordable && r.middleBuys !== false) } : null, spareInvested };
 }
 
 export function planPayInOf(plan, settings, { now = new Date() } = {}) {

@@ -517,7 +517,8 @@ describe('the words of the home (copy/home.js)', () => {
     .replace(/\{amount\}/g, '£12,300').replace(/\{years\}/g, '2027/28 to 2029/30')
     // 7.10.0: the review, off course, the move window and the drift line
     .replace(/\{reviewOften\}/g, 'once a tax year').replace(/\{(a|b)\}/g, '15').replace(/\{line\}/g, '17').replace(/\{left\}/g, '24 months').replace(/\{from\}/g, 'January 2027').replace(/\{windowLeft\}/g, '24 months').replace(/\{toBuy\}/g, '£102,400')
-    .replace(/\{(held|mix)\}/g, '40');
+    .replace(/\{(held|mix)\}/g, '40')
+    .replace(/\{buys\}/g, '390');   // 7.26.1: how many futures' pots at the stop buy the way
   it('pass the banned list in every scope a plan page is shown in — records, retired and saver alike; no slot left unfilled', () => {
     const all = [...strings(HOME), ...strings({ WORKING })];
     const context = all.map(([, s]) => slot(s)).join('\n');

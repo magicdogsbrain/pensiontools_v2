@@ -214,7 +214,7 @@ describe('the words in src/v7/copy/', () => {
     // the fifth editing step is a plan page too (editing-in-v7.md 10): a retired person's and a saver's plan are both shown it
     const scopes = ['all', 'record', 'retired', 'saver', 'planner', 'result'];
     // the levers' slots (road-to-7.md step 7): money, a chance, the cost in runs, a plural
-    const slot = (s) => s.replace(/\{date\}/g, '1 July 2026').replace(/\{words\}/g, 'in 9 futures out of 10')
+    const slot = (s) => s.replace(/\{date\}/g, '1 July 2026').replace(/\{words\}/g, 'in 9 futures out of 10').replace(/\{buys\}/g, '390')   // 7.26.1: how many futures' pots at the stop buy the way
       // 7.12.0: where a locked plan's try starts from (try.from)
       .replace(/\{pension\}/g, '£512,500').replace(/\{(pensionFrom|isaFrom)\}/g, 'December 2026')
       // 7.8.0: Bold's consequence, said in the headline block at Bold (OneAnswer.boldConsequenceOf)

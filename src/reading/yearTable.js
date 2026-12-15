@@ -14,7 +14,8 @@
  *       schedule   Pots & Valves: year by year (every income in the after-tax figure has its column: the pension, the State
  *                  Pension, other income when there is some, so a row adds up both ways), from DrawdownService.generateDrawdownSchedule (raw pounds, numbers)
  *       glidepath  Pots & Valves: the pots' floors, from GlidepathService.generateGlidepathSchedule, with the ISA left
- *       own        any other way, when it can be bought: the run's cones (income middle and 1 in 10 bad, left middle)
+ *       own        any other way, when it can be bought: the run's cones (income middle and 1 in 10 bad, left middle); none for
+ *                  a plan still saving whose middle pot at the stop cannot buy it (7.26.1)
  *   yearColumnsOf(tables) → { years: [col…], floors: [col…] }   the columns both views draw, in order
  *   yearCellText(col, v)  the one way every cell is written (src/reading/format.js money for pounds)
  *   yearTablesText(tables) → { prices, kind, cols, rows: [{ key, age, cells: { col: text } }], floorCols, floorRows, flags }
@@ -50,7 +51,9 @@ export function yearTablesOf({ settings, strategyId, p = null, r = null, now, pr
       glidepath = { tent: !!s.equityGlideEnabled, diversifiers: (+s.diversifierStart || 0) > 0, reserve: !!s.hodlEnabled && (+s.hodlValue || 0) > 0,
         rows: generateGlidepathSchedule(s, prices).map((x) => ({ year: x.year, age: startAge + x.year, shares: r0(x.equityMin), bonds: r0(x.bondMin), cash: r0(x.cashTarget), diversifiers: r0(x.diversifier), reserve: r0(x.hodl), sharesPct: Math.round((x.equityShareOfPot || 0) * 100), isa: isaByYear[x.year] != null ? isaByYear[x.year] : null, total: r0(x.totalMin) })) };
     } catch { glidepath = null; }
-  } else if (r && r.affordable && r.cones && r.cones.income && r.cones.wealth) {
+  // (7.26.1) not for a plan still saving whose middle pot at the stop cannot buy its way (stressTest middleBuys): its run is
+  // the way at the least pot that buys it, which is no middle case to show year by year
+  } else if (r && r.affordable && r.middleBuys !== false && r.cones && r.cones.income && r.cones.wealth) {
     const inc = r.cones.income, w = r.cones.wealth;
     const years = Math.max(0, r0(p && p.durationYears) || duration);
     const sa = r0(p && p.startAge) || startAge;

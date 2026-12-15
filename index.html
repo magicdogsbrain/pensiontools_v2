@@ -4233,7 +4233,7 @@
     // One answer per plan (6.24.0; usability audit decision 2): every "will it last" figure is the one test's, read through these.
     import { oneAnswer, worstStarts, earlierTestNote, cutsSettingWords, futuresOutOfTen, pctText, CHANCE_BARS, RUIN_BARS } from './src/services/OneAnswer.js';
     import { namedStartRows, SCENARIO_START } from './src/services/NamedStarts.js';   // the named stresses' start years, lifted (6.45.0): the preview reads the same
-    import { heroesHtml as resultHeroesHtml, reconcileHtml as resultReconcileHtml, savingNoteHtml as resultSavingNoteHtml, whyShortHtml as resultWhyShortHtml, tilesHtml as resultTilesHtml, stillGoingHtml as resultStillGoingHtml, moreDetailHtml as resultMoreDetailHtml } from './src/ui/stressResultView.js';   // 7.13.0: the result as it was in October, on today's test
+    import { heroesHtml as resultHeroesHtml, reconcileHtml as resultReconcileHtml, savingNoteHtml as resultSavingNoteHtml, middleNoBuyHtml as resultMiddleNoBuyHtml, whyShortHtml as resultWhyShortHtml, tilesHtml as resultTilesHtml, stillGoingHtml as resultStillGoingHtml, moreDetailHtml as resultMoreDetailHtml } from './src/ui/stressResultView.js';   // 7.13.0: the result as it was in October, on today's test
     import { leftRowHtml, cutsRowHtml, withoutCutsLineHtml, historyTabHtml, scenariosTabHtml, rankingCardHtml, mixGridHtml, MIX_COMPARE_WORKING, earlierTestNoteHtml, verdictBlockView, cardToneOf, chanceOptsOf, countAgeHtml, installChanceLevel, lifeAssumptionsRows, LEVEL_REFUSED } from './src/ui/oneAnswerView.js';
     import { DECISION_ASSUMED_CPI } from './src/services/InflationModel.js';
     import { ladderScheduleHtml, exampleScheduleHtml, rotationBlockHtml, giltExplainerHtml, assumptionsLadderRows } from './src/ui/ladderScheduleView.js';   // a ladder as income by year, from one yield (7.15.0)
@@ -5786,7 +5786,7 @@
       // the weighted verdict as the second reading; why it might fall short; three tiles; the strategy's own words; the charts;
       // then everything else in a closed "More detail".
       h += '<h2>' + (opts.title ? budEsc(opts.title) + ' <span class="hint" style="font-weight:normal;font-size:13px;">— ' + budEsc(r.name) + ' on your plan, stress-tested</span>' : budEsc(r.name) + ' — your plan, stress-tested') + '</h2>';
-      h += resultHeroesHtml(r, p, blockOpts);
+      h += resultHeroesHtml(r, p, blockOpts) + resultMiddleNoBuyHtml(r, p);   // 7.26.1: a saver's middle pot that cannot buy its way, said once
       if (weighedCard || blockOpts.definition) h += resultReconcileHtml(r, p, blockOpts) + resultSavingNoteHtml(r, p, blockOpts) + verdictBlockHtml(r, p, { ...blockOpts, coverShown: true, underHeroes: true });
       h += resultWhyShortHtml(r, p) + resultTilesHtml(r, p) + headAlert + '<div class="without-cuts"></div>';
       h += wealthCone + spaghetti + resultStillGoingHtml(r, p) + layers + incomeCone + extras;
@@ -8553,7 +8553,7 @@
       window._famActive = c.settings.strategyId;
       let h = familiesCardHtml({ ...(window._famQ || {}), names: STRATEGY_NAMES, active: c.settings.strategyId });
       h += rankingCardHtml({ scored, names: STRATEGY_NAMES, colors: STRATEGY_COLORS, rankBy: window._cmpRankBy || 'lasts', more: !!window._cmpMore, volFloorPct: VOL_FLOOR_PCT,
-        unaffordable: ids.filter((id) => !S[id].affordable).map((id) => ({ id, name: STRATEGY_NAMES[id], reason: cannotOf(id).text })),
+        unaffordable: ids.filter((id) => !S[id].affordable || S[id].middleBuys === false).map((id) => ({ id, name: STRATEGY_NAMES[id], reason: cannotOf(id).text })),
         cutsWords: 'Pots & Valves and Buckets in order ' + cutsSettingWords(c.settings, 'pots-and-valves'), own: lockedOwn ? lockedOwn.id : null });
       // Live trigger status for the rotation row — the one strategy whose behaviour depends on today.
       // ---- 2 · The question router ----

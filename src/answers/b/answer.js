@@ -966,6 +966,10 @@ export function answerB(inputs, env) {
     const wp = weighingPlansOf(sp, runner, inp.endAge);
     result.runsOut = runsOutOf(shortfallOf(wp.wordsPlan, whole.runOutMonths, base.H(H), { toMonth: base.at.toMonth }));
   }
+  // (7.26.1) a saved plan on a way that buys its income, whose middle pot at the stop cannot buy it: how many futures' pots
+  // do, said once beside the count (keep/planPath.js boughtAtStop); only then, so every other answer stays byte for byte
+  const boughtAtStop = base.pc && typeof base.pc.boughtAtStop === 'function' && status === 'ok' ? base.pc.boughtAtStop(base.H(H), runner) : null;
+  if (boughtAtStop) result.boughtAtStop = boughtAtStop;
   weighWords(weigher.weighted ? { level, couple: facts.couple } : null);
   try {
     result.sentences = sentencesFor(result, facts);

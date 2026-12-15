@@ -71,6 +71,9 @@ export function saverBlockOf(verdict, run) {
   if (s.verdictHead) lines.push({ id: 'head', s: s.verdictHead });
   if (s.verdictLine) lines.push({ id: 'line', s: s.verdictLine });
   if (s.verdictEnough) lines.push({ id: 'lineEnough', s: s.verdictEnough });
+  // (7.26.1) a way that buys its income whose middle pot at the stop cannot buy it: how many futures' pots do, said once
+  const m = isObj(r.boughtAtStop) && r.boughtAtStop.middleBuys === false && isNum(r.boughtAtStop.buys) && isNum(r.boughtAtStop.n) ? r.boughtAtStop : null;
+  if (m) lines.push({ id: 'middleNoBuy', slots: { buys: m.buys.toLocaleString('en-GB'), n: m.n.toLocaleString('en-GB') } });
   // (7.12.0) what could be spent a month from the stop paying in as now: the figure What you pay in gives, in its words
   if (s.income) lines.push({ id: 'income', s: s.income });
   if (band !== 'yes') {

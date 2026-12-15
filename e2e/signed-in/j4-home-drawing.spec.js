@@ -11,7 +11,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, REPO } from '../helpers/app.js';
-import { clearEmulators, makeAccount, putPlan, putSettings, plansOf, ALEX } from './emulator.js';
+import { clearEmulators, makeAccount, putPlan, putSettings, plansOf, ALEX, seededAs } from './emulator.js';
 import { openAt, signIn, planAddress } from './journeys.js';
 import { VERSION } from '../../src/constants.js';
 
@@ -34,9 +34,9 @@ test.beforeEach(async () => { await clearEmulators(); });
 
 test('a locked drawing plan: the root lands on its home; "Not now" on October is one write of the tasks, kept in a second context; Record October in the tool; nothing due until 1 November; reload reads the same; settings byte-identical', async ({ page, browser }) => {
   test.setTimeout(180_000);
-  const planned = drawingPlan();
+  const planned = seededAs(drawingPlan(), MID_OCTOBER);   // as stored: brought up to date on the day (emulator.js putPlan)
   const { uid } = await makeAccount(ALEX);
-  await putPlan(uid, planned);
+  await putPlan(uid, planned, { now: MID_OCTOBER });
   // the person was last on Month by month: a locked plan lands on its home all the same
   // view 'simple' (7.11.1): someone signed in who never chose opens in the full view; this journey is the simple view's
   await putSettings(uid, { lastSeenVersion: VERSION, view: 'simple', lastLocation: { planId: ID, step: 'month' } });

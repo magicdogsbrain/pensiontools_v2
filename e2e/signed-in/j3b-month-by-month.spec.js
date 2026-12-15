@@ -9,7 +9,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, REPO } from '../helpers/app.js';
+import { test, expect, REPO, FIXED_NOW } from '../helpers/app.js';
 import { clearEmulators, makeAccount, putPlan, putSettings, plansOf, ALEX } from './emulator.js';
 import { atFixedTime, openAt, signIn, planAddress } from './journeys.js';
 import { VERSION } from '../../src/constants.js';
@@ -39,7 +39,7 @@ function draftPlan() {
 
 async function alexWith(page, plan, step) {
   const { uid } = await makeAccount(ALEX);
-  await putPlan(uid, plan);
+  await putPlan(uid, plan, { now: FIXED_NOW });
   // view 'simple' (7.11.1): someone signed in who never chose opens in the full view; this journey is the simple view's
   await putSettings(uid, { lastSeenVersion: VERSION, view: 'simple', lastLocation: { planId: plan.id, step } });
   await atFixedTime(page);

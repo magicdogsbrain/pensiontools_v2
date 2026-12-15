@@ -43,7 +43,7 @@ test('the need kept once for the two of you: one write of household.need, the ch
   test.setTimeout(900_000);
   const { uid } = await makeAccount(ALEX);
   const { a, b } = couple();
-  await putPlan(uid, a); await putPlan(uid, b);
+  await putPlan(uid, a, { now: NOW }); await putPlan(uid, b, { now: NOW });
   await putSettings(uid, { lastSeenVersion: VERSION, view: 'simple' });
   await page.clock.setFixedTime(new Date(NOW));
   await signIn(page, ALEX);

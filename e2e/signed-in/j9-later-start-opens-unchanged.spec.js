@@ -14,6 +14,7 @@ import { test, expect, REPO } from '../helpers/app.js';
 import { clearEmulators, makeAccount, putPlan, putSettings, plansOf, toValue, fromValue, ALEX } from './emulator.js';
 import { openAt, signIn } from './journeys.js';
 import { VERSION } from '../../src/constants.js';
+import { upToDateWhole } from '../../src/storage/upToDate.js';
 
 const LATE = 'AlexLaterDraft07';
 const LOCKED = 'AlexLockedLadder03';
@@ -40,10 +41,12 @@ test('a draft saved with next April reads from this tax year, a locked one says 
   test.setTimeout(240_000);
   const put = plans();
   const { uid } = await makeAccount(ALEX);
-  for (const p of put) await putPlan(uid, p);
+  for (const p of put) await putPlan(uid, p, { now: NOW });
   await putSettings(uid, { lastSeenVersion: VERSION });
   const before = JSON.stringify(sortKeys((await plansOf(uid)).sort((a, b) => a.id.localeCompare(b.id))));
-  expect(before).toBe(JSON.stringify(sortKeys(put.map(asStored).sort((a, b) => a.id.localeCompare(b.id)))));
+  // (7.25.0) each seed was brought up to date as the page "Bring your plans up to date" brings it (emulator.js putPlan)
+  const seeded = put.map((p) => ({ id: p.id, ...upToDateWhole(p, { now: new Date(NOW) }).whole }));
+  expect(before).toBe(JSON.stringify(sortKeys(seeded.map(asStored).sort((a, b) => a.id.localeCompare(b.id)))));
   await page.clock.setFixedTime(new Date(NOW));
 
   await test.step('signed in', async () => {

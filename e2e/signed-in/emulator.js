@@ -5,7 +5,13 @@
  *   clearEmulators()                         every account and every document gone (each spec starts with this)
  *   makeAccount(email, password)             a new account, its email confirmed: { uid }
  *   confirmEmail(email)                      confirms the email of an account made on the page (the emulator's oobCodes)
- *   putPlan(uid, plan)                       a plan document written as the app would hold it (rules bypassed: the emulator's owner)
+ *   putPlan(uid, plan, { now, asStored })    a plan document written as the app would hold it (rules bypassed: the emulator's owner).
+ *                                            Since 7.25.0 a made-up plan in an older shape is first brought up to date as the
+ *                                            page "Bring your plans up to date" would bring it, on the day `now` (default
+ *                                            SEED_NOW, the day most journeys read on; a journey with its own clock passes it), so
+ *                                            the journey is about what it tests; `asStored: true` writes it exactly as given
+ *                                            (the journeys of that page itself). Returns the plan as written
+ *   seededAs(plan, now)                      the plan putPlan writes for that seed on that day, not written
  *   plansOf(uid), settingsOf(uid)            what is in the account, read back as plain objects
  *   idTokenOf(account)                       the account's ID token, signed in by password (for asking as that account)
  *   makeAdmin(uid)                           admins/{uid} created as a developer does in the console (rules bypassed)
@@ -13,6 +19,8 @@
  *
  * The accounts are fictional (alex@example.test, sam@example.test); nothing here is ever pointed at the live project.
  */
+import { needsUpToDate, upToDateWhole } from '../../src/storage/upToDate.js';
+
 export const PROJECT = 'demo-pensiontools';
 export const API_KEY = 'demo-api-key';
 const AUTH = 'http://127.0.0.1:9099';
@@ -81,11 +89,21 @@ export function fromValue(v) {
 }
 
 /** A plan document in the account, as the app keeps it (its id is the document's name, not a field). */
-export async function putPlan(uid, plan) {
-  const { id, ...fields } = plan;
+/** The day a seed is brought up to date on when the journey names none (e2e/parity/fixtures/plans.js PARITY_TODAY). */
+export const SEED_NOW = '2026-11-16T10:00:00.000Z';
+/** The plan putPlan writes for this seed on that day (brought up to date as the page brings it), without writing it. */
+export function seededAs(plan, now = SEED_NOW) {
+  if (!needsUpToDate(plan)) return plan;
+  const w = upToDateWhole(plan, { now: new Date(now) });
+  return w.ok && !w.skip ? { id: plan.id, ...w.whole } : plan;
+}
+export async function putPlan(uid, plan, { now = SEED_NOW, asStored = false } = {}) {
+  const doc = asStored ? plan : seededAs(plan, now);
+  const { id, ...fields } = doc;
   await call(`${DOCS}/users/${uid}/scenarios?documentId=${encodeURIComponent(id)}`, {
     method: 'POST', headers: OWNER, body: JSON.stringify({ fields: toValue(fields).mapValue.fields })
   });
+  return doc;
 }
 
 /** The account's settings document (users/{uid}/profile/settings), as the classic planner keeps it: e.g. { lastSeenVersion }. */

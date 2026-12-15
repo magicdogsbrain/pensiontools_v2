@@ -26,7 +26,7 @@ test.beforeEach(async () => { await clearEmulators(); });
 test('someone drawing tests a quote, prices a ladder and reads the kinds of investment; nothing is written', async ({ page }) => {
   test.setTimeout(900_000);
   const { uid } = await makeAccount(ALEX);
-  await putPlan(uid, drawing());
+  await putPlan(uid, drawing(), { now: NOW });
   await putSettings(uid, { lastSeenVersion: VERSION, view: 'full' });
   await page.clock.setFixedTime(new Date(NOW));
   await signIn(page, ALEX);

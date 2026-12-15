@@ -30,7 +30,7 @@ test.afterEach(async () => { await putRules(RULES); });
 test('a plan the store refuses: the fault is said, no figures, no first-plan wizard', async ({ page }) => {
   test.setTimeout(240_000);
   const { uid } = await makeAccount(ALEX);
-  for (const p of fixtureNamed('retired-locked-pots').plans()) await putPlan(uid, { ...p, isActive: p.id === 'ParRetiredPots' });
+  for (const p of fixtureNamed('retired-locked-pots').plans()) await putPlan(uid, { ...p, isActive: p.id === 'ParRetiredPots' }, { now: PARITY_TODAY });
   await putSettings(uid, { lastSeenVersion: VERSION, view: 'full' });
   await page.clock.setFixedTime(new Date(PARITY_TODAY));
   await signIn(page, ALEX);

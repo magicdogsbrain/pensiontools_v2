@@ -13,7 +13,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, REPO, FIXED_NOW, atClassic } from '../helpers/app.js';
-import { clearEmulators, makeAccount, putPlan, putSettings, plansOf, ALEX, SAM } from './emulator.js';
+import { clearEmulators, makeAccount, putPlan, putSettings, plansOf, seededAs, ALEX, SAM } from './emulator.js';
 import { openAt, signIn, answer } from './journeys.js';
 import { VERSION } from '../../src/constants.js';
 
@@ -39,7 +39,7 @@ function unlocked(id, name) {
 }
 async function account(page, who, plans) {
   const { uid } = await makeAccount(who);
-  for (const p of plans) await putPlan(uid, p);
+  for (const p of plans) await putPlan(uid, p, { now: FIXED_NOW });
   await putSettings(uid, { lastSeenVersion: VERSION });
   await page.clock.setFixedTime(new Date(FIXED_NOW));
   await openAt(page, '#/account');
@@ -184,7 +184,7 @@ test('an unlocked plan: a row accepted is one write of the list only; a setting 
   await acceptRow(page, 'fall');
   await expect.poll(async () => (await listOf(uid, ID)).length, { timeout: 15_000 }).toBe(1);
   const [p] = await plansOf(uid);
-  expect(JSON.stringify(rest(p)), 'only the list of agreements and the stamp written').toBe(JSON.stringify(rest(planted)));
+  expect(JSON.stringify(rest(p)), 'only the list of agreements and the stamp written').toBe(JSON.stringify(rest(seededAs(planted, FIXED_NOW))));
   await openAt(page, '#/plan/' + ID);
   await expect(page.locator('#app [data-screen]')).toHaveAttribute('data-screen', /^plan/, { timeout: 30_000 });
   const todos = await page.locator('[data-todo]').evaluateAll((els) => els.map((e) => e.getAttribute('data-todo')).sort());

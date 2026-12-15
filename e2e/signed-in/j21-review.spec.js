@@ -31,7 +31,7 @@ test.beforeEach(async () => { await clearEmulators(); });
 test('the Review of a locked plan with months recorded: its figures, the split of the move, the chance From here shows, nothing written', async ({ page }) => {
   test.setTimeout(300_000);
   const { uid } = await makeAccount(ALEX);
-  await putPlan(uid, plan());
+  await putPlan(uid, plan(), { now: FIXED_NOW });
   await putSettings(uid, { lastSeenVersion: VERSION, view: 'full' });
   await page.clock.setFixedTime(new Date(FIXED_NOW));
   await openAt(page, '#/account');

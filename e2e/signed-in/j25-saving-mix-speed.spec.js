@@ -32,7 +32,7 @@ test.beforeEach(async () => { await clearEmulators(); });
 test('the mix table, another path and the grid on the Saving tab write nothing', async ({ page }) => {
   test.setTimeout(1_200_000);
   const { uid } = await makeAccount(ALEX);
-  await putPlan(uid, saver());
+  await putPlan(uid, saver(), { now: NOW });
   await putSettings(uid, { lastSeenVersion: VERSION, view: 'full' });
   await page.clock.setFixedTime(new Date(NOW));
   await signIn(page, ALEX);

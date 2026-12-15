@@ -18,7 +18,7 @@ async function seeded(page, activeId) {
   const { uid } = await makeAccount(ALEX);
   const seen = new Map();
   for (const k of ['couple', 'retired-draft']) for (const p of fixtureNamed(k).plans()) seen.set(p.id, p);
-  for (const p of seen.values()) await putPlan(uid, { ...p, isActive: p.id === activeId });
+  for (const p of seen.values()) await putPlan(uid, { ...p, isActive: p.id === activeId }, { now: PARITY_TODAY });
   await putSettings(uid, { lastSeenVersion: VERSION, view: 'full' });
   await page.clock.setFixedTime(new Date(PARITY_TODAY));
   await signIn(page, ALEX);   // waits until signed in

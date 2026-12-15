@@ -44,7 +44,7 @@ test('a locked ladder: a share kept by choice and money expected later, each one
   test.setTimeout(180_000);
   const planted = lockedLadder();
   const { uid } = await makeAccount(SAM);
-  await putPlan(uid, planted);
+  await putPlan(uid, planted, { now: NOW });
   await putSettings(uid, { lastSeenVersion: VERSION });
   await page.clock.setFixedTime(new Date(NOW));
 

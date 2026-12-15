@@ -40,7 +40,7 @@ test('the yearly review: one thing due and "and 2 more"; the review saved as one
   test.setTimeout(300_000);
   const planned = drawingPlan();
   const { uid } = await makeAccount(ALEX);
-  await putPlan(uid, planned);
+  const seeded = await putPlan(uid, planned, { now: APRIL_6 });
   await putSettings(uid, { lastSeenVersion: VERSION, lastLocation: { planId: ID, step: null } });
   await page.clock.setFixedTime(new Date(APRIL_6));
 
@@ -59,7 +59,7 @@ test('the yearly review: one thing due and "and 2 more"; the review saved as one
     expect(await more.locator('.home-item').evaluateAll((els) => els.map((e) => e.getAttribute('data-todo')))).toEqual(['month.gap', 'review.due']);
     await expect(more.locator('[data-todo="review.due"]')).toContainText('Your review');
     await expect(more.locator('[data-todo="review.due"]')).toContainText('Due once a tax year. A few figures, a few minutes. Nothing about your plan changes unless you say so.');
-    expect(changed(planned, (await plansOf(uid))[0]), 'opening the home writes nothing').toEqual([]);
+    expect(changed(seeded, (await plansOf(uid))[0]), 'opening the home writes nothing').toEqual([]);
   });
 
   await test.step('the review: the pots and what was taken entered, "Keep to the plan", the chance from today, saved', async () => {
@@ -74,7 +74,7 @@ test('the yearly review: one thing due and "and 2 more"; the review saved as one
     await page.getByTestId(`${R}.run.button`).click();
     await expect(page.getByTestId(`${R}.run`)).toHaveAttribute('data-status', 'done', { timeout: 120_000 });
     await expect(page.getByTestId(`${R}.run.line`)).toContainText('From today, on the pots you entered');
-    expect(changed(planned, (await plansOf(uid))[0]), 'typing and working it out write nothing').toEqual([]);
+    expect(changed(seeded, (await plansOf(uid))[0]), 'typing and working it out write nothing').toEqual([]);
     await page.getByTestId(`${R}.save`).click();
     await expect(page.getByTestId(`${R}.toast`)).toContainText('Saved. Your next review is April 2028.', { timeout: 30_000 });
   });
@@ -82,7 +82,7 @@ test('the yearly review: one thing due and "and 2 more"; the review saved as one
   await test.step('ONE write, of the phases and the stamp: the settings, the document, the months and what is held byte-identical', async () => {
     await expect.poll(async () => { const [p] = await plansOf(uid); return p.phases ? p.phases.review.log.length : 0; }, { timeout: 15_000 }).toBe(1);
     const [p] = await plansOf(uid);
-    expect(changed(planned, p)).toEqual(['lastModified', 'phases']);
+    expect(changed(seeded, p)).toEqual(['lastModified', 'phases']);
     expect(Object.keys(p.phases).sort()).toEqual(['of', 'review']);
     const [entry] = p.phases.review.log;
     expect(entry).toMatchObject({ phase: 'drawing', choice: 'keep', took: 0, pots: { pension: 560000, isa: 40000, other: 0 }, entered: { pots: true } });

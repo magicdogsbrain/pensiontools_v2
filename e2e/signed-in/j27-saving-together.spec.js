@@ -21,7 +21,7 @@ test('two savers linked: from the Saving tab to Saving together, every press wor
   test.setTimeout(900_000);
   const { uid } = await makeAccount(ALEX);
   const [a, b] = PEOPLE.sameYear.map((p, i) => ({ ...JSON.parse(JSON.stringify(p)), isActive: i === 0 }));
-  await putPlan(uid, a); await putPlan(uid, b);
+  await putPlan(uid, a, { now: NOW }); await putPlan(uid, b, { now: NOW });
   await putSettings(uid, { lastSeenVersion: VERSION, view: 'full' });
   await page.clock.setFixedTime(new Date(NOW));
   await signIn(page, ALEX);

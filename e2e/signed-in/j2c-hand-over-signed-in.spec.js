@@ -55,7 +55,7 @@ function freshPlan() {
  */
 async function signedInWith(page, plans, settings = {}, { fixedClock = true } = {}) {
   const { uid } = await makeAccount(ALEX);
-  for (const p of plans) await putPlan(uid, p);
+  for (const p of plans) await putPlan(uid, p, { now: FIXED_NOW });
   await putSettings(uid, { lastSeenVersion: VERSION, ...settings });
   if (fixedClock) await page.clock.setFixedTime(new Date(FIXED_NOW));
   await page.goto(PROD + V7_PATH + '#/account');
@@ -320,7 +320,7 @@ test.describe('the full view as the usual view', () => {
  */
 async function plannerSignedIn(page, plans, settings = {}) {
   const { uid } = await makeAccount(ALEX);
-  for (const p of plans) await putPlan(uid, p);
+  for (const p of plans) await putPlan(uid, p, { now: FIXED_NOW });
   await putSettings(uid, { lastSeenVersion: VERSION, ...settings });
   await page.clock.setFixedTime(new Date(FIXED_NOW));
   await page.goto(PROD + CLASSIC_PATH + '?signin=1');

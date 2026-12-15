@@ -35,7 +35,7 @@ test('a locked saver: lands on the home, not the check-in form; nothing due, the
   test.setTimeout(300_000);
   const planned = saverPlan();
   const { uid } = await makeAccount(SAM);
-  await putPlan(uid, planned);
+  await putPlan(uid, planned, { now: MID_OCTOBER });
   // view 'simple' (7.11.1): someone signed in who never chose opens in the full view; this journey is the simple view's
   await putSettings(uid, { lastSeenVersion: VERSION, view: 'simple', lastLocation: { planId: ID, step: 'checkin' } });
   await page.clock.setFixedTime(new Date(MID_OCTOBER));
@@ -125,7 +125,7 @@ test('a locked saver with a reading kept before 7.8.0: the check-in shows it in 
   expect('level' in reading).toBe(false);
   expect(reading.fails).toBe(40);
   const { uid } = await makeAccount(SAM);
-  await putPlan(uid, planned);
+  await putPlan(uid, planned, { now: MID_OCTOBER });
   await putSettings(uid, { lastSeenVersion: VERSION });
   await page.clock.setFixedTime(new Date(MID_OCTOBER));
   await openAt(page, '#/account');

@@ -83,7 +83,7 @@ test('Alex: saving, a choice each one write; the window opens with nothing to do
   const planned = alexPlan();
   const ID = planned.id;
   const { uid } = await makeAccount(ALEX);
-  await putPlan(uid, planned);
+  const seeded = await putPlan(uid, planned);
   await putSettings(uid, { lastSeenVersion: VERSION });
 
   await test.step('January 2027, 48 months to the stop: Saving; on the review, "Adventurously" and 3 years, one write each', async () => {
@@ -101,7 +101,7 @@ test('Alex: saving, a choice each one write; the window opens with nothing to do
     await page.getByTestId(`${R}.choice.level.adventurous`).click();
     await expect(page.getByTestId(`${R}.toast`)).toContainText('adventurously', { timeout: 30_000 });
     let [p] = await plansOf(uid);
-    expect(changed(planned, p)).toEqual(['lastModified', 'phases']);
+    expect(changed(seeded, p)).toEqual(['lastModified', 'phases']);
     expect(p.phases.saving.strategy.level).toBe('adventurous');
     expect(p.phases.moving).toBeUndefined();
     const afterLevel = p;
@@ -147,7 +147,7 @@ test('Alex: saving, a choice each one write; the window opens with nothing to do
     expect(p.phases.moving.agreed).toMatchObject({ strategyId: 'pots-and-valves' });
     expect(p.planAmendments).toHaveLength(1);
     expect(p.planAmendments[0]).toMatchObject({ kind: 'asHeld', test: { id: 'whole' } });
-    expect(same(p.stressTool, planned.stressTool), 'the settings').toBe(true);
+    expect(same(p.stressTool, seeded.stressTool), 'the settings').toBe(true);
     expect(same(p.holdings, held.holdings), 'what is held').toBe(true);
   });
 

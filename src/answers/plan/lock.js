@@ -30,7 +30,8 @@ import { isLockedSettings } from '../../services/LockedPlanGuard.js';
 import { isClosedPlan } from '../../services/PlanClosed.js';
 import { seedDecisionFromStress, planOfRecordFor, unlockPatchesOf, lockFitOf } from '../../services/PlanCommit.js';
 import { partYearOf } from '../../services/PaidYear.js';
-import { DECISION_SEED_KEYS, LOCK_WRITES, UNLOCK_WRITES, DOCUMENT_WRITES, BOOKKEEPING_WRITES, LATER_DRAFT_WRITES, LOCK_AS_READ_WRITES } from './schema.js';
+import { seedSettingsOf } from '../../services/HeldToday.js';
+import { DECISION_SEED_KEYS, LOCK_WRITES, UNLOCK_WRITES, DOCUMENT_WRITES, BOOKKEEPING_WRITES, LATER_DRAFT_WRITES, LOCK_AS_READ_WRITES, LOCK_POTS_KEYS } from './schema.js';
 import { isChargesPct } from '../../services/Charges.js';
 import { isIsaGrowth } from '../../services/IsaGrowth.js';
 import { applyPatch } from './about.js';
@@ -85,7 +86,7 @@ export function lockPatch(plan, { now, run, entries = [] }) {
   const patch = {};
   const previous = {};
   // 1. the Decision tool seeded from the Stress settings: one path per key that changes (a key the seed leaves undefined is left as it is)
-  const seeded = seedDecisionFromStress(ss, ds);
+  const seeded = seedDecisionFromStress(seedSettingsOf(plan, ss), ds);   // 7.26.0: months recorded keep their seed's pots (HeldToday.seedSettingsOf)
   for (const k of DECISION_SEED_KEYS) {
     const v = seeded[k];
     if (v === undefined || text(v) === text(ds[k])) continue;
@@ -107,6 +108,14 @@ export function lockPatch(plan, { now, run, entries = [] }) {
   const st = plan.stressTool && isObj(plan.stressTool.settings) ? plan.stressTool.settings : null;
   if (st && isChargesPct(st.chargesPct)) asRead['stressTool.settings.chargesPct'] = st.chargesPct;
   if (st && isIsaGrowth(st.isaGrowth)) asRead['stressTool.settings.isaGrowth'] = st.isaGrowth;
+  // 1d. (7.26.0) the pots it was priced on, when the plan read them from what is held (PlanReading.withHeldPots `potsFrom`):
+  // a locked plan reads its own pots, so they are written down, each that differs from the one saved; as 1c, out of `previous`
+  if (st && isObj(ss.potsFrom)) {
+    for (const k of LOCK_POTS_KEYS) {
+      if (ss[k] === undefined || text(ss[k]) === text(st[k])) continue;
+      asRead['stressTool.settings.' + k] = copy(ss[k]);
+    }
+  }
   // 2. the lock's flags
   const lockedAt = now.toISOString();
   for (const [k, v] of [['locked', true], ['lockedAt', lockedAt], ['lockedBy', LOCKED_BY]]) {

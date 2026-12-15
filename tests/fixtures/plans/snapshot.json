@@ -584,7 +584,7 @@
    "firstTaxYear": 2026,
    "startAge": 64,
    "decisionChecksum": "595e84a8",
-   "stressChecksum": "-801579b",
+   "stressChecksum": "707fd9ed",
    "historyMonths": 2,
    "taxYearsSetUp": [
     "26/27"
@@ -603,14 +603,14 @@
    "headline": {
     "affordable": true,
     "ruinHist": 0,
-    "ruinMc": 0.4,
+    "ruinMc": 0.3,
     "coverage": 99.98,
     "worst12Min": 20706,
     "worst12Median": 23725,
-    "terminalP10": 123704,
-    "terminalP50": 419615,
-    "terminalP90": 1407309,
-    "spentMedian": 766020,
+    "terminalP10": 130072,
+    "terminalP50": 439679,
+    "terminalP90": 1475481,
+    "spentMedian": 766169,
     "guaranteedToAge": "State Pension (from age 67, assumed — none entered)",
     "cone": {
      "years": [
@@ -621,25 +621,25 @@
       28
      ],
      "wealthP10": [
-      518000,
-      367291,
-      322718,
-      222924,
-      126697
+      522700,
+      371552,
+      327533,
+      227726,
+      134314
      ],
      "wealthP50": [
-      518000,
-      488888,
-      482661,
-      448273,
-      424974
+      522700,
+      495270,
+      490410,
+      460108,
+      448193
      ],
      "wealthP90": [
-      518000,
-      630702,
-      738393,
-      1012002,
-      1416084
+      522700,
+      642294,
+      758192,
+      1047435,
+      1484013
      ],
      "incomeP50": [
       25882,
@@ -889,8 +889,8 @@
    "timingMode": "retired",
    "firstTaxYear": 2026,
    "startAge": 59,
-   "decisionChecksum": "684b639a",
-   "stressChecksum": "-75d46204",
+   "decisionChecksum": "-fe3b38",
+   "stressChecksum": "42c0f7f2",
    "historyMonths": 0,
    "taxYearsSetUp": [],
    "hasPlanDocument": false,
@@ -911,10 +911,10 @@
     "coverage": 100,
     "worst12Min": 30694,
     "worst12Median": 34000,
-    "terminalP10": 231071,
-    "terminalP50": 710216,
-    "terminalP90": 2417278,
-    "spentMedian": 1404883,
+    "terminalP10": 233780,
+    "terminalP50": 714817,
+    "terminalP90": 2442720,
+    "spentMedian": 1404926,
     "guaranteedToAge": "State Pension (from age 67), final-salary pension £9,400 a year (from age 65), Rental flat £7,200 a year (from age 60 to age 74), Part-time consulting £12,000 a year (from age 60 to age 63) and other income £1,200 a year",
     "cone": {
      "years": [
@@ -925,25 +925,25 @@
       33
      ],
      "wealthP10": [
-      585000,
-      502326,
-      439343,
-      377060,
-      233074
+      586850,
+      503483,
+      441512,
+      378955,
+      235121
      ],
      "wealthP50": [
-      585000,
-      634429,
-      612616,
-      658950,
-      715367
+      586850,
+      636514,
+      615714,
+      662445,
+      724781
      ],
      "wealthP90": [
-      585000,
-      784214,
-      891238,
-      1331992,
-      2341511
+      586850,
+      787292,
+      895680,
+      1341710,
+      2360018
      ],
      "incomeP50": [
       28000,
@@ -1162,14 +1162,14 @@
    "headline": {
     "affordable": true,
     "ruinHist": 0,
-    "ruinMc": 0,
-    "coverage": 100,
+    "ruinMc": 0.1,
+    "coverage": 99.99,
     "worst12Min": 19100,
     "worst12Median": 21000,
-    "terminalP10": 191107,
-    "terminalP50": 491778,
-    "terminalP90": 1479344,
-    "spentMedian": 625388,
+    "terminalP10": 162075,
+    "terminalP50": 464469,
+    "terminalP90": 1444258,
+    "spentMedian": 660663,
     "guaranteedToAge": "State Pension (from age 67)",
     "cone": {
      "years": [
@@ -1177,31 +1177,31 @@
       5,
       10,
       20,
-      27
+      28
      ],
      "wealthP10": [
       453400,
-      329118,
-      288063,
-      229313,
-      193787
+      306256,
+      273892,
+      211400,
+      164069
      ],
      "wealthP50": [
       453400,
-      435919,
-      433139,
-      451625,
-      495007
+      421134,
+      415877,
+      424284,
+      464743
      ],
      "wealthP90": [
       453400,
-      567126,
-      680679,
-      1037932,
-      1494407
+      556781,
+      666320,
+      981587,
+      1445564
      ],
      "incomeP50": [
-      14875,
+      25500,
       25500,
       25500,
       21000,

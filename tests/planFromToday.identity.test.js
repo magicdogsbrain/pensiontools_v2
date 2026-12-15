@@ -294,11 +294,14 @@ function outputsOf(name, now) {
   const asStored = (sc, ss) => (ss.potAtRetirement && ss.potAtRetirement.source === 'worked' ? { ...ss, potAtRetirement: sc.stressTool.settings.potAtRetirement } : ss);
   const plan = upgradeScenario(raws[name], { now }).scenario;
   // 7.15.0: a ladder plan is read with the one yield that keeps its cost (reading/ladderYield.js), as the app's engine plan is
-  const read = asStored(plan, effectiveStressSettings(plan, { now }));
+  // 7.26.0: a plan that has stopped and is not locked reads what it holds over its pots; this identity is about the plan seen
+  // from today, so each is read with its pots as typed (asTyped), as the pins were written (where the pots came from is held
+  // to the plan in tests/heldToday.identity.test.js)
+  const read = asStored(plan, effectiveStressSettings(plan, { now, asTyped: true }));
   const stress = withLadderYield(read, { now });
   const partnerName = name === '10-couple-b' ? '09-couple-a' : '10-couple-b';
   const partnerPlan = upgradeScenario(raws[partnerName], { now }).scenario;
-  const partner = asStored(partnerPlan, effectiveStressSettings(partnerPlan, { now }));
+  const partner = asStored(partnerPlan, effectiveStressSettings(partnerPlan, { now, asTyped: true }));
   const cfg = simulationConfigFromSettings({}, stress, now);
   const p = planFromSettings(stress, cfg, { startAge: +stress.shapeAgeNow || 57, now });
   const configs = deriveCompareConfigs(p);

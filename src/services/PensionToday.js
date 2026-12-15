@@ -28,15 +28,24 @@ import { saverPotOf, figureOrNull } from './SaverReading.js';
 import { pensionPotFromHoldings } from './Holdings.js';
 import { holdingsLines, normaliseWrapper, numOrNull } from './HoldingsRecord.js';
 import { sippTodayOf } from './PotsAtRetirement.js';
-import { drawingPensionOf, drawingIsaOf } from './DrawingPot.js';
+import { heldCandidate, heldCandidatesOf, heldTiesOf, newestPart, monthOf, monthsBetween } from './DrawingPot.js';
+import { normaliseHoldings } from './HoldingsRecord.js';
+import { heldTodayOf, heldPotsOf } from './HeldToday.js';
+import { heldNowOf, isStatedPlan } from '../storage/stated.js';
 
 /** The strategies a plan's mix is drawn by (PlanDocument.POT_STRATEGIES): only these hold diversifiers in their band. */
 const POT_STRATEGIES = ['pots-and-valves', 'buckets-in-order'];
 
-/** Whether a locked plan's band counts diversifiers the month record does not keep (PlanDocument.bandMeasure). */
-function holdsDiversifiers(plan) {
+/**
+ * Whether a plan's band counts diversifiers the month record does not keep (PlanDocument.bandMeasure): its document's way and
+ * allocation; a plan with no document (7.26.0), its settings', as the pots as last recorded read it (PlanDocument.measureDocOf).
+ */
+function holdsDiversifiers(plan, settings = null) {
   const d = plan && plan.planDocument;
-  if (!isObj(d)) return false;
+  if (!isObj(d)) {
+    const s = isObj(settings) ? settings : (plan && plan.stressTool && isObj(plan.stressTool.settings) ? plan.stressTool.settings : {});
+    return POT_STRATEGIES.includes(s.strategyId || 'pots-and-valves') && (+s.diversifierStart || 0) > 0;
+  }
   const id = (d.strategy && d.strategy.id) || 'pots-and-valves';
   return POT_STRATEGIES.includes(id) && (+(d.pots && d.pots.allocation && d.pots.allocation.diversifierStart) || 0) > 0;
 }
@@ -62,20 +71,52 @@ export function keptWithNoPension(plan) {
   return answerPensionToday(plan) === 0;
 }
 
+/** Where the pension today came from, for a figure read as what is held (HeldToday.heldTodayOf `from`). */
+const HELD_FROM = { record: 'record', saving: 'record', checkIn: 'checkIn', holdings: 'holdings', typed: 'typed' };
+
+/** True when month `a` is as new as month `b` or newer (both 'YYYY-MM…'); an undated `b` is older. */
+function newerMonth(a, b) {
+  const ma = monthOf(a), mb = monthOf(b);
+  if (!mb) return true;
+  if (!ma) return false;
+  return monthsBetween(mb, ma) >= 0;
+}
+
+/** A drawn plan's pension today and its ISA, by the rule of the pots as last recorded (see pensionTodayOf). */
+function drawnPensionOf(plan, months, settings) {
+  const held = isStatedPlan(plan) ? heldNowOf(plan) : undefined;
+  const heldNow = heldCandidate({ held, holdings: normaliseHoldings(plan.holdings) });
+  const candidates = heldCandidatesOf({ history: months, heldNow });
+  const { recordTie, isaTie } = heldTiesOf(holdsDiversifiers(plan, settings));
+  const pen = newestPart(candidates, 'pension', recordTie);
+  if (!pen || !isNum(+pen.value) || !(pen.from === 'record' || +pen.value > 0)) return null;
+  const isa = newestPart(candidates, 'isa', isaTie);
+  return { value: +pen.value, from: HELD_FROM[pen.from] || 'record', asOf: pen.asOf, isa: isa ? isa.value : null };
+}
+
 export function pensionTodayOf(plan, { now = new Date(), checkIn = null, settings = null } = {}) {
   const ci = isObj(checkIn) ? checkIn : null;
   if (ci && isObj(ci.pot) && isNum(ci.pot.pension)) return { value: ci.pot.pension, from: 'checkIn', asOf: monthKey(now), isa: isNum(ci.pot.isa) ? ci.pot.isa : null };
+  const ssNow = isObj(settings) ? settings : (plan && plan.stressTool && isObj(plan.stressTool.settings) ? plan.stressTool.settings : null);
+  const lockedNow = !!(plan && plan.decisionTool && isObj(plan.decisionTool.settings) && plan.decisionTool.settings.locked);
+  // (7.26.0) a plan that has stopped and is not locked: what is held today, the newest dated figure (services/HeldToday.js) —
+  // the very figure its pots are read as (PlanReading.withDerivedPots), so the box, the line and the runs say one figure
+  if (ssNow && ssNow.retired !== false && !lockedNow) {
+    const held = heldTodayOf(plan, { settings: ssNow });
+    if (held.dated) return { value: sippTodayOf(heldPotsOf(ssNow, held)), from: HELD_FROM[held.from] || 'record', asOf: held.asOf, isa: held.isa ? held.isa.value : null };
+  }
   const hist = Array.isArray(plan && plan.accumulationTool && plan.accumulationTool.history) ? plan.accumulationTool.history : [];
   const rec = saverPotOf({ accHistory: hist, today: now });
-  if (rec.source === 'record' && isNum(rec.pension)) return { value: rec.pension, from: 'record', asOf: rec.at, isa: isNum(rec.isa) ? rec.isa : null };
+  const saved = rec.source === 'record' && isNum(rec.pension) ? { value: rec.pension, from: 'record', asOf: rec.at, isa: isNum(rec.isa) ? rec.isa : null } : null;
   const months = Array.isArray(plan && plan.decisionTool && plan.decisionTool.history) ? plan.decisionTool.history.filter(isObj) : [];
-  if (months.length) {
-    const drawn = drawingPensionOf({ history: months, holdings: plan.holdings, diversifiers: holdsDiversifiers(plan) });
-    if (drawn && isNum(drawn.pension)) {
-      const isa = drawingIsaOf({ history: months, holdings: plan.holdings });
-      return { value: drawn.pension, from: drawn.source, asOf: drawn.asOf, isa: isa ? isa.value : null };
-    }
-  }
+  // a plan being drawn: the newest month record's pots, or What you hold when newer — by the one rule the pots as last recorded
+  // are read by (DrawingPot.newestPart on the same candidates: the plan's statement of what it holds where it has one)
+  const drawn = months.length ? drawnPensionOf(plan, months, ssNow) : null;
+  // (7.26.0) the newest of the two by month, the month record on a tie (once drawing, its record is the plan's own); until
+  // 7.26.0 a saving record won whatever the dates
+  if (saved && drawn) return newerMonth(drawn.asOf, saved.asOf) ? drawn : saved;
+  if (saved) return saved;
+  if (drawn) return drawn;
   // a plan drawn from now on, not locked, with its own pension figure (step F1): that figure — the one its runs start from and
   // the one typed on its pots page — before a list under What you hold, which may be older
   const ssFirst = isObj(settings) ? settings : (plan && plan.stressTool && isObj(plan.stressTool.settings) ? plan.stressTool.settings : null);

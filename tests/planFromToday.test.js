@@ -35,6 +35,7 @@ import { glideShareForYear } from '../src/services/GlidepathService.js';
 import { livedYearRowHtml, yearRowHtml } from '../src/ui/planStartUi.js';
 import { yearsToMaturity } from '../src/strategies/GiltLadderPlan.js';
 import { setEquityOverride } from '../src/services/EquityIndex.js';
+import { enteredAgain } from './helpers/enteredAgain.js';
 
 const PLANS = join(process.cwd(), 'tests', 'fixtures', 'plans');
 const read = (name) => JSON.parse(readFileSync(join(PLANS, name + '.json'), 'utf8'));
@@ -54,10 +55,12 @@ function at(now, fn) {
   try { return fn(); } finally { vi.useRealTimers(); }
 }
 /** The same saved plan, unlocked: a draft, whose pots are taken as today's (what the plan is once they are entered again). */
-const draftOf = (raw) => ({ ...raw, decisionTool: { ...raw.decisionTool, settings: { ...raw.decisionTool.settings, locked: false } } });
+// (7.26.0) its pots entered again today (tests/helpers/enteredAgain.js): a draft with months recorded otherwise starts from its
+// newest month (tests/startsFromHeld.test.js); this file's subject is the timing
+const draftOf = (raw) => ({ ...raw, enteredAgain: true, decisionTool: { ...raw.decisionTool, settings: { ...raw.decisionTool.settings, locked: false } } });
 /** The same saved plan, locked again in its plan year 2 on the corpus day: the document its lock made says so. */
 const lockedInYear2 = (raw) => ({ ...raw, planDocument: { ...raw.planDocument, pots: { ...raw.planDocument.pots, asOfPlanYear: 2 }, timing: { ...raw.planDocument.timing, planYearNow: 2, elapsedYears: 2, monthsIntoYear: 5 } } });
-const settingsOf = (raw, now) => effectiveStressSettings(upgradeScenario(raw, { now }).scenario, { now });
+const settingsOf = (raw, now) => { const u = upgradeScenario(raw, { now }).scenario; return effectiveStressSettings(raw.enteredAgain ? enteredAgain(u, now) : u, { now }); };
 const planOf = (s, now) => planFromSettings(s, simulationConfigFromSettings({}, s, now), { startAge: +s.shapeAgeNow || 57, now });
 const quick = (p) => ({ ...p, mcRuns: 60, stride: 12 });
 

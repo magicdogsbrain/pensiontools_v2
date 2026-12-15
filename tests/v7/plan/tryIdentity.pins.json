@@ -1172,7 +1172,7 @@
   "none": {
    "boxes": {
     "way": "pots-and-valves",
-    "pot": 500000,
+    "pot": 504700,
     "isa": 18000,
     "isaPolicy": "saved",
     "incomeMode": "shape",
@@ -1182,12 +1182,12 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "e2f9ca467622142a"
+   "copy": "8a426c429d0f60f2"
   },
   "way": {
    "boxes": {
     "way": "buckets-in-order",
-    "pot": 500000,
+    "pot": 504700,
     "isa": 18000,
     "isaPolicy": "saved",
     "incomeMode": "shape",
@@ -1197,12 +1197,12 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "71f7613f7d84fa44"
+   "copy": "a1f0f004961e7faf"
   },
   "pot": {
    "boxes": {
     "way": "pots-and-valves",
-    "pot": 400000,
+    "pot": 403760,
     "isa": 18000,
     "isaPolicy": "saved",
     "incomeMode": "shape",
@@ -1212,12 +1212,12 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "54895e605927dc58"
+   "copy": "799814b718c09613"
   },
   "isa": {
    "boxes": {
     "way": "pots-and-valves",
-    "pot": 500000,
+    "pot": 504700,
     "isa": 28000,
     "isaPolicy": "saved",
     "incomeMode": "shape",
@@ -1227,12 +1227,12 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "1d30edb148097f34"
+   "copy": "da19264d751bebc6"
   },
   "isaPolicy": {
    "boxes": {
     "way": "pots-and-valves",
-    "pot": 500000,
+    "pot": 504700,
     "isa": 18000,
     "isaPolicy": "hold",
     "incomeMode": "shape",
@@ -1242,12 +1242,12 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "84ce8ac83ec97de4"
+   "copy": "41aac33e09ce826a"
   },
   "income": {
    "boxes": {
     "way": "pots-and-valves",
-    "pot": 500000,
+    "pot": 504700,
     "isa": 18000,
     "isaPolicy": "saved",
     "incomeMode": "flat",
@@ -1257,12 +1257,12 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "9846a22e7158dcf0"
+   "copy": "f69ca044725b00d6"
   },
   "years": {
    "boxes": {
     "way": "pots-and-valves",
-    "pot": 500000,
+    "pot": 504700,
     "isa": 18000,
     "isaPolicy": "saved",
     "incomeMode": "shape",
@@ -1272,12 +1272,12 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "d7cf449e6cfdbffd"
+   "copy": "42afeb4c5b7bddff"
   },
   "cuts": {
    "boxes": {
     "way": "pots-and-valves",
-    "pot": 500000,
+    "pot": 504700,
     "isa": 18000,
     "isaPolicy": "saved",
     "incomeMode": "shape",
@@ -1287,12 +1287,12 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "04d4167a0de1f9a1"
+   "copy": "6a257efd4c1cb86e"
   },
   "cutPct": {
    "boxes": {
     "way": "pots-and-valves",
-    "pot": 500000,
+    "pot": 504700,
     "isa": 18000,
     "isaPolicy": "saved",
     "incomeMode": "shape",
@@ -1302,12 +1302,12 @@
     "cutPct": "30",
     "cutEsc": ""
    },
-   "copy": "d08b89b6523d5c0e"
+   "copy": "5553a804c88e535f"
   },
   "cutEsc": {
    "boxes": {
     "way": "pots-and-valves",
-    "pot": 500000,
+    "pot": 504700,
     "isa": 18000,
     "isaPolicy": "saved",
     "incomeMode": "shape",
@@ -1317,12 +1317,12 @@
     "cutPct": "",
     "cutEsc": "6"
    },
-   "copy": "76e467a45b1fc842"
+   "copy": "fc5c31436559982d"
   },
   "all": {
    "boxes": {
     "way": "buckets-in-order",
-    "pot": 400000,
+    "pot": 403760,
     "isa": 28000,
     "isaPolicy": "hold",
     "incomeMode": "flat",
@@ -1332,7 +1332,7 @@
     "cutPct": "30",
     "cutEsc": "6"
    },
-   "copy": "3b560818b36c5c91"
+   "copy": "8e85b27f5236846b"
   }
  },
  "09-couple-a": {
@@ -1840,8 +1840,8 @@
   "none": {
    "boxes": {
     "way": "pots-and-valves",
-    "pot": 440000,
-    "isa": 60000,
+    "pot": 441900,
+    "isa": 59950,
     "isaPolicy": "saved",
     "incomeMode": "shape",
     "income": 0,
@@ -1850,13 +1850,13 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "a7f518b723dc1795"
+   "copy": "f2ed217c7b2c5f52"
   },
   "way": {
    "boxes": {
     "way": "buckets-in-order",
-    "pot": 440000,
-    "isa": 60000,
+    "pot": 441900,
+    "isa": 59950,
     "isaPolicy": "saved",
     "incomeMode": "shape",
     "income": 0,
@@ -1865,13 +1865,13 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "34567f94b6dc608c"
+   "copy": "69e05d5aaeab0960"
   },
   "pot": {
    "boxes": {
     "way": "pots-and-valves",
-    "pot": 352000,
-    "isa": 60000,
+    "pot": 353520,
+    "isa": 59950,
     "isaPolicy": "saved",
     "incomeMode": "shape",
     "income": 0,
@@ -1880,13 +1880,13 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "9be16ade497cbd1c"
+   "copy": "59a9854aeca81848"
   },
   "isa": {
    "boxes": {
     "way": "pots-and-valves",
-    "pot": 440000,
-    "isa": 70000,
+    "pot": 441900,
+    "isa": 69950,
     "isaPolicy": "saved",
     "incomeMode": "shape",
     "income": 0,
@@ -1895,13 +1895,13 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "359c74ea82c9ec0b"
+   "copy": "fe825f1f42c3745c"
   },
   "isaPolicy": {
    "boxes": {
     "way": "pots-and-valves",
-    "pot": 440000,
-    "isa": 60000,
+    "pot": 441900,
+    "isa": 59950,
     "isaPolicy": "hold",
     "incomeMode": "shape",
     "income": 0,
@@ -1910,13 +1910,13 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "8da6a470adabb22c"
+   "copy": "584f9fd116ea684b"
   },
   "income": {
    "boxes": {
     "way": "pots-and-valves",
-    "pot": 440000,
-    "isa": 60000,
+    "pot": 441900,
+    "isa": 59950,
     "isaPolicy": "saved",
     "incomeMode": "flat",
     "income": 43200,
@@ -1925,13 +1925,13 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "63567290bf6f3834"
+   "copy": "4fc4d6d0b775ac60"
   },
   "years": {
    "boxes": {
     "way": "pots-and-valves",
-    "pot": 440000,
-    "isa": 60000,
+    "pot": 441900,
+    "isa": 59950,
     "isaPolicy": "saved",
     "incomeMode": "shape",
     "income": 0,
@@ -1940,13 +1940,13 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "ffe8adc70b20caa6"
+   "copy": "b9d408b072644f84"
   },
   "cuts": {
    "boxes": {
     "way": "pots-and-valves",
-    "pot": 440000,
-    "isa": 60000,
+    "pot": 441900,
+    "isa": 59950,
     "isaPolicy": "saved",
     "incomeMode": "shape",
     "income": 0,
@@ -1955,13 +1955,13 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "9bf77cff641427fb"
+   "copy": "8794be77b50d5440"
   },
   "cutPct": {
    "boxes": {
     "way": "pots-and-valves",
-    "pot": 440000,
-    "isa": 60000,
+    "pot": 441900,
+    "isa": 59950,
     "isaPolicy": "saved",
     "incomeMode": "shape",
     "income": 0,
@@ -1970,13 +1970,13 @@
     "cutPct": "30",
     "cutEsc": ""
    },
-   "copy": "1ce69503e2a4de37"
+   "copy": "ddd8090b209f97a1"
   },
   "cutEsc": {
    "boxes": {
     "way": "pots-and-valves",
-    "pot": 440000,
-    "isa": 60000,
+    "pot": 441900,
+    "isa": 59950,
     "isaPolicy": "saved",
     "incomeMode": "shape",
     "income": 0,
@@ -1985,13 +1985,13 @@
     "cutPct": "",
     "cutEsc": "6"
    },
-   "copy": "bd8b8bc841903087"
+   "copy": "afeb80213ccd1061"
   },
   "all": {
    "boxes": {
     "way": "buckets-in-order",
-    "pot": 352000,
-    "isa": 70000,
+    "pot": 353520,
+    "isa": 69950,
     "isaPolicy": "hold",
     "incomeMode": "flat",
     "income": 43200,
@@ -2000,7 +2000,7 @@
     "cutPct": "30",
     "cutEsc": "6"
    },
-   "copy": "d8e5bc6bfd70c3ea"
+   "copy": "a28f6d21cc5fa447"
   }
  },
  "13-stopped-drawing-since": {
@@ -2184,7 +2184,7 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "f0448b71450a497c"
+   "copy": "157385830905e8ef"
   },
   "way": {
    "boxes": {
@@ -2199,7 +2199,7 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "d2adefe22735753c"
+   "copy": "4a7f31a5fed672d3"
   },
   "pot": {
    "boxes": {
@@ -2214,7 +2214,7 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "df3287ecf1108037"
+   "copy": "69cb409be9bec7b1"
   },
   "isa": {
    "boxes": {
@@ -2229,7 +2229,7 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "8e65dc278590c589"
+   "copy": "6a2522fef9402ef6"
   },
   "isaPolicy": {
    "boxes": {
@@ -2244,7 +2244,7 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "b0c4b1caa7893195"
+   "copy": "25406321c35e6ede"
   },
   "income": {
    "boxes": {
@@ -2259,7 +2259,7 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "333ee70e8384c233"
+   "copy": "49d6edf02163b43d"
   },
   "years": {
    "boxes": {
@@ -2274,7 +2274,7 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "cbc5a06bbeddbc63"
+   "copy": "953337b906628fe2"
   },
   "cuts": {
    "boxes": {
@@ -2289,7 +2289,7 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "232cafe12a560155"
+   "copy": "97bf5c1394e608a5"
   },
   "cutPct": {
    "boxes": {
@@ -2304,7 +2304,7 @@
     "cutPct": "30",
     "cutEsc": ""
    },
-   "copy": "d264adbb79a0f7a6"
+   "copy": "1845a579cf45100b"
   },
   "cutEsc": {
    "boxes": {
@@ -2319,7 +2319,7 @@
     "cutPct": "",
     "cutEsc": "6"
    },
-   "copy": "c5fda073d75af62f"
+   "copy": "b88423a21948bf9d"
   },
   "all": {
    "boxes": {
@@ -2334,7 +2334,7 @@
     "cutPct": "30",
     "cutEsc": "6"
    },
-   "copy": "2d3441b5318e9d72"
+   "copy": "b80ab42560bc1985"
   }
  },
  "18-moved-to-new-plan": {

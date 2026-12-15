@@ -68,7 +68,9 @@ export function stressReadingKeyOf(plan, now) {
   return {
     id: p && p.id != null ? String(p.id) : '', lastModified: (p && p.lastModified) || '', day: dayKeyOf(now),
     refs: p ? [p, p.stressTool && p.stressTool.settings, p.decisionTool && p.decisionTool.settings, p.budgetTool && p.budgetTool.settings,
-      p.accumulationTool && p.accumulationTool.settings, p.planDocument, p.holdings, p.fromAnswer] : []
+      p.accumulationTool && p.accumulationTool.settings, p.planDocument, p.holdings, p.fromAnswer,
+      // 7.26.0: what is held is read from these too (HeldToday.heldTodayOf)
+      p.heldNow, p.accumulationTool && p.accumulationTool.history, p.accumulationTool && p.accumulationTool.checkIns, p.decisionTool && p.decisionTool.history] : []
   };
 }
 export function sameStressReadingKey(a, b) {

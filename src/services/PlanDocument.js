@@ -32,7 +32,7 @@ import { ENGINE_VERSION } from '../strategies/version.js';
 import { VERSION } from '../constants.js';
 import { toAgeAsWritten, planToAgeOf } from './AgeConvention.js';
 import { takenAgainstPlan } from './YearPlan.js';
-import { wrapperFigure, monthOf, monthsBetween, monthRecordCandidates, heldCandidate, newestPart } from './DrawingPot.js';
+import { wrapperFigure, monthOf, monthsBetween, heldCandidate, newestPart, heldCandidatesOf, heldTiesOf } from './DrawingPot.js';
 
 // 2 (6.13.0): `holdingsAtLock` — what the person held when the plan was locked, from the holdings record —
 // for every strategy; the accumulation path projects from the holdings record or the recorded pot today,
@@ -41,6 +41,9 @@ import { wrapperFigure, monthOf, monthsBetween, monthRecordCandidates, heldCandi
 // plan locked before the choice runs at); and, for a plan locked while still saving, a saving path drawn on V7's
 // saving-years engine (`accumulation.version` 3, services/SavingPath.js) — pension and ISA, 1,000 futures, the 1-in-10
 // lines, in pounds of the day. Documents written before are never rewritten; services/SaverReading.js reads both kinds.
+// (7.26.0, the same version: an added field, absent on a document written before) `pots.from` and `pots.asOf` — where the pots
+// it was priced on came from ('record' | 'saving' | 'checkIn' | 'holdings' | 'typed' | 'plan') and their day; the view says
+// them in the words every page uses (src/reading/potsFrom.js).
 export const PLAN_DOCUMENT_VERSION = 3;
 /**
  * The definition a document without `assumptions.success` was tested under (7.8.0; every document locked before it): the
@@ -268,7 +271,7 @@ export function buildAccumulationPath({ settings = {}, timing, accumulation = nu
  *                      savingPath (6.22.0: the saving path already drawn on V7's engine — services/SavingPath.js, which the
  *                      lock loads on demand so this module stays pure and light; absent → the FCA path, as before) }
  */
-export function buildPlanDocument({ planName = 'My plan', settings = {}, p = null, r = null, lockedAt = null, lockedBy = null, budgetGross = 0, essentials = 0, giltPricesAsOf = null, journey = [], accumulation = null, holdings = null, now = new Date(), savingPath = undefined, success = null } = {}) {
+export function buildPlanDocument({ planName = 'My plan', settings = {}, p = null, r = null, lockedAt = null, lockedBy = null, budgetGross = 0, essentials = 0, giltPricesAsOf = null, journey = [], accumulation = null, holdings = null, now = new Date(), savingPath = undefined, success = null, potsSource = null } = {}) {
   const timing = deriveTiming(settings, now);
   const H = normaliseHoldings(holdings);   // absent → the empty record; never the Stress tester's fund list
   const layers = shapeLayersFromSettings(settings, timing, { budgetGross, essentials, now });
@@ -292,7 +295,9 @@ export function buildPlanDocument({ planName = 'My plan', settings = {}, p = nul
     planName, lockedAt: lockedAt || now.toISOString(), lockedBy: lockedBy || 'locked from Stress settings',
     // A plan run from a later plan year (lived > 0): the months of that year gone are the run's, from the day of its pots —
     // the lock's day, which a document written later must keep (PlanFromToday.lockedPotsAsOf reads them with pots.asOfPlanYear).
-    timing: { ...timing, ...(lived > 0 ? { monthsIntoYear: Math.max(0, Math.min(11, Math.round(+p.monthsIntoYear || 0))) } : {}), text: describeTiming(timing, settings, now), currentAgeAsOf: settings.currentAgeAsOf || null },
+    // (7.26.0) a draft whose pots are what is held, run from the figure's month in year 0 (PlanFromToday.heldPotsAsOf): that
+    // month, which a locked plan is read from afterwards (lockedPotsAsOf), as a document locked in a later plan year does
+    timing: { ...timing, ...(lived > 0 ? { monthsIntoYear: Math.max(0, Math.min(11, Math.round(+p.monthsIntoYear || 0))) } : heldDayIn(settings) ? { monthsIntoYear: Math.max(0, Math.min(11, Math.round(+settings.potsAsOf.monthsIntoYear || 0))) } : {}), text: describeTiming(timing, settings, now), currentAgeAsOf: settings.currentAgeAsOf || null },
     journey: Array.isArray(journey) ? journey.map((j) => ({ stage: j.stage, label: j.label, at: j.at, ...(j.note ? { note: j.note } : {}) })) : [],
     // null unless retiring later (6.7.0); drawn on V7's saving-years engine when the caller has it (6.22.0)
     accumulation: savingPath !== undefined && timing.mode === 'future' ? savingPath : buildAccumulationPath({ settings, timing, accumulation, holdings: H.lines }),
@@ -303,13 +308,17 @@ export function buildPlanDocument({ planName = 'My plan', settings = {}, p = nul
     timeline: buildTimeline({ settings, timing, p, r, layers }),
     pots: {
       sipp: Math.round(potToday), ...pricedPotsOf(settings, params), taxableMix: settings.taxableMix || null,
+      // (7.26.0) where the pots it was priced on came from and their day: a month recorded ('record'), a saving record
+      // ('saving'), a check-in, What you hold ('holdings'), a figure typed with its day ('typed'), or the figures typed into the
+      // plan with no day ('plan'). Absent on every document written before (and on a saver's, priced on the pots at the stop).
+      ...(potsSource && potsSource.from ? { from: String(potsSource.from), ...(potsSource.asOf ? { asOf: String(potsSource.asOf) } : {}) } : {}),
       potAtRetirement: settings.potAtRetirement || null,
       // The plan year the pots above belong to (6.50.0): a plan locked in its year N was run from today's pots, so its
       // band's year 0 is plan year N (potReading). Absent = 0: every document locked in year 0 or before. 0, written: a
       // retired plan whose pots a reader placed in a plan year already begun (`potsAsOf`: one that says when work stopped,
       // or carries a closed plan on, locked in its year 0 after its 6 April — 6.51.0): its months of year 0 from the
       // lock's day are spread from that day (PlanFromToday.lockedPotsAsOf, LadderPosition's potsDay).
-      ...(lived > 0 ? { asOfPlanYear: lived } : potsInYear0(settings, timing) ? { asOfPlanYear: 0 } : {}),
+      ...(lived > 0 ? { asOfPlanYear: lived } : potsInYear0(settings, timing) || heldDayIn(settings) ? { asOfPlanYear: 0 } : {}),
       // The allocation the strategy was TESTED on. `taggedFunds` is the Stress tester's "funds to test" list —
       // a strategy input, not a record of holdings (those are `holdingsAtLock`).
       allocation: { equityMin: +settings.equityMin || 0, bondMin: +settings.bondMin || 0, cashTarget: +settings.cashTarget || 0, diversifierStart: +settings.diversifierStart || 0, allocMode: settings.allocMode || null, taggedFunds: (settings.taggedFunds || []).map((f) => ({ name: f.name ?? null, ticker: f.ticker ?? null, value: +f.value || 0, wrapper: f.wrapper || null })) }
@@ -350,6 +359,9 @@ export function buildPlanDocument({ planName = 'My plan', settings = {}, p = nul
     }
   });
 }
+
+/** A draft's pots read as what is held, placed in a plan year by the figure's day (PlanFromToday.heldPotsAsOf, 7.26.0). */
+const heldDayIn = (settings) => !!(settings && settings.potsAsOf && typeof settings.potsAsOf === 'object' && typeof settings.potsAsOf.day === 'string');
 
 /**
  * Do a retired plan's pots belong to its year 0 already begun (6.51.0)? A reader says so with `potsAsOf` on the settings
@@ -488,12 +500,12 @@ function potLikeTheBand(doc, { today, history, potsToday, holdings, held }) {
  * listed in `missing`.
  * @returns {{ source: 'record'|'holdings'|null, asOf, at, pension, parts: [{ key, value, source, asOf }], missing, measure }}
  */
-export function potsAsRecorded(of, { today, history, holdings, held = undefined }) {
+export function potsAsRecorded(of, { today, history, holdings, held = undefined, more = [], recordsWrittenBy = null }) {
   const measureAt = (at) => bandMeasure(of, { planYear: planYearAt(at, +of.timing.firstTaxYear) });
   const diversifiers = bandMeasure(of).diversifiers;   // a property of the plan, not of the year
   const heldNow = heldCandidate({ held, holdings });
-  const candidates = [...monthRecordCandidates(history), ...(heldNow ? [heldNow] : [])];
-  const recordTie = diversifiers ? 'holdings' : 'record';
+  const candidates = heldCandidatesOf({ history, heldNow, more, recordsWrittenBy });
+  const { recordTie, isaTie } = heldTiesOf(diversifiers);
   const missing = [], extra = [];
   const pen = newestPart(candidates, 'pension', recordTie);
   const source = pen ? pen.from : null, asOf = pen ? pen.asOf : null;
@@ -506,7 +518,7 @@ export function potsAsRecorded(of, { today, history, holdings, held = undefined 
   const measure = measureAt(at);
   if (source == null) return { source: null, asOf: null, at, pension: null, parts: [], missing: ['pension'], measure };
   const parts = [{ key: 'pension', value: pen.value, source, asOf }, ...extra];
-  for (const [key, tieTo] of [['isa', 'holdings'], ['gia', recordTie]]) {
+  for (const [key, tieTo] of [['isa', isaTie], ['gia', recordTie]]) {
     if (!measure[key]) continue;
     const x = newestPart(candidates, key, tieTo);
     if (x) parts.push({ key, value: x.value, source: x.from, asOf: x.asOf });

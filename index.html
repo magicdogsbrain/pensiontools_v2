@@ -4252,7 +4252,7 @@
     import { guardrailOf, potRecordOf, recordIsaOf, guaranteeSaid } from './src/services/PlanDocument.js';
     import { planDocumentHtml, whereAmIHtml, planDocumentHeaderHtml, strategyNameOf } from './src/ui/components/PlanDocumentView.js'; import { startOpenPlace, straightIn } from './src/ui/components/OpenPlace.js';   // the hand-over from the preview's plan pages (6.26); straight in without an account (2 Nov 2026)
     import { isPlanNewerThanApp } from './src/storage/ScenarioRepository.js'; import { saveActiveWayChange } from './src/storage/ScenarioRepository.js'; import { installWayChange } from './src/ui/wayChangeUi.js'; import { wayChangesListHtml } from './src/ui/wayChangeView.js'; import { changesOf } from './src/services/WayChange.js';
-    import { getActivePlanDocument, getActivePlanDocumentArchive, saveActivePlanDocument, getActiveJourney, saveActiveJourney, getActiveAccumulationHistory, saveActiveAccumulationHistory, getActiveTransition, saveActiveTransition, getActiveHoldings, saveActiveHoldings, getActiveDrawCadence, saveActiveDrawCadence, saveActivePlanAmendments, saveActivePlanTasks, saveActivePhases, saveActiveWant, saveActiveAccumulationTab, saveActivePensionToday, saveActiveIsaToday } from './src/storage/ScenarioRepository.js';
+    import { getActivePlanDocument, getActivePlanDocumentArchive, saveActivePlanDocument, getActiveJourney, saveActiveJourney, getActiveAccumulationHistory, saveActiveAccumulationHistory, getActiveTransition, saveActiveTransition, getActiveHoldings, saveActiveHoldings, getActiveDrawCadence, saveActiveDrawCadence, saveActivePlanAmendments, saveActivePlanTasks, saveActivePhases, saveActiveWant, saveActiveAccumulationTab, saveActivePensionToday, saveActiveIsaToday, saveActiveHeldTyped } from './src/storage/ScenarioRepository.js'; import { TYPED_POT_KEYS } from './src/services/HeldToday.js'; import { potsFromWords } from './src/reading/potsFrom.js';
     import { deriveStage, decisionEntryAllowed, arrivalCheck, journeyAppend } from './src/services/LifeStage.js';
     import { protectionBoxValues, protectionFromBoxes } from './src/ui/stressProtectionBoxes.js';   // the cuts and reserve boxes, read as the simple view reads them
     import { fillStrategyDials } from './src/ui/strategyDials.js';   // the ladder-and-ratchet and floor-and-flex dials filled from the plan open (lead4.md R2)
@@ -6159,6 +6159,14 @@
       return table[key] || table.balanced;
     }
 
+    // (7.26.0) the pension box of a plan that has stopped and is not locked, read from what is held: where from, in the one wording
+    // (src/reading/potsFrom.js), while the box still holds that figure
+    function heldFromTxt(p, pot) {
+      const f = p === 'ss' ? window._ssPotsFrom : null;
+      if (!f || Math.round(+pot || 0) !== Math.round(+f.value || 0)) return '';
+      const w = potsFromWords(f, { now: todayOf() });
+      return '<br><span style="color:var(--text-muted);" data-pots-from="1">' + ('This is what you hold, ' + w.said + '.' + (w.line ? ' ' + w.line : '')).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]) + '</span>';
+    }
     window.updateAllocDisplay = function(p) {
       const preset = activePreset(p);
       const eq = Math.round(preset.equity * 100), bd = Math.round(preset.bond * 100), csh = Math.round(preset.cash * 100);
@@ -6200,7 +6208,7 @@
       const isaTxt = isaShown > 0 ? '<br><span style="color:var(--text-muted);">+ ' + markFact('isa.today', formatFact('isa.today', isaShown)) + ' ISA kept separate (tax-free, drawn down to your State Pension)</span>' : '';
       if (amt) amt.innerHTML = '<strong>' + preset.label + '</strong> &mdash; ' + eq + '% shares &middot; ' + bd + '% bonds' + divPct + ' &middot; ' + csh + '% cash<br>' +
         '<span style="color:var(--text-muted);">£' + eqAmt.toLocaleString() + ' shares &middot; £' +
-        bdAmt.toLocaleString() + ' bonds' + divAmtTxt + ' &middot; £' + cshAmt.toLocaleString() + ' cash</span>' + isaTxt;
+        bdAmt.toLocaleString() + ' bonds' + divAmtTxt + ' &middot; £' + cshAmt.toLocaleString() + ' cash</span>' + isaTxt + heldFromTxt(p, pot);
       const glideEl = document.getElementById(p + 'EquityGlide');
       const on = !!(glideEl && glideEl.checked);
       // Endgame picker: only for a tagged plan with the tent on (the funds to test are the start).
@@ -9414,7 +9422,7 @@
       // the pension box, as both views fill it (src/reading/money.js pensionBoxOf, step F1): a saver's plan not locked shows
       // the pension today (a newer record, or What you hold), split in the plan's own shares — the figure the line beside it says
       // and the ISA box by the same rule (isaBoxOf): a saver's plan not locked shows the ISA today, read back as typed
-      try { const sc = await getActiveScenarioAsync(); const box = sc ? pensionBoxOf(sc, { now: todayOf(), settings: s }) : null; if (box && box.pots) s = { ...s, ...box.pots }; const ib = sc ? isaBoxOf(sc, { now: todayOf(), settings: s }) : null; if (ib && ib.today) s = { ...s, isaBalance: ib.value }; } catch (e) { /* the plan's own pots */ }
+      try { const sc = await getActiveScenarioAsync(); const box = sc ? pensionBoxOf(sc, { now: todayOf(), settings: s }) : null; window._ssPotsFrom = box && box.from ? { from: box.from, asOf: box.asOf, value: box.value } : null; if (box && box.pots) s = { ...s, ...box.pots }; const ib = sc ? isaBoxOf(sc, { now: todayOf(), settings: s }) : null; if (ib && ib.today) s = { ...s, isaBalance: ib.value }; } catch (e) { /* the plan's own pots */ }
       document.getElementById('ssBaseSalary').value = s.incomeNotSet ? 0 : s.baseSalary;   // none given: none (7.12.0)
       syncNetFromGross('ss');
       // FULL allocation restore: the tagged funds, custom split and mode, so a saved "My funds" plan doesn't revert to a risk
@@ -9609,7 +9617,7 @@
         try { await renderTiming(); } catch (e) { /* timing block optional */ }   // the Timing summary says the plan just saved before "Saved" is said (it reads the plan, not the boxes)
         if (!quiet) await repaintAfterWrite('save');   // a pressed Save, as the quiet one's afterSave: every figure worked out from the plan before the write goes
         { const was = sippTodayOf(base.form), typed = sippTodayOf(ssAlloc); if ((window._ssTiming?.mode === 'future' || pensionWasUnset) && typed > 0 && Math.round(typed) !== Math.round(was)) { await saveActivePensionToday(typed); invalidateStressCache(); } }
-        { const wasI = Math.round(+(base.form && base.form.isaBalance) || 0), typedI = Math.round(+form.isaBalance || 0); if (typedI !== wasI && (await saveActiveIsaToday(typedI)).written) invalidateStressCache(); }   // the ISA typed is the ISA today everywhere (a record or What you hold read before it), as the simple view writes it (step F1)   // a saver's pot typed here is the pension today everywhere (7.12.0); against the box as filled (the pension today), not the plan's stored pots
+        { const wasI = Math.round(+(base.form && base.form.isaBalance) || 0), typedI = Math.round(+form.isaBalance || 0); if (typedI !== wasI && (await saveActiveIsaToday(typedI)).written) invalidateStressCache(); }   if (touches(patch, TYPED_POT_KEYS) && (await saveActiveHeldTyped(form)).written) invalidateStressCache();   // 7.26.0: pots typed into a plan that has stopped and is not locked are what is held today (HeldToday.typedHeldPatch)   // the ISA typed is the ISA today everywhere (a record or What you hold read before it), as the simple view writes it (step F1)   // a saver's pot typed here is the pension today everywhere (7.12.0); against the box as filled (the pension today), not the plan's stored pots
         // Refresh the Monte-Carlo / Historical starting-balance banners so they reflect the just-
         // saved allocation (they otherwise only re-render on load/tab-switch → stale after a save).
         renderStressStartSummary({ ...ssAlloc, duration: +document.getElementById('ssDuration').value || 35 }); if (!quiet) renderChargesField().catch(() => {});   // the box shows the charge as saved (as typed, when saved as it changed)

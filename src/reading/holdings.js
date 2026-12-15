@@ -164,7 +164,8 @@ export function planMixOf(plan, { now } = {}) {
     const m0 = Array.isArray(doc.targetMix) && doc.targetMix.length ? doc.targetMix[0] : null;
     return m0 ? { shares: Math.round(num(m0.equity)), bonds: Math.round(num(m0.bond)), cash: Math.round(num(m0.cash)), from: 'document' } : null;
   }
-  let ss = null; try { ss = effectiveStressSettings(plan, { now }); } catch { ss = null; }
+  // (7.26.0) the plan's own mix as typed (asTyped), never what is held laid over its pots: what is held is compared with it
+  let ss = null; try { ss = effectiveStressSettings(plan, { now, asTyped: true }); } catch { ss = null; }
   if (!ss || ss.readFault || CONTRACT_STRATEGIES.includes(ss.strategyId)) return null;
   let mix = []; try { mix = buildTargetMix(ss, Math.max(1, Math.round(num(ss.duration) || 1))); } catch { mix = []; }
   const m0 = mix.length ? mix[0] : null;

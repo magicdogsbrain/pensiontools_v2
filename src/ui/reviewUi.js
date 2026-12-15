@@ -128,7 +128,7 @@ export function installReview(win, doc, deps) {
         const pp = ctx.partnerPlan ? ((plans || []).find((x) => x && x.id === ctx.partnerPlan.id) || ctx.partnerPlan) : null;
         timeline = lifeTimelineOf(sc, { now: ctx.now, settings: s, partner: pp ? { plan: pp, settings: effectiveStressSettings(pp, { now: ctx.now }) } : null });
       } catch (e) { console.warn('review: the timeline', e); timeline = null; }
-      rv = { ...base, names, stepsWords, timeline, lastsState: 'working', lastsFrom: lastsFromWords(start), ladder, levels: levelsWorking(), hurts: [], choices: [], compare: null, saverWanted };
+      rv = { ...base, names, stepsWords, timeline, lastsState: 'working', lastsFrom: lastsFromWords(start, s), ladder, levels: levelsWorking(), hurts: [], choices: [], compare: null, saverWanted };
       paint();
 
       // 4: the one test from today's figures, the plan's own steps for the years left

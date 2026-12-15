@@ -16,6 +16,10 @@ import { barChartSvg, lineChartSvg, linesChartSvg } from './lineChart.js';
 import { incomeLayersSvg } from './incomeLayersGraphic.js';
 import { timelineHtml } from './lifeTimelineView.js';
 import { mixText } from './wayChangeView.js';
+import { potsFromWords } from '../reading/potsFrom.js';
+
+/** 'YYYY-MM-DD' → a local Date at noon (the review's own day), or null. */
+const dateOfDay = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3], 12) : null; };
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const pounds = (v) => '£' + Math.round(Math.abs(+v || 0)).toLocaleString('en-GB');
@@ -44,7 +48,12 @@ export function figuresLead(rv) {
   if (F.from === 'holdings') return 'Your figures are the amounts you last saved' + (F.month ? ', dated ' + monthWords(F.month) : '') + ': ' + total + ' in all.';
   if (F.from === 'potRecord') return 'Your figures are from your pot record' + (F.month ? ' for ' + monthWords(F.month) : '') + ': ' + total + ' in all.';
   if (F.from === 'today') return 'Your pots today, as you entered them: ' + total + ' in all.';
-  return (PLAN_FIGURES_WHY[F.why] || PLAN_FIGURES_WHY[rv.hasRecords ? 'noPots' : 'none']) + ', so these are the plan\'s own starting figures: ' + total + ' in all.';
+  // (7.26.0) a plan that has stopped and is not locked: what is held, in the words every page says it (src/reading/potsFrom.js)
+  if (F.from === 'held') { const w = potsFromWords(F.held, { now: dateOfDay(rv.today) }); return 'Your figures are what you hold, ' + w.said + ': ' + total + ' in all.' + (w.line ? ' ' + w.line : ''); }
+  const why = PLAN_FIGURES_WHY[F.why] || PLAN_FIGURES_WHY[rv.hasRecords ? 'noPots' : 'none'];
+  // (7.26.0) a locked plan still on the pots it was priced on, which its document dates: said where they came from
+  if (F.priced) return why + ', so these are the figures the plan was priced on, ' + potsFromWords(F.priced, { now: dateOfDay(rv.today) }).said + ': ' + total + ' in all.';
+  return why + ', so these are the plan\'s own starting figures: ' + total + ' in all.';
 }
 
 /** Why the figures are the plan's own (services/Review.js figuresOf `why`), as the lead says it. */

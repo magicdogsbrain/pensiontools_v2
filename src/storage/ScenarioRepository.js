@@ -59,6 +59,7 @@ import { partnerOf } from '../services/HouseholdLink.js';
 import { withV7Keys } from '../services/SaverPayIn.js';
 import { LOG_ROOT, logOf } from '../services/WayChange.js';
 import { heldStatementOf } from '../services/MovingByClass.js';
+import { typedHeldPatch } from '../services/HeldToday.js';
 import { todayOf, dayKeyOf } from '../reading/clock.js';
 
 /** A closed plan's household is read, not changed (6.56.0, PlanClosed.js): its partner's plan pairs with its successor. */
@@ -1123,6 +1124,24 @@ export async function saveActiveIsaToday(value, { now = new Date() } = {}) {
   const patch = isaTodayPatch(plan, value, { now });
   if (!Object.keys(patch).length) return { written: false };
   await saveScenario(active.id, patch);
+  invalidateScenarioCache();
+  return { written: true };
+}
+
+/**
+ * Pots typed into a plan that has stopped and is not locked (7.26.0): written as what the person holds today, dated today
+ * (HeldToday.typedHeldPatch), so every page that tests or prices the plan reads them as the newest figure. `settings`: the
+ * Stress settings as just saved. Nothing on a saver's or a locked plan.
+ */
+export async function saveActiveHeldTyped(settings, { now = todayOf() } = {}) {
+  const active = await getActiveScenarioAsync();
+  if (!active) throw new Error('No active scenario');
+  const stored = (await loadScenario(active.id)) || active;
+  const plan = upgradeScenario(JSON.parse(JSON.stringify(stored)), { now }).scenario;
+  const patch = typedHeldPatch(plan, settings, { now });
+  if (!Object.keys(patch).length) return { written: false };
+  await saveScenario(active.id, patch);
+  if (cachedActiveScenario) cachedActiveScenario.heldNow = patch.heldNow;
   invalidateScenarioCache();
   return { written: true };
 }

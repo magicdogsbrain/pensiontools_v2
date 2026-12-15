@@ -24,12 +24,15 @@ import { sippTodayOf } from '../services/PotsAtRetirement.js';
 import { SAVER_STAGE_KEYS } from '../services/LifeStage.js';
 import { nextStepAction } from '../services/NextStep.js';
 import { planStage } from '../services/PlanReading.js';
+import { potsFromWords } from '../reading/potsFrom.js';
 
 const gbp = (v) => '£' + Math.round(+v || 0).toLocaleString('en-GB');
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 
 export const DRAFT_WORDS = Object.freeze({
   figures: 'This plan is not locked yet. Recording its first month locks it, and you are asked first. It runs on your plan\'s figures: {figures}.',
+  // (7.26.0) a plan that has stopped, read from what is held: where from, in the words every page uses (src/reading/potsFrom.js)
+  held: 'This plan is not locked yet. Recording its first month locks it, and you are asked first. It runs on what you hold, {from}: {figures}.',
   none: 'This plan has no figures yet. Add your pot and what you want to spend on Stress tester → Settings.',
   settings: 'These are your plan\'s settings. Change them on Stress tester → Settings; this page follows.',
   openStress: 'Open the Stress tester',
@@ -54,7 +57,9 @@ export function draftLineOf(plan, { stress = null, stage = null } = {}) {
   if (!plan || planLocked(plan)) return null;
   if (stage && SAVER_STAGE_KEYS.includes(stage.key)) return null;   // still working: the Decision tool's own gate line speaks
   if (!planHasFigures(plan)) return { kind: 'none', text: (stress && missingWords(stress)) || DRAFT_WORDS.none, btn: DRAFT_WORDS.openSettings };   // what is missing, by name (7.12.0)
-  return { kind: 'figures', text: DRAFT_WORDS.figures.replace('{figures}', figuresWords(stress || (plan.stressTool && plan.stressTool.settings))), btn: DRAFT_WORDS.openStress };
+  const st = stress || (plan.stressTool && plan.stressTool.settings);
+  const held = isObj(st) && isObj(st.potsFrom) && st.potsFrom.from ? potsFromWords(st.potsFrom).said : null;
+  return { kind: 'figures', text: (held ? DRAFT_WORDS.held.replace('{from}', held) : DRAFT_WORDS.figures).replace('{figures}', figuresWords(st)), btn: DRAFT_WORDS.openStress };
 }
 
 function paintBox(win, box, line, action) {

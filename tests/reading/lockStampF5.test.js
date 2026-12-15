@@ -99,7 +99,10 @@ describe('a plan saved before the charge and the ISA choice is locked as it read
     const R = lockReadingOf(raw, id, AT);
     const run = runForDocument(R.plan, { today: PARITY_DAY });
     const p = lockPatch(R.plan, { now: AT, run, entries: R.entries });
-    for (const k of LOCK_AS_READ_WRITES) { expect(k in p.patch, k).toBe(true); expect(k in p.previous, k).toBe(false); }
+    // the charge and how the ISA grows always; (7.26.0) the pots only on a plan read from what is held (a saver's are not)
+    for (const k of ['stressTool.settings.chargesPct', 'stressTool.settings.isaGrowth']) expect(k in p.patch, k).toBe(true);
+    for (const k of LOCK_AS_READ_WRITES) expect(k in p.previous, k).toBe(false);
+    expect(Object.keys(p.patch).filter((k) => /\.(equityMin|bondMin|cashTarget|isaBalance|strategyParams)$/.test(k) && k.startsWith('stressTool.'))).toEqual([]);
     const locked = applyPatch(R.plan, p.patch);
     expect(isLockReversal(locked, { ...p.previous }, p.lockedAt)).toBe(true);
   });

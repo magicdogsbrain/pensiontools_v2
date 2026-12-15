@@ -19,10 +19,17 @@
  *   The pots as last recorded (7.25.1; PlanDocument.potsAsRecorded) are read from DATED CANDIDATES by one rule:
  *   monthRecordCandidates(history), heldCandidate({ held, holdings }) → { from, asOf, parts }; newestPart(candidates, key, tieTo)
  *
+ *   (7.26.0) What is held today (services/HeldToday.js heldTodayOf) adds three candidates: the newest saving record
+ *   (savingRecordCandidate, `accumulationTool.history`), the newest check-in (checkInCandidate) and what a 7.26.0 lock was
+ *   priced on (pricedCandidate, the document's `pots.from`/`asOf`). A statement typed into the plan (`heldNow.from: 'typed'`)
+ *   is a candidate 'typed'. heldCandidatesOf gathers them; heldTiesOf gives the order a tie of months goes in when the two do
+ *   not both say when they were written; heldDayOf the day a statement means (the list's saved day while the list is there).
+ *
  * Pure: no storage, no clock.
  */
 import { proportions as holdingsProportions } from './Holdings.js';
 import { holdingsLines, normaliseWrapper, numOrNull } from './HoldingsRecord.js';
+import { recordIsaOf } from './SaverReading.js';
 
 /** 'YYYY-MM' / 'YYYY-MM-DD' / a Date / { y, m } → { y, m } (m 1-based), or null. */
 export function monthOf(x) {
@@ -147,10 +154,14 @@ export function heldCandidate({ held = undefined, holdings = null } = {}) {
     const dated = (w) => { const f = listed ? wrapperFigure(holdings, w) : null; return f && f.asOf ? { asOf: f.asOf } : {}; };
     const parts = {};
     const pension = classSum(held.pension);
-    if (pension > 0) { parts.pension = { value: pension, byClass: { ...held.pension }, ...dated('SIPP') }; parts.diversifiers = { value: +held.pension.other || 0, ...dated('SIPP') }; }
+    // (7.26.0) a statement typed says what the pension holds even when that is nothing; a saved list with no pension line does not
+    if (pension > 0 || (held.from === 'typed' && held.asOf)) { parts.pension = { value: pension, byClass: { ...held.pension }, ...dated('SIPP') }; parts.diversifiers = { value: +held.pension.other || 0, ...dated('SIPP') }; }
     if (held.isa && typeof held.isa === 'object') parts.isa = { value: classSum(held.isa), ...dated('ISA') };
     if (held.taxable && typeof held.taxable === 'object') parts.gia = { value: classSum(held.taxable), ...dated('GIA') };
-    return Object.keys(parts).length ? { from: 'holdings', asOf, parts } : null;
+    // (7.26.0) a statement typed into the plan (Settings or the pots page on a plan that has stopped) says so, and when
+    const typed = held.from === 'typed';
+    const written = typeof held.writtenAt === 'string' && held.writtenAt ? { writtenAt: held.writtenAt } : {};
+    return Object.keys(parts).length ? { from: typed ? 'typed' : 'holdings', asOf, parts, ...written } : null;
   }
   const parts = {};
   const sipp = wrapperFigure(holdings, 'SIPP');
@@ -163,17 +174,108 @@ export function heldCandidate({ held = undefined, holdings = null } = {}) {
 
 /**
  * THE rule: of the candidates holding `key`, the newest dated figure wins (by month; a figure with no date loses to any dated
- * one). Two of the same month: the one from `tieTo` ('record' | 'holdings'). → { from, asOf, value, part } or null.
+ * one). Two of the same month (7.26.0): when both say the moment they were written (`writtenAt`), the later; otherwise the one
+ * first in `tieTo` (a `from`, or a list of them, earliest first; 7.25.1 gave one: 'record' | 'holdings').
+ * → { from, asOf, value, part, writtenAt } or null.
  */
 export function newestPart(candidates, key, tieTo) {
   const monthKey = (x) => { const m = monthOf(x); return m ? m.y * 12 + m.m : -Infinity; };
+  const order = Array.isArray(tieTo) ? tieTo : [tieTo];
+  const rank = (from) => { const i = order.indexOf(from); return i < 0 ? order.length : i; };
+  const later = (c, best) => {
+    if (c.writtenAt && best.writtenAt && c.writtenAt !== best.writtenAt) return String(c.writtenAt) > String(best.writtenAt);
+    return rank(c.from) < rank(best.from);
+  };
   let best = null, bestAt = -Infinity;
   for (const c of candidates || []) {
     const part = c && c.parts && c.parts[key];
     if (!part) continue;
     const asOf = part.asOf !== undefined ? part.asOf : c.asOf;
     const at = monthKey(asOf);
-    if (!best || at > bestAt || (at === bestAt && c.from === tieTo && best.from !== tieTo)) { best = { from: c.from, asOf, value: part.value, part }; bestAt = at; }
+    const here = { from: c.from, asOf, value: part.value, part, writtenAt: c.writtenAt || null };
+    if (!best || at > bestAt || (at === bestAt && later(here, best))) { best = here; bestAt = at; }
   }
   return best;
+}
+
+// ---- what is held today (7.26.0): the saver's records, the check-ins, a typed statement, what a lock was priced on --------
+
+/**
+ * The newest saving record (accumulationTool.history: the Saving tab's monthly pot, a check-in's pot and a pension typed while
+ * saving all land here) as a candidate: its pension, and its ISA when one was typed (SaverReading.recordIsaOf). Its other
+ * savings are not the taxable account, so it gives none. Null with no record of a pension.
+ * @returns {null | { from: 'saving', asOf: 'YYYY-MM', writtenAt, parts }}
+ */
+export function savingRecordCandidate(accHistory) {
+  const last = (Array.isArray(accHistory) ? accHistory : []).filter((r) => r && monthOf(r.date)).slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).pop() || null;
+  if (!last) return null;
+  const pension = numOrNull(last.sipp) != null ? numOrNull(last.sipp) : numOrNull(last.total);
+  if (pension == null) return null;
+  const parts = { pension: { value: pension } };
+  const isa = recordIsaOf(last);
+  if (isa != null) parts.isa = { value: isa };
+  return { from: 'saving', asOf: String(last.date).slice(0, 7), writtenAt: typeof last.recordedAt === 'string' ? last.recordedAt : null, parts };
+}
+
+/**
+ * The newest check-in (accumulationTool.checkIns, valid ones: a day and a pension) as a candidate: its pension and ISA, dated
+ * by its day. Its "other" savings are not the taxable account. Null with none.
+ * @returns {null | { from: 'checkIn', asOf: 'YYYY-MM-DD', writtenAt, parts }}
+ */
+export function checkInCandidate(checkIns) {
+  const ok = (c) => c && typeof c === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(String(c.date)) && c.pot && typeof c.pot === 'object' && Number.isFinite(c.pot.pension);
+  const last = (Array.isArray(checkIns) ? checkIns : []).filter(ok).slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).pop() || null;
+  if (!last) return null;
+  const parts = { pension: { value: +last.pot.pension } };
+  if (Number.isFinite(last.pot.isa)) parts.isa = { value: +last.pot.isa };
+  return { from: 'checkIn', asOf: String(last.date), writtenAt: typeof last.recordedAt === 'string' ? last.recordedAt : null, parts };
+}
+
+/**
+ * What a plan document says it was priced on (7.26.0: `pots.from` and `pots.asOf`, written by a lock from now on) as a
+ * candidate, dated by the figure it was priced on and written at the lock. Only a document that says a dated source: one
+ * written before 7.26.0, or priced on figures typed into the plan, gives none.
+ * Its `from` is the source the lock read ('record' | 'saving' | 'checkIn' | 'holdings'), so every page says the same words.
+ * @returns {null | { from, asOf, writtenAt, parts, priced: true }}
+ */
+export function pricedCandidate(doc) {
+  const P = doc && doc.pots && typeof doc.pots === 'object' ? doc.pots : null;
+  if (!P || !P.from || P.from === 'plan' || !monthOf(P.asOf) || numOrNull(P.sipp) == null) return null;
+  const parts = { pension: { value: +P.sipp } };
+  if (numOrNull(P.isa) != null) parts.isa = { value: +P.isa };
+  if (numOrNull(P.gia) != null) parts.gia = { value: +P.gia };
+  return { from: String(P.from), asOf: String(P.asOf), writtenAt: typeof doc.lockedAt === 'string' ? doc.lockedAt : null, parts, priced: true };
+}
+
+/**
+ * The day a statement of what is held means (7.26.0, settling 7.25.1's two days): while the saved list it was written from is
+ * there, the day that list was saved (each wrapper's own: wrapperFigure), as every page has dated it; a statement with no list
+ * behind it (typed, or the list since cleared), its own `asOf`. `wrapper` defaults to the pension's.
+ */
+export function heldDayOf(held, holdings, wrapper = 'SIPP') {
+  if (!held || typeof held !== 'object') return null;
+  if (held.from === 'saved-list') { const f = wrapperFigure(holdings, wrapper); if (f && f.asOf) return f.asOf; }
+  return held.asOf ? String(held.asOf).slice(0, 10) : null;
+}
+
+/**
+ * Every candidate for what is held (7.26.0), in one list: the month records (decisionTool.history), What you hold (`heldNow`:
+ * heldCandidate's), and any more the caller has (the saving record, the check-in, what a lock was priced on). On a plan not
+ * locked, `recordsWrittenBy` (the moment it was last unlocked) dates the month records as written by then: no month can be
+ * recorded on a plan that is not locked, so a figure typed since wins a tie of months with them.
+ */
+export function heldCandidatesOf({ history = null, heldNow = null, more = [], recordsWrittenBy = null } = {}) {
+  const months = monthRecordCandidates(history).map((c) => (recordsWrittenBy ? { ...c, writtenAt: String(recordsWrittenBy) } : c));
+  return [...months, ...(heldNow ? [heldNow] : []), ...(Array.isArray(more) ? more.filter(Boolean) : [])];
+}
+
+/**
+ * The order a tie of months goes in, when the two do not both say when they were written (newestPart): for the pension and the
+ * taxable account a month record first (What you hold first on a plan holding diversifiers, which a record does not keep, as
+ * 7.25.1), then what a lock was priced on and a typed statement, then the saving record, the check-in and the saved list; for
+ * the ISA What you hold first (as 7.25.1), then a typed statement, then the rest in the same order.
+ */
+export function heldTiesOf(diversifiers) {
+  const recordTie = diversifiers ? ['holdings', 'typed', 'record', 'saving', 'checkIn'] : ['record', 'typed', 'saving', 'checkIn', 'holdings'];
+  return { recordTie, isaTie: ['holdings', 'typed', 'record', 'saving', 'checkIn'] };
 }

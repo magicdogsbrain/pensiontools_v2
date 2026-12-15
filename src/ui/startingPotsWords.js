@@ -27,8 +27,14 @@ import { isaGrowthRunLine } from './isaGrowthSetting.js';
 import { markFact } from '../reading/mark.js';
 import { money, moneyK } from '../reading/format.js';
 import { dayWords } from '../answers/plan/dates.js';
+import { potsFromWords } from '../reading/potsFrom.js';
 
 const fmt = (n) => '£' + Math.round(+n || 0).toLocaleString('en-GB');
+
+/** Where the pots of a plan read from what is held came from (PlanReading.withHeldPots `potsFrom`), in the one wording; null otherwise. */
+function heldWords(s, now) {
+  return s && s.potsFrom && s.potsFrom.from && s.retired !== false ? potsFromWords(s.potsFrom, { now }) : null;
+}
 
 /** The ISA the runs start from when there is none today but one at retirement (money going into it), else 0 (review of 6.22.0). */
 function isaFromNothing(s) {
@@ -65,10 +71,12 @@ export function ladderPotsOf(settings) {
   return { pinned, pension, isa, held, used: pension + (held ? 0 : isa) };
 }
 
-function ladderLine(s, locked, atStop = null) {
+function ladderLine(s, locked, atStop = null, now = null) {
   const L = ladderPotsOf(s);
   const name = LADDER_NAMES[s.strategyId];
-  const from = L.pinned ? 'the pension total in this strategy\'s own settings' : 'the total of your <strong>Settings</strong> fund boxes';
+  // (7.26.0) a plan that has stopped and is not locked buys from what is held (PlanReading.withHeldPots), said where from
+  const held = heldWords(s, now);
+  const from = held ? 'what you hold, ' + held.said : L.pinned ? 'the pension total in this strategy\'s own settings' : 'the total of your <strong>Settings</strong> fund boxes';
   let text;
   if (startsScaled(s)) {
     // a plan still saving buys the ladder when it stops, from the pots then: the reading's pot at the stop, to £1,000 and
@@ -82,6 +90,7 @@ function ladderLine(s, locked, atStop = null) {
   } else {
     text = `This plan's way of drawing is the ${name}: every run buys the ladder from ${fmt(L.used)} — your pension, ${fmt(L.pension)} (${from})`;
     if (L.isa > 0) text += L.held ? `. Your ISA (${fmt(L.isa)}) is held back and never buys rungs` : `, and your ISA, ${fmt(L.isa)}`;
+    if (held && held.line) text += '. ' + held.line.replace(/\.$/, '');
   }
   // The money left over (strategyParams.spareGrowth, 6.35.0; on the rotation it fills a cut year: in shares from 6.36.0, kept from 6.37.0).
   const grown = !!(s.strategyParams && s.strategyParams.spareGrowth), rot = s.strategyId === 'gilt-rotation';
@@ -105,7 +114,7 @@ export function startSummaryHtml(settings, { fromAnswer = null, locked = null, a
   const spNote = spWords ? ` <span style="color:var(--warning, #f59e0b);">${spWords} ${SP_CHANGE_IT} (in Settings)</span>` : '';
   if (GILT_LADDER_IDS.has(s.strategyId)) {
     const lasted = fromAnswer ? answerLastedWords(fromAnswer) : '';
-    return ladderLine(s, locked, atStop) + (lasted ? ` <span class="hint">This plan was made from a quick answer, where ${lasted}. These runs are the planner's own test, so they can differ.</span>` : '') + spNote + accessNote(s, now);
+    return ladderLine(s, locked, atStop, now) + (lasted ? ` <span class="hint">This plan was made from a quick answer, where ${lasted}. These runs are the planner's own test, so they can differ.</span>` : '') + spNote + accessNote(s, now);
   }
   const k = potScaleOf(s);
   let text;
@@ -124,6 +133,12 @@ export function startSummaryHtml(settings, { fromAnswer = null, locked = null, a
       text += `your <strong>Settings</strong> split of shares, bonds${(+s.diversifierStart || 0) > 0 ? ', diversifiers' : ''} and cash, grown to the middling case (pension ${markFact('pot.atStop', moneyK(at.middle))}) · ISA ${moneyK(at.isa)}. `
         + `Worked out from your pension today (${markFact('pot.today', money(from.pot))}) and ${money(from.monthly)} a month going in. Change what goes in on the Saving tab.`;
     }
+  } else if (heldWords(s, now)) {
+    // (7.26.0) a plan that has stopped and is not locked: what is held, in the words every page says it (src/reading/potsFrom.js)
+    const held = heldWords(s, now);
+    const div = (+s.diversifierStart || 0) > 0 ? ` · Diversifiers ${fmt(s.diversifierStart)}` : '';
+    text = `Starting balances are what you hold, ${held.said}: `
+      + `Equity ${fmt(s.equityMin)} · Bond ${fmt(s.bondMin)}${div} · Cash ${fmt(s.cashTarget)}.${held.line ? ' ' + held.line : ''} You can type what you hold today in the Settings tab.`;
   } else {
     const div = (+s.diversifierStart || 0) > 0 ? ` · Diversifiers ${fmt(s.diversifierStart * k.sipp)}` : '';
     text = 'Starting balances come from your <strong>Settings</strong> (Fund Minimums): '

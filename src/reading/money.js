@@ -95,6 +95,8 @@ export function pensionBoxOf(plan, ctx = {}) {
       return { value: v, today: true, pots: potsOf(v === own ? ss : potsAs(ss, v)) };
     }
   }
+  // (7.26.0) a plan that has stopped and is not locked, read from what is held: where from and when (src/reading/potsFrom.js says it)
+  if (isObj(ss.potsFrom) && ss.potsFrom.from) return { value: own, today: false, pots: potsOf(ss), from: ss.potsFrom.from, asOf: ss.potsFrom.asOf || null };
   return { value: own, today: false, pots: potsOf(ss) };
 }
 

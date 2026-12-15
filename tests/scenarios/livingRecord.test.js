@@ -366,7 +366,13 @@ describe('Step 6: the full view before the lock', () => {
     const e = entryOf(r, '2026-11-16');
     const line = draftLineOf(e.plan, { stress: effectiveStressSettings(e.plan, { now: noonOf('2026-11-16') }) });
     // by hand: 300,000 + 160,000 + 60,000 = £520,000 pension; £60,000 ISA; the first step £32,858 a year before tax
-    expect(line.text).toBe('This plan is not locked yet. Recording its first month locks it, and you are asked first. It runs on your plan\'s figures: pension £520,000, ISAs and savings £60,000, £32,858 a year before tax.');
+    // (7.26.0) Pat's plan carries what Pat holds (dated): it runs on that, and says where from (tests/startsFromHeld.test.js)
+    const held = effectiveStressSettings(e.plan, { now: noonOf('2026-11-16') }).potsFrom;
+    if (held) expect(line.text).toMatch(/^This plan is not locked yet\. Recording its first month locks it, and you are asked first\. It runs on what you hold, from [^:]+: pension £[\d,]+, ISAs and savings £[\d,]+, £32,858 a year before tax\.$/);
+    // with nothing dated, the figures typed: by hand 300,000 + 160,000 + 60,000 = £520,000 pension; £60,000 ISA
+    const typed = JSON.parse(JSON.stringify(r)); delete typed.holdings; delete typed.heldNow; typed.decisionTool.history = [];
+    const t = entryOf(typed, '2026-11-16');
+    expect(draftLineOf(t.plan, { stress: effectiveStressSettings(t.plan, { now: noonOf('2026-11-16') }) }).text).toBe('This plan is not locked yet. Recording its first month locks it, and you are asked first. It runs on your plan\'s figures: pension £520,000, ISAs and savings £60,000, £32,858 a year before tax.');
     expect(line.text).not.toMatch(/meaningless|defaults/);
   });
   it('the old banner is gone from the Decision tool\'s Monthly Entry', () => {

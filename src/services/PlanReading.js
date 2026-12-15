@@ -40,6 +40,7 @@ import { laterDraftOf, withLockedStart } from './PlanMove.js';
 import { potsAtStopOf } from './PotsAtStop.js';
 import { planHasFigures } from './PlanFigures.js';
 import { isaTodayOf, pensionTodayOf } from './PensionToday.js';
+import { heldTodayOf, heldPotsOf } from './HeldToday.js';
 import { sippTodayOf } from './PotsAtRetirement.js';
 import { accessMethodOf } from '../reading/access.js';
 import { ladderYieldMarkOf } from './LadderYield.js';
@@ -215,7 +216,7 @@ export function statedStressFill(scenario, raw) {
  * @param {object} scenario  a saved plan, upgraded (scenarioMigration.upgradeScenario)
  * @param {{ now?: Date }} [o]
  */
-export function effectiveStressSettings(scenario, { now = new Date(), env = {} } = {}) {
+export function effectiveStressSettings(scenario, { now = new Date(), env = {}, asTyped = false } = {}) {
   let out = migratedStressSettings(scenario, now);
   // how the tax-free part is taken (lead4.md D6; src/reading/access.js): the plan's choice, else the one default rule — the
   // same for every route, whichever door made the plan
@@ -226,7 +227,9 @@ export function effectiveStressSettings(scenario, { now = new Date(), env = {} }
   // work stopped, or this one, every figure counted from year 0 keeping its age and tax year: written only by its next Save.
   const later = laterDraftOf(scenario, out, now);
   if (later) out = later.settings;
-  out = withDerivedPots(scenario, out, now, env);
+  // (7.26.0) `asTyped`: the plan's own pots as typed, never what is held laid over them — for the one reader that compares
+  // what is held with the plan's own mix (settingsMoveInputs); every other reader takes what is held
+  out = withDerivedPots(scenario, out, now, env, { asTyped });
   const potsAsOf = potsAsOfFor(scenario, out, now);
   if (potsAsOf) out = { ...out, potsAsOf };
   // (7.25.0) the values whose old reading was an absent key, as the plan states them: one read-only mark (storage/stated.js
@@ -254,9 +257,10 @@ export function settingsForScreen(scenario, { now = new Date() } = {}) {
  * reads them worked out from its own facts, never a stored figure (lead4.md D4); a locked plan reads the figure its plan
  * document was locked with; anything else as stored. Nothing is written.
  */
-export function withDerivedPots(scenario, settings, now = new Date(), env = {}) {
+export function withDerivedPots(scenario, settings, now = new Date(), env = {}, { asTyped = false } = {}) {
   const s = withPensionToday(scenario, settings || {}, now);
-  if (s.retired !== false) return s;
+  // (7.26.0) a plan that has stopped and is not locked: what is held today (withHeldPots)
+  if (s.retired !== false) return isLockedScenario(scenario) || asTyped ? s : withHeldPots(scenario, s);
   if (isLockedScenario(scenario)) {
     const doc = scenario && scenario.planDocument;
     const locked = doc && doc.pots && doc.pots.potAtRetirement;
@@ -269,6 +273,24 @@ export function withDerivedPots(scenario, settings, now = new Date(), env = {}) 
   if (!(worked && worked.source === 'worked')) return { ...s, potAtRetirement: null };
   const { rows, sippLow, sippHigh, ...pots } = worked;   // the band is the reading's (src/reading/atStop.js), not the settings'
   return { ...s, potAtRetirement: pots };
+}
+
+/**
+ * What is held today laid over a plan's pots (7.26.0), in memory only: a plan that has stopped and is not locked, with a dated
+ * figure (services/HeldToday.js heldTodayOf: the newest of a month record, a saving record, a check-in, What you hold, a
+ * statement typed into the plan), has its pots read as that figure — by class where the source holds classes, otherwise split
+ * in the plan's own shares (potsAs) — with its ISA, its taxable account and a bought way's own totals. The settings carry
+ * `potsFrom` ({ from, asOf }: where the pots came from and their day), read-only and stripped before any save
+ * (PlanFromToday.withoutPotsAsOf); the pots' day is that figure's (PlanFromToday.potsAsOfFor). Every reader downstream (the
+ * Stress tester, Try, the lock's run, its Decision seed and plan document, the household) then reads the same figure. With no
+ * dated figure the settings are returned as they are: the figures typed into the plan.
+ */
+export function withHeldPots(scenario, s) {
+  let held = null;
+  try { held = heldTodayOf(scenario, { settings: s }); } catch (e) { held = null; }
+  if (!held || !held.dated) return s;
+  const { potsNotSet: _none, ...laid } = heldPotsOf(s, held, { potsAs });
+  return { ...laid, potsFrom: { from: held.from, asOf: held.asOf } };
 }
 
 /**
@@ -496,7 +518,8 @@ export function planMoneyOf(scenario, { now = new Date(), settings = null } = {}
 
 /** moveInputs on an unlocked plan (no document): the settings' own year-0 mix, in memory only (see moveInputs). */
 function settingsMoveInputs(sc, { now }) {
-  const ss = effectiveStressSettings(sc, { now });
+  // the plan's own mix, as typed: what is held is compared with it (7.26.0: never with itself, laid over the pots)
+  const ss = effectiveStressSettings(sc, { now, asTyped: true });
   const strategyParams = ss.strategyParams || null;
   const none = { kind: 'none', lines: [], paid: [], sold: [], rotated: false, cash: null, running: false, thisTaxYear: null, firstTaxYear: null, note: 'The ladder\'s years show once the plan is locked.' };
   if (CONTRACT_STRATEGIES.includes(ss.strategyId)) return { target: none, diff: null, prog: null, strategyParams, fromSettings: true, ladderLater: true };

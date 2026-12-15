@@ -97,7 +97,7 @@ export function installWayChange(win, doc, deps) {
     const res = await run(c);
     const L = res ? fromHereOf(res.r, res.p) : null;
     if (!L) return { state: 'failed', why: (res && res.r && res.r.reason) || 'The test could not run on these figures.', unaffordable: !!(res && res.r && res.r.affordable === false) };
-    return { state: 'done', chance: L.chance, futures: L.futures, one: L.futures === 1, short: !!L.short, shortAge: L.timing && L.timing.ages ? L.timing.ages.earliest : null, endAge: L.endAge, from: lastsFromWords(start) };
+    return { state: 'done', chance: L.chance, futures: L.futures, one: L.futures === 1, short: !!L.short, shortAge: L.timing && L.timing.ages ? L.timing.ages.earliest : null, endAge: L.endAge, from: lastsFromWords(start, s) };
   }
 
   /** The change on the plan as the page reads it (for the test with the change), or null. */

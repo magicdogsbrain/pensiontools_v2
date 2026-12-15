@@ -315,6 +315,8 @@ export const POTS_WRITES = Object.freeze([
   'stressTool.settings.ufplsThenPcls',
   'stressTool.settings.bandFillRecycle'
 ]);
+/** (7.26.0) Beside POTS_WRITES: on a plan that has stopped and is not locked the pots typed are what is held today (HeldToday.typedHeldPatch). */
+export const POTS_HELD_WRITES = Object.freeze(['heldNow']);
 
 // ---- "Does it last?" (research/v7/editing-in-v7.md 10): the fifth editing step --------------------------------------------
 
@@ -402,6 +404,9 @@ export const LOCK_WRITES = Object.freeze([
   'journey'
 ]);
 
+/** The pots a lock writes as they were read (7.26.0, LOCK_AS_READ_WRITES): the pension by class, the ISA, the taxable account, a bought way's own totals. */
+export const LOCK_POTS_KEYS = Object.freeze(['equityMin', 'bondMin', 'cashTarget', 'diversifierStart', 'isaBalance', 'taxableStart', 'strategyParams']);
+
 /**
  * The Stress settings a lock writes as the plan read them (lock.js lockPatch, beside LOCK_WRITES, never in an Undo of the
  * lock): the charge and how the ISA grows. A plan saved before either existed reads them from the upgrade
@@ -411,7 +416,11 @@ export const LOCK_WRITES = Object.freeze([
  */
 export const LOCK_AS_READ_WRITES = Object.freeze([
   'stressTool.settings.chargesPct',
-  'stressTool.settings.isaGrowth'
+  'stressTool.settings.isaGrowth',
+  // (7.26.0) the pots it was priced on: a plan that has stopped and is not locked reads its pots from what is held
+  // (PlanReading.withHeldPots), which a locked plan no longer does, so the lock writes them down, or the locked plan would go
+  // back to the figures typed into it, unlike its document
+  ...LOCK_POTS_KEYS.map((k) => 'stressTool.settings.' + k)
 ]);
 
 /**

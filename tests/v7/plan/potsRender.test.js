@@ -108,14 +108,16 @@ describe('every corpus plan at three dates: the boxes, the sources, the notes, t
   }
 });
 
+// (7.26.0, on purpose) the lumpy plan has stopped, is not locked and states what it holds (11 September 2026): its pots read
+// as that (441,900 in its list's classes; the ISA 59,950), where until 7.26.0 they were the figures first typed (440,000; 60,000)
 describe('the lumpy plan (12): what the page says, and what typing does', () => {
   const entries = entriesAt(TODAY);
   const id = LUMPY.id;
   it('the pension total, the ISA, its growth and use, the ordinary account with its mix and band, earnings, bed-and-ISA, the charge, the bands, the tax-free part; the derived lines', () => {
     const { root, text } = draw(potsState(entries, id));
-    expect(root.querySelector('[data-testid="plan.pots.pension"]').value).toBe('440000');
-    expect(root.querySelector('[data-saved-for="pension"]').textContent).toBe('From your plan, saved 11 September 2026 (440000)');
-    expect(root.querySelector('[data-testid="plan.pots.isa"]').value).toBe('60000');
+    expect(root.querySelector('[data-testid="plan.pots.pension"]').value).toBe('441900');
+    expect(root.querySelector('[data-saved-for="pension"]').textContent).toBe('From your plan, saved 11 September 2026 (441900)');
+    expect(root.querySelector('[data-testid="plan.pots.isa"]').value).toBe('59950');
     expect(root.querySelector('[data-testid="plan.pots.isaGrowth.cash"]').checked).toBe(true);
     expect(root.querySelector('[data-saved-for="isaGrowth"]').textContent).toContain('(Mostly cash');
     expect(root.querySelector('[data-testid="plan.pots.isaUse.minimiseEarlyTax"]').checked).toBe(true);
@@ -131,8 +133,8 @@ describe('the lumpy plan (12): what the page says, and what typing does', () => 
     expect(root.querySelector('[data-testid="plan.pots.ufplsYears"]')).toBe(null);
     expect(root.querySelector('[data-testid="plan.pots.bandFill.no"]').checked).toBe(true);
     expect(root.querySelector('label[for="plan.pots.stopSipp"]')).toBe(null);
-    expect(text).toContain('Pension £440,000 and ISAs and savings £60,000 today; £85,000 in your ordinary account.');
-    expect(text).toContain('Split as saved: £280,000 shares, £120,000 bonds, £40,000 cash. The split, the risk level and the funds to test are set with the way of drawing and mix (in the full view).');
+    expect(text).toContain('Pension £441,900 and ISAs and savings £59,950 today; £85,000 in your ordinary account.');
+    expect(text).toContain('Split as saved: £281,900 shares, £119,800 bonds, £40,200 cash. The split, the risk level and the funds to test are set with the way of drawing and mix (in the full view).');
     expect(text).toContain('Charges of 0.5% a year come off your funds and cash every month');
     // 7.12.0: the one sentence on the thresholds both views say (frozen in law until April 2031; what the test assumes)
     expect(text).toContain('Tax-free allowance £12,570; basic rate up to £50,270; higher rate up to £125,140. The thresholds are frozen in law until April 2031; this test assumes they rise with prices every year from now');
@@ -157,7 +159,7 @@ describe('the lumpy plan (12): what the page says, and what typing does', () => 
     const typed = draw(potsState(entries, id, { typed: { pension: '500,000', taxFree: 'ufpls', ufplsYears: '10', ufplsThenIsa: 'yes', charges: '0.25', isaUse: 'hold' } }));
     expect(typed.root.querySelector('[data-testid="plan.pots.ufplsYears"]').value).toBe('10');
     expect(typed.root.querySelector('[data-testid="plan.pots.bedAndIsa.yes"]')).toBe(null);   // the ISA held: bed-and-ISA is not asked
-    expect(typed.text).toContain('Split as saved: £318,182 shares, £136,364 bonds, £45,454 cash.');
+    expect(typed.text).toContain('Split as saved: £318,964 shares, £135,551 bonds, £45,485 cash.');
     expect(typed.text).toContain('A quarter of every draw from your pension is tax-free for 10 years, then the remaining quarter goes into your ISA tax-free.');
     expect(typed.text).toContain('Charges of 0.25% a year');
     expect(typed.text).toContain('The ISA is held, never drawn for income');

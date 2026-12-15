@@ -168,6 +168,8 @@ export function potsDayOf(settings, { lockedAt = null, now = null } = {}) {
   const at = settings ? settings.potsAsOf : null;
   if (at === POTS_TODAY) return now instanceof Date ? now : null;
   if (!isObj(at)) return null;
+  // (7.26.0) a draft read from what is held: the figure's own day (heldPotsAsOf)
+  if (typeof at.day === 'string' && !lockedAt) return figureDayOf(at.day);
   const d = lockedAt ? new Date(lockedAt) : null;
   return d && Number.isFinite(d.getTime()) ? d : null;
 }
@@ -181,14 +183,51 @@ export function potsDayOf(settings, { lockedAt = null, now = null } = {}) {
 export function potsAsOfFor(scenario, settings, now) {
   const ds = scenario && scenario.decisionTool && scenario.decisionTool.settings;
   if (isObj(ds) && ds.locked) return lockedPotsAsOf(scenario);
+  // (7.26.0) pots read as what is held (PlanReading.withHeldPots): their day is the figure's, not today
+  if (isObj(settings) && isObj(settings.potsFrom) && settings.potsFrom.asOf) return heldPotsAsOf(settings, now, scenario);
   return draftPotsAsOf(settings, now, scenario);
+}
+
+/**
+ * The day of a figure ('YYYY-MM-DD', or 'YYYY-MM': the 15th, so a month's record sits inside the tax year it names), as a
+ * local Date at noon; null when it says none.
+ */
+export function figureDayOf(asOf) {
+  const m = /^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(String(asOf || ''));
+  if (!m) return null;
+  const d = new Date(+m[1], +m[2] - 1, m[3] ? +m[3] : 15, 12, 0, 0);
+  return Number.isFinite(d.getTime()) ? d : null;
+}
+
+/**
+ * `potsAsOf` of a draft whose pots are what is held (7.26.0): the draft's own rule (draftPotsAsOf) on the figure's day (never
+ * later than today) — none when that day is before a plan year already begun, else where the plan stood that day,
+ * { elapsedYears, monthsIntoYear, day }, so every run starts from the figure's month. `day` ('YYYY-MM-DD') is the pots' day
+ * (potsDayOf), as a lock's date is for a locked plan.
+ */
+export function heldPotsAsOf(settings, now, plan = null) {
+  const fig = figureDayOf(settings && settings.potsFrom && settings.potsFrom.asOf);
+  const at = !fig || !(now instanceof Date) || fig.getTime() > now.getTime() ? now : fig;
+  const bare = withoutPotsAsOf(settings);
+  const p = draftPotsAsOf(bare, at, plan);
+  if (p !== POTS_TODAY) return p;
+  const t = deriveTiming(bare || {}, at);
+  // a figure of today's month in today's plan year is today's: the draft's own position, as before (no new day to run from)
+  if (at !== now && draftPotsAsOf(bare, now, plan) === POTS_TODAY) {
+    const tn = deriveTiming(bare || {}, now);
+    if (Math.round(+tn.elapsedYears || 0) === Math.round(+t.elapsedYears || 0) && wholeMonths(tn.monthsIntoYear) === wholeMonths(t.monthsIntoYear)) return POTS_TODAY;
+  }
+  if (at === now) return POTS_TODAY;
+  const day = at.getFullYear() + '-' + String(at.getMonth() + 1).padStart(2, '0') + '-' + String(at.getDate()).padStart(2, '0');
+  return { elapsedYears: Math.max(0, Math.round(+t.elapsedYears || 0)), monthsIntoYear: wholeMonths(t.monthsIntoYear), day };
 }
 
 /** The settings without the position a reader put on them (potsAsOfFor): what is saved. The same object when it has none. */
 export function withoutPotsAsOf(settings) {
-  if (!isObj(settings) || !('potsAsOf' in settings || 'potsNotSet' in settings || 'incomeNotSet' in settings || 'ladderYieldKeep' in settings || 'readStated' in settings)) return settings;
+  if (!isObj(settings) || !('potsAsOf' in settings || 'potsNotSet' in settings || 'incomeNotSet' in settings || 'ladderYieldKeep' in settings || 'readStated' in settings || 'potsFrom' in settings)) return settings;
   const rest = { ...settings };
   delete rest.potsAsOf;
+  delete rest.potsFrom;      // 7.26.0: where pots read as what is held came from (PlanReading.withHeldPots), never saved
   delete rest.ladderYieldKeep;   // 7.15.0: the read's mark for a kept ladder yield (LadderYield.ladderYieldMarkOf), never saved
   delete rest.readStated;        // 7.25.0: the read's mark for what a plan states (storage/stated.js READ_MARK), never saved
   delete rest.potsNotSet;   // 7.12.0: a plan with no pension known anywhere (PlanReading.withPensionToday), never saved

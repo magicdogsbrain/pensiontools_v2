@@ -306,13 +306,18 @@ describe('the words are true in every case', () => {
     expect(base.figures.why).toBe('noPots');
     expect(figuresLead(base)).toMatch(/^Your records hold no pot figures, so these are the plan's own starting figures: £\d/);
   });
-  it('a plan not locked: its own figures, as before, and the words say why', () => {
+  // (7.26.0, on purpose) a plan that has stopped and is not locked is read from what is held: its newest record, said where
+  // from, never "the plan's own starting figures" (until 7.26.0 it said "Your plan is not locked, so these are the plan's own")
+  it('a plan not locked that has stopped: what is held, November\'s record, and the words say where from', () => {
     const plan = kim({ locked: false });
     const ctx = contextFor(plan, { now: NOW, plans: [plan] });
     const base = reviewBaseOf(plan, ctx, { settings: lastsInputOf(plan, ctx).settings });
-    expect(base.figures.from).toBe('plan');
-    expect(tryPotFromRecord(plan, { today: TODAY })).toBeNull();
-    expect(figuresLead(base)).toMatch(/^Your plan is not locked, so these are the plan's own starting figures: £\d/);
+    expect(base.figures.from).toBe('held');
+    expect(base.figures.pots.map((x) => [x.key, x.value])).toEqual([['pension', 365500], ['isa', 30800]]);
+    expect(tryPotFromRecord(plan, { today: TODAY })).toBeNull();   // a try on a plan not locked starts from its settings as read: the same figures
+    expect(tryStartOf(plan, { today: TODAY })).toMatchObject({ pot: 365500, isa: 30800 });
+    expect(figuresLead(base)).toBe('Your figures are what you hold, from your record for November 2026: £396,300 in all.');
+    expect(figuresLead(base)).not.toMatch(/not locked/);
   });
   it('no lead in any case says the old sentence', () => {
     for (const w of Object.values(PLAN_FIGURES_WHY)) expect(w).not.toMatch(/since the plan was locked/);

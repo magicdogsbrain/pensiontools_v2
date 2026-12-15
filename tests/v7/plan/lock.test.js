@@ -12,6 +12,7 @@
  *  - isLockReversal: the exact reverse and nothing else;
  *  - the lock step, the "Where you are" comparison line and the four sentences of "Your plan as locked" (read.js).
  */
+import { seedSettingsOf } from '../../../src/services/HeldToday.js';
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
 import { lockPatch, unlockPatch, documentPatch, applyPatch, isLockReversal, shapeRefsOf, LOCKED_BY, LOCKED_BY_7_0, LOCKED_BY_BEFORE_7, ARCHIVE_KEEP, NOTE_REFRESHED, NOTE_CREATED } from '../../../src/answers/plan/lock.js';
@@ -147,7 +148,8 @@ describe('lockPatch on every unlocked corpus plan: the planner\'s commitPlanLock
       expect(stage.hasDocument).toBe(true);
       // the Decision settings written are the planner's seed with the flags (an undefined of the seed leaves the key as it was)
       const ds = plan.decisionTool.settings || {};
-      const seeded = seedDecisionFromStress(effectiveStressSettings(plan, { now }), ds);
+      // (7.26.0) months recorded keep the seed's pots while the plan reads what it holds (HeldToday.seedSettingsOf)
+      const seeded = seedDecisionFromStress(seedSettingsOf(plan, effectiveStressSettings(plan, { now })), ds);
       const want = copy({ ...ds, ...Object.fromEntries(Object.entries(seeded).filter(([, v]) => v !== undefined)), locked: true, lockedAt: now.toISOString(), lockedBy: LOCKED_BY });
       expect(after.decisionTool.settings).toEqual(want);
       // the plan of record: the planner's own builder on the same settings (the seed, before the flags), to the byte

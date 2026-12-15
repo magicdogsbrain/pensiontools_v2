@@ -19,6 +19,7 @@
  *
  * Pure: no storage, no clock (`now` is handed in).
  */
+import { seedSettingsOf } from './HeldToday.js';
 import { seedDecisionFromStress, getDefaultDecisionSettings } from './PlanCommit.js';
 import { effectiveStressSettings } from './PlanReading.js';
 import { planHasFigures, planLocked } from './PlanFigures.js';
@@ -40,7 +41,7 @@ export function decisionSettingsAsRead(plan, { now = new Date(), stress = null }
   const stored = storedDecision(plan);
   if (planLocked(plan)) return copy(stored);
   const ss = isObj(stress) ? stress : effectiveStressSettings(plan, { now });
-  const seeded = seedDecisionFromStress(ss, stored ? copy(stored) : getDefaultDecisionSettings());
+  const seeded = seedDecisionFromStress(seedSettingsOf(plan, ss), stored ? copy(stored) : getDefaultDecisionSettings());   // 7.26.0 (HeldToday.seedSettingsOf)
   return { ...seeded, locked: false, configured: planHasFigures(plan) };
 }
 

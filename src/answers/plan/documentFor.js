@@ -61,8 +61,27 @@ export function documentFor(plan, { now, run, entries, lockedAt, lockedBy }) {
     now,
     savingPath: run.savingPath,
     // 7.8.0: the definition it was tested under, worked out in the run before the result was trimmed (absent while not weighing)
-    success: run.success || null
+    success: run.success || null,
+    potsSource: potsSourceOf(plan, settings)
   });
+}
+
+/**
+ * Where the pots a document is priced on came from (7.26.0; PlanDocument `pots.from` / `pots.asOf`): what is held today, as
+ * the settings were read (PlanReading.withHeldPots `potsFrom`); on a locked plan written again, the source its last document
+ * gave while its pots are still those; else the figures typed into the plan ('plan'). None for a plan still saving (its
+ * document is priced on the pots at the stop).
+ */
+export function potsSourceOf(plan, settings) {
+  const s = settings || {};
+  if (isObj(s.potsFrom) && s.potsFrom.from) return { from: s.potsFrom.from, asOf: s.potsFrom.asOf || null };
+  if (s.retired === false) return null;
+  const prev = plan && isObj(plan.planDocument) && isObj(plan.planDocument.pots) ? plan.planDocument.pots : null;
+  const locked = !!(plan && plan.decisionTool && isObj(plan.decisionTool.settings) && plan.decisionTool.settings.locked);
+  const pension = Math.round((+s.equityMin || 0) + (+s.bondMin || 0) + (+s.cashTarget || 0) + (+s.diversifierStart || 0));
+  const pinned = isObj(s.strategyParams) && +s.strategyParams.sippTotal > 0 ? Math.round(+s.strategyParams.sippTotal) : null;
+  if (locked && prev && prev.from && (pension === Math.round(+prev.sipp) || pinned === Math.round(+prev.sipp))) return { from: prev.from, asOf: prev.asOf || null };
+  return { from: 'plan', asOf: null };
 }
 
 /** The archive of a document or a record with one more entry: the last nine kept, the current one dated (the repository's slice(-9) + push). */

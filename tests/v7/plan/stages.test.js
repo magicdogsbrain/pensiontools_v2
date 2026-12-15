@@ -5,7 +5,7 @@
  * sentence; the linked household pair (6).
  */
 import { describe, it, expect } from 'vitest';
-import { effectiveStressSettings, planStage, whereAmIInputs, moveInputs, thisMonth } from '../../../src/services/PlanReading.js';
+import { effectiveStressSettings, planStage, whereAmIInputs, moveInputs, thisMonth, withHeldPots } from '../../../src/services/PlanReading.js';
 import { getStressSettingsAsync } from '../../../src/storage/StressRepository.js';
 import { laterDraftOf } from '../../../src/services/PlanMove.js';
 import { windowOf } from '../../../src/services/Phases.js';
@@ -103,7 +103,9 @@ describe('T1 — the stage of every committed plan, at three dates (your-plan.md
       // …then, as the load path does (7.4.0), a draft saved with a later start read from the earlier one (PlanMove.laterDraftOf)
       const raw0 = migrateStressSettings({ settings: plan.stressTool.settings, budget: plan.budgetTool && plan.budgetTool.settings }, noon(TODAY)).settings;
       const later = laterDraftOf(plan, raw0, noon(TODAY));
-      const again = later ? later.settings : raw0;
+      const again0 = later ? later.settings : raw0;
+      // (7.26.0) a plan that has stopped and is not locked: its pots what it holds (PlanReading.withHeldPots, the load path's too)
+      const again = again0.retired !== false && !(plan.decisionTool && plan.decisionTool.settings && plan.decisionTool.settings.locked) ? withHeldPots(plan, again0) : again0;
       for (const k of ['equityMin', 'bondMin', 'cashTarget', 'duration', 'firstTaxYear', 'retired', 'retireAge', 'incomeShape', 'strategyId']) expect(ss[k], `${name}.${k}`).toEqual(again[k]);
       expect(Object.keys(getDefaultStressDB().settings)).toContain('hodlValue');
     }

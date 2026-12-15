@@ -1228,6 +1228,9 @@
   "planDocument.pots.asOfPlanYear": [
    "number"
   ],
+  "planDocument.pots.from": [
+   "string"
+  ],
   "planDocument.pots.gia": [
    "number"
   ],

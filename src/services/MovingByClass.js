@@ -25,6 +25,7 @@ import { SUB_ASSET_PROFILES } from './SubAssetModel.js';
 import { savingPathMixes } from './SavingPath.js';
 import { deriveTiming } from './PlanTiming.js';
 import { heldNowOf, isStatedPlan, noteFallback } from '../storage/stated.js';
+import { heldDayOf } from './DrawingPot.js';
 
 export const CLASSES = Object.freeze(['shares', 'bonds', 'cash', 'other']);
 export const CLASS_WORDS = Object.freeze({ shares: 'Shares', bonds: 'Bonds', cash: 'Cash', other: 'Other' });
@@ -144,22 +145,38 @@ export function heldStatementOf(holdings, writtenAt) {
  * @returns {{ amounts, total, shares, source: 'typed'|'record'|'list'|'plan', month: string|null }}
  */
 export function mixTodayOf(plan, { settings = null } = {}) {
+  // (7.26.0) the newest by date, not a fixed order: a mix typed (transition.mixToday), the newest month recorded, What you hold
+  // (heldNow, on the day its list was saved: DrawingPot.heldDayOf), else, on a plan not yet brought up to date, the saved list.
+  // Compared by month; a tie of months keeps the order before (typed, then a record, then the list). A typed mix with no day
+  // still wins as before when nothing else is dated; a dated figure newer than it now wins over it.
+  const found = [];
   const t = plan && isObj(plan.transition) && isObj(plan.transition.mixToday) ? plan.transition.mixToday : null;
-  if (t && CLASSES.some((k) => num(t[k]) > 0)) return { ...mixOfAmounts(t), source: 'typed', month: typeof t.asOf === 'string' ? t.asOf.slice(0, 7) : null };
+  if (t && CLASSES.some((k) => num(t[k]) > 0)) found.push({ rank: 0, month: typeof t.asOf === 'string' ? t.asOf.slice(0, 7) : null, mix: () => ({ ...mixOfAmounts(t), source: 'typed', month: typeof t.asOf === 'string' ? t.asOf.slice(0, 7) : null }) });
   const r = latestRecord(plan);
   if (r) {
     const c = isObj(r.byClass) ? r.byClass : { shares: r.equity, bonds: r.bond, cash: r.cash, other: r.diversifier };
-    return { ...mixOfAmounts(c), source: 'record', month: String(r.date || '').slice(0, 7) || null };
+    const m = String(r.date || '').slice(0, 7) || null;
+    found.push({ rank: 1, month: m, mix: () => ({ ...mixOfAmounts(c), source: 'record', month: m }) });
   }
   // what the plan states is held (7.25.0, heldNow): the saved list's totals, written once; the list is no longer read for it
   const held = heldNowOf(plan);
-  if (held) return CLASSES.some((k) => num(held.pension[k]) > 0) ? { ...mixOfAmounts(held.pension), source: 'list', month: held.asOf ? String(held.asOf).slice(0, 7) : null } : planMix(plan, settings);
-  // a plan not yet brought up to date: the saved list itself, summed by class (the fallback, counted)
-  if (!isStatedPlan(plan)) {
+  if (held) {
+    const day = heldDayOf(held, plan && plan.holdings);
+    const m = day ? String(day).slice(0, 7) : held.asOf ? String(held.asOf).slice(0, 7) : null;
+    found.push({ rank: 2, month: m, mix: () => (CLASSES.some((k) => num(held.pension[k]) > 0) ? { ...mixOfAmounts(held.pension), source: held.from === 'typed' ? 'typed' : 'list', month: m } : planMix(plan, settings)) });
+  } else if (!isStatedPlan(plan)) {
+    // a plan not yet brought up to date: the saved list itself, summed by class (the fallback, counted)
     const listed = heldListByClass(plan && plan.holdings);
-    if (listed && CLASSES.some((k) => listed.pension[k] > 0)) { noteFallback('heldList'); return { ...mixOfAmounts(listed.pension), source: 'list', month: listed.asOf ? listed.asOf.slice(0, 7) : null }; }
+    if (listed && CLASSES.some((k) => listed.pension[k] > 0)) found.push({ rank: 2, month: listed.asOf ? listed.asOf.slice(0, 7) : null, fallback: true, mix: () => ({ ...mixOfAmounts(listed.pension), source: 'list', month: listed.asOf ? listed.asOf.slice(0, 7) : null }) });
   }
-  return planMix(plan, settings);
+  if (!found.length) return planMix(plan, settings);
+  const undatedTyped = found.find((f) => f.rank === 0 && !f.month);
+  const dated = found.filter((f) => f.month);
+  const best = dated.sort((a, b) => (a.month === b.month ? a.rank - b.rank : a.month < b.month ? 1 : -1))[0] || null;
+  // a typed mix with no day: it wins as it did (it was typed after anything stored before days were kept)
+  const pick = undatedTyped || best || found.sort((a, b) => a.rank - b.rank)[0];
+  if (pick.fallback) noteFallback('heldList');
+  return pick.mix();
 }
 
 function planMix(plan, settings) {

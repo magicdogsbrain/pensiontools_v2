@@ -83,12 +83,13 @@ function latestByClass(plan) {
 }
 
 /**
+ * (7.26.0) A plan that has stopped and is not locked, with a dated figure: `from: 'held'`, `held` { from, asOf } — what is held.
  * Today's figures: the pots as last recorded (a month recorded, or the amounts last saved: PlanReading.potsAsRecordedFor, the
  * one reader, with or without a plan document since 7.25.1) on a locked plan being drawn, a saver's pots today, else the plan's
  * own. With the plan's own, `why` says why: 'none' (nothing recorded), 'unlocked' (a plan not locked starts its test from its
  * own figures), 'noPots' (records that hold no pot figure), 'notStarted' (a plan whose start is still ahead).
  */
-function figuresOf(plan, ctx, { w, saving, locked = false, hasRecords = false }) {
+function figuresOf(plan, ctx, { w, saving, locked = false, hasRecords = false, settings = null }) {
   // the reading a document's strip makes (whereAmI's pot) is this same reader's; without a document it is read all the same
   const want = (w && w.pot) || (locked && !saving);
   const read = want ? safe(() => potsAsRecordedFor(plan, { now: ctx.now }), null) : null;
@@ -114,9 +115,22 @@ function figuresOf(plan, ctx, { w, saving, locked = false, hasRecords = false })
   }
   const st = safe(() => tryStartOf(plan, { today: dayKeyOf(ctx.now) }), null);
   if (!st || st.pot == null) return { from: 'none', month: null, pots: [], total: 0 };
-  const pots = [{ key: 'pension', value: Math.round(+st.pot), source: 'plan', month: null }];
-  if (+st.isa > 0) pots.push({ key: 'isa', value: Math.round(+st.isa), source: 'plan', month: null });
-  return { from: 'plan', month: null, pots, total: pots.reduce((t, x) => t + x.value, 0), why: whyPlanOf({ locked, hasRecords, read }) };
+  // (7.26.0) a plan that has stopped and is not locked starts its test from what is held (PlanReading.withHeldPots): the
+  // figures are those, said with where they came from and their day (src/reading/potsFrom.js), never "the plan's own"
+  const held = !locked && settings && settings.potsFrom && settings.potsFrom.from ? settings.potsFrom : null;
+  if (held) {
+    const month = held.asOf ? String(held.asOf).slice(0, 7) : null;
+    const pots = [{ key: 'pension', value: Math.round(+st.pot), source: held.from, month }];
+    if (+st.isa > 0) pots.push({ key: 'isa', value: Math.round(+st.isa), source: held.from, month });
+    return { from: 'held', held: { from: held.from, asOf: held.asOf || null }, month, pots, total: pots.reduce((t, x) => t + x.value, 0) };
+  }
+  // (7.26.0) a locked plan whose document says where its pots came from (a 7.26.0 lock), still on those pots: `priced` names it
+  const dp = locked && plan && plan.planDocument && plan.planDocument.pots;
+  const priced = dp && dp.from && dp.from !== 'plan' && Math.round(+dp.sipp) === Math.round(+st.pot) ? { from: dp.from, asOf: dp.asOf || null } : null;
+  const month = priced && priced.asOf ? String(priced.asOf).slice(0, 7) : null;
+  const pots = [{ key: 'pension', value: Math.round(+st.pot), source: priced ? priced.from : 'plan', month }];
+  if (+st.isa > 0) pots.push({ key: 'isa', value: Math.round(+st.isa), source: priced ? priced.from : 'plan', month });
+  return { from: 'plan', month, pots, total: pots.reduce((t, x) => t + x.value, 0), why: whyPlanOf({ locked, hasRecords, read }), ...(priced ? { priced } : {}) };
 }
 
 /** Why the figures are the plan's own (figuresOf): nothing recorded, a plan not locked, records with no pot figure, or a start still ahead. */
@@ -402,7 +416,7 @@ export function reviewBaseOf(plan, ctx, { settings = null, saver = null, strateg
   const w = safe(() => whereAmIFor(plan, { now }), null);
   const steps = safe(() => incomeStepsOf(plan, ctx), null);
   const sp = safe(() => statePensionOf(plan, ctx), null);
-  const figures = figuresOf(plan, ctx, { w, saving: phase === 'saving', locked, hasRecords: history.length > 0 });
+  const figures = figuresOf(plan, ctx, { w, saving: phase === 'saving', locked, hasRecords: history.length > 0, settings: s });
   // the pension by class (7.15.0): the latest record that holds its amounts by class (models/Decision.js byClass)
   if (figures) { const rec = safe(() => latestByClass(plan), null); if (rec) figures.byClass = rec; }
   const band = phase === 'saving' ? null : bandOf(w);

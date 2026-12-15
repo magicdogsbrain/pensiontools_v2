@@ -6,6 +6,7 @@
  * the note '' when they agree. The result is plain data and crosses a worker boundary. Full runs: about half a second a
  * plan on the reference machine. The check itself is _l2.js's, which a plan kept locally runs too (localIdentity.local.test.js).
  */
+import { potsSourceOf } from '../../../src/answers/plan/documentFor.js';
 import { describe, it, expect } from 'vitest';
 import { runLasts, planFor, runForDocument, savingPathFor, documentAccumulationOf, documentHoldingsOf, documentSuccessOf } from '../../../src/answers/plan/lastsRun.js';
 import { buildPlanDocument, trimPlan, trimResult } from '../../../src/services/PlanDocument.js';
@@ -65,7 +66,7 @@ describe('the document\'s run in the preview equals the planner\'s document, to 
     const savingPath = savingPathFor({ settings: s, accumulation, holdings: documentHoldingsOf(plan), now, phases: plan.phases || null, plan });
     // (7.8.0: the definition it is tested under, as index.html works it out from the live result: documentSuccessOf)
     const success = documentSuccessOf(plan, { settings: s, strategyId: sid, p, r, now, essentials: ess });
-    return buildPlanDocument({ planName: plan.planDetails.name || 'My plan', holdings: documentHoldingsOf(plan), settings: s, p, r, lockedAt, lockedBy, budgetGross, essentials, journey: plan.journey || [], accumulation, now, savingPath, success });
+    return buildPlanDocument({ planName: plan.planDetails.name || 'My plan', holdings: documentHoldingsOf(plan), settings: s, p, r, lockedAt, lockedBy, budgetGross, essentials, journey: plan.journey || [], accumulation, now, savingPath, success, potsSource: potsSourceOf(plan, s) });   // (7.26.0) where the pots came from (documentFor.potsSourceOf)
   }
   for (const [name, raw] of Object.entries(C)) {
     if (isLocked(raw)) continue;

@@ -14,7 +14,8 @@ import {
 } from '../storage/DecisionRepository.js';
 import { getActivePlanOfRecord, saveActivePlanOfRecord, archivePlanOfRecord, archivePlanDocument, getActiveScenarioAsync } from '../storage/ScenarioRepository.js';
 import { planOfRecordFor, PLAN_OF_RECORD_CPI } from './PlanCommit.js';
-import { forgetLockedPosition, getStressSettingsAsync } from '../storage/StressRepository.js';
+import { forgetLockedPosition, getStressSettingsAsync, saveStressSettings } from '../storage/StressRepository.js';
+import { TYPED_POT_KEYS } from './HeldToday.js';
 import { planNeedOf } from './PlanNeed.js';
 import { simulationConfigFromSettings } from './SimulationConfig.js';
 import { partYearOf } from './PaidYear.js';
@@ -95,6 +96,16 @@ export async function lockPlanIfNeeded(reason = 'record') {
   const now = new Date();
   let lockedPosition = null;
   try { lockedPosition = lockPositionOf(await getStressSettingsAsync(), now, await getActiveScenarioAsync()); } catch (e) { lockedPosition = null; }
+  // (7.26.0) a plan that has stopped reads its pots from what is held while it is not locked (PlanReading.withHeldPots); a
+  // locked plan reads its own, so they are written down before the flag, as the lock with a document writes them (lock.js)
+  try {
+    const ss = await getStressSettingsAsync();
+    if (ss && ss.potsFrom) {
+      const patch = {};
+      for (const k of [...TYPED_POT_KEYS, 'strategyParams']) if (ss[k] !== undefined) patch[k] = ss[k];
+      if (Object.keys(patch).length) await saveStressSettings(patch);
+    }
+  } catch (e) { console.warn('Writing the pots held with the lock failed (non-fatal):', e); }
   await saveDecisionSettings({ locked: true, lockedAt: now.toISOString(), lockedBy: reason, lockedPosition });
   return true;
 }

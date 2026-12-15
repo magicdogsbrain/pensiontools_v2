@@ -39,6 +39,7 @@
  *
  * Pure: no storage, no DOM, no clock of its own (`now` comes in).
  */
+import { typedHeldOf } from './HeldToday.js';
 import { deriveTiming, taxYearOfMonth, monthKeyOf, ageOnDate, retirementMonth, projectedPotAtRetirement } from './PlanTiming.js';
 import { copyOf, hasRecords } from './PlanCopy.js';
 import { reAnchorCopy, moveAnchorOf } from './PlanMove.js';
@@ -382,6 +383,9 @@ export function successorOf(plan, { month, name, now, pots = null, keepPartner =
   const fa = carriedFlexibleAccess(plan, plans);
   if (fa) data.flexibleAccess = fa;
   if (w) workingSettings(data, w, given, { month, now });
+  // (7.26.0) the pots the person gave at the move are what they hold that day (HeldToday.typedHeldOf): the new plan, once it has
+  // stopped, starts from them rather than from an older figure the old plan carried (its saved list, its statement)
+  if (data.stressTool.settings.retired !== false) data.heldNow = typedHeldOf(data.stressTool.settings, { now });
   data.previousPlanId = String(plan.id);
   data.before = w ? { kind: 'working', from: month } : { kind: 'plan', planId: String(plan.id), from: month };
   const stage = deriveStage(data, now);

@@ -63,7 +63,7 @@ export function installThisPeriod(win, doc, deps) {
       const locked = !!base.locked;
       tp = {
         base, phase: base.phase, entries: entries.length, latest: entries.length ? entries[entries.length - 1].month : null, latestMonths: entries.length ? entries[entries.length - 1].months : [],
-        lastsState: 'working', lastsFrom: lastsFromWords(start),
+        lastsState: 'working', lastsFrom: lastsFromWords(start, s),
         noRise: noRiseOf(sc, today), cut: cutRuleOf(s), took: tookOf(historyAscending(sc), sc), points: [], levels: levelsWorking(),
         compare: { lock: null, record: null, recordState: locked && entries.length >= 2 ? 'working' : null }
       };

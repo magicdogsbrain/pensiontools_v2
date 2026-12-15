@@ -29,7 +29,11 @@ import { moneyK } from '../../reading/format.js';
 import { TAX_DEFAULTS, ISA_DEFAULTS } from '../../constants.js';
 import { get, applyPatch, safeSettings, safeTiming } from './about.js';
 import { pounds } from './income.js';
-import { POTS_FIELDS, POTS_WRITES } from './schema.js';
+import { POTS_FIELDS, POTS_WRITES, POTS_HELD_WRITES } from './schema.js';
+import { typedHeldPatch, TYPED_POT_KEYS } from '../../services/HeldToday.js';
+
+/** The page's pots (savedPots `pots`) by the settings' names: the pension's classes as shown. */
+const POT_SHOWN = { equityMin: 'equity', bondMin: 'bond', cashTarget: 'cash', diversifierStart: 'div' };
 import { dateOf, dayWords } from './dates.js';
 import { partnersOf } from '../../services/HouseholdLink.js';
 import { shownPlanNameOn } from '../../services/PlanName.js';
@@ -158,7 +162,8 @@ export function savedPots(plan, { today }) {
   return {
     today: moneyToday,
     locked, lockedOn: locked ? dayWords(lockedAtOf(plan)) : null, ss, stored, timing, later, strategyId, bought, pinned, fundsMode,
-    atStop, hasIsaGrowthKey, isaFunds, hasChargesKey, source, values, now, pensionNotSet, pensionIsToday: !!(box && box.today), isaIsToday: !!(isaBox && isaBox.today)
+    atStop, hasIsaGrowthKey, isaFunds, hasChargesKey, source, values, now, pensionNotSet, pensionIsToday: !!(box && box.today), isaIsToday: !!(isaBox && isaBox.today),
+    heldFrom: !locked && ss && ss.potsFrom ? ss.potsFrom : null   // (7.26.0) the pots read from what is held (PlanReading.withHeldPots), where from
   };
 }
 
@@ -273,13 +278,14 @@ export function potsPatch(plan, typed, { today }) {
     // and a plan with no pension known (lead4.md D2): the figure typed is the first pension it has, read back as typed
     if (s.later || s.pensionIsToday || s.pensionNotSet) Object.assign(want, pensionTodayPatch(plan, v.pension, { now: s.now }));
   }
-  want[S + 'isaBalance'] = v.isa || 0;
+  // (7.26.0) on a plan read from what is held the page shows that ISA (and ordinary account): unchanged, it writes nothing
+  if (!(s.heldFrom && (v.isa || 0) === (sv.isa || 0))) want[S + 'isaBalance'] = v.isa || 0;
   // the ISA typed is the ISA today every page reads (step F1, lead4.md D3): this month's record carries it when the ISA today
   // is read from a record or What you hold (after any pension record the same save writes)
   if (s.isaIsToday && (v.isa || 0) !== sv.isa) Object.assign(want, isaTodayPatch(plan, v.isa || 0, { now: s.now, history: want['accumulationTool.history'] || null }));
   if (c.applies.isaGrowth) want[S + 'isaGrowth'] = v.isaGrowth;
   want[S + 'isaDrawdownStrategy'] = v.isaUse;
-  want[S + 'taxableStart'] = v.taxable || 0;
+  if (!(s.heldFrom && (v.taxable || 0) === (sv.taxable || 0))) want[S + 'taxableStart'] = v.taxable || 0;
   if (c.applies.taxableMix) { want[S + 'taxableMix'] = v.taxableMix; want[S + 'giaTaxBand'] = v.giaBand; }
   want[S + 'relevantEarnings'] = v.earnings || 0;
   if (c.applies.bedAndIsa) want[S + 'bedAndIsa'] = v.bedAndIsa === 'yes';
@@ -288,6 +294,15 @@ export function potsPatch(plan, typed, { today }) {
   want[S + 'accessMethod'] = v.taxFree;
   if (c.applies.ufplsYears) { want[S + 'ufplsYears'] = v.ufplsYears || null; want[S + 'ufplsThenPcls'] = v.ufplsThenIsa === 'yes'; }
   want[S + 'bandFillRecycle'] = v.bandFill === 'yes';
+  // (7.26.0) a plan that has stopped and is not locked: the pots typed are what is held today (HeldToday.typedHeldPatch), dated
+  // today, by class, when any of them changed from what the page showed — never a month in the Decision tool's history
+  const potChanged = (c.applies.pension && v.pension !== sv.pension) || (v.isa || 0) !== (sv.isa || 0) || (v.taxable || 0) !== (sv.taxable || 0);
+  if (potChanged && !s.later && s.now) {
+    const typedNow = {};
+    const shown = { isaBalance: sv.isa || 0, taxableStart: sv.taxable || 0 };
+    for (const k of TYPED_POT_KEYS) typedNow[k] = (S + k) in want ? want[S + k] : POT_SHOWN[k] ? sv.pots[POT_SHOWN[k]] : k in shown ? shown[k] : get(plan, S + k);
+    Object.assign(want, typedHeldPatch(plan, { ...((plan.stressTool && plan.stressTool.settings) || {}), ...typedNow, isaGrowth: want[S + 'isaGrowth'] ?? get(plan, S + 'isaGrowth'), taxableMix: want[S + 'taxableMix'] ?? get(plan, S + 'taxableMix') }, { now: s.now }));
+  }
   const patch = {}, previous = {};
   for (const path of POTS_WRITES) {
     if (!(path in want)) continue;
@@ -298,6 +313,7 @@ export function potsPatch(plan, typed, { today }) {
     patch[path] = copy(val);
     previous[path] = copy(cur);
   }
+  for (const path of POTS_HELD_WRITES) if (path in want) { patch[path] = copy(want[path]); previous[path] = copy(get(plan, path)); }
   return { ok: true, errors: {}, patch, previous };
 }
 

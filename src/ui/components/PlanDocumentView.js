@@ -21,6 +21,7 @@ import { lockedShortOf } from '../../services/PlanCommit.js';
 import { STRESS as STRESS_ON } from '../../answers/shared/rules.js';
 import { markFact, markWithin, asRecord } from '../../reading/mark.js';
 import { pensionFromWords } from '../../reading/money.js';
+import { potsFromWords } from '../../reading/potsFrom.js';
 import { LABELS } from '../../reading/labels.js';
 import { yearTakenOf } from '../../reading/income.js';
 import { takesAsDrawn } from '../../services/BeforeTax.js';
@@ -88,6 +89,19 @@ export function firstStepText(d, steps = null) {
     : gbp(s0.amount) + ' a year from age ' + esc(String(s0.fromAge)) + ', as locked, counted as if every pound were taxed';
 }
 
+/** ', from your record for March 2057' after the pots a document was priced on (7.26.0, `pots.from`); '' on a document written before. */
+function pricedFromText(d) {
+  const P = d && d.pots;
+  return P && P.from ? ', ' + esc(potsFromWords({ from: P.from, asOf: P.asOf }).said) : '';
+}
+/** A figure more than three months older than the lock (src/reading/potsFrom.js, on the lock's day): said once, as it stood. */
+function pricedStaleText(d) {
+  const P = d && d.pots;
+  const at = d && d.lockedAt ? new Date(d.lockedAt) : null;
+  const w = P && P.from ? potsFromWords({ from: P.from, asOf: P.asOf }, { now: at }) : null;
+  return w && w.stale ? ' That figure was more than three months old when the plan was locked.' : '';
+}
+
 /** Report header (stands on its own in a PDF). `r.steps`: the one reader's steps (planDocumentHtml's). */
 export function planDocumentHeaderHtml(doc, r = {}) {
   const d = doc || {};
@@ -95,7 +109,7 @@ export function planDocumentHeaderHtml(doc, r = {}) {
   return '<div class="rpt-header"><h1>Plan document — ' + esc(d.planName || 'My plan') + '</h1>'
     + '<div class="rpt-sub">Locked ' + markFact('lock.date', esc(dayWords(d.lockedAt) || dateGB(d.lockedAt))) + (d.createdAt && d.createdAt !== d.lockedAt ? ' · document created ' + esc(dateGB(d.createdAt)) : '') + ' · PensionTools v' + esc(d.appVersion || '') + ', engine ' + esc(d.engineVersion || '') + '</div>'
     + '<table class="rpt-meta"><tr><td>Strategy</td><td>' + (strategyNameOf(d.strategy) ? markFact('way.name', esc(strategyNameOf(d.strategy))) : '—') + '</td><td>' + (startedAtLock(d) ? 'Plan started' : 'Plan starts') + '</td><td>' + esc(d.decisionRun?.year0 || '—') + (asOf ? ' (locked in plan year ' + asOf.planYear + ')' : '') + '</td></tr>'
-    + '<tr><td>Priced on</td><td>' + gbp(d.pots?.sipp) + (d.pots?.isa ? (d.pots.isaPolicy === 'hold' ? ', ISA ' + gbp(d.pots.isa) + ' held aside' : ' + ISA ' + gbp(d.pots.isa)) : '') + (d.pots?.gia ? ' + GIA ' + gbp(d.pots.gia) : '') + '</td><td>First step</td><td>' + firstStepText(d, r && r.steps) + '</td></tr></table></div>';
+    + '<tr><td>Priced on</td><td>' + gbp(d.pots?.sipp) + (d.pots?.isa ? (d.pots.isaPolicy === 'hold' ? ', ISA ' + gbp(d.pots.isa) + ' held aside' : ' + ISA ' + gbp(d.pots.isa)) : '') + (d.pots?.gia ? ' + GIA ' + gbp(d.pots.gia) : '') + pricedFromText(d) + '</td><td>First step</td><td>' + firstStepText(d, r && r.steps) + '</td></tr></table></div>';
 }
 
 const fmtPct = (v) => String(Math.round((+v || 0) * 100) / 100);
@@ -227,6 +241,8 @@ export function planDocumentHtml(doc, r = {}) {
   const P = d.pots || {};
   pf += '<div class="section-title" style="font-size:13px;margin-top:14px;">Pots the plan was priced on</div>'
     + table(['Pot', 'Priced on'], [['SIPP', gbp(P.sipp)], ['ISA' + (P.isaPolicy === 'hold' ? ' (held — never drawn for income)' : ''), gbp(P.isa)], ['Taxable account (GIA)' + (P.taxableMix ? ', held as ' + esc(String(typeof P.taxableMix === 'string' ? P.taxableMix : 'a mix')) : ''), gbp(P.gia)]]);
+  // (7.26.0) where those pots came from, in the words every page says it (src/reading/potsFrom.js); a document written before says nothing
+  if (P.from) pf += '<p class="hint" data-priced-from="1">Priced on ' + gbp(P.sipp) + ', ' + esc(potsFromWords({ from: P.from, asOf: P.asOf }).said) + '.' + esc(pricedStaleText(d)) + '</p>';
   if (P.potAtRetirement && (P.potAtRetirement.sipp || P.potAtRetirement.isa)) pf += '<p class="hint">Retiring later: priced on pots at retirement of SIPP ' + gbp(P.potAtRetirement.sipp) + (P.potAtRetirement.isa ? ' and ISA ' + gbp(P.potAtRetirement.isa) : '') + ' in today\'s money (' + esc(P.potAtRetirement.source || 'projection') + ').</p>';
   if (d.strategy?.contract) {
     pf += '<p>A contract strategy: the plan\'s target holding IS the ladder in section 2 — year by year, each rung an index-linked gilt ending in or just before its year, and the cash years. Nothing is sold; each year\'s rung pays that year. The Transition tab shows which years you have funded and the gaps.</p>';

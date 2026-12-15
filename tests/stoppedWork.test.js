@@ -35,6 +35,7 @@ import { ladderMonthAdvice, firstRungOf, ladderPosition } from '../src/services/
 import { seedToScenario, checkSeed } from '../src/services/PlanSeed.js';
 import { TODAY as SEED_TODAY, CREATED_AT, NOW_MS, seedCNow } from './integration/fixtures/planSeeds.js';
 import { setEquityOverride } from '../src/services/EquityIndex.js';
+import { enteredAgain } from './helpers/enteredAgain.js';
 
 const PLANS = join(process.cwd(), 'tests', 'fixtures', 'plans');
 const read = (name) => JSON.parse(readFileSync(join(PLANS, name + '.json'), 'utf8'));
@@ -54,9 +55,11 @@ function draftC() {
   delete p.decisionTool.settings.lockedAt; delete p.decisionTool.settings.lockedBy;
   delete p.decisionTool.planOfRecord; delete p.planDocument; delete p.journey;
   p.decisionTool.history = []; p.decisionTool.taxYears = {};
+  p.enteredAgain = true;   // (7.26.0) its pots entered again today (tests/helpers/enteredAgain.js), not read from its old saved list
   return p;
 }
-const settingsOf = (plan, now) => effectiveStressSettings(upgradeScenario(plan, { now }).scenario, { now });
+const asReadAt = (plan, now) => { const u = upgradeScenario(plan, { now }).scenario; return plan.enteredAgain ? enteredAgain(u, now) : u; };
+const settingsOf = (plan, now) => effectiveStressSettings(asReadAt(plan, now), { now });
 /**
  * What PlanLock.lockPlanIfNeeded leaves (the first Month-by-month record, a tax-year set-up): the flag, its date and the
  * position it records from the Stress settings the planner reads (lockPositionOf) — no document.
@@ -84,13 +87,13 @@ describe('the draft: year 0 the tax year Alex stopped in, read where it stands t
     const p = draftC(); delete p.stressTool.settings.firstTaxYear;
     const t = deriveTiming(p.stressTool.settings, NOW);
     expect([t.firstTaxYear, t.planYearNow, t.monthsIntoYear, t.stoppedWork]).toEqual([2024, 2, 6, '2024-10']);
-    expect(potsAsOfFor(draftC(), settingsOf(draftC(), NOW), NOW)).toBe('today');
+    expect(potsAsOfFor(asReadAt(draftC(), NOW), settingsOf(draftC(), NOW), NOW)).toBe('today');
   });
 });
 
 describe('every lock path records where the pots stood (the engines step\'s hand-over, item a)', () => {
   it('the preview\'s lock: its document says plan year 2, six months in; read on a later day, the plan runs from there', () => {
-    const plan = upgradeScenario(draftC(), { now: NOW }).scenario;
+    const plan = asReadAt(draftC(), NOW);
     const run = at(NOW, () => runForDocument(plan, { today: TODAY }));
     const P = lockPatch(plan, { now: NOW, run, entries: [] });
     expect(P.ok).toBe(true);

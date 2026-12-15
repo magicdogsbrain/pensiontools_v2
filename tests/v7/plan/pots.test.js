@@ -14,7 +14,7 @@ import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
 import { potsOf, potsPatch, applyPatch, boxesOf, savedPots, checkPots, splitTotal, sharesOf, notUsedBy, BOUGHT } from '../../../src/answers/plan/pots.js';
 import { answerAge, bandsOf } from '../../../src/answers/plan/about.js';
-import { POTS_FIELDS, POTS_WRITES, ALL_WRITES, ABOUT_WRITES, INCOME_WRITES, SPEND_WRITES, LASTS_WRITES, LOCK_WRITES, UNLOCK_WRITES, DOCUMENT_WRITES, WAY_WRITES, MIX_WRITES, isPotsPath, isPlanEditPath, ISA_GROWTHS, ISA_USES, TAXABLE_MIXES, GIA_BANDS, TAX_MODES, TAX_FREES, HOUSEHOLD_WRITES, PLANS_WRITES, CLOSE_WRITES, LATER_DRAFT_WRITES } from '../../../src/answers/plan/schema.js';
+import { POTS_FIELDS, POTS_WRITES, POTS_HELD_WRITES, ALL_WRITES, ABOUT_WRITES, INCOME_WRITES, SPEND_WRITES, LASTS_WRITES, LOCK_WRITES, UNLOCK_WRITES, DOCUMENT_WRITES, WAY_WRITES, MIX_WRITES, isPotsPath, isPlanEditPath, ISA_GROWTHS, ISA_USES, TAXABLE_MIXES, GIA_BANDS, TAX_MODES, TAX_FREES, HOUSEHOLD_WRITES, PLANS_WRITES, CLOSE_WRITES, LATER_DRAFT_WRITES } from '../../../src/answers/plan/schema.js';
 import { SUB_STEPS, ALL_SUB_STEPS } from '../../../src/answers/plan/steps.js';
 import { planPage } from '../../../src/answers/plan/read.js';
 import { parse, format, screenName, PLAN_SUB_STEPS } from '../../../src/v7/router/routes.js';
@@ -84,22 +84,24 @@ describe('T1 — the reading, on every corpus plan at three dates', () => {
       }
     });
   }
-  it('the lumpy plan (12): an ordinary account at the higher rate, earnings, bed-and-ISA on; retired, so no pots at the stop', () => {
+  // (7.26.0, on purpose) the plan has stopped, is not locked and states what it holds (dated 11 September 2026): the boxes show
+  // that, its pots in its saved list's classes, the ISA as held (until 7.26.0 they showed the figures first typed: 440,000 and 60,000)
+  it('the lumpy plan (12): an ordinary account at the higher rate, earnings, bed-and-ISA on; retired, so no pots at the stop; the pots what it holds', () => {
     const s = savedPots(entryOf(LUMPY).plan, { today: TODAY });
     expect(s.later).toBe(false);
-    expect(s.values).toMatchObject({ pension: 440000, isa: 60000, isaGrowth: 'cash', isaUse: 'minimiseEarlyTax', taxable: 85000, taxableMix: 'balanced', giaBand: 'higher', earnings: 12000, bedAndIsa: 'yes', charges: 0.5, pa: 12570, brl: 50270, hrl: 125140, taxMode: 'inflates', taxFree: 'drawdown', ufplsYears: null, ufplsThenIsa: 'no', bandFill: 'no' });
-    expect(s.values.pots).toEqual({ equity: 280000, bond: 120000, cash: 40000, div: 0 });
-    expect(boxesOf(entryOf(LUMPY).plan, { today: TODAY })).toEqual({ pension: '440000', isa: '60000', isaGrowth: 'cash', isaUse: 'minimiseEarlyTax', taxable: '85000', taxableMix: 'balanced', giaBand: 'higher', earnings: '12000', bedAndIsa: 'yes', charges: '0.5', pa: '12570', brl: '50270', hrl: '125140', taxMode: 'inflates', taxFree: 'drawdown', ufplsThenIsa: 'no', bandFill: 'no' });
+    expect(s.values).toMatchObject({ pension: 441900, isa: 59950, isaGrowth: 'cash', isaUse: 'minimiseEarlyTax', taxable: 85000, taxableMix: 'balanced', giaBand: 'higher', earnings: 12000, bedAndIsa: 'yes', charges: 0.5, pa: 12570, brl: 50270, hrl: 125140, taxMode: 'inflates', taxFree: 'drawdown', ufplsYears: null, ufplsThenIsa: 'no', bandFill: 'no' });
+    expect(s.values.pots).toEqual({ equity: 281900, bond: 119800, cash: 40200, div: 0 });
+    expect(boxesOf(entryOf(LUMPY).plan, { today: TODAY })).toEqual({ pension: '441900', isa: '59950', isaGrowth: 'cash', isaUse: 'minimiseEarlyTax', taxable: '85000', taxableMix: 'balanced', giaBand: 'higher', earnings: '12000', bedAndIsa: 'yes', charges: '0.5', pa: '12570', brl: '50270', hrl: '125140', taxMode: 'inflates', taxFree: 'drawdown', ufplsThenIsa: 'no', bandFill: 'no' });
     const v = potsOf(entriesAt(TODAY), LUMPY.id, { today: TODAY });
     expect(v.derived.map((d) => d.id)).toEqual(['pots.todayTaxable', 'pots.split', 'isa.cash', 'isa.use.minimiseEarlyTax', 'charges.some', 'tax.bands', 'tax.free.drawdown', 'tax.saves']);
     // (step F1, lead4.md D3) the money today every page says (src/reading/money.js: What you hold here), not the boxes' figures
     const rd = { now: noon(TODAY) };
     expect(v.derived[0].slots).toEqual({ pension: money(pensionToday(entryOf(LUMPY).plan, rd).value), isa: money(isaToday(entryOf(LUMPY).plan, rd).value), taxable: money(giaToday(entryOf(LUMPY).plan, rd).value) });
-    expect(v.derived[1].slots).toEqual({ shares: '£280,000', bonds: '£120,000', cash: '£40,000', div: '' });
+    expect(v.derived[1].slots).toEqual({ shares: '£281,900', bonds: '£119,800', cash: '£40,200', div: '' });
     expect(v.fields.find((f) => f.path === 'stopSipp')).toBeUndefined();   // no box for the pots at the stop (step F1)
     expect(v.fields.find((f) => f.path === 'taxableMix').applies).toBe(true);
     expect(v.fields.find((f) => f.path === 'ufplsYears').applies).toBe(false);
-    expect(v.savedLine).toEqual({ id: 'pots', slots: { pension: '£440,000', isa: '£60,000', charges: '0.5' } });
+    expect(v.savedLine).toEqual({ id: 'pots', slots: { pension: '£441,900', isa: '£59,950', charges: '0.5' } });
     expect(v.useNotes).toEqual({});
     expect(v.notUsed).toEqual([]);
   });
@@ -161,13 +163,28 @@ describe('T1 — the reading, on every corpus plan at three dates', () => {
 });
 
 describe('T1 — the write: the planner\'s keys, as its Save writes them', () => {
-  const plan = entryOf(LUMPY).plan;
+  // the lumpy plan with nothing dated (no saved list, no statement): its pots are the figures typed, as these writes were
+  // written for (a plan read from what it holds is below: 7.26.0, the pots typed are also what is held today)
+  const typedOnly = (raw) => { const p = JSON.parse(JSON.stringify(raw)); delete p.holdings; delete p.heldNow; return p; };
+  const plan = entryOf(typedOnly(LUMPY)).plan;
+  it('(7.26.0) on the plan as it is, read from what it holds: a pension typed writes the pots and the statement of what is held, dated today; the ISA as shown writes nothing', () => {
+    const held = entryOf(LUMPY).plan;
+    const p = potsPatch(held, { pension: '500,000' }, { today: TODAY });
+    expect(p.ok).toBe(true);
+    expect(Object.keys(p.patch).sort()).toEqual(['heldNow', S + 'bondMin', S + 'cashTarget', S + 'equityMin']);
+    expect(p.patch.heldNow).toMatchObject({ asOf: TODAY, from: 'typed', lines: 0, ladderYears: null, isa: { cash: 59950 } });
+    expect(p.patch.heldNow.pension.shares + p.patch.heldNow.pension.bonds + p.patch.heldNow.pension.cash).toBe(500000);
+    const after = applyPatch(held, p.patch);
+    expect(savedPots(after, { today: TODAY }).values.pension).toBe(500000);
+    expect(potsPatch(held, {}, { today: TODAY }).patch).toEqual({});   // as saved: nothing
+  });
   it('the pension pot total is written as the three pots in the saved proportions, cash the remainder; the planner adds them back to the total', () => {
     const p = potsPatch(plan, { pension: '500,000' }, { today: TODAY });
     expect(p.ok).toBe(true);
-    expect(Object.keys(p.patch).sort()).toEqual([S + 'bondMin', S + 'cashTarget', S + 'equityMin']);
-    expect(p.patch).toEqual({ [S + 'equityMin']: 318182, [S + 'bondMin']: 136364, [S + 'cashTarget']: 45454 });
-    expect(p.previous).toEqual({ [S + 'equityMin']: 280000, [S + 'bondMin']: 120000, [S + 'cashTarget']: 40000 });
+    // (7.26.0) the plan has stopped and is not locked: the pots typed are also what is held today (heldNow, from 'typed')
+    expect(Object.keys(p.patch).sort()).toEqual(['heldNow', S + 'bondMin', S + 'cashTarget', S + 'equityMin']);
+    expect(p.patch).toEqual({ [S + 'equityMin']: 318182, [S + 'bondMin']: 136364, [S + 'cashTarget']: 45454, heldNow: expect.objectContaining({ from: 'typed', asOf: TODAY, pension: { shares: 318182, bonds: 136364, cash: 45454, other: 0 } }) });
+    expect(p.previous).toEqual({ [S + 'equityMin']: 280000, [S + 'bondMin']: 120000, [S + 'cashTarget']: 40000, heldNow: undefined });
     const after = applyPatch(plan, p.patch);
     expect(sippTodayOf(effectiveStressSettings(after, { now: noon(TODAY) }))).toBe(500000);
     expect(savedPots(after, { today: TODAY }).values.pension).toBe(500000);
@@ -182,7 +199,7 @@ describe('T1 — the write: the planner\'s keys, as its Save writes them', () =>
     // with a diversifiers sleeve, the sleeve keeps its share
     const withDiv = JSON.parse(JSON.stringify(plan)); withDiv.stressTool.settings.diversifierStart = 40000;
     const q = potsPatch(withDiv, { pension: '960,000' }, { today: TODAY });
-    expect(q.patch).toEqual({ [S + 'equityMin']: 560000, [S + 'bondMin']: 240000, [S + 'cashTarget']: 80000, [S + 'diversifierStart']: 80000 });
+    expect(q.patch).toEqual({ [S + 'equityMin']: 560000, [S + 'bondMin']: 240000, [S + 'cashTarget']: 80000, [S + 'diversifierStart']: 80000, heldNow: expect.objectContaining({ pension: { shares: 560000, bonds: 240000, cash: 80000, other: 80000 } }) });
   });
   it('the ISA, how it grows and is used, the ordinary account, earnings, bed-and-ISA, charges, the bands, the tax-free part and band fill: read back by the planner\'s own readers', () => {
     const typed = { isa: '70,000', isaGrowth: 'invested', isaUse: 'maximiseLongevity', taxable: '90,000', taxableMix: 'gilt', giaBand: 'basic', earnings: '0', bedAndIsa: 'no', charges: '0.35', pa: '12,000', brl: '45,000', hrl: '120,000', taxMode: 'frozen', taxFree: 'ufpls', ufplsYears: '10', ufplsThenIsa: 'yes', bandFill: 'yes' };
@@ -192,7 +209,9 @@ describe('T1 — the write: the planner\'s keys, as its Save writes them', () =>
       [S + 'isaBalance']: 70000, [S + 'isaGrowth']: 'invested', [S + 'isaDrawdownStrategy']: 'maximiseLongevity',
       [S + 'taxableStart']: 90000, [S + 'taxableMix']: 'gilt', [S + 'giaTaxBand']: 'basic', [S + 'relevantEarnings']: 0, [S + 'bedAndIsa']: false,
       [S + 'chargesPct']: 0.35, [S + 'pa']: 12000, [S + 'brl']: 45000, [S + 'hrl']: 120000, [S + 'taxMode']: 'frozen',
-      [S + 'accessMethod']: 'ufpls', [S + 'ufplsYears']: 10, [S + 'ufplsThenPcls']: true, [S + 'bandFillRecycle']: true
+      [S + 'accessMethod']: 'ufpls', [S + 'ufplsYears']: 10, [S + 'ufplsThenPcls']: true, [S + 'bandFillRecycle']: true,
+      // (7.26.0) the ISA and the ordinary account typed on a plan that has stopped: what is held today too
+      heldNow: expect.objectContaining({ from: 'typed', asOf: TODAY, isa: { shares: 70000, bonds: 0, cash: 0, other: 0 }, taxable: { shares: 0, bonds: 90000, cash: 0, other: 0 } })
     });
     const after = applyPatch(plan, p.patch);
     const ss = effectiveStressSettings(after, { now: noon(TODAY) });
@@ -347,7 +366,7 @@ describe('T1 — properties: read∘write∘read is identity; only declared keys
       expect(c.errors).toEqual({});
       const p = potsPatch(plan, typed, { today: TODAY });
       expect(p.ok).toBe(true);
-      for (const k of Object.keys(p.patch)) { expect(POTS_WRITES).toContain(k); expect(ABOUT_WRITES).not.toContain(k); expect(INCOME_WRITES).not.toContain(k); expect(SPEND_WRITES).not.toContain(k); }
+      for (const k of Object.keys(p.patch)) { expect([...POTS_WRITES, ...POTS_HELD_WRITES]).toContain(k); expect(ABOUT_WRITES).not.toContain(k); expect(INCOME_WRITES).not.toContain(k); expect(SPEND_WRITES).not.toContain(k); }
       expect(Object.keys(p.previous).sort()).toEqual(Object.keys(p.patch).sort());
       const after = applyPatch(plan, p.patch);
       expect(text(noEmptyHolder(strip(after)))).toBe(text(noEmptyHolder(strip(plan))));

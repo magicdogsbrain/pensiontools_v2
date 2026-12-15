@@ -468,7 +468,9 @@ describe('"What you spend" (editing-in-v7.md 8): the same one write, chosen by t
 });
 
 describe('"Your pots and tax" (editing-in-v7.md 9): the same one write, chosen by the step the page is on', () => {
-  const LUMPY = C['12-lumpy-db-gia'];
+  // (7.26.0) the lumpy plan with nothing dated (its saved list taken off): its pots are the figures typed, as these writes were
+  // written for; on a plan that has stopped the pots typed are also what is held today (heldNow, from 'typed', HOLD_WRITES)
+  const LUMPY = (() => { const p = JSON.parse(JSON.stringify(C['12-lumpy-db-gia'])); delete p.holdings; delete p.heldNow; return p; })();
   const onPots = (o) => { const id = o.planId || LUMPY.id; const p = page({ ...o, planId: id }); p.store.dispatch({ type: A.ROUTE_SET, route: parse('#/plan/' + id + '/pots') }); for (const [path, value] of Object.entries(o.typed || {})) p.store.dispatch({ type: A.PLAN_EDIT, planId: id, path, value }); p.store.dispatch({ type: A.PLANS_VIEW, view: viewFor(p.store.getState()) }); return p; };
   it('an account: exactly the changed pots paths plus lastModified (the three pots in the saved proportions, the ISA choice, the charge); the toast line is the step\'s; Undo puts the previous values back', async () => {
     const p = onPots({ raws: [LUMPY, LOCKED], typed: { pension: '500,000', isaGrowth: 'invested', charges: '0.25' } });
@@ -477,18 +479,18 @@ describe('"Your pots and tax" (editing-in-v7.md 9): the same one write, chosen b
     expect(p.fb.writes.length).toBe(1);
     expect(p.fb.writes[0].path).toBe('users/u1/scenarios/' + LUMPY.id);
     const data = p.fb.writes[0].data;
-    expect(data).toEqual({ 'stressTool.settings.equityMin': 318182, 'stressTool.settings.bondMin': 136364, 'stressTool.settings.cashTarget': 45454, 'stressTool.settings.isaGrowth': 'invested', 'stressTool.settings.chargesPct': 0.25, lastModified: STAMP });
+    expect(data).toEqual({ 'stressTool.settings.equityMin': 318182, 'stressTool.settings.bondMin': 136364, 'stressTool.settings.cashTarget': 45454, 'stressTool.settings.isaGrowth': 'invested', 'stressTool.settings.chargesPct': 0.25, heldNow: expect.objectContaining({ from: 'typed', asOf: TODAY, pension: { shares: 318182, bonds: 136364, cash: 45454, other: 0 } }), lastModified: STAMP });
     for (const k of Object.keys(data)) expect(ALL_WRITES).toContain(k);
-    for (const k of Object.keys(data)) if (k !== 'lastModified') expect(POTS_WRITES).toContain(k);
+    for (const k of Object.keys(data)) if (k !== 'lastModified') expect([...POTS_WRITES, 'heldNow']).toContain(k);
     const ui = p.store.getState().ui;
     expect(ui.toast).toMatchObject({ planId: LUMPY.id, kind: 'saved', line: { id: 'pots', slots: { pension: '£500,000', isa: '£60,000', charges: '0.25' } } });
-    expect(ui.toast.previous).toEqual({ 'stressTool.settings.equityMin': 280000, 'stressTool.settings.bondMin': 120000, 'stressTool.settings.cashTarget': 40000, 'stressTool.settings.isaGrowth': 'cash', 'stressTool.settings.chargesPct': 0.5, lastModified: LUMPY.lastModified });
+    expect(ui.toast.previous).toEqual({ 'stressTool.settings.equityMin': 280000, 'stressTool.settings.bondMin': 120000, 'stressTool.settings.cashTarget': 40000, 'stressTool.settings.isaGrowth': 'cash', 'stressTool.settings.chargesPct': 0.5, heldNow: undefined, lastModified: LUMPY.lastModified });
     expect(p.store.getState().draft.plan.id).toBe(null);
     const written = applyPatch(entryOf(LUMPY).plan, data);
     expect(savedPots(written, { today: TODAY }).values).toMatchObject({ pension: 500000, isaGrowth: 'invested', charges: 0.25 });
     p.store.dispatch({ type: A.PLANS_SET, list: [{ plan: written, newer: false, failed: false }], source: 'account', readAt: '14:04' });
     p.undo(); await tick();
-    expect(p.fb.writes[1].data).toEqual({ ...ui.toast.previous, lastModified: LUMPY.lastModified });
+    expect(p.fb.writes[1].data).toEqual({ ...ui.toast.previous, heldNow: null, lastModified: LUMPY.lastModified });   // (7.26.0) the statement it had none of: null, as every write of nothing puts it
     expect(p.store.getState().ui.toast).toEqual({ planId: LUMPY.id, kind: 'undone', previous: null, line: null });
   });
   it('the window: the plan folded with the same patch, every other byte the same, the other plan byte-identical; Undo byte for byte', async () => {
@@ -539,7 +541,7 @@ describe('"Your pots and tax" (editing-in-v7.md 9): the same one write, chosen b
       p.save(); await tick();
       const c = checkPots(entryOf(raw).plan, typed, { today: TODAY });
       if (account) {
-        for (const w of p.fb.writes) for (const k of Object.keys(w.data)) expect(k === 'lastModified' || POTS_WRITES.includes(k), k).toBe(true);
+        for (const w of p.fb.writes) for (const k of Object.keys(w.data)) expect(k === 'lastModified' || POTS_WRITES.includes(k) || k === 'heldNow', k).toBe(true);   // (7.26.0) heldNow: the pots typed on a plan that has stopped
         if (!c.ok) expect(p.fb.writes).toEqual([]);
       } else {
         expect(p.fb.writes).toEqual([]);
@@ -549,7 +551,7 @@ describe('"Your pots and tax" (editing-in-v7.md 9): the same one write, chosen b
         else {
           // (step F1) a first pension on a plan with none writes accumulationTool.settings (pensionTodayPatch): the parent that
           // write makes is part of it, so an object left empty by taking the step's paths off is taken off too
-          const stripped = (plan) => { const out = copy(plan); for (const path of POTS_WRITES.concat('lastModified')) { const parts = path.split('.'); const chain = [out]; let o = out; for (let i = 0; i < parts.length - 1 && o; i++) { o = o[parts[i]]; chain.push(o); } if (!o) continue; delete o[parts[parts.length - 1]]; for (let i = parts.length - 2; i >= 0; i--) { const at = chain[i + 1]; if (at && typeof at === 'object' && !Array.isArray(at) && !Object.keys(at).length) delete chain[i][parts[i]]; else break; } } return JSON.stringify(out); };
+          const stripped = (plan) => { const out = copy(plan); for (const path of POTS_WRITES.concat('lastModified', 'heldNow')) { const parts = path.split('.'); const chain = [out]; let o = out; for (let i = 0; i < parts.length - 1 && o; i++) { o = o[parts[i]]; chain.push(o); } if (!o) continue; delete o[parts[parts.length - 1]]; for (let i = parts.length - 2; i >= 0; i--) { const at = chain[i + 1]; if (at && typeof at === 'object' && !Array.isArray(at) && !Object.keys(at).length) delete chain[i][parts[i]]; else break; } } return JSON.stringify(out); };
           expect(stripped(after[0])).toBe(stripped(JSON.parse(before)[0]));
         }
       }

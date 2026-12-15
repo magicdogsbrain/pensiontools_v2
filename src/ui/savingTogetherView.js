@@ -8,8 +8,9 @@
  *   sectionHtml(view, kept)                the whole section: the years on one line, the three presses and what each has
  *                                          given while the page is open (`kept`: { figures, changes, enough })
  *   yearsTableHtml(view)                   the years that matter, with both ages
- *   figuresHtml(view, res)                 each alone, together, the sentence that reads them side by side, and what the
- *                                          together run assumes for the years between the two stops
+ *   figuresHtml(view, res)                 each alone, together, the sentence that reads them side by side (and, when they
+ *                                          are not counted alike, a line saying so: basisWords), and what the together run
+ *                                          assumes for the years between the two stops
  *   changesHtml(view, res)                 "What would change it"
  *   enoughHtml(view, res)                  "What would be enough together"
  *   savingTabLineHtml()                    the Saving tab's line that the two are read together here
@@ -141,6 +142,20 @@ export function sideBySideWords(view, res) {
 }
 
 /**
+ * Said under "Side by side" when a plan's own figure is counted to a fixed age (its own test's reading) while together is
+ * counted by how long either lives: the three are then not like for like. '' when all are counted alike.
+ */
+export function basisWords(view, res) {
+  const t = res && res.together;
+  if (!t || t.reason || !isNum(t.weighted)) return '';
+  const N = namesFor(view);
+  const fixed = ['a', 'b'].filter((k) => { const x = res.alone && res.alone[k]; return !!x && isNum(x.chance) && !x.weighted && isNum(x.planToAge); });
+  if (!fixed.length) return '';
+  const said = fixed.map((k) => N.pos(k) + ' own figure counts every future to ' + res.alone[k].planToAge).join(' and ');
+  return 'These are not counted alike: ' + said + ', as ' + (fixed.length > 1 ? 'each' : 'that') + ' plan’s own test does, while together counts how long either of you lives.';
+}
+
+/**
  * What the together run assumes for the years between the two stops, read from the run (keep/planPath.js coupleCaseOf:
  * each plan pays its own part from its own pots on its own clock; a plan still saving grows by what goes in, future by
  * future, and draws nothing before its stop; a plan that runs out before the other draws ends the household there, as
@@ -163,6 +178,7 @@ export function assumesWords(view) {
       + cap(N.pos(s)) + ' pay is not counted towards ' + N.pos(f) + ' spending, so if ' + N.pos(f) + ' money runs out before then, the household’s money counts as run out.');
     out.push('Once you both draw, when one plan’s money runs out the other’s pays that spending too, and the money runs out when what is left cannot pay for you both.');
   }
+  out.push('Both plans’ spending is counted for as long as either of you lives, which is longer than one life: for that reason alone, together can come out a little lower than each plan on its own.');
   out.push('Each plan spends what it says, year by year' + (view.needKept != null ? ', not the ' + pounds(view.needKept) + ' a year kept for the two of you on this tab: the household check runs at that amount, so its figure is not this one.' : '; with no amount kept for the two of you, the household check gives this same figure.'));
   return out;
 }
@@ -185,6 +201,8 @@ export function figuresHtml(view, res) {
   if (!t || t.reason) return html + '<p class="hint" data-testid="hhTogetherWhyNot" style="margin:8px 0 0;">' + esc(reasonWords(view, t && t.reason)) + '</p>';
   html += '<div data-testid="hhTogetherFigure" data-chance="' + esc(t.chance) + '" style="margin-top:8px;">' + togetherWords(t).map((s, i) => p(s, '', i === 0 ? 'font-weight:600;' : '')).join('') + '</div>';
   html += p(sideBySideWords(view, res), ' data-testid="hhTogetherSide"');
+  const basis = basisWords(view, res);
+  if (basis) html += '<p class="hint" data-testid="hhTogetherBasis" style="margin:4px 0 0;">' + esc(basis) + '</p>';
   html += '<div class="hint" data-testid="hhTogetherAssumes" style="margin-top:8px;"><strong>How the two are read together.</strong> ' + assumesWords(view).map(esc).join(' ') + '</div>';
   return html;
 }

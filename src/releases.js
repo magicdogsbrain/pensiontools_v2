@@ -62,6 +62,7 @@ export const RELEASES = [
     actions: [],
     notes: [
       'Together is worked out only when both plans draw by Pots & Valves. For a way of drawing that buys a ladder or a floor, the years and each plan on its own are shown, with a sentence saying why.',
+      'Together counts both plans’ spending for as long as either of you lives, which is longer than one life, so it can come out a little lower than each plan on its own. Where a plan’s own figure is counted to a fixed age instead, the page says the figures are not counted alike.',
       'Together reads what each plan spends, year by year. If you have kept an amount for the two of you on the Household tab, the household check runs at that amount, so its figure can differ from this one; with no amount kept, the two are the same figure.'
     ]
   },

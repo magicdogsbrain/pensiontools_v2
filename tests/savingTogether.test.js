@@ -23,7 +23,7 @@ import { lastsOf } from '../src/answers/plan/lastsRun.js';
 import { SAVER_RUN } from '../src/reading/runs.js';
 import { householdIncomeTimeline } from '../src/services/HouseholdService.js';
 import { effectiveStressSettings } from '../src/services/PlanReading.js';
-import { sectionHtml, figuresHtml, changesHtml, enoughHtml, savingTabLineHtml, aloneLineWords } from '../src/ui/savingTogetherView.js';
+import { sectionHtml, figuresHtml, changesHtml, enoughHtml, savingTabLineHtml, aloneLineWords, basisWords, assumesWords } from '../src/ui/savingTogetherView.js';
 import { installSavingTogether } from '../src/ui/savingTogetherUi.js';
 import { handlersOf } from './helpers/handlers.js';
 import { JSDOM } from 'jsdom';
@@ -276,5 +276,20 @@ describe('the page: handlers the grammar reads, words that keep the rules', () =
     expect(text).toMatch(/How the two are read together/);
     expect(changesHtml(view, job(ALEX, SAM, 'changes'))).toContain('As the plans are');
     expect(enoughHtml(view, { ok: false })).toContain('could not be worked out');
+  });
+  it('figures not counted alike are said so, only then; and why together can be lower than each alone is said', () => {
+    const t = { chance: 0.95, weighted: 0.95, lasted: 950, n: 1000, planToAge: 95, level: 'balanced', verdict: 'yes' };
+    const fixed = { kind: 'saver', status: 'ok', chance: 0.88, weighted: false, planToAge: 95, level: 'balanced', stopAge: 62 };
+    const lived = { kind: 'saver', status: 'ok', chance: 0.99, weighted: true, planToAge: 95, level: 'balanced', stopAge: 61 };
+    expect(basisWords(view, { alone: { a: fixed, b: lived }, together: t })).toBe('These are not counted alike: Alex’s own figure counts every future to 95, as that plan’s own test does, while together counts how long either of you lives.');
+    expect(basisWords(view, { alone: { a: fixed, b: fixed }, together: t })).toMatch(/Alex’s own figure counts every future to 95 and Sam’s own figure counts every future to 95, as each plan’s own test does/);
+    expect(basisWords(view, { alone: { a: lived, b: lived }, together: t })).toBe('');
+    expect(basisWords(view, { alone: { a: fixed, b: lived }, together: { reason: 'notPotsAndValves' } })).toBe('');
+    // the page carries the line exactly when the run's own figures differ in how they are counted
+    const said = basisWords(view, fig);
+    const body = new JSDOM(figuresHtml(view, fig)).window.document.body;
+    expect(!!body.querySelector('[data-testid="hhTogetherBasis"]')).toBe(!!said);
+    if (said) expect(body.querySelector('[data-testid="hhTogetherBasis"]').textContent).toBe(said);
+    expect(assumesWords(view).join(' ')).toContain('Both plans’ spending is counted for as long as either of you lives');
   });
 });

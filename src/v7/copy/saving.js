@@ -174,7 +174,7 @@ export const SAVING = {
     },
     draws: 'This check lets each future save its own pot, then draw. “Does it last?” says the same chance, and what is left and when, drawing the way your plan draws.',
     drawsLink: 'Does it last?',
-    couple: 'This reads your plan on its own; reading two linked plans together comes later.',
+    couple: 'This reads your plan on its own. Two linked plans are read together in the full view, on the Household tab.',
     /** A plan that draws by a way other than pots and valves or buckets (7.10.0): what the verdict is worked out on. */
     way: 'Worked out as if the money were drawn from pots; your plan draws by {way}.'
   },

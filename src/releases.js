@@ -70,7 +70,8 @@ export const RELEASES = [
       'Where your record says you hold something other than the plan’s gilts and cash, the month’s result, the Review, Moving and the plan document speak of your plan’s gilts and cash (“your plan’s gilt”, “the cash your plan sets aside”), not of yours.'
     ],
     corrections: [
-      'On a gilt ladder plan, shares in the pension were recorded as gilts, so the Review could say “bonds” where Moving said “shares” on the same day, and a later lock on another way started from “Equity £0”. A month recorded with your shares now gives the same figures on every page and in the lock.'
+      'On a gilt ladder plan, shares in the pension were recorded as gilts, so the Review could say “bonds” where Moving said “shares” on the same day, and a later lock on another way started from “Equity £0”. A month recorded with your shares now gives the same figures on every page and in the lock.',
+      'Number boxes: moving quickly from one box to the next while the page was busy could leave the cursor passing back and forth between the two, so a figure typed next could land in the wrong box. The cursor now stays in the box you moved to.'
     ],
     effects: {
       budget: [],

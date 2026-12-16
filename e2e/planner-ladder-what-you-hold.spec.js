@@ -191,4 +191,24 @@ test.describe('7.27.0: a gilt ladder plan can say what it holds, without an acco
     await expect(tp).not.toContainText(MOVING_LINE);
     await noSideways(page);
   });
+
+  // Selecting a number box's figure when the cursor enters it must not take the cursor back from a box entered since: it did,
+  // so two boxes entered before the page had dealt with the first passed the cursor between them without end, and a figure
+  // typed next could land in the wrong box.
+  test('the cursor stays in the number box entered last, however quickly two are entered', async ({ page }) => {
+    test.setTimeout(240_000);
+    await plantAndLock(page);
+    await toEntry(page);
+    await expect(page.locator('#entryPlatCash')).toBeVisible();
+    const seen = await page.evaluate(async () => {
+      let moves = 0; const count = () => { moves++; };
+      const a = document.getElementById('entryPlatTotal'), b = document.getElementById('entryPlatCash');
+      a.addEventListener('focus', count); b.addEventListener('focus', count);
+      a.focus(); b.focus();   // both in one step, before the page has done anything about the first
+      await new Promise((r) => setTimeout(r, 300));
+      a.removeEventListener('focus', count); b.removeEventListener('focus', count);
+      return { moves, cursorIn: document.activeElement.id };
+    });
+    expect(seen).toEqual({ moves: 2, cursorIn: 'entryPlatCash' });
+  });
 });

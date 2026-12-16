@@ -4545,9 +4545,11 @@
 
         // Auto-select all text on focus
         input.addEventListener('focus', function(e) {
-          // Use setTimeout to ensure the select happens after the focus
+          // Use setTimeout to ensure the select happens after the focus. Only while the box still has the cursor: select() on a
+          // box that has lost it takes the cursor back, so two boxes entered in quick succession on a busy page passed it
+          // between them without end, and digits typed next could land in the wrong box.
           setTimeout(() => {
-            this.select();
+            if (document.activeElement === this) this.select();
           }, 0);
         });
 

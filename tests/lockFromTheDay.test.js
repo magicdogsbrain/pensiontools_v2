@@ -14,7 +14,8 @@ import { enginePlanOf } from '../src/reading/gather.js';
 import { stressTestStrategy } from '../src/strategies/stressTest.js';
 import { lockedShortOf } from '../src/services/PlanCommit.js';
 import { pricedWords, pricedTableWords, lockRunSettingsOf } from '../src/reading/lockFromToday.js';
-import { lockRefusalWords, LOCK_NOT_LOCKED } from '../src/ui/lockFromStressUi.js';
+import { lockRefusalWords, LOCK_NOT_LOCKED, installLockFromStress } from '../src/ui/lockFromStressUi.js';
+import { lockFitWords } from '../src/ui/plannerWords.js';
 import { fromHereCannotWords } from '../src/ui/fromHereUi.js';
 import { testTodayAnswerOf } from '../src/ui/testTodayView.js';
 import { planDocumentHtml, lockedShortTodayHtml } from '../src/ui/components/PlanDocumentView.js';
@@ -114,6 +115,22 @@ describe('a ladder today\'s figures cannot buy is still refused, in the one shar
     expect(R.run.r.reason).toBe(B.one.r.reason);
     expect(lockRefusalWords(R.run, R.P.fit)).toBe(LOCK_NOT_LOCKED + ' ' + fromHereCannotWords({ reason: R.run.r.reason }));
     expect(lockRefusalWords(R.run, R.P.fit)).toBe(LOCK_NOT_LOCKED + ' ' + B.a.cannot);
+  });
+  it('the button on Stress settings says it, and nothing is committed', async () => {
+    const asked = [], committed = [];
+    const w = {};
+    installLockFromStress(w, {
+      isLoggedIn: () => true, planIsLocked: async () => false, settle: async () => true, runPlan: async () => R.run,
+      appConfirm: async (m) => { asked.push(m.html); return asked.length === 1; },
+      commitPlanLock: async (...a) => { committed.push(a); return true; }, showToast: () => {}, openPlanDocument: () => {}
+    });
+    await w.lockPlanFromStress();
+    expect(committed).toHaveLength(0);
+    expect(text(asked[1])).toBe(LOCK_NOT_LOCKED + ' ' + B.a.cannot);
+  });
+  it('a plan not in its drawing years is refused in the words it always was', () => {
+    const fit = { ladder: true, cost: 600000, pots: 500000, short: 100000, isa: false, reason: null, stopped: false };
+    expect(lockRefusalWords({ basis: { today: '2026-12-14' } }, fit)).toBe(lockFitWords(fit));
   });
 });
 

@@ -13,7 +13,8 @@ import { createSimulationConfigFromSettings, getStressSettings } from '../src/st
 import { STRATEGY_IDS } from '../src/strategies/registry.js';
 import { dataMeta } from '../src/strategies/ladderEngine.js';
 import { fromHereSettingsOf, fromHereOf, ladderStepsOf, scaleIncomeOf } from '../src/services/FromHere.js';
-import { fromHereHtml, fromHereLadderHtml, countSentenceOf } from '../src/ui/fromHereView.js';
+import { fromHereHtml, fromHereLadderHtml, countSentenceOf, cannotOf, cannotRowWords } from '../src/ui/fromHereView.js';
+import { chanceAtOf } from '../src/ui/periodRuns.js';
 
 const KIM = { ...getStressSettings(), equityMin: 300000, bondMin: 80000, cashTarget: 20000, isaBalance: 10000, baseSalary: 30000, duration: 33, shapeAgeNow: 62, currentAge: 62, statePension: 11973, statePensionYear: 5, configured: true };
 const NOW = new Date('2026-10-01T12:00:00Z');
@@ -90,6 +91,26 @@ describe('the ladder of amounts', () => {
     expect(h).toContain('Working: 2 of 5 runs done');
     expect(h).toContain('(as asked)');
     expect((h.match(/…/g) || []).length).toBe(4);   // the working line's, and three rows still running
+  });
+  it('an amount whose run gave no answer says so in words, never 0%', async () => {
+    expect(cannotOf({ reason: 'it costs £282,194 — £17,194 more than the pot' })).toBe('cost');
+    expect(cannotOf({ reason: 'no market data' })).toBe('failed');
+    expect(cannotOf(null)).toBe('failed');
+    expect(cannotRowWords('cost')).toBe('Cannot be bought on these figures');
+    expect(cannotRowWords('failed')).toBe('Could not be tested');
+    const rows = ladderStepsOf(30000).map((x) => (x.pc > 0 ? { ...x, chance: 0, cannot: 'cost' } : { ...x, chance: 90 }));
+    const h = fromHereLadderHtml(rows, { done: 5 });
+    const row = (pc) => h.match(new RegExp('<tr[^>]*data-fh-row="' + pc + '"[^>]*>(.*?)</tr>'))[1].replace(/<[^>]+>/g, ' ');
+    expect(row(10)).toContain('Cannot be bought on these figures');
+    expect(row(20)).toContain('Cannot be bought on these figures');
+    expect(row(10)).not.toMatch(/\b0(\.0)?%/);
+    expect(row(-10)).not.toContain('Cannot');
+    // the searches still count it as 0 (it does not pay in full); the point remembers why, for its row
+    const points = [{ f: 1, chance: 90 }];
+    const chanceAt = chanceAtOf(points, async () => ({ r: { reason: 'it costs £10 more than the pot' }, p: {} }), { baseSalary: 30000 });
+    expect(await chanceAt(1.1)).toBe(0);
+    expect(points.find((x) => x.f === 1.1)).toEqual({ f: 1.1, chance: 0, cannot: 'cost' });
+    expect(points[0]).toEqual({ f: 1, chance: 90 });
   });
 });
 

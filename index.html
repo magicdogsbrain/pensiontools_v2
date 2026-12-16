@@ -5640,7 +5640,7 @@
     // the (still-editable) Simulation Years to the Settings duration. Sims read their starting
     // balances from the Settings' Fund Minimums via createSimulationConfigFromSettings.
     // (7.29.0) the test today of the plan open, its answer and what Strategies runs on (src/ui/testTodayPage.js)
-    const { drawingTestToday, planDrawsToday, testTodayAnswerNow, fillTestToday, strategySettingsAsync, cannotTodayHtml } = testTodayPage(window, document, { getActiveScenarioAsync: () => getActiveScenarioAsync(), getStressSettingsAsync: () => getStressSettingsAsync(), contextFor, todayOf, strategyPlanFor: (x) => strategyPlanFor(x), oneTestFor: (x) => oneTestFor(x), names: STRATEGY_NAMES, esc: (x) => budEsc(x) });
+    const { drawingTestToday, planDrawsToday, testTodayAnswerNow, fillTestToday, strategySettingsAsync, cannotTodayHtml } = testTodayPage(window, document, { getActiveScenarioAsync: () => getActiveScenarioAsync(), settingsNow: () => getStressSettingsAsync(), oneTestNow: async () => oneTestFor(await getStressSettingsAsync()), contextFor, todayOf, strategyPlanFor: (x) => strategyPlanFor(x), names: STRATEGY_NAMES, esc: (x) => budEsc(x) });
     function renderStressStartSummary(s) {
       // Some callers pass only the allocation slice; the SP note and the pots at retirement need the full settings object.
       const knowsSp = ('statePension' in s) || ('spStartDate' in s);

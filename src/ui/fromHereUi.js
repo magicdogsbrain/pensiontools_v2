@@ -14,7 +14,7 @@
  */
 import { fromHereSettingsOf, fromHereOf, ladderStepsOf, scaleIncomeOf } from '../services/FromHere.js';
 import { testTodayOf } from '../reading/testToday.js';
-import { fromHereHtml, fromHereLadderHtml } from './fromHereView.js';
+import { fromHereHtml, fromHereLadderHtml, cannotOf } from './fromHereView.js';
 import { money, moneyK } from '../reading/format.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -139,7 +139,7 @@ export function installFromHere(win, doc, deps) {
         const res = await run(settingsAt(row.factor));
         if (win._fhRun !== token) return;
         const dd = fromHereOf(res.r, res.p);
-        row.chance = dd ? dd.chance : 0; done += 1; paint(done);
+        row.chance = dd ? dd.chance : 0; if (!dd) row.cannot = cannotOf(res.r); done += 1; paint(done);
       }
     } catch (e) { console.error('From here error:', e); out.innerHTML = '<div class="alert alert-danger">Could not run: ' + esc(e.message) + '</div>'; }
   };

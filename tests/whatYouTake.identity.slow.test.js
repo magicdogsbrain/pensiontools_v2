@@ -61,6 +61,9 @@ if (process.env.UPDATE_7300_BEFORE === '1') {
 
 const BEFORE = process.env.UPDATE_7300_BEFORE === '1' ? {} : JSON.parse(readFileSync(FIXTURE, 'utf8'));
 const LADDER = ['full-il-gilt', 'gilt-rotation'];
+// (7.29.0) a way that cannot be bought from today's figures: the Review says it in the one sentence every page says
+// (src/ui/fromHereUi.js fromHereCannotWords) where 7.28.0 gave the engine's bare reason; the rest is held as before
+const CANNOT = ['walk households-a.json home 1 (full-il-gilt)', 'walk households-a.json home 1 (gilt-rotation)'];
 
 if (process.env.UPDATE_7300_BEFORE !== '1') describe('7.30.0: every page 7.28.0 drew, on every plan, but for the two quiet lines', () => {
   it('every case here was read on 7.28.0 too', () => { expect(Object.keys(BEFORE).sort()).toEqual(CASES.map((c) => c.name).sort()); });
@@ -69,7 +72,8 @@ if (process.env.UPDATE_7300_BEFORE !== '1') describe('7.30.0: every page 7.28.0 
       const P = await pageOf(c);
       expect(P.threw, P.threw).toBeUndefined();
       const was = BEFORE[c.name];
-      expect(sha(P.text)).toBe(was.page);
+      if (CANNOT.includes(c.name)) { expect(P.text).toContain('So it cannot be bought, and there is no chance to show.'); expect(P.rv.lastsState).toBe('failed'); }
+      else expect(sha(P.text)).toBe(was.page);
       expect(P.heldJobs).toBe(was.heldJobs);
       expect(P.drawJobs).toBe(0);
       // the quiet lines: on a gilt ladder way in its drawing years only, once each at most; nothing is in force or tried

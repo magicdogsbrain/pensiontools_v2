@@ -136,15 +136,23 @@ export function fromHereHtml(d) {
 }
 
 /**
+ * Why a run gave no answer, for a row of a table: 'cost' when the way buys its income at the start and that costs more than
+ * the pots (the engine's reason says what it costs), else 'failed'. A row then says so in words: it is never shown as 0%.
+ */
+export const cannotOf = (r) => (/\bcosts?\b/.test(String((r && r.reason) || '')) ? 'cost' : 'failed');
+/** A row whose run gave no answer, in words. */
+export const cannotRowWords = (why) => (why === 'cost' ? 'Cannot be bought on these figures' : 'Could not be tested');
+
+/**
  * The five amounts and the chance each pays in full for the whole stretch. `rows`: [{ pc, amount, chance|null }] in the
- * ladder's order; a row still running has chance null. `amountWords(row)` says the amount (a year after tax, or the steps
- * scaled).
+ * ladder's order; a row still running has chance null; a row whose run gave no answer carries `cannot` and says so in words,
+ * never 0%. `amountWords(row)` says the amount (a year after tax, or the steps scaled).
  */
 export function fromHereLadderHtml(rows, { done = 0, total = 5, amountWords = (r) => money(r.amount) + ' a year', one = false } = {}) {
   if (!Array.isArray(rows) || !rows.length) return '';
   const working = done < total ? '<p class="hint" style="margin:0 0 4px;" data-fh-working="1">Working: ' + done + ' of ' + total + ' runs done…</p>' : '';
   return '<div style="margin-top:14px;"><div class="section-title" style="font-size:13px;">Other amounts, the same test</div>' + working
     + '<div class="table-scroll-container"><table><thead><tr><th>Amount</th><th>' + (one ? 'Paid in full?' : 'Chance of being paid in full for every year') + '</th></tr></thead><tbody>'
-    + rows.map((r) => '<tr' + (r.pc === 0 ? ' style="font-weight:700;"' : '') + ' data-fh-row="' + r.pc + '"><td>' + esc(amountWords(r)) + (r.pc === 0 ? ' (as asked)' : ' (' + (r.pc > 0 ? '+' : '') + r.pc + '%)') + '</td><td>' + (r.chance == null ? '…' : one ? (r.chance >= 99.95 ? 'Paid in full' : 'Falls short') : pctText(r.chance, 1, CHANCE_BARS)) + '</td></tr>').join('')
+    + rows.map((r) => '<tr' + (r.pc === 0 ? ' style="font-weight:700;"' : '') + ' data-fh-row="' + r.pc + '"><td>' + esc(amountWords(r)) + (r.pc === 0 ? ' (as asked)' : ' (' + (r.pc > 0 ? '+' : '') + r.pc + '%)') + '</td><td>' + (r.chance == null ? '…' : r.cannot ? esc(cannotRowWords(r.cannot)) : one ? (r.chance >= 99.95 ? 'Paid in full' : 'Falls short') : pctText(r.chance, 1, CHANCE_BARS)) + '</td></tr>').join('')
     + '</tbody></table></div></div>';
 }

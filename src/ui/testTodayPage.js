@@ -5,7 +5,9 @@
  * cannot be bought from today's figures. Nothing is saved.
  *
  *   testTodayPage(win, doc, d) → { drawingTestToday, planDrawsToday, testTodayAnswerNow, fillTestToday, strategySettingsAsync, cannotTodayHtml }
- *   d: { getActiveScenarioAsync, getStressSettingsAsync, contextFor, todayOf, strategyPlanFor, oneTestFor, names, esc }
+ *   d: { getActiveScenarioAsync, settingsNow, oneTestNow, contextFor, todayOf, strategyPlanFor, names, esc }
+ *      settingsNow() the page's settings as its other tabs read them; oneTestNow() the one test every tab reads, on them
+ *      (both are the page's own readers, handed in: this file reads the plan through src/reading/testToday.js)
  */
 import { testTodayOf } from '../reading/testToday.js';
 import { testTodayAnswerOf } from './testTodayView.js';
@@ -24,7 +26,7 @@ export function testTodayPage(win, doc, d) {
   const planDrawsToday = async () => { try { return !!(await drawingTestToday()); } catch (e) { return false; } };
   /** The test today's answer in words (src/ui/testTodayView.js), from the one test every tab reads. */
   const testTodayAnswerNow = async () => {
-    const t = await d.oneTestFor(await d.getStressSettingsAsync());
+    const t = await d.oneTestNow();
     return t.today ? testTodayAnswerOf(t.today, t, { wayName: d.names[t.settings.strategyId || 'pots-and-valves'] || '' }) : null;
   };
   /** The plan document's "Where you are" and its "cost more than its pots" slot, filled when the answer is in. */
@@ -41,7 +43,7 @@ export function testTodayPage(win, doc, d) {
    * left, the plan's own income), so its own way's figure is the one every page gives; otherwise its settings, as before.
    */
   const strategySettingsAsync = async () => {
-    const s = await d.getStressSettingsAsync();
+    const s = await d.settingsNow();
     try { const T = await drawingTestToday(); return T ? { settings: T.settings, T } : { settings: s, T: null }; } catch (e) { return { settings: s, T: null }; }
   };
   /** A plan drawing whose own way cannot be bought from today's figures: the one sentence every page says. */

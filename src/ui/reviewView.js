@@ -10,7 +10,7 @@
  *   levelWords(lv, rv)        the words of one level of sureness
  */
 import { inShortOf, monthWords, dayWords, monthsAt, LEVELS, testWordsOf, saverSentenceOf, roundMoney } from '../services/Review.js';
-import { countSentenceOf, yearsPaidWords, closedShortWords, shortTimingWords } from './fromHereView.js';
+import { countSentenceOf, yearsPaidWords, closedShortWords, shortTimingWords, cannotRowWords } from './fromHereView.js';
 import { pctText, CHANCE_BARS, leftText } from '../services/OneAnswer.js';
 import { barChartSvg, lineChartSvg, linesChartSvg } from './lineChart.js';
 import { incomeLayersSvg } from './incomeLayersGraphic.js';
@@ -727,7 +727,7 @@ function takeSection(rv) {
     const done = rv.ladder.filter((r) => r.chance != null).length;
     const one = oneFuture(rv);
     h += '<p>' + esc('Other amounts, ' + testWordsOf(rv).same + '. Each row changes every year\'s income by the same share, and says what that does to ' + (one ? 'whether it is paid in full' : 'the chance of being paid in full') + ' to ' + (rv.lasts ? rv.lasts.endAge : 'the plan\'s end') + ':') + '</p>';
-    h += table(['Amount', one ? 'Paid in full?' : 'Chance of being paid in full'], rv.ladder.map((r) => '<tr data-rv-row="' + r.pc + '"' + (r.pc === 0 ? ' class="rv-total"' : '') + '><td>' + esc(ladderRowWords(r, rv)) + '</td><td>' + (r.chance == null ? '…' : esc(chanceText(rv, r.chance))) + '</td></tr>'), ' data-rv-ladder="1"');
+    h += table(['Amount', one ? 'Paid in full?' : 'Chance of being paid in full'], rv.ladder.map((r) => '<tr data-rv-row="' + r.pc + '"' + (r.pc === 0 ? ' class="rv-total"' : '') + '><td>' + esc(ladderRowWords(r, rv)) + '</td><td>' + (r.chance == null ? '…' : r.cannot ? esc(cannotRowWords(r.cannot)) : esc(chanceText(rv, r.chance))) + '</td></tr>'), ' data-rv-ladder="1"');
     if (done < rv.ladder.length) h += working('Working: ' + done + ' of ' + rv.ladder.length + ' runs done…');
   }
   if (rv.levels && rv.levels.length && oneFuture(rv)) {
@@ -784,7 +784,7 @@ function outcomesSection(rv) {
 
 function rowsTable(rows, kind, rv, { percent = false } = {}) {
   const ctx = percent ? null : rv;   // the saver's rows are always percentages (their own test)
-  return table([kind === 'hurt' ? 'If this happened' : 'If you chose this', oneFuture(ctx) ? 'Paid in full?' : 'Chance with it', 'Change'], rows.map((r) => '<tr data-rv-' + kind + '="' + esc(r.id) + '"><td><strong>' + esc(r.title) + '</strong><br><span class="hint">' + esc(r.what) + '</span></td><td>' + (r.chance == null ? '…' : esc(chanceText(ctx, r.chance))) + '</td><td>' + (r.chance == null || r.base == null ? '…' : esc(changeText(ctx, r.chance, r.base))) + '</td></tr>'));
+  return table([kind === 'hurt' ? 'If this happened' : 'If you chose this', oneFuture(ctx) ? 'Paid in full?' : 'Chance with it', 'Change'], rows.map((r) => '<tr data-rv-' + kind + '="' + esc(r.id) + '"><td><strong>' + esc(r.title) + '</strong><br><span class="hint">' + esc(r.what) + '</span></td><td>' + (r.chance == null ? '…' : r.cannot ? esc(cannotRowWords(r.cannot)) : esc(chanceText(ctx, r.chance))) + '</td><td>' + (r.chance == null || r.base == null ? '…' : r.cannot ? '—' : esc(changeText(ctx, r.chance, r.base))) + '</td></tr>'));
 }
 const ranked = (C) => C.slice().sort((a, b) => (a.chance == null || a.base == null ? 1 : 0) - (b.chance == null || b.base == null ? 1 : 0) || Math.abs((b.chance ?? 0) - (b.base ?? 0)) - Math.abs((a.chance ?? 0) - (a.base ?? 0)));
 

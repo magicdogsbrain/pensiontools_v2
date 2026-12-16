@@ -15,6 +15,7 @@
  */
 import { lastsFromWords, fromTodayRunOf } from '../reading/testToday.js';
 import { fromHereOf, scaleIncomeOf } from '../services/FromHere.js';
+import { cannotOf } from './fromHereView.js';
 import { headlineChanceOf, futureCountOf } from '../services/FutureTiming.js';
 import { latestChangeOf } from '../services/WayChange.js';
 import { levelSearch } from '../services/Review.js';
@@ -64,7 +65,8 @@ export function chanceAtOf(points, run, c) {
     const res = await run(scaleIncomeOf(c, f));
     const dd = fromHereOf(res.r, res.p);
     const ch = dd ? dd.chance : 0;
-    points.push({ f, chance: ch });
+    // a run with no answer (a way that cannot be bought at this amount) counts as 0 for the searches, and says why for a row
+    points.push(dd ? { f, chance: ch } : { f, chance: ch, cannot: cannotOf(res.r) });
     return ch;
   };
 }

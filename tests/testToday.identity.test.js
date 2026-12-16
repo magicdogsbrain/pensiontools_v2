@@ -81,13 +81,25 @@ async function fromHereOpened(plan) {
   return { boxes, result: text(doc.getElementById('fromHereResults').innerHTML) };
 }
 
+/**
+ * The Review's text with what the releases after 7.29.0 add to it taken out, each held to its own rule elsewhere: the quiet
+ * links to the facts card on a locked plan ("Not right? You can put it right.", src/ui/factReviewView.js;
+ * tests/factsUnderLock.identity.test.js) and the two closed lines on a gilt ladder way ("What you take from your pension",
+ * "Try a sale after a fall": [data-rv-take], [data-rv-try]; tests/whatYouTake.identity.slow.test.js).
+ */
+function unlinkedText(html) {
+  const d = new JSDOM('<div id="b">' + String(html || '').replace(/\s*<a [^>]*data-fact-link[^>]*>[^<]*<\/a>/g, '').replace(/<p class="rv-noprint rv-fact-link"[^>]*>\s*<\/p>/g, '') + '</div>').window.document;
+  d.querySelectorAll('[data-rv-take], [data-rv-try]').forEach((x) => x.remove());
+  return d.getElementById('b').textContent.replace(/\s+/g, ' ');
+}
+
 /** Every reading of one plan, read alone, on NOW. */
 export async function readingsOf(plan) {
   const ctx = contextFor(plan, { now: NOW });
   const s = await safe(() => effectiveStressSettings(plan, { now: NOW }));
   const doc = plan.planDocument || null;
   return {
-    review: await safe(async () => (await reviewPage(plan, { now: NOW, mcRuns: MC, stride: STRIDE })).text),
+    review: await safe(async () => unlinkedText((await reviewPage(plan, { now: NOW, mcRuns: MC, stride: STRIDE })).html)),
     stressWords: await safe(() => text(startSummaryHtml(s, { locked: isLocked(plan), atStop: potAtStop(plan, ctx), sp: statePensionOf(plan, ctx), now: NOW, lockedPots: isLocked(plan) && doc ? doc.pots : null }))),
     doc: doc ? await safe(() => text(planDocumentHtml(doc, { whereAmI: whereAmIHtml(whereAmIFor(plan, { now: NOW })) }))) : null,
     ladder: doc && doc.strategy && doc.strategy.r && doc.strategy.r.plan ? await safe(() => text(ladderScheduleHtml(doc.strategy.r.plan))) : null,

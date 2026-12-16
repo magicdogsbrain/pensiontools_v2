@@ -82,6 +82,67 @@ function inDrawingYears(sc) {
 
 export const RELEASES = [
   {
+    version: '7.31.0', date: '2026-12-16', engineVersion: ENGINE_VERSION,
+    title: 'Put a fact right on a locked plan without unlocking it',
+    summary: 'A locked plan keeps your income, your start and your way of drawing as you set them. The facts it is tested on can still be wrong, or change: a final-salary pension that is already being paid, a new State Pension forecast, money you expect later, other income. You can now put those right on a locked plan without unlocking it. Each change is dated and listed under your plan document, which is kept as it was, and your recorded months are untouched.',
+    changes: [
+      'Stress tester → Settings on a locked plan has a new card, “Facts you can put right without unlocking”: your final-salary pension (its amount, when it starts or that it is already being paid, how it rises), your State Pension, money expected later, and other income. Each has its own short form.',
+      'A final-salary pension can be marked “It is already being paid”. The Review and the line of ages then say it is being paid, with no start date to come.',
+      'Each change is listed with its date under the plan document, as “Put right since this was written”. The document itself is not rewritten.',
+      'On a locked plan, the Review has a quiet link after each fact it states: “Not right? You can put it right.”',
+      'When your records count other income in a month but your plan says none has started, the Review says so and links to the change.'
+    ],
+    corrections: [],
+    effects: {
+      budget: [],
+      stress: ['Locked plans gain the card in Settings. Nothing changes until you put a fact right; every page then tests the plan on the fact as you gave it.'],
+      strategies: [],
+      decision: ['Your recorded months, what the plan pays each month and the plan document are untouched by a fact put right. The changes are listed under the plan document.'],
+      accumulation: [],
+      household: []
+    },
+    actions: ['If a locked plan states a fact that is wrong, such as a final-salary pension shown as starting later when it is already being paid, you can put it right in Stress tester → Settings.'],
+    notes: [
+      'The arithmetic of each way of drawing is unchanged, so the engine version a plan is locked with stays the same.',
+      'Not yet done: a State Pension put right here does not reach the Decision tool’s tax-year set-up, which keeps the figure the plan was locked with.'
+    ],
+    affects(scenario) {
+      const sc = scenario && typeof scenario === 'object' ? scenario : {};
+      if (!(sc.decisionTool && sc.decisionTool.settings && sc.decisionTool.settings.locked) || sc.closedAt != null) return [];
+      return ['This plan is locked, so Stress tester → Settings now has a card for putting a fact right without unlocking it.'];
+    }
+  },
+  {
+    version: '7.30.0', date: '2026-12-16', engineVersion: ENGINE_VERSION,
+    title: 'The Review: say what you take from your pension, and try a sale after a fall',
+    summary: 'A plan sets out what to take; what you take can differ. On a gilt ladder plan you are living on, the Review can now be told what you take from your pension: how much a month before tax, whether it rises with prices or stays the same in pounds, and until which tax year. It is tested beside your plan, row by row, and if you keep it, it is tested each time you open the Review. Nothing in your plan changes, and you can change it or stop using it at any time.',
+    changes: [
+      'The Review, on the Full index-linked gilt ladder and Gilt ladder + rotation while drawing: a closed line, “What you take from your pension”. Type the amount, how it rises and until when, then test it or keep it. What you type is in today’s money; an amount kept the same in pounds is counted as buying 2.5% less each year. Your State Pension and other income are counted on top.',
+      'The result is a row beside your plan’s: how many futures pay in full, what is left in the middle future, and when the ones that fall short first do. “In short” gains a line when the two counts differ.',
+      '“Try a sale after a fall”: if shares fall by an amount you choose, the ladder’s last years are sold and the money put in shares. It is a try only: nothing is kept, and the page shows which tax years would be sold and how often shares fall that far.'
+    ],
+    corrections: [],
+    effects: {
+      budget: [],
+      stress: [],
+      strategies: [],
+      decision: ['The Review gains the line on gilt ladder plans while drawing, and new rows when you say what you take or run a try. One new item is stored beside the plan only when you keep what you take; a locked plan accepts it and a closed plan keeps it as it was. Your plan, its months and what it pays each month are unchanged.'],
+      accumulation: [],
+      household: []
+    },
+    actions: [],
+    notes: [
+      'The arithmetic of each way of drawing is unchanged, so the engine version a plan is locked with stays the same.',
+      'Not yet done: the other ways of drawing; and the Decision tool does not yet take its monthly amount from what you say here.'
+    ],
+    affects(scenario) {
+      const sc = scenario && typeof scenario === 'object' ? scenario : {};
+      const ss = sc.stressTool && sc.stressTool.settings && typeof sc.stressTool.settings === 'object' ? sc.stressTool.settings : {};
+      if (!['full-il-gilt', 'gilt-rotation'].includes(ss.strategyId) || !inDrawingYears(sc)) return [];
+      return ['This plan is on a gilt ladder and in its drawing years, so its Review can now be told what you take from your pension.'];
+    }
+  },
+  {
     version: '7.29.0', date: '2026-12-16', engineVersion: ENGINE_VERSION,
     title: 'One answer from today’s figures, on every page',
     summary: 'For a plan you are living on, the Review, the Stress tester, From here, Strategies and the plan document now all test it the same way: from the pension as last recorded, for the years left, on your plan’s own income, so they give the same chance. Before, the Stress tester and the plan document tested the plan from its first day, against pots read part-way through its first tax year, so the months already drawn were counted twice; on a gilt ladder that could call a plan that lasts unaffordable and tell you to unlock it and lower the income. Pages other than Household no longer show a linked partner’s dates or plans.',
@@ -97,7 +158,8 @@ export const RELEASES = [
       'A plan document locked when its gilt ladder cost more than its pots told you to unlock it and lower the income even when today’s figures show it lasting. It now says that only when today’s figures cannot buy it either.',
       'On the gilt ladder with rotation, the plan document’s year-by-year table showed the later years’ income with nothing under “By contract”: the rung bought for each of those years is now shown there, with the rotation rule said under the table.',
       'On some ladders priced in earlier versions, the year-by-year table totalled a little less than the cost said above it: the difference is now shown on its own row, so the two agree.',
-      'From here opened on this year’s amount for every year left, so on a plan with lower steps later its first answer disagreed with the Review’s.'
+      'From here opened on this year’s amount for every year left, so on a plan with lower steps later its first answer disagreed with the Review’s.',
+      'Where an amount in “Other amounts” or a choice in the Review could not be bought, the table showed “0%”. It now says it cannot be bought on these figures.'
     ],
     effects: {
       budget: [],

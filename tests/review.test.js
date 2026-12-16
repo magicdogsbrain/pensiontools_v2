@@ -167,6 +167,20 @@ describe('the Review of the made-up plans reads, and never instructs', () => {
       if (rv.figures && rv.figures.from !== 'none' && start && start.pot != null) expect(rv.figures.pots.find((x) => x.key === 'pension').value).toBe(Math.round(start.pot));
       // every section but the closed group of what it rests on starts with its sentence
       expect(sectionsOf(filled).filter((x) => x.id !== 'basis' && !/<p class="rv-lead"/.test(x.html)).map((x) => x.id)).toEqual([]);
+      // an amount whose run gave no answer (a way that cannot be bought at it) says so in words: never "0%", and no change in points
+      const cannot = reviewHtml({
+        ...filled,
+        ladder: filled.ladder.map((r) => (r.pc > 0 ? { ...r, chance: 0, cannot: 'cost' } : r)),
+        choices: [...filled.choices, { id: 'more', title: 'Spending 10% more', what: 'x', chance: 0, base: 90, cannot: 'cost' }]
+      });
+      const rowText = (h, sel) => { const m = h.match(new RegExp('<tr ' + sel + '[^>]*>(.*?)</tr>')); return m ? m[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') : ''; };
+      // (a plan with no figures yet shows no amounts table: the rows are checked where the table is drawn)
+      if (cannot.includes('data-rv-ladder')) {
+        for (const pc of [10, 20]) { const t = rowText(cannot, 'data-rv-row="' + pc + '"'); expect(t).toContain('Cannot be bought on these figures'); expect(t).not.toMatch(/\b0%/); }
+        expect(rowText(cannot, 'data-rv-row="-10"')).not.toContain('Cannot be bought');
+      } else expect(f).toBe('01-fresh-default');
+      const more = rowText(cannot, 'data-rv-choice="more"');
+      expect(more).toContain('Cannot be bought on these figures'); expect(more).not.toMatch(/\b0%|points/); expect(more).toContain('—');
     });
   }
 });

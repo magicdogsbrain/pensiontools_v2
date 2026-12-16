@@ -357,11 +357,15 @@ export function installReview(win, doc, deps) {
 
       const points = [{ f: 1, chance: lasts.chance }];
       const chanceAt = chanceAtOf(points, run, c);
+      // a share whose run gave no answer (the way cannot be bought at that amount): why, for its row's words
+      const cannotAt = (f) => (points.find((x) => Math.abs(x.f - f) < 1e-9) || {}).cannot || null;
+      const cannotKey = (f) => (cannotAt(f) ? { cannot: cannotAt(f) } : {});
       // 5: other amounts (−10%, +10%, −20%, +20%), as "From here" runs them in "the plan's own steps"
       for (const pc of AMOUNT_STEPS) {
         const ch = await chanceAt(1 + pc / 100);
         if (!alive()) return;
-        ladder.find((x) => x.pc === pc).chance = ch; paint();
+        const row = ladder.find((x) => x.pc === pc); row.chance = ch; if (cannotAt(1 + pc / 100)) row.cannot = cannotAt(1 + pc / 100);
+        paint();
       }
       // 7: what each choice does — 10% less, 10% more (the ladder's own rows) and no rise this year
       const noRise = noRiseOf(sc, today);
@@ -370,13 +374,13 @@ export function installReview(win, doc, deps) {
       const saving = base.phase === 'saving';
       const fromWhen = saving ? 'from when you stop work' : 'from today';
       rv.choices = [
-        { id: 'less', title: 'Spending 10% less', what: 'Every year\'s income 10% lower, ' + fromWhen + '.', base: lasts.chance, chance: points.find((x) => Math.abs(x.f - SPEND_LESS) < 1e-9)?.chance ?? null },
+        { id: 'less', title: 'Spending 10% less', what: 'Every year\'s income 10% lower, ' + fromWhen + '.', base: lasts.chance, chance: points.find((x) => Math.abs(x.f - SPEND_LESS) < 1e-9)?.chance ?? null, ...cannotKey(SPEND_LESS) },
         ...(saving ? [] : [{ id: 'norise', title: 'No rise this year', what: noRiseWords(noRise), base: lasts.chance, chance: null }]),
-        { id: 'more', title: 'Spending 10% more', what: 'Every year\'s income 10% higher, ' + fromWhen + '.', base: lasts.chance, chance: points.find((x) => Math.abs(x.f - SPEND_MORE) < 1e-9)?.chance ?? null }
+        { id: 'more', title: 'Spending 10% more', what: 'Every year\'s income 10% higher, ' + fromWhen + '.', base: lasts.chance, chance: points.find((x) => Math.abs(x.f - SPEND_MORE) < 1e-9)?.chance ?? null, ...cannotKey(SPEND_MORE) }
       ];
       paint();
       if (!saving) {
-        rv.choices.find((x) => x.id === 'norise').chance = await chanceAt(fNoRise);
+        { const nr = rv.choices.find((x) => x.id === 'norise'); nr.chance = await chanceAt(fNoRise); if (cannotAt(fNoRise)) nr.cannot = cannotAt(fNoRise); }
         if (!alive()) return;
         paint();
       }

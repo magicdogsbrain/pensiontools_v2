@@ -32,3 +32,24 @@ export function planExportFileName(planName, now = new Date()) {
 export function planExportJson(scenario) {
   return JSON.stringify(stripIdentity(scenario), null, 1);
 }
+
+/** 'pensiontools-everything-<YYYY-MM-DD>.json', the date the LOCAL day (as planExportFileName). */
+export const EVERYTHING_FILE_PREFIX = 'pensiontools-everything-';
+export function everythingFileName(now) {   // `now`: the day, from the caller's clock
+  const day = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+  return EVERYTHING_FILE_PREFIX + day + '.json';
+}
+
+/**
+ * "Download everything": ONE file with every plan in the account as stored and the account's settings document, identity
+ * fields removed, with the day and the version that wrote it. The same content the question pages' account page gave
+ * (7.32.0 and before); the browser part is src/ui/downloadEverything.js.
+ */
+export function everythingJson(plans, profile, { version = '', now }) {
+  const file = {
+    app: 'PensionTools', version, exportedAt: now.toISOString(),
+    plans: (Array.isArray(plans) ? plans : []).map((p) => stripIdentity(p)),
+    profile: profile && typeof profile === 'object' ? stripIdentity(profile) : null
+  };
+  return JSON.stringify(file, null, 1);
+}

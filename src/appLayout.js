@@ -1,76 +1,28 @@
-/* global __PT_LAYOUT__ */
 /**
- * Where each app lives (research/v7/switch-readiness.md §2 steps 1 and 4). The two apps link to each other with
- * relative addresses baked into their bundles, and each reads the market data the nightly job keeps fresh. Every one of
- * those addresses is here, for both layouts, so the same commit can build either:
+ * Where the planner lives, and the addresses its page uses: the privacy policy and the market data the nightly job keeps
+ * fresh. One layout: the planner at the site's root. The two old addresses, /classic/ (the planner's from 7.0 to 7.12)
+ * and /v7/ (the question pages, retired after 7.32.0), are forwards to it, written by the build (vite.layout.js).
  *
- *   preview   the default from 7.13.0 (one planner): the planner at /, the question app (being retired) at /v7/, reached
- *             by address only; the old /classic/ address forwards to /
- *   switch    7.0 to 7.12, and the rollback: the question app at /, the planner at /classic/
+ * Every address is relative to the planner's page, as the bundle's own `base: './'` is. `at` is where it is served from
+ * the site's root (the browser tests' address, e2e/helpers/paths.js).
  *
- * The layout is chosen when the bundles are built, by the LAYOUT environment variable (`LAYOUT=switch npm run build`
- * builds the rollback): vite.config.js and vite.v7.config.js hand its name to Vite's `define`, which writes it in place of
- * __PT_LAYOUT__, so a bundle carries its own layout's addresses and no other. Anything that runs without Vite's define
- * (the unit tests, Node scripts) gets the preview layout, the published one. Rolling back is building the same commit
- * with LAYOUT=switch: swapping the output folders alone would leave each bundle pointing at the other app's old place.
- * Where each build writes its files, and the heads of the two pages, are vite.layout.js's.
+ * `v7` keeps the old question pages' addresses as they were, relative to /v7/: only words kept from those pages read them
+ * (src/v7/copy/common.js), and every address under /v7/ now lands on the planner.
  *
- * Every address is relative to the page that uses it, as the bundles' own `base: './'` is: V7's from V7's page, the
- * classic page's from the classic page. `at` is where the app is served from the site's root (the browser tests' two
- * addresses, e2e/helpers/paths.js). A path cannot climb above the root, so `../data/` from the root (the classic page in
- * development) is /data/ too.
- *
- * Data only: this file imports nothing, so V7's words (src/v7/copy/common.js) can read it.
- *
- * Each bundle carries its own layout whole, both apps' halves: the classic page's bundle holds V7's addresses too, unused,
- * and V7's the classic page's. They are a few short strings and change nothing a person sees; splitting the halves into
- * exports of their own would let each bundle drop the other's, at the cost of every reader naming its half. The other
- * layout is never carried: the define makes the choice below a constant, and the build drops the layout it does not name.
+ * Data only: this file imports nothing, so the planner's words (src/v7/copy/common.js) can read it.
  */
 
-const PREVIEW = Object.freeze({
-  name: 'preview',
+export const LAYOUT = Object.freeze({
   v7: Object.freeze({
     at: '/v7/',
-    classic: '../',                      // the classic page, from V7's page: "Change this", "Record a month", the banner's link
-    privacy: '../privacy.html',          // the published privacy policy
-    data: '../data/'                     // the nightly market data folder, for V7's worker (src/reading/market.js): the same folder as the classic page's
+    classic: '../',
+    privacy: '../privacy.html',
+    data: '../data/'
   }),
   classic: Object.freeze({
     at: '/',
-    v7: 'v7/',                           // V7, from the classic page: the landing page's line and every way back
+    v7: 'v7/',                           // the old question pages' address: a forward to the planner since they were retired
     privacy: 'privacy.html',             // the published privacy policy: the landing page's and the sign-in screen's footers
-    data: './data/'                      // the nightly market data folder (gilts.json, equity.json)
+    data: './data/'                      // the nightly market data folder (gilts.json, equity.json): the page and its engine worker read it (src/reading/market.js)
   })
 });
-
-const SWITCH = Object.freeze({
-  name: 'switch',
-  v7: Object.freeze({
-    at: '/',
-    classic: './classic/',
-    privacy: './privacy.html',
-    data: './data/'
-  }),
-  classic: Object.freeze({
-    at: '/classic/',
-    v7: '../',
-    privacy: '../privacy.html',          // the policy's one published address, /privacy.html (compliance/GDPR_TODO.md P5)
-    data: '../data/'                     // the root's data/, which the nightly job keeps fresh: the page and its engine worker read it (src/reading/market.js; the page hands the worker the folder)
-  })
-});
-
-/** Both layouts, by name: for the tests and the build configuration. The page reads LAYOUT. */
-export const LAYOUTS = Object.freeze({ preview: PREVIEW, switch: SWITCH });
-
-/** The layout a LAYOUT environment value names: none (or empty) is the preview, the published layout from 7.13.0 (the planner at /); a name that is neither is refused, so a misspelt flag cannot quietly build the published layout when the rollback was meant. */
-export function layoutNamed(value) {
-  if (value === undefined || value === null || value === '') return 'preview';
-  if (value === 'preview' || value === 'switch') return value;
-  throw new Error(`LAYOUT must be "preview" or "switch", not "${value}"`);
-}
-
-const BUILT = typeof __PT_LAYOUT__ === 'string' ? __PT_LAYOUT__ : 'preview';
-
-/** The layout this bundle was built for. */
-export const LAYOUT = BUILT === 'switch' ? SWITCH : PREVIEW;

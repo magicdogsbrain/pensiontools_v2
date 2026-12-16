@@ -2271,6 +2271,7 @@
             </div>
             <div class="scenario-dropdown-actions" style="padding-top:0;">
               <button type="button" id="scenarioExportBtn" title="Save a copy of this plan on your own computer. Nothing is sent anywhere." data-on-click="exportActivePlan()">Download this plan (JSON)</button>
+              <button type="button" id="everythingExportBtn" title="Save one file with every plan and your settings on your own computer. Nothing is sent anywhere." data-on-click="downloadEverything()">Download everything (JSON)</button>
             </div>
             <div class="scenario-dropdown-actions" style="padding-top:0;">
               <button type="button" id="planLockExplainBtn" data-on-click="explainPlanLock()">What “draft” and “locked” mean</button>
@@ -4256,7 +4257,7 @@
     import { recordMovesOf, RECORD_MOVE_WORDS } from './src/services/PlanRuleWords.js';   // History: what the plan's rule did, as the live month reads it (step F5)
     import { installStopMonth, stopMonthFromForm, paintStopMonth, wizardSettingsOf, partnerPlanSettingsOf, WIZARD_END_AGE, recordBeforeStart, recordYearLabel as recordYearLabelFor, recordSourceWords, yearRowHtml, firstSetUpPlanYear, potsDayOf, planVsActualWords } from './src/ui/planStartUi.js';   // when the plan's income starts (6.51.0)
     import { installLockedStart, startLaterOfActive, fillPlanStart, fillPlanBounds, decisionPotsYear, stressLockBannerHtml, plansInListOrder, planListDesc, decisionLockBannerHtml, planDocumentMay, planDocumentEmptyHtml, paintPlanDocumentTools, planNoticeHtml, drawClosedTransition, taxYearTabsFor, closedTimingSummary } from './src/ui/lockedStartUi.js';   // a locked plan's stop month (6.53.0); "Move to a new plan" and a closed plan (6.56.0, src/ui/planCloseUi.js)
-    import { planExportFileName, planExportJson } from './src/services/PlanExport.js';
+    import { planExportFileName, planExportJson } from './src/services/PlanExport.js'; import { installDownloadEverything } from './src/ui/downloadEverything.js';   // one plan, or every plan and the settings
     import { guardrailOf, potRecordOf, recordIsaOf, guaranteeSaid } from './src/services/PlanDocument.js';
     import { planDocumentHtml, whereAmIHtml, planDocumentHeaderHtml, strategyNameOf, testTodayLeadHtml } from './src/ui/components/PlanDocumentView.js'; import { startOpenPlace, straightIn } from './src/ui/components/OpenPlace.js';   // the hand-over from the preview's plan pages (6.26); straight in without an account (2 Nov 2026)
     import { isPlanNewerThanApp } from './src/storage/ScenarioRepository.js'; import { saveActiveWayChange } from './src/storage/ScenarioRepository.js'; import { installWayChange } from './src/ui/wayChangeUi.js'; import { wayChangesListHtml } from './src/ui/wayChangeView.js'; import { changesOf } from './src/services/WayChange.js'; import { saveActiveFactChange } from './src/storage/ScenarioRepository.js'; import { installFactChange } from './src/ui/factChangeUi.js'; import { saveActiveHeldStated } from './src/storage/ScenarioRepository.js'; import { installHeldSay } from './src/ui/heldSayUi.js'; import { factChangesListHtml } from './src/ui/factChangeView.js';
@@ -4378,7 +4379,7 @@
     import { RELEASE_HISTORY } from './src/releases-history.js';
     import { whatsNewHtml, versionsPageHtml, safeAffects } from './src/ui/components/ReleaseNotesView.js';
 
-    import { getChartStyles } from './src/ui/Charts.js';
+    import { getChartStyles } from './src/ui/Charts.js'; import { clearOldViewNotes } from './src/ui/viewNotes.js'; clearOldViewNotes();   // the notes the retired question pages and the old choice of view left in this browser go as the page loads
     import { createPlanState, bindPlanState } from './src/ui/planState.js'; import { fillDecisionBoxes, decisionPotsOf } from './src/ui/decisionForm.js'; import { installRepaint } from './src/ui/repaintPlan.js'; import { fillHistoryMonthList } from './src/ui/historyMonthList.js'; import { installLeaveSafely, signOutSafely } from './src/ui/leaveSafely.js'; import { formatNumberBoxes } from './src/ui/numberOverlays.js'; import { stressSavePatch, settingsFromForm, touches, INCOME_KEYS, TIMING_KEYS, STRATEGY_KEYS } from './src/ui/settingsChanged.js'; import { todayOf, dayKeyOf } from './src/reading/clock.js'; import { phaseChoicePatch } from './src/answers/plan/review.js'; import { isPlanLockedError } from './src/services/LockedPlanGuard.js'; import { contextFor } from './src/reading/context.js'; import { RUN_FUTURES } from './src/reading/runs.js'; import { lastsInputOf, waysInputOf, enginePlanOf } from './src/reading/gather.js'; import { testTodayOf, runWithHeld } from './src/reading/testToday.js'; import { READ_FAULT_WORDS, isPlanReadError } from './src/reading/readFault.js';
     // Everything the page knows about the open plan, in ONE object (src/ui/planState.js, lead4.md R2): window._budget,
     // window._oneTest and the rest are its fields. repaintPlan drops it and makes it again on any change of plan.
@@ -4626,7 +4627,7 @@
     const upToDate = installUpToDate(window, document, {
       plansToBringUpToDate, bringPlansUpToDate, now: () => todayOf(), version: VERSION, saveFile,   // the day every reading of the plan is worked on (src/reading/clock.js)
       carryOn: (u) => { upToDateCheckedFor = null; invalidateScenarioCache(); invalidateCache(); invalidateStressCache(); showMainApp(u || getCurrentUser()).then(() => maybeAnnounceRelease({ isGuestUser: false, hasData: true })); }
-    });
+    }); installDownloadEverything(window, { loadAllScenarios, loadUserProfile, saveFile, version: VERSION, now: () => momentOf(), toast: (m, t, d) => window.showToast(m, t, d) });   // "Download everything (JSON)"
     async function showMainAppNow(user, initialTab = null) {
       if (user && !user.isGuest && upToDateCheckedFor !== user.uid) {
         hideLandingPage(); hideAuthScreen(); hideSetupWizard();
@@ -6807,7 +6808,7 @@
         + '<button type="button" data-on-click="closeMobileSheet(); document.getElementById(\'scenarioActiveBtn\').click();">&#128194; Switch plan</button>'
         + '<button type="button" data-on-click="closeMobileSheet(); document.getElementById(\'scenarioNewBtn\').click();">&#10133; New plan</button>'
         + '<button type="button" data-on-click="closeMobileSheet(); document.getElementById(\'scenarioDuplicateBtn\').click();">&#128203; Duplicate this plan</button>'
-        + '<button type="button" data-on-click="closeMobileSheet(); exportActivePlan();">&#11015; Download this plan (JSON)</button>'
+        + '<button type="button" data-on-click="closeMobileSheet(); exportActivePlan();">&#11015; Download this plan (JSON)</button>' + '<button type="button" data-on-click="closeMobileSheet(); downloadEverything();">&#11015; Download everything (JSON)</button>'
         + (adminVis ? '<button type="button" data-on-click="closeMobileSheet(); openAdminPanel();">&#9881; Administration</button>' : '')
         + '<button type="button" class="danger" data-on-click="closeMobileSheet(); document.getElementById(\'resetBtn\').click();">&#9888; Reset all my data</button>'
         + (isGuest() ? '' : '<button type="button" class="danger" data-on-click="closeMobileSheet(); document.getElementById(\'deleteAccountBtn\').click();">&#128465; Delete my account</button>')

@@ -19,8 +19,6 @@ import {
   browserPopupRedirectResolver
 } from 'firebase/auth';
 import { auth, isFirebaseConfigured } from './config.js';
-import { clearSimpleViewNotes, followViewChoice } from '../ui/viewNotes.js';
-import { followViewSwitch } from '../ui/viewSwitch.js';
 
 // Google auth provider
 const googleProvider = new GoogleAuthProvider();
@@ -194,8 +192,7 @@ export async function signInWithGoogle() {
 }
 
 /**
- * Sign out. The simple view's notes in this browser go with it (7.11.0, src/ui/viewNotes.js): the signed-in note, the
- * copy of the choice of view and the strip's "Not now", so the site's address opens the simple view's front door after.
+ * Sign out.
  * @returns {Promise<void>}
  */
 export async function logOut() {
@@ -204,26 +201,6 @@ export async function logOut() {
   }
 
   await signOut(auth);
-  clearSimpleViewNotes();
-}
-
-/**
- * The full view's sign-in, once the account's settings are read (index.html effectiveSeen: the one read per sign-in, by
- * the user who was signed in when it started): the simple view's notes follow the account's choice of view
- * (src/ui/viewNotes.js followViewChoice), so someone whose account says the full view keeps finding it at the site's
- * address after signing out and in again here. Only while that same person is still signed in: a read that lands after
- * a sign-out, or after someone else has signed in, changes nothing; a guest has no account to follow.
- * @param {object|null} profile   the settings document as read (null: none, or the read failed)
- * @param {object|null} who       the user signed in when the read started
- * @param {Function|null} [save]  the settings write (FirestoreService.saveUserProfile), for the choice made by the link
- */
-export function viewNotesAtSignIn(profile, who, save = null) {
-  const same = !!who && !who.isGuest && !!currentUser && !currentUser.isGuest && currentUser.uid === who.uid;
-  // 7.12.0: arriving from the simple view's "Show everything." saves the full view as the choice (src/ui/viewSwitch.js);
-  // the note is removed whoever is here, and nothing is written for a guest
-  const chosen = followViewSwitch(profile, { save, signedIn: same });
-  if (!same) return;
-  followViewChoice(chosen ? { ...(profile || {}), view: chosen } : profile);
 }
 
 /**

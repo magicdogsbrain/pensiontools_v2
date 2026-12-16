@@ -5,11 +5,10 @@
   X-Frame-Options: SAMEORIGIN
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 
-# The classic planner (7.0): reached from the front page's links; never indexed.
+# The planner's old address (7.0 to 7.12), now a forward to the front page: never indexed.
 /classic/*
   X-Robots-Tag: noindex
 
-# The old address of the new app, now a forward to the front page (and, in a rollback build, the preview itself):
-# never indexed.
+# The old question pages' address (retired after 7.32.0), now a forward to the front page: never indexed.
 /v7/*
   X-Robots-Tag: noindex

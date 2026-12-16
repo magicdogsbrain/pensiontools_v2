@@ -101,7 +101,7 @@ describe('1. one meaning a figure, one label a figure', () => {
     expect(hist).not.toMatch(/\bTaken\b/);
 
     const w = at(DEC, () => whereAmIFor(jo, { now: DEC }));
-    expect(w.incomeThisYear).toMatchObject({ recorded: 3, drawn: t.income, pots: t.pots, other: t.other, pension: t.pension });
+    expect(w.incomeThisYear).toMatchObject({ recorded: 3, drawn: Math.round(t.income), income: t.income, pots: t.pots, other: t.other, pension: t.pension });
     const strip = text(whereAmIHtml(w));
     expect(strip).toContain(TAKEN_LABELS.income + ': ' + pounds(t.income) + ' (' + pounds(t.pots) + ' from your pots and ' + pounds(t.other) + ' of other income)');
     expect(strip).not.toContain('taken before tax');

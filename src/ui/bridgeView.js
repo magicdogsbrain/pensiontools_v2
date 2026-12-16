@@ -60,7 +60,7 @@ export function ownWords(payIn, monthly) {
 }
 
 /** The section: the stretches before the State Pension, the closed years' figures, the facts, and the ways (saving plans). */
-export function bridgeHtml(B, T, { now = new Date() } = {}) {
+export function bridgeHtml(B, T, { now } = {}) {
   if (!B) return '';
   let h = '<div class="settings-section" id="mvBridge" data-testid="bridgeYears"><div class="section-title">The years before your State Pension</div>';
   if (B.none) {

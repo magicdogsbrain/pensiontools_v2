@@ -28,7 +28,8 @@ const Y = BEFORE_STOP_RULES_YEAR;
  * stood, with when they were checked, never as if they were this year's.
  */
 export function rulesAsWords(now = new Date()) {
-  const d = now instanceof Date && !Number.isNaN(now.getTime()) ? now : new Date();
+  const d = now instanceof Date && !Number.isNaN(now.getTime()) ? now : null;
+  if (!d) return 'As the rules stand in ' + Y;
   const ty = d.getMonth() > 3 || (d.getMonth() === 3 && d.getDate() >= 6) ? d.getFullYear() : d.getFullYear() - 1;
   return ty <= +Y.slice(0, 4) ? 'As the rules stand in ' + Y : 'As the rules stood in ' + Y + ' (the last tax year we checked them; they may have changed since)';
 }

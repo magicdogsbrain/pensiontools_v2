@@ -156,7 +156,13 @@ describe('a locked ladder plan with recorded months gives the same period figure
         // the three fields a 7.15.0 decision adds for its record (the gold and trend pot as typed, the way and the plan's mix:
         // models/Decision.js byClass) are new, not period figures: left out of the comparison
         const { diversifier: _dv, planStrategyId: _ps, planMix: _pm, ...month } = d;
-        expect(strip({ where: w, month: { ...month, strategyOverlay: d.strategyOverlay || null } })).toEqual(BEFORE[f + ' ' + iso]);
+        // (7.32.0) the parts of what was taken this tax year, beside the same figures (src/reading/takenThisYear.js), are new,
+        // not period figures: left out of the comparison, and they add up to the figure compared
+        const inc = w && w.incomeThisYear;
+        const { pension: _p, isa: _i, gia: _g, recycled: _r, pots: _po, other: _o, income: _in, ...was } = inc || {};
+        if (inc && inc.income != null) expect(Math.round(inc.income)).toBe(inc.drawn);
+        const where = inc ? { ...w, incomeThisYear: was } : w;
+        expect(strip({ where, month: { ...month, strategyOverlay: d.strategyOverlay || null } })).toEqual(BEFORE[f + ' ' + iso]);
       });
     }
   }

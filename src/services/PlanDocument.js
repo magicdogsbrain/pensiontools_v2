@@ -686,7 +686,8 @@ export function whereAmI(doc, { today = new Date(), history = [], potsToday = nu
   // this tax year before tax — from the pots (pension, ISAs, ordinary account) and other income — and `said` moves with it,
   // so the difference from what the months said is the pension's alone, as before
   const tt = takenThisYearOf(history, { key });
-  const sayExtra = tt.income - tp.taken;
+  const drawn = Math.round(tt.income);   // to the pound, as `drawn` always was
+  const sayExtra = drawn - tp.taken;
   // The pot against the band (6.20.1): the same accounts, read at the same point in the plan — see potReading.
   const wc = doc.strategy?.r?.cones?.wealth || null;
   const pot = wc ? potReading(doc, wc, { today, history, potsToday, holdings, held, taxYears }) : null;
@@ -700,7 +701,7 @@ export function whereAmI(doc, { today = new Date(), history = [], potsToday = nu
     // date order, `setUpMonths` those filled in from the tax year's set-up figures, `cut` those the plan's protection cut.
     // The document's year row is no longer read for this: it is frozen at the lock and in the lock's prices.
     incomeThisYear: {
-      recorded: tp.n, drawn: tt.income, said: tp.said + sayExtra, diff: tp.diff, net: tp.net,
+      recorded: tp.n, drawn, said: tp.said + sayExtra, diff: tp.diff, net: tp.net,
       months: tp.months, setUpMonths: tp.setUpMonths, cut: tp.cut, taxYear,
       pension: tt.pension, isa: tt.isa, gia: tt.gia, recycled: tt.recycled, pots: tt.pots, other: tt.other, income: tt.income
     },

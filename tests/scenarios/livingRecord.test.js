@@ -23,6 +23,7 @@ import { takenAgainstPlan, firstPaymentMonth, monthToRecord } from '../../src/se
 import { monthOf, readMonth, monthRecordPatch } from '../../src/answers/plan/month.js';
 import { calculateMonthlyBreakdown, statePensionFact, statePensionLine, bandsAssumptionText } from '../../src/services/TaxYearSetUp.js';
 import { MONTH } from '../../src/v7/copy/month.js';
+import { statePensionOf } from '../../src/reading/statePension.js';
 import { PLAN } from '../../src/v7/copy/plan.js';
 import { decisionToHistory } from '../../src/models/Decision.js';
 import { draftLineOf } from '../../src/ui/draftPlanLine.js';
@@ -60,8 +61,10 @@ describe('Step 1: what was taken against what the plan said, one reader for both
     const months = ['2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09'];
     const { simple, full } = bothViews(living(months.map((m) => rec(m))), '2026-10-02');
     const taken = 6 * 2600;   // £15,600
+    // (7.32.0) the full view says the figure under its one label (src/reading/takenThisYear.js); the simple view as before
+    expect(simple).toContain('£' + taken.toLocaleString('en-GB') + ' taken before tax, as your plan said');
+    expect(full).toContain('Income this tax year before tax: £' + taken.toLocaleString('en-GB') + ', all from your pots, as your plan said');
     for (const s of [simple, full]) {
-      expect(s).toContain('£' + taken.toLocaleString('en-GB') + ' taken before tax, as your plan said');
       expect(s).not.toContain('more than');
       expect(s).not.toContain('£15,000');
     }
@@ -72,8 +75,9 @@ describe('Step 1: what was taken against what the plan said, one reader for both
     const { simple, full } = bothViews(living(recs, { id: 'LivingKim01', name: 'Kim' }), '2026-12-16');
     const taken = 2 * 2577, bank = 2 * 2191;   // £5,154 and £4,382
     const want = '£' + taken.toLocaleString('en-GB') + ' taken before tax, as your plan said. £' + bank.toLocaleString('en-GB') + ' reached your bank.';
+    expect(simple).toContain('2 months recorded in 2026/27: ' + want);
+    expect(full).toContain('2 months recorded in 2026/27. Income this tax year before tax: £' + taken.toLocaleString('en-GB') + ', all from your pots, as your plan said. £' + bank.toLocaleString('en-GB') + ' reached your bank.');
     for (const s of [simple, full]) {
-      expect(s).toContain('2 months recorded in 2026/27: ' + want);
       expect(s).not.toContain('£5,476');
       expect(s).not.toContain('£322');
     }
@@ -83,10 +87,9 @@ describe('Step 1: what was taken against what the plan said, one reader for both
     const recs = ['2026-07', '2026-08', '2026-09'].map((m) => rec(m, { sipp: 2833.33, stdSipp: 2833.33, monthlyNet: 2400 }));
     const { simple, full } = bothViews(living(recs, { id: 'LivingAlex01', name: 'Alex' }), '2026-10-02');
     const taken = Math.round(34000 * 3 / 12);   // £8,500
-    for (const s of [simple, full]) {
-      expect(s).toContain('£' + taken.toLocaleString('en-GB') + ' taken before tax, as your plan said');
-      expect(s).not.toMatch(/£1 (more|less)/);
-    }
+    expect(simple).toContain('£' + taken.toLocaleString('en-GB') + ' taken before tax, as your plan said');
+    expect(full).toContain('Income this tax year before tax: £' + taken.toLocaleString('en-GB') + ', all from your pots, as your plan said');
+    for (const s of [simple, full]) expect(s).not.toMatch(/£1 (more|less)/);
   });
 
   it('Pat, income cut in two of six months: the difference and why', () => {
@@ -94,8 +97,9 @@ describe('Step 1: what was taken against what the plan said, one reader for both
     const recs = months.map((m, i) => (i >= 4 ? rec(m, { sipp: 2080, inProtection: true }) : rec(m)));
     const { simple, full, W } = bothViews(living(recs, { id: 'LivingPat01', name: 'Pat' }), '2026-10-02');
     const taken = 4 * 2600 + 2 * 2080, said = 6 * 2600;   // £14,560 against £15,600
+    expect(simple).toContain('6 months recorded in 2026/27: £' + taken.toLocaleString('en-GB') + ' taken before tax.');
+    expect(full).toContain('6 months recorded in 2026/27. Income this tax year before tax: £' + taken.toLocaleString('en-GB') + ', all from your pots.');
     for (const s of [simple, full]) {
-      expect(s).toContain('6 months recorded in 2026/27: £' + taken.toLocaleString('en-GB') + ' taken before tax.');
       expect(s).toContain('That is £' + (said - taken).toLocaleString('en-GB') + ' less than your plan said, because income was cut in 2 of them.');
     }
     expect(W.compare).toBe('where.compareLessCut');
@@ -288,7 +292,11 @@ describe('Step 4: what reaches your bank, one sum', () => {
     const e = entryOf(r, '2026-04-10');
     const R = readMonth(e.plan, { 'mo.month': '2026-04' }, { today: '2026-04-10' });
     expect(R.setUp.statePension.id).toBe('later');
-    expect(fillSlots(MONTH.setUp.statePension[R.setUp.statePension.id], R.setUp.statePension.slots)).toBe('State Pension: £' + Math.round(230.25 * 52).toLocaleString('en-GB') + ' a year from 16 November 2031. None is paid in 2026/27.');
+    // (7.32.0) the State Pension the plan's test counts (src/reading/setUpStatePension.js): a locked plan's is its plan
+    // document's, whatever was typed into its settings after the lock, and its date is the one the test starts it on
+    const sp = statePensionOf(e.plan, { now: new Date(2026, 3, 10, 12) });
+    expect(sp.startWords).toBeTruthy();
+    expect(fillSlots(MONTH.setUp.statePension[R.setUp.statePension.id], R.setUp.statePension.slots)).toBe('State Pension: £' + Math.round(230.25 * 52).toLocaleString('en-GB') + ' a year from ' + sp.startWords + '. None is paid in 2026/27.');
     expect(JSON.stringify(R.setUp.statePension)).not.toMatch(/noAmount|none/);
   });
 

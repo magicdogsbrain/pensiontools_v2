@@ -1,5 +1,6 @@
 /**
- * s28 · Lee, 64 · the Decision tool's figures agree with each other and say what they are (7.32.0)   @phone
+ * j31 · Lee, 64 · the Decision tool's figures agree with each other and say what they are (7.32.0)
+ * (A signed-in journey on the scenario tests' helpers for making a plan on the screen: e2e/scenarios/made.js.)
  *
  * Lee is already drawing: a full index-linked gilt ladder bought from £420,000, three years paid from cash, the tax-free
  * part already taken, no ISA. On 10 September 2026 Lee makes the plan in the full view with £24,000 a year, changes it to
@@ -18,9 +19,9 @@
 import { test, expect } from '@playwright/test';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { accountFor, made, plansOf } from './account.js';
-import { at, signIn, fullPage, comeBack } from './routes.js';
-import { fullViewDrawing, stressLadder, lockFromStressSettings, monthlyEntry, saveMonth } from './made.js';
+import { accountFor, made, plansOf } from '../scenarios/account.js';
+import { at, signIn, fullPage, comeBack } from '../scenarios/routes.js';
+import { fullViewDrawing, stressLadder, lockFromStressSettings, monthlyEntry, saveMonth } from '../scenarios/made.js';
 
 const VERSION = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
 const LEE = Object.freeze({ name: 'Lee', age: 64, pot: 420000, cashYears: 3, first: 24000, yearly: 26000, other: 1200 });
@@ -29,12 +30,12 @@ function keep(name, text) {
   const dir = process.env.PAGES_OUT;
   if (!dir) return;
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, `${test.info().project.name.replace(/^scenarios-/, '')}-${name}.txt`), String(text));
+  writeFileSync(join(dir, `${test.info().project.name.replace(/^(scenarios|signed-in)-/, '')}-${name}.txt`), String(text));
 }
 
 async function openAll(page) { await page.locator('details').evaluateAll((ds) => ds.forEach((d) => { d.open = true; })).catch(() => {}); }
 
-test('s28 · Lee, 64, on a gilt ladder: each figure of what was taken has one label, and the set-up says what it counts @phone', async ({ page, browser }) => {
+test('j31 · Lee, 64, on a gilt ladder: each figure of what was taken has one label, and the set-up says what it counts', async ({ page, browser }) => {
   test.setTimeout(480_000);
   const me = await made(accountFor(LEE), { lastSeenVersion: VERSION });
 
@@ -113,7 +114,7 @@ test('s28 · Lee, 64, on a gilt ladder: each figure of what was taken has one la
  * after tax, as the step table takes it) on a plan not locked, presses Save, and locks. The plan document's steps and its
  * years both carry the changed figure: both tables are read against the figure the page says the step takes a year.
  */
-test('s28 · Pat, 66: an income changed in the step box before the lock is the one the plan document holds, in its steps and its years', async ({ page }) => {
+test('j31 · Pat, 66: an income changed in the step box before the lock is the one the plan document holds, in its steps and its years', async ({ page }) => {
   test.setTimeout(300_000);
   const PAT = { name: 'Pat', age: 66 };
   const me = await made(accountFor(PAT), { lastSeenVersion: VERSION });

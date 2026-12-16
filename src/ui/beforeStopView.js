@@ -6,7 +6,7 @@ import { rulesAsWords } from '../services/BeforeStop.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
-export function beforeStopHtml(items, { readOnly = false, now = new Date() } = {}) {
+export function beforeStopHtml(items, { readOnly = false, now } = {}) {
   const R = rulesAsWords(now);   // (7.32.0) said as they stood when read in a later tax year
   let h = '<div class="settings-section" id="mvBeforeStop" data-testid="beforeStop"><div class="section-title">Before you stop</div>'
     + '<p class="hint">Facts worth knowing around the time you stop, ' + esc(R.charAt(0).toLowerCase() + R.slice(1)) + '. Ticking one is only for your own record; nothing here changes your plan.</p>';

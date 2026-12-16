@@ -93,7 +93,10 @@ export function stretchesOf(years, cuts, split = null) {
       fromY: at[i], toY: at[i + 1], fromAt: ys[0].pos, toAt: last.pos + last.months / 12,
       fromAge: ys[0].age, toAge: last.age + 1, years: new Set(ys.map((y) => y.Y)).size, months,
       closed, even, needAll: r0(fromPots), needYear: r0(fromPots * 12 / months), outside: r0(outside), short: r0(short),
-      comesAnyway: r0(ys.reduce((t, y) => t + y.statePension + y.finalSalary + y.other, 0))
+      comesAnyway: r0(ys.reduce((t, y) => t + y.statePension + y.finalSalary + y.other, 0)),
+      // (F3) a year of it, over the stretch's own months as `needYear` is (not its count of tax years: a stretch of 8 years
+      // and a month touches 9 tax years, and its sum over 9 read a steady pension as about a ninth less than it pays)
+      comesYear: r0(ys.reduce((t, y) => t + y.statePension + y.finalSalary + y.other, 0) * 12 / months)
     });
   }
   return out;

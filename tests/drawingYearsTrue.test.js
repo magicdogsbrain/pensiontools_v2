@@ -8,6 +8,7 @@
  *      Review, This period and History alike; a year set up on the plan's figure reads as before.
  *   2. The plan's month, before and after tax never swapped: one reader gives it from the pension before tax, all income
  *      before tax and all income after tax, and each page labels each figure as what it is.
+ *   3. One step, one figure: what comes in anyway over a stretch is said a year over the stretch's own months.
  */
 import { describe, it, expect } from 'vitest';
 import { joPlan, at } from './helpers/joHeld.js';
@@ -24,6 +25,8 @@ import { sentenceText } from '../src/services/YearPlan.js';
 import { buildTaxYearConfig } from '../src/services/TaxYearSetUp.js';
 import { yearRowHtml } from '../src/ui/planStartUi.js';
 import { yearPlanHtml } from '../src/ui/thisYearHtml.js';
+import { stretchesOf } from '../src/services/LifeTimeline.js';
+import { stretchWords } from '../src/ui/lifeTimelineView.js';
 
 const DEC = new Date(2026, 11, 16, 12, 0, 0);
 const text = (html) => String(html || '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#39;/g, '\'').replace(/\s+/g, ' ').replace(/ ([,.:])/g, '$1').trim();
@@ -159,5 +162,17 @@ describe('2. the plan’s month: before tax and after tax, each said as what it 
     // never one figure under the other's label
     const all = take + ' ' + text(yearPlanHtml(at(DEC, () => thisTaxYearOf(p, { now: DEC }))));
     expect(all).not.toMatch(/£2,100 a month after tax|£1,950 a month before tax|£2,100 after tax/);
+  });
+});
+
+describe('3. one income step, one figure: a year of what comes in anyway is a year of it', () => {
+  it('a stretch of 8 years and a month says a steady final-salary pension at its own figure a year, not spread over 9 tax years', () => {
+    // the stop in March (one month of its tax year), then eight whole years to the State Pension: £6,000 a year paid throughout
+    const years = [{ Y: 2030, age: 60, phase: 'plan', months: 1, fromPots: 1000, outside: 0, short: 0, closed: false, statePension: 0, finalSalary: 500, other: 0 }];
+    for (let k = 1; k <= 8; k++) years.push({ Y: 2030 + k, age: 60 + k, phase: 'plan', months: 12, fromPots: 12000, outside: 0, short: 0, closed: false, statePension: 0, finalSalary: 6000, other: 0 });
+    years.push({ Y: 2039, age: 69, phase: 'plan', months: 12, fromPots: 4000, outside: 0, short: 0, closed: false, statePension: 9000, finalSalary: 6000, other: 0 });
+    const [A] = stretchesOf(years, [2039]);
+    expect(A).toMatchObject({ months: 97, years: 9, needYear: 12000, comesAnyway: 48500, comesYear: 6000 });
+    expect(stretchWords(A, 0, {})).toBe('A. From 60 to 69, 8 years and one month: your pots pay £12,000 a year (£97,000 in all), on top of £6,000 a year that comes in anyway.');
   });
 });

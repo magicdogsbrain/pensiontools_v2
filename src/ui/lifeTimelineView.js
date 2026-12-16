@@ -146,7 +146,7 @@ export function stretchWords(st, i, T) {
     if (st.short > 0) t += ' The money outside your pension runs short before it opens, so your plan cuts ' + gbp(st.short) + ' (before tax) from these years\' income.';
     return t;
   }
-  return head + 'your pots pay ' + avg(st) + gbp(st.needYear) + ' a year (' + gbp(st.needAll) + ' in all)' + (st.comesAnyway > 0 ? ', on top of ' + gbp(st.comesAnyway / st.years) + ' a year that comes in anyway' : '') + '.';
+  return head + 'your pots pay ' + avg(st) + gbp(st.needYear) + ' a year (' + gbp(st.needAll) + ' in all)' + (st.comesAnyway > 0 ? ', on top of ' + gbp(st.comesYear != null ? st.comesYear : st.comesAnyway * 12 / st.months) + ' a year that comes in anyway' : '') + '.';
 }
 
 export function timelineWordsHtml(T, { compact = false } = {}) {

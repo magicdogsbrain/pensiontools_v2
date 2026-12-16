@@ -22,6 +22,7 @@ import { JSDOM } from 'jsdom';
 import { upgradeScenario } from '../src/firebase/scenarioMigration.js';
 import { upToDateSeed } from './helpers/upToDateSeed.js';
 import { reviewPage } from './helpers/joHeld.js';
+import { takenWordsBefore } from './helpers/takenWordsBefore.js';
 import { contextFor } from '../src/reading/context.js';
 import { lastsInputOf, enginePlanOf } from '../src/reading/gather.js';
 import { tryStartOf } from '../src/reading/tryStart.js';
@@ -90,7 +91,8 @@ export async function readingsOf(plan) {
   const doc = plan.planDocument || null;
   const answer = drawing ? await safe(() => testTodayAnswerOf(T, run(T.settings, heldOf(T)), { wayName: '' })) : null;
   return {
-    review: await safe(async () => textOf((await reviewPage(plan, { now: NOW, mcRuns: MC, stride: STRIDE })).html)),
+    // the line of what was taken this tax year back in its earlier words (tests/helpers/takenWordsBefore.js): only its words moved
+    review: await safe(async () => takenWordsBefore(textOf((await reviewPage(plan, { now: NOW, mcRuns: MC, stride: STRIDE })).html))),
     stress: answer && !answer.threw ? textOf(answer.html) : answer,
     opening: drawing ? await safe(() => textOf(startSummaryHtml(T.settings, { locked: isLocked(plan), atStop: potAtStop(plan, ctx), sp: statePensionOf(plan, ctx), now: NOW, lockedPots: isLocked(plan) && doc ? doc.pots : null, today: T }))) : null,
     lead: answer && !answer.threw ? textOf(testTodayLeadHtml(answer)) : null,

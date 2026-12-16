@@ -1,0 +1,89 @@
+/**
+ * 7.28.0: nothing new where nothing differs.
+ *
+ * Every made-up plan under tests/ (tests/helpers/heldCorpus.js: the plan corpus, the stored shapes, the walks' households),
+ * on its own way and, for a plan not locked, on the full gilt ladder and the ladder with rotation; and the made-up people of
+ * this release (tests/helpers/joHeld.js) where nothing differs: Jo's month with shares and other left empty, Jo's month with
+ * shares inside the margin, Sam's statement with no shares. Each is opened in the Review as the page opens it
+ * (src/ui/reviewUi.js installed on a made-up page, a fake engine worker running the real engine on fewer futures, the same on
+ * both trees), and read: the whole page as text, and whether a test on what is held was asked of the worker.
+ * tests/fixtures/testOnWhatYouHold-before.json holds a digest of each page as 7.27.0's code drew it (written by this file
+ * with UPDATE_7280_BEFORE=1 on that release's tree, commit b670e7b3). Each page that moves is named in MOVED with why; every
+ * other page is identical to 7.27.0's and posts no such job.
+ * Every person and figure is made up.
+ */
+import { describe, it, expect } from 'vitest';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { variants, CORPUS_NOW } from './helpers/heldCorpus.js';
+import { joPlan, withMonth, samPlan, patPlan, reviewPage, JO_NOW } from './helpers/joHeld.js';
+
+const FIXTURE = 'tests/fixtures/testOnWhatYouHold-before.json';
+const sha = (x) => createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 16);
+
+function cases() {
+  const out = variants().map((v) => ({ ...v, now: CORPUS_NOW }));
+  const jo = joPlan();
+  out.push({ name: 'Jo, shares and other left empty', plan: withMonth(jo, { total: 430000, cash: 60000 }), now: JO_NOW });
+  out.push({ name: 'Jo, shares inside the margin', plan: withMonth(jo, { total: 430000, cash: 135000, shares: 10000 }), now: JO_NOW });
+  out.push({ name: 'Jo, the full ladder, shares left empty', plan: withMonth(joPlan('full-il-gilt'), { total: 430000, cash: 60000 }), now: JO_NOW });
+  out.push({ name: 'Sam, a statement with no shares', plan: samPlan({ shares: 0, bonds: 290000, cash: 70000, other: 0 }), now: JO_NOW });
+  out.push({ name: 'Jo, shares recorded', plan: withMonth(jo, { total: 430000, cash: 20000, shares: 150000 }), now: JO_NOW });
+  out.push({ name: 'Pat, shares recorded', plan: patPlan(), now: JO_NOW });
+  return out;
+}
+
+async function pageOf(c) {
+  try {
+    const P = await reviewPage(c.plan, { now: c.now, mcRuns: 20, stride: 120 });
+    return { text: P.text, heldJobs: P.jobs.filter((j) => j.held).length };
+  } catch (e) { return { threw: String(e && e.message) }; }
+}
+
+const CASES = cases();
+
+if (process.env.UPDATE_7280_BEFORE === '1') {
+  it('writes what 7.27.0 draws', async () => {
+    const out = {};
+    for (const c of CASES) { const P = await pageOf(c); out[c.name] = { page: sha(P.threw ? P : P.text), heldJobs: P.heldJobs || 0 }; }
+    writeFileSync(process.env.UPDATE_7280_OUT || FIXTURE, JSON.stringify(out, null, 1) + '\n');
+  }, 1800000);
+}
+
+const BEFORE = process.env.UPDATE_7280_BEFORE === '1' ? {} : JSON.parse(readFileSync(FIXTURE, 'utf8'));
+
+/** The pages that move, and why. Every other page is 7.27.0's, and no test on what is held is asked for it. */
+const RECORD = 'a gilt ladder plan, drawing, whose last record holds shares beyond the margin: the Review tests it on what is held too';
+const STATEMENT = 'on a gilt ladder way, drawing, a statement of what is held, newer than any record, holds shares beyond the margin: the Review tests it on what is held too';
+export const MOVED = Object.freeze({
+  'corpus 12-lumpy-db-gia.json (full-il-gilt)': STATEMENT,
+  'corpus 12-lumpy-db-gia.json (gilt-rotation)': STATEMENT,
+  'corpus 18-moved-to-new-plan-next.json (full-il-gilt)': STATEMENT,
+  'corpus 18-moved-to-new-plan-next.json (gilt-rotation)': STATEMENT,
+  'stored saved-list.json (full-il-gilt)': STATEMENT,
+  'stored saved-list.json (gilt-rotation)': STATEMENT,
+  'stored successor.json (full-il-gilt)': STATEMENT,
+  'stored successor.json (gilt-rotation)': STATEMENT,
+  'corpus 13-stopped-drawing-since.json (own)': RECORD,
+  'walk households-a.json locked 0 (own)': RECORD,
+  'walk households-b.json ladder 1 (own)': RECORD,
+  'Jo, shares recorded': RECORD,
+  'Pat, shares recorded': 'the schedule bought up front with shares recorded: one sentence, that this way of drawing cannot be tested on what is held yet; no test is run'
+});
+const RUNS = Object.keys(MOVED).filter((k) => !/^Pat/.test(k));
+
+if (process.env.UPDATE_7280_BEFORE !== '1') describe('7.28.0: every page 7.27.0 drew, on every plan, except the moves named', () => {
+  it('every case here was read on 7.27.0 too', () => { expect(Object.keys(BEFORE).sort()).toEqual(CASES.map((c) => c.name).sort()); });
+  for (const c of CASES) {
+    const why = MOVED[c.name];
+    it(c.name + (why ? ' (moves: ' + why + ')' : ''), async () => {
+      const P = await pageOf(c);
+      expect(P.threw, P.threw).toBeUndefined();
+      const was = BEFORE[c.name];
+      expect(was.heldJobs).toBe(0);
+      if (why) expect(sha(P.text), 'moves').not.toBe(was.page);
+      else expect(sha(P.text)).toBe(was.page);
+      expect(P.heldJobs).toBe(RUNS.includes(c.name) ? 1 : 0);
+    }, 300000);
+  }
+});

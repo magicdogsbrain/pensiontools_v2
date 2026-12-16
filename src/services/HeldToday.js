@@ -25,7 +25,7 @@
  * Pure: no storage, no clock.
  */
 import { heldStatementOf } from './MovingByClass.js';
-import { decisionPotRecordOf, heldCandidate, savingRecordCandidate, checkInCandidate, pricedCandidate, heldCandidatesOf, heldTiesOf, newestPart, monthOf } from './DrawingPot.js';
+import { decisionPotRecordOf, monthRecordCandidates, heldCandidate, savingRecordCandidate, checkInCandidate, pricedCandidate, heldCandidatesOf, heldTiesOf, newestPart, monthOf } from './DrawingPot.js';
 import { normaliseHoldings } from './HoldingsRecord.js';
 import { sippTodayOf } from './PotsAtRetirement.js';
 import { heldNowOf, isStatedPlan, lockedPlan } from '../storage/stated.js';
@@ -35,6 +35,9 @@ const num = (v) => (Number.isFinite(+v) ? +v : 0);
 /** The ways that hold a split and so a diversifier sleeve (PlanDocument.POT_STRATEGIES). */
 const POT_STRATEGIES = ['pots-and-valves', 'buckets-in-order'];
 const CLASS_KEYS = ['shares', 'bonds', 'cash', 'other'];
+
+/** The moment a record already there when a statement was said is read as written at: before any statement (an ISO moment sorts after it). */
+const SAID_BEFORE = '0000';
 
 /** Whether the plan holds a diversifier sleeve: its document's allocation when it has one, else its settings (measureDocOf). */
 function holdsSleeve(plan, settings) {
@@ -53,7 +56,12 @@ export function heldTodayOf(plan, { settings = null } = {}) {
   const more = [savingRecordCandidate(acc.history), checkInCandidate(acc.checkIns), pricedCandidate(p.planDocument)];
   const ds = p.decisionTool && isObj(p.decisionTool.settings) ? p.decisionTool.settings : {};
   const recordsWrittenBy = !lockedPlan(p) && typeof ds.unlockedAt === 'string' ? ds.unlockedAt : null;
-  const candidates = heldCandidatesOf({ history, heldNow, more, recordsWrittenBy });
+  // (7.32.0) a statement said on a locked plan keeps the newest month recorded when it was said (`lastRecord`): a record of that
+  // month or before was there already, so the statement, said after it, is the newer figure even in the same month; a record of a
+  // later month is newer than the statement and is read instead (DrawingPot.newestPart: the later `writtenAt` wins a tie)
+  const seen = held && held.from === 'typed' && typeof held.lastRecord === 'string' && /^\d{4}-\d{2}$/.test(held.lastRecord) ? held.lastRecord : null;
+  const candidates = heldCandidatesOf({ history, heldNow, more, recordsWrittenBy })
+    .map((c) => (seen && c && c.from === 'record' && String(c.asOf || '').slice(0, 7) <= seen ? { ...c, writtenAt: SAID_BEFORE } : c));
   const sleeve = holdsSleeve(p, settings);
   const { recordTie, isaTie } = heldTiesOf(sleeve);
   const pen = newestPart(candidates, 'pension', recordTie);
@@ -186,6 +194,56 @@ export function typedHeldOf(settings, { now }) {
   const all = zero();
   for (const k of CLASS_KEYS) all[k] = pension[k] + isa[k] + taxable[k];
   return { asOf: day, writtenAt: at.toISOString(), from: 'typed', pension, isa, taxable, all, lines: 0, ladderYears: null };
+}
+
+/**
+ * What you hold today, said on a locked plan (7.32.0): the boxes of the card "What you hold today" (src/ui/heldSayUi.js) as the
+ * statement a plan that is not locked writes from its typed pots (typedHeldOf, the same builder and shape, `from: 'typed'`), so
+ * every reader, a copy, a download, an opened file, the upgrade and close-and-carry-on take it exactly as they take that one.
+ *
+ *   heldSayCheckOf(typed)   the boxes checked: { ok, said: { cash, bonds, shares, other, isa, taxable } } | { ok: false, problems }
+ *                           problems by box: 'notNumber' (not a figure, or below nothing); `pension: 'nothing'` when every
+ *                           pension box is empty. An empty ISA or taxable box is £0.
+ *   statedHeldPatch(plan, typed, { now, settings })  → { ok, patch: { heldNow } } | { ok: false, problems } | { ok: false, why }
+ *     why 'notLocked' (a plan not locked says what it holds through its Settings), 'closed', 'saving' (a plan still saving has
+ *     its pension today on the Saving tab). `settings` the plan's Stress settings as read (how its ISA and taxable account are
+ *     held, for the class each one figure is kept in). `lastRecord`: the newest month recorded when it is said (HeldToday's rule).
+ * Pure: `now` handed in.
+ */
+export const HELD_SAY_BOXES = Object.freeze(['cash', 'bonds', 'shares', 'other', 'isa', 'taxable']);
+const PENSION_BOXES = Object.freeze(['cash', 'bonds', 'shares', 'other']);
+
+export function heldSayCheckOf(typed) {
+  const t = isObj(typed) ? typed : {};
+  const problems = {};
+  const said = {};
+  let any = false;
+  for (const k of HELD_SAY_BOXES) {
+    const raw = typeof t[k] === 'string' ? t[k].replace(/[£,\s]/g, '') : t[k];
+    if (raw === '' || raw == null) { said[k] = 0; continue; }
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n < 0) { problems[k] = 'notNumber'; continue; }
+    said[k] = Math.round(n);
+    if (PENSION_BOXES.includes(k)) any = true;
+  }
+  if (!any && !Object.keys(problems).some((k) => PENSION_BOXES.includes(k))) problems.pension = 'nothing';
+  return Object.keys(problems).length ? { ok: false, problems } : { ok: true, said };
+}
+
+export function statedHeldPatch(plan, typed, { now, settings = null } = {}) {
+  if (!(now instanceof Date)) throw new Error('statedHeldPatch: the moment comes in as `now`');
+  const p = plan || {};
+  if (p.closedAt != null) return { ok: false, why: 'closed' };
+  if (!lockedPlan(p)) return { ok: false, why: 'notLocked' };
+  const s = settings || (p.stressTool && p.stressTool.settings) || {};
+  if (s.retired === false) return { ok: false, why: 'saving' };
+  const c = heldSayCheckOf(typed);
+  if (!c.ok) return c;
+  const d = c.said;
+  const st = typedHeldOf({ equityMin: d.shares, bondMin: d.bonds, cashTarget: d.cash, diversifierStart: d.other, isaBalance: d.isa, taxableStart: d.taxable, isaGrowth: s.isaGrowth, taxableMix: s.taxableMix }, { now });
+  const history = Array.isArray(p.decisionTool && p.decisionTool.history) ? p.decisionTool.history.filter(isObj) : [];
+  const rec = monthRecordCandidates(history).map((x) => String(x.asOf || '').slice(0, 7)).filter((m) => /^\d{4}-\d{2}$/.test(m)).sort().pop() || null;
+  return { ok: true, patch: { heldNow: { ...st, lastRecord: rec } } };
 }
 
 /** The pots a person types (any one changed writes the statement): the pension's classes, the ISA, the taxable account. */

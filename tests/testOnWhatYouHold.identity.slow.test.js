@@ -50,11 +50,12 @@ function cases() {
 
 /**
  * The page's text with the quiet links "Not right? You can put it right." taken out (src/ui/factReviewView.js, after 7.28.1):
+ * (7.32.0) the link "Not right? You can say what you hold." to the card on Settings is taken out the same way (tests/heldSay.test.js).
  * on a plan with nothing put right they are the only new words, and tests/factsUnderLock.identity.test.js holds them to that.
  */
 function unlinkedText(html) {
   const box = document.createElement('div');
-  box.innerHTML = String(html || '').replace(/\s*<a [^>]*data-fact-link[^>]*>[^<]*<\/a>/g, '').replace(/<p class="rv-noprint rv-fact-link"[^>]*>\s*<\/p>/g, '');
+  box.innerHTML = String(html || '').replace(/\s*<a [^>]*data-(?:fact|held)-link[^>]*>[^<]*<\/a>/g, '').replace(/<p class="rv-noprint rv-fact-link"[^>]*>\s*<\/p>/g, '');
   return box.textContent.replace(/\s+/g, ' ');
 }
 

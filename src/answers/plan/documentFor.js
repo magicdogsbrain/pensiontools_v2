@@ -9,6 +9,7 @@
  */
 import { effectiveStressSettings } from '../../services/PlanReading.js';
 import { buildPlanDocument } from '../../services/PlanDocument.js';
+import { lockRunSettingsOf, pricedOf } from '../../reading/lockFromToday.js';
 import { budgetSharedFromOf, sharedBudgetView } from '../../services/PlanCommit.js';
 import { summariseBudget, grossUpAnnual, defaultBudget } from '../../services/BudgetModel.js';
 import { normaliseHoldings, emptyHoldings } from '../../services/HoldingsRecord.js';
@@ -47,7 +48,11 @@ export function shapeRefsOf(plan, entries = []) {
 
 /** The plan document, built as index.html buildPlanDocumentNow builds it, from the worker's run. */
 export function documentFor(plan, { now, run, entries, lockedAt, lockedBy }) {
-  const settings = effectiveStressSettings(plan, { now });
+  // (7.32.0) a lock priced from its day (the run says so, lastsRun.js runForDocument): the document is written from the same copy
+  // the run was made on, and says what it priced (`priced`, src/reading/lockFromToday.js); every other document as before
+  const fromToday = !!(run && run.basis && run.basis.fromToday);
+  const L = fromToday ? lockRunSettingsOf(plan, { now }) : null;
+  const settings = L && L.fromToday ? withOwnDials(L.settings, effectiveStressSettings(plan, { now })) : effectiveStressSettings(plan, { now });
   const refs = shapeRefsOf(plan, entries);
   return buildPlanDocument({
     planName: nameOf(plan, now) || 'My plan',
@@ -62,7 +67,8 @@ export function documentFor(plan, { now, run, entries, lockedAt, lockedBy }) {
     savingPath: run.savingPath,
     // 7.8.0: the definition it was tested under, worked out in the run before the result was trimmed (absent while not weighing)
     success: run.success || null,
-    potsSource: potsSourceOf(plan, settings)
+    potsSource: potsSourceOf(plan, settings),
+    ...(fromToday ? { priced: pricedOf(plan, { now, p: run.p }) } : {})
   });
 }
 
@@ -72,6 +78,18 @@ export function documentFor(plan, { now, run, entries, lockedAt, lockedBy }) {
  * gave while its pots are still those; else the figures typed into the plan ('plan'). None for a plan still saving (its
  * document is priced on the pots at the stop).
  */
+/**
+ * (7.32.0) The way's dials as the plan's own: the copy the test today makes pins the pension and ISA it was tested on
+ * (`sippTotal`, `isaTotal`) in every way's dials, as its runs need; the document keeps them only on a way that pins its pots
+ * itself (its own dials carry them), and then at the figures the lock was priced on. The run is the same either way.
+ */
+function withOwnDials(today, own) {
+  const ownP = isObj(own && own.strategyParams) ? own.strategyParams : {};
+  const p = { ...(isObj(today.strategyParams) ? today.strategyParams : {}) };
+  for (const k of ['sippTotal', 'isaTotal']) if (!(k in ownP)) delete p[k];
+  return { ...today, strategyParams: p };
+}
+
 export function potsSourceOf(plan, settings) {
   const s = settings || {};
   if (isObj(s.potsFrom) && s.potsFrom.from) return { from: s.potsFrom.from, asOf: s.potsFrom.asOf || null };

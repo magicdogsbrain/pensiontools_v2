@@ -84,11 +84,12 @@ async function fromHereOpened(plan) {
 /**
  * The Review's text with what the releases after 7.29.0 add to it taken out, each held to its own rule elsewhere: the quiet
  * links to the facts card on a locked plan ("Not right? You can put it right.", src/ui/factReviewView.js;
+ * (7.32.0) the link "Not right? You can say what you hold." to the card on Settings is taken out the same way (tests/heldSay.test.js).
  * tests/factsUnderLock.identity.test.js) and the two closed lines on a gilt ladder way ("What you take from your pension",
  * "Try a sale after a fall": [data-rv-take], [data-rv-try]; tests/whatYouTake.identity.slow.test.js).
  */
 function unlinkedText(html) {
-  const d = new JSDOM('<div id="b">' + String(html || '').replace(/\s*<a [^>]*data-fact-link[^>]*>[^<]*<\/a>/g, '').replace(/<p class="rv-noprint rv-fact-link"[^>]*>\s*<\/p>/g, '') + '</div>').window.document;
+  const d = new JSDOM('<div id="b">' + String(html || '').replace(/\s*<a [^>]*data-(?:fact|held)-link[^>]*>[^<]*<\/a>/g, '').replace(/<p class="rv-noprint rv-fact-link"[^>]*>\s*<\/p>/g, '') + '</div>').window.document;
   d.querySelectorAll('[data-rv-take], [data-rv-try]').forEach((x) => x.remove());
   return d.getElementById('b').textContent.replace(/\s+/g, ' ');
 }

@@ -272,7 +272,7 @@ export function buildAccumulationPath({ settings = {}, timing, accumulation = nu
  *                      savingPath (6.22.0: the saving path already drawn on V7's engine — services/SavingPath.js, which the
  *                      lock loads on demand so this module stays pure and light; absent → the FCA path, as before) }
  */
-export function buildPlanDocument({ planName = 'My plan', settings = {}, p = null, r = null, lockedAt = null, lockedBy = null, budgetGross = 0, essentials = 0, giltPricesAsOf = null, journey = [], accumulation = null, holdings = null, now = new Date(), savingPath = undefined, success = null, potsSource = null } = {}) {
+export function buildPlanDocument({ planName = 'My plan', settings = {}, p = null, r = null, lockedAt = null, lockedBy = null, budgetGross = 0, essentials = 0, giltPricesAsOf = null, journey = [], accumulation = null, holdings = null, now = new Date(), savingPath = undefined, success = null, potsSource = null, priced = null } = {}) {
   const timing = deriveTiming(settings, now);
   const H = normaliseHoldings(holdings);   // absent → the empty record; never the Stress tester's fund list
   const layers = shapeLayersFromSettings(settings, timing, { budgetGross, essentials, now });
@@ -353,6 +353,10 @@ export function buildPlanDocument({ planName = 'My plan', settings = {}, p = nul
       // 6.22.0 has no key: its ISA grew at a fixed 3% a year.
       isaGrowth: isaGrowthOf(settings), ...(isaFundsDecide(settings) ? { isaFromFunds: true } : {})
     },
+    // (7.32.0) a lock made in the plan's drawing years was priced from its day (src/reading/lockFromToday.js pricedOf): the day, the
+    // tax year it starts in, the payments left in it, the years after, and what the records show was taken before. Absent on every
+    // other document, which reads as it always did
+    ...(priced && typeof priced === 'object' ? { priced: plainClone(priced) } : {}),
     decisionRun: {
       year0: taxYearLabel(timing.firstTaxYear), contract,
       monthlyAsks: contract ? ['Gilt ladder value (unpaid rungs)', 'Cash, including the money-market fund', ...(params.spareGrowth ? ['The money left over in shares (as equity)'] : []), 'ISA balance', 'Taxable account (GIA), if any']

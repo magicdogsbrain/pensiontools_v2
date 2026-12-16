@@ -266,11 +266,12 @@ export const TIMING_KEYS = Object.freeze(['firstTaxYear', 'retired', 'retireAge'
 export const HELD_SHAPE = Object.freeze({
   asOf: "'YYYY-MM-DD' | null — the day the figures are for",
   writtenAt: 'ISO — when the statement was written',
-  from: "'saved-list' — where it came from (a later release adds others)",
+  from: "'saved-list' | 'typed' — where it came from: the saved list, or figures typed (7.26.0) or said on a locked plan (7.32.0)",
   pension: '{ shares, bonds, cash, other } pounds in pensions',
   isa: '{ shares, bonds, cash, other } | null — pounds in ISAs',
   taxable: '{ shares, bonds, cash, other } | null — pounds in taxable accounts',
   all: '{ shares, bonds, cash, other } — every line, every wrapper',
   lines: 'number — how many lines the list had',
-  ladderYears: 'null — the ladder years funded (a later release)'
+  ladderYears: 'null — the ladder years funded (a later release)',
+  lastRecord: "'YYYY-MM' | null, optional — on a statement said on a locked plan (7.32.0), the newest month recorded when it was said; absent on every other"
 });

@@ -36,7 +36,7 @@ import { DEFAULT_ISA_GROWTH, isIsaGrowth } from '../services/IsaGrowth.js';
 import { getDefaultDecisionSettings, seedDecisionFromStress, chargesPatchOnUnlock, unlockPatchesOf, budgetSharedFromOf, BUDGET_OWN_SIDE, ownSideOf, sharedBudgetView, shareBudgetWrite, stopSharingWrite, sharedBudgetWrites } from '../services/PlanCommit.js';
 import { getDefaultTaxYears, getDefaultBudget, defaultStrategyBlock as pureDefaultStrategyBlock, getDefaultScenario as pureGetDefaultScenario, strategyOf as pureStrategyOf } from '../services/PlanFromSeed.js';
 import { PlanReadError } from '../reading/readFault.js';
-import { PlanLockedError, lockedWriteRefusal, isLockedSettings, isPlanLockedError, lockedPlanWriteRefusal, phaseWriteRefusal, takingTabRefusal } from '../services/LockedPlanGuard.js';
+import { PlanLockedError, lockedWriteRefusal, isLockedSettings, isPlanLockedError, lockedPlanWriteRefusal, phaseWriteRefusal, takingTabRefusal, heldTabRefusal } from '../services/LockedPlanGuard.js';
 import { takingPatchOf, takingRemovePatch } from '../services/TakingNow.js';
 import { taskPatch } from '../answers/plan/tasks.js';
 import { savingPatch } from '../answers/plan/saving.js';
@@ -61,7 +61,7 @@ import { withV7Keys } from '../services/SaverPayIn.js';
 import { LOG_ROOT, logOf } from '../services/WayChange.js';
 import { FACT_LOG } from '../services/FactChange.js';
 import { heldStatementOf } from '../services/MovingByClass.js';
-import { typedHeldPatch } from '../services/HeldToday.js';
+import { typedHeldPatch, statedHeldPatch } from '../services/HeldToday.js';
 import { todayOf, dayKeyOf, momentOf } from '../reading/clock.js';
 
 /** A closed plan's household is read, not changed (6.56.0, PlanClosed.js): its partner's plan pairs with its successor. */
@@ -1166,6 +1166,27 @@ export async function saveActiveHeldTyped(settings, { now = todayOf() } = {}) {
   if (cachedActiveScenario) cachedActiveScenario.heldNow = patch.heldNow;
   invalidateScenarioCache();
   return { written: true };
+}
+
+/**
+ * What you hold today, said on a locked plan (7.32.0, HeldToday.statedHeldPatch; the card "What you hold today" on Stress tester →
+ * Settings, src/ui/heldSayUi.js): ONE write of the statement alone (`heldNow`, typed, dated today) — the tab checks it against the
+ * plan as it loaded it (LockedPlanGuard.heldTabRefusal), the store again against the plan as stored. Nothing else of the plan moves.
+ * `typed` the card's boxes { cash, bonds, shares, other, isa, taxable }; `settings` the plan's Stress settings as read. Returns
+ * { ok, heldNow } or { ok: false, problems | why } (nothing written). Throws PlanLockedError when a guard refuses it.
+ */
+export async function saveActiveHeldStated(typed, { now = momentOf(), settings = null } = {}) {
+  const active = await getActiveScenarioAsync();
+  if (!active) throw new Error('No active scenario');
+  const asLoaded = await getActiveScenarioAsStored();
+  const P = statedHeldPatch(asLoaded, typed, { now, settings });
+  if (!P.ok) return P;
+  const bad = heldTabRefusal(asLoaded, P.patch);
+  if (bad) throw new PlanLockedError(bad, { closed: isClosedPlan(active) });
+  await saveScenario(active.id, P.patch);
+  if (cachedActiveScenario && cachedActiveScenario.id === active.id) cachedActiveScenario.heldNow = JSON.parse(JSON.stringify(P.patch.heldNow));
+  invalidateScenarioCache();
+  return { ok: true, heldNow: P.patch.heldNow };
 }
 
 /**

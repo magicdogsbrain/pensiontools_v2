@@ -1,0 +1,291 @@
+{
+ "corpus 01-fresh-default.json": {
+  "drawing": false,
+  "doc": "b62fce932e5df87e",
+  "write": "717b72a1e1c535af"
+ },
+ "corpus 02-pnv-draft.json": {
+  "drawing": true,
+  "doc": "6a383139fe3effd2",
+  "write": "3542bccc844ed28c"
+ },
+ "corpus 03-gilt-ladder-locked.json": {
+  "drawing": true,
+  "doc": "4299463693edec99",
+  "write": "eaf875e67c33f47c"
+ },
+ "corpus 04-buckets-running.json": {
+  "drawing": true,
+  "doc": "199446a8fd8c21d7",
+  "write": "edc2893149066734"
+ },
+ "corpus 05-saver-committed.json": {
+  "drawing": false,
+  "doc": "2511fce5592ad737",
+  "write": "5bb25df9280462da"
+ },
+ "corpus 06-pre-6.4-no-timing.json": {
+  "drawing": false,
+  "doc": "3b570d0d9e3b2733",
+  "write": "332434520bb99f8e"
+ },
+ "corpus 07-pre-6.13-flat-params.json": {
+  "drawing": true,
+  "doc": "5181cef3789b74d0",
+  "write": "6e6efe330d6e1b4f"
+ },
+ "corpus 08-dotted-keys.json": {
+  "drawing": false,
+  "doc": "79cdc820b5d0ebda",
+  "write": "b5d02054580af210"
+ },
+ "corpus 09-couple-a.json": {
+  "drawing": true,
+  "doc": "c6a7ffe4370e0b68",
+  "write": "42fe1b9fcdb80cd5"
+ },
+ "corpus 10-couple-b.json": {
+  "drawing": false,
+  "doc": "13b677c54ec48262",
+  "write": "1a30dd4d033f8be4"
+ },
+ "corpus 11-guest-demo.json": {
+  "drawing": true,
+  "doc": "2aa803d50df2615e",
+  "write": "477c42aae2d46b08"
+ },
+ "corpus 12-lumpy-db-gia.json": {
+  "drawing": true,
+  "doc": "c6f8e59bb7680a4e",
+  "write": "dc57e37ff4bb3f76"
+ },
+ "corpus 13-stopped-drawing-since.json": {
+  "drawing": true,
+  "doc": "b834553e5254488d",
+  "write": "4693ee6127eccf62"
+ },
+ "corpus 18-moved-to-new-plan-next.json": {
+  "drawing": true,
+  "doc": "e27743e85baff45f",
+  "write": "68e36e9403b385d6"
+ },
+ "corpus 18-moved-to-new-plan.json": {
+  "skipped": "unlock {\"plan\":\"closed\"}"
+ },
+ "corpus 19-back-to-work-saving.json": {
+  "drawing": false,
+  "doc": "6c58aa720dca7766",
+  "write": "9a2ab2dc6a63f18c"
+ },
+ "corpus 19-back-to-work.json": {
+  "skipped": "unlock {\"plan\":\"closed\"}"
+ },
+ "corpus 20-locked-start-after-stop.json": {
+  "drawing": false,
+  "doc": "189c18f9aff54c22",
+  "write": "111eef5a9b8d4a9a"
+ },
+ "stored closed.json": {
+  "skipped": "unlock {\"plan\":\"closed\"}"
+ },
+ "stored linked-a.json": {
+  "drawing": true,
+  "doc": "4aeb027644733c67",
+  "write": "6e3faf3d7c0bc5f2"
+ },
+ "stored linked-b.json": {
+  "drawing": false,
+  "doc": "d567d19329b0b9e4",
+  "write": "15a87bf6ad91efff"
+ },
+ "stored locked-before-charges.json": {
+  "drawing": false,
+  "doc": "2418604c27fa186c",
+  "write": "6d942ad48e0c6830"
+ },
+ "stored locked-ladder-before-kept-yield.json": {
+  "drawing": false,
+  "doc": "5ce384cbec23125f",
+  "write": "0f15301e3a673d90"
+ },
+ "stored locked-with-months.json": {
+  "drawing": true,
+  "doc": "98dd495922bd4cd5",
+  "write": "3bc526c15d5b1e73"
+ },
+ "stored open-pots-and-valves.json": {
+  "drawing": true,
+  "doc": "f428d457b9f96cf1",
+  "write": "d595456e12ca28c9"
+ },
+ "stored saved-list.json": {
+  "drawing": true,
+  "doc": "7c0f63a748f99142",
+  "write": "7b1b17be40278699"
+ },
+ "stored saver-from-answer.json": {
+  "drawing": false,
+  "doc": "bb541161d2c105f4",
+  "write": "d9fccd506a8a8dba"
+ },
+ "stored successor.json": {
+  "drawing": true,
+  "doc": "ae201e7741d92770",
+  "write": "d73ef3c77e0ff461"
+ },
+ "walk households-a.json same 0": {
+  "drawing": true,
+  "doc": "4cf925c64276ac35",
+  "write": "92673aae1d1b0972"
+ },
+ "walk households-a.json same 1": {
+  "drawing": true,
+  "doc": "b96cacaf927e9495",
+  "write": "71ac1235ef84163c"
+ },
+ "walk households-a.json apart 0": {
+  "drawing": true,
+  "doc": "af4fb77acb70eb90",
+  "write": "aa05d25091c5ac41"
+ },
+ "walk households-a.json apart 1": {
+  "drawing": false,
+  "doc": "4249111a12a3572b",
+  "write": "5166090b529c1567"
+ },
+ "walk households-a.json finalsalary 0": {
+  "drawing": true,
+  "doc": "d88abda4658c62b2",
+  "write": "8f37ff3632351b84"
+ },
+ "walk households-a.json finalsalary 1": {
+  "drawing": true,
+  "doc": "cf36ac6f1cb9057f",
+  "write": "47e8026a49f88643"
+ },
+ "walk households-a.json bigsmall 0": {
+  "drawing": true,
+  "doc": "a8d2588a8c5046c7",
+  "write": "4e8b8d290481498d"
+ },
+ "walk households-a.json bigsmall 1": {
+  "drawing": true,
+  "doc": "96d0d13f34f687b0",
+  "write": "7d218434a844eb20"
+ },
+ "walk households-a.json locked 0": {
+  "drawing": true,
+  "doc": "6132ec99376779cc",
+  "write": "8b888937c6f4fc77"
+ },
+ "walk households-a.json locked 1": {
+  "drawing": false,
+  "doc": "8228b390945c26f6",
+  "write": "f1b69c331002af11"
+ },
+ "walk households-a.json unmarried 0": {
+  "drawing": true,
+  "doc": "b3f3a07641a189dc",
+  "write": "68057fb57f5d3377"
+ },
+ "walk households-a.json unmarried 1": {
+  "drawing": false,
+  "doc": "4e96c038fddebba4",
+  "write": "223f72270155bb74"
+ },
+ "walk households-a.json home 0": {
+  "drawing": true,
+  "doc": "f14f64cb49937576",
+  "write": "a90beb9ab90b204d"
+ },
+ "walk households-a.json home 1": {
+  "drawing": true,
+  "doc": "2f01d7feab99da7e",
+  "write": "09b52e173f708ce0"
+ },
+ "walk households-a.json single 0": {
+  "drawing": true,
+  "doc": "9480335e126ee003",
+  "write": "e2207d011a26bfca"
+ },
+ "walk households-b.json sameYear 0": {
+  "drawing": false,
+  "doc": "47eb23dcd671615a",
+  "write": "c8e081f5ca5f2448"
+ },
+ "walk households-b.json sameYear 1": {
+  "drawing": false,
+  "doc": "be3bd6fe03a77540",
+  "write": "077cb8edbe019080"
+ },
+ "walk households-b.json apart 0": {
+  "drawing": false,
+  "doc": "57d6cf37ee7f0c46",
+  "write": "f0a5047994c9da5b"
+ },
+ "walk households-b.json apart 1": {
+  "drawing": false,
+  "doc": "099eaaab402aa5de",
+  "write": "aab3138d261bbc56"
+ },
+ "walk households-b.json oneDrawing 0": {
+  "drawing": false,
+  "doc": "38baef4e8e395b5e",
+  "write": "225973f9e7420a58"
+ },
+ "walk households-b.json oneDrawing 1": {
+  "drawing": true,
+  "doc": "27294c015e3b20e4",
+  "write": "00a811e67205b56c"
+ },
+ "walk households-b.json ladder 0": {
+  "drawing": false,
+  "doc": "8228b390945c26f6",
+  "write": "f1b69c331002af11"
+ },
+ "walk households-b.json ladder 1": {
+  "drawing": true,
+  "doc": "6132ec99376779cc",
+  "write": "8b888937c6f4fc77"
+ },
+ "walk households-b.json small 0": {
+  "drawing": false,
+  "doc": "075439a691b141a1",
+  "write": "9980f0326784ff9b"
+ },
+ "walk households-b.json small 1": {
+  "drawing": false,
+  "doc": "8200af078227c791",
+  "write": "23fe6be4c45876df"
+ },
+ "walk households-b.json large 0": {
+  "drawing": false,
+  "doc": "024b9259d49064dc",
+  "write": "fb6b79da259fa059"
+ },
+ "walk households-b.json large 1": {
+  "drawing": false,
+  "doc": "674cf35018b0b713",
+  "write": "3d855c28f096be60"
+ },
+ "walk households-b.json single 0": {
+  "drawing": false,
+  "doc": "099eaaab402aa5de",
+  "write": "aab3138d261bbc56"
+ },
+ "walk savers.json onCourse 0": {
+  "drawing": false,
+  "doc": "52da9ab594725443",
+  "write": "0d10bf7fcb3f8153"
+ },
+ "walk savers.json ahead 0": {
+  "drawing": false,
+  "doc": "50852da529ae14f2",
+  "write": "2c06da8172d2e1f4"
+ },
+ "walk savers.json large3 0": {
+  "drawing": false,
+  "doc": "1c82c73c3eb11004",
+  "write": "7e9b9c53f2b2d8c5"
+ }
+}

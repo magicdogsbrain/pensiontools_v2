@@ -58,8 +58,9 @@ async function pageOf(c) {
     d.querySelectorAll('[data-rv-take], [data-rv-try]').forEach((x) => x.remove());
     d.querySelectorAll(HOW_SHORT).forEach((x) => x.remove());
     // the quiet links to the facts card on a locked plan ("Not right? You can put it right.", src/ui/factReviewView.js) came
+    // (7.32.0) the link "Not right? You can say what you hold." to the card on Settings is taken out the same way (tests/heldSay.test.js).
     // with the same release and are pinned by tests/factsUnderLock.identity.test.js: taken out here, with the space before each
-    d.querySelectorAll('a[data-fact-link]').forEach((a) => { const b = a.previousSibling; if (b && b.nodeType === 3) b.textContent = b.textContent.replace(/\s+$/, ''); a.remove(); });
+    d.querySelectorAll('a[data-fact-link], a[data-held-link]').forEach((a) => { const b = a.previousSibling; if (b && b.nodeType === 3) b.textContent = b.textContent.replace(/\s+$/, ''); a.remove(); });
     d.querySelectorAll('p.rv-fact-link').forEach((x) => { if (!x.textContent.trim()) x.remove(); });
     cannotRowsAsBefore(d, P.rv);   // (7.29.0) a row that cannot be bought says so in words: as 7.28.0 printed it, for the digest
     // (7.32.0) the line of what was taken this tax year back in its earlier words (tests/helpers/takenWordsBefore.js): only its words moved

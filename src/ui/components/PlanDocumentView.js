@@ -27,6 +27,7 @@ import { yearTakenOf } from '../../reading/income.js';
 import { takesAsDrawn } from '../../services/BeforeTax.js';
 import { monthsOf } from '../../services/PaidYear.js';
 import { potsAsOfWords, startedAtLock, pricedWholeFirstYear } from '../../reading/drawingToday.js';
+import { pricedWords, pricedTableWords } from '../../reading/lockFromToday.js';
 import { FACT, factId } from '../../reading/facts.js';
 import { GUARDRAIL_FACTS, TAKEN_FACTS, PLAN_MIX_SLOTS, POT_FROM_FIND, sentenceHtml } from '../../reading/sentenceMarks.js';
 import { planYearSentence, stepSentence, ladderSentence, potSentence, WHERE_KEYS, stepKeysOf, STEP_FINDS } from '../../reading/where.js';
@@ -203,6 +204,8 @@ export function planDocumentHtml(doc, r = {}) {
   // settings", or a move of the plan's start (6.53.0) — says the day it was written, not the lock's.
   // its end age said in the one rule (PlanDocument.timingWords: a document written before 7.9.0 said one year less)
   if (t.text) h += '<p>' + (r.whereAmI ? '<span class="hint">' + writtenWhen(d) + ': </span>' : '') + esc(timingWords(d)) + '</p>';
+  // (7.32.0) a lock made in the plan's drawing years was priced from its day: what it priced, as written (src/reading/lockFromToday.js)
+  { const pw = pricedWords(d); if (pw) h += '<p class="hint" data-priced-day="1">' + esc(pw) + '</p>'; }
 
   // Timeline: picture + table
   let tl = '';
@@ -252,6 +255,7 @@ export function planDocumentHtml(doc, r = {}) {
     tl += '<div class="section-title" style="font-size:13px;margin-top:10px;">Year by year</div>' + table(head, rows)
       + '<p class="hint">' + (share == null ? 'Income as locked is the total for the year in today\'s money, counted as if every pound were taxed.' : 'Income before tax is what is taken in the year (a part year: its months, from the month the plan starts to March), in today\'s money, with a tax-free part taken as the plan takes it.') + ' "From the market" is the median future\'s contribution over and above the guaranteed layers' + (anyContract ? ' and the rungs bought by contract' : '') + '.'
       + (rot ? ' ' + esc(rot.words) : '')
+      + (pricedTableWords(d) ? ' ' + esc(pricedTableWords(d)) : '')
       + (asOf ? ' The plan was locked in plan year ' + asOf.planYear + ', on the pots as they stood in ' + esc(asOf.month) + ': plan year ' + asOf.planYear + ' here is the twelve months from that month, at plan year ' + asOf.planYear + '\'s figures, and each later year the twelve months after it. The years marked "lived" had already been lived: they show the plan\'s own figures, and nothing was run or bought for them.' : '')
       + '</p>';
   }

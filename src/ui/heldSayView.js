@@ -21,7 +21,7 @@ const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 
 export const HELD_SAY_WORDS = Object.freeze({
   title: 'What you hold today',
-  intro: 'Your plan stays as you locked it. If what your pension holds has changed since you last recorded a month, or you have not recorded one, you can say what it holds today. This is a fact about today: it changes nothing in your plan, and the Review tests your plan on it.',
+  intro: 'Your plan stays as you locked it. If what your pension holds has changed since you last recorded a month, or you have not recorded one, you can say what it holds today. This is a fact about today. It changes nothing in your plan.',
   button: 'Say what you hold',
   save: 'Keep this as what I hold today', cancel: 'Cancel', saving: 'Saving…',
   boxes: { cash: 'Cash in your pension (£)', bonds: 'Gilts and bonds in your pension (£)', shares: 'Shares in your pension (£)', other: 'Anything else in your pension (£)', isa: 'Your ISAs and savings (£)', taxable: 'Your taxable account (£)' },

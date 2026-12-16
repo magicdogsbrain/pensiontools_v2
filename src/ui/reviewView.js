@@ -10,7 +10,7 @@
  *   levelWords(lv, rv)        the words of one level of sureness
  */
 import { inShortOf, monthWords, dayWords, monthsAt, LEVELS, testWordsOf, saverSentenceOf, roundMoney } from '../services/Review.js';
-import { countSentenceOf, yearsPaidWords, closedShortWords, shortTimingWords, cannotRowWords } from './fromHereView.js';
+import { countSentenceOf, yearsPaidWords, closedShortWords, shortTimingWords, cannotRowWords, howShortWords } from './fromHereView.js';
 import { pctText, CHANCE_BARS, leftText } from '../services/OneAnswer.js';
 import { barChartSvg, lineChartSvg, linesChartSvg } from './lineChart.js';
 import { incomeLayersSvg } from './incomeLayersGraphic.js';
@@ -122,8 +122,10 @@ function whereSection(rv) {
 /** Whether what is held differs from what the plan holds today (src/services/HeldAgainstPlan.js), on a way that pays by contract. */
 const heldDiffersOf = (rv) => !!(rv && rv.heldVsPlan && rv.heldVsPlan.differs);
 
-/** The one sentence under the two columns: the page's figures are the plan's. */
+/** The one sentence under the two columns: the page's figures are the plan's (a way that cannot be tested on what is held). */
 export const HELD_PLAN_SENTENCE = 'The chance and the figures on this page are worked out on what your plan holds, not on what you hold.';
+/** (7.32.0) The same, where the page's figures are worked out on what is held (the test is waiting for, or could not run, the comparison). */
+export const HELD_ON_HELD_SENTENCE = 'The chance and the figures on this page are worked out on what you hold.';
 
 /** Where the plan's column comes from, in words: its gilts, the cash for its cash years and the money left over, kept in shares or cash. */
 export function planHoldsWords(P) {
@@ -163,7 +165,7 @@ export function heldSection(rv) {
   const T = rv.heldTest;
   if (T && T.state === 'done' && T.plan && T.held) return h + heldTestHtml(T, rv.tryFall ? tryFormHtml(rv) : '');
   if (T && T.state === 'working') h += working(T.workingText || HELD_WORKING);
-  h += '<p data-rv-held-sentence="1">' + esc(HELD_PLAN_SENTENCE) + '</p>';
+  h += '<p data-rv-held-sentence="1">' + esc(rv.onHeld ? HELD_ON_HELD_SENTENCE : HELD_PLAN_SENTENCE) + '</p>';
   if (T && T.state === 'no' && T.no === 'wayNotHeld') h += '<p data-rv-held-cannot="1">' + esc(HELD_CANNOT) + '</p>';
   return h;
 }
@@ -183,10 +185,14 @@ function saidSection(rv) {
 // ---- 2c. The test on what you hold (7.28.0) ----------------------------------------------------------------------------------
 
 /** The words of the test on what is held: every line the block can show, so the tests can hold them. */
-export const HELD_WORKING = 'Testing your plan on what you hold…';
+export const HELD_WORKING = 'Setting what you hold beside what your plan holds…';
 export const HELD_CANNOT = 'This way of drawing cannot be tested on what you hold yet.';
-export const HELD_REST_SENTENCE = 'The rest of this page is worked out on what your plan holds.';
-export const HELD_ROWS = Object.freeze({ plan: 'As your plan holds it', held: 'As you hold it today' });
+export const HELD_REST_SENTENCE = 'The rest of this page is worked out on what you hold.';
+/**
+ * The rows (7.32.0): the answer first — what you hold (`held`), or, where what is held cannot be read, what the plan holds
+ * (`own`) — then the comparison (`plan`): the same test if what you hold were what your plan holds.
+ */
+export const HELD_ROWS = Object.freeze({ held: 'As you hold it', plan: 'If you held what your plan holds', own: 'As your plan holds it' });
 export const HELD_COUNTED_HEAD = 'How what you hold was counted';
 /** Where the gilts are counted from their worth against the ladder's cost: a platform's price moves with interest rates, so the person can say what each rung pays instead. */
 export const HELD_TYPE_RUNGS = ' If only their price has moved, you can type what each rung will pay on Moving, and they are counted from that.';
@@ -207,13 +213,13 @@ function countCell(S, futures) {
 /** The futures that fall short on a side, counted out of `futures` (a side with one future: none or all of them). */
 export const shortOutOf = (S, futures) => (S.one ? (S.short ? futures : 0) : S.short);
 
-/** The sentence reading the two counts. */
+/** The sentence reading the two counts: the answer (as you hold it), then the comparison. */
 export function heldCountSentence(T) {
   const F = T.held.futures;
-  const d = shortOutOf(T.held, F) - shortOutOf(T.plan, F);
-  if (d === 0) return 'Held as you hold it, the same number of futures pay in full.';
+  const d = shortOutOf(T.plan, F) - shortOutOf(T.held, F);
+  if (d === 0) return 'If you held what your plan holds, the same number of futures would pay in full.';
   const n = Math.abs(d);
-  return 'Held as you hold it, ' + n0(n) + ' ' + (d > 0 ? 'more' : 'fewer') + (n === 1 ? ' future in ' : ' futures in ') + n0(F) + (n === 1 ? ' falls' : ' fall') + ' short than as your plan holds it.';
+  return 'If you held what your plan holds, ' + n0(n) + ' ' + (d > 0 ? 'more' : 'fewer') + (n === 1 ? ' future in ' : ' futures in ') + n0(F) + ' would fall short than as you hold it.';
 }
 
 /** When the futures that fall short as held first do so: the earliest tax year and the one by which half have. '' when none. */
@@ -241,6 +247,12 @@ function orderWords(T, outside) {
   return 'A year your gilts do not pay is paid from ' + kinds[0] + ' first, then from ' + kinds.slice(1, -1).map((w) => w + ', then from ').join('') + kinds[kinds.length - 1] + '.';
 }
 
+/** (7.32.0) What the gilts held were set against: the plan's ladder at the day's prices (with their date), or at its own yield. */
+export function giltsValuedWords(G) {
+  if (G.at === 'day') return 'Your gilts, ' + pounds(G.held) + ', were set against what your plan’s ladder for the years left is worth at the day’s gilt prices, ' + pounds(G.plan) + ' (the real-yield curve of ' + dayWords(G.asOf) + '), so a move in gilt prices alone does not count as gilts missing.';
+  return 'Your gilts, ' + pounds(G.held) + ', were set against what your plan’s ladder for the years left costs at the yield your plan keeps, ' + pounds(G.plan) + ': the day’s gilt prices could not be read, so a move in gilt prices can show as gilts missing or over.';
+}
+
 /** One plain line for each thing assumed: the mapping's `said`, then the run's `assumes`. */
 export function heldCountedLines(T) {
   const said = new Set(T.said || []), as = new Set(T.assumes || []);
@@ -252,6 +264,8 @@ export function heldCountedLines(T) {
     out.push({ k: 'giltsShareOfLadder', text: 'Your gilts come to ' + p + '% of what your plan’s ladder costs today, so each of its years is counted as paying ' + p + '%.' + HELD_TYPE_RUNGS });
   }
   if (said.has('giltsOverLadder')) out.push({ k: 'giltsOverLadder', text: 'Your gilts are counted as your plan’s ladder, and what they come to above its cost today as bonds outside it.' + HELD_TYPE_RUNGS });
+  // (7.32.0) which value of the plan's ladder the gilts were set against, and the date of the tool's prices
+  if (T.gilts && !said.has('rungsTyped')) out.push({ k: 'giltsValuedAt', text: giltsValuedWords(T.gilts) });
   if (T.cashYears) out.push({ k: 'cashYears', text: 'The years your plan pays from its cash are paid from your money outside the ladder, as any year your gilts do not pay.' });
   if (as.has('ladderYearsOutsidePlan')) out.push({ k: 'ladderYearsOutsidePlan', text: 'Rungs for years before this tax year or after your plan ends are left out.' });
   if (as.has('rungSurplusToCash')) out.push({ k: 'rungSurplusToCash', text: 'A year your gilts pay more than it needs puts the rest in cash.' });
@@ -287,10 +301,11 @@ export function heldTestHtml(T, tryHtml = '') {
   const F = (sides.find((S) => !S.one) || sides[0] || T.plan).futures;
   const age = (sides[0] && sides[0].endAge) || T.plan.endAge;
   const left = (S) => (S.left ? rounded(S.left.middle) : '—');
-  const rowList = [['plan', T.plan, HELD_ROWS.plan], ...(T.held ? [['held', T.held, HELD_ROWS.held]] : []), ...(K ? [['take', K.side, takeRowLabel(K)]] : []), ...(Fa ? [['fall', Fa.side, fallRowLabel(Fa)]] : [])];
+  const rowList = [...(T.held ? [['held', T.held, HELD_ROWS.held], ['plan', T.plan, HELD_ROWS.plan]] : [['plan', T.plan, T.onHeld ? HELD_ROWS.held : HELD_ROWS.own]]), ...(K ? [['take', K.side, takeRowLabel(K)]] : []), ...(Fa ? [['fall', Fa.side, fallRowLabel(Fa)]] : [])];
   const rows = rowList.map(([k, S, label]) => '<tr data-rv-held-test-row="' + k + '"><td>' + esc(label) + '</td><td>' + esc(countCell(S, F)) + '</td><td>' + esc(left(S)) + '</td></tr>');
   let h = table(['', 'Paid in full to ' + age, 'Left at ' + age + ', middle future'], rows, ' data-rv-held-test="1"');
-  if (T.plan.one) h += '<p class="hint">' + esc('As your plan holds it, nothing moves with markets, so every future is the same.') + '</p>';
+  if (T.held && T.plan.one) h += '<p class="hint">' + esc('If you held what your plan holds, nothing would move with markets, so every future would be the same.') + '</p>';
+  else if (!T.held && T.plan.one) h += '<p class="hint">' + esc((T.onHeld ? 'As you hold it' : 'As your plan holds it') + ', nothing moves with markets, so every future is the same.') + '</p>';
   if (T.held) {
     h += '<p data-rv-held-count="1">' + esc(heldCountSentence(T)) + '</p>';
     const when = heldWhenSentence(T);
@@ -314,7 +329,7 @@ export function heldTestHtml(T, tryHtml = '') {
   }
   h += tryHtml;
   if (T.rerunning) h += working(T.workingText || HELD_WORKING);
-  h += '<p data-rv-held-sentence="1">' + esc(HELD_REST_SENTENCE) + '</p>';
+  if (T.held || T.onHeld) h += '<p data-rv-held-sentence="1">' + esc(HELD_REST_SENTENCE) + '</p>';
   if (K) h += '<p data-rv-take-sentence="1">' + esc(TAKE_REST_SENTENCE) + '</p>';
   return h;
 }
@@ -357,7 +372,7 @@ export function takeAmountWords(said) {
 }
 
 /** The take row's label: as you hold it, or (what is held not differing) as the plan holds it. */
-export const takeRowLabel = (K) => (K.differs ? 'As you hold it and take it: ' : 'As your plan holds it, taking ') + takeAmountWords(K.said);
+export const takeRowLabel = (K) => (K.differs ? 'As you hold it and take it: ' : K.onHeld ? 'As you hold it, taking ' : 'As your plan holds it, taking ') + takeAmountWords(K.said);
 
 /** The try's rule in words: "shares 30% below their high, the last 5 years sold". */
 export const fallRuleWords = (sale) => 'shares ' + sale.fall + '% below ' + (sale.from === 'start' ? 'today’s level' : 'their high') + ', the ladder’s last ' + sale.lastYears + ' years sold';
@@ -371,17 +386,21 @@ function compareWords(S, base, F, lead, than) {
   return lead + ', ' + n0(n) + ' ' + (d > 0 ? 'more' : 'fewer') + (n === 1 ? ' future in ' : ' futures in ') + n0(F) + (n === 1 ? ' falls' : ' fall') + ' short than ' + than + '.';
 }
 
-/** The take row against the plan's: 7.28.0's sentence, extended. */
+/** The page's answer row (7.32.0): as you hold it where that was tested, else the plan's own; and its words for a comparison. */
+const answerSideOf = (T) => T.held || T.plan;
+const answerWordsOf = (T) => (T.held || T.onHeld ? 'as you hold it' : 'as your plan holds it');
+
+/** The take row against the page's answer: 7.28.0's sentence, extended. */
 export function takeCountSentence(T, F) {
   const K = T.take;
-  return compareWords(K.side, T.plan, F, (K.differs ? 'Held as you hold it and taking ' : 'Taking ') + takeAmountWords(K.said), 'as your plan holds it');
+  return compareWords(K.side, answerSideOf(T), F, 'Taking ' + takeAmountWords(K.said), answerWordsOf(T) + ', taking what your plan sets out');
 }
 
 /** The try's row against the row above it. */
 export function fallCountSentence(T, F) {
   const Fa = T.fall;
   const above = Fa.over === 'take' ? T.take.side : Fa.over === 'held' ? T.held : T.plan;
-  return compareWords(Fa.side, above, F, 'After a fall, with the sale', 'in the row above');
+  return compareWords(Fa.side, above, F, 'After a fall, with the sale', 'without the sale');
 }
 
 /** When a side's failing futures first fall short (7.28.0's sentence, for any row). '' when none. */
@@ -494,19 +513,16 @@ export function takeShortLine(T) {
   const S = T.take.side;
   const sides = [T.held, S, T.fall && T.fall.side].filter(Boolean);
   const F = (sides.find((x) => !x.one) || S).futures;
-  const a = F - shortOutOf(S, F), b = F - shortOutOf(T.plan, F);
+  const a = F - shortOutOf(S, F), b = F - shortOutOf(answerSideOf(T), F);
   if (a === b) return null;
-  return (T.take.differs ? 'Held as you hold it and taking ' : 'Taking ') + takeAmountWords(T.take.said) + ', your plan pays in full in ' + n0(a) + ' of ' + n0(F) + ' futures; as your plan holds it, ' + n0(b) + '.';
+  return 'Taking ' + takeAmountWords(T.take.said) + ', your plan pays in full in ' + n0(a) + ' of ' + n0(F) + ' futures; taking what it sets out, ' + n0(b) + '.';
 }
 
-/** "In short", one more line when the two counts differ. */
-export function heldShortLine(T) {
-  if (!T || T.state !== 'done' || !T.plan || !T.held) return null;
-  const F = T.held.futures;
-  const a = F - shortOutOf(T.held, F), b = F - shortOutOf(T.plan, F);
-  if (a === b) return null;
-  return 'As you hold it today, your plan pays in full in ' + n0(a) + ' of ' + n0(F) + ' futures; as your plan holds it, ' + n0(b) + '.';
-}
+/**
+ * "In short" (7.32.0): the answer is stated once, and it is the count on what you hold (the page's own test), so no second
+ * count is set beside it as a rival. Kept so a caller that asks gets nothing to add.
+ */
+export function heldShortLine() { return null; }
 
 // ---- 3. What has changed -------------------------------------------------------------------------------------------------
 
@@ -587,8 +603,9 @@ const changeText = (rv, c, base) => {
 /** The count from today's figures, as one sentence (a plan being drawn): "From today's figures, to age 95: of 1,000 futures, …". */
 export function lastsSentenceOf(rv) {
   const d = rv.lasts;
-  if (oneFuture(rv)) return d.short ? 'From today\'s figures the plan falls short at age ' + d.timing.ages.earliest + ', before ' + d.endAge + '.' : 'From today\'s figures the plan pays in full for all ' + d.years + ' years, to age ' + d.endAge + '.';
-  return 'From today\'s figures, to age ' + d.endAge + ': ' + countSentenceOf(d).replace(/^Of/, 'of');
+  const from = rv.onHeld ? 'On what you hold today' : 'From today\'s figures';   // (7.32.0) the test on what is held says so
+  if (oneFuture(rv)) return d.short ? from + ' the plan falls short at age ' + d.timing.ages.earliest + ', before ' + d.endAge + '.' : from + ' the plan pays in full for all ' + d.years + ' years, to age ' + d.endAge + '.';
+  return from + ', to age ' + d.endAge + ': ' + countSentenceOf(d).replace(/^Of/, 'of');
 }
 
 /** The line under the count: the share of the futures, the ages and the figures it starts from (or, for one future, why one). */
@@ -651,6 +668,7 @@ function lastsSection(rv) {
   if (d.short > 0) {
     const t = d.timing;
     h += '<p>' + esc(shortTimingWords(d, { review: true })) + '</p>';
+    { const hs = howShortWords(d); if (hs) h += '<p data-rv-how-short="1">' + esc(hs) + '</p>'; }
     const marks = [{ at: t.earliest, word: 'earliest' }];
     if (t.middle !== t.earliest) marks.push({ at: t.middle, word: 'half by here' });
     h += '<div class="machine-scroll rv-chart">' + barChartSvg(t.byYear, { xLabel: (i) => 'Age ' + age(i), marks, tip: (v, i) => n0(v) + (v === 1 ? ' future' : ' futures') + ' first fell short in the year from age ' + age(i), label: 'When the futures that fell short first did so, year by year' }) + '</div>';

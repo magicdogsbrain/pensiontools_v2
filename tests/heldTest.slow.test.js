@@ -1,10 +1,11 @@
 /**
- * 7.28.0: on a gilt ladder plan, the Review tests what you hold beside what your plan holds. On the made-up people and the
- * corpus, through the real engine:
+ * 7.28.0: on a gilt ladder plan, the Review tests what you hold beside what your plan holds. 7.32.0: the test on what you
+ * hold is the page's answer (src/reading/testToday.js `held`); what your plan holds is the row set beside it. On the made-up
+ * people and the corpus, through the real engine:
  *   1. held as the plan holds it gives the plan's result (the count exactly; what is left as the two readings of today allow)
- *   2. the plan's side is the page's own figure ("From today's figures"), exactly; the held side is that run with `held` added
- *   3. the run goes to the engine worker only; if it cannot run there, 7.27.0's sentence stays and nothing else is said
- *   4. the choice for other holdings runs the held side again; reading saves nothing
+ *   2. the held row is the page's own figure, exactly (the test today on what is held); the plan's row is that run without `held`
+ *   3. if the engine worker cannot run it, the page runs it itself, as every run of the page: the same answer
+ *   4. the choice for other holdings runs the held row again; reading saves nothing
  *   5. the fall: less in cash and shares than the plan's cash years need, futures fall short inside those years, the tax year said
  * Every person and figure here is made up.
  */
@@ -15,7 +16,10 @@ import { variants, CORPUS_NOW } from './helpers/heldCorpus.js';
 import { heldForTestOf } from '../src/services/HeldForTest.js';
 import { heldSideOf } from '../src/ui/heldTest.js';
 import { fromHereOf } from '../src/services/FromHere.js';
-import { HELD_PLAN_SENTENCE, HELD_REST_SENTENCE, HELD_CANNOT } from '../src/ui/reviewView.js';
+import { HELD_PLAN_SENTENCE, HELD_REST_SENTENCE, HELD_CANNOT, HELD_ROWS } from '../src/ui/reviewView.js';
+import { testTodayOf, runWithHeld } from '../src/reading/testToday.js';
+import { contextFor } from '../src/reading/context.js';
+import { enginePlanOf } from '../src/reading/gather.js';
 import { decisionSettingsChecksum } from '../src/services/PlanCommit.js';
 
 const JO = { total: 430000, cash: 20000, shares: 150000 };
@@ -87,59 +91,77 @@ describe('1. held as the plan holds it gives the plan\'s result', () => {
   }, 900000);
 });
 
-describe('2. the plan\'s side is the page\'s own figure; the held side is that run with `held` added', () => {
+/**
+ * The page's answer read independently (7.32.0): the test today on the day, run on what is held when it is, and the same copy
+ * without `held` (if what is held were what the plan holds), each read by fromHereOf.
+ */
+function answerSides(plan, now = JO_NOW) {
+  return at(now, () => {
+    const ctx = contextFor(plan, { now, plans: [plan] });
+    const T = testTodayOf(plan, ctx, { planOf: (x) => enginePlanOf({ settings: x, now: now.toISOString() }) });
+    const H = runWithHeld(T).held || null;
+    const one = workerRun(T.settings, now, H);
+    const bare = workerRun(T.settings, now);
+    return { T, H, one, lasts: fromHereOf(one.r, one.p), bareLasts: fromHereOf(bare.r, bare.p) };
+  });
+}
+
+describe('2. the held row is the page\'s own figure; the plan\'s row is that run without `held`', () => {
   const people = () => [
     ['Jo', withMonth(joPlan(), JO), JO_NOW],
     ['Jo with other holdings', withMonth(joPlan(), { total: 430000, cash: 20000, shares: 120000, other: 30000 }), JO_NOW],
     ['Sam', samPlan(), JO_NOW]
   ];
-  it('Jo and Sam: the plan\'s row is "From today\'s figures", exactly; the held side is one worker job on the same copy', async () => {
+  it('Jo and Sam: the page\'s answer is the test today on what is held, exactly; the plan\'s row is one worker job on the same copy', async () => {
     for (const [name, plan, now] of people()) {
+      const A = answerSides(plan, now);
+      expect(A.H, name + ': tested on what is held').toBeTruthy();
       const P = await reviewPage(plan, { now });
+      expect(P.rv.lasts, name).toEqual(A.lasts);
+      const first = A.one.p.runFirstTaxYear || A.one.p.firstTaxYear;
       const T = P.rv.heldTest;
+      if (!A.T.held.differs) { expect(T == null || !T.held, name + ': what is held matches, no block').toBe(true); continue; }
       expect(T.state, name).toBe('done');
-      // the page's own reading, and the same reading as an independent run of the page's own test from today
-      const S = reviewSides(plan, { now });
-      const first = S.one.p.runFirstTaxYear || S.one.p.firstTaxYear;
-      expect(P.rv.lasts).toEqual(S.lasts);
-      expect(T.plan, name).toEqual(heldSideOf(P.rv.lasts, first));
-      expect(T.held).toEqual(heldSideOf(S.heldLasts, first));
-      const held = P.jobs.filter((j) => j.held);
-      expect(held.length, name).toBe(1);
-      expect(held[0].type).toBe('strategy');
-      expect(held[0].settings).toBe(P.jobs.find((j) => j.type === 'strategy' && !j.held).settings);   // the page's own copy
-      expect(P.doc.querySelector('[data-rv="held"]').textContent).toContain(HELD_REST_SENTENCE);
-      expect(P.doc.querySelector('[data-rv="held"]').textContent).not.toContain(HELD_PLAN_SENTENCE);
+      expect(T.held, name).toEqual(heldSideOf(P.rv.lasts, first));
+      expect(T.plan, name).toEqual(heldSideOf(A.bareLasts, first));
+      const bare = P.jobs.filter((j) => j.type === 'strategy' && !j.held);
+      expect(bare.length, name).toBe(1);
+      expect(bare[0].settings).toBe(JSON.stringify(A.T.settings));   // the page's own copy
+      const block = P.doc.querySelector('[data-rv="held"]').textContent;
+      expect(block.indexOf(HELD_ROWS.held)).toBeLessThan(block.indexOf(HELD_ROWS.plan));
+      expect(block).toContain(HELD_REST_SENTENCE);
+      expect(block).not.toContain(HELD_PLAN_SENTENCE);
     }
   }, 600000);
 
-  it('every drawing ladder plan in the corpus whose block shows: the plan\'s row is the page\'s own figure', async () => {
+  it('every drawing ladder plan in the corpus tested on what is held: the page\'s answer is that run, and the block\'s rows read it', async () => {
     let seen = 0;
     for (const v of variants().filter((x) => LADDER_WAYS.includes(x.plan.stressTool.settings.strategyId))) {
-      let S;
-      try { S = reviewSides(v.plan, { now: CORPUS_NOW }); } catch { continue; }
-      if (!S.V || !S.V.differs || !S.M || !S.M.held) continue;
+      let A;
+      try { A = answerSides(v.plan, CORPUS_NOW); } catch { continue; }
+      if (!A.H || !A.lasts) continue;
       const P = await reviewPage(v.plan, { now: CORPUS_NOW });
       seen++;
-      expect(P.rv.heldTest.state, v.name).toBe('done');
-      expect(P.rv.lasts, v.name).toEqual(S.lasts);
-      const first = S.one.p.runFirstTaxYear || S.one.p.firstTaxYear;
-      expect(P.rv.heldTest.plan, v.name).toEqual(heldSideOf(S.lasts, first));
-      expect(P.rv.heldTest.held, v.name).toEqual(heldSideOf(S.heldLasts, first));
+      expect(P.rv.lasts, v.name).toEqual(A.lasts);
+      const first = A.one.p.runFirstTaxYear || A.one.p.firstTaxYear;
+      if (A.T.held.differs) {
+        expect(P.rv.heldTest.state, v.name).toBe('done');
+        expect(P.rv.heldTest.held, v.name).toEqual(heldSideOf(A.lasts, first));
+        expect(P.rv.heldTest.plan, v.name).toEqual(heldSideOf(A.bareLasts, first));
+      }
     }
     expect(seen).toBeGreaterThanOrEqual(11);
   }, 900000);
 });
 
-describe('3. the engine worker only', () => {
-  it('when the worker cannot run it: 7.27.0\'s sentence stays, nothing else is said, nothing runs on the page', async () => {
-    const P = await reviewPage(withMonth(joPlan(), JO), { failHeld: true });
-    expect(P.rv.heldTest).toEqual({ state: 'failed' });
-    const block = P.doc.querySelector('[data-rv="held"]').textContent;
-    expect(block).toContain(HELD_PLAN_SENTENCE);
-    expect(block).not.toContain(HELD_REST_SENTENCE);
-    expect(block).not.toContain('Paid in full to');
-    expect(P.rv.lastsState).toBe('done');   // the page's own test is untouched
+describe('3. when the engine worker cannot run it', () => {
+  it('the page runs it itself, as every run of the page: the same answer, and the block beside it', async () => {
+    const plan = withMonth(joPlan(), JO);
+    const ok = await reviewPage(plan);
+    const P = await reviewPage(plan, { failHeld: true });
+    expect(P.rv.lastsState).toBe('done');
+    expect(P.rv.lasts).toEqual(ok.rv.lasts);
+    expect(P.rv.heldTest && P.rv.heldTest.held).toEqual(ok.rv.heldTest && ok.rv.heldTest.held);
   }, 300000);
   it('Pat, the schedule bought up front: its one sentence, no run', async () => {
     const P = await reviewPage(patPlan(), { mcRuns: 40, stride: 120 });
@@ -150,7 +172,7 @@ describe('3. the engine worker only', () => {
 });
 
 describe('4. the choice for other holdings, and reading saves nothing', () => {
-  it('the held side runs again on each choice; the plan\'s side does not move; the stored plan is byte for byte the same', async () => {
+  it('the held row runs again on each choice; the plan\'s row does not move; the stored plan is byte for byte the same', async () => {
     const plan = withMonth(joPlan(), { total: 430000, cash: 20000, shares: 120000, other: 30000 });
     const before = JSON.stringify(plan);
     const sum = decisionSettingsChecksum(plan.decisionTool.settings);
@@ -166,30 +188,31 @@ describe('4. the choice for other holdings, and reading saves nothing', () => {
       const T = P.win._reviewState().heldTest;
       expect(T.state).toBe('done');
       expect(T.otherAs).toBe(k);
-      expect(T.plan).toEqual(first.plan);   // the plan's side is the page's own and does not run again
+      expect(T.plan).toEqual(first.plan);   // the plan's row runs once and does not move
       expect(T.said).toContain({ gold: 'otherAsGold', singleCompany: 'otherAsSingleCompany', veryVolatile: 'otherAsVeryVolatile' }[k]);
       expect(P.doc.querySelector('[data-rv-otheras="' + k + '"]').getAttribute('aria-pressed')).toBe('true');
       seen[k] = T.held;
     }
-    expect(P.jobs.length).toBe(jobs0 + 3);
+    // gold is the page's own run: the two other choices run once each
+    expect(P.jobs.length).toBe(jobs0 + 2);
     expect(P.jobs.slice(jobs0).every((j) => j.held && j.type === 'strategy')).toBe(true);
     expect(seen.gold).toEqual(first.held);   // back to gold: the first figure again
     expect(seen.veryVolatile).not.toEqual(seen.gold);
     expect(JSON.stringify(plan)).toBe(before);
     expect(decisionSettingsChecksum(plan.decisionTool.settings)).toBe(sum);
     P.win.reviewOtherAs('nonsense');   // not a choice: nothing runs
-    expect(P.jobs.length).toBe(jobs0 + 3);
+    expect(P.jobs.length).toBe(jobs0 + 2);
   }, 600000);
   it('copy as text carries the new lines; the buttons are not copied', async () => {
     const P = await reviewPage(withMonth(joPlan(), { total: 430000, cash: 20000, shares: 120000, other: 30000 }));
     let copied = '';
     Object.defineProperty(P.win, 'navigator', { value: { clipboard: { writeText: async (t) => { copied = t; } } }, configurable: true });
     await P.win.reviewCopy();
-    expect(copied).toContain('As your plan holds it | ');
-    expect(copied).toContain('As you hold it today | ');
+    expect(copied).toContain(HELD_ROWS.held + ' | ');
+    expect(copied).toContain(HELD_ROWS.plan + ' | ');
     expect(copied).toContain('- Other holdings are counted like gold.');
     expect(copied).toContain(HELD_REST_SENTENCE);
-    expect(copied).toMatch(/Held as you hold it, \d+ (more|fewer) futures? in 1,000 falls? short than as your plan holds it\.|Held as you hold it, the same number of futures pay in full\./);
+    expect(copied).toMatch(/If you held what your plan holds, \d+ (more|fewer) futures? in 1,000 would fall short than as you hold it\.|If you held what your plan holds, the same number of futures would pay in full\./);
     expect(copied).not.toContain('You can see it counted another way');
   }, 300000);
 });
@@ -197,26 +220,22 @@ describe('4. the choice for other holdings, and reading saves nothing', () => {
 describe('5. the fall', () => {
   const lines = (P) => [...P.doc.querySelectorAll('[data-rv="held"] p')].map((x) => x.textContent);
   it('less in cash, shares and the ISA together than the plan\'s cash years need: futures first fall short inside them, the tax year named', async () => {
-    // gilts £300,000 (within the margin of the plan's, so its ladder in full), cash £5,000, shares £15,000; the plan can still
-    // buy its way from the pension and the ISA, so the plan's own test runs
-    const plan = withMonth(joPlan(), { total: 320000, cash: 5000, shares: 15000 });
-    const S = reviewSides(plan);
-    expect(S.M.said[0]).toBe('giltsAsPlanLadder');
-    expect(S.V.plan.cash).toBeGreaterThan(5000 + 15000 + S.one.p.isa);
+    // cash £5,000, shares £15,000 and gilts the plan's ladder at the day's prices (so its ladder in full): less beside the
+    // ladder than the plan's cash years need
+    const A0 = answerSides(withMonth(joPlan(), JO));
+    const gilts = Math.round(A0.T.held.gilts.plan);
+    const plan = withMonth(joPlan(), { total: gilts + 20000, cash: 5000, shares: 15000 });
+    const A = answerSides(plan);
+    expect(A.T.held.said[0]).toBe('giltsAsPlanLadder');
+    expect(A.T.held.V.plan.cash).toBeGreaterThan(5000 + 15000 + A.one.p.isa);
     const P = await reviewPage(plan);
-    const T = P.rv.heldTest;
+    const L = P.rv.lasts;
     const cashYears = [2026, 2027];   // the plan's cash years from today (this year's payments to come, then 2027/28)
-    expect(T.held.failYears.length).toBeGreaterThan(0);
-    expect(cashYears).toContain(T.held.failYears[0].taxYear);
-    expect(T.held.failYears.filter((x) => cashYears.includes(x.taxYear)).reduce((t, x) => t + x.n, 0)).toBeGreaterThan(T.held.futures / 2);
+    const first = A.one.p.runFirstTaxYear || A.one.p.firstTaxYear;
+    const fails = heldSideOf(L, first).failYears;
+    expect(fails.length).toBeGreaterThan(0);
+    expect(cashYears).toContain(fails[0].taxYear);
+    expect(fails.filter((x) => cashYears.includes(x.taxYear)).reduce((t, x) => t + x.n, 0)).toBeGreaterThan(L.futures / 2);
     expect(lines(P).some((t) => t.includes('first fall short in 2027/28') || t.includes('first falls short in 2027/28'))).toBe(true);
-  }, 300000);
-  it('Jo after a fall (cash and shares together less than the cash years need): some futures fall short in 2027/28, and the page says so', async () => {
-    const P = await reviewPage(withMonth(joPlan(), { total: 314000, cash: 5000, shares: 25000 }));
-    const T = P.rv.heldTest;
-    expect(T.held.short).toBeGreaterThan(T.plan.short);
-    expect(T.held.failYears[0].taxYear).toBe(2027);
-    expect(lines(P).join(' ')).toMatch(/fall short in 2027\/28/);
-    expect(P.doc.querySelector('[data-rv="short"]').textContent).toMatch(/As you hold it today, your plan pays in full in [\d,]+ of 1,000 futures; as your plan holds it, [\d,]+\./);
   }, 300000);
 });

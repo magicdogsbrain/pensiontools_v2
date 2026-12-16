@@ -94,6 +94,8 @@ function ladderLine(s, locked, atStop = null, now = null, lockedPots = null, tod
   const name = LADDER_NAMES[s.strategyId];
   // (7.26.0) a plan that has stopped and is not locked buys from what is held (PlanReading.withHeldPots), said where from;
   // (7.29.0) a plan drawing is tested from today's figures, said in the test today's words (src/reading/testToday.js)
+  // (7.32.0) a plan tested on what is held: no run buys the ladder; the sentence before this says what is tested
+  if (today && today.held) return `This plan's way of drawing is the ${name}. Every run tests what you hold: the gilts you hold are never bought again at the day's prices; cash keeps its value against prices, and shares follow the test's futures after charges.`;
   const held = heldWords(s, now);
   const from = today && today.start ? todayFrom(today, locked, lockedPots, now) : held ? 'what you hold, ' + held.said : locked === true ? lockedWords(lockedPots, now) : L.pinned ? 'the pension total in this strategy\'s own settings' : 'the total of your <strong>Settings</strong> fund boxes';
   let text;

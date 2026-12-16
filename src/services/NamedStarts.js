@@ -6,8 +6,9 @@
  * through pnvDecadeSeries (stressTest pnvRun, on the plan the family's own test ran); Ladder & Ratchet and Floor & Flex
  * read their window from the same window set their test used (runLadderWindows / runFlexWindows); a contract strategy
  * has nothing to replay — every year is bought; the gilt ladder + rotation replays the window its test walked (rotationReplay). The other strategies have no per-start record yet (kind 'none').
+ * (7.32.0) A gilt ladder tested on what is held (`p.held`): each start replayed as the held test walked it (kind 'held').
  */
-import { pnvDecadeSeries, pnvFamilyPlan, rotationReplay } from '../strategies/stressTest.js';
+import { pnvDecadeSeries, pnvFamilyPlan, rotationReplay, heldReplay } from '../strategies/stressTest.js';
 import { deriveCompareConfigs } from '../strategies/compareRunner.js';
 import { runLadderWindows } from '../strategies/LadderAndRatchet.js';
 import { runFlexWindows } from '../strategies/FloorAndFlex.js';
@@ -50,6 +51,16 @@ export function namedStartRows(strategyId, p, starts = NAMED_STARTS) {
   const years = Math.max(1, +p.durationYears || 35);
   const lastStart = lastFullStartYear(years);
   const base = (st) => ({ year: st.year, label: st.label, available: false });
+  // (7.32.0) a gilt ladder tested on what is held (p.held): each start replayed as the held test walked it
+  if (p.held && (strategyId === 'full-il-gilt' || strategyId === 'gilt-rotation')) {
+    return starts.map((st) => {
+      if (st.year > lastStart) return { ...base(st), kind: 'held', tooShort: true, lastStart };
+      const w = heldReplay(strategyId, p, st.year);
+      if (!w) return { ...base(st), kind: 'none' };
+      if (w.tooShort) return { ...base(st), kind: 'held', tooShort: true, lastStart };
+      return { ...base(st), kind: 'held', available: true, failed: w.failAge != null, failAge: w.failAge, terminal: w.terminal, worst12: w.worst12, firedAge: w.triggeredYear != null ? w.startAge + w.triggeredYear : null };
+    });
+  }
   // A gilt ladder with its money left over in shares (6.35.0): the income is still bought; only what is left moves.
   if (CONTRACT.includes(strategyId)) return starts.map((st) => ({ ...base(st), kind: 'contract', available: true, ...(p.params && p.params.spareGrowth ? { spareGrowth: true } : {}) }));
   if (PNV_FAMILY.includes(strategyId)) {

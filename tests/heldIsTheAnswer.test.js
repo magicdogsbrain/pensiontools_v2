@@ -1,0 +1,249 @@
+/**
+ * 7.32.0: on a gilt ladder way, for a plan in its drawing years with a dated reading of the pension by kind, THE test today is
+ * the test on what is held (src/reading/testToday.js `held`). Gilts held are set against the plan's ladder at the day's prices
+ * (services/LadderAtDayPrices.js), so a move in gilt prices alone does not move the answer. Wherever the futures that fall
+ * short are counted, how short is said too (FromHere.howShortOf, fromHereView.howShortWords).
+ *
+ *   1. gilt prices alone do not move the answer; with the day's yields moved, a record as far down counts as the ladder in full
+ *   3. no page says "cannot be bought" when the plan is tested on what is held
+ *   5. holdings that match the plan exactly: the plan's own result, figure for figure, and no block
+ *   6. how short, to the pound, on hand-made runs; nothing new when nothing falls short
+ *   7. reading saves nothing; the engine and stored versions do not move
+ * (2, the pages agree, is in tests/testToday.test.js with Lee; 4, nothing else moves, in tests/heldIsTheAnswer.identity.test.js.)
+ *
+ * Lee (tests/helpers/leeHeld.js) is made up: a locked full ladder whose November record holds gilts, cash and shares. Every
+ * person and figure here is made up.
+ */
+import { describe, it, expect } from 'vitest';
+import { JSDOM } from 'jsdom';
+import { JO_OPEN, asRead } from './helpers/joOneAnswer.js';
+import { leePlan, leeWithNovember, LEE_NOVEMBER } from './helpers/leeHeld.js';
+import { reviewPage } from './helpers/joHeld.js';
+import { testTodayOf, runWithHeld } from '../src/reading/testToday.js';
+import { contextFor } from '../src/reading/context.js';
+import { lastsInputOf, enginePlanOf } from '../src/reading/gather.js';
+import { tryStartOf } from '../src/reading/tryStart.js';
+import { potAtStop } from '../src/reading/atStop.js';
+import { tryIncomeStartOf, tryIncomeYearOf } from '../src/reading/tryIncome.js';
+import { dayKeyOf } from '../src/reading/clock.js';
+import { stressTestStrategy, STRATEGY_NAMES, shortReportOf } from '../src/strategies/stressTest.js';
+import { fromHereOf, howShortOf } from '../src/services/FromHere.js';
+import { howShortWords } from '../src/ui/fromHereView.js';
+import { installFromHere } from '../src/ui/fromHereUi.js';
+import { testTodayAnswerOf } from '../src/ui/testTodayView.js';
+import { testTodayLeadHtml } from '../src/ui/components/PlanDocumentView.js';
+import { ladderAtDayPricesOf, DAY_CURVE } from '../src/services/LadderAtDayPrices.js';
+import { ENGINE_VERSION } from '../src/strategies/version.js';
+import { SCHEMA_VERSION } from '../src/storage/schema.js';
+
+const MC = 120, STRIDE = 24;
+const NOW = JO_OPEN, TODAY_ISO = '2026-12-11';
+const text = (html) => String(html || '').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, '\'').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+const plainRun = (x) => JSON.parse(JSON.stringify(x, (k, v) => (typeof v === 'function' ? undefined : v)));
+const build = (s) => { const p = enginePlanOf({ settings: s, now: NOW.toISOString() }); p.mcRuns = MC; p.stride = STRIDE; return p; };
+const run = (s, held = null) => { const p = build(s); return plainRun({ p, r: stressTestStrategy(s.strategyId, held ? { ...p, held } : p) }); };
+const raw = (plan) => JSON.parse(JSON.stringify(plan));
+const lee = () => leePlan();
+const again = (plan) => asRead(raw(plan), NOW);
+
+/** The test today and its answer, as the Stress tester and the plan document print it. */
+function answerOf(plan, { curve } = {}) {
+  const T = testTodayOf(plan, contextFor(plan, { now: NOW }), { planOf: build, ...(curve ? { curve } : {}) });
+  const one = run(T.settings, runWithHeld(T).held || null);
+  return { T, one, a: testTodayAnswerOf(T, one, { wayName: '' }), lasts: fromHereOf(one.r, one.p) };
+}
+
+/** From here installed on one made-up page, as it opens. */
+async function fromHerePage(plan) {
+  const dom = new JSDOM('<p id="fhStartNote"></p><select id="fhStrategy"></select><input id="fhPot"><input id="fhIsa"><input id="fhYears"><input id="fhAmount">'
+    + '<select id="fhIncomeMode"><option value="flat">flat</option><option value="steps">steps</option></select><div id="fhAmountWrap"></div><div id="fromHereResults"></div><div id="fromHereLadder"></div>');
+  const win = dom.window, doc = win.document;
+  installFromHere(win, doc, {
+    flushSettings: async () => {}, getActiveScenarioAsync: async () => plan, listScenariosAsync: async () => [plan], contextFor, todayOf: () => NOW, dayKeyOf, lastsInputOf,
+    strategyPlanFor: build, tryStartOf, potAtStop, tryIncomeStartOf, tryIncomeYearOf, stressTestStrategy, names: STRATEGY_NAMES,
+    runInWorker: async (type, payload) => run(payload.settings, payload.held || null),
+    refreshNumberOverlays: () => {}, asWhatIf: (h) => h, switchToTab: () => {}
+  });
+  await win.resetFromHereUI();
+  await win.runFromHereUI();
+  const q = (sel) => { const x = doc.querySelector(sel); return x ? x.textContent.replace(/\s+/g, ' ').trim() : ''; };
+  return { text: text(doc.getElementById('fromHereResults').innerHTML), howShort: q('[data-fh-how-short]'), note: doc.getElementById('fhStartNote').textContent };
+}
+
+/** What each page says of the answer: the count, what is left at the end and how short. */
+async function pagesOf(plan) {
+  const A = answerOf(plan);
+  const R = await reviewPage(plan, { now: NOW, mcRuns: MC, stride: STRIDE });
+  const F = await fromHerePage(plan);
+  const rq = (sel) => { const x = R.doc.querySelector(sel); return x ? x.textContent.replace(/\s+/g, ' ').trim() : ''; };
+  return { ...A, R, F, review: { lasts: R.rv.lasts, howShort: rq('[data-rv-how-short]') }, lead: text(testTodayLeadHtml(A.a)) };
+}
+
+/** The gilts in Lee's November record. */
+const giltsOf = (plan) => answerOf(plan).T.held.gilts.held;
+
+/** The day's curve moved by one step in its yields, so the plan's ladder is worth `share` of what it is at the tool's prices. */
+function curveWorth(T, share) {
+  const B = T.held.V.basis;
+  const valueAt = (d) => ladderAtDayPricesOf(B.ladder, B.lp, TODAY_ISO, { curve: { ...DAY_CURVE, curve: DAY_CURVE.curve.map((x) => ({ years: x.years, yield: x.yield + d })) } }).value;
+  const base = valueAt(0);
+  let lo = 0, hi = 5;
+  for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (valueAt(mid) > base * share) lo = mid; else hi = mid; }
+  const d = (lo + hi) / 2;
+  return { curve: { ...DAY_CURVE, asOf: 'moved', curve: DAY_CURVE.curve.map((x) => ({ years: x.years, yield: x.yield + d })) }, value: valueAt(d), base };
+}
+
+describe('Lee, the made-up plan: a locked full ladder whose record holds shares, tested on what is held', () => {
+  it('drawing, on what is held, gilts within the margin of the ladder at the day\'s prices; the words say so', () => {
+    const { T, a } = answerOf(lee());
+    expect(T.drawing).toBe(true);
+    expect(T.held && T.held.held).toBeTruthy();
+    expect(T.held.said[0]).toBe('giltsAsPlanLadder');
+    expect(T.held.gilts.at).toBe('day');
+    expect(T.held.gilts.asOf).toBe(DAY_CURVE.asOf);
+    expect(T.held.held.outside.shares).toBe(LEE_NOVEMBER.shares);
+    expect(T.words).toBe('Tested on what you hold, from your record for November 2026: your gilts pay the years of your plan’s ladder as they were bought to, and your cash and shares pay the rest of the plan’s own income for the 29 years left, from age 63 to 92.');
+    expect(a.sentence).toMatch(/^On what you hold today, to age 92: of 120 futures, /);
+  }, 120_000);
+});
+
+describe('1. gilt prices alone do not move the answer', () => {
+  it('two records 4% apart in their gilts, both within the margin: the same count, left at the end and shortfall words on every page', async () => {
+    const plan = lee();
+    const g = giltsOf(plan);
+    const up = again(leeWithNovember(raw(plan), { gilts: Math.round(g * 1.04) }));
+    const P0 = await pagesOf(plan), P1 = await pagesOf(up);
+    expect(P1.T.held.said[0]).toBe('giltsAsPlanLadder');
+    // the Stress tester and the plan document: the one answer, word for word
+    expect(P1.a.sentence).toBe(P0.a.sentence);
+    expect(P1.a.hint).toBe(P0.a.hint);
+    expect(P1.a.howShort).toBe(P0.a.howShort);
+    expect(P1.lead).toBe(P0.lead);
+    // the Review: the same reading, its left at the end and its shortfall words
+    for (const k of ['futures', 'full', 'short', 'chance', 'years', 'startAge', 'endAge', 'left', 'timing']) expect(P1.review.lasts[k], k).toEqual(P0.review.lasts[k]);
+    expect(P1.review.howShort).toBe(P0.review.howShort);
+    // From here as it opens: its count, what is left and how short
+    expect(P1.F.howShort).toBe(P0.F.howShort);
+    expect(P1.F.text.replace(/£[\d,]+ pension/g, '')).toBe(P0.F.text.replace(/£[\d,]+ pension/g, ''));
+    // and the answer is that of the plan's own ladder: the same as the record at the ladder's value to the pound
+    const exact = again(leeWithNovember(raw(plan), { gilts: Math.round(P0.T.held.gilts.plan) }));
+    expect(answerOf(exact).lasts.full).toBe(P0.lasts.full);
+  }, 600_000);
+
+  it('the day\'s yields moved so the ladder is worth 15% less: a record 15% less counts as the ladder in full, one at half of that as half', () => {
+    const plan = lee();
+    const { T } = answerOf(plan);
+    const M = curveWorth(T, 0.85);
+    expect(M.value / M.base).toBeCloseTo(0.85, 4);
+    const down = again(leeWithNovember(raw(plan), { gilts: Math.round(M.value) }));
+    const D = answerOf(down, { curve: M.curve });
+    expect(D.T.held.said[0]).toBe('giltsAsPlanLadder');
+    expect(D.T.held.gilts.plan).toBeCloseTo(M.value, 0);
+    expect(D.T.held.gilts.asOf).toBe('moved');
+    // the ladder in full: the same count as the record at the ladder's value at the tool's own prices
+    const atTool = answerOf(again(leeWithNovember(raw(plan), { gilts: Math.round(M.base) })));
+    expect(D.lasts.full).toBe(atTool.lasts.full);
+    expect(D.lasts.short).toBe(atTool.lasts.short);
+    // half of that: half of each year of the ladder
+    const half = again(leeWithNovember(raw(plan), { gilts: Math.round(M.value / 2) }));
+    const H = answerOf(half, { curve: M.curve });
+    expect(H.T.held.said[0]).toBe('giltsShareOfLadder');
+    expect(H.T.held.ladderShare).toBeCloseTo(0.5, 2);
+    expect(H.T.words).toContain('your gilts pay 50% of each year of your plan’s ladder');
+    // at the tool's own prices the same record 15% less is short of the ladder, and is counted so
+    const D0 = answerOf(down);
+    expect(D0.T.held.said[0]).toBe('giltsShareOfLadder');
+    expect(D0.T.held.ladderShare).toBeCloseTo(0.85, 2);
+  }, 300_000);
+
+  it('the line under "How what you hold was counted" says which value was used and the date of the tool\'s prices', async () => {
+    const plan = again(leeWithNovember(raw(lee()), { gilts: 80000 }));   // far from the ladder: the block shows
+    const R = await reviewPage(plan, { now: NOW, mcRuns: MC, stride: STRIDE });
+    expect(R.rv.heldTest && R.rv.heldTest.state).toBe('done');
+    expect(R.text).toMatch(/at the day’s prices \(the tool’s prices of 10 December 2026\)|10 December 2026/);
+  }, 300_000);
+});
+
+describe('3. no page says "cannot be bought" when the plan is tested on what is held', () => {
+  it('Lee as recorded, and Lee with an income the pension could not buy again today: a count on every page, never "cannot be bought"', async () => {
+    const big = raw(lee());
+    const ss = big.stressTool.settings;
+    ss.incomeSteps = ss.incomeSteps.map((x) => ({ ...x, amount: x.amount * 2 }));
+    ss.baseSalary = ss.incomeSteps[0].amount;
+    ss.targetSchedule = (ss.targetSchedule || []).map((v) => (v == null ? v : v * 2));
+    for (const plan of [lee(), again(big)]) {
+      const P = await pagesOf(plan);
+      expect(P.T.held).toBeTruthy();
+      expect(P.lasts).not.toBeNull();
+      const words = [P.R.text, P.F.text, text(P.a.html), P.lead].join(' | ');
+      expect(words).not.toMatch(/cannot be bought|not affordable|lower the income/i);
+      expect(P.R.text).toContain(P.a.sentence);
+    }
+  }, 600_000);
+});
+
+describe('5. holdings that match the plan exactly', () => {
+  it('the plan\'s own result figure for figure (the way\'s own input), and no block', async () => {
+    const plan = lee();
+    const { T } = answerOf(plan);
+    // the record that holds what the run from today's figures holds: its gilts and the rest in cash, the total unchanged
+    const p = build(T.settings);
+    const rp = stressTestStrategy(T.settings.strategyId, p).plan;
+    const total = T.held.V.held.total;
+    const gilts = Math.round(rp.giltsCost);
+    const exact = again(leeWithNovember(raw(plan), { gilts, cash: total - gilts, shares: 0 }));
+    const E = answerOf(exact);
+    expect(E.T.held.said).toEqual(['asPlanHolds']);
+    expect(E.T.held.differs).toBe(false);
+    const own = run(E.T.settings);
+    expect(E.one.r.ruin).toEqual(own.r.ruin);
+    expect(fromHereOf(E.one.r, E.one.p)).toEqual(fromHereOf(own.r, own.p));
+    const R = await reviewPage(exact, { now: NOW, mcRuns: MC, stride: STRIDE });
+    expect(R.rv.heldTest == null || !R.rv.heldTest.held).toBe(true);
+    expect(R.doc.querySelector('[data-rv-held-test]')).toBeNull();
+  }, 300_000);
+});
+
+describe('6. how short, in today\'s money, on hand-made runs', () => {
+  const need = () => 10000;
+  const walk = (short) => ({ short });
+  it('flat futures, one bad year: the one future short says the year, the pounds and the share, to the pound', () => {
+    const rep = shortReportOf([walk([0, 0, 0, 0, 0]), walk([0, 0, 2500, 0, 0]), walk([0, 0, 0, 0, 0])], need, 5);
+    expect(rep).toEqual({ shortBy: [null, [0, 0, 2500, 0, 0], null], asked: [10000, 10000, 10000, 10000, 10000] });
+    const d = { futures: 3, howShort: howShortOf({ futuresMc: rep }, { runFirstTaxYear: 2026 }) };
+    expect(howShortWords(d)).toBe('The one future that falls short is short only in 2028/29, by £2,500 (about a quarter of that year’s income from the pension); every other year is paid in full.');
+  });
+  it('some paid in full again, some short to the end: each group, its tax years and its middle future', () => {
+    const rep = shortReportOf([walk([0, 0, 0, 0, 0]), walk([0, 0, 2500, 0, 0]), walk([0, 1000, 0, 3000, 0]), walk([0, 0, 0, 4000, 6000])], need, 5);
+    const d = { futures: 4, howShort: howShortOf({ futuresMc: rep }, { runFirstTaxYear: 2026 }) };
+    expect(howShortWords(d)).toBe('Of the 3 futures that fall short, 2 are short in some years between 2027/28 and 2029/30 and then paid in full again to the end: £2,500 in all in the middle one (about a quarter of the income from the pension in the one year it is short).'
+      + ' 1 first falls short in 2029/30 and stays short to the end: about £5,000 a year is not paid (about half of the income from the pension in those years).');
+  });
+  it('a run with nothing short says nothing new', () => {
+    expect(shortReportOf([walk([0, 0, 0]), walk([0.4, 0, 0])], need, 3)).toEqual({});
+    expect(howShortOf({ futuresMc: {} }, { runFirstTaxYear: 2026 })).toBeNull();
+    expect(howShortWords({ futures: 2, howShort: null })).toBe('');
+  });
+  it('the engine reports it for a ladder run: the futures short and the need each year, today\'s money', () => {
+    const { one, lasts } = answerOf(lee());
+    const f = one.r.futuresMc;
+    if (lasts.short > 0) {
+      expect(f.shortBy.filter(Boolean).length).toBe(lasts.short);
+      expect(f.asked.length).toBe(lasts.years);
+      expect(lasts.howShort).not.toBeNull();
+    } else expect(lasts.howShort).toBeNull();
+  }, 120_000);
+});
+
+describe('7. reading saves nothing; nothing stored moves', () => {
+  it('Lee as stored is byte for byte the same after every page read and run', async () => {
+    const plan = lee();
+    const before = JSON.stringify(plan);
+    await pagesOf(plan);
+    expect(JSON.stringify(plan)).toBe(before);
+  }, 300_000);
+  it('the engine and the saved-plan versions do not move', () => {
+    expect(ENGINE_VERSION).toBe('6.42.0');
+    expect(SCHEMA_VERSION).toBe(4);
+  });
+});

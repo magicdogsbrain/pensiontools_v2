@@ -99,4 +99,4 @@ export function buildJo(o = {}) {
 }
 
 export function joPlan() { return asRead(JSON.parse(readFileSync(JO_FILE, 'utf8')), JO_OPEN); }
-export { at, asRead };
+export { at, asRead, lockOn, withMonth as recordMonth };

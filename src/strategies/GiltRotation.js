@@ -127,7 +127,8 @@ export function runRotationPath(series, off, ctx, ownPaths = null) {
     return got;
   };
   const wealth = [], income = [];
-  const short = H ? [] : null, outside = H ? [] : null;
+  // what each year left unpaid (today's money): as held from 7.28.0; (7.32.0) on the way's own walk too, a report only
+  const short = [], outside = H ? [] : null;
   let failAge = null, paidShort = 0, owed = 0, lastPaid = 0;
   for (let y = 0; y <= N; y++) {
     // wealth[y] is the start of plan year y, as the ladder's own figures count it: kept rungs left to pay + the sleeve if
@@ -208,6 +209,7 @@ export function runRotationPath(series, off, ctx, ownPaths = null) {
       owed += need;
       if (paid < need - 1) { paidShort += need - paid; if (failAge == null) failAge = age; }
     }
+    short.push(paid < need - 1 ? need - paid : 0);
     lastPaid = paid;
     income.push(paid + spAtY(y) + otherAtY(y));
     // Until 6.34.0 an unfired block stayed at its full accreted value after its rungs had paid out, so a future that
@@ -215,7 +217,8 @@ export function runRotationPath(series, off, ctx, ownPaths = null) {
     wealth.push(keptWealthByYear[y] + blockVal - spareFlat + spareNow);
   }
   const out = { wealth, income, failAge, triggeredYear: triggeredMonth == null ? null : Math.floor(triggeredMonth / 12), paidShort, owed };
-  if (H) { out.short = short; out.outside = outside; }
+  out.short = short;
+  if (H) out.outside = outside;
   return out;
 }
 

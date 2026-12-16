@@ -1,10 +1,11 @@
 /**
  * The Review's test on what is held (7.28.0), on a gilt ladder plan whose record or statement says the pension holds something
- * other than the plan's gilts and cash (7.27.0's block: heldVsPlan.differs). The plan's side is the page's own run from today's
- * figures ("From today's figures" under "Will it last?"); the held side is that same run, on the same settings, day and
- * futures, with `held` added (services/HeldForTest.js maps what is held into it). Both are read by FromHere.fromHereOf. The
- * held run goes to the engine worker only: if the worker cannot run it, the page says nothing new (the main thread runs no test).
- * Nothing is saved: the choice of how other holdings are counted is a try, in memory.
+ * other than the plan's gilts and cash (7.27.0's block: heldVsPlan.differs). From 7.32.0 the page's own run IS the test on what
+ * is held (src/reading/testToday.js testTodayOf `held`: the answer every page gives); the block sets beside it the same run, on
+ * the same settings, day and futures, without `held` — the test if what is held were what the plan holds (7.29.0's run from
+ * today's figures). Both are read by FromHere.fromHereOf. The comparison goes to the engine worker only: if the worker cannot
+ * run it, the page says nothing new (the main thread runs no test). Nothing is saved: the choice of how other holdings are
+ * counted is a try, in memory.
  *
  *   heldTestInputOf(plan, { heldVsPlan, settings, phase, otherAs, runPlan })
  *       → null (7.27.0's block does not show) | HeldForTest.heldForTestOf's answer ({ held, said, ladderShare } | { no });
@@ -49,7 +50,8 @@ export function heldTestOf({ lasts, heldLasts, input, otherAs = OTHER_AS_DEFAULT
     state: 'done', otherAs, hasOther,
     plan: heldSideOf(lasts, firstTaxYear), held: heldSideOf(heldLasts, firstTaxYear),
     said: (input && input.said) || [], assumes: Array.isArray(assumes) ? assumes : [], ladderShare: input ? input.ladderShare : null,
-    cashYears: !!(input && input.cashYears > 0.5), outside: input && input.held ? input.held.outside : null
+    cashYears: !!(input && input.cashYears > 0.5), outside: input && input.held ? input.held.outside : null,
+    gilts: input && input.gilts ? input.gilts : null, onHeld: true
   };
 }
 
@@ -135,9 +137,10 @@ export async function runSide(runInWorker, c, { held = null, pensionDraw = null 
  * own reading. `take`: { run, said, planMonthly, differs } | null; `fall`: { run, sale, rotation } | null (each run a runSide
  * result). The rows' own words are src/ui/reviewView.js heldTestHtml's.
  */
-export function blockOf({ heldT = null, lasts, take = null, fall = null, firstTaxYear, outside = null }) {
-  const T = heldT ? { ...heldT } : { state: 'done', otherAs: null, hasOther: false, plan: heldSideOf(lasts, firstTaxYear), held: null, said: [], assumes: take ? (take.run.r.assumes || []) : fall ? (fall.run.r.assumes || []) : [], ladderShare: null, cashYears: false, outside };
-  if (take) T.take = { side: heldSideOf(take.run.lasts, firstTaxYear), said: take.said, planMonthly: take.planMonthly, differs: !!heldT, assumes: take.run.r.assumes || [],
+export function blockOf({ heldT = null, lasts, take = null, fall = null, firstTaxYear, outside = null, onHeld = false }) {
+  // (7.32.0) `onHeld`: the page's own run is on what is held (the test today), so its row is "as you hold it"
+  const T = heldT ? { ...heldT } : { state: 'done', otherAs: null, hasOther: false, plan: heldSideOf(lasts, firstTaxYear), held: null, said: [], assumes: take ? (take.run.r.assumes || []) : fall ? (fall.run.r.assumes || []) : [], ladderShare: null, cashYears: false, outside, onHeld: !!onHeld };
+  if (take) T.take = { side: heldSideOf(take.run.lasts, firstTaxYear), said: take.said, planMonthly: take.planMonthly, differs: !!heldT, onHeld: !!onHeld, assumes: take.run.r.assumes || [],
     factor: take.factor || 1, firstTaxYear: take.planFirstTaxYear || null, levelYears: Math.max(0, take.said.untilTaxYear - firstTaxYear) };
   if (fall) {
     const h = fall.run.r.held || {};

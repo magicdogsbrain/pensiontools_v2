@@ -46,6 +46,10 @@ export function fromHereCannotWords({ reason = '', wayName = '' } = {}) {
     + r + '. So it cannot be bought, and there is no chance to show. You can try a lower income, fewer years or another way of drawing.';
 }
 
+/** (7.32.0) The words for a plan tested on what is held: the boxes as filled test what you hold; other pots or another way test a move. */
+export const FROM_HERE_HELD_NOTE = 'As filled, the test runs on what you hold: your gilts pay the years they were bought for and the rest of what you hold pays the other years. With only the income or the years changed, it still does.';
+export const FROM_HERE_POTS_NOTE = 'This tests moving to this today, from the pots in the boxes, not the gilts and other holdings you hold.';
+
 export function installFromHere(win, doc, deps) {
   const d = deps || {};
   const $ = (id) => doc.getElementById(id);
@@ -82,7 +86,7 @@ export function installFromHere(win, doc, deps) {
     // income steps down a ladder for this year's amount in every year could not be bought, which read as a shortfall)
     $('fhIncomeMode').value = 'steps'; win.fromHereModeChanged('steps');
     let atStop = null; try { atStop = typeof d.potAtStop === 'function' ? d.potAtStop(b.sc, b.ctx) : null; } catch (e) { atStop = null; }
-    if (note) note.textContent = fromHereStartWords({ rec: start && start.rec, atStop, startAge: b.startAge, yearsLeft: b.yearsLeft });
+    if (note) note.textContent = fromHereStartWords({ rec: start && start.rec, atStop, startAge: b.startAge, yearsLeft: b.yearsLeft }) + (b.T && b.T.held && b.T.words ? ' ' + FROM_HERE_HELD_NOTE : '');
     $('fromHereResults').innerHTML = '';
     if (typeof d.refreshNumberOverlays === 'function') d.refreshNumberOverlays();
   };
@@ -101,9 +105,10 @@ export function installFromHere(win, doc, deps) {
       await win.runFromHereUI();
     }, 300);
   };
-  const run = async (c) => {
-    try { return await d.runInWorker('strategy', { settings: c, strategyId: c.strategyId, essentialsAnnual: undefined }); }
-    catch (e) { console.warn('engine worker unavailable, running inline', e); const p = d.strategyPlanFor(c); return { p, r: d.stressTestStrategy(c.strategyId, p) }; }
+  // (7.32.0) `held`: the test today's, while the boxes keep its way and its pots (only the income or the years changed)
+  const run = async (c, held = null) => {
+    try { return await d.runInWorker('strategy', { settings: c, strategyId: c.strategyId, essentialsAnnual: undefined, ...(held ? { held } : {}) }); }
+    catch (e) { console.warn('engine worker unavailable, running inline', e); const p = d.strategyPlanFor(c); return { p, r: d.stressTestStrategy(c.strategyId, held ? { ...p, held } : p) }; }
   };
   win.runFromHereUI = async function () {
     const out = $('fromHereResults');
@@ -119,24 +124,30 @@ export function installFromHere(win, doc, deps) {
     // a year after tax, as typed, to a year before tax on the plan's own bands (the way back "Try a strategy" uses)
     // (7.29.0) the plan's own steps at the plan's own amount are the copy itself, unrounded: the test today every page runs
     const settingsAt = (f) => (mode === 'flat' ? fromHereSettingsOf(b.s, { ...box, incomeYear: d.tryIncomeYearOf(amount * f / 12, b.sc, b.ctx) }) : f === 1 ? fromHereSettingsOf(b.s, box) : scaleIncomeOf(fromHereSettingsOf(b.s, box), f));
+    // (7.32.0) a plan tested on what is held: the boxes as filled (or with only the income or the years changed) stay on what is
+    // held; another way or other pots test moving to them today, from the pots in the boxes, and say so
+    const T = b.T || null;
+    const onHeld = !!(T && T.held && T.box && box.way === (b.s.strategyId || 'pots-and-valves') && Math.abs(box.pot - (+T.box.pot || 0)) < 0.5 && Math.abs(box.isa - (+T.box.isa || 0)) < 0.5);
+    const held = onHeld ? T.held.held : null;
+    const whatIfNote = T && T.held && !onHeld ? '<p class="hint" data-fh-from-pots="1">' + esc(FROM_HERE_POTS_NOTE) + '</p>' : '';
     const token = {}; win._fhRun = token;
     out.style.minHeight = (out.offsetHeight || 0) + 'px';
     out.innerHTML = '<div class="loading"><div class="spinner"></div>Running the test from here…</div>';
     await new Promise((r) => win.setTimeout(r, 30));
     try {
-      const { p, r } = await run(settingsAt(1));
+      const { p, r } = await run(settingsAt(1), held);
       if (win._fhRun !== token) return;
       const data = fromHereOf(r, p);
       out.style.minHeight = '';
-      if (!data) { out.innerHTML = '<div class="alert alert-warning" data-fh-cannot="1">' + esc(fromHereCannotWords({ reason: r && r.reason, wayName: (d.names || {})[box.way] || '' })) + '</div>'; return; }
-      out.innerHTML = d.asWhatIf(fromHereHtml(data));   // a what-if is never marked as the plan's figure
+      if (!data) { out.innerHTML = whatIfNote + '<div class="alert alert-warning" data-fh-cannot="1">' + esc(fromHereCannotWords({ reason: r && r.reason, wayName: (d.names || {})[box.way] || '' })) + '</div>'; return; }
+      out.innerHTML = whatIfNote + d.asWhatIf(fromHereHtml(data));   // a what-if is never marked as the plan's figure
       const rows = ladderStepsOf(mode === 'flat' ? amount : 100).map((x) => ({ ...x, chance: x.pc === 0 ? data.chance : null }));
       const words = mode === 'flat' ? (row) => money(row.amount) + ' a year after tax' : () => 'Your plan’s own steps';
       const paint = (done) => { const lad = $('fromHereLadder'); if (lad) lad.innerHTML = fromHereLadderHtml(rows, { done, total: rows.length, amountWords: words, one: data.futures === 1 }); };
       let done = 1; paint(done);
       for (const row of rows) {
         if (row.pc === 0) continue;
-        const res = await run(settingsAt(row.factor));
+        const res = await run(settingsAt(row.factor), held);
         if (win._fhRun !== token) return;
         const dd = fromHereOf(res.r, res.p);
         row.chance = dd ? dd.chance : 0; if (!dd) row.cannot = cannotOf(res.r); done += 1; paint(done);

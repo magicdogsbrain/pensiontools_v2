@@ -17,8 +17,9 @@ import { fromHereSettingsOf, fromHereOf, FROM_HERE_STEPS } from '../services/Fro
 import { reviewBaseOf, noRiseOf, LONGER_YEARS, SPEND_LESS, SPEND_MORE, SAVER_MORE_MONTHLY } from '../services/Review.js';
 import { contextFor } from '../reading/context.js';
 import { lastsInputOf } from '../reading/gather.js';
-import { reviewRunsOf, runnersOf, chanceAtOf, lockCompareOf, changeCompareOf, recordBeforeOf, levelsOf, AMOUNT_STEPS, lastsFromWords } from './periodRuns.js';
-import { testTodayOf } from '../reading/testToday.js';
+import { reviewRunsOf, runnersOf, chanceAtOf, lockCompareOf, changeCompareOf, recordBeforeOf, recordBeforeHeldOf, levelsOf, AMOUNT_STEPS, lastsFromWords } from './periodRuns.js';
+import { testTodayOf, heldInputOf } from '../reading/testToday.js';
+import { lastsFromOf } from './testTodayView.js';
 import { fromHereCannotWords } from './fromHereUi.js';
 import { incomeStepsOf } from '../reading/income.js';
 import { missingWords } from './draftPlanLine.js';
@@ -141,8 +142,12 @@ export function installReview(win, doc, deps) {
     const H = heldCtx;
     if (!H || !rv) return;
     const my = ++heldAsk;
-    const input = heldTestInputOf(H.plan, { heldVsPlan: rv.heldVsPlan, settings: H.settings, phase: H.phase, otherAs, runPlan: H.runPlan });
-    const differs = !!(input && input.held);
+    // (7.32.0) the page's own run is the test on what is held (the test today's `held`, other holdings counted as gold); a
+    // choice of how other holdings are counted reads what is held again with that choice (a try, in memory)
+    const T0 = H.T && H.T.held ? H.T.held : null;
+    let input = null;
+    if (T0) input = otherAs === OTHER_AS_DEFAULT ? T0 : (() => { try { return heldInputOf(H.plan, H.ctx, { base: H.settings, run: H.c, build: d.strategyPlanFor, otherAs }); } catch { return null; } })();
+    const differs = !!(T0 && T0.differs && input && input.held);
     const take = ask.take, sale = ask.sale;
     // nothing differs, nothing taken, no try: no block, no job (as 7.28.0)
     if (!differs && !take && !sale) { rv.heldTest = input && input.no ? { state: 'no', no: input.no } : undefined; paint(); return; }
@@ -154,14 +159,21 @@ export function installReview(win, doc, deps) {
     let heldT = null;
     if (differs) {
       try {
-        // (7.30.0) run once per input while the take row or the try is asked (they need it beside them); a choice of how
-        // other holdings are counted runs again, as 7.28.0
-        const hk = 'held:' + JSON.stringify(input.held);
-        const res = await (take || sale ? (sideRuns.get(hk) || (sideRuns.set(hk, runHeldTest(d.runInWorker, H.c, input).catch((e) => { sideRuns.delete(hk); throw e; })), sideRuns.get(hk))) : runHeldTest(d.runInWorker, H.c, input).then((r) => { sideRuns.set(hk, Promise.resolve(r)); return r; }));
+        // the comparison: the same run without `held` (if what is held were what the plan holds), once per page; the held row is
+        // the page's own run, or with another choice of how other holdings are counted, that run again (once per input)
+        const runOnce = (key, fn) => { if (!sideRuns.has(key)) sideRuns.set(key, fn().catch((e) => { sideRuns.delete(key); throw e; })); return sideRuns.get(key); };
+        // a plan whose ladder today's pots could not buy again: the plan's holdings exactly as it sets them out (prescribedOf)
+        const planRes = await runOnce('plan', () => runSide(d.runInWorker, H.c, {}).catch((e) => {
+          let pre = null; try { pre = prescribedOf(H.runR, H.runPlan); } catch { pre = null; }
+          if (!pre) throw e;
+          return runSide(d.runInWorker, H.c, { held: pre });
+        }));
         if (my !== heldAsk || heldCtx !== H) return;
-        const heldLasts = heldLastsOf(res);
+        const heldRes = input === T0 ? { r: H.runR, p: H.runPlan, lasts: rv.lasts } : await runOnce('held:' + JSON.stringify(input.held), () => runSide(d.runInWorker, H.c, { held: input.held }));
+        if (my !== heldAsk || heldCtx !== H) return;
+        const heldLasts = heldRes.lasts;
         if (!heldLasts) throw new Error('the test on what you hold gave no result');
-        heldT = heldTestOf({ lasts: rv.lasts, heldLasts, input, otherAs, assumes: res.r.assumes, firstTaxYear: H.firstTaxYear, hasOther: !!(input.held.outside.own && input.held.outside.own.length) });
+        heldT = heldTestOf({ lasts: planRes.lasts, heldLasts, input, otherAs, assumes: heldRes.r.assumes, firstTaxYear: H.firstTaxYear, hasOther: !!(input.held.outside.own && input.held.outside.own.length) });
       } catch (e) {
         if (my !== heldAsk || heldCtx !== H) return;
         console.warn('review: the test on what you hold', e);
@@ -172,7 +184,7 @@ export function installReview(win, doc, deps) {
     }
     // what is taken and the try: each its own row; if the worker cannot run one, the page says nothing new for it
     const B = H.basis;
-    const base = differs ? input.held : null;
+    const base = input && input.held ? input.held : null;   // (7.32.0) the rows are on what is held whenever the page's test is
     const draw = take && B ? takeDrawOf(take, B.factor) : null;
     let K = null, Fa = null;
     if (draw) {
@@ -184,7 +196,7 @@ export function installReview(win, doc, deps) {
       catch (e) { console.warn('review: the try of a sale after a fall', e); Fa = null; }
     }
     if (my !== heldAsk || heldCtx !== H) return;
-    rv.heldTest = !heldT && !K && !Fa ? { state: 'failed', takeAsked: !!take, fallAsked: !!sale } : blockOf({ heldT, lasts: rv.lasts, take: K, fall: Fa, firstTaxYear: H.firstTaxYear, outside: H.prescribed ? H.prescribed.outside : null });
+    rv.heldTest = !heldT && !K && !Fa ? { state: 'failed', takeAsked: !!take, fallAsked: !!sale } : blockOf({ heldT, lasts: rv.lasts, take: K, fall: Fa, firstTaxYear: H.firstTaxYear, outside: base ? base.outside : H.prescribed ? H.prescribed.outside : null, onHeld: !!T0 });
     paint();
   };
   /** The choice of how other holdings are counted: the rows run again; nothing is saved. */
@@ -292,6 +304,9 @@ export function installReview(win, doc, deps) {
       const T = testTodayOf(sc, ctx, { planOf: d.strategyPlanFor });
       const start = T.tried;
       const { box, run: c } = T;
+      // (7.32.0) a gilt ladder plan drawing, with a reading of the pension by kind: every run of this page is on what is held
+      const Hd = T.held ? T.held.held : null;
+      const runT = (x, extra = {}) => run(x, { ...(Hd ? { held: Hd } : {}), ...extra });
       const ladder = FROM_HERE_STEPS.map((pc) => ({ pc, chance: null }));
       const saverWanted = !!(v && v.ok && typeof d.saverRun === 'function');
       // the life timeline, compact (7.17.0): read from the plan where its test reads it; no run
@@ -300,19 +315,23 @@ export function installReview(win, doc, deps) {
       try {
         timeline = lifeTimelineOf(sc, { now: ctx.now, settings: s });
       } catch (e) { console.warn('review: the timeline', e); timeline = null; }
-      rv = { ...base, names, stepsWords, timeline, lastsState: 'working', lastsFrom: lastsFromWords(start, s), ladder, levels: levelsWorking(), hurts: [], choices: [], compare: null, saverWanted };
+      rv = { ...base, names, stepsWords, timeline, lastsState: 'working', lastsFrom: T.held ? lastsFromOf(T) : lastsFromWords(start, s), onHeld: !!T.held, ladder, levels: levelsWorking(), hurts: [], choices: [], compare: null, saverWanted };
       // (7.27.0) a way that pays by contract, drawing: what is held against what the plan holds today (no run of the test; a
       // plan not locked reads the ladder its own settings would buy, as the Decision tool does). Shown only when they differ.
-      try { rv.heldVsPlan = heldVsPlanFor(sc, { now: ctx.now, settings: s, phase: base.phase, strategyPlanFor: d.strategyPlanFor, stressTestStrategy: d.stressTestStrategy }); } catch (e) { console.warn('review: held against the plan', e); rv.heldVsPlan = null; }
+      // (7.32.0) on what is held: whether it differs reads the plan's gilts at the day's prices (testToday.heldInputOf)
+      const heldV = (H) => { const v = { ...H.V, differs: !!H.differs }; Object.defineProperty(v, 'basis', { value: H.V.basis, enumerable: false }); return v; };
+      try { rv.heldVsPlan = T.held ? heldV(T.held) : heldVsPlanFor(sc, { now: ctx.now, settings: s, phase: base.phase, strategyPlanFor: d.strategyPlanFor, stressTestStrategy: d.stressTestStrategy }); } catch (e) { console.warn('review: held against the plan', e); rv.heldVsPlan = null; }
       if (rv.heldVsPlan && rv.heldVsPlan.differs && rv.band) rv.band = { ...rv.band, heldDiffers: true };
       // (7.28.0) a gilt ladder plan whose record says otherwise: the test on what is held runs once the page's own is back
-      const heldFirst = (() => { try { return heldTestInputOf(sc, { heldVsPlan: rv.heldVsPlan, settings: s, phase: base.phase }); } catch { return null; } })();
+      // (7.32.0) the page's own run is on what is held (T.held); the block sets the plan's holdings beside it where they differ.
+      // A way that cannot be tested on what is held says so, as 7.28.0
+      const heldFirst = T.held ? (T.held.differs ? T.held : null) : (() => { try { const x = heldTestInputOf(sc, { heldVsPlan: rv.heldVsPlan, settings: s, phase: base.phase }); return x && x.held ? null : x; } catch { return null; } })();
       if (heldFirst && heldFirst.held) rv.heldTest = { state: 'working' };
       else if (heldFirst && heldFirst.no) rv.heldTest = { state: 'no', no: heldFirst.no };
       paint();
 
       // 4: the one test from today's figures, the plan's own steps for the years left
-      const one = await run(c);
+      const one = await runT(c);
       if (!alive()) return;
       const lasts = fromHereOf(one.r, one.p);
       if (!lasts) { rv.lastsState = 'failed'; rv.lastsWhy = fromHereCannotWords({ reason: one.r && one.r.reason, wayName: names[c.strategyId || 'pots-and-valves'] || '' }); rv.ladder = null; rv.levels = null; if (rv.heldTest && rv.heldTest.state === 'working') rv.heldTest = { state: 'failed' }; paint(); return; }
@@ -324,7 +343,7 @@ export function installReview(win, doc, deps) {
       ladder.find((x) => x.pc === 0).chance = lasts.chance;
       // (7.30.0) a gilt ladder plan in its drawing years: what you take (the form; kept and in force, tested) and the try
       let basis = null;
-      try { basis = takeBasisOf({ plan: sc, settings: s, phase: base.phase, today, runP: one.p, runR: one.r, pays: rv.pays, heldLadder: heldFirst && heldFirst.held ? heldFirst.held.ladder : null }); } catch (e) { console.warn('review: what you take', e); basis = null; }
+      try { basis = takeBasisOf({ plan: sc, settings: s, phase: base.phase, today, runP: one.p, runR: one.r, pays: rv.pays, heldLadder: Hd ? Hd.ladder : null }); } catch (e) { console.warn('review: what you take', e); basis = null; }
       if (basis) {
         const k = basis.kept;
         rv.take = { years: basis.years, kept: k, mode: k ? 'kept' : 'form', open: !!k, draft: { monthly: basis.fill, rises: 'prices', until: String(basis.thisTaxYear) }, problems: null, note: null, testing: false };
@@ -333,7 +352,7 @@ export function installReview(win, doc, deps) {
       }
       // (7.28.0) the test on what is held: the same run, `held` added, in the worker; the plan's side is `lasts` itself
       if ((heldFirst && heldFirst.held) || basis) {
-        heldCtx = { plan: sc, settings: s, phase: base.phase, c, runPlan: one.p, firstTaxYear: Math.round(+(one.p.runFirstTaxYear || one.p.firstTaxYear) || 0), planFirstTaxYear: Math.round(+one.p.firstTaxYear || 0) || null, basis, prescribed: basis ? prescribedOf(one.r, one.p) : null };
+        heldCtx = { plan: sc, ctx, T, runR: one.r, settings: s, phase: base.phase, c, runPlan: one.p, firstTaxYear: Math.round(+(one.p.runFirstTaxYear || one.p.firstTaxYear) || 0), planFirstTaxYear: Math.round(+one.p.firstTaxYear || 0) || null, basis, prescribed: basis ? prescribedOf(one.r, one.p) : null };
         if ((heldFirst && heldFirst.held) || ask.take) runHeld(OTHER_AS_DEFAULT);   // not awaited: the page's other runs go on; the worker takes the jobs in turn
       }
       // the same figure when the plan was locked (its document's own test, from its starting figures)
@@ -356,7 +375,7 @@ export function installReview(win, doc, deps) {
       }
 
       const points = [{ f: 1, chance: lasts.chance }];
-      const chanceAt = chanceAtOf(points, run, c);
+      const chanceAt = chanceAtOf(points, runT, c);
       // a share whose run gave no answer (the way cannot be bought at that amount): why, for its row's words
       const cannotAt = (f) => (points.find((x) => Math.abs(x.f - f) < 1e-9) || {}).cannot || null;
       const cannotKey = (f) => (cannotAt(f) ? { cannot: cannotAt(f) } : {});
@@ -389,7 +408,7 @@ export function installReview(win, doc, deps) {
       const rowIds = ['asPlanned', 'fall', 'lower', 'prices'];
       const rowRes = {};
       for (const id of rowIds) {
-        try { rowRes[id] = await runRow(sc, today, id, c); } catch (e) { rowRes[id] = { na: 'failed' }; }
+        try { rowRes[id] = await runRow(sc, today, id, c, Hd); } catch (e) { rowRes[id] = { na: 'failed' }; }
         if (!alive()) return;
       }
       const asP = rowRes.asPlanned && rowRes.asPlanned.a ? rowRes.asPlanned.a.chancePct : null;
@@ -406,7 +425,7 @@ export function installReview(win, doc, deps) {
       if (longerYears <= 45) rv.hurts.push(longer); else longer.na = 'tooLong';
       paint();
       if (!longer.na) {
-        const res = await run(fromHereSettingsOf(s, { ...box, years: box.years + LONGER_YEARS }));
+        const res = await runT(fromHereSettingsOf(s, { ...box, years: box.years + LONGER_YEARS }));
         if (!alive()) return;
         const dd = fromHereOf(res.r, res.p);
         longer.chance = dd ? dd.chance : null; if (!dd) longer.na = 'failed';
@@ -415,7 +434,7 @@ export function installReview(win, doc, deps) {
 
       // 4: the same figure at the record before the latest (today's figures are the latest), from that record's pots and day
       try {
-        const rec = await recordBeforeOf(sc, plans, box, run);
+        const rec = T.held ? await recordBeforeHeldOf(sc, plans, run) : await recordBeforeOf(sc, plans, box, run);
         if (!alive()) return;
         if (rec) { rv.compare.record = rec; paint(); }
       } catch (e) { console.warn('review: the record before', e); }

@@ -205,6 +205,20 @@ describe('futures whose pots when work stops cannot buy the way', () => {
     expect(why).toContain('In ' + b.cannot + ' of them the pots when work stops are not enough to buy this way of drawing');
     expect(why).not.toMatch(/a fall in markets in the early years, while the money was being drawn/);
   });
+  it('the years paid in full are counted as the chance is: a future that cannot buy the way pays none of its years', () => {
+    const b = d.timing.bought;
+    const buys = (N - b.cannot) / N;
+    // never more than the share of futures that buy the way, so the page cannot say nearly every year is paid beside them
+    expect(r.coverage).toBeLessThanOrEqual(100 * buys + 1e-9);
+    expect(d.yearsPaidExact).toBeLessThanOrEqual(d.years * buys + 1e-9);
+    // and never less than the share that pay in full to the end
+    expect(r.coverage).toBeGreaterThanOrEqual(headlineChanceOf(r) - 1e-9);
+    // the middle pot's own test, with every future buying it, is what the futures that buy it fund
+    const { stopLives, ...alone } = p;
+    const mid = stressTestStrategy(ss.strategyId, alone);
+    expect(mid.lives).toBeUndefined();
+    expect(r.coverage).toBeCloseTo(mid.coverage * buys, 9);
+  });
   it('a plan whose futures all buy their way reads as before', () => {
     const d0 = { ...d, timing: { ...d.timing, bought: undefined } };
     expect(shortTimingWords(d0, { review: true })).toBe('When they fall short: the earliest at age ' + d.timing.ages.earliest + '; half of them had fallen short by age ' + d.timing.ages.middle + '. The futures that fell short lasted ' + (Math.round(d.timing.meanLasted * 10) / 10).toLocaleString('en-GB', { maximumFractionDigits: 1 }) + ' years on average.');

@@ -61,6 +61,7 @@ export const RELEASES = [
       'A plan still saving, not locked, on a way that buys its income was bought from its saved pension total grown as if it were the pots typed in Settings. It is now bought from the pots when work stops worked out from your pension today, the same figure on the Stress tester, Strategies, Moving, the Review, “Does it last?”, “Are you paying in enough?” and the household check, and in the lock and its plan document.',
       '“Are you paying in enough?” said “Sorry, this could not be worked out” on such a plan. It now gives an answer.',
       'The Review mixed futures whose pots could not buy the way (short from the first year) with those that fell short decades later, so it could say the futures that fell short “lasted 0 years on average”, and the Stress tester blamed a fall in markets in the early years. They are now said apart.',
+      'On such a plan the share of years paid in full left out the futures whose pots could not buy the way, so a page could say nearly every year is paid beside a count of futures short from the start. Those futures now count as paying none of their years, as they do in the chance.',
       'The Review said the count of drawing years on their own was “not weighted by how long people live; the test above is” when no test was shown above it. It now says that only when the test is there.',
       'The lock’s refusal on a gilt ladder said “Your pension when you stop come to”. It now says “comes to”, and on a plan that is already drawing it no longer says “when you stop”.'
     ],

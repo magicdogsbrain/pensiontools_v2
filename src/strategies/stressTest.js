@@ -968,6 +968,10 @@ function boughtOnLives(strategyId, r, p, configs) {
   // the lives whose pot at the stop cannot buy it: said beside the way's own figures
   r.lives = { cost, cannotBuy, n: runs };
   if (cannotBuy > 0) r.failAges = [...(r.failAges || []), ...Array(cannotBuy).fill(p.startAge)];
+  // (7.26.2) the years funded, on the same count as the chance: a life whose pots cannot buy the way funds none of its
+  // years, and the lives that buy it fund theirs as the test found. Until now the figure was the middle pot's alone, so a
+  // page could say nearly every year is paid in full beside a count of lives short from the start.
+  if (cannotBuy > 0 && r.coverage != null && Number.isFinite(+r.coverage)) r.coverage = +r.coverage * (runs - cannotBuy) / runs;
 }
 
 /** Stress-test ONE strategy on the plan. */

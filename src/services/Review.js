@@ -191,7 +191,7 @@ function paysOf(plan, ctx, { steps, ageNow, planAge, history, phase, firstTaxYea
   } : null;
   return {
     started, fromAge: num(cur.fromAge), stored: num(cur.stored), monthAfterTax: num(cur.monthAfterTax), yearBeforeTax: num(cur.beforeTax),
-    taxYear: ty ? ty.year : null, setUp: ty && ty.setUp ? { perMonth: Math.round(ty.setUp.perMonth), from: ty.setUp.from, payments: ty.setUp.payments } : null,
+    taxYear: ty ? ty.year : null, setUp: ty && ty.setUp ? { perMonth: Math.round(ty.setUp.perMonth), from: ty.setUp.from, payments: ty.setUp.payments, ...(ty.setUp.pension != null ? { pension: Math.round(ty.setUp.pension) } : {}) } : null,
     record, bands: steps.bands || null,
     year: started && phase === 'drawing' ? safe(() => yearMoneyOf(plan, ty, { stored: num(cur.stored), bands: steps.bands || null, firstTaxYear }), null) : null
   };
@@ -213,14 +213,26 @@ function yearMoneyOf(plan, ty, { stored, bands, firstTaxYear }) {
   }
   if (stored == null || !bands || firstTaxYear == null) return null;
   const start = parseInt(String(ty.year).slice(0, 4), 10);
+  const factor = pricesSinceFirstYearOf(plan, { taxYear: start, firstTaxYear });
+  return { label: ty.year, perMonth: stored * factor / 12, stored: stored * factor, bands, setUp: false, payments: 12, from: null };
+}
+
+/**
+ * (7.30.0, lifted from yearMoneyOf) How much prices have risen from the plan's first tax year to tax year `taxYear`: the
+ * price rise entered for each tax year since the first (the plan's assumption where none was entered), multiplied. The
+ * plan's steps, and its engine runs, are in the prices of its first year; a sum in this tax year's money divided by this is
+ * in the plan's money. 1 for the first year itself; null when either year is not known.
+ */
+export function pricesSinceFirstYearOf(plan, { taxYear, firstTaxYear } = {}) {
+  if (!Number.isFinite(+taxYear) || !Number.isFinite(+firstTaxYear) || taxYear == null || firstTaxYear == null) return null;
   const T = plan && plan.decisionTool && isObj(plan.decisionTool.taxYears) ? plan.decisionTool.taxYears : {};
   let factor = 1;
-  for (let y = firstTaxYear + 1; y <= start; y++) {
+  for (let y = +firstTaxYear + 1; y <= +taxYear; y++) {
     const key = String(y % 100).padStart(2, '0') + '/' + String((y + 1) % 100).padStart(2, '0');
     const c = num(T[key] && T[key].cpi);
     factor *= 1 + (c != null && c > 0 ? c : DECISION_ASSUMED_CPI);
   }
-  return { label: ty.year, perMonth: stored * factor / 12, stored: stored * factor, bands, setUp: false, payments: 12, from: null };
+  return factor;
 }
 
 /**

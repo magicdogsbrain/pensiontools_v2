@@ -136,7 +136,7 @@ export function writeTouchesClosure(data) { return CLOSE_KEYS.some((k) => reache
  * carries it on). Not the stored dismissals (`tasks`): they are not part of the record a close keeps, and a closing plan,
  * lived on until its close, still puts its month to-dos off (LockedPlanGuard.phaseWriteRefusal).
  */
-export const FROZEN_WHEN_CLOSED = Object.freeze(['decisionTool', 'holdings', 'heldNow', 'transition', 'planDocument', 'planDocumentArchive', 'flexibleAccess', 'planAmendments', 'phases']);   // heldNow (7.25.0): what is held by class, which goes with the list
+export const FROZEN_WHEN_CLOSED = Object.freeze(['decisionTool', 'holdings', 'heldNow', 'transition', 'planDocument', 'planDocumentArchive', 'flexibleAccess', 'planAmendments', 'phases', 'takingNow']);   // heldNow (7.25.0): what is held by class, which goes with the list; takingNow (7.30.0): what is taken, said on the plan that carries it on
 export function writeTouchesClosedParts(data) { return FROZEN_WHEN_CLOSED.some((k) => reaches(data, k)); }
 /** Does a write reach Month by month (where the plan that carries one on keeps its first month)? */
 export function writeTouchesMonths(data) { return reaches(data, 'decisionTool'); }

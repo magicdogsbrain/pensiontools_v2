@@ -81,15 +81,16 @@ export function yearPlanOf(plan, key) {
   const payments = Number.isFinite(rm) && rm >= 1 && rm <= 12 ? Math.round(rm) : 12;
   const recs = (Array.isArray(dt.history) ? dt.history : []).filter((h) => h && h.taxYear === key && h.fromSetUp !== true).sort((a, b) => String(a.date).localeCompare(String(b.date)));
   const latest = recs.length ? recs[recs.length - 1] : null;
-  let perMonth = null;
-  if (latest) perMonth = (pence(num(latest.stdSipp) != null ? latest.stdSipp : latest.sipp) + pence(latest.other) + pence(latest.state)) / 100;
+  let perMonth = null, pension = null;
+  if (latest) { pension = pence(num(latest.stdSipp) != null ? latest.stdSipp : latest.sipp) / 100; perMonth = (pence(num(latest.stdSipp) != null ? latest.stdSipp : latest.sipp) + pence(latest.other) + pence(latest.state)) / 100; }
   else {
     const em = cfg.expectedMonthly && typeof cfg.expectedMonthly === 'object' ? cfg.expectedMonthly : null;
     const g = (k) => (em && em[k] && num(em[k].gross) != null ? +em[k].gross : 0);
-    if (em) perMonth = (pence(g('sipp')) + pence(g('other')) + pence(g('statePension'))) / 100;
+    if (em) { pension = pence(g('sipp')) / 100; perMonth = (pence(g('sipp')) + pence(g('other')) + pence(g('statePension'))) / 100; }
   }
   if (perMonth == null) return null;
-  return { setUp: true, from, payments, perMonth, total: Math.round(perMonth * payments) };
+  // (7.30.0) `pension`: the pension's part of perMonth (what the Review offers as what you take, before anything is said)
+  return { setUp: true, from, payments, perMonth, total: Math.round(perMonth * payments), pension };
 }
 
 /** 'YYYY-MM' of a local day. */

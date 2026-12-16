@@ -79,7 +79,7 @@ export function thisTaxYearOf(plan, ctx = {}, { key: k = null } = {}) {
   const stored = num(cfg.confirmedSalary);
   out.setUp = {
     on: typeof cfg.setUpOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(cfg.setUpOn) ? cfg.setUpOn : null,
-    from: yp.from, payments: yp.payments, perMonth: yp.perMonth, total: yp.total,
+    from: yp.from, payments: yp.payments, perMonth: yp.perMonth, total: yp.total, ...(yp.pension != null ? { pension: yp.pension } : {}),
     perYear: I && stored != null ? asTaken(stored, cfg, I) : null, stored
   };
   // the payments still to come: from this month (or the year's first, if later) to March, each with no record

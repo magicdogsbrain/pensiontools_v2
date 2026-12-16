@@ -58,6 +58,10 @@ function readingsOf(plan) {
   const out = {};
   const ctx = safe(() => contextFor(plan, { now: NOW, plans: [plan] }));
   out.timeline = safe(() => lifeTimelineOf(plan, { now: NOW, settings }));
+  // a stretch's `comesYear` (F3: what comes in anyway, a year over the stretch's own months) is a figure added beside the ones
+  // 7.28.1 read, not one of them moved: the digest is of the timeline as 7.28.1 had it; the words it changes are in the review
+  const asThen = (T) => (T && Array.isArray(T.stretches) ? { ...T, stretches: T.stretches.map(({ comesYear, ...st }) => st) } : T);
+  const timelineThen = asThen(out.timeline);
   out.review = safe(() => {
     const base = reviewBaseOf(plan, ctx, { settings });
     return sectionsOf({ ...base, timeline: out.timeline && !out.timeline.threw ? out.timeline : null }).map((x) => ({ id: x.id, text: text(x.html) }));
@@ -67,7 +71,7 @@ function readingsOf(plan) {
   out.statePension = safe(() => statePensionOf(plan, { now: NOW }));
   out.where = safe(() => whereAmIFor(plan, { now: NOW }));
   out.list = safe(() => (listMod ? text(listMod.factChangesListHtml(plan, { now: NOW })) : ''));
-  return plain(out);
+  return plain({ ...out, timeline: timelineThen });
 }
 
 const FIXTURE = 'tests/fixtures/factsUnderLock-before.json';
@@ -92,7 +96,7 @@ const NOTICE = 'its months count other income in a tax year the plan counts none
 const TAKEN = 'what was taken this tax year is said as "Income this tax year before tax", with what it is made of; the figures are the same';
 const PARTS = 'where-am-I carries the parts of what was taken this tax year (pension, ISA, account, pots, other income) beside the same figures';
 const both = { review: TAKEN, where: PARTS };
-export const MOVED = Object.freeze({
+const MOVED_BEFORE = {
   'corpus facts-jo-final-salary.json': { review: NOTICE + '; and ' + TAKEN, where: PARTS },
   'corpus 03-gilt-ladder-locked.json': both,
   'corpus 04-buckets-running.json': both,
@@ -109,7 +113,22 @@ export const MOVED = Object.freeze({
   'stored saver-from-answer.json': { where: PARTS },
   'walk households-a.json locked 0': both,
   'walk households-b.json ladder 1': both
-});
+};
+// (F2) the tax year as set up, said three ways each with its label: from the pension before tax, all income before tax and
+// after tax; and a part year's month worked out on a whole year's tax says so
+const F2 = 'the month this tax year was set up at says which figure is from the pension before tax and which after tax, and a part year\'s whole-year month says it is taxed as a whole tax year';
+const F_MOVES = [
+  [F2, 'review', ['corpus 03-gilt-ladder-locked.json', 'corpus 04-buckets-running.json', 'corpus 06-pre-6.4-no-timing.json', 'corpus 08-dotted-keys.json',
+    'corpus 13-stopped-drawing-since.json', 'corpus 20-locked-start-after-stop.json', 'corpus facts-jo-final-salary.json', 'corpus facts-pat-lump-sum.json',
+    'corpus facts-sam-state-pension.json', 'stored locked-before-charges.json', 'stored locked-ladder-before-kept-yield.json', 'stored locked-with-months.json',
+    'walk households-a.json locked 0', 'walk households-b.json ladder 1']]
+];
+function movedOf() {
+  const out = Object.fromEntries(Object.entries(MOVED_BEFORE).map(([k, v]) => [k, { ...v }]));
+  for (const [why, key, names] of F_MOVES) for (const n of names) { out[n] = out[n] || {}; out[n][key] = out[n][key] ? out[n][key] + '; and ' + why : why; }
+  return Object.freeze(out);
+}
+export const MOVED = movedOf();
 
 describe('the corpus', () => {
   it('every plan here was read on 7.28.1 too', () => { expect(Object.keys(BEFORE).sort()).toEqual(CASES.map((c) => c.name).sort()); });

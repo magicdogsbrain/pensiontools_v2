@@ -13,6 +13,7 @@
  * ladder way in its drawing years (when its run is back), never anywhere else.
  * Every person and figure is made up.
  */
+import { PUT_RIGHT } from './helpers/drawingYearsMoves.js';
 import { describe, it, expect } from 'vitest';
 import { takenWordsBefore } from './helpers/takenWordsBefore.js';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -95,6 +96,7 @@ if (process.env.UPDATE_7300_BEFORE !== '1') describe('7.30.0: every page 7.28.0 
       if (held) { expect(sha(P.text), 'moves').not.toBe(was.page); expect(P.heldJobs).toBeGreaterThan(0); }
       else {
         if (CANNOT.includes(c.name)) { expect(P.text).toContain('So it cannot be bought, and there is no chance to show.'); expect(P.rv.lastsState).toBe('failed'); }
+        else if (PUT_RIGHT[c.name]) expect(sha(P.text), 'moves: ' + PUT_RIGHT[c.name]).not.toBe(was.page);
         else expect(sha(P.text)).toBe(was.page);
         expect(P.heldJobs).toBe(was.heldJobs);
       }

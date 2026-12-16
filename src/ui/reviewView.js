@@ -495,7 +495,7 @@ export function takeShortLine(T) {
   const F = (sides.find((x) => !x.one) || S).futures;
   const a = F - shortOutOf(S, F), b = F - shortOutOf(T.plan, F);
   if (a === b) return null;
-  return (T.take.differs ? 'As you hold it and taking ' : 'Taking ') + takeAmountWords(T.take.said) + ', your plan pays in full in ' + n0(a) + ' of ' + n0(F) + ' futures; as your plan holds it, ' + n0(b) + '.';
+  return (T.take.differs ? 'Held as you hold it and taking ' : 'Taking ') + takeAmountWords(T.take.said) + ', your plan pays in full in ' + n0(a) + ' of ' + n0(F) + ' futures; as your plan holds it, ' + n0(b) + '.';
 }
 
 /** "In short", one more line when the two counts differ. */

@@ -1857,6 +1857,10 @@
     .rv-basis summary { cursor: pointer; font-weight: 600; margin-bottom: 6px; }
     .rv-tablewrap { overflow-x: auto; }
     .rv-chart { overflow-x: auto; }
+    /* 7.30.0: what you take from your pension, and a sale after a fall: quiet lines that open a form; the boxes wrap on a phone */
+    .rv-take, .rv-try { margin: 8px 0; } .rv-take > summary, .rv-try > summary { cursor: pointer; color: var(--text-muted); }
+    .rv-take-form { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 8px 0; } .rv-take-field { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .rv-take select, .rv-take input, .rv-try select { max-width: 100%; }
     /* 7.18.0: This period (Decision Tool entry) and Over the years (Decision Tool history) */
     .decision-side { min-width: 0; }
     .decision-side > * + * { margin-top: 12px; }

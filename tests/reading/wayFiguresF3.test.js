@@ -60,12 +60,6 @@ describe('the simple view marks them', () => {
     const tried = cardsOf(reading, { key: reading.runKey, status: 'done', result: { ways: [ff] }, tried: { 'floor-and-flex': { status: 'done', values: {}, result: { ...ff } } } });
     expect(tried.cards.find((x) => x.id === 'floor-and-flex').facts).toMatchObject({ left: null, badLeft: null, worst12: null, covered: null, spent: null, bumpiness: null });
   });
-  it('the screen draws the marks', () => {
-    const src = read('src/v7/screens/plan/WayScreen.jsx');
-    expect(src).toMatch(/id === 'left'/);
-    expect(src).toMatch(/c\.facts\.worst12/);
-    expect(src).toMatch(/c\.facts\.left/);
-  });
 });
 
 describe('the full view marks them in the ranking, its "comes first" line and the side-by-side table', () => {

@@ -12,7 +12,6 @@
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('../../../src/firebase/index.js', () => ({ isFirebaseConfigured: () => false, isLoggedIn: () => false }));
-vi.mock('../../../src/v7/rail/questions.js', async () => (await import('../shell/_allOpen.js')).allOpen());
 
 import { answerA, checkAnswerA, scopesForA, allSentences } from '../a/invariants.js';
 import { bannedHits } from '../render/checkScreen.js';
@@ -23,17 +22,6 @@ import { buildPlanSeed } from '../../../src/answers/keep/planSeed.js';
 import { seedToScenario, seedSummary, checkSeed } from '../../../src/services/PlanSeed.js';
 import { grossUpAnnual } from '../../../src/services/BudgetModel.js';
 import { suggestedPlanName } from '../../../src/answers/shared/planName.js';
-import { renderScreen } from '../c/_c.js';
-import { checkScreen } from '../render/checkScreen.js';
-import { reduce } from '../../../src/v7/state/reduce.js';
-import { A as ACT } from '../../../src/v7/state/actions.js';
-import { stepsOf } from '../../../src/v7/state/shapeDraft.js';
-import { parsedDraft, currentKey } from '../../../src/v7/state/select.js';
-import { SHAPE } from '../../../src/v7/copy/shape.js';
-import { BUDGET } from '../../../src/v7/copy/budget.js';
-
-const fill = (text, values) => String(text).replace(/\{(\w+)\}/g, (m, k) => (k in values ? values[k] : m));
-import { fresh, run, set, route, typedA } from '../shell/_open.js';
 
 const ENV = { today: '2026-09-30', futures: 20, seed: 0, trace: false, detail: 'chart' };
 const AT = '2026-09-30T14:03:22.511Z';
@@ -146,114 +134,3 @@ describe('A: a stop AT a step\'s age', () => {
   });
 });
 
-describe('"Slowly less" counts from when the money starts: with "show me ages" it asks for a stop first', () => {
-  const go = (state, q, step) => reduce(state, { type: ACT.ROUTE_SET, route: route('step', q, step) });
-  const open = (state) => reduce(state, { type: ACT.UI_TOGGLE, id: 'shape' });
-  const byAges = () => open(go(run(typedA(fresh(), { age: '58', pot: '250,000', stop: '62', spend: '2,500' }), set('a', 'stop.kind', 'ages')), 'a', 'spend'));
-
-  it('with "show me ages": no steps are filled in, and the line under the buttons says why', () => {
-    const s = reduce(byAges(), { type: ACT.SHAPE_PRESET, q: 'a', id: 'slowly' });
-    expect(stepsOf('a', s.draft.a.values)).toEqual([]);
-    expect(s.draft.a.shapeNote).toEqual({ kind: 'slowlyNeedsStop' });
-    const root = renderScreen(s);
-    expect(checkScreen(root, s)).toEqual([]);
-    const note = root.querySelector('[data-testid="a.shape.note"]');
-    expect(note.textContent).toBe(SHAPE.slowlyNeedsStop);
-    expect(note.getAttribute('data-note')).toBe('slowlyNeedsStop');
-  });
-
-  it('with an age to stop: today\'s smileToSteps from that stop, as before (T18)', () => {
-    const s = reduce(open(go(typedA(fresh(), { age: '58', pot: '250,000', stop: '62', spend: '2,500' }), 'a', 'spend')), { type: ACT.SHAPE_PRESET, q: 'a', id: 'slowly' });
-    expect(stepsOf('a', s.draft.a.values).map((x) => x.fromAge)).toEqual(['67', '87']);
-  });
-
-  it('"Suggest go-go, go-slow and no-go years" still works with "show me ages": its ages are ages (75 and 85), not years from a start', () => {
-    const s = reduce(byAges(), { type: ACT.SHAPE_SUGGEST, q: 'a' });
-    expect(stepsOf('a', s.draft.a.values).map((x) => x.fromAge)).toEqual(['75', '85']);
-  });
-});
-
-describe('the ages\' picture: the spending line says a stop after a step starts on the step', () => {
-  it('with rows past a step: "from when you stop, then as you set it by age" and why; without: as before', async () => {
-    const { ANSWERS } = await import('../../../src/answers/index.js');
-    const answered = (state) => {
-      const parsed = parsedDraft(state, 'a');
-      expect(parsed.ok, JSON.stringify(parsed.errors)).toBe(true);
-      const result = ANSWERS.a.answer(parsed.inputs, ENV);
-      const key = currentKey(state, 'a');
-      return { s: run(state, { type: ACT.ANSWER_WORKING, q: 'a', inputsKey: key }, { type: ACT.ANSWER_FINAL, q: 'a', inputsKey: key, result }), result };
-    };
-    const typed = run(typedA(fresh(), { age: '58', pot: '250,000', stop: '62', spend: '2,500' }), set('a', 'stop.kind', 'ages'), set('a', 'savings', '30,000'),
-      { type: ACT.SHAPE_ADD, q: 'a' }, { type: ACT.SHAPE_STEP, q: 'a', i: 0, field: 'fromAge', value: '63' }, { type: ACT.SHAPE_STEP, q: 'a', i: 0, field: 'perMonth', value: '2,475' },
-      { type: ACT.SHAPE_STEP, q: 'a', i: 0, field: 'then', value: 'falls' }, { type: ACT.SHAPE_STEP, q: 'a', i: 0, field: 'fallsPct', value: '1' });
-    const { s, result } = answered(reduce(typed, { type: ACT.ROUTE_SET, route: route('step', 'a', 'answer') }));
-    expect(result.ages.some((row) => row.spendAtStart !== undefined)).toBe(true);
-    const root = renderScreen(s);
-    expect(checkScreen(root, s)).toEqual([]);
-    const note = root.querySelector('#chart-title').parentElement.querySelector('p.note');
-    expect(note.textContent).toBe(`Spending £2,500 ${SHAPE.answer.spendingShapedByAge}`);
-    expect(root.textContent).not.toContain(SHAPE.answer.spendingShaped);
-    // "Try a change": the box is the figure typed, which is not this stop's start — so it is not called the start
-    expect(result.shapeNotes.inForce).not.toBe(null);
-    expect(root.querySelector('#try-spend').textContent).toBe(SHAPE.try.spendTyped);
-    expect(root.querySelector('[data-typed="spend.amount"]').textContent).toBe('£2,500');
-    // and the line about where the figure came from says the steps follow it (never the figure alone, spending-shape.md 7.2)
-    expect(root.querySelector('[data-testid="a.spend.line"]').textContent).toContain(fill(BUDGET.answer.noBudgetShaped, { amount: '£2,500' }));
-  }, 60_000);
-});
-
-describe('the hand-overs from a stop past a step start on the step (found by the lead, 2 Oct 2026, beside the review)', () => {
-  // A, "show me ages": £2,500 a month, then from 63 £2,475 falling 1% a year, then £2,045 from 83. The stop shown is past 63,
-  // so B's stop and C's start are too: carried as typed, the steps before them were refused there ("before you stop").
-  const answeredA = async () => {
-    const { ANSWERS } = await import('../../../src/answers/index.js');
-    let s = run(typedA(fresh(), { age: '58', pot: '250,000', stop: '62', spend: '2,500' }), set('a', 'stop.kind', 'ages'), set('a', 'savings', '30,000'),
-      set('a', 'you.payIn.total', '600'),
-      { type: ACT.SHAPE_ADD, q: 'a' }, { type: ACT.SHAPE_STEP, q: 'a', i: 0, field: 'fromAge', value: '63' }, { type: ACT.SHAPE_STEP, q: 'a', i: 0, field: 'perMonth', value: '2,475' },
-      { type: ACT.SHAPE_STEP, q: 'a', i: 0, field: 'then', value: 'falls' }, { type: ACT.SHAPE_STEP, q: 'a', i: 0, field: 'fallsPct', value: '1' },
-      { type: ACT.SHAPE_ADD, q: 'a' }, { type: ACT.SHAPE_STEP, q: 'a', i: 1, field: 'fromAge', value: '83' }, { type: ACT.SHAPE_STEP, q: 'a', i: 1, field: 'perMonth', value: '2,045' });
-    s = reduce(s, { type: ACT.ROUTE_SET, route: route('step', 'a', 'answer') });
-    const parsed = parsedDraft(s, 'a');
-    expect(parsed.ok, JSON.stringify(parsed.errors)).toBe(true);
-    const result = ANSWERS.a.answer(parsed.inputs, ENV);
-    const key = currentKey(s, 'a');
-    return { s: run(s, { type: ACT.ANSWER_WORKING, q: 'a', inputsKey: key }, { type: ACT.ANSWER_FINAL, q: 'a', inputsKey: key, result }), result, ANSWERS };
-  };
-  const testedAtTyped = (age) => amountAtAge([{ fromAge: 0, amount: 2500 }, { fromAge: 63, amount: 2475, decline: 1 }, { fromAge: 83, amount: 2045 }], age);
-
-  it('A → C: C starts at the stop shown, on the step in force (falling 1% a year), and the later step is a share of the figure there; C answers', async () => {
-    const { s, result, ANSWERS } = await answeredA();
-    const stop = result.stop.age;
-    expect(stop).toBeGreaterThan(63);
-    const t = reduce(s, { type: ACT.DRAFT_CARRY, from: 'a', to: 'c' });
-    const v = t.draft.c.values;
-    expect(v['start.age']).toBe(String(stop));
-    expect(v['shape.then']).toBe('falls');
-    expect(v['shape.fallsPct']).toBe('1');
-    expect(stepsOf('c', v).map((x) => [x.fromAge, x.share])).toEqual([['83', String(Math.round(10000 * 2045 / testedAtTyped(stop)) / 100)]]);
-    const parsed = parsedDraft(t, 'c');
-    expect(parsed.ok, JSON.stringify(parsed.errors)).toBe(true);
-    expect(ANSWERS.c.answer(parsed.inputs, { ...ENV, detail: undefined }).status).toBe('ok');
-  }, 60_000);
-
-  it('A → B: B\'s figure is the one A tested at that stop (to the pound, down), falling 1% a year, then the later step as typed; B reads it', async () => {
-    const { s, result } = await answeredA();
-    const t = reduce(s, { type: ACT.DRAFT_CARRY, from: 'a', to: 'b' });
-    const v = t.draft.b.values;
-    expect(v['stop.age']).toBe(String(result.stop.age));
-    expect(v['spend.amount']).toBe(money(Math.floor(testedAtTyped(result.stop.age))).slice(1));
-    expect(v['spend.then']).toBe('falls');
-    expect(v['spend.fallsPct']).toBe('1');
-    expect(stepsOf('b', v).map((x) => [x.fromAge, x.perMonth])).toEqual([['83', '2,045']]);
-    const parsed = parsedDraft(t, 'b');
-    expect(parsed.ok, JSON.stringify(parsed.errors)).toBe(true);
-  }, 60_000);
-
-  it('a stop before every step carries the steps as typed, as before', async () => {
-    const { s } = await answeredA();
-    const before = run(s, set('a', 'stop.kind', 'age'), set('a', 'stop.age', '60'));
-    const t = reduce(before, { type: ACT.DRAFT_CARRY, from: 'a', to: 'b' });
-    expect(t.draft.b.values['spend.amount']).toBe('2,500');
-    expect(stepsOf('b', t.draft.b.values).map((x) => x.fromAge)).toEqual(['63', '83']);
-  });
-});

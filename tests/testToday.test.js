@@ -176,12 +176,11 @@ describe('the pages that run the one test read the test today', () => {
     expect((INDEX.match(/await strategySettingsAsync\(\)/g) || []).length).toBe(4);
     expect(INDEX).toMatch(/if \(T\) \{ const c = trySettingsOf\(T\.base, \{ \.\.\.b, income, years: T\.box\.lived \+ b\.years \}\);/);
   });
-  it('Try the bad years and Compare allocations run from today in the full view (its engine worker); the simple view keeps its own reading', () => {
+  it('Try the bad years and Compare allocations run from today (the engine worker)', () => {
     const W = readFileSync('src/workers/engineWorker.js', 'utf8');
     expect(W).toMatch(/runStressRow\(payload\.plan, \{ today: payload\.today, row: payload\.row, fromToday: true, \.\.\.own \}\)/);
     expect(W).toMatch(/runMixCompare\(payload\.plan, \{ today: payload\.today, fromToday: true,/);
     expect(INDEX).toMatch(/runMixCompare\(sc, \{ today, fromToday: true \}\)/);
-    expect(readFileSync('src/v7/effects/answerWorker.js', 'utf8')).not.toMatch(/fromToday/);
   });
   it('Try the bad years, As planned, on Jo from today: the same count as the test today\'s run', async () => {
     const { runStressRow } = await import('../src/answers/plan/stressPanelRun.js');

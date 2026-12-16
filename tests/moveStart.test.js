@@ -46,7 +46,7 @@ import { whereAmI } from '../src/services/PlanDocument.js';
 import { fillOffer, earliestFillMonth, planFillStart, notSetUpWords, fillMarks } from '../src/services/MonthFill.js';
 import { getDefaultStressSettings } from '../src/storage/stressDefaults.js';
 import { setEquityOverride } from '../src/services/EquityIndex.js';
-import { bannedHits } from './v7/render/checkScreen.js';
+import { bannedHits } from './helpers/plainWords.js';
 
 const PLANS = join(process.cwd(), 'tests', 'fixtures', 'plans');
 const read = (name) => JSON.parse(readFileSync(join(PLANS, name + '.json'), 'utf8'));

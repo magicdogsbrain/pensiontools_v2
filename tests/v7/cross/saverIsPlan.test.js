@@ -23,18 +23,12 @@ import { keptPlansOf } from '../../../src/answers/keep/keptPlan.js';
 import { lastsOf } from '../../../src/answers/plan/lastsRun.js';
 import { saverVerdictOf } from '../../../src/answers/plan/saving.js';
 import { answerFor } from '../../../src/answers/index.js';
-import { createHandler } from '../../../src/v7/effects/answerWorker.js';
 import { effectiveStressSettings } from '../../../src/services/PlanReading.js';
 import { planFor } from '../../../src/answers/plan/lastsRun.js';
 import { dateOf } from '../../../src/answers/plan/dates.js';
 import { upToDateSeed } from '../../helpers/upToDateSeed.js';
 import { stressTestStrategy } from '../../../src/strategies/stressTest.js';
 import { stopPotsByLife } from '../../../src/services/SavingPath.js';
-import { runForDocument } from '../../../src/answers/plan/lastsRun.js';
-import { lockFitOf } from '../../../src/services/PlanCommit.js';
-import { lockPatch } from '../../../src/answers/plan/lock.js';
-import { lockFitWords } from '../../../src/ui/plannerWords.js';
-import { middleNoBuyHtml, whyShortHtml } from '../../../src/ui/stressResultView.js';
 
 const TODAY = '2026-09-30';
 const N = 40;
@@ -120,19 +114,6 @@ describe('the saver verdict on a kept plan is the plan\'s own test', () => {
   });
 });
 
-describe('the worker\'s saver lane runs the plan path', () => {
-  it('the lane\'s answer is answerFor\'s (Pat kept from B at £2,300)', async () => {
-    const plan = keptB(PAT, 2300);
-    const v = saverVerdictOf([{ plan }], plan.id, { today: TODAY });
-    const handle = createHandler();
-    const out = await new Promise((resolve) => {
-      handle({ id: 7, type: 'saver', inputs: v.inputs, env: { ...RUN, ...v.env } }, (m) => { if (m.id === 7 && (m.result || m.error)) resolve(m); });
-    });
-    expect(out.error).toBeUndefined();
-    expect(said(out.result)).toEqual(planTest(plan));
-  });
-});
-
 /**
  * A STOP BEFORE THE PENSION OPENS IS ON THE PLAN PATH TOO (fix round 2 of step P3): one person whose pension is still
  * closed at the stop, the savings paying until it opens. Before, A, B and the saver verdict on the plan kept from them ran
@@ -145,30 +126,6 @@ describe('the worker\'s saver lane runs the plan path', () => {
  * R2 and R3) and A's savings-run-short words are the household's machinery and have no plan-path reading yet: 30 tests
  * fail with it. The change is kept as a patch beside the handover (steps/P-fix2-closed-at-stop-on-plan-path.wip.patch).
  */
-const N100 = 100;
-const ENV100 = { ...ENV, futures: N100 };
-const ALEX = { household: 'single', you: { age: 50, pot: 300000, statePension: { kind: 'full' }, finalSalary: { has: false }, payIn: { kind: 'total', total: 500 } },
-  savings: 100000, isaGrowth: 'invested', savingsIn: 0, savingRisk: 'balanced', risk: 'balanced', charge: 0.5, endAge: 95, confidence: 'balanced' };
-const test100 = (plan) => { const { a } = lastsOf(plan, { today: TODAY, futures: N100, histories: false }); return { lasted: Math.round(a.fixedAge * N100), weighted: a.weighted, verdict: a.verdict }; };
-const said100 = (b) => ({ lasted: N100 - b.chance.fails, weighted: b.chance.weighted, verdict: b.verdict.band });
-describe('a stop before the pension opens: the answer, the kept plan and its saver verdict say one figure', () => {
-  for (const stop of [55, 60]) {
-    const itAt = stop === 55 ? it.fails : it;
-    itAt(`Alex stopping at ${stop}: B, the plan kept from it and that plan's saver verdict`, async () => {
-      const b = answerB({ ...ALEX, stop: { age: stop }, spend: { kind: 'amount', amount: 2000 } }, { ...ENV100, detail: 'answer' });
-      const plan = { ...keptPlansOf('b', b, ENV100).yours, id: 'p1' };
-      const test = test100(plan);
-      expect(said100(b)).toEqual(test);
-      const v = saverVerdictOf([{ plan }], plan.id, { today: TODAY });
-      expect(said100(await answerFor('b', v.inputs, { ...RUN, futures: N100, ...(v.env || {}) }))).toEqual(test);
-    }, 120000);
-    itAt(`Alex stopping at ${stop}: A and the plan kept from it`, () => {
-      const a = answerA({ ...ALEX, spend: { kind: 'amount', amount: 2000 }, stop: { kind: 'age', age: stop }, partTime: { has: false } }, { ...ENV100, detail: 'chart' });
-      const plan = keptPlansOf('a', a, ENV100).yours;
-      expect({ lasted: N100 - a.chance.fails, weighted: a.chance.weighted, verdict: a.shown.verdict }).toEqual(test100(plan));
-    }, 120000);
-  }
-});
 
 /**
  * A SAVER'S PLAN DRAWS BY ITS OWN WAY (the lead's ruling 7, fix round 2 of step P3): the saver verdict on a plan that buys
@@ -228,79 +185,9 @@ describe('a saver\'s plan on another way of drawing: the verdict is the plan\'s 
  * verdict counted no life, though many lives' own pots at the stop buy it. Now each life buys with its own pot, whatever the
  * middle one does, and the result says that the middle one does not (`middleBuys: false`).
  */
-const COST_OF = { 'full-il-gilt': (r) => r.plan.total, 'floor-the-schedule': (r) => r.configs.fsFloorCost };
-describe('a saver\'s plan in today\'s shape whose middle pot cannot buy its way: each life buys with its own pot', () => {
-  for (const way of Object.keys(COST_OF)) {
-    it(`Sam on ${way}: the count is the lives whose own pot buys it, and the saver verdict says the same`, async () => {
-      const plan = { ...withSettings(keptB(SAM, 1800), { strategyId: way }), id: 'p1' };
-      const now = dateOf(TODAY);
-      const p = planFor(effectiveStressSettings(plan, { now }), now);
-      expect(p.stopLives, 'a plan still saving, read over its lives').toBeTruthy();
-      const mid = stressTestStrategy(way, { ...p, mcRuns: N, stopLives: null });
-      expect(mid.affordable, 'the middle pot at the stop cannot buy it').toBe(false);
-      const cost = COST_OF[way](mid);
-      expect(cost).toBeGreaterThan(0);
-      const lives = stopPotsByLife(p.stopLives.core, N);
-      const pot = (i) => p.pot * lives.pension[i] / p.stopLives.sipp + (p.isaHold ? 0 : (p.isa || 0) * (p.stopLives.isa > 0 ? lives.savings[i] / p.stopLives.isa : 1));
-      const buys = lives.pension.filter((_, i) => pot(i) >= cost).length;
-      expect(buys).toBeGreaterThan(0);
-      expect(buys).toBeLessThan(N);
-      const own = stressTestStrategy(way, { ...p, mcRuns: N });
-      expect(own.affordable).toBe(true);
-      expect(own.middleBuys).toBe(false);
-      expect(own.lives).toMatchObject({ cannotBuy: N - buys, n: N });
-      // why it might fall short: the futures whose pots at the stop cannot buy it, never a fall in markets while drawing
-      if (way === 'full-il-gilt') { const w = whyShortHtml(own, { ...p, mcRuns: N }); expect(w).toContain('data-why="cannotBuy"'); expect(w).not.toMatch(/fall in markets/); }
-      // the Stress tester's result says the same count, once, in the same words
-      expect(middleNoBuyHtml(own, { ...p, mcRuns: N }).replace(/<[^>]+>/g, '')).toBe(`In the middle case your pots when work stops are not enough to buy this way of drawing; in ${buys} of ${N} futures they are.`);
-      const test = planTest(plan);
-      expect(test.lasted).toBe(buys);
-      const b = await saverRun(plan);
-      expect(said(b)).toEqual(asB(test));
-      // said once beside the count, on "Does it last?" and "Are you paying in enough?": in the middle case the pots do not
-      // buy it, and how many futures' pots do
-      expect(b.boughtAtStop).toEqual({ middleBuys: false, buys, n: N });
-      const { a } = lastsOf(plan, { today: TODAY, futures: N, histories: false });
-      expect(a).toMatchObject({ middleBuys: false, livesBuy: buys, futures: N });
-    }, 120000);
-
-    it(`Sam on ${way}: the lock still refuses, with the sentence the middle pot gave before`, () => {
-      const plan = { ...withSettings(keptB(SAM, 1800), { strategyId: way }), id: 'p1' };
-      const now = dateOf(TODAY);
-      const run = runForDocument(plan, { today: TODAY });
-      expect(run.r.affordable).toBe(true);
-      expect(run.r.middleBuys).toBe(false);
-      // before: the way at the middle pot, as the run was then (no lives read when it could not be bought)
-      const p = planFor(effectiveStressSettings(plan, { now }), now);
-      const before = lockFitOf({ p, r: stressTestStrategy(way, { ...p, stopLives: null }) });
-      expect(before).not.toBe(null);
-      expect(lockFitOf(run)).toEqual(before);
-      expect(lockFitWords(lockFitOf(run))).toBe(lockFitWords(before));
-      const P = lockPatch(plan, { now, run, entries: [{ plan }] });
-      expect(P).toMatchObject({ ok: false, errors: { plan: 'unaffordable' }, patch: {} });
-    }, 120000);
-  }
-});
 
 /**
  * A WAY THAT IS ONLY PART BOUGHT (7.26.1): a ladder for some years with the rest left invested, a floor to an age. At the
  * least pot that buys it nothing is left over, so some futures run out there, where a life with more could last. Reading
  * every life at that pot would count too few, so such a way keeps no figure when the middle pot cannot buy it, as before.
  */
-describe('a saver\'s plan whose middle pot cannot buy a way that is only part bought: no figure, as before', () => {
-  for (const way of ['ladder-and-ratchet', 'floor-to-age']) {
-    it(`Sam wanting more, on ${way}: the test still says it cannot be bought, and counts no lives`, () => {
-      const plan = { ...withSettings(keptB(SAM, 2600), { strategyId: way }), id: 'p1' };
-      const now = dateOf(TODAY);
-      const p = planFor(effectiveStressSettings(plan, { now }), now);
-      expect(p.stopLives, 'a plan still saving, read over its lives').toBeTruthy();
-      const mid = stressTestStrategy(way, { ...p, mcRuns: N, stopLives: null });
-      expect(mid.affordable, 'the middle pot at the stop cannot buy it').toBe(false);
-      const own = stressTestStrategy(way, { ...p, mcRuns: N });
-      expect(own.affordable).toBe(false);
-      expect(own.middleBuys).toBe(undefined);
-      expect(own.lives).toBe(undefined);
-      expect(middleNoBuyHtml(own, { ...p, mcRuns: N })).toBe('');
-    }, 120000);
-  }
-});

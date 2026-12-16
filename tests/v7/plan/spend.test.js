@@ -21,7 +21,6 @@ import { yearOfAge } from '../../../src/answers/plan/income.js';
 import { SPEND_FIELDS, SPEND_LISTS, SPEND_WRITES, ALL_WRITES, ABOUT_WRITES, INCOME_WRITES, POTS_WRITES, LASTS_WRITES, LOCK_WRITES, UNLOCK_WRITES, DOCUMENT_WRITES, WAY_WRITES, MIX_WRITES, isSpendPath, isPlanEditPath, THENS, PRICES, HOUSEHOLD_WRITES, PLANS_WRITES, CLOSE_WRITES, LATER_DRAFT_WRITES } from '../../../src/answers/plan/schema.js';
 import { SUB_STEPS, ALL_SUB_STEPS } from '../../../src/answers/plan/steps.js';
 import { planPage } from '../../../src/answers/plan/read.js';
-import { parse, format, screenName, PLAN_SUB_STEPS } from '../../../src/v7/router/routes.js';
 import { effectiveStressSettings, laterDraftReading } from '../../../src/services/PlanReading.js';
 import { deriveTiming } from '../../../src/services/PlanTiming.js';
 import { shapeLayersFromSettings } from '../../../src/services/PlanDocument.js';
@@ -432,15 +431,10 @@ describe('S1 — the stale-answer rule gains what is spent when the record has t
 });
 
 describe('S1 — the sub-step, the address and the plan page\'s section', () => {
-  it('"spend" sits under "plan" beside "about" and "income"; the address parses and formats; the screen is plan.spend', () => {
+  it('"spend" sits under "plan" beside "about" and "income"', () => {
     expect(SUB_STEPS.plan).toEqual(['about', 'income', 'spend', 'pots', 'lasts', 'way', 'mix']);
     expect(ALL_SUB_STEPS).toEqual(['about', 'income', 'spend', 'pots', 'lasts', 'way', 'mix']);
-    expect(PLAN_SUB_STEPS).toEqual(['about', 'income', 'spend', 'pots', 'lasts', 'way', 'mix', 'household', 'hold', 'move', 'budget', 'saving', 'checkin', 'review']);   // 7.10.0: "Your review", one page in every phase
     // (before:) a saver's check-in too (release step R3); the household, hold, move, budget and saving rail steps draw their own screens (road-to-7.md steps 9, 10, 11b)
-    const r = parse('#/plan/AboutPlan01/spend');
-    expect(r).toEqual({ screen: 'plan', q: null, step: 'spend', planId: 'AboutPlan01', focus: null });
-    expect(format(r)).toBe('#/plan/AboutPlan01/spend');
-    expect(screenName(r)).toBe('plan.spend');
   });
   it('every corpus plan: the plan step\'s "What the plan pays" section links to the step', () => {
     const entries = entriesAt(TODAY);

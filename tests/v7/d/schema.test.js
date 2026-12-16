@@ -11,7 +11,6 @@ import { SCHEMA_C } from '../c/_c.js';
 import { parseDraft, checkInputs, fieldsThatApply, defaults, nest } from '../../../src/answers/shared/validate.js';
 import { personFields, SPEND_FIELDS, chargeField } from '../../../src/answers/shared/schemaParts.js';
 import { arbitraryInputs } from '../gen/arbitrary.mjs';
-import { D as COPY_D } from '../../../src/v7/copy/d.js';
 
 const TYPES = ['money', 'age', 'choice', 'yesNo', 'percent', 'count'];
 const byPath = new Map(SCHEMA_D.fields.map((f) => [f.path, f]));
@@ -58,14 +57,6 @@ describe('SCHEMA_D — the declaration', () => {
     expect(FALL_SHARE).toBe(0.2);
     // not taken from C or A: no start, no pay-in, no take, no stop age
     for (const p of ['start.kind', 'start.age', 'you.payIn.total', 'you.payIn.kind', 'take', 'stop.age', 'stop.kind', 'savingsIn', 'partTime.has']) expect(byPath.has(p), p).toBe(false);
-  });
-  it('every field has a label in copy/d.js, and every option its words', () => {
-    for (const f of SCHEMA_D.fields) {
-      if (f.path === 'household') continue;
-      const w = COPY_D.fields[f.path];
-      expect(w && typeof w.label === 'string' && w.label.length > 0, f.path).toBe(true);
-      if (f.type === 'choice') for (const o of f.options) expect(typeof w.options[o], `${f.path}.${o}`).toBe('string');
-    }
   });
 });
 

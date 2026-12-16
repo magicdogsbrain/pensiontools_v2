@@ -11,15 +11,6 @@
  * Fixtures are the committed plans (tests/v7/plan/_plans.js) and the named home states; all fictional.
  */
 import { describe, it, expect } from 'vitest';
-import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
-import { h, render } from 'preact';
-import { App } from '../../../src/v7/App.jsx';
-import { visibleText } from '../render/checkScreen.js';
-import { reduce } from '../../../src/v7/state/reduce.js';
-import { initialState } from '../../../src/v7/state/initial.js';
-import { A } from '../../../src/v7/state/actions.js';
-import { viewFor } from '../../../src/v7/effects/planSource.js';
 import { homeOf } from '../../../src/answers/plan/home.js';
 import { planPage, stageLine } from '../../../src/answers/plan/read.js';
 import { householdOf } from '../../../src/answers/plan/household.js';
@@ -27,26 +18,10 @@ import { planStage } from '../../../src/services/PlanReading.js';
 import { phasesPatch } from '../../../src/services/Phases.js';
 import { HOME } from '../../../src/v7/copy/home.js';
 import { PLAN } from '../../../src/v7/copy/plan.js';
-import { corpus, entriesAt, entryOf, withTasks, stateWith, noon, DATES } from './_plans.js';
+import { corpus, entriesAt, entryOf, withTasks, noon, DATES } from './_plans.js';
 
 const C = corpus();
 const fill = (text, slots) => String(text).replace(/\{(\w+)\}/g, (m, k) => (slots && slots[k] != null ? String(slots[k]) : m));
-const DIR = join(process.cwd(), 'tests/v7/states/plan');
-const HOMES = readdirSync(DIR).filter((f) => f.startsWith('home-') && f.endsWith('.json')).map((f) => f.slice(0, -5)).sort();
-const load = (name) => JSON.parse(readFileSync(join(DIR, `${name}.json`), 'utf8'));
-const T = 'plan.home';
-const one = (root, id) => root.querySelector(`[data-testid="${id}"]`);
-function draw(stored) {
-  let state = reduce(initialState({ today: stored.env.today, build: 'test' }), { type: A.STATE_REPLACE, state: stored });
-  state = reduce(state, { type: A.PLANS_VIEW, view: viewFor(state) });
-  return drawState(state);
-}
-function drawState(state) {
-  const root = document.createElement('div');
-  root.id = 'app';
-  render(h(App, { state, dispatch: () => {} }), root);
-  return { root, text: visibleText(root) };
-}
 /** The words that say the phase or the stop again under a headline that says it already. */
 const PHASE_AGAIN = /move window|Still saving|Retired\.|Living on the plan|Plan locked|not locked yet|Still working until/;
 /** The dates the stage tests read, and one past 10's stop (January 2030), where it is asked whether work has stopped. */
@@ -72,18 +47,6 @@ describe('nothing due is only the nothing-due line (7.10.0)', () => {
     expect(seen).toBeGreaterThan(5);
     // no nothing-due line says anything about the lock
     for (const [id, words] of Object.entries(HOME.quiet)) expect(words, id).not.toMatch(/lock/i);
-  });
-  it('drawn: "Living on it. Not locked yet." with nothing due — To do holds the nothing-due line and the way to a review, and nothing else', () => {
-    const { root } = draw(load('home-draft-retired'));
-    const todo = one(root, `${T}.todo`);
-    expect(todo.querySelectorAll('.home-item')).toHaveLength(0);
-    expect(one(root, `${T}.quiet`).textContent).toBe('Nothing due. You can review your plan whenever you like.');
-    expect(one(root, `${T}.review`)).toBe(null);
-    expect(one(root, `${T}.review.now`).textContent).toBe(HOME.review.link);
-    expect(visibleText(todo)).not.toContain('Months are recorded once the plan is locked');
-    expect([...todo.querySelectorAll('p')].map((p) => p.textContent)).toEqual(['Nothing due. You can review your plan whenever you like.', HOME.review.link]);
-    // the months' note stays on the tool that records them
-    expect(one(root, `${T}.tool.month`).textContent).toContain('Months are recorded once the plan is locked');
   });
 });
 
@@ -128,34 +91,6 @@ describe('the line under the headline says only what nothing above it says (7.10
     expect(h2.todo.items.map((x) => x.id)).not.toContain('plan.confirmStop');
     expect(headWords(h2)).toBe('Your plan has you stopping work in January 2030.');
   });
-  for (const name of HOMES) {
-    it(`${name} drawn: the headline, the line under it, the window's line and To do say each sentence once, and never the phase twice`, () => {
-      const { root } = draw(load(name));
-      const head = one(root, `${T}.headline`).textContent;
-      const line = one(root, 'plan.stageLine');
-      // drawn only when it has something to say: never an empty line
-      if (line) expect(line.textContent.trim()).not.toBe('');
-      if (line && head !== HOME.headline.none) expect(line.textContent, name).not.toMatch(PHASE_AGAIN);
-      const parts = [head, line ? line.textContent : '', one(root, `${T}.moveWindow`) ? one(root, `${T}.moveWindow`).textContent : '', visibleText(one(root, `${T}.todo`))];
-      const sentences = parts.join(' ').split(/(?<=\.)\s+/).map((s) => s.trim()).filter((s) => s.length > 12);
-      expect(sentences.filter((s, i) => sentences.indexOf(s) !== i), name).toEqual([]);
-    });
-  }
-  it('drawn by name: Moving says the window once; Living on it, not locked, says the headline alone; a locked plan, when it was locked', () => {
-    const moving = draw(load('home-moving')).root;
-    expect(one(moving, `${T}.headline`).textContent).toBe('Moving.');
-    expect(one(moving, 'plan.stageLine')).toBe(null);
-    expect(one(moving, `${T}.moveWindow`).textContent).toMatch(/^You stop work in \w+ \d{4}, in your move window: [\w ]+ left\./);
-    const draft = draw(load('home-draft-retired')).root;
-    expect(one(draft, `${T}.headline`).textContent).toBe('Living on it. Not locked yet.');
-    expect(one(draft, 'plan.stageLine')).toBe(null);
-    expect(one(draw(load('home-locked-saver')).root, 'plan.stageLine').textContent).toBe('Locked 15 July 2026.');
-    expect(one(draw(load('home-drawing')).root, 'plan.stageLine').textContent).toMatch(/^Locked \d{1,2} [A-Z][a-z]+ \d{4}\.$/);
-    expect(one(draw(load('home-saving')).root, 'plan.stageLine')).toBe(null);
-    // every other page of the plan keeps the plan's own line: there it is under the page's title, not the phase
-    const { root: about } = drawState(stateWith(entriesAt('2027-04-06'), '#/plan/' + C['10-couple-b'].id + '/about', { today: '2027-04-06' }));
-    expect(one(about, 'plan.stageLine').textContent).toBe(PLAN.stageLines.approaching);
-  });
 });
 
 describe('a partner\'s line reads their plan\'s phase (7.10.0, LifeStage.stageOf)', () => {
@@ -171,10 +106,6 @@ describe('a partner\'s line reads their plan\'s phase (7.10.0, LifeStage.stageOf
     expect(step.theirLine).toEqual({ id: 'pastStop', slots: { month: 'January 2030' } });
     expect(step.lines.map((l) => l.theirLine)).toEqual([{ id: 'pastStop', slots: { month: 'January 2030' } }]);
     expect(householdOf(entries, a.plan.id, { today }).partner.line).toEqual({ id: 'pastStop', slots: { month: 'January 2030' } });
-    const { root } = drawState(stateWith(entries, '#/plan/' + a.plan.id + '/household', { today }));
-    const said = one(root, 'plan.household.with').textContent;
-    expect(said).toContain('their plan has them stopping work in January 2030.');
-    expect(said).not.toMatch(/move window/);
   });
   it('at every date, every partner\'s line is the line their own plan\'s pages say', () => {
     let seen = 0;

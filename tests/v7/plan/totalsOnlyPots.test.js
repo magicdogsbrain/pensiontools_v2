@@ -11,16 +11,13 @@
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('../../../src/firebase/index.js', () => ({ isFirebaseConfigured: () => false, isLoggedIn: () => false }));
 import { readFileSync } from 'node:fs';
-import { h, render } from 'preact';
-import { App } from '../../../src/v7/App.jsx';
-import { visibleText } from '../render/checkScreen.js';
 import { moveOf } from '../../../src/answers/plan/move.js';
 import { planPage } from '../../../src/answers/plan/read.js';
 import { transitionHtml } from '../../../src/ui/components/TransitionView.js';
 import { transitionHeld } from '../../../src/ui/keepHoldingsUi.js';
 import { moveInputs } from '../../../src/services/PlanReading.js';
 import { sequence } from '../../../src/services/TransitionPlanner.js';
-import { entryOf, stateWith, noon } from './_plans.js';
+import { entryOf, noon } from './_plans.js';
 
 const TODAY = '2035-06-01';
 const SAID = 'You have not listed what your pension holds, and you do not need to. Your plan has £319,800 in your pension and £41,450 in your ISA (from your last record, September 2026).';   // the record's month (step F5, R4)
@@ -40,16 +37,6 @@ describe('a pot plan with nothing listed, Moving', () => {
     expect(V.totalsOnly).toBe(true);
     expect(V.buy).toEqual([]);
     expect(V.totals.short).toBe(null);
-  });
-  it('the simple page says it, and none of "0% of the plan’s mix held", "Short by", a buy list', () => {
-    const root = document.createElement('div'); root.id = 'app';
-    render(h(App, { state: stateWith([{ plan: p }], '#/plan/' + p.id + '/move', { today: TODAY }), dispatch: () => {} }), root);
-    const t = visibleText(root).replace(/\s+/g, ' ');
-    expect(t).toContain(SAID);
-    expect(t).not.toContain('0% of the plan’s mix held');
-    expect(t).not.toContain('Short by');
-    expect(t).not.toMatch(/bring (shares|bonds|cash) up to/);
-    expect(t).not.toMatch(/record what you hold first|What skipping it costs|What is not bought yet/);
   });
   it('the full view says it the same way', () => {
     const now = noon(TODAY);

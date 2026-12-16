@@ -32,11 +32,7 @@ import { oneTestRun } from '../src/answers/plan/lastsRun.js';
 import { reviewBaseOf } from '../src/services/Review.js';
 import { contextFor } from '../src/reading/context.js';
 import { whereAmIFor } from '../src/services/PlanReading.js';
-import { initialState } from '../src/v7/state/initial.js';
-import { reduce } from '../src/v7/state/reduce.js';
-import { A } from '../src/v7/state/actions.js';
-import { parse } from '../src/v7/router/routes.js';
-import { viewFor } from '../src/v7/effects/planSource.js';
+import { planReadingsOf, STEPS } from './helpers/planReadings.js';
 
 const DIR = join(process.cwd(), 'tests', 'fixtures', 'plans');
 const FILES = readdirSync(DIR).filter((f) => /^\d\d-.*\.json$/.test(f)).sort();
@@ -188,11 +184,11 @@ describe('the readers take what the plan says: the fallback counter', () => {
     }
     expect(before).toBeGreaterThan(5);
   });
-  it('the simple view\'s every page and the full view\'s review base, read for every plan brought up to date: no fallback', () => {
+  it('every reading of a plan and the review base, read for every plan brought up to date: no fallback', () => {
     for (const f of FILES) {
       const plan = at(f);
       resetFallbacks();
-      for (const step of [null, 'review', 'saving', 'move', 'household', 'month', 'lasts', 'pots', 'about', 'income', 'spend', 'checkin', 'hold', 'budget', 'way']) viewOf([plan], plan.id, step);
+      for (const step of STEPS) viewOf([plan], plan.id, step);
       const ctx = contextFor(plan, { now: NOW, plans: [plan] });
       reviewBaseOf(plan, ctx, { settings: effectiveStressSettings(plan, { now: NOW }) });
       whereAmIFor(plan, { now: NOW });
@@ -201,13 +197,9 @@ describe('the readers take what the plan says: the fallback counter', () => {
   });
 });
 
-/** The simple view's reading of a plan page, as the plan source makes it. */
+/** Every reading of a plan's step, from the plan modules (tests/helpers/planReadings.js). */
 function viewOf(plans, id, step) {
-  let s = initialState({ today: TODAY, build: 'test' });
-  s = reduce(s, { type: A.ROUTE_SET, route: parse('#/plan/' + id + (step ? '/' + step : '')) });
-  s = reduce(s, { type: A.SESSION_SET, session: { kind: 'in', email: 'someone@example.com' } });
-  s = reduce(s, { type: A.PLANS_SET, list: plans.map((plan) => ({ plan, newer: false, failed: false })), source: 'account', readAt: '10:00' });
-  return viewFor(s);
+  return planReadingsOf(plans.map((plan) => ({ plan, newer: false, failed: false })), id, step, { today: TODAY, source: 'account' });
 }
 /**
  * A reading as text, with the plans' own objects (which carry `stated` after the upgrade) left out — and the hash of the whole
@@ -230,9 +222,9 @@ describe('nothing a person sees moves (the same day, before and after the upgrad
       const ra = oneTestRun(a, NOW).r, rb = oneTestRun(b, NOW).r;
       expect(text(rb)).toBe(text(ra));
     });
-    it(f + ': every page of the simple view, the review base and the plan document\'s reading, text for text', () => {
+    it(f + ': every reading of the plan, the review base and the plan document\'s reading, text for text', () => {
       const { before, after } = pair(f);
-      for (const step of [null, 'review', 'saving', 'move', 'household', 'month', 'lasts', 'pots', 'about', 'income', 'spend', 'checkin', 'hold', 'budget', 'way']) {
+      for (const step of STEPS) {
         expect(text(viewOf([after], after.id, step)), f + ' ' + step).toBe(text(viewOf([before], before.id, step)));
       }
       const ctxA = contextFor(before, { now: NOW, plans: [before] }), ctxB = contextFor(after, { now: NOW, plans: [after] });
@@ -246,7 +238,7 @@ describe('nothing a person sees moves (the same day, before and after the upgrad
   for (const file of readdirSync(WALK).filter((f) => f.endsWith('.json')).sort()) {
     const groups = JSON.parse(readFileSync(join(WALK, file), 'utf8'));
     for (const [name, plans] of Object.entries(groups)) {
-      it('walk ' + file + ' ' + name + ': settings, config, the one test and every page; the household page of each, text for text', () => {
+      it('walk ' + file + ' ' + name + ': settings, config, the one test and every reading; the household reading of each, text for text', () => {
         const up = (p, target) => migrateScenario(normalizeScenario(p).scenario, { now: NOW, ...(target ? { target } : {}) }).scenario;
         const before = plans.map((p) => up(p, 3)), after = plans.map((p) => up(p));
         before.forEach((b, i) => {
@@ -258,7 +250,7 @@ describe('nothing a person sees moves (the same day, before and after the upgrad
           expect(bytes(simulationConfigFromSettings({}, y, NOW)), a.id).toBe(bytes(simulationConfigFromSettings({}, x, NOW)));
           expect(bytes(decisionSettingsAsRead(a, { now: NOW })), a.id).toBe(bytes(decisionSettingsAsRead(b, { now: NOW })));
           expect(text(oneTestRun(y, NOW).r), a.id).toBe(text(oneTestRun(x, NOW).r));
-          for (const step of [null, 'review', 'saving', 'move', 'household', 'month', 'lasts', 'pots', 'about', 'income', 'spend', 'checkin', 'hold', 'budget', 'way']) {
+          for (const step of STEPS) {
             expect(text(viewOf(after, a.id, step)), a.id + ' ' + step).toBe(text(viewOf(before, b.id, step)));
           }
           expect(text(whereAmIFor(a, { now: NOW })), a.id).toBe(text(whereAmIFor(b, { now: NOW })));
@@ -267,7 +259,7 @@ describe('nothing a person sees moves (the same day, before and after the upgrad
       });
     }
   }
-  it('two linked plans: the household page reads the same figures for each, before and after', () => {
+  it('two linked plans: the household reading has the same figures for each, before and after', () => {
     const A1 = pair('09-couple-a.json'), B1 = pair('10-couple-b.json');
     for (const id of [A1.before.id, B1.before.id]) expect(text(viewOf([A1.after, B1.after], id, 'household'))).toBe(text(viewOf([A1.before, B1.before], id, 'household')));
   });

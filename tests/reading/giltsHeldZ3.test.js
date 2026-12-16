@@ -6,7 +6,7 @@
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('../../src/firebase/index.js', () => ({ isFirebaseConfigured: () => false, isLoggedIn: () => false }));
 import { FIXTURES, PARITY_DAY } from '../../e2e/parity/fixtures/plans.js';
-import { upgradedList } from '../../src/v7/effects/planSource.js';
+import { upgradedList } from '../helpers/upgraded.js';
 import { giltsCountOf } from '../../src/reading/holdings.js';
 import { heldLadder, heldLadderView, sayHeld } from '../../src/answers/plan/held.js';
 import { HELD } from '../../src/v7/copy/held.js';

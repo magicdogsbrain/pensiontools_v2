@@ -6,10 +6,8 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('../../../src/firebase/index.js', () => ({ isFirebaseConfigured: () => false, isLoggedIn: () => false }));
-import { h, render } from 'preact';
-import { App } from '../../../src/v7/App.jsx';
 import { moveOf } from '../../../src/answers/plan/move.js';
-import { entryOf, stateWith } from './_plans.js';
+import { entryOf } from './_plans.js';
 import { ALEX_TODAY as TODAY, alexRaw, asMoving, PART } from './_alex.js';
 
 const plan = entryOf(asMoving(alexRaw({ expected: [] })), TODAY).plan;
@@ -27,14 +25,5 @@ describe('a rung part bought on the order sheet', () => {
       const buy = V.buy.find((b) => b.ticker === code || (b.label || '').includes(code));
       if (buy) expect(Number(String(buy.units).replace(/,/g, ''))).toBe(STILL[code]);
     }
-    const root = document.createElement('div');
-    render(h(App, { state: stateWith([{ plan }], '#/plan/' + plan.id + '/move', { today: TODAY }), dispatch: () => {} }), root);
-    const tr = root.querySelector('[data-testid="plan.move.sheet.table"] tr[data-bought="part"]');
-    expect(tr).not.toBe(null);
-    const cells = [...tr.querySelectorAll('td')].map((td) => flat(td.textContent));
-    const code = cells.find((c) => c === 'TR31' || c === 'T41');
-    // the cell's lines run together in textContent (they are separated by a line break on screen)
-    expect(cells.some((c) => c.startsWith(STILL[code].toLocaleString('en-GB') + '(' + Math.round(STILL[code] / 100) + ' if the screen counts £100 lots)'))).toBe(true);
-    expect(cells.some((c) => c.includes('You hold ' + PART[code].toLocaleString('en-GB') + ' of the ' + (STILL[code] + PART[code]).toLocaleString('en-GB') + '.'))).toBe(true);
   });
 });

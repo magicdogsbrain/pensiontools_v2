@@ -35,7 +35,7 @@ import { setEquityOverride } from '../src/services/EquityIndex.js';
 import { ABOUT } from '../src/v7/copy/about.js';
 import { HOME } from '../src/v7/copy/home.js';
 import { PLAN } from '../src/v7/copy/plan.js';
-import { bannedHits } from './v7/render/checkScreen.js';
+import { bannedHits } from './helpers/plainWords.js';
 
 const PLANS = join(process.cwd(), 'tests', 'fixtures', 'plans');
 const read = (name) => JSON.parse(readFileSync(join(PLANS, name + '.json'), 'utf8'));

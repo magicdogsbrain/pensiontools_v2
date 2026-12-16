@@ -1,8 +1,7 @@
 /**
  * Ruling Z4: a saver's answer says the pay-in as a share of pay as well as in pounds whenever the plan knows the pay — what
- * goes in now and what would be enough, in all and the person's own part — in BOTH views, from ONE reading
- * (src/v7/state/saverBlock.js payInSharesOf): the home and the full view's Saving tab (saverBlockOf) and the simple
- * view's "What you pay in" (planSavingView). A kept plan whose pay-in is held in pounds still says the share.
+ * goes in now and what would be enough, in all and the person's own part — from ONE reading
+ * (src/v7/state/saverBlock.js payInSharesOf): the home and the planner's Saving tab (saverBlockOf). A kept plan whose pay-in is held in pounds still says the share.
  *
  * Made up by hand: Jo earns £35,000 a year. £300 a month from take-home pay lands as £375 with the basic-rate tax added
  * back; the employer pays £87.50: £462.50 a month in all. 462.50 × 12 ÷ 35,000 = 15.86% → 15.9%; Jo's own part 375 × 12 ÷
@@ -10,7 +9,6 @@
  * 33.3%; 882.50 × 12 ÷ 35,000 = 30.26% → 30.3%.
  */
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { saverBlockOf, payInSharesOf } from '../../../src/v7/state/saverBlock.js';
 import { saverVerdictOf } from '../../../src/answers/plan/saving.js';
 import { HOME } from '../../../src/v7/copy/home.js';
@@ -50,16 +48,5 @@ describe('a kept plan whose pay-in is held in pounds still reads its pay and the
     expect(v.now.salary).toBe(35000);
     expect(v.now.employer).toBe(250);
     expect(payInSharesOf(v, null).now.id).toBe('nowShare');
-  });
-});
-
-describe('the simple view\'s "What you pay in" says the same lines', () => {
-  it('its view carries the one reading, and the page draws it in the home\'s words', () => {
-    const sel = readFileSync('src/v7/state/select.js', 'utf8');
-    expect(sel).toMatch(/shares: payInSharesOf\(/);
-    const page = readFileSync('src/v7/screens/plan/SavingScreen.jsx', 'utf8');
-    expect(page).toMatch(/V\.shares\.now/);
-    expect(page).toMatch(/V\.shares\.enough/);
-    expect(page).toMatch(/HOME\.saver\.lines/);
   });
 });

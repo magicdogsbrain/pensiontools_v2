@@ -75,34 +75,6 @@ describe('a couple\'s answer says the couple\'s words', () => {
     expect(s.text).not.toMatch(/running out at \d/);
   });
 
-  it('C\'s figure tiles: "as long as one of you is alive" for a couple, "as long as you live" for one person', async () => {
-    const { answerC } = await import('../../../src/answers/c/answer.js');
-    const { answerTiles } = await import('../../../src/v7/state/pictures.js');
-    const { PICTURE } = await import('../../../src/v7/copy/picture.js');
-    const words = (inputs) => answerTiles({ answers: { c: { result: answerC(inputs, ENV) } } }, 'c').map((t) => PICTURE.tiles[t.words]);
-    const two = words({ household: 'couple', you: { age: 66, pot: 300000 }, partner: { age: 64, pot: 100000 }, savings: 40000 });
-    expect(two.length).toBe(3);
-    for (const w of two) expect(w).toMatch(/as long as one of you is alive/);
-    const one = words({ you: { age: 66, pot: 300000 }, savings: 40000 });
-    for (const w of one) expect(w).toMatch(/as long as you live/);
-  });
-});
-
-describe('D\'s picture: the guide line\'s key says what it is at every level', () => {
-  it('weighing: the key names the boldest level as a guide to middling years, never "at Bold" as if Bold were chosen', async () => {
-    const { answerD } = await import('../d/_d.js');
-    const { potPicture } = await import('../../../src/v7/state/pictures.js');
-    const { PICTURE } = await import('../../../src/v7/copy/picture.js');
-    for (const level of ['careful', 'balanced', 'bold']) {
-      const r = answerD({ you: { age: 68, pot: 300000, taxFreeTaken: 'no' }, savings: 40000, spend: { kind: 'amount', amount: 2100 }, confidence: level }, ENV);
-      const P = potPicture({ answers: { d: { result: r } } }, 'd');
-      expect(P).toBeTruthy();
-      const line = P.lines.find((l) => l.id === 'middling');
-      expect(PICTURE.pot.legend[line.legend || line.id]).toBe(PICTURE.pot.legend.middlingW);
-      const row = P.rows.find((x) => x.id === 'dMiddling');
-      expect(PICTURE.pot.rows[row.words]).toMatch(/whatever level you choose/);
-    }
-  });
 });
 
 describe('the failure lines say what still comes in, and which futures they count', () => {
@@ -140,17 +112,6 @@ describe('a kept plan\'s last age: the answer\'s plan-to age, or said on Keep wh
     // (7.9.0: the age the kept plan runs to, as its pages say it — to the birthday its last year ends on)
     return { len: keptLengthOf(q, r, env.today), endAge: ss.shapeAgeNow + ss.duration };
   };
-  it('A stopping at 52, counted to 100: kept for 45 years, to 97, and Keep says so', async () => {
-    const { answerA } = await import('../../../src/answers/a/answer.js');
-    const r = answerA({ you: { pot: 150000, age: 45, sex: 'female', payIn: { kind: 'total', total: 900 } }, savings: 200000, stop: { kind: 'age', age: 52 }, spend: { kind: 'amount', amount: 2000 } }, env);
-    const { len, endAge } = await keep('a', r);
-    expect(len.cut).toBe(true);
-    expect(len.planToAge).toBe(r.chance.planToAge);
-    expect(len.keptToAge).toBe(endAge);
-    expect(len.years).toBe(45);
-    const { KEEP } = await import('../../../src/v7/copy/keep.js');
-    expect(KEEP.cut).toMatch(/\{kept\}.*\{years\} years.*\{age\}/);
-  });
   it('D at 66, counted to its plan-to age: not cut; the plan covers the same years the answer tested', async () => {
     const { answerD } = await import('../d/_d.js');
     const r = answerD({ stopped: 'yes', you: { age: 66, pot: 400000, taxFreeTaken: 'no', sex: 'male' }, spend: { kind: 'amount', amount: 2000 } }, env);

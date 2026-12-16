@@ -16,7 +16,6 @@ import { answerAge, safeSettings, safeTiming } from '../../../src/answers/plan/a
 import { INCOME_FIELDS, INCOME_LISTS, INCOME_WRITES, SPEND_WRITES, POTS_WRITES, LASTS_WRITES, LOCK_WRITES, UNLOCK_WRITES, DOCUMENT_WRITES, WAY_WRITES, MIX_WRITES, ALL_WRITES, ABOUT_WRITES, isIncomePath, isPlanEditPath, RISES, WRAPPERS, HOUSEHOLD_WRITES, PLANS_WRITES, CLOSE_WRITES, LATER_DRAFT_WRITES } from '../../../src/answers/plan/schema.js';
 import { SUB_STEPS, ALL_SUB_STEPS } from '../../../src/answers/plan/steps.js';
 import { planPage } from '../../../src/answers/plan/read.js';
-import { parse, format, screenName, PLAN_SUB_STEPS } from '../../../src/v7/router/routes.js';
 import { effectiveStressSettings, laterDraftReading } from '../../../src/services/PlanReading.js';
 import { deriveTiming } from '../../../src/services/PlanTiming.js';
 import { dbStartYearOfAge, dbStartAgeOf } from '../../../src/ui/dbStartSetting.js';
@@ -395,15 +394,10 @@ describe('I1 — the stale-answer rule gains the State Pension and the final-sal
 });
 
 describe('I1 — the sub-step, the address and the plan page\'s section', () => {
-  it('"income" sits under "plan" beside "about"; the address parses and formats; the screen is plan.income', () => {
+  it('"income" sits under "plan" beside "about"', () => {
     expect(SUB_STEPS.plan).toEqual(['about', 'income', 'spend', 'pots', 'lasts', 'way', 'mix']);
     expect(ALL_SUB_STEPS).toEqual(['about', 'income', 'spend', 'pots', 'lasts', 'way', 'mix']);
-    expect(PLAN_SUB_STEPS).toEqual(['about', 'income', 'spend', 'pots', 'lasts', 'way', 'mix', 'household', 'hold', 'move', 'budget', 'saving', 'checkin', 'review']);   // 7.10.0: "Your review", one page in every phase
     // (before:) a saver's check-in too (release step R3); the household, hold, move, budget and saving rail steps draw their own screens (road-to-7.md steps 9, 10, 11b)
-    const r = parse('#/plan/AboutPlan01/income');
-    expect(r).toEqual({ screen: 'plan', q: null, step: 'income', planId: 'AboutPlan01', focus: null });
-    expect(format(r)).toBe('#/plan/AboutPlan01/income');
-    expect(screenName(r)).toBe('plan.income');
   });
   it('every corpus plan: the plan step has a "Money that comes in anyway" section linking to the step, and "Pots" links to its own step (editing-in-v7.md 9)', () => {
     const entries = entriesAt(TODAY);

@@ -15,10 +15,7 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('../../../src/firebase/index.js', () => ({ isFirebaseConfigured: () => false, isLoggedIn: () => false }));
-vi.mock('../../../src/v7/rail/questions.js', async () => (await import('../shell/_allOpen.js')).allOpen());
 
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { checkInputs, parseDraft } from '../../../src/answers/shared/validate.js';
 import { SCHEMA_C } from '../../../src/answers/c/schema.js';
 import { SCHEMA_A } from '../../../src/answers/a/schema.js';
@@ -38,21 +35,11 @@ import { answerB } from '../../../src/answers/b/answer.js';
 import { buildPlanSeed } from '../../../src/answers/keep/planSeed.js';
 import { checkSeed, seedToScenario } from '../../../src/services/PlanSeed.js';
 import { DEFAULT_ISA_GROWTH, ISA_GROWTH_VALUES } from '../../../src/services/IsaGrowth.js';
-import { C as COPY_C } from '../../../src/v7/copy/c.js';
-import { A as COPY_A } from '../../../src/v7/copy/a.js';
-import { B as COPY_B } from '../../../src/v7/copy/b.js';
-import { LAYOUT_A } from '../../../src/v7/screens/a/NumbersScreen.jsx';
-import { LAYOUT_B } from '../../../src/v7/screens/b/NumbersScreen.jsx';
-import { CARRY } from '../../../src/v7/state/carry.js';
-import { reduce } from '../../../src/v7/state/reduce.js';
-import { choiceAsked, offeredOptions } from '../../../src/v7/state/select.js';
-import { bannedHits, checkScreen, draw } from '../render/checkScreen.js';
 import fc from 'fast-check';
 import { arbitraryInputs } from '../gen/arbitrary.mjs';
 import { checkAnswer as checkC } from '../c/invariants.js';
 import { checkAnswerA, payInsFit } from '../a/invariants.js';
 import { checkAnswerB, withinCeiling, asksB } from '../b/invariants.js';
-import { fresh, run, set, at, typedA, typedB, typedC } from '../shell/_open.js';
 
 const TODAY = '2026-09-30';
 const ENV = { today: TODAY, futures: 40, seed: 0, trace: false };
@@ -60,7 +47,6 @@ const SCHEMA = { c: SCHEMA_C, a: SCHEMA_A, b: SCHEMA_B };
 const TO_HOUSEHOLD = { c: toHouseholdC, a: toHouseholdA, b: toHouseholdB };
 const ANSWER = { c: answerC, a: answerA, b: answerB };
 const DETAIL = { c: undefined, a: 'chart', b: 'answer' };
-const COPY = { c: COPY_C, a: COPY_A, b: COPY_B };
 /** One household as each question takes it: 50, £250,000, £600 a month going in, £40,000 savings, money from 60. */
 const INPUTS = {
   c: { you: { age: 50, pot: 250000, payIn: { has: 'yes', kind: 'total', total: 600 } }, savings: 40000, start: { kind: 'age', age: 60 } },
@@ -92,13 +78,6 @@ describe('one choice, the same in C, A and B, straight after the savings box', (
     // declared after every box its default reads (the checks walk the list in order)
     const paths = SCHEMA[q].fields.map((x) => x.path);
     for (const p of ['savings', ...(q === 'c' ? [] : ['savingsIn'])]) expect(paths.indexOf('isaGrowth'), p).toBeGreaterThan(paths.indexOf(p));
-  });
-
-  it('drawn straight under the savings box: A on the first form, B under more detail (C: its numbers screen, in the same place)', () => {
-    expect(LAYOUT_A.you.indexOf('isaGrowth')).toBe(LAYOUT_A.you.indexOf('savings') + 1);
-    expect(LAYOUT_B.more.indexOf('isaGrowth')).toBe(LAYOUT_B.more.indexOf('savings') + 1);
-    const c = readFileSync(join(process.cwd(), 'src/v7/screens/c/NumbersScreen.jsx'), 'utf8');
-    expect(c).toMatch(/path="savings"[^\n]*\/>\s*\n\s*<FieldGroup form=\{form\} path="isaGrowth"/);
   });
 
   it('the default: "Mostly cash" once there is money in savings (RULES.isaGrowthDefault, today\'s planner\'s default); none without', () => {
@@ -135,16 +114,6 @@ describe('one choice, the same in C, A and B, straight after the savings box', (
     expect(checked(q, { ...INPUTS[q], savings: 0, savingsIn: 300 }).inputs.isaGrowth).toBe('cash');
   });
 
-  it.each(['c', 'a', 'b'])('%s: the words — label, the two options and what each means; nothing on the banned list', (q) => {
-    const w = COPY[q].fields.isaGrowth;
-    expect(w).toEqual(COPY_C.fields.isaGrowth);
-    expect(w.label).toBe('How your savings grow');
-    expect(w.options).toEqual({ cash: 'Mostly cash', invested: 'Invested like my pension' });
-    expect(w.optionHelp).toEqual({ cash: 'they grow by about last year\'s rise in prices, less 1%', invested: 'the same mix as your pension, in the same futures' });
-    for (const text of [w.label, ...Object.values(w.options), ...Object.values(w.optionHelp), LINE.cash, LINE.invested, MOSTLY_CASH]) {
-      expect(bannedHits(text, ['all', 'first', 'planner', 'retired', 'result', 'saver']), text).toEqual([]);
-    }
-  });
 });
 
 describe('the household carries the choice, and both phases read it', () => {
@@ -299,17 +268,6 @@ describe('every rule of each question holds at either choice (random households,
 });
 
 describe('carried between the questions, and into a plan', () => {
-  it('every carry between C, A and B takes the choice as it is typed (nothing typed: nothing carried, the default stands)', () => {
-    for (const [key, map] of Object.entries(CARRY)) expect(map.some(([from, to]) => from === 'isaGrowth' && to === 'isaGrowth'), key).toBe(true);
-    const c = run(typedC(fresh()), set('c', 'savings', '40,000'), set('c', 'isaGrowth', 'invested'));
-    for (const to of ['a', 'b']) expect(reduce(c, { type: 'draft/carry', from: 'c', to }).draft[to].values.isaGrowth, to).toBe('invested');
-    const plain = run(typedC(fresh()), set('c', 'savings', '40,000'));
-    expect('isaGrowth' in reduce(plain, { type: 'draft/carry', from: 'c', to: 'a' }).draft.a.values).toBe(false);
-    const a = run(typedA(fresh()), set('a', 'savings', '40,000'), set('a', 'isaGrowth', 'invested'));
-    expect(reduce(a, { type: 'draft/carry', from: 'a', to: 'b' }).draft.b.values.isaGrowth).toBe('invested');
-    const b = run(typedB(fresh()), set('b', 'savings', '40,000'), set('b', 'isaGrowth', 'invested'));
-    expect(reduce(b, { type: 'draft/carry', from: 'b', to: 'a' }).draft.a.values.isaGrowth).toBe('invested');
-  });
 
   it('the hand-over to C: C asks it too, so the choice never makes C differ', () => {
     const inputs = checked('a', { ...INPUTS.a, isaGrowth: 'invested' }).inputs;
@@ -336,52 +294,3 @@ describe('carried between the questions, and into a plan', () => {
   });
 });
 
-describe('on the screen: asked under the savings box once there is money in savings', () => {
-  const field = (q) => SCHEMA[q].fields.find((x) => x.path === 'isaGrowth');
-
-  it('select.js: the choice is asked with money in savings (as checked), never without; both options are always offered', () => {
-    for (const q of ['c', 'a', 'b']) {
-      expect(choiceAsked(q, field(q), {}, { savings: 0 }), q).toBe(false);
-      expect(choiceAsked(q, field(q), {}, { savings: 40000 }), q).toBe(true);
-      expect(choiceAsked(q, field(q), {}, { savings: 0, savingsIn: 300 }), q).toBe(true);
-      expect(offeredOptions(q, field(q), {})).toEqual(['cash', 'invested']);
-    }
-  });
-
-  const drawn = (state, q) => {
-    const { root } = draw(state);
-    return { root, has: Boolean(root.querySelector(`[data-testid="${q}.isaGrowth.cash"]`)), ticked: root.querySelector(`[name="${q}.isaGrowth"]:checked`) };
-  };
-
-  it('A\'s first form: hidden with no savings; under the savings box, "Mostly cash" ticked, once savings are typed', () => {
-    const blank = at(typedA(fresh()), 'a', 'numbers');
-    expect(drawn(blank, 'a').has).toBe(false);
-    expect(checkScreen(draw(blank).root, blank)).toEqual([]);
-    const saved = at(run(typedA(fresh()), set('a', 'savings', '40,000')), 'a', 'numbers');
-    const d = drawn(saved, 'a');
-    expect(d.has).toBe(true);
-    expect(d.ticked && d.ticked.value).toBe('cash');
-    const order = [...d.root.querySelectorAll('[data-field]')].map((el) => el.getAttribute('data-field'));
-    expect(order.indexOf('isaGrowth')).toBe(order.indexOf('savings') + 1);
-    expect(checkScreen(d.root, saved)).toEqual([]);
-    const inv = at(run(typedA(fresh()), set('a', 'savings', '40,000'), set('a', 'isaGrowth', 'invested')), 'a', 'numbers');
-    expect(drawn(inv, 'a').ticked.value).toBe('invested');
-    expect(checkScreen(draw(inv).root, inv)).toEqual([]);
-  });
-
-  it('B and C: under "Add more detail", straight after the savings box, once savings are typed', () => {
-    for (const [q, typed] of [['b', typedB], ['c', typedC]]) {
-      const open = (s) => reduce(at(s, q, 'numbers'), { type: 'ui/toggle', id: 'more' });
-      const none = open(typed(fresh()));
-      expect(drawn(none, q).has, q).toBe(false);
-      expect(checkScreen(draw(none).root, none), q).toEqual([]);
-      const saved = open(run(typed(fresh()), set(q, 'savings', '40,000')));
-      const d = drawn(saved, q);
-      expect(d.has, q).toBe(true);
-      expect(d.ticked.value, q).toBe('cash');
-      const order = [...d.root.querySelectorAll('[data-field]')].map((el) => el.getAttribute('data-field'));
-      expect(order.indexOf('isaGrowth'), q).toBe(order.indexOf('savings') + 1);
-      expect(checkScreen(d.root, saved), q).toEqual([]);
-    }
-  });
-});

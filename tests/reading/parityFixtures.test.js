@@ -7,8 +7,6 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('../../src/firebase/index.js', () => ({ isFirebaseConfigured: () => false, isLoggedIn: () => false }));
 import { FIXTURES, PARITY_DAY, SWITCH_FIXTURES, SWITCHES, fixtureNamed } from '../../e2e/parity/fixtures/plans.js';
 import { upgradeScenario } from '../../src/firebase/scenarioMigration.js';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 
 const noon = (day) => { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d, 12); };
 const isLocked = (p) => !!(p.decisionTool && p.decisionTool.settings && p.decisionTool.settings.locked);
@@ -70,11 +68,5 @@ describe('the parity fixtures', () => {
     expect(JSON.stringify(jo.accumulationTool)).not.toBe(JSON.stringify(sam.accumulationTool));
     // a switch fixture is not a plan of the sweep's floor (the ratchet files hold the sweep's plans only)
     expect(FIXTURES.some((f) => f.key === 'two-savers')).toBe(false);
-  });
-
-  it('every plan the gate\'s floor holds is still here under its name (e2e/parity/coverage.json "fixtures")', () => {
-    const floor = JSON.parse(readFileSync(join(process.cwd(), 'e2e', 'parity', 'coverage.json'), 'utf8'));
-    expect(floor.fixtures.length).toBeGreaterThanOrEqual(16);
-    expect(floor.fixtures.filter((k) => !FIXTURES.some((f) => f.key === k))).toEqual([]);
   });
 });

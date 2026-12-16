@@ -193,7 +193,7 @@ describe('the ISA drawn: \'bridge\' as an older try stored it is the same run as
 
 // ---- The grep gate ---------------------------------------------------------------------------------------------------------
 
-/** Every source file of both apps. */
+/** Every source file of the planner. */
 function walk(dir, out = []) {
   for (const f of readdirSync(dir)) {
     const p = join(dir, f);
@@ -213,7 +213,6 @@ const ALLOWED = {
   'src/services/TransitionPlanner.js': { bridgeCash: 3 },   // an older document's plan.cash holds its extra cash: taken off when the cash years carry no costs
   'src/answers/plan/read.js': { bridgeCash: 2 },   // an older ladder's stored extra cash is not listed as a dial
   'src/ui/components/PlanDocumentView.js': { bridgeMonths: 1, "'bridge'": 1 },   // the comment saying an older document's months are not printed; its journey's old placing read as "Retired"
-  'src/v7/screens/plan/PlanScreen.jsx': { "'bridge'": 2 },   // an old journey entry's placing read as "Retired"
   'src/services/LifeStage.js': { "'bridge'": 1 },   // an old journey entry's placing is the stage running, so opening the plan adds none
   'src/services/PlanMove.js': { bridgeYear: 6 },   // the move of an older plan's start: reads the old mark and drops it
   'src/ui/planStartUi.js': { bridgeYear: 1 },   // an older record's stamped words, never shown once its month is a plan month

@@ -10,10 +10,6 @@
  */
 import { describe, it, expect } from 'vitest';
 import { answerB, tryOf } from '../../../src/answers/b/answer.js';
-import { tryPayInTo } from '../../../src/v7/components/payInTo.js';
-import { answerSlider } from '../../../src/v7/state/select.js';
-import { reduce } from '../../../src/v7/state/reduce.js';
-import { initialState, emptySaverAnswer } from '../../../src/v7/state/initial.js';
 
 const ENV = { today: '2026-11-16', futures: 40, seed: 0, trace: false, detail: 'answer' };
 const SAM = { household: 'single', you: { age: 45, pot: 120000, payIn: { kind: 'split', own: 300, employer: 250, ownFrom: 'takeHome' } }, stop: { age: 65 }, spend: { kind: 'amount', amount: 2400 } };
@@ -57,28 +53,4 @@ describe('a try never writes over what was typed as now', () => {
     expect(lump.sentences.tryLump.text).toBe('Counting £10,000 put in now from your own money: £12,500 in your pension with the tax added back.');
   }, 120000);
 
-  it('"Pay in more" and the stepper write the try in the unit typed: £750 in all is (750 − 250) × 0.8 = £400 from take-home pay', () => {
-    expect(tryPayInTo(SAM.you.payIn, 750)).toEqual([{ type: 'draft/set', q: 'b', path: 'try.payIn', value: '400' }]);
-    // a share: the least share that lands at least that much — 34% of £38,000 ÷ 12 is £1,076.67 from Jo, with the employer's
-    // £95 that is £1,171.67; asked for £1,171.60, 33.5% lands only £1,155.83, so 34%
-    expect(tryPayInTo({ ...JO.you.payIn }, 1171.6)).toEqual([{ type: 'draft/set', q: 'b', path: 'try.payInPct', value: '34' }]);
-  });
-
-  it('the slider tries a share, and reaches the share that would be enough (rounded up to 5%)', () => {
-    const r = answerB(JO, ENV);
-    const s = { ...initialState({ today: ENV.today, build: 'test' }) };
-    s.draft = { ...s.draft, b: { ...s.draft.b, values: { 'you.payIn.kind': 'share', 'you.payIn.ownPct': '5' } } };
-    s.answers = { ...s.answers, b: { ...emptySaverAnswer(), status: 'final', result: r } };
-    const S = answerSlider(s, 'b');
-    expect(S.path).toBe('try.payInPct');
-    expect(S.max).toBeGreaterThanOrEqual(r.enough.atLevel.ownPct);
-  }, 120000);
-
-  it('typing a new pay-in as now lets the try go', () => {
-    let s = initialState({ build: 'test', today: '2026-11-16' });
-    s = reduce(s, { type: 'draft/set', q: 'b', path: 'try.payIn', value: '400' });
-    expect(s.draft.b.values['try.payIn']).toBe('400');
-    s = reduce(s, { type: 'draft/set', q: 'b', path: 'you.payIn.own', value: '320' });
-    expect(s.draft.b.values['try.payIn']).toBeUndefined();
-  });
 });

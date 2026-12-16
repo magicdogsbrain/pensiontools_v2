@@ -10,12 +10,10 @@
  *     workflow does not mention Playwright at all: a browser problem cannot stop the data update.
  *  4. The static server sends what public/_headers says: the security policy on every page, "noindex" on /classic/ (and the old /v7/).
  *  5. No test is retried, none is marked `.only`, none opens the live site.
- *  6. Pictures are not compared unless the gate is switched on.
- *  7. Every browser test file the brief lists exists.
- *  8. Step 4 (questions A and B): the five journeys exist and run where the plan says (published build for the
- *     counted first answer to A and the hand-over to B; sizes and night engines as test plan A–B 11.1, 14.2),
- *     the counted budgets are the brief's, the night run may take 150 minutes (60 until 6.43.0; the V7 suite at FC_RUNS 2000 passed an hour), `v7:cases` writes all three
- *     lists, and RELEASING.md has a stopwatch line for each question.
+ *  6. No picture is compared (the question pages' pictures went with them, after 7.32.0).
+ *  7. Every browser test file the list names exists.
+ *  8. The wait budgets are scaled by the machine's measured speed, the night run's jobs keep their limits, `v7:cases`
+ *     writes all three lists, and RELEASING.md has the stopwatch line for a quick question.
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
@@ -75,17 +73,15 @@ const WORKFLOWS = filesUnder('.github/workflows').filter((f) => /\.ya?ml$/.test(
 describe('browser tests: rules kept by reading the files', () => {
   it('every browser test file the brief lists exists', () => {
     const wanted = [
-      'playwright.config.js',
-      'e2e/helpers/serve.mjs', 'e2e/helpers/app.js', 'e2e/helpers/answerInNode.js',
-      'e2e/c-forum-guest.spec.js', 'e2e/c-couple.spec.js', 'e2e/c-retired.spec.js', 'e2e/crawl.spec.js',
-      'e2e/production.spec.js', 'e2e/full-view-unchanged.spec.js', 'e2e/keyboard.spec.js', 'e2e/screens.spec.js',
-      'e2e/sameness.spec.js', 'e2e/axe-exceptions.json',
-      '.github/workflows/nightly.yml', '.github/workflows/screenshots.yml',
-      // Step 4 (brief 3, P6)
-      'e2e/a-stop-soon.spec.js', 'e2e/a-couple.spec.js', 'e2e/a-from-savings.spec.js', 'e2e/b-my-number.spec.js', 'e2e/b-coast.spec.js',
+      'playwright.config.js', 'playwright.signed-in.config.js', 'playwright.scenarios.config.js',
+      'e2e/helpers/serve.mjs', 'e2e/helpers/app.js', 'e2e/helpers/calibrate.mjs', 'e2e/global-setup.js', 'e2e/axe-exceptions.json',
+      // the old addresses forwarding to the planner, and the planner as it was (after 7.32.0)
+      'e2e/production.spec.js', 'e2e/planner-unchanged.spec.js', 'e2e/old-worker.spec.js',
+      '.github/workflows/nightly.yml', '.github/workflows/test.yml',
       'tests/v7/cross/questions.test.js',
-      // road-to-7.md step 11: the plan menu, the account page and What's new
-      'e2e/plans-actions.spec.js', 'e2e/whats-new.spec.js', 'tests/v7/shell/plans.test.js', 'tests/v7/shell/account.test.js', 'tests/v7/shell/guest.test.js', 'tests/v7/shell/whatsNew.test.js'
+      // the signed-in journeys: sign-in, the plan menu, plans brought up to date, download everything
+      'scripts/e2e-signed-in.mjs', 'e2e/signed-in/emulator.js', 'e2e/signed-in/j19-plan-menu-quick.spec.js',
+      'e2e/signed-in/j28-plans-up-to-date.spec.js', 'e2e/signed-in/j33-download-everything.spec.js'
     ];
     expect(wanted.filter((f) => !existsSync(join(ROOT, f)))).toEqual([]);
   });
@@ -123,15 +119,15 @@ describe('browser tests: rules kept by reading the files', () => {
     const v = pkg.devDependencies['@playwright/test'];
     const tags = [];
     for (const f of WORKFLOWS) for (const m of read(f).matchAll(/mcr\.microsoft\.com\/playwright:v([0-9.]+)-/g)) tags.push({ f, tag: m[1] });
-    // The picture workflow, the night run and (since 6.45.0) the browser shards use the container; if any stops, this count says so.
-    expect(tags.map((t) => t.f).sort()).toEqual(['.github/workflows/nightly.yml', '.github/workflows/screenshots.yml', '.github/workflows/test.yml']);
+    // The night run and (since 6.45.0) the browser shards use the container; if either stops, this count says so.
+    expect(tags.map((t) => t.f).sort()).toEqual(['.github/workflows/nightly.yml', '.github/workflows/test.yml']);
     expect(tags.filter((t) => t.tag !== v)).toEqual([]);
   });
 
   it('every workflow runs Node 24 (7.15.0, the Node of the identity pins); the suite on London time, the browser shards with room on the heap', () => {
     const versions = [];
     for (const f of WORKFLOWS) for (const m of read(f).matchAll(/node-version:\s*(\S+)/g)) versions.push({ f, v: m[1] });
-    expect(versions.length).toBe(6);   // test.yml three, nightly.yml two, screenshots.yml one
+    expect(versions.length).toBe(5);   // test.yml three, nightly.yml two (the picture workflow went with the question pages)
     expect(versions.filter((x) => x.v !== '24')).toEqual([]);
     const yml = read('.github/workflows/test.yml');
     const job = (name, next) => yml.slice(yml.indexOf('\n  ' + name + ':'), next ? yml.indexOf('\n  ' + next + ':') : undefined);
@@ -186,12 +182,9 @@ describe('browser tests: rules kept by reading the files', () => {
     for (const f of WORKFLOWS) expect(read(f), f).not.toMatch(/E2E_IGNORE/);
   });
 
-  it('only the picture workflow may write to the repository', () => {
-    for (const f of WORKFLOWS) {
-      const y = read(f);
-      if (f.endsWith('screenshots.yml')) { expect(y).toMatch(/contents: write/); expect(y).toMatch(/workflow_dispatch/); expect(y).not.toMatch(/^\s+push:|^\s+schedule:|pull_request/m); }
-      if (f.endsWith('nightly.yml') || f.endsWith('test.yml')) expect(y).not.toMatch(/contents: write/);
-    }
+  it('no workflow may write to the repository (the picture workflow, the one that could, went with the question pages)', () => {
+    expect(WORKFLOWS.sort()).toEqual(['.github/workflows/nightly.yml', '.github/workflows/test.yml']);
+    for (const f of WORKFLOWS) expect(read(f), f).not.toMatch(/contents: write/);
   });
 
   it('no test is retried, and the two builds are served by the header-sending server', () => {
@@ -209,15 +202,10 @@ describe('browser tests: rules kept by reading the files', () => {
     expect(cfg).not.toMatch(/vite preview/);
   });
 
-  it('pictures are compared only when the gate is on (baselines wait for our approval)', () => {
-    const spec = code(read('e2e/screens.spec.js'));
-    expect(spec).toMatch(/SCREENS_GATE/);
-    // The one place a picture is compared sits behind the switch.
-    const uses = [...spec.matchAll(/toHaveScreenshot/g)].length;
-    expect(uses).toBe(1);
-    expect(spec).toMatch(/if \(COMPARE\)[^\n]*toHaveScreenshot/);
-    // No workflow that runs on a push switches the gate on.
-    expect(read('.github/workflows/test.yml')).not.toMatch(/SCREENS_GATE:\s*['"]?1/);
+  it('no browser test compares a picture, and no workflow switches a picture gate on', () => {
+    const comparing = E2E.filter((f) => /toHaveScreenshot|toMatchSnapshot/.test(code(read(f))));
+    expect(comparing).toEqual([]);
+    for (const f of WORKFLOWS) expect(read(f), f).not.toMatch(/SCREENS_GATE/);
   });
 
   it('the static server sends what public/_headers says', () => {
@@ -234,7 +222,7 @@ describe('browser tests: rules kept by reading the files', () => {
       expect(h['X-Content-Type-Options']).toBe('nosniff');
       expect(h['X-Frame-Options']).toBe('SAMEORIGIN');
     }
-    // 7.0: the classic page is never indexed, and the old /v7/ address (a forward; in a rollback build, the preview) neither
+    // 7.0: the classic page is never indexed, and the old /v7/ address (a forward to the planner since 7.32.0) neither
     expect(classic['X-Robots-Tag']).toBe('noindex');
     expect(classicAsset['X-Robots-Tag']).toBe('noindex');
     expect(v7['X-Robots-Tag']).toBe('noindex');
@@ -252,62 +240,13 @@ describe('browser tests: rules kept by reading the files', () => {
     expect(headersFor(rules, '/exact/no')).toEqual({ A: '1', B: 'x: y' });
   });
 
-  describe('step 4: questions A and B', () => {
-    const JOURNEYS = { 'a-stop-soon': 'prod', 'b-my-number': 'prod', 'a-couple': 'test', 'a-from-savings': 'test', 'b-coast': 'test' };
-    const cfg = code(read('playwright.config.js'));
-    /** The config's named lists (`const X = [ 'a', ...Y ]`), resolved, read from its text (the config imports Playwright). */
-    const lists = {};
-    for (const m of cfg.matchAll(/const (\w+) = \[([^\]]*)\]/g)) lists[m[1]] = m[2];
-    const resolve = (body, seen = new Set()) => {
-      const out = [...body.matchAll(/'([\w-]+)'/g)].map((x) => x[1]);
-      for (const [, v] of body.matchAll(/\.\.\.(\w+)/g)) if (lists[v] !== undefined && !seen.has(v)) out.push(...resolve(lists[v], new Set([...seen, v])));
-      return out;
-    };
-    /** The specs a project runs: its `testMatch: only(…)`, a list name or a list written in place. */
-    const project = (name) => {
-      const m = new RegExp(`name: '${name}'[^\\n]*testMatch: only\\((\\w+|\\[[^\\]]*\\])\\)`).exec(cfg);
-      if (!m) return null;
-      return m[1].startsWith('[') ? resolve(m[1]) : resolve(lists[m[1]] || '');
-    };
-
-    it('each journey runs on the build the plan names: the counted first answer to A and the hand-over on the published build', () => {
-      for (const [name, build] of Object.entries(JOURNEYS)) {
-        const spec = code(read(`e2e/${name}.spec.js`));
-        expect(spec, name).toMatch(new RegExp(`v7\\(page, '${build}'`));
-        if (build === 'test') expect(spec, name).not.toMatch(/v7\(page, 'prod'/);
-      }
-    });
-
-    it('each journey runs at the sizes of the plan, and the night runs J4 and J7 in WebKit and J4 in Firefox', () => {
-      const where = (n) => ['phone-390', 'ipad-744', 'wide-1024', 'desktop-1440'].filter((p) => (project(p) || []).includes(n));
-      expect(where('a-stop-soon')).toEqual(['phone-390', 'desktop-1440']);
-      expect(where('b-my-number')).toEqual(['phone-390', 'desktop-1440']);
-      expect(where('a-couple')).toEqual(['phone-390', 'desktop-1440']);
-      expect(where('a-from-savings')).toEqual(['phone-390', 'desktop-1440']);
-      expect(where('b-coast')).toEqual(['phone-390', 'ipad-744']);
-      for (const p of ['nightly-webkit-390', 'nightly-webkit-744']) for (const n of ['a-stop-soon', 'a-from-savings']) expect(project(p), `${n} in ${p}`).toContain(n);
-      expect(project('nightly-firefox')).toContain('a-stop-soon');
-    });
-
-    // (7.8.0: the final figure and the every-age step count the weighted run — 15 s → 20 s, 30 s → 40 s)
-    // (lead4.md R6, Nov 2026: no 100-future first figure is shown — the page says it is working the answer out until the
-    // 1,000-future run lands — so the first figure IS the final one and its budget is the final figure's: 3 s → 20 s)
-    it('the counted first answers keep the brief\'s budgets: A 4 things, B 5; 4 screens (the budget step adds one); 8 clicks; the first figure is the final one, 20 s, 40 s more', () => {
+  describe('the wait budgets, the night run, the case lists and the stopwatch', () => {
+    it('the wait budgets are scaled for a phone four times slower, by this machine\'s measured speed: never above 4, never below 1', () => {
       const helper = code(read('e2e/helpers/app.js'));
-      expect(helper).toMatch(/a: \{ mustFill: 4, screens: 4, clicks: 8, firstMs: 20_000, finalMs: 20_000, optionalMs: 40_000/);
-      expect(helper).toMatch(/b: \{ mustFill: 5, screens: 4, clicks: 8, firstMs: 20_000, finalMs: 20_000, optionalMs: 40_000/);
-      // A phone four times slower than the reference machine: 4 there, scaled by this machine's measured speed
-      // elsewhere, never above 4 and never below 1.
       expect(helper).toMatch(/SLOWDOWN = Number\(process\.env\.E2E_SLOWDOWN\) \|\| 4\b/);
       expect(code(read('playwright.config.js'))).toMatch(/globalSetup: '\.\/e2e\/global-setup\.js'/);
       const cal = code(read('e2e/helpers/calibrate.mjs'));
       expect(cal).toMatch(/Math\.min\(4, Math\.max\(1, 4 \* reference \/ measured\)\)/);
-      // The counted journeys type one key at a time and write their counts down.
-      for (const name of ['a-stop-soon', 'b-coast']) {
-        const spec = code(read(`e2e/${name}.spec.js`));
-        expect(spec, name).toMatch(/delay: KEY_DELAY/);
-        expect(spec, name).toMatch(/record\(testInfo, `first-answer-[ab]\//);
-      }
     });
 
     it('the night run is four jobs since 6.46.0: the suite in three parts on the plain runner (A, C, the rest), each allowed 180 minutes (one job of 150 from 6.44.0, which A alone outran from 25 Oct 2026), the browsers in the container 90, none waiting for another', () => {
@@ -329,7 +268,10 @@ describe('browser tests: rules kept by reading the files', () => {
       expect(suite).toMatch(/run: "npx vitest run tests\/v7 --exclude 'tests\/v7\/\{a,c\}\/\*\*'" \}/);   // one glob: vitest 1.6 takes a single --exclude (the first hand-started run, 2 Nov 2026)
       expect(suite).toMatch(/- run: \$\{\{ matrix\.part\.run \}\}$/m);
       expect(browsers).toMatch(/container:/);
-      expect(browsers).toMatch(/npx playwright test --project='sameness-\*' --project='nightly-\*'/);
+      // after 7.32.0 the night's browsers run the planner's own browser tests (the sameness and night-only projects went with the question pages)
+      expect(browsers).toMatch(/- run: npx playwright test$/m);
+      expect(browsers).not.toMatch(/sameness|--project='nightly-/);
+      expect(browsers).toMatch(/npx vitest run tests\/v7\/shared\/speed\.apart\.slow\.test\.js/);
       expect(browsers).not.toMatch(/npx vitest run tests\/v7$/m);
       expect(suite).not.toMatch(/^\s+needs:/m);
       expect(browsers).not.toMatch(/^\s+needs:/m);
@@ -340,18 +282,13 @@ describe('browser tests: rules kept by reading the files', () => {
       for (const f of ['tests/v7/gen/build-cases.mjs', 'tests/v7/gen/dimensionsA.mjs', 'tests/v7/gen/dimensionsB.mjs']) expect(script).toContain(f);
     });
 
-    it('RELEASING.md has a stopwatch line for each question and the real-phone look for A and B', () => {
+    it('RELEASING.md has the stopwatch line for a quick question and the real-phone look', () => {
       const text = read('RELEASING.md');
-      for (const q of ['C:', 'A (', 'B (']) expect(text).toMatch(new RegExp(`- ${q.replace('(', '\\(')}[^\\n]*stopwatch: __ s`));
-      expect(text).toMatch(/For A and B, the same on a real phone and iPad/);
+      expect(text).toMatch(/- A quick question on the front page: \*\*stopwatch: __ s/);
+      expect(text).toMatch(/on a real phone and a real iPad/);
     });
 
-    it('no A or B journey and no cross-question check is skipped without saying why', () => {
-      for (const name of Object.keys(JOURNEYS)) {
-        const spec = code(read(`e2e/${name}.spec.js`));
-        expect(spec, name).toMatch(/waitsFor\(/);                                  // skips say which part they wait for
-        expect(spec, name).not.toMatch(/\btest\.(?:skip|fixme)\(\s*\)/);
-      }
+    it('no cross-question check is skipped without saying why', () => {
       const cross = code(read('tests/v7/cross/questions.test.js'));
       const skips = [...cross.matchAll(/skipIf\([^\n]*/g)].map((m) => m[0]);
       expect(skips.length).toBeGreaterThan(0);

@@ -16,7 +16,7 @@ vi.mock('../../../src/firebase/index.js', () => ({ isFirebaseConfigured: () => f
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { checkInputs, parseDraft } from '../../../src/answers/shared/validate.js';
+import { checkInputs } from '../../../src/answers/shared/validate.js';
 import { SCHEMA_C } from '../../../src/answers/c/schema.js';
 import { SCHEMA_A } from '../../../src/answers/a/schema.js';
 import { SCHEMA_B } from '../../../src/answers/b/schema.js';
@@ -28,15 +28,13 @@ import { enginePlan, configsAt } from '../../../src/answers/shared/toEngine.js';
 import { savingPlan } from '../../../src/answers/shared/saving.js';
 import { handOverToC } from '../../../src/answers/shared/schemaParts.js';
 import { answerC } from '../c/_c.js';
+import { A as COPY_A } from '../../../src/v7/copy/a.js';
+import { bannedHits } from '../render/checkScreen.js';
 import { answerA } from '../../../src/answers/a/answer.js';
 import { answerB } from '../../../src/answers/b/answer.js';
 import { buildPlanSeed } from '../../../src/answers/keep/planSeed.js';
 import { seedToScenario, checkSeed } from '../../../src/services/PlanSeed.js';
 import { monthlyChargeFactor, DEFAULT_CHARGES_PCT } from '../../../src/services/Charges.js';
-import { C as COPY_C } from '../../../src/v7/copy/c.js';
-import { A as COPY_A } from '../../../src/v7/copy/a.js';
-import { B as COPY_B } from '../../../src/v7/copy/b.js';
-import { bannedHits } from '../render/checkScreen.js';
 
 const TODAY = '2026-09-30';
 const ENV = { today: TODAY, futures: 40, seed: 0, trace: false };
@@ -70,7 +68,10 @@ describe('one field, the same in C, A and B', () => {
     expect(checkInputs(SCHEMA[q], { ...INPUTS[q], charge: 3.05 }, ENV).errors).toEqual({ charge: 'tooHigh' });
   });
 
-  it.each([['c', COPY_C], ['a', COPY_A], ['b', COPY_B]])('%s: the words — label, help (what is not charged, and why), the percent errors', (q, copy) => {
+});
+
+describe('the household carries the one charge, and both phases read it', () => {
+  it.each([['a', COPY_A]])('%s: the words — label, help (what is not charged, and why), the percent errors', (q, copy) => {
     const w = copy.fields.charge;
     expect(w.label).toBe('Charges (funds and platform), a year');
     // Review of 6.19.0: "any fee on those" read as a fee on a State Pension or a final-salary pension; they have none.
@@ -83,12 +84,6 @@ describe('one field, the same in C, A and B', () => {
     }
   });
 
-  it('A\'s and B\'s "C differs" note no longer names the charge (C asks it too)', () => {
-    for (const copy of [COPY_A, COPY_B]) expect(copy.answer.toCDiffers).not.toMatch(/charge/i);
-  });
-});
-
-describe('the household carries the one charge, and both phases read it', () => {
   it.each(['c', 'a', 'b'])('%s: inputs.charge → household.chargesPct, as typed (0.05 stays 0.05)', (q) => {
     for (const charge of [0, 0.05, 0.5, 1.35, 3]) {
       const { household } = TO_HOUSEHOLD[q](checked(q, { charge }).inputs, ENV);

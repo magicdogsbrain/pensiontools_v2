@@ -15,8 +15,6 @@
  *   - "What you pay in" draws the verdict from B's own sentences, with no banned word.
  */
 import { describe, it, expect } from 'vitest';
-import { h, render } from 'preact';
-import { App } from '../../../src/v7/App.jsx';
 // B as every caller asks it (answers/index.js answerFor): on the plan path, so a saved plan's verdict is that plan's own
 // drawing years (env.fromPlan; the lead's ruling 10)
 import { answerB } from '../b/_b.js';
@@ -34,11 +32,7 @@ import { amountAtAge } from '../../../src/services/IncomeSchedule.js';
 import { STEPS, SAVER_STAGES, RETIRED_STAGES, laterFor, stepsFor, NEXT_ORDER } from '../../../src/answers/plan/steps.js';
 import { PLAN } from '../../../src/v7/copy/plan.js';
 import { SAVING as W } from '../../../src/v7/copy/saving.js';
-import { reduce } from '../../../src/v7/state/reduce.js';
-import { A } from '../../../src/v7/state/actions.js';
-import { viewFor } from '../../../src/v7/effects/planSource.js';
-import { visibleText, bannedHits } from '../render/checkScreen.js';
-import { corpus, entryOf, entriesAt, stateWith, noon, DATES, TODAY } from './_plans.js';
+import { corpus, entryOf, entriesAt, noon, DATES, TODAY } from './_plans.js';
 
 const C = corpus();
 const KEPT_ON = '2026-11-04';
@@ -458,54 +452,11 @@ describe('one stop on the page: "About you and when" keeps the Saving tab\'s age
 });
 
 describe('"What you pay in" draws the plan\'s verdict in B\'s own sentences', () => {
-  function draw(state) {
-    const s = reduce(state, { type: A.PLANS_VIEW, view: viewFor(state) });
-    const root = document.createElement('div');
-    root.id = 'app';
-    render(h(App, { state: s, dispatch: () => {} }), root);
-    return { root, words: visibleText(root) };
-  }
-  it('due: the working line; held: the verdict, what would be enough, the aim in the plan\'s own unit; no banned word', () => {
-    const { plan } = kept(sam({ kind: 'share', pay: 38000, ownPct: 6, employerPct: 4 }));
-    const entries = [{ plan, newer: false, failed: false }];
-    const base = stateWith(entries, '#/plan/' + plan.id + '/saving', { today: KEPT_ON });
-    const due = draw(base);
-    const T = 'plan.saving.verdict';
-    expect(due.root.querySelector(`[data-testid="${T}"]`).getAttribute('data-status')).toBe('working');
-    expect(due.root.querySelector(`[data-testid="${T}.working"]`).textContent).toBe(W.verdict.working);
-    const v = savingOf(entries, plan.id, { today: KEPT_ON }).verdict;
-    const result = answerB(v.inputs, { ...ENV, ...v.env });
-    let s = reduce(base, { type: A.SAVER_WORKING, key: v.key });
-    s = reduce(s, { type: A.SAVER_FINAL, key: v.key, result });
-    const held = draw(s);
-    const box = held.root.querySelector(`[data-testid="${T}"]`);
-    expect(box.getAttribute('data-status')).toBe('final');
-    expect(box.getAttribute('data-verdict')).toBe(result.verdict.band);
-    expect(box.textContent).toContain(result.sentences.verdictHead.text);
-    expect(box.textContent).toContain(result.sentences.enoughHead.text);
-    expect(held.root.querySelector(`[data-testid="${T}.aim"]`).textContent).toMatch(/^Your plan’s £[\d,]+ a year before tax is £1,810 a month after tax, at today’s prices: the figure tested here\.$/);
-    expect(held.root.querySelector(`[data-testid="${T}.share"]`).textContent).toBe('What you pay in is read as a share of your pay — 6% from you and 4% from your employer — going up with your pay; we assume pay rises with prices.');
-    expect(held.root.querySelector(`[data-testid="${T}.rise"]`)).toBe(null);
-    expect(held.root.querySelector('[data-testid="plan.saving.onCourse"]').textContent).toBe('The same answer in the full view');
-    expect(bannedHits(held.words, ['all', 'record', 'saver', 'planner'])).toEqual([]);
-    expect(held.words).not.toMatch(/undefined|NaN|\{\w+\}/);
-    // a failure: in words, with "Try again"
-    const failed = draw(reduce(reduce(base, { type: A.SAVER_WORKING, key: v.key }), { type: A.SAVER_FAILED, key: v.key }));
-    expect(failed.root.querySelector(`[data-testid="${T}.failed"]`).textContent).toContain(W.verdict.failed);
-    expect(failed.root.querySelector(`[data-testid="${T}.retry"]`)).not.toBe(null);
-    // a single person's plan says nothing about being read on its own
-    expect(held.root.querySelector(`[data-testid="${T}.couple"]`)).toBe(null);
-  }, 30000);
-  it('the rail: the steps kept for later sit under "For later", unmarked and never "(optional)"; a redraw keeps the same links', () => {
+  it('"What you pay in" is the saver\'s first step: its first button is the plan\'s verdict, named for the question', () => {
     const saver = copy(C['05-saver-committed']);
     delete saver.planDocument; delete saver.journey;
     saver.decisionTool.settings = { ...saver.decisionTool.settings, locked: false };
     const entries = [entryOf(saver), entryOf(C['02-pnv-draft'])];
-    // the rail on a page of the plan ("Your plan"): since 7.3.0 the plan's own address is its home, which draws no rail
-    const base = reduce(stateWith(entries, '#/plan/' + saver.id + '/plan', { today: TODAY }), { type: A.PLANS_VIEW, view: viewFor(stateWith(entries, '#/plan/' + saver.id + '/plan', { today: TODAY })) });
-    const root = document.createElement('div');
-    root.id = 'app';
-    render(h(App, { state: base, dispatch: () => {} }), root);
     // "What you pay in" is the saver's first step: its first button is the plan's verdict, inside V7, named for the question
     // (read here from the reading: the step's own address draws its own screen)
     const first = planPage(entries, saver.id, null, { today: TODAY });
@@ -514,30 +465,5 @@ describe('"What you pay in" draws the plan\'s verdict in B\'s own sentences', ()
     expect(sb[0]).toMatchObject({ id: 'payingEnough', href: '#/plan/' + saver.id + '/saving', primary: true });
     expect(PLAN.buttons.payingEnough).toBe('Are you paying in enough?');
     expect(sb.find((b) => b.id === 'potCheck')).toMatchObject({ place: 'onCourse', quiet: true });
-    expect(root.querySelector('[data-testid="rail.later"]').textContent).toBe(PLAN.page.laterTitle);
-    const later = [...root.querySelectorAll('.rail-later .rail-step')];
-    expect(later.map((li) => li.querySelector('a').getAttribute('data-testid'))).toEqual(['rail.plan.lock', 'rail.plan.hold']);
-    expect(later.some((li) => li.classList.contains('is-open'))).toBe(true);
-    for (const li of later) {
-      expect(li.textContent).not.toContain('(' + PLAN.page.optional + ')');
-      expect(li.textContent).not.toContain(PLAN.page.marks.open);
-      if (!li.classList.contains('is-open')) continue;   // done already: marked done, as any step
-      expect(li.querySelector('.rail-mark').textContent).toBe('');
-      expect(li.querySelector('.sr-only').textContent).toBe(PLAN.page.marks.later + ': ');
-      expect(li.querySelector('.rail-result').textContent).toBe('For later');
-    }
-    // the rail drawn again (its sheet opened): every link is the same element, so focus on the rail is kept
-    const links = [...root.querySelectorAll('.plan-rail a[data-testid^="rail.plan."]')];
-    expect(links.length).toBeGreaterThan(4);
-    render(h(App, { state: reduce(base, { type: 'ui/rail', open: true }), dispatch: () => {} }), root);
-    const again = [...root.querySelectorAll('.plan-rail a[data-testid^="rail.plan."]')];
-    expect(root.querySelector('.plan-rail').classList.contains('is-open')).toBe(true);
-    expect(again.length).toBe(links.length);
-    again.forEach((a, i) => expect(a, a.getAttribute('data-testid')).toBe(links[i]));
-  });
-  it('a couple\'s plan: the verdict says it reads this plan on its own', () => {
-    const e = entryOf(C['10-couple-b']);
-    const { root } = draw(stateWith([e], '#/plan/' + e.plan.id + '/saving', { today: TODAY }));
-    expect(root.querySelector('[data-testid="plan.saving.verdict.couple"]').textContent).toBe(W.verdict.couple);
   });
 });

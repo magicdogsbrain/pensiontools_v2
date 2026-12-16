@@ -3,14 +3,13 @@
  * Labels are checked by the wording test (package 4), which owns the words.
  */
 import { describe, it, expect } from 'vitest';
-import { SCHEMA_C, answerC, TEST_ENV, get, renderScreen } from './_c.js';
+import { SCHEMA_C, answerC, TEST_ENV, get } from './_c.js';
 import { defaults, fieldsThatApply, parseDraft, validate, checkInputs, flatten, MESSAGE_IDS } from '../../../src/answers/shared/validate.js';
 import { partsText } from '../../../src/answers/shared/format.js';
 import { RULES, BAND, fullStatePensionYearly } from '../../../src/answers/shared/rules.js';
 import { LUMP_SUM_ALLOWANCE } from '../../../src/services/PensionAccess.js';
 import { TAX_DEFAULTS } from '../../../src/constants.js';
 import { RISK_PRESETS } from '../../../src/services/GlidepathService.js';
-import { initialState } from '../../../src/v7/state/initial.js';
 import { DEFAULT_CHARGES_PCT, CHARGES_LIMITS } from '../../../src/services/Charges.js';
 import { moreFields, partnerStopFields, untilBothStopField, taxFreeFields, payingInFields, stopYearsOf } from '../../../src/answers/shared/schemaParts.js';
 
@@ -253,32 +252,3 @@ describe('the answer function', () => {
   });
 });
 
-describe('the first state and the screen by name', () => {
-  it('initialState is plain data in the agreed shape', () => {
-    const s = initialState({ today: '2026-09-30', build: 'test' });
-    expect(JSON.parse(JSON.stringify(s))).toEqual(s);
-    // `budget` (the household's budget sheet) and `keep` ("Save this as a plan"): budget-step.md, save-as-plan.md C.2, C.5
-    // `checkIn`: the answer of a saver's check-in just written (research/saving-enough-and-check-in.md 5.5; release step R3)
-    // `stressPanel`, `stressStrip`: "Try the bad years" on a plan and under C's and D's answers (7.9.0), page memory only
-    // `review`: the run of a plan's review, made only on a press (7.10.0), page memory only
-    expect(Object.keys(s)).toEqual(['route', 'env', 'session', 'plan', 'plans', 'draft', 'answers', 'budget', 'keep', 'lasts', 'ways', 'mix', 'household', 'move', 'saver', 'checkIn', 'keepTest', 'stressPanel', 'stressStrip', 'review', 'ui']);
-    expect(s.budget).toBeNull();
-    // `draft.plan` is the one plan draft of the editing step (research/v7/editing-in-v7.md 4), not a question: no `keep` for it
-    expect(Object.keys(s.keep).sort()).toEqual(Object.keys(s.draft).filter((k) => k !== 'plan').sort());
-    expect(s.draft.plan).toEqual({ id: null, values: {}, touched: [], asked: false });
-    expect(s.env).toMatchObject({ today: '2026-09-30', build: 'test', historyEnd: null });
-    expect(s.session).toEqual({ kind: 'none', email: null, signingOut: false });   // who is signed in: asked on the plan pages only (research/v7/your-plan.md 4.3)
-    expect(s.plans).toBe(null);
-    expect(s.plan).toBeNull();
-    expect(() => initialState({})).toThrow();
-  });
-
-  it('renderScreen draws the state\'s screen by name', () => {
-    const s = initialState({ today: '2026-09-30' });
-    expect(renderScreen(s).querySelector('main').getAttribute('data-screen')).toBe('front');
-    s.route = { screen: 'step', q: 'c', step: 'answer', planId: null, focus: null };
-    const main = renderScreen(s).querySelector('main');
-    expect(main.getAttribute('data-screen')).toBe('c.answer');
-    expect(main.getAttribute('data-question')).toBe('c');
-  });
-});

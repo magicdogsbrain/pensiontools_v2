@@ -1,21 +1,16 @@
 /**
- * The full view's sign-out clears the simple view's notes (7.11.0; src/ui/viewNotes.js, src/firebase/AuthService.js
- * logOut): the signed-in note, this browser's copy of the choice of view and the strip's "Not now". Before this, a
- * sign-out in the full view left the note and the copy behind, and the site's address went on opening the full view's
- * landing page for whoever used the browser next. Only those three keys go; a refused sign-out leaves them; a browser
- * that refuses its storage is left as it is.
- * And its sign-in puts them back for someone whose account says the full view (AuthService.viewNotesAtSignIn, at the
- * one settings read per sign-in): without it, the first sign-out in the full view (the hour-idle one among them) left
- * such a person on the simple view's front door at the site's address from then on, while Your account said the full
- * view. Anyone else gets no note from it, as before; a copy the account no longer holds goes.
+ * One view (the question pages at /v7/ retired after 7.32.0): nothing reads or writes a choice of view any more. The notes
+ * the question pages and the old choice of view left in this browser go as the planner's page loads (src/ui/viewNotes.js
+ * clearOldViewNotes); every other item in the browser stays. The choice an account once saved in its settings document
+ * (profile `view`) is never read and never written, and is not deleted either: it goes with the account.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-const firebase = vi.hoisted(() => ({ signOut: null, listener: null }));
+const firebase = vi.hoisted(() => ({ signOut: null }));
 vi.mock('firebase/auth', () => ({
-  onAuthStateChanged: (a, cb) => { firebase.listener = cb; return () => {}; },
+  onAuthStateChanged: () => () => {},
   GoogleAuthProvider: class {},
   createUserWithEmailAndPassword: vi.fn(), signInWithEmailAndPassword: vi.fn(), signInWithPopup: vi.fn(),
   signOut: (...a) => firebase.signOut(...a),
@@ -23,56 +18,11 @@ vi.mock('firebase/auth', () => ({
 }));
 vi.mock('../src/firebase/config.js', () => ({ auth: {}, db: {}, app: null, default: {}, isFirebaseConfigured: () => true }));
 
-import { SIMPLE_VIEW_NOTES, clearSimpleViewNotes, followViewChoice } from '../src/ui/viewNotes.js';
-import { logOut, viewNotesAtSignIn, initAuthStateListener, enterGuestMode, leaveGuestMode } from '../src/firebase/AuthService.js';
-import { SIGNED_IN_KEY } from '../src/v7/effects/place.js';
-import { VIEW_KEY, ASKED_KEY } from '../src/v7/effects/view.js';
+import { OLD_VIEW_NOTES, clearOldViewNotes } from '../src/ui/viewNotes.js';
+import * as AuthService from '../src/firebase/AuthService.js';
 
-const OTHERS = { pt_lastActivity: '1', pt_lastSeenVersion: '7.10.0', pt_guest_minutes: '12' };
-const fill = () => {
-  localStorage.clear();
-  for (const [k, v] of Object.entries({ [SIGNED_IN_KEY]: '1', [VIEW_KEY]: 'full', [ASKED_KEY]: '1', ...OTHERS })) localStorage.setItem(k, v);
-};
-const kept = () => Object.fromEntries(Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)]));
-
-describe('the simple view\'s notes', () => {
-  beforeEach(fill);
-  it('are the simple view\'s own three keys', () => {
-    expect([...SIMPLE_VIEW_NOTES].sort()).toEqual([SIGNED_IN_KEY, VIEW_KEY, ASKED_KEY].sort());
-  });
-  it('clearSimpleViewNotes removes those three and nothing else', () => {
-    clearSimpleViewNotes();
-    expect(kept()).toEqual(OTHERS);
-  });
-  it('a storage that refuses, or none: nothing breaks', () => {
-    const refusing = { removeItem: () => { throw new Error('blocked'); } };
-    expect(() => clearSimpleViewNotes(refusing)).not.toThrow();
-    expect(() => clearSimpleViewNotes(null)).not.toThrow();
-  });
-});
-
-describe('the full view\'s sign-out (AuthService.logOut: the header\'s button, the idle sign-out, the email gate)', () => {
-  beforeEach(fill);
-  it('signs out, then clears the three notes', async () => {
-    const order = [];
-    firebase.signOut = () => { order.push(['signOut', localStorage.getItem(VIEW_KEY)]); return Promise.resolve(); };
-    await logOut();
-    expect(order).toEqual([['signOut', 'full']]);
-    expect(kept()).toEqual(OTHERS);
-  });
-  it('a sign-out that fails leaves them: the person is still signed in', async () => {
-    firebase.signOut = () => Promise.reject(new Error('network'));
-    await expect(logOut()).rejects.toThrow('network');
-    expect(localStorage.getItem(SIGNED_IN_KEY)).toBe('1');
-    expect(localStorage.getItem(VIEW_KEY)).toBe('full');
-  });
-  it('every one of the full view\'s sign-outs goes through logOut, and the page\'s own script names none of the keys', () => {
-    const html = readFileSync(join(process.cwd(), 'index.html'), 'utf8');
-    expect((html.match(/await signOutSafely\(flushSettings, logOut\);/g) || []).length).toBe(2);   // the header's Sign Out and the hour-idle sign-out (step LEFT: what is typed is saved first)
-    for (const key of SIMPLE_VIEW_NOTES) expect(html).not.toContain(key);
-    for (const f of ['src/ui/components/AuthScreen.js', 'src/ui/components/AuthPanel.js']) expect(readFileSync(join(process.cwd(), f), 'utf8'), f).toMatch(/await logOut\(\)/);
-  });
-});
+const ROOT = process.cwd();
+const read = (f) => readFileSync(join(ROOT, f), 'utf8');
 
 /** A storage stand-in that counts every write. */
 function counting(start = {}) {
@@ -87,91 +37,99 @@ function counting(start = {}) {
 }
 const all = (st) => Object.fromEntries(st.map);
 
-describe('followViewChoice: the account\'s settings, read at the full view\'s sign-in', () => {
-  // Moved on purpose (7.11.1): the full view is the view someone signed in opens in unless they chose the simple view, so no
-  // choice sets the notes as the choice of the full view does
-  it('the full view chosen, or no choice: the signed-in note and the copy are set, and nothing else is touched', () => {
-    for (const profile of [{ lastSeenVersion: '7.10.0', view: 'full' }, { lastSeenVersion: '7.10.0' }, { view: 'expert' }, {}]) {
-      const st = counting(OTHERS);
-      followViewChoice(profile, st);
-      expect(all(st), JSON.stringify(profile)).toEqual({ ...OTHERS, [SIGNED_IN_KEY]: '1', [VIEW_KEY]: 'full' });
-      expect(st.writes, JSON.stringify(profile)).toEqual([['set', SIGNED_IN_KEY], ['set', VIEW_KEY]]);
-    }
+const OTHERS_LOCAL = { pt_lastActivity: '1', pt_lastSeenVersion: '7.10.0', pt_guest_minutes: '12', pt_v7_plan_seed: '{}' };
+const OTHERS_SESSION = { pt_guest_scenarios: '[]', pt_open_place: '{}', pt_v7_plan_receipt: '{}' };
+
+describe('the old notes', () => {
+  it('are the question pages\' and the old choice of view\'s own keys, by storage', () => {
+    expect(OLD_VIEW_NOTES).toEqual({
+      local: ['pt_v7_signed_in', 'pt_view', 'pt_view_asked'],
+      session: ['pt_view_switch', 'pt_v7_place', 'pt_v7_return', 'pt_v7_draft', 'pt_guest_offer_declined']
+    });
+    expect(Object.isFrozen(OLD_VIEW_NOTES) && Object.isFrozen(OLD_VIEW_NOTES.local) && Object.isFrozen(OLD_VIEW_NOTES.session)).toBe(true);
   });
-  it('a browser already in step writes nothing', () => {
-    const st = counting({ [SIGNED_IN_KEY]: '1', [VIEW_KEY]: 'full', [ASKED_KEY]: '1' });
-    followViewChoice({ view: 'full' }, st);
-    expect(st.writes).toEqual([]);
+
+  it('clearOldViewNotes removes them and nothing else', () => {
+    const local = counting({ pt_v7_signed_in: '1', pt_view: 'full', pt_view_asked: '1', ...OTHERS_LOCAL });
+    const session = counting({ pt_view_switch: 'full', pt_v7_place: '{}', pt_v7_return: '{}', pt_v7_draft: '{}', pt_guest_offer_declined: '1', ...OTHERS_SESSION });
+    clearOldViewNotes(local, session);
+    expect(all(local)).toEqual(OTHERS_LOCAL);
+    expect(all(session)).toEqual(OTHERS_SESSION);
+    expect(local.writes.every(([w]) => w === 'remove') && session.writes.every(([w]) => w === 'remove')).toBe(true);
   });
-  it('the simple view chosen: the copy goes (another device chose, or a copy left by someone else); the signed-in note and "Not now" stay; nothing is set', () => {
-    for (const profile of [{ view: 'simple' }, { lastSeenVersion: '7.10.0', view: 'simple' }]) {
-      const st = counting({ [SIGNED_IN_KEY]: '1', [VIEW_KEY]: 'full', [ASKED_KEY]: '1', ...OTHERS });
-      followViewChoice(profile, st);
-      expect(all(st), JSON.stringify(profile)).toEqual({ [SIGNED_IN_KEY]: '1', [ASKED_KEY]: '1', ...OTHERS });
-      expect(st.writes, JSON.stringify(profile)).toEqual([['remove', VIEW_KEY]]);
-      const bare = counting(OTHERS);
-      followViewChoice(profile, bare);
-      expect(bare.writes, JSON.stringify(profile)).toEqual([]);   // someone who chose the simple view: no note at all
-    }
+
+  it('a browser that holds none writes nothing', () => {
+    const local = counting(OTHERS_LOCAL);
+    const session = counting(OTHERS_SESSION);
+    clearOldViewNotes(local, session);
+    expect(local.writes).toEqual([]);
+    expect(session.writes).toEqual([]);
   });
-  it('nothing read (no settings yet, or a read that failed): nothing changes', () => {
-    for (const profile of [null, undefined, 'full', 1]) {
-      const st = counting({ [VIEW_KEY]: 'full' });
-      followViewChoice(profile, st);
-      expect(st.writes, String(profile)).toEqual([]);
-    }
-  });
+
   it('a storage that refuses, or none: nothing breaks', () => {
-    const refusing = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); }, removeItem: () => { throw new Error('blocked'); } };
-    expect(() => followViewChoice({ view: 'full' }, refusing)).not.toThrow();
-    expect(() => followViewChoice({ view: 'simple' }, refusing)).not.toThrow();
-    expect(() => followViewChoice({ view: 'full' }, null)).not.toThrow();
+    const refusing = { getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('denied'); }, removeItem: () => { throw new Error('denied'); } };
+    expect(() => clearOldViewNotes(refusing, refusing)).not.toThrow();
+    expect(() => clearOldViewNotes(null, null)).not.toThrow();
+  });
+
+  it('the page\'s own storage by default', () => {
+    localStorage.setItem('pt_view', 'full'); localStorage.setItem('pt_lastActivity', '1');
+    sessionStorage.setItem('pt_view_switch', 'simple'); sessionStorage.setItem('pt_guest_scenarios', '[]');
+    clearOldViewNotes();
+    expect(localStorage.getItem('pt_view')).toBe(null);
+    expect(localStorage.getItem('pt_lastActivity')).toBe('1');
+    expect(sessionStorage.getItem('pt_view_switch')).toBe(null);
+    expect(sessionStorage.getItem('pt_guest_scenarios')).toBe('[]');
   });
 });
 
-describe('the full view\'s sign-in (AuthService.viewNotesAtSignIn, at index.html\'s one settings read per sign-in)', () => {
-  const ALEX = { uid: 'alex-uid', email: 'alex@example.test', emailVerified: true };
-  const SAM = { uid: 'sam-uid', email: 'sam@example.test', emailVerified: true };
-  initAuthStateListener();
-  const signIn = (user) => firebase.listener(user);
-  beforeEach(() => { localStorage.clear(); for (const [k, v] of Object.entries(OTHERS)) localStorage.setItem(k, v); leaveGuestMode(); signIn(null); });
+describe('the planner\'s page', () => {
+  it('takes the old notes away as it loads, and names none of their keys itself', () => {
+    const html = read('index.html');
+    expect(html).toContain("import { clearOldViewNotes } from './src/ui/viewNotes.js'; clearOldViewNotes();");
+    for (const key of [...OLD_VIEW_NOTES.local, ...OLD_VIEW_NOTES.session]) expect(html).not.toContain("'" + key + "'");
+  });
 
-  it('signed in, the account saying the full view: the notes come back, so the site\'s address opens the full view again', () => {
-    signIn(ALEX);
-    viewNotesAtSignIn({ view: 'full' }, ALEX);
-    expect(kept()).toEqual({ ...OTHERS, [SIGNED_IN_KEY]: '1', [VIEW_KEY]: 'full' });
-  });
-  it('signed in, the account saying the simple view, or nothing read: no note is set', () => {
-    signIn(ALEX);
-    viewNotesAtSignIn({ view: 'simple' }, ALEX);
-    viewNotesAtSignIn(null, ALEX);
-    expect(kept()).toEqual(OTHERS);
-  });
-  // 7.11.1: the full view is the default for someone signed in
-  it('signed in, the account holding no choice: the notes are set, as for the full view chosen', () => {
-    signIn(ALEX);
-    viewNotesAtSignIn({ lastSeenVersion: '7.10.0' }, ALEX);
-    expect(kept()).toEqual({ ...OTHERS, [SIGNED_IN_KEY]: '1', [VIEW_KEY]: 'full' });
-  });
-  it('a read that lands after a sign-out, or after someone else signed in, or for a guest, changes nothing', () => {
-    signIn(null);
-    viewNotesAtSignIn({ view: 'full' }, ALEX);
-    expect(kept()).toEqual(OTHERS);
-    signIn(SAM);
-    viewNotesAtSignIn({ view: 'full' }, ALEX);
-    expect(kept()).toEqual(OTHERS);
-    viewNotesAtSignIn({ view: 'full' }, null);
-    expect(kept()).toEqual(OTHERS);
-    signIn(null);
-    const guest = enterGuestMode();
-    viewNotesAtSignIn({ view: 'full' }, guest);
-    expect(kept()).toEqual(OTHERS);
-    leaveGuestMode();
-  });
-  it('7.13.0, one app: the page reads the settings once per sign-in and no longer reads or writes the choice of view', () => {
-    const html = readFileSync(join(process.cwd(), 'index.html'), 'utf8');
+  it('reads the settings once per sign-in and never reads or writes the choice of view', () => {
+    const html = read('index.html');
     expect((html.match(/loadUserProfile\(\)/g) || []).length).toBe(1);
-    expect(html).not.toContain('viewNotesAtSignIn');
     expect(html).not.toMatch(/saveUserProfile\(\{\s*view\b/);
+    expect(html).not.toMatch(/\.view\s*===\s*'(simple|full)'/);
+  });
+});
+
+describe('sign-in and sign-out', () => {
+  beforeEach(() => { localStorage.clear(); });
+
+  it('the sign-out signs out and touches nothing in the browser\'s storage', async () => {
+    localStorage.setItem('pt_lastActivity', '1');
+    firebase.signOut = vi.fn(async () => {});
+    await AuthService.logOut();
+    expect(firebase.signOut).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem('pt_lastActivity')).toBe('1');
+  });
+
+  it('nothing at sign-in follows a choice of view any more', () => {
+    expect(AuthService.viewNotesAtSignIn).toBe(undefined);
+    expect(read('src/firebase/AuthService.js')).not.toMatch(/viewNotes|viewSwitch|ViewChoice/);
+  });
+});
+
+describe('no code reads or writes a choice of view', () => {
+  const files = [];
+  const walk = (dir) => { for (const name of readdirSync(join(ROOT, dir))) { const p = dir + '/' + name; if (statSync(join(ROOT, p)).isDirectory()) walk(p); else if (/\.(js|jsx|mjs)$/.test(name)) files.push(p); } };
+  walk('src');
+
+  it('the modules that held the choice and the press between views are gone', () => {
+    expect(files).not.toContain('src/services/ViewChoice.js');
+    expect(files).not.toContain('src/ui/viewSwitch.js');
+  });
+
+  it('no module names them, nor writes a `view` into the settings document', () => {
+    for (const f of [...files, 'index.html']) {
+      const text = read(f);
+      expect(text, f).not.toMatch(/from ['"][^'"]*(ViewChoice|viewSwitch)\.js['"]/);
+      expect(text, f).not.toMatch(/saveUserProfile\(\{[^}]*\bview\s*:/);
+    }
   });
 });

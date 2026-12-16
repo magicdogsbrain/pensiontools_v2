@@ -1,6 +1,6 @@
 /**
  * The adapter for question D (research/v7/answer-D.md; road-to-7.md step 7) — the ONLY test file that knows real paths
- * for D. Every other test under tests/v7/d/ imports the answer, the input list and the screen from here.
+ * for D. Every other test under tests/v7/d/ imports the answer and the input list from here.
  *
  * The households here are made up (Alex and Sam, round figures): nobody's own.
  */
@@ -16,8 +16,7 @@ export const withPlanPath = (env) => (env && env.planPath ? env : { ...(env || {
 export const answerD = (inputs, env) => answerOnEnv(inputs, withPlanPath(env));
 export { SCHEMA_D };
 export const TEST_ENV = { today: '2026-09-30', futures: 40, seed: 0, trace: false };
-export { get, renderScreen } from '../c/_c.js';
-export { readForm } from '../a/_a.js';
+export { get } from '../c/_c.js';
 
 /** The design's worked example (answer-D.md 1): 68, £300,000 in a pension, £40,000 of savings, the full State Pension being paid, £2,100 a month. */
 export const D1 = { you: { age: 68, pot: 300000, taxFreeTaken: 'no' }, savings: 40000, spend: { kind: 'amount', amount: 2100 } };

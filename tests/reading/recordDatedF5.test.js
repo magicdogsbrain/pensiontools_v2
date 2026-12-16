@@ -61,11 +61,9 @@ describe('the superseded wordings are gone', () => {
     expect(src('src/ui/components/PlanDocumentView.js')).not.toMatch(/PATH_FROM/);
     expect(src('src/answers/plan/read.js')).not.toMatch(/'from your last record'/);
     expect(MOVE.paying.from).toBeUndefined();
-    expect(src('src/v7/screens/plan/MoveScreen.jsx')).not.toMatch(/P\.from\[/);
     expect(src('src/ui/components/TransitionView.js')).not.toMatch(/P\.from\[/);
   });
-  it('both views mark the move\'s money sentences by the one find', () => {
-    expect(src('src/v7/screens/plan/MoveScreen.jsx')).toMatch(/MOVE_MONEY_FINDS/);
+  it('the Moving page marks the move\'s money sentences by the one find', () => {
     expect(src('src/ui/components/TransitionView.js')).toMatch(/MOVE_MONEY_FINDS/);
   });
 });

@@ -7,13 +7,11 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('../../../src/firebase/index.js', () => ({ isFirebaseConfigured: () => false, isLoggedIn: () => false }));
-import { h, render } from 'preact';
-import { App } from '../../../src/v7/App.jsx';
 import { unlockPatch } from '../../../src/answers/plan/lock.js';
 import { homeOf } from '../../../src/answers/plan/home.js';
 import { planPage } from '../../../src/answers/plan/read.js';
 import { visibleText } from '../render/checkScreen.js';
-import { corpus, entryOf, stateWith } from './_plans.js';
+import { corpus, entryOf } from './_plans.js';
 import { deriveStage } from '../../../src/services/LifeStage.js';
 
 const TODAY = '2026-10-02';
@@ -35,11 +33,6 @@ describe('a plan unlocked to change, with six months recorded', () => {
   it('the home says the months are kept, with what they took, never "Nothing recorded"', () => {
     const H = homeOf([{ plan }], plan.id, { today: TODAY });
     expect(H.where.map((b) => b.result && b.result.text)).toContain(KEPT);
-    const root = document.createElement('div');
-    render(h(App, { state: stateWith([{ plan }], '#/plan/' + plan.id, { today: TODAY }), dispatch: () => {} }), root);
-    const t = visibleText(root).replace(/\s+/g, ' ');
-    expect(t).toContain(KEPT);
-    expect(t).not.toContain('Nothing recorded to read against the plan yet');
   });
   it('Month by month says the last month recorded and the way on, never "Months are recorded once the plan is locked"', () => {
     const pg = planPage([{ plan }], plan.id, 'month', { today: TODAY });

@@ -18,10 +18,7 @@ import { verdictBlockView, installChanceLevel, cutsRowHtml } from '../../../src/
 import { installInlineHandlers } from '../../../src/ui/inlineHandlers.js';
 import { grossToNet } from '../../../src/services/TaxCalculator.js';
 import { verdictAtLevel } from '../../../src/answers/shared/rules.js';
-import { reduce } from '../../../src/v7/state/reduce.js';
-import { initialState } from '../../../src/v7/state/initial.js';
 import { LEVELS_WORDS, levelKeyOf } from '../../../src/v7/copy/common.js';
-import { PICTURE } from '../../../src/v7/copy/picture.js';
 import { effectiveStressSettings } from '../../../src/services/PlanReading.js';
 import { corpus, entryOf, TODAY, noon } from './_plans.js';
 
@@ -109,24 +106,6 @@ describe('"How careful?" on a plan\'s "Does it last?"', () => {
     expect(boldConsequenceOf({ weighted: 0.8, failKind: 'cut' })).toBe('About 4 times in 20 your income falls short while you are alive, and you would spend less from then on.');
     expect(boldConsequenceOf({ weighted: 1, failKind: 'ran-out' })).toBe('In none of the futures we tried does the money run out while you are alive.');
   });
-  it('the plan\'s level (lead4.md R5): a press writes phases.level, every reader takes it; there is no page level', async () => {
-    const { phaseChoicePatch } = await import('../../../src/answers/plan/review.js');
-    const { planLevelOf, planLevelChosen } = await import('../../../src/services/Phases.js');
-    const s0 = initialState({ today: TODAY });
-    expect(() => reduce({ ...s0, env: { ...s0.env, build: 'test' } }, { type: 'ui/level', level: 'bold' })).toThrow();
-    const plan = { id: 'p1', createdAt: '2026-01-01T00:00:00Z', stressTool: { settings: { currentAge: 66, retired: true } } };
-    expect(planLevelOf(plan)).toBe('balanced');
-    expect(planLevelChosen(plan)).toBe(false);
-    const p = phaseChoicePatch(plan, 'level', 'bold', { at: '2026-11-19T10:00:00.000Z' });
-    expect(p.ok).toBe(true);
-    expect(p.patch.phases.level).toEqual({ level: 'bold', at: '2026-11-19T10:00:00.000Z' });
-    const kept = { ...plan, phases: p.patch.phases };
-    expect(planLevelOf(kept)).toBe('bold');
-    expect(planLevelChosen(kept)).toBe(true);
-    // the plan's own choice comes before the one made with the answer it was kept from
-    expect(planLevelOf({ ...kept, fromAnswer: { answer: { level: 'careful', levelChosen: true } } })).toBe('bold');
-    expect(phaseChoicePatch(plan, 'level', 'reckless', { at: '2026-11-19T10:00:00.000Z' }).ok).toBe(false);
-  });
 });
 
 describe('the classic planner', () => {
@@ -168,8 +147,6 @@ describe('the new app says the levels as chances while weighing', () => {
     expect(levelKeyOf({ basis: { weighted: true }, inputs: {} }, 'x')).toBe('Careful = lasts as long as you do 19 times in 20 · Balanced = 18 times in 20 · Bold = 14 times in 20');
     expect(levelKeyOf({ basis: { weighted: true }, inputs: { household: 'couple' } }, 'x')).toMatch(/^Careful = lasts as long as one of you is alive 19 times in 20/);
     expect(levelKeyOf({ basis: {} }, 'the counts')).toBe('the counts');
-    for (const k of ['carefulW', 'balancedW', 'boldW', 'couldCarefulW', 'couldBalancedW', 'couldBoldW']) expect(PICTURE.tiles[k], k).not.toMatch(/futures|\{age\}/);
-    expect(PICTURE.pot.rows.dMiddlingW).not.toMatch(/futures/);
   });
 
   it('a plan weighing at its own level: the run carries the figures the band re-judges', { timeout: 240_000 }, () => {

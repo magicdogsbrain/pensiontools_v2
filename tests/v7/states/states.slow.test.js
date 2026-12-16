@@ -1,7 +1,7 @@
 /**
  * The named states of A and B hold the real answers (step 4 brief, joining up 2): each pinned result is what
  * answerA / answerB give today for its own inputs. When this fails, the answer function moved: run
- * `node tests/v7/states/build-states.mjs --question a` (and `b`), read the difference, and have it approved.
+ * `node tests/v7/states/restamp-answers.mjs --question a` (and `b`, `d`), read the difference, and have it approved.
  *
  * Slow (about a minute at 1,000 futures), so it is a *.slow.test.js: `npm run test:fast` leaves it out, CI runs it.
  */

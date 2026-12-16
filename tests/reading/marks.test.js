@@ -1,14 +1,12 @@
 /**
- * The marks (lead4.md section 2, G1): the fact register, the full view's string helper, the simple view's component and
+ * The marks (lead4.md section 2, G1): the fact register, the planner's string helper and
  * the busy mark. Markup only.
  */
 import { describe, it, expect, afterEach } from 'vitest';
-import { h, render } from 'preact';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { FACT, factId, patternOf, isFactId, FACT_PATTERNS, TABLES } from '../../src/reading/facts.js';
 import { markFact, factAttr, factProps, tableAttr, cellAttr, fieldAttr, setFact } from '../../src/reading/mark.js';
-import { Fact } from '../../src/reading/Mark.jsx';
 import { setBusy, trackBusy, clearBusy } from '../../src/reading/busy.js';
 
 describe('the fact register', () => {
@@ -44,16 +42,6 @@ describe('the full view\'s string helper', () => {
     const el = document.createElement('span');
     setFact(el, FACT.LEFT);
     expect(el.getAttribute('data-fact')).toBe('left.typically');
-  });
-});
-
-describe('the simple view\'s component', () => {
-  it('draws the figure in a marked span, and nothing for no figure', () => {
-    const root = document.createElement('div');
-    render(h('p', null, 'Your pot: ', h(Fact, { id: FACT.POT_TODAY }, '£120,000'), '.'), root);
-    expect(root.innerHTML).toBe('<p>Your pot: <span data-fact="pot.today">£120,000</span>.</p>');
-    render(h(Fact, { id: FACT.POT_TODAY }, null), root);
-    expect(root.innerHTML).toBe('');
   });
 });
 

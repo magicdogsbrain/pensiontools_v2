@@ -9,19 +9,14 @@
  */
 import { describe, it, expect, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { h, render } from 'preact';
-import { App } from '../src/v7/App.jsx';
-import { reduce } from '../src/v7/state/reduce.js';
-import { A } from '../src/v7/state/actions.js';
-import { viewFor } from '../src/v7/effects/planSource.js';
 import { stressPanelHtml, installStressPanel, resetStressPanelMemory, PANEL_OFF } from '../src/ui/stressPanelUi.js';
-import { stressKeyOf, stressAmendPatch } from '../src/answers/plan/stressPanel.js';
+import { stressKeyOf, stressAmendPatch, stressPanelView, sayStress } from '../src/answers/plan/stressPanel.js';
 import { applyPatch } from '../src/answers/plan/about.js';
 import { scenariosTabHtml } from '../src/ui/oneAnswerView.js';
 import { STRESS } from '../src/v7/copy/stressPanel.js';
 import { STRESS as STRESS_ON } from '../src/answers/shared/rules.js';
-import { bannedHits } from './v7/render/checkScreen.js';
-import { corpus, entryOf, stateWith, TODAY } from './v7/plan/_plans.js';
+import { bannedHits } from './helpers/plainWords.js';
+import { corpus, entryOf, TODAY } from './v7/plan/_plans.js';
 
 const C = corpus();
 const plan0 = (name) => entryOf(JSON.parse(JSON.stringify(C[name]))).plan;
@@ -72,18 +67,11 @@ function harness(plan, { canRun = () => true } = {}) {
   return { w, toasts, writes, asked, named, box, text: () => box().textContent.replace(/\s+/g, ' ').trim(), get: () => stored, set: (p) => { stored = JSON.parse(JSON.stringify(p)); } };
 }
 
-/** V7's panel drawn from the same rows (its text, row by row), as tests/v7/plan/stressPanelRender.test.js draws it. */
-function v7Rows(plan) {
-  let s = stateWith([{ plan, newer: false, failed: false }], '#/plan/' + plan.id + '/lasts');
-  const key = stressKeyOf(plan, TODAY);
-  const order = s.plans.view.page.lasts.stressPanel.order;
-  s = reduce(s, { type: A.STRESS_RUN, key, planId: String(plan.id), rows: order });
-  for (const id of order) s = reduce(s, { type: A.STRESS_ROW_DONE, key, row: id, result: RESULTS[id](key) });
-  s = reduce(s, { type: A.PLANS_VIEW, view: viewFor(s) });
-  const root = document.createElement('div');
-  render(h(App, { state: s, dispatch: () => {} }), root);
-  return Object.fromEntries([...root.querySelectorAll('[data-testid="plan.lasts.stress"] li.stress-row')].map((li) => [li.getAttribute('data-row'),
-    [...li.querySelectorAll('.stress-line')].map((x) => x.textContent)]));
+/** The panel's own reading of the same rows (src/answers/plan/stressPanel.js stressPanelView): the rows it shows, in order, and each row's parts. */
+function readingRows(plan, key) {
+  const order = stressPanelView(plan, {}, { today: TODAY }).order;
+  const v = stressPanelView(plan, Object.fromEntries(order.map((id) => [id, RESULTS[id](key)])), { today: TODAY });
+  return { shown: v.rows.map((r) => r.id), rows: Object.fromEntries(v.rows.map((r) => [r.id, r])) };
 }
 
 beforeEach(() => resetStressPanelMemory());
@@ -175,14 +163,23 @@ describe('the press', () => {
     expect(t).not.toMatch(/one every [\d,]+ months/);
     expect(bannedHits(t, ['all', 'result', 'record'])).toEqual([]);
   });
-  it('classic and V7 give the same row text, line for line', async () => {
+  it('the drawn rows are the reading\'s, in its order, each where-it-runs-out line in its words', async () => {
     const plan = plan0('04-buckets-running');
     plan.holdings.lines.push(single);
     const H = harness(plan);
     await H.w.runStressPanel();
-    const classic = Object.fromEntries([...H.box().querySelectorAll('li.stress-row')].map((li) => [li.getAttribute('data-row'), [...li.querySelectorAll('.stress-line')].map((x) => x.textContent)]));
-    expect(Object.keys(classic)).toEqual(['asPlanned', 'fall', 'lower', 'spend', 'prices', 'asHeld', 'heldHalf', 'heldNothing']);
-    expect(classic).toEqual(v7Rows(plan));
+    const drawn = [...H.box().querySelectorAll('li.stress-row')];
+    expect(drawn.map((li) => li.getAttribute('data-row'))).toEqual(['asPlanned', 'fall', 'lower', 'spend', 'prices', 'asHeld', 'heldHalf', 'heldNothing']);
+    const R = readingRows(plan, stressKeyOf(plan, TODAY));
+    expect(drawn.map((li) => li.getAttribute('data-row'))).toEqual(R.shown);
+    let said = 0;
+    for (const li of drawn) {
+      const p = R.rows[li.getAttribute('data-row')].parts;
+      const out = li.querySelector('[data-line="runsOut"]');
+      expect(out ? out.textContent : null, li.getAttribute('data-row')).toBe(p.runsOut ? sayStress(p.runsOut, STRESS) : null);
+      if (out) said += 1;
+    }
+    expect(said).toBeGreaterThan(0);
   });
   it('no worker: nothing tried and the page says why', async () => {
     const H = harness(plan0('02-pnv-draft'), { canRun: () => false });

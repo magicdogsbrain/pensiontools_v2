@@ -33,7 +33,7 @@ import { verdictOf } from '../src/answers/plan/lasts.js';
 import { closedOf } from '../src/answers/plan/lastsRun.js';
 import { LASTS } from '../src/v7/copy/lasts.js';
 import { HOME } from '../src/v7/copy/home.js';
-import { bannedHits } from './v7/render/checkScreen.js';
+import { bannedHits } from './helpers/plainWords.js';
 import { fastEligible } from '../src/answers/shared/fastEngine.js';
 import { oneAnswer } from '../src/services/OneAnswer.js';
 import { seedDecisionFromStress, planOfRecordFor } from '../src/services/PlanCommit.js';

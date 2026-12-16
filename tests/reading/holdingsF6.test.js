@@ -8,7 +8,7 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('../../src/firebase/index.js', () => ({ isFirebaseConfigured: () => false, isLoggedIn: () => false }));
 import { readFileSync } from 'node:fs';
 import { FIXTURES, PARITY_DAY } from '../../e2e/parity/fixtures/plans.js';
-import { upgradedList } from '../../src/v7/effects/planSource.js';
+import { upgradedList } from '../helpers/upgraded.js';
 import { moveOf } from '../../src/answers/plan/move.js';
 import { heldLadder, heldLadderView, sayHeld } from '../../src/answers/plan/held.js';
 import { HELD } from '../../src/v7/copy/held.js';

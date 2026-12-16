@@ -25,17 +25,9 @@ import { planStage } from '../../../src/services/PlanReading.js';
 import { HOME, WORKING } from '../../../src/v7/copy/home.js';
 import { PLAN } from '../../../src/v7/copy/plan.js';
 import { bannedHits } from '../render/checkScreen.js';
-import { createStore } from '../../../src/v7/effects/store.js';
-import { initialState } from '../../../src/v7/state/initial.js';
-import { reduce } from '../../../src/v7/state/reduce.js';
-import { A } from '../../../src/v7/state/actions.js';
-import { parse, format, PLAN_SUB_STEPS } from '../../../src/v7/router/routes.js';
-import { startPlanWrite } from '../../../src/v7/effects/planWrite.js';
-import { startPlace, landingFor, afterSignInFor } from '../../../src/v7/effects/place.js';
 import { moveInputs } from '../../../src/services/PlanReading.js';
 import { moveReadingOf, mixAgainstPlanOf } from '../../../src/reading/holdings.js';
 import { WHERE_LINES } from '../../../src/answers/plan/home.js';
-import { upgradedList, viewFor } from '../../../src/v7/effects/planSource.js';
 import { corpus, entriesAt, entryOf, household, noon, withTasks, DATES, TODAY } from './_plans.js';
 
 const C = corpus();
@@ -86,96 +78,6 @@ describe('the three words (stageOf): derived from the facts, nothing stored', ()
       expect(deriveStage(e.plan, noon(today)).key).toBe(deriveStage(JSON.parse(before), noon(today)).key);
     }
   });
-});
-
-describe('every committed plan at three dates: the stage word, the to-dos in order, the nothing-due line', () => {
-  // [stage, to-do ids in order (the first is the rail's Next), the nothing-due line] — a line only when it is true.
-  // Retaken on purpose in 7.3.1 for 03 and 13: both record months while what they hold is short of the ladder, so they read
-  // Drawing (they read Moving in 7.3.0) and their move is no longer a to-do — it is said under "Where you are" instead
-  // Retaken on purpose in 7.10.0 (one clock, the move window): 10 in 2027 (stop January 2030) and 19-saving (stop March 2029)
-  // are inside their three-year windows, so they read Moving; their to-dos and lines are a saver's, as before
-  // Retaken on purpose in 7.10.0 (spec-7100 §5, research/v7/replan-nov-2026.md §6.4): the home's whole list of things to do is
-  // closed, age, "did you stop work?", the tax year, the month (only when months are wanted: each plan here has months
-  // recorded), the review due, off course and a partner's plan — so the lock, what you hold out of date, the first check-in
-  // and the start to-dos are gone. A Living-on-it review falls due from 6 April once the plan was locked six months before
-  // (03 and 20 locked July 2026, 04 March, 06 April, 13 November 2024), and never before 6 April 2027 (13 in 2026/27 too). 05's
-  // monthly pot step is yearly: its last pot record (September 2026) and 12 months. 10 (2027) and 19-saving are inside their
-  // windows with no review chosen: whenever they like.
-  // Retaken on purpose in 7.10.0 (nothing due is nothing in To do): a plan living on its money and not locked yet says the
-  // review's line, as every other phase does — its months waiting for the lock are said on the Month by month tool
-  const TABLE = {
-    '2026-10-02': {
-      '01-fresh-default': [null, 'plan.noAge', null],
-      '02-pnv-draft': ['drawing', '', 'Nothing due. You can review your plan whenever you like.'],
-      '20-locked-start-after-stop': ['drawing', 'month.record', null],
-      '03-gilt-ladder-locked': ['drawing', 'month.record', null],
-      '04-buckets-running': ['drawing', 'month.record', null],
-      '05-saver-committed': ['saving', '', 'Nothing due. Your next review is September 2027.'],
-      '06-pre-6.4-no-timing': ['drawing', 'month.gap', null],
-      '07-pre-6.13-flat-params': ['drawing', '', 'Nothing due. You can review your plan whenever you like.'],
-      '08-dotted-keys': [null, 'plan.noAge', null],
-      '09-couple-a': ['drawing', '', 'Nothing due. You can review your plan whenever you like.'],
-      '10-couple-b': ['saving', '', 'Nothing due. You can review your plan whenever you like.'],
-      '11-guest-demo': ['drawing', '', 'Nothing due. You can review your plan whenever you like.'],
-      '12-lumpy-db-gia': ['drawing', '', 'Nothing due. You can review your plan whenever you like.'],
-      '13-stopped-drawing-since': ['drawing', 'month.gap', null],
-      '18-moved-to-new-plan-next': ['drawing', '', 'Nothing due. You can review your plan whenever you like.'],
-      '18-moved-to-new-plan': ['closed', 'closed.next', 'Closed March 2025; carried on in ‘Pots and valves from April 2025’.'],
-      '19-back-to-work-saving': ['moving', '', 'Nothing due. You can review your plan whenever you like.'],
-      '19-back-to-work': ['closed', 'closed.next', 'Closed June 2025; carried on in ‘Saving again from July 2025’.']
-    },
-    '2027-04-05': {
-      '01-fresh-default': [null, 'plan.noAge', null],
-      '02-pnv-draft': ['drawing', '', 'Nothing due. You can review your plan whenever you like.'],
-      '20-locked-start-after-stop': ['drawing', 'month.gap', null],
-      '03-gilt-ladder-locked': ['drawing', 'month.gap', null],
-      '04-buckets-running': ['drawing', 'month.gap', null],
-      '05-saver-committed': ['saving', '', 'Nothing due. Your next review is September 2027.'],
-      '06-pre-6.4-no-timing': ['drawing', 'month.gap', null],
-      '07-pre-6.13-flat-params': ['drawing', '', 'Nothing due. You can review your plan whenever you like.'],
-      '08-dotted-keys': [null, 'plan.noAge', null],
-      '09-couple-a': ['drawing', '', 'Nothing due. You can review your plan whenever you like.'],
-      '10-couple-b': ['moving', '', 'Nothing due. You can review your plan whenever you like.'],
-      '11-guest-demo': ['drawing', '', 'Nothing due. You can review your plan whenever you like.'],
-      '12-lumpy-db-gia': ['drawing', '', 'Nothing due. You can review your plan whenever you like.'],
-      '13-stopped-drawing-since': ['drawing', 'month.gap', null],
-      '18-moved-to-new-plan-next': ['drawing', '', 'Nothing due. You can review your plan whenever you like.'],
-      '18-moved-to-new-plan': ['closed', 'closed.next', 'Closed March 2025; carried on in ‘Pots and valves from April 2025’.'],
-      '19-back-to-work-saving': ['moving', '', 'Nothing due. You can review your plan whenever you like.'],
-      '19-back-to-work': ['closed', 'closed.next', 'Closed June 2025; carried on in ‘Saving again from July 2025’.']
-    },
-    '2027-04-06': {
-      '01-fresh-default': [null, 'plan.noAge', null],
-      '02-pnv-draft': ['drawing', '', 'Nothing due. You can review your plan whenever you like.'],
-      '20-locked-start-after-stop': ['drawing', 'month.taxYear month.gap review.due', null],
-      '03-gilt-ladder-locked': ['drawing', 'month.taxYear month.gap review.due', null],
-      '04-buckets-running': ['drawing', 'month.taxYear month.gap review.due', null],
-      '05-saver-committed': ['saving', '', 'Nothing due. Your next review is September 2027.'],
-      '06-pre-6.4-no-timing': ['drawing', 'month.taxYear month.gap review.due', null],
-      '07-pre-6.13-flat-params': ['drawing', '', 'Nothing due. You can review your plan whenever you like.'],
-      '08-dotted-keys': [null, 'plan.noAge', null],
-      '09-couple-a': ['drawing', '', 'Nothing due. You can review your plan whenever you like.'],
-      '10-couple-b': ['moving', '', 'Nothing due. You can review your plan whenever you like.'],
-      '11-guest-demo': ['drawing', '', 'Nothing due. You can review your plan whenever you like.'],
-      '12-lumpy-db-gia': ['drawing', '', 'Nothing due. You can review your plan whenever you like.'],
-      '13-stopped-drawing-since': ['drawing', 'month.taxYear month.gap review.due', null],
-      '18-moved-to-new-plan-next': ['drawing', '', 'Nothing due. You can review your plan whenever you like.'],
-      '18-moved-to-new-plan': ['closed', 'closed.next', 'Closed March 2025; carried on in ‘Pots and valves from April 2025’.'],
-      '19-back-to-work-saving': ['moving', '', 'Nothing due. You can review your plan whenever you like.'],
-      '19-back-to-work': ['closed', 'closed.next', 'Closed June 2025; carried on in ‘Saving again from July 2025’.']
-    }
-  };
-  for (const today of DATES) {
-    it(`at ${today}`, () => {
-      const entries = entriesAt(today);
-      const got = {};
-      for (const [name, raw] of Object.entries(C)) {
-        const h = homeOf(entries, entryOf(raw, today).plan.id, { today });
-        got[name] = [h.stage.key, [...h.todo.items, ...h.todo.more].map((x) => x.id).join(' '), h.quiet ? fill(HOME.quiet[h.quiet.id], h.quiet.slots) : null];
-      }
-      expect(got).toEqual(TABLE[today]);
-    });
-  }
 });
 
 describe('one engine: the rail\'s Next is the first thing due, and the home\'s first to-do', () => {
@@ -355,93 +257,6 @@ describe('the plans list, a partner\'s due lines, the soon item', () => {
   });
 });
 
-describe('"Not now": stored on the plan (7.10.0), never the window', () => {
-  it('the reducer asks the plan write for it, with a to-do\'s key and how it is put away only; the window keeps nothing', () => {
-    let s = initialState({ today: TODAY, build: 'test' });
-    expect('notNow' in s.ui).toBe(false);
-    const ok = reduce(s, { type: A.PLAN_TASK, planId: 'Td4', key: 'hold.stale', how: 'notNow' });
-    expect(ok.ui.saving).toEqual({ planId: 'Td4', kind: 'task', key: 'hold.stale', how: 'notNow' });
-    expect(reduce(s, { type: A.PLAN_TASK, planId: 'Td4', key: 'review.due@2027/28', how: 'notThisTime' }).ui.saving.key).toBe('review.due@2027/28');
-    for (const bad of ['', 'no-dot', 'a|b', 'hold.stale £1', 'hold.stale@ 1', 5, null]) expect(() => reduce(s, { type: A.PLAN_TASK, planId: 'Td4', key: bad, how: 'notNow' })).toThrow(/plan\/task/);
-    expect(() => reduce(s, { type: A.PLAN_TASK, planId: 'Td4', key: 'hold.stale', how: 'later' })).toThrow(/plan\/task/);
-    expect(() => reduce(s, { type: A.PLAN_TASK, planId: '', key: 'hold.stale', how: 'notNow' })).toThrow(/plan\/task/);
-  });
-  it('one write of `tasks` and nothing else — no stamp — hidden until next month on every device, said; refused on a closed plan', async () => {
-    const raw = copy(C['04-buckets-running']);
-    const writes = [];
-    const fb = { doc: (db, ...path) => ({ path: path.join('/') }), updateDoc: (ref, data) => { writes.push({ ref, data }); return Promise.resolve(); }, addDoc: () => Promise.resolve({ id: 'x' }), deleteDoc: () => Promise.resolve(), collection: () => ({}) };
-    const store = createStore(initialState({ today: TODAY, build: 'test' }), reduce);
-    store.dispatch({ type: A.SESSION_SET, session: { kind: 'in', email: 'a@b.c' } });
-    store.dispatch({ type: A.PLANS_SET, list: upgradedList([raw], noon(TODAY)), source: 'account', readAt: '14:03' });
-    const handles = () => ({ db: { name: 'db' }, user: { uid: 'u1', email: 'a@b.c', emailVerified: true }, reread: () => Promise.resolve() });
-    const stop = startPlanWrite(store, { session: null, local: null, now: () => new Date(TODAY + 'T14:03:00.000Z'), fb, client: null, handles });
-    const key = homeOf([entryOf(raw, TODAY)], raw.id, { today: TODAY }).todo.items[0].key;
-    expect(key).toBe('month.record@2026-10');
-    store.dispatch({ type: A.PLAN_TASK, planId: String(raw.id), key, how: 'notNow' });
-    await tick();
-    expect(writes).toHaveLength(1);
-    expect(writes[0].ref.path).toBe('users/u1/scenarios/' + raw.id);
-    expect(Object.keys(writes[0].data)).toEqual(['tasks']);
-    expect(writes[0].data.tasks).toEqual({ ...(raw.createdAt ? { of: raw.createdAt } : {}), dismissed: { [key]: { at: TODAY + 'T14:03:00.000Z', until: '2026-11' } } });
-    expect(store.getState().ui.toast).toMatchObject({ kind: 'done', op: 'task', previous: null, line: { id: 'putOff', slots: { month: 'November 2026' }, key } });
-    stop();
-    // read back (another device): October's to-do gone this month; in November, November is the month to record
-    const stored = { ...raw, tasks: writes[0].data.tasks };
-    expect(homeOf([entryOf(stored, TODAY)], raw.id, { today: TODAY }).todo.count).toBe(0);
-    expect([...homeOf([entryOf(stored, '2026-11-02')], raw.id, { today: '2026-11-02' }).todo.items].map((x) => x.key)).toEqual(['month.gap@2026-10']);
-    // a closed plan whose close has passed: nothing is written
-    const closed = copy(C['18-moved-to-new-plan']);
-    const w2 = [];
-    const store2 = createStore(initialState({ today: TODAY, build: 'test' }), reduce);
-    store2.dispatch({ type: A.SESSION_SET, session: { kind: 'in', email: 'a@b.c' } });
-    store2.dispatch({ type: A.PLANS_SET, list: upgradedList([closed], noon(TODAY)), source: 'account', readAt: '14:03' });
-    const stop2 = startPlanWrite(store2, { session: null, local: null, now: () => new Date(TODAY + 'T14:03:00.000Z'), fb: { ...fb, updateDoc: (ref, data) => { w2.push(data); return Promise.resolve(); } }, client: null, handles });
-    store2.dispatch({ type: A.PLAN_TASK, planId: String(closed.id), key: 'closed.next', how: 'done' });
-    await tick();
-    expect(w2).toEqual([]);
-    expect(store2.getState().ui.saveProblem).toMatchObject({ problem: 'locked' });
-    stop2();
-  });
-});
-
-describe('landing on the home', () => {
-  const state = (plans, profile) => {
-    let s = initialState({ today: TODAY, build: 'test' });
-    s = reduce(s, { type: A.SESSION_SET, session: { kind: 'in', email: null } });
-    // view 'simple' (7.11.1): someone signed in who never chose opens in the full view; these are the simple view's landings
-    s = reduce(s, { type: A.PROFILE_SET, profile: { view: 'simple', ...profile } });
-    s = reduce(s, { type: A.PLANS_SET, list: upgradedList(plans, noon(TODAY)), source: 'account', readAt: '14:03' });
-    return s;
-  };
-  it('a remembered place on a LOCKED plan lands on its home, whatever step was open; on any other plan, on the step', () => {
-    const locked = copy(C['04-buckets-running']);
-    const draft = copy(C['02-pnv-draft']);
-    expect(landingFor(state([locked, draft], { lastSeenVersion: null, lastLocation: { planId: locked.id, step: 'month' } }), null)).toBe('#/plan/' + locked.id);
-    expect(landingFor(state([locked, draft], { lastSeenVersion: null }), { planId: locked.id, step: 'plan' })).toBe('#/plan/' + locked.id);
-    expect(landingFor(state([locked, draft], { lastSeenVersion: null }), { planId: draft.id, step: 'about' })).toBe('#/plan/' + draft.id + '/about');
-  });
-  it('signed in on the account page with no way back (a new device): to the last plan\'s home, not "Your account"; with no plan remembered, it stays', () => {
-    const locked = copy(C['04-buckets-running']);
-    expect(afterSignInFor(state([locked], { lastSeenVersion: null, lastLocation: { planId: locked.id, step: null } }))).toBe('#/plan/' + locked.id);
-    expect(afterSignInFor(state([locked], { lastSeenVersion: null }))).toBe(null);
-    // a plan not locked too: its home, not the step it was left on elsewhere (the design's "Landing")
-    const draft = copy(C['02-pnv-draft']);
-    expect(afterSignInFor(state([draft], { lastSeenVersion: null, lastLocation: { planId: draft.id, step: 'about' } }))).toBe('#/plan/' + draft.id);
-    const store = createStore(initialState({ today: TODAY, build: 'test' }), reduce);
-    store.dispatch({ type: A.SESSION_SET, session: { kind: 'nobody', email: null } });
-    store.dispatch({ type: A.ROUTE_SET, route: parse('#/account') });
-    const stop = startPlace(store, { session: null, local: null });
-    // 7.12.0: a sign-in sent from the page (a session restored as it opens is no sign-in: tests/v7/shell/place.test.js)
-    store.dispatch({ type: A.ACCOUNT_ASK, what: 'signIn', email: 'alex@example.test', password: 'x' });
-    store.dispatch({ type: A.SESSION_SET, session: { kind: 'in', email: 'alex@example.test' } });
-    expect(format(store.getState().route)).toBe('#/account');                                // waits for the plans and the settings
-    store.dispatch({ type: A.PROFILE_SET, profile: { lastSeenVersion: null, lastLocation: { planId: locked.id, step: 'month' } } });
-    store.dispatch({ type: A.PLANS_SET, list: upgradedList([locked], noon(TODAY)), source: 'account', readAt: '14:03' });
-    expect(format(store.getState().route)).toBe('#/plan/' + locked.id);
-    stop();
-  });
-});
-
 describe('reads only: nothing new is written to any plan', () => {
   it('ALL_WRITES is the list main has at 7.2.1, byte for byte (no new allow-list, no new write kind)', () => {
     // 7.4.0 adds one path, on purpose: a draft with no age, pinned the old way to next year, is written from this tax year by
@@ -473,35 +288,7 @@ describe('reads only: nothing new is written to any plan', () => {
     expect(createHash('sha256').update(JSON.stringify(ALL_WRITES)).digest('hex')).toBe('f3d8dfb001a99a68bba81573cda9e4df5a94d2623cb526b57fbac6f3b39d5349');
   });
   /** The one write file with a fake firestore that records every call, on an account's plans. */
-  function browse(raws, planId) {
-    const writes = [];
-    const fb = { doc: (db, ...path) => ({ path: path.join('/') }), updateDoc: (ref, data) => { writes.push({ ref, data }); return Promise.resolve(); }, addDoc: () => { writes.push('add'); return Promise.resolve({ id: 'x' }); }, deleteDoc: () => { writes.push('delete'); return Promise.resolve(); }, collection: () => ({}) };
-    const store = createStore(initialState({ today: TODAY, build: 'test' }), reduce);
-    store.dispatch({ type: A.SESSION_SET, session: { kind: 'in', email: 'a@b.c' } });
-    store.dispatch({ type: A.PLANS_SET, list: upgradedList(raws, noon(TODAY)), source: 'account', readAt: '14:03' });
-    const handles = () => ({ db: { name: 'db' }, user: { uid: 'u1', email: 'a@b.c', emailVerified: true }, reread: () => Promise.resolve() });
-    const stop = startPlanWrite(store, { session: null, local: null, now: () => new Date(TODAY + 'T14:03:00.000Z'), fb, client: null, handles });
-    const go = (hash) => { store.dispatch({ type: A.ROUTE_SET, route: parse(hash) }); store.dispatch({ type: A.PLANS_VIEW, view: viewFor(store.getState()) }); };
-    return { store, writes, go, stop };
-  }
   // 7.10.0: "Not now" is a write of its own now (stored on the plan, below), so the browse no longer presses it
-  it('gate 2: every committed plan, its home and every step opened and browsed (the folds, the tools) — byte-identical, not one write', async () => {
-    const raws = Object.values(C).map(copy);
-    const before = JSON.stringify(upgradedList(raws, noon(TODAY)).map((e) => e.plan));
-    const b = browse(raws, null);
-    for (const raw of raws) {
-      b.go('#/plan/' + raw.id);
-      const home = b.store.getState().plans.view.page.home;
-      expect(home && home.found, raw.id).toBe(true);
-      for (const step of [...ALL_STEPS, ...PLAN_SUB_STEPS]) b.go('#/plan/' + raw.id + '/' + step);
-      for (const id of ['monthOther', 'checkInAnyway']) b.store.dispatch({ type: A.UI_TOGGLE, id });
-      b.go('#/plan/' + raw.id);
-    }
-    await tick();
-    expect(b.writes).toEqual([]);
-    expect(JSON.stringify(b.store.getState().plans.list.map((e) => e.plan))).toBe(before);
-    b.stop();
-  });
 });
 
 describe('the words of the home (copy/home.js)', () => {

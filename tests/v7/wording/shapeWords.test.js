@@ -9,9 +9,6 @@
 import { describe, it, expect } from 'vitest';
 import { bannedHits } from '../render/checkScreen.js';
 import { SHAPE } from '../../../src/v7/copy/shape.js';
-import { A } from '../../../src/v7/copy/a.js';
-import { B } from '../../../src/v7/copy/b.js';
-import { C } from '../../../src/v7/copy/c.js';
 
 function strings(obj, path = '', out = []) {
   if (typeof obj === 'string') out.push([path, obj]);
@@ -60,13 +57,5 @@ describe('src/v7/copy/shape.js', () => {
     expect(SHAPE.errors.fallsPct.range).toBeTruthy();
     expect(SHAPE.errors.then.glidesLast).toBeTruthy();
     expect(SHAPE.errors.steps.tooMany).toBeTruthy();
-  });
-  it('the input list\'s own words for the shape\'s fields are the block\'s words, in all three questions', () => {
-    for (const [words, base] of [[A, 'spend'], [B, 'spend'], [C, 'shape']]) {
-      expect(words.fields[`${base}.then`].options).toEqual({ level: SHAPE.then.level, falls: SHAPE.then.falls, glides: SHAPE.then.glides });
-      expect(words.fields[`${base}.then`].errors.glidesLast).toBe(SHAPE.errors.then.glidesLast);
-      expect(words.fields[`${base}.fallsPct`].errors.notANumber).toBe(SHAPE.errors.fallsPct.range);
-      expect(words.fields[`${base}.steps`].errors.tooMany).toBe(SHAPE.errors.steps.tooMany);
-    }
   });
 });

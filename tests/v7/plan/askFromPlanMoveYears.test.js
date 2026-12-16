@@ -16,10 +16,7 @@ import { askFillOf } from '../../../src/answers/plan/saving.js';
 import { whenStopOf } from '../../../src/reading/whenStop.js';
 import { withWindow } from '../../../src/answers/plan/mixPathCompare.js';
 import { windowYearsOf, phasesPatch } from '../../../src/services/Phases.js';
-import { reduce } from '../../../src/v7/state/reduce.js';
-import { A } from '../../../src/v7/state/actions.js';
-import { parsedDraft, planMixOf } from '../../../src/v7/state/select.js';
-import { entriesAt, stateWith } from './_plans.js';
+import { entriesAt } from './_plans.js';
 
 const DAY = '2026-11-04';
 const RUN = { today: DAY, futures: 200, seed: 0, detail: 'answer' };
@@ -40,10 +37,6 @@ function moved(years) {
   });
 }
 const savers = (entries) => entries.filter((e) => askFillOf(entries, e.plan.id, { today: DAY }).b);
-const opened = (entries, e) => {
-  const b = askFillOf(entries, e.plan.id, { today: DAY }).b;
-  return reduce(stateWith(entries, '#/plan/' + e.plan.id + '/saving', { today: DAY }), { type: A.DRAFT_LOAD, q: 'b', values: b.values, ...(b.mixes ? { mixes: b.mixes } : {}) });
-};
 
 describe('"Are you paying in enough?" opened from a plan moved the mix over ten years whatever the plan chose', () => {
   const YEARS = 3;
@@ -62,33 +55,6 @@ describe('"Are you paying in enough?" opened from a plan moved the mix over ten 
     });
     expect(moves.length).toBeGreaterThanOrEqual(1);
   }, 60000);
-
-  it('the draft carries the plan\'s own number, as the plan\'s own test reads it', () => {
-    for (const e of list) {
-      const read = saverInputsOf(e.plan, { today: DAY });
-      expect(read.env.slideYears, e.plan.id).toBe(YEARS);
-      const d = saverDraftOf(e.plan, { today: DAY });
-      expect(d.mixes && d.mixes.slideYears, e.plan.id).toBe(YEARS);
-      expect(planMixOf(opened(entries, e), 'b').slideYears, e.plan.id).toBe(YEARS);
-    }
-  });
-
-  it('B opened from the plan gives the plan\'s own answer: the same count, verdict and pay-in that would be enough', () => {
-    for (const e of list) {
-      const read = saverInputsOf(e.plan, { today: DAY });
-      const own = answerB(read.inputs, { ...RUN, ...read.env });
-      const s = opened(entries, e);
-      const parsed = parsedDraft(s, 'b');
-      expect(parsed.ok).toBe(true);
-      const { scheme, fromPlan, ...mixEnv } = read.env; void scheme; void fromPlan;
-      expect(planMixOf(s, 'b')).toEqual(mixEnv);
-      const inB = answerB(parsed.inputs, { ...RUN, ...planMixOf(s, 'b') });
-      expect(inB.saving[0].mix.slideYears, e.plan.id).toBe(own.saving[0].mix.slideYears);
-      expect(inB.chance.fails, e.plan.id).toBe(own.chance.fails);
-      expect(inB.verdict, e.plan.id).toEqual(own.verdict);
-      expect(inB.payIn.needed, e.plan.id).toBe(own.payIn.needed);
-    }
-  }, 120000);
 
   it('A opened from the plan ("When could I retire?" on its figures) moves the mix over the plan\'s own number too', () => {
     for (const e of list) {

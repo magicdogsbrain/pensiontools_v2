@@ -87,14 +87,12 @@ describe('the full view reads the month through the one gatherer, and the supers
     expect(existsSync('src/ui/decisionOverlayUi.js')).toBe(false);
     expect(html).not.toContain('decisionOverlayFor');
   });
-  it('the simple view\'s month and the full view\'s panel draw where-from and after tax with the one builders', () => {
+  it('the month reading and the Decision tool\'s panel draw where-from and after tax with the one builders', () => {
     const m = readFileSync('src/answers/plan/month.js', 'utf8');
     expect(m).toContain('monthFromOf(d)');
     expect(m).toContain('monthAfterTaxOf(d)');
     const p = readFileSync('src/ui/components/DecisionPanel.js', 'utf8');
     expect(p).toContain('monthAfterTaxOf(d, { fallbackTax: fallbackAnnualTax })');
     expect(p).not.toContain("d.source.toLowerCase()");
-    const s = readFileSync('src/v7/screens/plan/MonthScreen.jsx', 'utf8');
-    expect(s).toContain('data-fact="month.take.from"');
   });
 });

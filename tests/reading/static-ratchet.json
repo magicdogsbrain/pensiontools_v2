@@ -6,9 +6,9 @@
   "grossToNet": 6,
   "projectAccumulation": 0,
   "diffHoldings": 0,
-  "newDate": 38,
+  "newDate": 30,
   "boxValue": 88,
-  "engineImport": 21
+  "engineImport": 20
  },
  "byRule": {
   "getStressSettingsAsync": {
@@ -46,13 +46,7 @@
    "src/ui/planStartUi.js": 2,
    "src/ui/saverAnswerUi.js": 1,
    "src/ui/startingPotsWords.js": 1,
-   "src/ui/stressPanelUi.js": 1,
-   "src/v7/effects/account.js": 3,
-   "src/v7/effects/clock.js": 1,
-   "src/v7/effects/download.js": 1,
-   "src/v7/effects/openPlace.js": 1,
-   "src/v7/effects/planSource.js": 1,
-   "src/v7/effects/planWrite.js": 1
+   "src/ui/stressPanelUi.js": 1
   },
   "boxValue": {
    "index.html": 81,
@@ -70,7 +64,6 @@
    "src/answers/plan/keepRun.js": 3,
    "src/answers/plan/lastsRun.js": 1,
    "src/answers/plan/mixRun.js": 2,
-   "src/answers/plan/moveRun.js": 1,
    "src/answers/plan/saving.js": 1,
    "src/answers/plan/stressPanelRun.js": 1,
    "src/answers/plan/waysRun.js": 2

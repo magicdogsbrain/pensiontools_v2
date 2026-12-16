@@ -14,23 +14,13 @@ import { taskPatch } from '../../../src/answers/plan/tasks.js';
 import { stageOf } from '../../../src/services/LifeStage.js';
 import { agreementOf, phasesPatch, offCourseOf } from '../../../src/services/Phases.js';
 import { documentAtOf } from '../../../src/services/PlanAmendments.js';
-import { createStore } from '../../../src/v7/effects/store.js';
-import { initialState } from '../../../src/v7/state/initial.js';
-import { reduce } from '../../../src/v7/state/reduce.js';
-import { A } from '../../../src/v7/state/actions.js';
-import { startPlanWrite } from '../../../src/v7/effects/planWrite.js';
-import { upgradedList, viewFor } from '../../../src/v7/effects/planSource.js';
-import { parse } from '../../../src/v7/router/routes.js';
 import { WEIGHT_ONE } from '../../../src/answers/shared/rules.js';
-import { corpus, entryOf, noon, stateWith } from './_plans.js';
-import { h, render } from 'preact';
-import { App } from '../../../src/v7/App.jsx';
+import { corpus, entryOf, noon } from './_plans.js';
 
 const C = corpus();
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const DAY = '2026-10-02';
 const AT = '2026-10-02T11:00:00.000Z';
-const tick = async (n = 8) => { for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 0)); };
 const ALEX = [
   { wrapper: 'SIPP', ticker: 'VLS60', name: 'Vanguard LifeStrategy 60% Equity', value: 100000 },
   { wrapper: 'SIPP', ticker: 'SGLN', name: 'iShares Physical Gold', value: 10000 },
@@ -202,105 +192,6 @@ describe('withdraw, and the panel\'s agreements: never each other\'s', () => {
   });
 });
 
-describe('the page and the plan write', () => {
-  it('after a test the agreement can be made; its confirm says what it means; "Yes" is ONE write; Withdraw is ONE write', async () => {
-    const raw = copy(C['19-back-to-work-saving']);
-    raw.holdings = { lines: ALEX, updatedAt: '2026-09-30' };
-    const writes = [];
-    const fb = { doc: (db, ...path) => ({ path: path.join('/') }), updateDoc: (ref, data) => { writes.push({ ref, data }); return Promise.resolve(); }, addDoc: () => Promise.resolve({ id: 'x' }), deleteDoc: () => Promise.resolve(), collection: () => ({}) };
-    const store = createStore(initialState({ today: DAY, build: 'test' }), reduce);
-    store.dispatch({ type: A.SESSION_SET, session: { kind: 'in', email: 'a@b.c' } });
-    store.dispatch({ type: A.PLANS_SET, list: upgradedList([raw], noon(DAY)), source: 'account', readAt: '14:03' });
-    const go = (hash) => { store.dispatch({ type: A.ROUTE_SET, route: parse(hash) }); store.dispatch({ type: A.PLANS_VIEW, view: viewFor(store.getState()) }); };
-    const handles = () => ({ db: { name: 'db' }, user: { uid: 'u1', email: 'a@b.c', emailVerified: true }, reread: () => Promise.resolve() });
-    const stop = startPlanWrite(store, { session: null, local: null, now: () => new Date(DAY + 'T14:03:00.000Z'), fb, client: null, handles });
-    go('#/plan/' + raw.id + '/review');
-    const plan = store.getState().plans.list[0].plan;
-    expect(store.getState().plans.view.page.review.agreement).toMatchObject({ status: 'none', canAccept: false });
-    const held = heldFor(plan);
-    store.dispatch({ type: A.REVIEW_RUN, key: held.key, planId: held.planId, rows: held.order, pots: null });
-    for (const id of held.order) store.dispatch({ type: A.REVIEW_DONE, key: held.key, row: id, result: held.rows[id] });
-    store.dispatch({ type: A.PLANS_VIEW, view: viewFor(store.getState()) });
-    const G = store.getState().plans.view.page.review.agreement;
-    expect(G).toMatchObject({ status: 'none', canAccept: true, confirm: { id: 'clauses', slots: { chance: '17 times in 20', age: '95' } } });
-    // the screen: the press, then the confirm on the screen
-    const draw = (state) => { const root = document.createElement('div'); const out = []; render(h(App, { state, dispatch: (a) => out.push(a) }), root); return { root, out }; };
-    const d0 = draw(store.getState());
-    expect(d0.root.querySelector('[data-testid="plan.review.agreement.accept"]').textContent).toBe('I accept this as my plan');
-    store.dispatch({ type: A.UI_TOGGLE, id: 'agreeConfirm' });
-    const d1 = draw(store.getState());
-    const confirm = d1.root.querySelector('[data-testid="plan.review.agreement.confirm"]').textContent;
-    expect(confirm).toContain('From the month you stop work, the plan is read as living on it.');
-    expect(confirm).toContain('It is not advice');
-    store.dispatch({ type: A.PLAN_AGREE, planId: String(raw.id) });
-    await tick();
-    expect(writes).toHaveLength(1);
-    expect(Object.keys(writes[0].data).sort()).toEqual(['lastModified', 'phases', 'planAmendments']);
-    expect(writes[0].data.phases.moving.agreed).toMatchObject({ how: 'asHeld' });
-    expect(store.getState().ui.toast).toMatchObject({ op: 'agree', line: { id: 'agreed' } });
-    // read back as stored, the review says it was accepted, and Withdraw is one write
-    const stored = { ...raw, phases: writes[0].data.phases, planAmendments: writes[0].data.planAmendments };
-    store.dispatch({ type: A.PLAN_TOAST_CLOSE });
-    store.dispatch({ type: A.PLANS_SET, list: upgradedList([stored], noon(DAY)), source: 'account', readAt: '14:04' });
-    go('#/plan/' + raw.id + '/review');
-    expect(store.getState().plans.view.page.review.agreement).toMatchObject({ status: 'agreed', withdrawable: true, accepted: { id: 'accepted' } });
-    store.dispatch({ type: A.PLAN_AGREE_WITHDRAW, planId: String(raw.id) });
-    await tick();
-    expect(writes).toHaveLength(2);
-    expect(Object.keys(writes[1].data).sort()).toEqual(['lastModified', 'phases', 'planAmendments']);
-    expect(writes[1].data.planAmendments).toEqual([]);
-    stop();
-  });
-
-  it('with nothing recorded the words say the plan as it stands was accepted, never "what you hold"; nothing left is said as nothing', async () => {
-    const raw = copy(C['19-back-to-work-saving']);
-    delete raw.holdings;
-    const writes = [];
-    const fb = { doc: (db, ...path) => ({ path: path.join('/') }), updateDoc: (ref, data) => { writes.push({ ref, data }); return Promise.resolve(); }, addDoc: () => Promise.resolve({ id: 'x' }), deleteDoc: () => Promise.resolve(), collection: () => ({}) };
-    const store = createStore(initialState({ today: DAY, build: 'test' }), reduce);
-    store.dispatch({ type: A.SESSION_SET, session: { kind: 'in', email: 'a@b.c' } });
-    store.dispatch({ type: A.PLANS_SET, list: upgradedList([raw], noon(DAY)), source: 'account', readAt: '14:03' });
-    const go = (hash) => { store.dispatch({ type: A.ROUTE_SET, route: parse(hash) }); store.dispatch({ type: A.PLANS_VIEW, view: viewFor(store.getState()) }); };
-    const handles = () => ({ db: { name: 'db' }, user: { uid: 'u1', email: 'a@b.c', emailVerified: true }, reread: () => Promise.resolve() });
-    const stop = startPlanWrite(store, { session: null, local: null, now: () => new Date(DAY + 'T14:03:00.000Z'), fb, client: null, handles });
-    go('#/plan/' + raw.id + '/review');
-    const plan = store.getState().plans.list[0].plan;
-    const R = reviewOf([{ plan, newer: false, failed: false }], plan.id, { today: DAY });
-    expect(R.run.rows).toEqual(['asPlanned']);
-    const held = { key: R.run.key, planId: String(plan.id), status: 'done', order: ['asPlanned'], rows: { asPlanned: rowResult(plan, DAY, { weighted: 0.55, left: 0 }) }, pots: null, reason: null };
-    store.dispatch({ type: A.REVIEW_RUN, key: held.key, planId: held.planId, rows: held.order, pots: null });
-    store.dispatch({ type: A.REVIEW_DONE, key: held.key, row: 'asPlanned', result: held.rows.asPlanned });
-    store.dispatch({ type: A.PLANS_VIEW, view: viewFor(store.getState()) });
-    expect(store.getState().plans.view.page.review.agreement).toMatchObject({ canAccept: true, howNow: 'nothing', of: 'asItStands' });
-    const draw = (state) => { const root = document.createElement('div'); render(h(App, { state, dispatch: () => {} }), root); return root; };
-    // the result: more than half the futures have nothing left, said as that (never "typically £0", never "where it lasts")
-    const r0 = draw(store.getState());
-    expect(r0.querySelector('[data-testid="plan.review.run.left"]').textContent).toBe('In more than half the futures nothing is left at 95.');
-    store.dispatch({ type: A.UI_TOGGLE, id: 'agreeConfirm' });
-    const r1 = draw(store.getState());
-    const sect = r1.querySelector('[data-testid="plan.review.agreement"]').textContent;
-    expect(sect).toContain('Your plan as it stands');
-    expect(sect).toContain('You are saying you have seen what the money does with your plan as it stands');
-    expect(sect).not.toContain('what you hold');
-    store.dispatch({ type: A.PLAN_AGREE, planId: String(raw.id) });
-    await tick();
-    expect(writes).toHaveLength(1);
-    expect(writes[0].data.phases.moving.agreed).toMatchObject({ how: 'nothing', heldPct: null });
-    expect(store.getState().ui.toast).toMatchObject({ op: 'agree', line: { id: 'agreedAsItStands' } });
-    const stored = { ...raw, phases: writes[0].data.phases, planAmendments: writes[0].data.planAmendments };
-    store.dispatch({ type: A.PLAN_TOAST_CLOSE });
-    store.dispatch({ type: A.PLANS_SET, list: upgradedList([stored], noon(DAY)), source: 'account', readAt: '14:04' });
-    go('#/plan/' + raw.id + '/review');
-    expect(store.getState().plans.view.page.review.agreement).toMatchObject({ status: 'agreed', of: 'asItStands', accepted: { id: 'acceptedNoneLeft' } });
-    const r2 = draw(store.getState()).querySelector('[data-testid="plan.review.agreement.accepted"]').textContent;
-    expect(r2).toMatch(/^On 2 October 2026 you accepted your plan as it stood, when the money lasted as long as you do .+; in more than half the futures nothing was left at 95\.$/);
-    // the home says the same
-    const home = homeOf([{ plan: entryOf(stored, DAY).plan, newer: false, failed: false }], raw.id, { today: DAY });
-    expect(home.moveWindow).toMatchObject({ id: 'agreedAsItStands' });
-    stop();
-  });
-});
-
 describe('the home\'s drift line rests while what is held stands accepted', () => {
   it('a drawing plan holding a third of its shares in cash: the drift line; accepted and standing: none; moved since: the line again', () => {
     const third = copy(C['04-buckets-running']);
@@ -370,70 +261,6 @@ describe('Living on it: "Test with what I hold" from today, and accepting what i
     const w = agreeWithdrawPatch(after, { at: '2026-10-02T12:00:00.000Z' });
     const back = { ...after, phases: w.patch.phases, planAmendments: w.patch.planAmendments };
     expect(homeOf([{ plan: back, newer: false, failed: false }], plan.id, { today: DAY }).drift).toMatchObject({ kind: 'buckets' });
-  });
-  it('the page: what is held against the plan\'s mix, "Test with what I hold", the result beside the plan\'s own mix, and a confirm that never says "from the month you stop work"', () => {
-    const raw = third();
-    const plan = entryOf(raw, DAY).plan;
-    const R = reviewOf([{ plan, newer: false, failed: false }], plan.id, { today: DAY });
-    const rows = { today: rowResult(plan, DAY, { weighted: 0.9 }), whole: rowResult(plan, DAY, { weighted: 0.8 }) };
-    let st = stateWith([{ plan: raw, newer: false, failed: false }].map((e) => entryOf(e.plan, DAY)), '#/plan/' + plan.id + '/review', { today: DAY });
-    const draw = (state) => { const root = document.createElement('div'); render(h(App, { state, dispatch: () => {} }), root); return root; };
-    const r0 = draw(st);
-    expect(r0.querySelector('[data-testid="plan.review.run.button"]').textContent).toBe('Test with what I hold');
-    expect(r0.querySelectorAll('[data-testid="plan.review.living.held.buckets"] li').length).toBeGreaterThan(0);
-    expect(r0.querySelector('[data-testid="plan.review.living.held"]').textContent).toMatch(/Cash: \d+% of your pension now; your plan’s mix has \d+%\./);
-    st = reduce(st, { type: A.REVIEW_RUN, key: R.run.key, planId: String(plan.id), rows: R.run.rows, pots: R.run.pots });
-    for (const id of R.run.rows) st = reduce(st, { type: A.REVIEW_DONE, key: R.run.key, row: id, result: rows[id] });
-    st = reduce(st, { type: A.UI_TOGGLE, id: 'agreeConfirm' });
-    st = reduce(st, { type: A.PLANS_VIEW, view: viewFor(st) });
-    const r1 = draw(st);
-    expect(r1.querySelector('[data-testid="plan.review.run.line"]').textContent).toMatch(/^From today, on your pots as last recorded, with what you hold: .+ \(in your plan’s own mix: 18 times in 20\)\./);
-    const confirm = r1.querySelector('[data-testid="plan.review.agreement.confirm"]').textContent;
-    expect(confirm).toContain('You are saying you have seen what the money does with what you hold now');
-    expect(confirm).not.toContain('From the month you stop work');
-  });
-  it('the plan write: "Yes, this is my plan" on the Living-on-it review is ONE write, made on the run of the boxes as typed', async () => {
-    const raw = third();
-    const writes = [];
-    const fb = { doc: (db, ...path) => ({ path: path.join('/') }), updateDoc: (ref, data) => { writes.push({ ref, data }); return Promise.resolve(); }, addDoc: () => Promise.resolve({ id: 'x' }), deleteDoc: () => Promise.resolve(), collection: () => ({}) };
-    const store = createStore(initialState({ today: DAY, build: 'test' }), reduce);
-    store.dispatch({ type: A.SESSION_SET, session: { kind: 'in', email: 'a@b.c' } });
-    store.dispatch({ type: A.PLANS_SET, list: upgradedList([raw], noon(DAY)), source: 'account', readAt: '14:03' });
-    const go = (hash) => { store.dispatch({ type: A.ROUTE_SET, route: parse(hash) }); store.dispatch({ type: A.PLANS_VIEW, view: viewFor(store.getState()) }); };
-    const handles = () => ({ db: { name: 'db' }, user: { uid: 'u1', email: 'a@b.c', emailVerified: true }, reread: () => Promise.resolve() });
-    const stop = startPlanWrite(store, { session: null, local: null, now: () => new Date(DAY + 'T14:03:00.000Z'), fb, client: null, handles });
-    go('#/plan/' + raw.id + '/review');
-    store.dispatch({ type: A.PLAN_EDIT, planId: String(raw.id), path: 'rv.pension', value: '520000' });
-    store.dispatch({ type: A.PLANS_VIEW, view: viewFor(store.getState()) });
-    const run = store.getState().plans.view.page.review.run;
-    expect(run).toMatchObject({ rows: ['today', 'whole'], pots: { pension: 520000 } });
-    const plan = store.getState().plans.list[0].plan;
-    store.dispatch({ type: A.REVIEW_RUN, key: run.key, planId: String(raw.id), rows: run.rows, pots: run.pots });
-    store.dispatch({ type: A.REVIEW_DONE, key: run.key, row: 'today', result: rowResult(plan, DAY, { weighted: 0.9 }) });
-    store.dispatch({ type: A.REVIEW_DONE, key: run.key, row: 'whole', result: rowResult(plan, DAY, { weighted: 0.8 }) });
-    store.dispatch({ type: A.PLANS_VIEW, view: viewFor(store.getState()) });
-    expect(store.getState().plans.view.page.review.agreement).toMatchObject({ canAccept: true });
-    store.dispatch({ type: A.PLAN_AGREE, planId: String(raw.id) });
-    await tick();
-    expect(writes).toHaveLength(1);
-    expect(Object.keys(writes[0].data).sort()).toEqual(['lastModified', 'phases', 'planAmendments']);
-    expect(writes[0].data.phases.review.log[0]).toMatchObject({ phase: 'drawing', pots: { pension: 520000 }, entered: { pots: true } });
-    stop();
-  });
-  it('the home: the line about what is held says where things stand, so "Nothing recorded to read against the plan yet" is not said above it', () => {
-    const raw = copy(C['02-pnv-draft']);
-    raw.holdings = { lines: [{ wrapper: 'SIPP', ticker: 'VWRP', name: 'Vanguard FTSE All-World (Acc)', value: 300000 }], updatedAt: '2026-09-30' };
-    const st = stateWith([entryOf(raw, DAY)], '#/plan/' + raw.id, { today: DAY });
-    const root = document.createElement('div');
-    render(h(App, { state: st, dispatch: () => {} }), root);
-    const where = root.querySelector('[data-testid="plan.home.where"]');
-    expect(root.querySelector('[data-testid="plan.home.drift"]')).toBeTruthy();
-    expect(where.textContent).not.toContain('Nothing recorded to read against the plan yet.');
-    // with nothing held and nothing recorded, it is still said
-    const bare = copy(C['02-pnv-draft']); delete bare.holdings;
-    const r2 = document.createElement('div');
-    render(h(App, { state: stateWith([entryOf(bare, DAY)], '#/plan/' + bare.id, { today: DAY }), dispatch: () => {} }), r2);
-    if (!r2.querySelector('[data-testid="plan.home.where"] .home-where-block')) expect(r2.querySelector('[data-testid="plan.home.whereNone"]')).toBeTruthy();
   });
   it('a ladder\'s line links to What you hold, never to a review it cannot run', () => {
     const day = '2028-05-10';

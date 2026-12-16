@@ -40,7 +40,7 @@ describe('contextFor', () => {
  */
 import { readFileSync } from 'node:fs';
 const src = (f) => readFileSync(f, 'utf8');
-const RUNS = ['lastsRun', 'waysRun', 'mixRun', 'householdRun', 'moveRun', 'keepRun', 'stressPanelRun'].map((n) => `src/answers/plan/${n}.js`);
+const RUNS = ['lastsRun', 'waysRun', 'mixRun', 'householdRun', 'keepRun', 'stressPanelRun'].map((n) => `src/answers/plan/${n}.js`);
 
 describe('every run is handed the one context', () => {
   it.each(RUNS)('%s builds its day through contextFor, never dateOf(today) by hand', (f) => {

@@ -49,8 +49,7 @@ describe('each way\'s cost is a fact of its own', () => {
     expect(patternOf('way.floor-to-age.cost')).toBe(FACT.WAY_COST);
     expect(patternOf('way..cost')).toBe(null);
   });
-  it('the full view marks the cost it draws in the overview, the simple view the cost line of the plan\'s own run', () => {
+  it('the planner marks the cost it draws in the overview', () => {
     expect(read('index.html')).toMatch(/markFact\(factId\(FACT\.WAY_COST, id\)/);
-    expect(read('src/v7/screens/plan/WayScreen.jsx')).toMatch(/card\.costFact/);
   });
 });

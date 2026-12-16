@@ -11,7 +11,7 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('../../src/firebase/index.js', () => ({ isFirebaseConfigured: () => false, isLoggedIn: () => false }));
 import { readFileSync } from 'node:fs';
 import { FIXTURES, PARITY_DAY } from '../../e2e/parity/fixtures/plans.js';
-import { upgradedList } from '../../src/v7/effects/planSource.js';
+import { upgradedList } from '../helpers/upgraded.js';
 import { planPage } from '../../src/answers/plan/read.js';
 import { reviewOf } from '../../src/answers/plan/review.js';
 import { heldLadder } from '../../src/answers/plan/held.js';
@@ -57,8 +57,6 @@ describe('the review\'s "n of m" is the one count (problem 2)', () => {
   it('the review\'s words carry the count where the one mark finds it', () => {
     const text = REVIEW.moving.ladder.replace('{held}', '2').replace('{needed}', '12');
     expect(GILTS_HELD_FIND.exec(text)[1]).toBe('2 of 12');
-    const src = readFileSync('src/v7/screens/plan/ReviewScreen.jsx', 'utf8');
-    expect(src).toMatch(/markIn\(fill\(W\.moving\.ladder[^)]*\)[^\n]*GILTS_HELD_FIND, 'gilts\.held'/);
   });
 });
 
@@ -79,14 +77,11 @@ describe('what is held in the pension, as a mix: one reader (problem 3)', () => 
     expect(body).not.toContain('proportions(');
     expect(body).toContain('heldMixPartsOf(');
   });
-  it('the waiting saver\'s line is marked in both views, each figure once', () => {
+  it('the waiting saver\'s line is marked, each figure once', () => {
     const w = { yearsToStart: '3', opens: 'May 2029', held: { pcts: { shares: 64, bonds: 27, diversifiers: 0, cash: 9 } } };
     const html = waitingHtml(w);
     for (const b of ['shares', 'bonds', 'diversifiers', 'cash']) expect(html).toContain('data-fact="' + HELD_PENSION_MIX_SLOTS[b] + '">' + w.held.pcts[b] + '<');
     expect(MOVE.waiting.heldMix).toContain('{shares}');
-    const screen = readFileSync('src/v7/screens/plan/MoveScreen.jsx', 'utf8');
-    expect(screen).toMatch(/fillMarked\(S\.heldMix, V\.held\.pcts, HELD_PENSION_MIX_SLOTS\)/);
-    expect(screen).toMatch(/fillMarked\(C\.result, [^\n]*HELD_PENSION_MIX_SLOTS\)/);
   });
 });
 

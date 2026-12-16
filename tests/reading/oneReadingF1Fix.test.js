@@ -32,10 +32,6 @@ import { sippTodayOf } from '../../src/services/PotsAtRetirement.js';
 import { shownPlanName, storedPlanName } from '../../src/services/PlanName.js';
 import { closeQuestionOf } from '../../src/services/PlanClose.js';
 import { closedReading, beforeReading } from '../../src/services/PlanClosedReading.js';
-import { dWayIn } from '../../src/v7/state/select.js';
-import { startDownloads } from '../../src/v7/effects/download.js';
-import { A } from '../../src/v7/state/actions.js';
-import { planRows } from '../../src/answers/plan/read.js';
 import { planExportFileName } from '../../src/services/PlanExport.js';
 
 const noon = (day) => { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d, 12); };
@@ -70,7 +66,7 @@ describe('1. the line above the runs says the reading\'s pot at the stop', () =>
   });
 });
 
-describe('2. "Try a strategy" starts from one function in both views', () => {
+describe('2. "Try a strategy" starts from one function', () => {
   it.each(FIXTURES.map((f) => [f.key, f]))('%s', (key, f) => {
     const plans = plansOf(f);
     const plan = plans.find((p) => p.id === f.subject);
@@ -132,7 +128,7 @@ describe('3. the line under the try\'s pension box', () => {
   });
 });
 
-describe('4. a plan\'s name is the shown name wherever either view prints it', () => {
+describe('4. a plan\'s name is the shown name wherever the planner prints it', () => {
   // a name the answer suggested and nobody typed follows the plan: its shown name differs from the stored one
   const renamed = (p, suggested) => { p.planDetails = { ...(p.planDetails || {}), name: suggested }; p.fromAnswer = { ...(p.fromAnswer || {}), household: 'single', name: { suggested, chosen: suggested } }; return p; };
   it('the close question and the closed and before lines', () => {
@@ -152,26 +148,13 @@ describe('4. a plan\'s name is the shown name wherever either view prints it', (
     expect(shownPlanName(plan, { now: NOW })).not.toBe(storedPlanName(plan));
     expect(q.name).toBe(shownPlanName(plan, { now: NOW }));
   });
-  it('D\'s plan list and the simple view\'s download name the plan as the full view does', () => {
+  it('the planner\'s download names the file by the plan\'s shown name', () => {
     const f = FIXTURES.find((x) => x.key === 'retired-draft');
     const plans = plansOf(f);
     const plan = renamed(plans.find((p) => p.id === f.subject), 'From 49 · £9,990 a month');
     const shown = shownPlanName(plan, { now: NOW });
     expect(shown).not.toBe(storedPlanName(plan));
-    const list = plans.map((p) => ({ plan: p, newer: false, failed: false }));
-    const state = { env: { today: PARITY_DAY }, plans: { status: 'read', source: 'account', list, view: { today: PARITY_DAY, rows: planRows(list, { today: PARITY_DAY, source: 'account' }).groups } } };
-    expect(dWayIn(state).plans.find((x) => x.id === plan.id).name).toBe(shown);
-    // before the plans are read for the screen, nothing is claimed
-    expect(dWayIn({ ...state, plans: { ...state.plans, view: null } })).toEqual({ known: false, plans: [] });
-    // the download: the file named by the shown name, as the full view's exportActivePlan names it
-    let named = null, sub = null;
-    const a = { click() {}, remove() {} };
-    const win = { Blob: class { constructor() {} }, URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} }, document: { createElement: () => a, body: { appendChild() {} } }, setTimeout() {} };
-    Object.defineProperty(a, 'download', { set(v) { named = v; }, get() { return named; } });
-    const store = { subscribe: (fn) => { sub = fn; return () => {}; }, dispatch() {}, getState: () => state };
-    startDownloads(store, { win, now: () => NOW });
-    sub({ ...state, ui: { download: { planId: plan.id } } }, { type: A.PLAN_DOWNLOAD });
-    expect(named).toBe(planExportFileName(shown, NOW));
+    expect(planExportFileName(shown, NOW)).not.toBe(planExportFileName(storedPlanName(plan), NOW));
     expect(SRC).toMatch(/planExportFileName\(readingPlanName\(/);
   });
   it('nothing prints a plan\'s stored name through a second reader', () => {

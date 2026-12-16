@@ -1,14 +1,12 @@
 /**
- * "Bring your plans up to date" (7.25.0): the reading and the one guarded write (src/storage/upToDate.js), the full view's
- * page and its three controls (src/ui/upToDatePage.js, parsed as the page parses its data-on-* handlers), and the simple
- * view's side — the reducer, the screen drawn in place of any address, the plan write's transaction, and no write of a plan
- * that still asks. Made-up plans only (tests/fixtures/stored).
+ * "Bring your plans up to date" (7.25.0): the reading and the one guarded write (src/storage/upToDate.js), and the
+ * planner's page and its three controls (src/ui/upToDatePage.js, parsed as the page parses its data-on-* handlers).
+ * Made-up plans only (tests/fixtures/stored).
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { JSDOM } from 'jsdom';
-import { h, render } from 'preact';
 
 import { upToDateOf, upToDateWhole, upToDateRefusal, upToDateFile, upToDateFileName, upToDateResultOf, upToDateCount, needsUpToDate } from '../src/storage/upToDate.js';
 import { UP_TO_DATE, whyOf } from '../src/v7/copy/upToDate.js';
@@ -16,22 +14,11 @@ import { upToDateHtml, installUpToDate } from '../src/ui/upToDatePage.js';
 import { upgradeScenario } from '../src/firebase/scenarioMigration.js';
 import { SCHEMA_VERSION } from '../src/storage/schema.js';
 import { handlersOf } from './helpers/handlers.js';
-import { createStore } from '../src/v7/effects/store.js';
-import { initialState } from '../src/v7/state/initial.js';
-import { reduce } from '../src/v7/state/reduce.js';
-import { A } from '../src/v7/state/actions.js';
-import { parse } from '../src/v7/router/routes.js';
-import { upgradedList, upToDateFor } from '../src/v7/effects/planSource.js';
-import { startPlanWrite } from '../src/v7/effects/planWrite.js';
-import { upToDateView } from '../src/v7/state/select.js';
-import { App } from '../src/v7/App.jsx';
 
 const STORED = join(process.cwd(), 'tests', 'fixtures', 'stored');
 const at = (v, kind) => JSON.parse(readFileSync(join(STORED, 'v' + v, kind + '.json'), 'utf8'));
 const DAY = new Date(2026, 11, 15, 12);
-const TODAY = '2026-12-15';
 const copy = (v) => JSON.parse(JSON.stringify(v));
-const tick = async (n = 8) => { for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 0)); };
 
 describe('the reading and the guarded write (storage/upToDate.js)', () => {
   const OPEN = at(3, 'open-pots-and-valves'), LOCKED = at(0, 'locked-with-months'), DONE = at(4, 'saved-list');
@@ -100,7 +87,7 @@ describe('the words: tell, never instruct; nothing about how plans are stored; n
   });
 });
 
-describe('the full view\'s page (src/ui/upToDatePage.js)', () => {
+describe('the planner\'s page (src/ui/upToDatePage.js)', () => {
   const OPEN = at(3, 'open-pots-and-valves'), LOCKED = at(0, 'locked-with-months');
   const reading = () => ({ ...upToDateOf([OPEN, LOCKED], { now: DAY }), raws: [OPEN, LOCKED] });
   it('draws the plans, the lines, the two controls; every control names a handler the page installs, and only those', () => {
@@ -152,88 +139,5 @@ describe('the full view\'s page (src/ui/upToDatePage.js)', () => {
     expect(doc.getElementById('upToDatePage').classList.contains('hidden')).toBe(true);
     // the same sign-in again: nothing asks
     expect(await g.gate({ uid: 'u1' })).toBe(false);
-  });
-});
-
-describe('the simple view: the page in place of any address, no write of a plan that asks, the press through the one transaction', () => {
-  const OPEN = at(3, 'open-pots-and-valves'), LOCKED = at(0, 'locked-with-months');
-  function harness(raws, { failWrite = false } = {}) {
-    const store = createStore(initialState({ today: TODAY, build: 'test' }), reduce);
-    store.dispatch({ type: A.ROUTE_SET, route: parse('#/plan/' + OPEN.id + '/about') });
-    store.dispatch({ type: A.SESSION_SET, session: { kind: 'in', email: 'a@b.c' } });
-    const docs = new Map(raws.map((r) => [String(r.id), copy(r)]));
-    const read = () => store.dispatch({ type: A.PLANS_SET, list: upgradedList([...docs.entries()].map(([id, d]) => ({ id, ...d })), DAY, { ask: true }), source: 'account', readAt: '10:00', upToDate: upToDateFor([...docs.entries()].map(([id, d]) => ({ id, ...d })), DAY) });
-    read();
-    const sets = [], updates = [];
-    const fb = {
-      doc: (db, ...path) => ({ path: path.join('/'), id: path[path.length - 1] }),
-      updateDoc: (ref, data) => { updates.push({ path: ref.path, data }); return Promise.resolve(); },
-      runTransaction: async (db, fn) => {
-        const writes = [];
-        const tx = { get: async (ref) => ({ exists: () => docs.has(ref.id), data: () => copy(docs.get(ref.id)) }), set: (ref, d) => { writes.push([ref.id, copy(d)]); } };
-        const r = await fn(tx);
-        if (failWrite && writes.length) throw new Error('offline');
-        for (const [id, d] of writes) { sets.push(id); docs.set(id, d); }
-        return r;
-      }
-    };
-    const handles = () => ({ db: { name: 'db' }, user: { uid: 'u1', emailVerified: true }, reread: async () => read() });
-    const saved = [];
-    const win = { Blob: function (parts) { this.text = parts.join(''); }, URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} }, setTimeout: (f) => f(), clearTimeout() {}, document: { body: { appendChild() {} }, createElement: () => ({ click() { saved.push(1); }, remove() {} }) } };
-    startPlanWrite(store, { win, now: () => new Date(TODAY + 'T10:00:00.000Z'), fb, handles });
-    return { store, docs, sets, updates, saved };
-  }
-  const drawn = (store) => { const dom = new JSDOM('<body><div id="r"></div></body>'); const g = globalThis; const keep = { document: g.document, window: g.window }; g.window = dom.window; g.document = dom.window.document; try { render(h(App, { state: store.getState(), dispatch: store.dispatch }), dom.window.document.getElementById('r')); return dom.window.document.getElementById('r').textContent; } finally { g.window = keep.window; g.document = keep.document; } };
-
-  it('the account read marks each plan that asks; the page is drawn whatever the address; a save of a plan that asks is refused, nothing written', async () => {
-    const p = harness([OPEN, LOCKED]);
-    const s = p.store.getState();
-    expect(s.plans.list.every((e) => e.ask)).toBe(true);
-    expect(upToDateView(s).plans.map((x) => x.id)).toEqual([OPEN.id, LOCKED.id]);
-    for (const hash of ['#/plan/' + OPEN.id + '/about', '#/plans', '#/', '#/c/numbers', '#/account']) {
-      p.store.dispatch({ type: A.ROUTE_SET, route: parse(hash) });
-      expect(drawn(p.store), hash).toContain(UP_TO_DATE.press);
-    }
-    p.store.dispatch({ type: A.ROUTE_SET, route: parse('#/plan/' + OPEN.id + '/about') });
-    p.store.dispatch({ type: A.PLAN_EDIT, planId: OPEN.id, path: 'stopAge', value: '63' });
-    p.store.dispatch({ type: A.PLAN_SAVE, planId: OPEN.id });
-    await tick();
-    expect(p.updates).toEqual([]);
-    expect(p.sets).toEqual([]);
-  });
-  it('a window\'s plans (nobody signed in) never ask', () => {
-    expect(upgradedList([OPEN], DAY).every((e) => !e.ask)).toBe(true);
-    const store = createStore(initialState({ today: TODAY, build: 'test' }), reduce);
-    store.dispatch({ type: A.SESSION_SET, session: { kind: 'nobody', email: null } });
-    store.dispatch({ type: A.PLANS_SET, list: upgradedList([OPEN], DAY), source: 'window', readAt: '10:00', upToDate: upToDateFor([OPEN], DAY) });
-    expect(upToDateView(store.getState())).toBeNull();
-  });
-  it('download: one file; the press: one transaction per plan, each written whole as the chain makes it; done, then Carry on, and the page goes', async () => {
-    const p = harness([OPEN, LOCKED]);
-    p.store.dispatch({ type: A.UP_TO_DATE_DOWNLOAD });
-    expect(p.saved.length).toBe(1);
-    expect(p.store.getState().ui.upToDate.downloaded).toBe('pensiontools-plans-as-saved-2026-12-15.json');
-    p.store.dispatch({ type: A.UP_TO_DATE_PRESS });
-    p.store.dispatch({ type: A.UP_TO_DATE_PRESS });   // pressed twice: one run
-    await tick(20);
-    expect(p.sets.sort()).toEqual([OPEN.id, LOCKED.id].sort());
-    for (const raw of [OPEN, LOCKED]) { const { id, ...want } = upgradeScenario(raw, { now: DAY }).scenario; expect(p.docs.get(raw.id), raw.id).toEqual({ ...want, lastModified: raw.lastModified }); }
-    const s = p.store.getState();
-    expect(s.ui.upToDate.result).toEqual({ done: true, failed: [] });
-    expect(s.plans.upToDate).toBeNull();
-    expect(drawn(p.store)).toContain(UP_TO_DATE.done(2));
-    p.store.dispatch({ type: A.UP_TO_DATE_CARRY_ON });
-    expect(upToDateView(p.store.getState())).toBeNull();
-    expect(drawn(p.store)).not.toContain(UP_TO_DATE.press);
-  });
-  it('a lost connection: each plan untouched, the page offers the press again', async () => {
-    const p = harness([OPEN], { failWrite: true });
-    p.store.dispatch({ type: A.UP_TO_DATE_PRESS });
-    await tick(20);
-    expect(p.docs.get(OPEN.id)).toEqual(OPEN);
-    const u = p.store.getState().ui.upToDate;
-    expect(u.result).toEqual({ done: false, failed: [{ id: OPEN.id, name: expect.any(String), problem: 'write', again: true }] });
-    expect(drawn(p.store)).toContain(UP_TO_DATE.whyWrite);
-    expect(drawn(p.store)).toContain(UP_TO_DATE.press);
   });
 });

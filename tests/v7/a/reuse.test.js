@@ -27,7 +27,6 @@ import { arbitraryInputs } from '../gen/arbitrary.mjs';
 import { createStopRunner, bandAt, livesList, checkInputs } from '../saving/_saving.js';
 import { stopPlanOf } from '../../../src/answers/a/answer.js';
 import * as planPath from '../../../src/answers/keep/planPath.js';
-import { createHandler } from '../../../src/v7/effects/answerWorker.js';
 import { largeHousehold } from '../oracles/oneStep.mjs';
 
 const NIGHTLY = !!process.env.NIGHTLY;
@@ -78,24 +77,6 @@ describe('R1 — the every-age step from the answer step\'s rows is the every-ag
     if (findings.length) console.log(`R1: the every-age step from the answer step's rows differed from it worked out cold in ${findings.length} household(s) with an amount over £10,000 a month — a finding (tests/v7/a/exceptions.md)`, J(findings[0]));
   }, 300_000);
 
-  it('through the real worker handler: the answer step then the every-age step, as the page asks for them', async () => {
-    const fx = fixtures.find((f) => f.id === 'A4');
-    const handle = createHandler();
-    // (one person's A runs on the plan path, which the worker loads lazily: each answer is posted once it has loaded)
-    const ask = async (id, futures, detail) => {
-      const out = [];
-      handle({ id, type: 'answer', q: 'a', inputs: fx.inputs, env: { today: fx.env.today, futures, seed: 0, trace: false, detail } }, (m) => out.push(m));
-      for (let i = 0; i < 6000 && !out.some((m) => 'result' in m || 'error' in m); i++) await new Promise((r) => setTimeout(r, 5));
-      const last = out[out.length - 1];
-      expect(last.error, 'the worker answered').toBeUndefined();
-      return last.result;
-    };
-    handle({ id: 1, type: 'init', today: fx.env.today }, () => {});
-    await ask(2, 20, 'chart');                 // the first figure: other lives, so nothing is taken from it
-    await ask(3, 100, 'chart');                // the final figure
-    const all = await ask(4, 100, 'all');      // the every-age step: the final figure's rows are taken
-    expect(J(all)).toBe(J(answerA(fx.inputs, envOf(fx, 100, 'all'))));
-  }, 60_000);
 });
 
 describe('R2 — an earlier answer that is not for these inputs on these lives is ignored', () => {

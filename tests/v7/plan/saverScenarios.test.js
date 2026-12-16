@@ -23,23 +23,12 @@ import { potsAtStopBuilds } from '../../../src/services/PotsAtStop.js';
 import { boxesOf as aboutBoxes, aboutPatch } from '../../../src/answers/plan/about.js';
 import { planPage } from '../../../src/answers/plan/read.js';
 import { checkInPatch, checkInOf } from '../../../src/answers/plan/checkIn.js';
-import { CHECKIN as CW } from '../../../src/v7/copy/checkin.js';
 import { checkInDraft } from '../../../src/answers/plan/checkIn.js';
 import { saverVerdictOf } from '../../../src/answers/plan/saving.js';
 import { homeOf } from '../../../src/answers/plan/home.js';
-import { wanted } from '../../../src/v7/effects/saver.js';
-import { viewFor } from '../../../src/v7/effects/planSource.js';
-import { stateWith, corpus, entryOf as entryOfAt } from './_plans.js';
-import { h, render } from 'preact';
-import { App } from '../../../src/v7/App.jsx';
-import { reduce } from '../../../src/v7/state/reduce.js';
-import { A } from '../../../src/v7/state/actions.js';
+import { corpus, entryOf as entryOfAt } from './_plans.js';
 import { shownPlanName } from '../../../src/services/PlanName.js';
-import { fresh, run, set, answered } from '../shell/_open.js';
-import { parsedDraft } from '../../../src/v7/state/select.js';
-import { answerC } from '../c/_c.js';
 import { boxesOf as spendBoxes, spendPatch } from '../../../src/answers/plan/spend.js';
-import { WINDOW_SUFFIX } from '../../../src/v7/effects/planWrite.js';
 import { SAVING as W } from '../../../src/v7/copy/saving.js';
 import { noon } from './_plans.js';
 
@@ -301,8 +290,6 @@ describe('step 4: a check-in is you telling the plan', () => {
     const claim = v.relief.find((l) => l.id === 'relief.claim');
     expect(fill(W.relief['relief.claim'], claim.slots)).toBe('At £55,000 you pay higher-rate tax on £4,730 of your pay. On what you pay in you can claim £900 a year back from HMRC, through a tax return or by asking HMRC. It is not added by itself.');
     expect(saverInputsOf(after, { today: READ_ON }).inputs.you.pot).toBe(131000);
-    const ci = checkInOf([entry(after)], after.id, { today: READ_ON });
-    expect(fill(CW.result.uses[ci.uses.id], ci.uses.slots)).toBe('Your plan now uses these: pay £55,000, £300 a month from your take-home pay, £250 from your employer.');
   }, 30000);
 
   it('a check-in while not paying in leaves what goes in as the plan has it', () => {
@@ -310,8 +297,6 @@ describe('step 4: a check-in is you telling the plan', () => {
     const p = checkInPatch(plan, { ...samIn, 'ci.paused': 'yes', 'ci.pausedFrom': '2026-09' }, { today: READ_ON, now: at(READ_ON), result: null });
     expect(p.ok).toBe(true);
     expect(p.patch['accumulationTool.settings']).toBeUndefined();
-    const ci = checkInOf([entry(applyPatch(plan, p.patch))], plan.id, { today: READ_ON });
-    expect(fill(CW.result.uses[ci.uses.id], ci.uses.slots)).toBe('Your plan’s pay-in is unchanged while you are not paying in.');
   }, 30000);
 
   it('no "Use these in my plan" is offered any more', () => {
@@ -319,7 +304,6 @@ describe('step 4: a check-in is you telling the plan', () => {
     const after = applyPatch(plan, checkInPatch(plan, samIn, { today: READ_ON, now: at(READ_ON), result: null }).patch);
     const ci = checkInOf([entry(after)], after.id, { today: READ_ON });
     expect(ci.useInPlan).toBeUndefined();
-    expect(JSON.stringify(CW)).not.toMatch(/Use .* in my plan/);
   }, 30000);
 });
 
@@ -327,33 +311,10 @@ describe('step 5: the home says the answer', () => {
   const jo = { household: 'single', you: { pot: 22000, age: 33, statePension: { kind: 'full' }, finalSalary: { has: false }, payIn: { kind: 'share', pay: 38000, ownPct: 5, employerPct: 3 } }, stop: { age: 60 }, spend: { kind: 'amount', amount: 2000 }, endAge: 95 };
   const at = (d) => new Date(d + 'T12:00:00.000Z');
   /** The state the app holds for a plan's page, its reading done as the plan source does it. */
-  const pageState = (plan, hash, today = READ_ON) => { const s = stateWith([entry(plan)], hash, { today, source: 'window', session: 'nobody' }); return { ...s, plans: { ...s.plans, view: viewFor(s) } }; };
-  const drawn = (state) => { const el = document.createElement('div'); render(h(App, { state, dispatch: () => {} }), el); return el; };
-
-  it('Jo\'s plan (from "Am I saving enough?", £2,000 a month from 60): the home runs the same answer as What you pay in and draws it', () => {
-    const plan = keptPlan(jo, { on: '2025-11-12', readOn: READ_ON, id: 'Jo05' });
-    const home = pageState(plan, '#/plan/' + plan.id);
-    const saving = pageState(plan, '#/plan/' + plan.id + '/saving');
-    const v = wanted(home);
-    expect(v).not.toBe(null);
-    expect(v.key).toBe(wanted(saving).key);
-    const result = answerB(v.inputs, { today: READ_ON, futures: 1000, seed: 0, detail: 'answer', ...v.env });
-    expect(result.verdict.band).not.toBe('yes');
-    const held = reduce(reduce(home, { type: A.SAVER_WORKING, key: v.key }), { type: A.SAVER_FINAL, key: v.key, result });
-    const text = drawn(held).querySelector('[data-testid="plan.home.saver"]').textContent;
-    expect(text).toContain('Are you paying in enough?');
-    expect(text).toContain('Not enough for £2,000 a month from 60');
-    // what would be enough, said with what leaves take-home pay: the share's own part of £38,000 a year, × 0.8, a month
-    const fig = result.enough.atLevel;
-    expect(text).toContain(`${fig.totalPct}% of your pay in all`);
-    expect(text).toContain(`£${Math.round(38000 * fig.ownPct / 100 / 12 * 0.8).toLocaleString('en-GB')} a month from your take-home pay`);
-    expect(text).toContain('Change what you want or what you pay in');
-  }, 60000);
 
   it('a retired plan\'s home runs nothing', () => {
     const retired = entryOfAt(corpus()['04-buckets-running'], READ_ON).plan;
     expect(saverVerdictOf([entry(retired)], retired.id, { today: READ_ON })).toBe(null);
-    expect(wanted(pageState(retired, '#/plan/' + retired.id))).toBe(null);
   }, 30000);
 
   it('the month the move window opens is said to a saver however far from stopping (7.12.0), and within five years', () => {
@@ -416,25 +377,5 @@ describe('step 7: a name the person did not type follows the plan', () => {
     delete plain.fromAnswer;
     expect(shownPlanName(plain, { now: noon(READ_ON) })).toBe(plain.planDetails.name);
   }, 30000);
-  it('plans brought in after a sign-in keep their names: no "(from this window)"', () => {
-    expect(WINDOW_SUFFIX).toBe('');
-  });
 });
 
-describe('step 6: figures passed to "What is my pot worth?" keep their shape', () => {
-  it('Jo\'s answer (5% and 3% of £38,000) carried into the pot-worth question and kept: the employer\'s part reaches the plan', () => {
-    let st = run(fresh({ today: READ_ON }), set('b', 'you.age', '33'), set('b', 'you.pot', '22,000'), set('b', 'you.payIn.kind', 'share'), set('b', 'you.payIn.pay', '38,000'),
-      set('b', 'you.payIn.ownPct', '5'), set('b', 'you.payIn.employerPct', '3'), set('b', 'stop.age', '60'), set('b', 'spend.amount', '2,000'));
-    st = answered(st, 'b', { status: 'ok', saving: [{ who: 'you', payIn: { total: 253.33 } }] });
-    st = reduce(st, { type: A.DRAFT_CARRY, from: 'b', to: 'c' });
-    expect(st.draft.c.values).toMatchObject({ 'you.payIn.has': 'yes', 'you.payIn.kind': 'share', 'you.payIn.ownPct': '5', 'you.payIn.employerPct': '3' });
-    const parsed = parsedDraft(st, 'c');
-    expect(parsed.ok).toBe(true);
-    const result = answerC(parsed.inputs, { today: READ_ON, futures: 100, seed: 0, detail: 'answer' });
-    const seed = buildPlanSeed({ source: 'c', result, env: { today: READ_ON, appVersion: 'test' }, name: 'Jo', createdAt: READ_ON + 'T10:00:00.000Z' });
-    const plan = seedToScenario(seed, READ_ON).yours;
-    // 38,000 × 3% ÷ 12 = 95 from the employer; 38,000 × 5% ÷ 12 = 158.33 lands from Jo, × 0.8 = 126.67 from take-home pay
-    expect(plan.accumulationTool.settings.employerMonthly).toBe(95);
-    expect(plan.accumulationTool.settings.netMonthly).toBeCloseTo(126.67, 1);
-  }, 60000);
-});

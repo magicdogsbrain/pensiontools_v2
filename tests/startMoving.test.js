@@ -11,7 +11,10 @@ import { stopPotsByLife } from '../src/services/SavingPath.js';
 import { saverInputsOf } from '../src/answers/plan/saverInputs.js';
 import { withWindow, pathWaysOf, pathCompareJobsOf } from '../src/answers/plan/mixPathCompare.js';
 import { pathCompareHtml, pathWayHead } from '../src/ui/mixPathUi.js';
-import { answerB } from './v7/b/_b.js';
+import { answerB as answerOnEnv } from '../src/answers/b/answer.js';
+import * as planPath from '../src/answers/keep/planPath.js';
+/** B's answer with the plan path at hand (as the planner's quick questions give it). */
+const answerB = (inputs, env) => answerOnEnv(inputs, env && env.planPath ? env : { ...(env || {}), planPath });
 import * as planPath from '../src/answers/keep/planPath.js';
 import { buildPlanSeed } from '../src/answers/keep/planSeed.js';
 import { seedToScenario } from '../src/services/PlanFromSeed.js';

@@ -11,8 +11,6 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { answerC, SCHEMA_C } from './_c.js';
 import { parseDraft } from '../../../src/answers/shared/validate.js';
-import { currentKey } from '../../../src/v7/state/select.js';
-import { draw } from '../render/checkScreen.js';
 import { laterMore, bridgeOf } from '../../../src/answers/shared/spans.js';
 
 const TODAY = '2026-09-30';
@@ -79,19 +77,6 @@ describe('C reads the phases for what you have a month', () => {
     expect(r.sentences.sub.text).toMatch(/until you are \d+, going up each year with prices$/);
   });
 
-  it('the screen draws the bridge under the line', () => {
-    const s = JSON.parse(readFileSync(join(process.cwd(), 'tests/v7/states/c/answer-F1.json'), 'utf8'));
-    s.draft.c.values = text(PAT);
-    const parsed = parseDraft(SCHEMA_C, s.draft.c.values, s.env);
-    expect(parsed.ok).toBe(true);
-    s.answers.c.result = answerC(parsed.inputs, { ...ENV, today: s.env.today });
-    s.answers.c.inputsKey = currentKey(s, 'c');
-    s.answers.c.status = 'final';
-    const { root } = draw(s);
-    const bridge = root.querySelector('[data-testid="answer.bridge"]');
-    expect(bridge).not.toBeNull();
-    expect(bridge.textContent).toContain('all of it comes from your pot');
-  });
 });
 
 describe('spans.js', () => {

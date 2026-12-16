@@ -11,27 +11,14 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('../../../src/firebase/index.js', () => ({ isFirebaseConfigured: () => false, isLoggedIn: () => false }));
-import { h, render } from 'preact';
-import { App } from '../../../src/v7/App.jsx';
-import { visibleText } from '../render/checkScreen.js';
 import { homeOf } from '../../../src/answers/plan/home.js';
 import { sayHeldPatch } from '../../../src/answers/plan/agree.js';
 import { homeBannerOf } from '../../../src/ui/homeBannerUi.js';
-import { stateWith } from './_plans.js';
 import { samMovePlan, SAM_MOVE_TODAY as TODAY } from './_samMove.js';
 
-const homeText = (plan) => { const root = document.createElement('div'); root.id = 'app'; render(h(App, { state: stateWith([{ plan }], '#/plan/' + plan.id, { today: TODAY }), dispatch: () => {} }), root); return visibleText(root).replace(/\s+/g, ' '); };
 const itemsOf = (plan) => homeOf([{ plan }], plan.id, { today: TODAY }).todo.items;
 
 describe('Moving: the move is on the home\'s To do', () => {
-  it('says what is still to buy and the months left, with the way to the move page', () => {
-    const plan = samMovePlan();
-    const it0 = itemsOf(plan)[0];
-    expect(it0).toMatchObject({ id: 'move.toBuy', pid: 'P.move', slots: expect.objectContaining({ toBuy: '£102,400', windowLeft: '11 months' }) });
-    expect(it0.button).toMatchObject({ id: 'openMove', href: '#/plan/' + plan.id + '/move' });
-    const t = homeText(plan);
-    expect(t).toContain('Moving to your plan’s mix: £102,400 still to buy, 11 months left');
-  });
 
   it('the full view\'s banner says the same', () => {
     const plan = samMovePlan();

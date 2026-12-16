@@ -28,9 +28,8 @@ import {
   restartPathPatch, archiveWith, pathDocOf, checkInsOf, readingOf,
   CHECKINS_KEPT, CHECKINS_WARN_FROM, NOTE_MAX, PATH_ARCHIVE_KEPT, PATH_ARCHIVE_BYTES, CHECKIN_FUTURES
 } from '../../../src/answers/plan/checkIn.js';
-import { CHECKIN_WRITES, SAVING_WRITES, CHECKIN_FIELDS, ALL_WRITES } from '../../../src/answers/plan/schema.js';
+import { CHECKIN_WRITES, CHECKIN_FIELDS, ALL_WRITES } from '../../../src/answers/plan/schema.js';
 import { applyPatch } from '../../../src/answers/plan/about.js';
-import { savedSaving, savingPatch } from '../../../src/answers/plan/saving.js';
 import { planPage, planRows } from '../../../src/answers/plan/read.js';
 import { saverReading, potRecordOf } from '../../../src/services/SaverReading.js';
 import { checkInAllowed, SAVER_STAGE_KEYS } from '../../../src/services/LifeStage.js';
@@ -40,7 +39,6 @@ import { planExportJson } from '../../../src/services/PlanExport.js';
 import { getDefaultStressSettings } from '../../../src/storage/stressDefaults.js';
 import { SAVER_STAGES } from '../../../src/answers/plan/steps.js';
 import { PLAN } from '../../../src/v7/copy/plan.js';
-import { CHECKIN } from '../../../src/v7/copy/checkin.js';
 import { BANNED } from '../../../src/v7/copy/banned.js';
 import { corpus, entryOf, noon } from './_plans.js';
 
@@ -331,7 +329,6 @@ describe('the write: the check-in, the month\'s pot record, how often, an unlock
       expect(c.errors, t).toEqual({});
       expect(c.values, t).toMatchObject({ 'ci.since': '2027-03', 'ci.pausedFrom': '2027-01', 'ci.pausedTo': '2027-02' });
     }
-    expect(CHECKIN.fields['ci.since'].help).toMatch(/or March 2027/);
     expect(err({ 'ci.pension': '70000', 'ci.paused': 'yes' })['ci.pausedFrom']).toBe('required');
     expect(err({ 'ci.pension': '70000', 'ci.paused': 'yes', 'ci.pausedFrom': '2027-05', 'ci.pausedTo': '2027-04' })['ci.pausedTo']).toBe('beforeFrom');
     expect(err({ 'ci.pension': '70000', 'ci.kind': 'split', 'ci.own': '9000', 'ci.employer': '2000' })['ci.employer']).toBe('overLimit');
@@ -340,8 +337,6 @@ describe('the write: the check-in, the month\'s pot record, how often, an unlock
     expect(CHECKIN_FIELDS.find((f) => f.path === 'ci.note').max).toBe(NOTE_MAX);
     expect(err({ 'ci.pension': '70000', 'ci.note': 'é'.repeat(280) })['ci.note']).toBeUndefined();
     expect(err({ 'ci.pension': '70000', 'ci.note': 'a'.repeat(281) })['ci.note']).toBe('tooLong');
-    expect(CHECKIN.fields['ci.note'].help).toMatch(/leave out anything about your health/);
-    expect(CHECKIN.fields['ci.note'].help).toMatch(/280 characters/);
     // the ISA is needed once the path counts ISAs and savings
     const withIsa = checkIn(plan, '2026-11-20', SHARE(64500, { 'ci.isa': '3200' })).plan;
     expect(err({ 'ci.pension': '70000' }, withIsa)['ci.isa']).toBe('required');
@@ -620,8 +615,6 @@ describe('the calendar file, the note and the plan\'s download (5.2, 5.10)', () 
     expect(uid(yours)).toBe(uid(calendarText({ month: '2027-11', today: '2027-01-02', planId: 'SamSaving01' })));
     expect(yours).not.toContain('SamSaving01');
     // the help says what the file holds and claims no more: the date and the words, no figures
-    expect(CHECKIN.result.calendarHelp).toMatch(/holds the date of your next check-in and the words “PensionTools check-in”: no figures, no email\./);
-    expect(CHECKIN.result.calendarHelp).not.toMatch(/nothing else/);
     expect(yours.replace(/VERSION:2\.0/, '').replace(/\b\d{8}(T\d{6}Z)?\b/g, '')).not.toMatch(/\d/);
   });
   it('the note lives only inside the check-in (deleted with the plan and the account) and goes in the plan\'s download', () => {
@@ -700,7 +693,6 @@ describe('the size budget (5.11)', () => {
 describe('the words of the check-in pass the banned list (5.4–5.7, section 8 "Words")', () => {
   const strings = [];
   const walk = (v) => { if (typeof v === 'string') strings.push(v); else if (v && typeof v === 'object') for (const x of Object.values(v)) walk(x); };
-  walk(CHECKIN);
   for (const id of ['P.review', 'P.offCourse', 'P.onCourse', 'P.nextReview', 'P.reviewAny']) strings.push(PLAN.next[id]);
   strings.push(PLAN.steps.checkin.label, PLAN.buttons.checkIn, PLAN.list.checkInDue);
   it('no word banned anywhere (all), and none of the saver\'s, the planner\'s or the record\'s', () => {
@@ -714,14 +706,6 @@ describe('the words of the check-in pass the banned list (5.4–5.7, section 8 "
       }
     }
     expect(hits).toEqual([]);
-  });
-  it('a share of pay that is yours and your employer\'s together says "in all" wherever it is written', () => {
-    const shares = [CHECKIN.result.enough.share, CHECKIN.result.four.share, CHECKIN.result.enoughShort.share, CHECKIN.history.payIn.share, CHECKIN.history.enough.share];
-    for (const s of shares) expect(s).toMatch(/\{pct\}% of your pay in all/);
-  });
-  it('a bad case and a good case are explained wherever the lines are named', () => {
-    expect(CHECKIN.result.path.lines).toMatch(/the worst 1 in 10/);
-    expect(CHECKIN.result.path.lines).toMatch(/the best 1 in 10/);
   });
 });
 

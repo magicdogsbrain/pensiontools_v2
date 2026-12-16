@@ -12,8 +12,8 @@
  *      TransitionPlanner's with the same `today` (through PlanReading.moveInputs, the planner's Transition page's inputs), and
  *      the order sheet's rows equal the document's orders that pay (GiltLadderPlan.orderSheetRows); a tick-off and its untick
  *      round-trip the transition object.
- *   4. One run of the one test: runHeld on 04 (the mix as held) equals stressTestStrategy on the same settings through
- *      OneAnswer, to the pound — the only run in this gate.
+ *   4. The mix as held on 04 (heldMixSettings) adds up to the pot and keeps every other setting the plan's own (the run on it
+ *      went with the pages it served).
  *   5. Everything is pinned once into holdIdentity.pins.json (numbers to a millionth: Node 20 and 24 differ in a last digit);
  *      delete the file to pin again — a diff there is a change to what the record or the move says and must be meant.
  *      7.4.2 retook one, meant: the move of fixture 03 (a ladder stored with a later start) no longer holds its extra cash
@@ -31,8 +31,7 @@ import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { holdPatch, holdRecordOf, checkHold, holdOf } from '../../../src/answers/plan/hold.js';
 import { moveOf, tickPatch, heldMixSettings, savedMove, opensAtOf } from '../../../src/answers/plan/move.js';
-import { runHeld } from '../../../src/answers/plan/moveRun.js';
-import { normaliseHoldings, holdingsWith, stampHoldings } from '../../../src/services/HoldingsRecord.js';
+import { normaliseHoldings, holdingsWith } from '../../../src/services/HoldingsRecord.js';
 import { applyPaste, parsePaste } from '../../../src/services/HoldingsPaste.js';
 import { targetHoldings, diffHoldings, sequence, progress, tickMove, untickMove } from '../../../src/services/TransitionPlanner.js';
 import { orderSheetRows } from '../../../src/strategies/GiltLadderPlan.js';
@@ -195,7 +194,7 @@ describe('gate 10 — the record round-trips byte for byte, and the move reads a
     });
   }
 
-  it('04: one run on the mix as held (runHeld) equals stressTestStrategy on the same settings through OneAnswer, to the pound; nothing of the plan is written', () => {
+  it('04: the mix as held (heldMixSettings) adds up to the pot and keeps every other setting the plan\'s own; nothing of the plan is written', () => {
     const plan = entryOf(C['04-buckets-running']).plan;
     const before = JSON.stringify(plan);
     const held = heldMixSettings(plan, { today: TODAY });
@@ -203,21 +202,11 @@ describe('gate 10 — the record round-trips byte for byte, and the move reads a
     expect(held.fromPension).toBe(true);
     expect(held.pcts.shares + held.pcts.bonds + held.pcts.diversifiers + held.pcts.cash).toBe(100);
     expect(held.settings.equityMin + held.settings.bondMin + held.settings.cashTarget + held.settings.diversifierStart).toBe(held.pot);
-    const mine = runHeld(plan, { today: TODAY });
-    expect(mine.basis.runs).toBe(1);
-    expect(mine.affordable).toBe(true);
     const s = held.settings;
-    const p = planFromSettings(withLadderYield(s, { now }), simulationConfigFromSettings({}, s), { startAge: +s.shapeAgeNow || 57, now });
-    const theirs = oneAnswer(stressTestStrategy(s.strategyId, p), p);
-    expect(mine.a.share).toBe(theirs.share);
-    expect(mine.a.chancePct).toBe(theirs.chancePct);
-    expect(r0(mine.a.typicalLeft)).toBe(r0(theirs.typicalLeft));
-    expect(r0(mine.a.badCaseLeft)).toBe(r0(theirs.badCaseLeft));
     expect(JSON.stringify(plan)).toBe(before);
     // the way and everything but the four amounts are the plan's own
     const ss = effectiveStressSettings(plan, { now });
     for (const k of Object.keys(ss)) if (!['equityMin', 'bondMin', 'cashTarget', 'diversifierStart', 'allocMode'].includes(k)) expect(s[k], k).toEqual(ss[k]);
-    made['04-buckets-running'] = { ...(made['04-buckets-running'] || {}), held: sha({ pcts: held.pcts, share: mine.a.share, typical: r0(mine.a.typicalLeft), bad: r0(mine.a.badCaseLeft) }) };
   });
 
   it('the pins exist (written once from the same functions) and cover every fixture with a record', () => {

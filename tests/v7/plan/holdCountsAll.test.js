@@ -8,13 +8,10 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('../../../src/firebase/index.js', () => ({ isFirebaseConfigured: () => false, isLoggedIn: () => false }));
-import { h, render } from 'preact';
-import { App } from '../../../src/v7/App.jsx';
 import { visibleText } from '../render/checkScreen.js';
 import { holdOf, countedAs } from '../../../src/answers/plan/hold.js';
 import { proportions } from '../../../src/services/Holdings.js';
 import { holdingsCardHtml } from '../../../src/ui/components/TransitionView.js';
-import { stateWith } from './_plans.js';
 import { L } from './_alex.js';
 import { TODAY, alexLines, alexLivingRaw, living } from './_alexLiving.js';
 
@@ -39,15 +36,7 @@ describe('Alex\'s What you hold: every line counts as it is', () => {
     expect(Math.round(p.buckets.shares * 100)).toBe(Math.round(SHARES / TOTAL * 100));
   });
 
-  it('the simple page says "Counted as: shares (you can change this)" and never "What is this?" or "Not counted in the mix"', () => {
-    const root = document.createElement('div');
-    render(h(App, { state: stateWith([{ plan }], '#/plan/' + plan.id + '/hold', { today: TODAY }), dispatch: () => {} }), root);
-    const t = flat(visibleText(root));
-    const at = lines.findIndex((l) => l.ticker === 'ULVR');
-    expect(flat(root.querySelector(`[data-testid="plan.hold.line.${at}.counted"]`).textContent)).toMatch(/^Counted as: shares \(you can change this\)/);
-    expect(t).not.toContain('What is this?');
-    expect(t).not.toContain('Not counted in the mix');
-    expect(t).toContain(`on £${TOTAL.toLocaleString('en-GB')} across your accounts`);
+  it('the reading of What you hold leaves no line uncounted in the mix', () => {
     const v = holdOf([{ plan }], plan.id, { today: TODAY });
     expect(v.mix ? v.mix.untagged : []).toEqual([]);
   });
@@ -70,12 +59,3 @@ describe('the tax-years box is on gilts only (walker 7)', () => {
   });
 });
 
-describe('sentences in lead type (walker 7)', () => {
-  it('What you hold\'s headline and its gilts line are sentences, never the one-number figure style', () => {
-    const root = document.createElement('div');
-    render(h(App, { state: stateWith([{ plan }], '#/plan/' + plan.id + '/hold', { today: TODAY }), dispatch: () => {} }), root);
-    expect(root.querySelector('[data-testid="plan.hold.headline"]').className).toBe('lead');
-    expect([...root.querySelectorAll('[data-testid="plan.hold.heldSummary.figure"]')][0].className).toBe('lead');
-    expect(root.querySelectorAll('.figure').length).toBe(0);
-  });
-});

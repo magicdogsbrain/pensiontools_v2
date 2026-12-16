@@ -26,7 +26,8 @@ import { startSummaryHtml } from '../../src/ui/startingPotsWords.js';
 import { firstStepNoteOfPlan } from '../../src/ui/incomeStepBox.js';
 import { INCOME } from '../../src/v7/copy/income.js';
 import { SPEND } from '../../src/v7/copy/spend.js';
-import { fill } from '../../src/v7/components/PlanFigures.jsx';
+/** Fills a sentence's {slots} (the words' own placeholders). */
+const fill = (text, slots = {}) => String(text == null ? '' : text).replace(/\{(\w+)\}/g, (m, k) => (k in slots && slots[k] != null ? String(slots[k]) : m));
 
 const NOW = new Date(2026, 10, 16, 12);
 const up = (p) => upgradeScenario(JSON.parse(JSON.stringify(p)), { now: NOW }).scenario;

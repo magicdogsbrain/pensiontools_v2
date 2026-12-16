@@ -13,7 +13,10 @@ import { spendLessUntilPlan, bridgeJobsOf, SPEND_LESS_SHARE } from '../src/answe
 import { savedSpend } from '../src/answers/plan/spend.js';
 import { saverInputsOf } from '../src/answers/plan/saverInputs.js';
 import { runWhatIf, prepare } from '../src/answers/plan/fourNumbers.js';
-import { answerB } from './v7/b/_b.js';
+import { answerB as answerOnEnv } from '../src/answers/b/answer.js';
+import * as planPath from '../src/answers/keep/planPath.js';
+/** B's answer with the plan path at hand (as the planner's quick questions give it). */
+const answerB = (inputs, env) => answerOnEnv(inputs, env && env.planPath ? env : { ...(env || {}), planPath });
 import { answerA as answerAOnEnv } from '../src/answers/a/answer.js';
 import * as planPath from '../src/answers/keep/planPath.js';
 import { buildPlanSeed } from '../src/answers/keep/planSeed.js';

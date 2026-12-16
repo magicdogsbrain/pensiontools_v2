@@ -21,14 +21,9 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('../../../src/firebase/index.js', () => ({ isFirebaseConfigured: () => false, isLoggedIn: () => false }));
-import { h, render } from 'preact';
-import { App } from '../../../src/v7/App.jsx';
-import { visibleText } from '../render/checkScreen.js';
-import { fill } from '../../../src/v7/components/index.js';
-import { gapsOf, gapSentences, sayGapLine, gapHeadline } from '../../../src/answers/plan/gaps.js';
+import { gapsOf } from '../../../src/answers/plan/gaps.js';
 import { GAPS } from '../../../src/v7/copy/gaps.js';
 import { MOVE } from '../../../src/v7/copy/move.js';
-import { PLAN } from '../../../src/v7/copy/plan.js';
 import { moveOf } from '../../../src/answers/plan/move.js';
 import { homeOf } from '../../../src/answers/plan/home.js';
 import { holdOf } from '../../../src/answers/plan/hold.js';
@@ -37,23 +32,15 @@ import { sequence, yearNeedsOf } from '../../../src/services/TransitionPlanner.j
 import { transitionHtml } from '../../../src/ui/components/TransitionView.js';
 import { transitionHeld, transitionTabName, nameTransitionTab } from '../../../src/ui/keepHoldingsUi.js';
 import { moreSheetHtml } from '../../../src/ui/mobileMenu.js';
-import { stateWith, entryOf, noon } from './_plans.js';
+import { entryOf, noon } from './_plans.js';
 import { ALEX_TODAY as TODAY, L, CONV, SHARES, FUND, alexRaw, alex, samRaw, asMoving } from './_alex.js';
 import { heldLadder, heldLadderView, sayHeld } from '../../../src/answers/plan/held.js';
 import { HELD } from '../../../src/v7/copy/held.js';
 
-const words = (g) => gapSentences(g).map((l) => sayGapLine(l, GAPS));
 /** Every sentence "Your plan's mix" says, in words (7.12.0). */
 const page = (h) => { const out = []; const walk = (x) => { if (!x) return; if (Array.isArray(x)) x.forEach(walk); else if (x.key) out.push(sayHeld(x, HELD)); else if (typeof x === 'object') Object.values(x).forEach(walk); }; walk(heldLadderView(h)); return out; };
 const plan = (raw, today = TODAY) => entryOf(raw, today).plan;
 const sam = (raw = samRaw()) => plan(raw);
-function draw(state) {
-  const root = document.createElement('div');
-  root.id = 'app';
-  render(h(App, { state, dispatch: () => {} }), root);
-  return { root, text: visibleText(root) };
-}
-const one = (root, id) => root.querySelector(`[data-testid="${id}"]`);
 /** Alex read as Moving (work stops in April 2027), £50 of cash, the three cash-year gilts — one of them larger — and no shares. */
 function alexMovingLean() {
   const raw = asMoving(alexRaw({ expected: [] }), { stop: '2027-04' });
@@ -268,21 +255,6 @@ describe('(10) the order sheet, where it is', () => {
     expect(html).not.toContain(GAPS.strategyNone);
   });
 
-  it('the simple view, living on the plan: no sheet, the same table', () => {
-    const { root, text } = draw(stateWith([{ plan: p }], '#/plan/' + p.id + '/move', { today: TODAY }));
-    expect(one(root, 'plan.move.sheet')).toBe(null);
-    const heads = [...one(root, 'plan.move.heldLadder.gilts').querySelectorAll('thead th')].map((x) => x.textContent);
-    expect(heads).toEqual(Object.values(HELD.giltColumns));
-    expect(text).not.toContain(MOVE.sheet.order);
-  });
-
-  it('every rung held: how to give an order is not said', () => {
-    const raw = alexRaw({ expected: [] });
-    for (const l of raw.holdings.lines) if (l.ticker === 'TR31' || l.ticker === 'T41') { const o = raw.planDocument.strategy.r.plan.orders.find((x) => x.tidm === l.ticker); l.units = o.nominal; }
-    const q = plan(raw);
-    const { text } = draw(stateWith([{ plan: q }], '#/plan/' + q.id + '/move', { today: TODAY }));
-    expect(text).not.toContain(MOVE.sheet.order);
-  });
 });
 
 describe('(11) the full view says it plainly', () => {
@@ -308,11 +280,7 @@ describe('(11) the full view says it plainly', () => {
     // retaken in 7.12.0: an ISA is outside the plan's money when the plan holds it aside (otherwise the plan counts it)
     raw.planDocument.pots = { ...raw.planDocument.pots, isaPolicy: 'hold' };
     const p = plan(raw);
-    const { root } = draw(stateWith([{ plan: p }], '#/plan/' + p.id + '/move', { today: TODAY }));
     // 7.12.0: on "Your plan's mix" itself
-    const keep = one(root, 'plan.move.heldLadder.outside');
-    expect(keep.textContent).toContain('outside your pension, so not part of the plan’s mix');
-    expect(keep.textContent).not.toMatch(/kept as it is/);
     const held = transitionHeld(p, p.holdings, noon(TODAY));
     const mi = moveInputs(p, { now: noon(TODAY) });
     const html = transitionHtml({ doc: p.planDocument, target: mi.target, diff: mi.diff, seq: null, prog: mi.prog, holdings: p.holdings, held });
@@ -345,9 +313,5 @@ describe('(12) the moving view reads a rung part bought as Living on it does (th
     expect(V.cost.parts).toHaveLength(part.length);
     expect(V.cost.parts[0]).toMatchObject({ held: Math.round(part[0].heldUnits).toLocaleString('en-GB'), units: Math.round(part[0].units + part[0].heldUnits).toLocaleString('en-GB') });
     expect(V.status).toMatchObject({ id: 'giltsPart', slots: { part: String(part.length) } });
-    const { root } = draw(stateWith([{ plan: p }], '#/plan/' + p.id + '/move', { today: TODAY }));
-    const lines = [...root.querySelectorAll('[data-testid="plan.move.cost.part"]')].map((e) => e.textContent);
-    expect(lines[0]).toBe(fill(MOVE.cost.part, V.cost.parts[0]));
-    expect(one(root, 'plan.move.status.line').textContent).toContain('part bought');
   });
 });

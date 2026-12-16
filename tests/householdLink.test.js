@@ -16,7 +16,7 @@ import { potsOf } from '../src/answers/plan/pots.js';
 import { spendOf } from '../src/answers/plan/spend.js';
 import { incomeOf } from '../src/answers/plan/income.js';
 import { lastsOf } from '../src/answers/plan/lasts.js';
-import { upgradedList } from '../src/v7/effects/planSource.js';
+import { upgradedList } from './helpers/upgraded.js';
 
 const entries = (...plans) => plans.map((plan) => ({ plan }));
 

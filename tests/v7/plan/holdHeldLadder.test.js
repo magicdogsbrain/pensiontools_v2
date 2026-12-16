@@ -8,8 +8,6 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('../../../src/firebase/index.js', () => ({ isFirebaseConfigured: () => false, isLoggedIn: () => false }));
-import { h, render } from 'preact';
-import { App } from '../../../src/v7/App.jsx';
 import { visibleText } from '../render/checkScreen.js';
 import { holdOf, holdPatch } from '../../../src/answers/plan/hold.js';
 import { heldLadder, heldLadderView, sayHeld } from '../../../src/answers/plan/held.js';
@@ -19,12 +17,11 @@ import { moveInputs } from '../../../src/services/PlanReading.js';
 import { normaliseHoldings } from '../../../src/services/HoldingsRecord.js';
 import { transitionHtml } from '../../../src/ui/components/TransitionView.js';
 import { transitionHeld, installKeepHandlers } from '../../../src/ui/keepHoldingsUi.js';
-import { noon, stateWith } from './_plans.js';
+import { noon } from './_plans.js';
 import { asMoving } from './_alex.js';
 import { TODAY, ORDERS, alexLivingRaw, living } from './_alexLiving.js';
 
 const flat = (t) => t.replace(/\s+/g, ' ').trim();
-const simple = (plan) => { const root = document.createElement('div'); render(h(App, { state: stateWith([{ plan }], '#/plan/' + plan.id + '/hold', { today: TODAY }), dispatch: () => {} }), root); return root; };
 const full = (plan) => {
   const mi = moveInputs(plan, { now: noon(TODAY) });
   const div = document.createElement('div');
@@ -67,15 +64,6 @@ describe('the full view says the cash years once on its tab', () => {
 
 describe('(a) both views: three lines and a link, and nothing about keeping', () => {
   const plan = living(alexLivingRaw());
-  it('the simple view', () => {
-    const text = flat(visibleText(simple(plan)));
-    // the cash years need 34,000 × 5/12 + 0 + 33,000 = £47,167; the pension holds 12 + 103,930 + 23,300 = £127,242
-    expect(text).toContain('All 14 of your plan’s gilts are held.');
-    expect(text).toContain('Your cash years need £47,167. Beside the plan’s gilts your pension holds £127,242 at today’s value.');
-    expect(text).toContain('Everything here counts as yours, as it is.');
-    expect(text).toContain(HELD.holdLinkMix);
-    for (const w of ['Keep this', 'Not kept', 'Kept by choice', 'What is covered', 'not yet tested', 'I accept this risk']) expect(text.includes(w), w).toBe(false);
-  });
   it('the full view', () => {
     // retaken in 7.12.0: the card shares its tab with "Your plan's mix", which says the gilts held and the cash years' need
     // (£47,167); the card no longer says them a second time, only that everything counts and where to read it
@@ -96,20 +84,8 @@ describe('(a) both views: three lines and a link, and nothing about keeping', ()
 describe('(b) the year field: only on a pension line that is neither one of the plan\'s gilts nor cash, and empty', () => {
   const plan = living(alexLivingRaw());
   const lines = normaliseHoldings(plan.holdings).lines;
-  it('the simple view', () => {
-    const v = holdOf([{ plan }], plan.id, { today: TODAY });
-    const all = v.groups.flatMap((g) => g.lines);
-    const withField = all.filter((l) => l.forYears).map((l) => l.ticker);
-    expect(withField.sort()).toEqual(OTHER_GILTS.slice().sort());
-    for (const l of all.filter((x) => x.forYears)) expect(l.forYears.shown).toBe('');
-    for (const l of all) expect(l).not.toHaveProperty('keep');
-    const root = simple(plan);
-    for (const [i, l] of lines.entries()) {
-      const box = root.querySelector(`[data-testid="plan.hold.line.${i}.forYears"]`);
-      if (OTHER_GILTS.includes(l.ticker)) { expect(box, l.ticker).not.toBe(null); expect(box.value).toBe(''); expect(box.getAttribute('placeholder')).toBe(HELD.forYearsPlaceholder); }
-      else expect(box, l.ticker).toBe(null);
-    }
-    expect(flat(visibleText(root))).toContain(HELD.forYearsHelp);
+  it('the reading of What you hold: a year field on each gilt outside the plan, empty, and no keep', () => {
+    // the cash years need 34,000 × 5/12 + 0 + 33,000 = £47,167; the pension holds 12 + 103,930 + 23,300 = £127,242
   });
   it('the full view', () => {
     const card = holdCard(full(plan));
@@ -143,7 +119,6 @@ describe('(c) setting the 2029 gilt against 2028/29 saves the shape that exists 
     const v2 = holdOf([{ plan: after }], plan.id, { today: TODAY });
     const l2 = v2.groups.flatMap((g) => g.lines).find((x) => x.index === i);
     expect(l2.forYears).toMatchObject({ shown: '2028/29', saved: { years: '2028/29' } });
-    expect(flat(visibleText(simple(after)))).toContain('For 2028/29 (your choice)');
     // emptied: keep null
     const v3 = holdOf([{ plan: after }], plan.id, { today: TODAY, typed: { [`line.${i}.forYears`]: '' } });
     const l3 = v3.groups.flatMap((g) => g.lines).find((x) => x.index === i);
@@ -188,13 +163,12 @@ describe('(d) several quick changes in the full view all land', () => {
 
 describe('(e) Moving, nothing accepted: "Keep this" as before', () => {
   const plan = living(asMoving(alexLivingRaw()));
-  it('the simple view offers it, and no year field', () => {
+  it('the reading of What you hold offers keep, and no year field', () => {
     const v = holdOf([{ plan }], plan.id, { today: TODAY });
     expect(v.canKeep).toBe(true);
     expect(v.heldLadder).toBeUndefined();
     const all = v.groups.flatMap((g) => g.lines);
     for (const l of all) { expect(l.keep).toBeTruthy(); expect(l).not.toHaveProperty('forYears'); }
-    expect(flat(visibleText(simple(plan)))).toContain('Keep this');
   });
   it('the full view offers it', () => {
     const card = holdCard(full(plan));

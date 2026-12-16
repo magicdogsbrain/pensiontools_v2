@@ -11,8 +11,6 @@ import { describe, it, expect } from 'vitest';
 import { reachOf } from '../../../src/answers/b/enough.js';
 import { atEnough } from '../../../src/answers/keep/planSeed.js';
 import { saverBlockOf } from '../../../src/v7/state/saverBlock.js';
-import { keepPayInOf } from '../../../src/v7/state/select.js';
-import { railAnswerB } from '../../../src/v7/rail/index.js';
 
 describe('the reach rule reads the pay of a pounds payer when the plan holds it', () => {
   // Sam, 61: £375 going in from Sam with the tax added back and £200 from the employer, £575 a month in all; pay £38,000
@@ -40,15 +38,8 @@ describe('a figure past the reach is never offered or kept', () => {
     enough: { how: 'pounds', savingsOnly: false, atLevel: { payIn: 5820, savingsIn: null, parts: [{ who: 'you', payIn: 5820, own: 5620, employer: 200 }] } },
     saving: [{ who: 'you', yearsSaving: 5 }], payIn: { now: 600 }, sentences: {}
   };
-  it('the keep and "Use" choice offers only paying in as now', () => {
-    expect(keepPayInOf('b', past)).toBe(null);
-  });
   it('the seed "at what would be enough" is not made', () => {
     expect(atEnough(past)).toBe(null);
-  });
-  it('the rail never says "About £5,820 a month in"', () => {
-    const r = railAnswerB(past);
-    expect(JSON.stringify(r || {})).not.toContain('enough.atLevel');
   });
   it('the plan home never says the share of pay it would be', () => {
     const verdict = { ok: true, notes: { aimMonthly: '£2,200', stopAge: 63 }, now: { line: { id: 'pounds', slots: {} }, salary: 30000, total: 600 } };
@@ -57,8 +48,6 @@ describe('a figure past the reach is never offered or kept', () => {
   });
   it('within reach, each still offers it (the same figures, reach.payIn true)', () => {
     const within = { ...past, reach: { ...past.reach, payIn: true } };
-    expect(keepPayInOf('b', within)).toEqual({ how: 'pounds', savingsOnly: false, savingsIn: null });
-    expect(JSON.stringify(railAnswerB(within))).toContain('enough.atLevel.payIn');
     const verdict = { ok: true, notes: { aimMonthly: '£2,200', stopAge: 63 }, now: { line: { id: 'pounds', slots: {} }, salary: 30000, total: 600 } };
     expect(saverBlockOf(verdict, { status: 'done', result: within }).lines.map((l) => l.id)).toContain('enoughShare');
   });

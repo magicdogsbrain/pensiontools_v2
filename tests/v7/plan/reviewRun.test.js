@@ -19,24 +19,13 @@ import { HOME } from '../../../src/v7/copy/home.js';
 import { effectiveStressSettings } from '../../../src/services/PlanReading.js';
 import { normaliseHoldings } from '../../../src/services/HoldingsRecord.js';
 import { POTS_TODAY } from '../../../src/services/PlanFromToday.js';
-import { createStore } from '../../../src/v7/effects/store.js';
-import { initialState } from '../../../src/v7/state/initial.js';
-import { reduce } from '../../../src/v7/state/reduce.js';
-import { A } from '../../../src/v7/state/actions.js';
-import { startReviewRunner, rowEnv } from '../../../src/v7/effects/review.js';
-import { upgradedList, viewFor } from '../../../src/v7/effects/planSource.js';
-import { parse } from '../../../src/v7/router/routes.js';
 import { WEIGHT_ONE } from '../../../src/answers/shared/rules.js';
-import { corpus, entryOf, entriesAt, noon, stateWith } from './_plans.js';
-import { h, render } from 'preact';
-import { App } from '../../../src/v7/App.jsx';
-import { visibleText } from '../render/checkScreen.js';
+import { corpus, entryOf, entriesAt, noon } from './_plans.js';
 
 const C = corpus();
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const DAY = '2026-10-02';
 const POTS = ['equityMin', 'bondMin', 'cashTarget', 'diversifierStart'];
-const tick = async (n = 8) => { for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 0)); };
 // Alex's pension, as a platform lists it: a LifeStrategy 60, gold, a world tracker
 const ALEX = [
   { wrapper: 'SIPP', ticker: 'VLS60', name: 'Vanguard LifeStrategy 60% Equity', value: 100000 },
@@ -152,59 +141,6 @@ describe('the rows a press runs, their key, and what they say', () => {
   });
 });
 
-describe('the runner', () => {
-  function setup(raws, hash, today = DAY) {
-    const calls = [];
-    const client = { stressRow: (plan, env) => { calls.push(env); return Promise.resolve(result()); }, stop: (lane) => calls.push({ stop: lane }) };
-    const store = createStore(initialState({ today, build: 'test' }), reduce);
-    store.dispatch({ type: A.SESSION_SET, session: { kind: 'in', email: 'a@b.c' } });
-    store.dispatch({ type: A.PLANS_SET, list: upgradedList(raws, noon(today)), source: 'account', readAt: '14:03' });
-    const go = (h) => { store.dispatch({ type: A.ROUTE_SET, route: parse(h) }); store.dispatch({ type: A.PLANS_VIEW, view: viewFor(store.getState()) }); };
-    go(hash);
-    const stop = startReviewRunner({ store, client });
-    return { store, calls, stop, go };
-  }
-  it('nothing runs on opening; a press runs each row in order with its own env; the results are held under the key', async () => {
-    const raw = copy(C['19-back-to-work-saving']);
-    const S = setup([raw], '#/plan/' + raw.id + '/review');
-    await tick();
-    expect(S.calls).toEqual([]);
-    const run = S.store.getState().plans.view.page.review.run;
-    S.store.dispatch({ type: A.REVIEW_RUN, key: run.key, planId: String(raw.id), rows: run.rows, pots: run.pots });
-    await tick(20);
-    expect(S.calls).toEqual([{ today: DAY, row: 'asPlanned' }, { today: DAY, row: 'asHeld', whole: true }]);
-    expect(S.store.getState().review).toMatchObject({ key: run.key, status: 'done' });
-    expect(Object.keys(S.store.getState().review.rows)).toEqual(['asPlanned', 'whole']);
-    S.stop();
-  });
-  it('"today" runs on the run-only settings from the pots pressed; leaving the page stops the run', async () => {
-    const raw = copy(C['04-buckets-running']);
-    const env = await rowEnv(entryOf(raw, DAY).plan, 'today', { today: DAY, pots: { pension: 500000, isa: 0, other: 0 } });
-    expect(env).toMatchObject({ today: DAY, row: 'asPlanned', settings: { potsAsOf: POTS_TODAY } });
-    // Living on it, what is held: the same run-only settings, read as held (the held row, whole) — only the mix differs
-    const pots = { pension: 500000, isa: 0, other: 0 };
-    const held = await rowEnv(entryOf(raw, DAY).plan, 'whole', { today: DAY, pots });
-    expect(held).toMatchObject({ today: DAY, row: 'asHeld', whole: true, settings: { potsAsOf: POTS_TODAY } });
-    expect(held.settings).toEqual(env.settings);
-    // Moving: no pots, the plan's own figures as held
-    expect(await rowEnv(entryOf(raw, DAY).plan, 'whole', { today: DAY, pots: null })).toEqual({ today: DAY, row: 'asHeld', whole: true });
-    const S = setup([raw], '#/plan/' + raw.id + '/review');
-    const run = S.store.getState().plans.view.page.review.run;
-    S.store.dispatch({ type: A.REVIEW_RUN, key: run.key, planId: String(raw.id), rows: run.rows, pots: run.pots });
-    S.go('#/plan/' + raw.id);
-    await tick(20);
-    expect(S.calls.some((c) => c.stop === 'stressRow')).toBe(true);
-    expect(S.store.getState().review.status).toBe('idle');
-    S.stop();
-  });
-  it('the reducer: "today" needs the pots; a stale result is dropped', () => {
-    const s0 = initialState({ today: DAY, build: 'test' });
-    expect(() => reduce(s0, { type: A.REVIEW_RUN, key: 'k', planId: 'p', rows: ['today'] })).toThrow(/review\/run/);
-    const s1 = reduce(s0, { type: A.REVIEW_RUN, key: 'k', planId: 'p', rows: ['asPlanned'] });
-    expect(reduce(s1, { type: A.REVIEW_DONE, key: 'other', row: 'asPlanned', result: {} })).toBe(s1);
-  });
-});
-
 describe('off course on the home: two saved reviews that worked out the chance, both below the line', () => {
   const entry = (at, weighted, documentAt) => ({ at, phase: 'drawing', documentAt, pots: { pension: 500000, isa: 0, other: 0 }, entered: { pots: true, took: false }, took: null, choice: null,
     reading: { source: 'run', key: 'k|' + at, weighted, sumW: Math.round((1 - weighted) * 1000 * WEIGHT_ONE), n: 1000, fixedAge: { lasts: Math.round(weighted * 1000), n: 1000, age: 95 }, typicalLeft: null }, guardrail: null, drift: null, maxDrift: null });
@@ -240,24 +176,3 @@ describe('off course on the home: two saved reviews that worked out the chance, 
   });
 });
 
-describe('the screen', () => {
-  it('the button is the press; the result is said for this key, and kept with the review', () => {
-    const id = C['19-back-to-work-saving'].id;
-    let st = stateWith(entriesAt(DAY), '#/plan/' + id + '/review', { today: DAY });
-    const run = st.plans.view.page.review.run;
-    const draw = (state) => { const root = document.createElement('div'); const out = []; render(h(App, { state, dispatch: (a) => out.push(a) }), root); return { root, out }; };
-    const d0 = draw(st);
-    const btn = d0.root.querySelector('[data-testid="plan.review.run.button"]');
-    expect(btn.textContent).toBe('Test with what I hold');
-    btn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    expect(d0.out.pop()).toEqual({ type: 'review/run', key: run.key, planId: id, rows: ['asPlanned', 'whole'], pots: null });
-    st = reduce(st, { type: A.REVIEW_RUN, key: run.key, planId: id, rows: run.rows, pots: null });
-    st = reduce(st, { type: A.REVIEW_DONE, key: run.key, row: 'asPlanned', result: result({ weighted: 0.95 }) });
-    st = reduce(st, { type: A.REVIEW_DONE, key: run.key, row: 'whole', result: result({ weighted: 0.85 }) });
-    st = reduce(st, { type: A.PLANS_VIEW, view: viewFor(st) });
-    const d1 = draw(st);
-    const line = d1.root.querySelector('[data-testid="plan.review.run.line"]').textContent;
-    expect(line).toBe('With what you hold, counting how long people your age live, the money lasts as long as you do 17 times in 20 (as planned: 19 times in 20). If you live to 95, it lasts that long in 17 of 20 futures we tried.');
-    expect(visibleText(d1.root)).not.toMatch(/\{\w+\}/);
-  });
-});

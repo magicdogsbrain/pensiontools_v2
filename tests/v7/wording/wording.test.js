@@ -9,17 +9,13 @@
  *
  * A and B are drawn as the joined-up branch has them (rail/questions.js with all three open).
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { renderScreen, SCHEMA_C } from '../c/_c.js';
-import { bannedHits, scopesFor, visibleText } from '../render/checkScreen.js';
+import { bannedHits } from '../render/checkScreen.js';
 import { BANNED, SCOPES, QUESTION_EXEMPT } from '../../../src/v7/copy/banned.js';
 import * as common from '../../../src/v7/copy/common.js';
-import { C } from '../../../src/v7/copy/c.js';
 import { A } from '../../../src/v7/copy/a.js';
-import { B } from '../../../src/v7/copy/b.js';
-import { D } from '../../../src/v7/copy/d.js';
 import { PLAN } from '../../../src/v7/copy/plan.js';
 import { ABOUT } from '../../../src/v7/copy/about.js';
 import { INCOME } from '../../../src/v7/copy/income.js';
@@ -32,25 +28,12 @@ import { MIX } from '../../../src/v7/copy/mix.js';
 import { HOUSEHOLD } from '../../../src/v7/copy/household.js';
 import { HOLD } from '../../../src/v7/copy/hold.js';
 import { MOVE } from '../../../src/v7/copy/move.js';
-import { ACCOUNT } from '../../../src/v7/copy/account.js';
-import { GUEST } from '../../../src/v7/copy/guest.js';
-import { NEWS } from '../../../src/v7/copy/news.js';
 import { ASSUMPTIONS } from '../../../src/v7/copy/assumptions.js';
-import { CHECKIN } from '../../../src/v7/copy/checkin.js';
 import { STRESS } from '../../../src/v7/copy/stressPanel.js';
 import { REVIEW } from '../../../src/v7/copy/review.js';
-import { GUEST_RULE } from '../../../src/services/GuestMeter.js';
 import { STRATEGY_NAMES } from '../../../src/strategies/stressTest.js';
 import { listStrategies } from '../../../src/strategies/registry.js';
 import { WAY_IDS, WAY_DIALS } from '../../../src/answers/plan/schema.js';
-import { MESSAGE_IDS } from '../../../src/answers/shared/validate.js';
-
-vi.mock('../../../src/v7/rail/questions.js', async () => {
-  const real = await vi.importActual('../../../src/v7/rail/questions.js');
-  const OPEN = Object.freeze(['a', 'b', 'c', 'd']);
-  return { ...real, OPEN, QUESTIONS: ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, built: OPEN.includes(id) })),
-    BUILT: Object.fromEntries(OPEN.map((id) => [id, real.STEP_LISTS[id]])) };
-});
 
 const ROOT = process.cwd();
 const { ADVICE_SHORT, ADVICE_FULL, FRONT } = common;
@@ -420,22 +403,6 @@ describe('the words in src/v7/copy/', () => {
     expect(HOLD.lead).toContain('nothing here is copied from the plan');
     expect(HOLD.line.removeConfirm).toContain('Nothing is sold; this only changes the record.');
   });
-  it('"Check in" (checkin.js): every string passes in every scope a saver\'s plan page is shown in, and what a drawing plan is shown in the retired scope too; no slot left unfilled', () => {
-    // a saver's check-in (research/saving-enough-and-check-in.md 5; release step R3): a record and a saver's screen; a plan that
-    // has stopped work sees only why there is no check-in, and its check-ins from the saving years
-    const slot = (s) => s.replace(/\{level\}/g, 'Balanced').replace(/\{atLevel\}/g, '£1,200').replace(/\{(month|since|last|from|to|words)\}/g, 'November 2026').replace(/\{(value|amount|now|plan|drawn|actual|expected|low|high|bad|middling|aim|gap|pension|isa|own|employer|total|perMonth|rest|yearly|pay|takeHome)\}/g, '£1,200')
-      .replace(/\{pct\}/g, '12').replace(/\{band\}/g, 'Close').replace(/\{what\}/g, 'pot').replace(/\{months\}/g, '11').replace(/\{s\}/g, 's').replace(/\{runs\}/g, '£317 a month for 1 month')
-      .replace(/\{sign\}/g, '+').replace(/\{why\}/g, 'the lock').replace(/\{(then)\}/g, 'in only 3 futures out of 10').replace(/\{(nowWords)\}/g, '')
-      .replace(/\{way\}/g, 'full gilt ladder')   // 7.10.0: the way a plan draws, when the verdict is worked out as pots
-      .replace(/\{(salary|above|claim)\}/g, '£4,730');   // 7.12.0: the relief to claim back, at the pay the plan uses
-    const hits = [];
-    const all = strings(CHECKIN).map(([, s]) => slot(s)).join('\n');
-    const drawing = (where) => /^(notSaving|savingYears|noAge|aboutLink|history\.|buttons\.|title)/.test(where);
-    for (const [where, s] of strings(CHECKIN)) for (const h of bannedHits(slot(s), ['all', 'record', 'saver', 'planner', ...(drawing(where) ? ['retired'] : [])], { context: all })) hits.push(`checkin.js ${where} — ${h}`);
-    expect(hits).toEqual([]);
-    for (const [where, s] of strings(CHECKIN)) expect(s, where).not.toMatch(/\b(error|failed|invalid|submit|calculate|simulate)\b/i);
-    for (const [where, s] of strings(CHECKIN)) expect(slot(s), where).not.toMatch(/\{\w+\}/);
-  });
   it('"Your review" (review.js, 7.10.0): every string passes for its audience — living on it with the retired, moving and saving with the saver, the rest with both; no slot left unfilled; never advice', () => {
     const slot = (s) => s.replace(/\{(old|now)\}/g, 'Pots and valves').replace(/\{clauses\}/g, 'the money lasts as long as you do 17 times in 20').replace(/\{(month|stop|from|to|on|date|new)\}/g, 'April 2027').replace(/\{(left)\}/g, '18 months').replace(/\{(a|b|line|n|held|plan|needed|c)\}/g, '17')
       .replace(/\{(pot|low|mid|high|took|planned|left)\}/g, '£250,000').replace(/\{(year)\}/g, '2026').replace(/\{name\}/g, 'Global Fund').replace(/\{years\}/g, '2027/28, 2028/29')
@@ -466,37 +433,6 @@ describe('the words in src/v7/copy/', () => {
     for (const [where, s] of strings(POTS)) expect(s, where).not.toMatch(/\b(error|failed|invalid|submit|calculate|simulate)\b/i);
     for (const [where, s] of strings(POTS)) expect(slot(s), where).not.toMatch(/\{\w+\}/);
   });
-  it('question C: every string passes, in every scope question C is shown in — the "retired" rules included', () => {
-    const hits = [];
-    const whole = strings(C).map(([, s]) => filled(s)).join('\n');
-    for (const [where, s] of strings(C)) for (const h of bannedHits(filled(s), Q_SCOPES, { context: whole })) hits.push(`c.js ${where} — ${h}`);
-    expect(hits).toEqual([]);
-  });
-
-  it.each([['a', A], ['b', B]])('question %s: every string passes in every scope A and B are shown in — saver and retired included', (q, words) => {
-    const scopes = ['all', 'first', 'planner', 'saver', 'retired'];
-    const hits = [];
-    const whole = strings(words).map(([, s]) => filled(s)).join('\n');
-    for (const [where, s] of strings(words)) for (const h of bannedHits(filled(s), scopes, { context: whole })) hits.push(`${q}.js ${where} — ${h}`);
-    expect(hits).toEqual([]);
-  });
-
-  it('question d: every string passes in every scope D is shown in — retired included (answer-D.md: never a countdown, never "when you retire")', () => {
-    const scopes = ['all', 'first', 'planner', 'retired'];
-    const hits = [];
-    const whole = strings(D).map(([, s]) => filled(s)).join('\n');
-    for (const [where, s] of strings(D)) for (const h of bannedHits(filled(s), scopes, { context: whole })) hits.push(`d.js ${where} — ${h}`);
-    expect(hits).toEqual([]);
-  });
-
-  it.each([['a', A], ['b', B], ['d', D]])('question %s: no slot the screen does not fill; no "error", "failed" or "calculate"', (q, words) => {
-    const slots = new Set();
-    for (const [, s] of strings(words)) for (const m of s.matchAll(/\{([a-zA-Z]+)\}/g)) slots.add(m[1]);
-    // (total: what your part and your employer's come to, under the two boxes — PersonBlock's SplitLands, 7.12.0)
-    for (const slot of slots) expect(['age', 'amount', 'max', 'min', 'n', 'of', 'earliest', 'level', 'who', 'name', 'words', 'own', 'employer', 'share', 'total', 'lump', 'lands'], slot).toContain(slot);
-    for (const [where, s] of strings(words)) expect(s, where).not.toMatch(/\b(error|failed|invalid|submit|calculate|simulate)\b/i);
-    for (const [where, s] of strings(words.buttons)) expect(s, where).not.toMatch(/^run\b/i);
-  });
 
   it('the shared words pass; the six questions are the visitor\'s own words and pass as such', () => {
     const hits = [];
@@ -511,28 +447,8 @@ describe('the words in src/v7/copy/', () => {
     expect(hits).toEqual([]);
   });
 
-  it('no string is left with a slot the screen does not know how to fill', () => {
-    const slots = new Set();
-    for (const [, s] of [...strings(C), ...strings(common)]) for (const m of s.matchAll(/\{([a-zA-Z]+)\}/g)) slots.add(m[1]);
-    // own and employer: the line under a share of pay's boxes (6.46.0), filled by PersonBlock's ShareLands; ask: a
-    // question's words on E's page (Soon.jsx), for each of several answers that can be kept (7.0)
-    expect([...slots].sort()).toEqual(['age', 'amount', 'ask', 'employer', 'max', 'min', 'n', 'of', 'own', 'version']);
-  });
-
-  it('the account page (account.js), the visitor (guest.js) and What\'s new (news.js): every string passes in every scope (road-to-7.md step 11); never "guest", never a service\'s name; the one rule for visitors letter for letter', () => {
-    // the account page and the shell's boxes are shown on every page: every scope but the front door's own; the record scope too (the plans page)
+  it('"Assumptions and data" (assumptions.js): every string passes in every scope, every slot filled, no system words', () => {
     const scopes = ['all', 'first', 'planner', 'retired', 'saver', 'record', 'result'];
-    const slot = (s) => s.replace(/\{email\}/g, 'someone@example.com').replace(/\{file\}/g, 'drawdown-planner-everything-2026-10-27.json').replace(/\{(version|from|to)\}/g, '6.44.0')
-      .replace(/\{used\}/g, '12 min').replace(/\{left\}/g, '2.2 hours').replace(/\{n\}/g, '2').replace(/\{tools\}/g, 'What you spend, Your household');
-    const hits = [];
-    for (const [file, words] of [['account.js', ACCOUNT], ['guest.js', GUEST], ['news.js', NEWS]]) {
-      const all = strings(words).map(([, s]) => slot(s)).join('\n');
-      for (const [where, s] of strings(words)) for (const h of bannedHits(slot(s), scopes, { context: all })) hits.push(`${file} ${where} — ${h}`);
-      for (const [where, s] of strings(words)) expect(slot(s), `${file} ${where}`).not.toMatch(/\{\w+\}/);
-      for (const [where, s] of strings(words)) expect(s, `${file} ${where}`).not.toMatch(/\bguest\b|\bFirebase\b|\bFirestore\b|\bGoogle Cloud\b|\bscenario/i);
-      for (const [where, s] of strings(words)) expect(s, `${file} ${where}`).not.toMatch(/\b(error|invalid|submit|calculate|simulate)\b/i);
-    }
-    expect(hits).toEqual([]);
     // "Assumptions and data" (road-to-7.md step 11b): a page everyone may open, so every scope but the front door's own; the figures are slots
     const slotA = (s) => s.replace(/\{(app|engine)\}/g, '6.45.0').replace(/\{(from|to|worstYear|bestYear)\}/g, '1928').replace(/\{(years|runs|blockYears|months|curvePoints|dealFee|pa|brl|hrl|taper|level)\}/g, '97')
       .replace(/\{(adjustment|nominal|real|worst|best|mean|monthByMonth|charges|mult|spreadShort|spreadMid|spreadLong)\}/g, '2.5').replace(/\{buffer\}/g, '£15,000')
@@ -548,28 +464,6 @@ describe('the words in src/v7/copy/', () => {
     expect(hitsA).toEqual([]);
     for (const [where, s] of strings(ASSUMPTIONS)) expect(slotA(s), `assumptions.js ${where}`).not.toMatch(/\{\w+\}/);
     for (const [where, s] of strings(ASSUMPTIONS)) expect(s, `assumptions.js ${where}`).not.toMatch(/\b(error|invalid|submit|calculate|simulate)\b/i);
-    // the one rule for visitors (v6-usability-audit.md 2.1), the planner's sentence letter for letter, and in the banner
-    expect(GUEST.rule).toBe(GUEST_RULE);
-    expect(GUEST.banner).toContain(GUEST_RULE.charAt(0).toLowerCase() + GUEST_RULE.slice(1));
-    expect(GUEST.reminders[1]).toContain(GUEST_RULE);
-    // the stop names the three hours, as the brief says it
-    expect(GUEST.stop.title).toBe('Your 3 free hours are used up — sign in to keep going');
-    // the deletion names what goes, as the privacy policy says it: every plan, every record, the budget, the sign-in; and that it cannot be undone
-    expect(ACCOUNT.remove.ask1).toMatch(/every plan/); expect(ACCOUNT.remove.ask1).toMatch(/record/); expect(ACCOUNT.remove.ask1).toMatch(/budget/); expect(ACCOUNT.remove.ask1).toMatch(/sign-in/);
-    expect(ACCOUNT.remove.ask1).toContain('This cannot be undone.');
-    // the password: the reset email, never a password box on the page
-    expect(ACCOUNT.password.note).toContain('There is no password box here.');
-    // every reason of the planner's AuthScreen.getAuthErrorMessage has its words here, in plain English
-    for (const code of ['auth/invalid-email', 'auth/user-disabled', 'auth/user-not-found', 'auth/wrong-password', 'auth/email-already-in-use', 'auth/weak-password', 'auth/operation-not-allowed', 'auth/popup-closed-by-user', 'auth/popup-blocked', 'auth/too-many-requests', 'auth/invalid-credential', 'auth/requires-recent-login', 'auth/network-request-failed']) expect(ACCOUNT.problems[code], code).toBeTypeOf('string');
-    // What's new names the planner's parts in V7's names, every one of src/releases.js TOOL_IDS
-    expect(Object.keys(NEWS.tools).sort()).toEqual(['accumulation', 'budget', 'decision', 'household', 'strategies', 'stress']);
-  });
-
-  it('nothing in copy/ says "error", "failed", "invalid", "submit", "calculate" or "run" on a button (language guide 3.6)', () => {
-    for (const [where, s] of [...strings(C), ...strings(common)]) {
-      expect(s, where).not.toMatch(/\b(error|failed|invalid|submit|calculate|simulate)\b/i);
-    }
-    for (const [where, s] of strings(C.buttons)) expect(s, where).not.toMatch(/^run\b/i);
   });
 
   it('copy files are data: they import nothing but where each app lives (common.js\'s links, src/appLayout.js: data too)', () => {
@@ -610,110 +504,12 @@ describe.each([
 
 describe('couples who stop work in different years: one set of words in all three questions (couples-different-years.md 2)', () => {
   const straight = (v) => JSON.parse(JSON.stringify(v).replace(/’/g, "'"));
-  it('the pay line, its three settings and the tax-free questions read the same in C, A and B', () => {
-    for (const path of ['untilBothStop', 'you.taxFreeTaken', 'partner.taxFreeTaken']) {
-      expect(straight(A.fields[path]), path).toEqual(straight(C.fields[path]));
-      expect(straight(B.fields[path]), path).toEqual(straight(C.fields[path]));
-    }
-  });
-  it('"When does your partner stop work?" is the same question in all three; only C says "when you start taking money"', () => {
-    for (const words of [A, B, C]) expect(words.fields['partner.stop.kind'].label).toBe('When does your partner stop work?');
-    expect(C.fields['partner.stop.kind'].options.same).toBe('When you start taking money');
+  it('"When does your partner stop work?": A\'s same-as-you option is "When you do"', () => {
     expect(A.fields['partner.stop.kind'].options.same).toBe('When you do');
-    expect(B.fields['partner.stop.kind'].options.same).toBe('When you do');
-  });
-  it('every new error sentence names what to do, in the guide\'s words, and none is a slot the screen cannot fill', () => {
-    const ids = ['partner-stop-not-before-now', 'partner-stop-fits', 'partner-ages-one-at-a-time', 'partner-stop-ages-past-75', 'partner-stop-after-now',
-      'already-needs-partner', 'end-after-stop-apart', 'end-after-start-apart'];
-    const found = [];
-    for (const words of [A, B, C]) {
-      for (const [where, s] of strings(words.fields)) if (ids.some((id) => where.endsWith(`errors.${id}`))) found.push([where, s]);
-    }
-    expect(found.length).toBe(13);                      // A 6, B 5, C 2
-    for (const [where, s] of found) {
-      expect(s, where).toMatch(/\b(choose|type|give|ask|if you have stopped)\b/i);
-      expect(s, where).not.toMatch(/\{/);
-    }
-  });
-});
-
-describe('every drawn state', () => {
-  const names = ['c', 'a', 'b', 'd'].flatMap((q) => readdirSync(join(ROOT, 'tests/v7/states', q)).filter((f) => f.endsWith('.json') && !f.startsWith('_')).map((f) => `${q}/${f.slice(0, -5)}`));
-  const load = (name) => JSON.parse(readFileSync(join(ROOT, 'tests/v7/states', `${name}.json`), 'utf8'));
-
-  it.each(names)('%s holds no banned word, by its scope', (name) => {
-    const state = load(name);
-    const root = renderScreen(state);
-    const text = visibleText(root);
-    expect(bannedHits(text, scopesFor(state))).toEqual([]);
-    for (const region of root.querySelectorAll('[data-region="answer"]')) expect(bannedHits(visibleText(region), ['result'], { context: text })).toEqual([]);
-  });
-
-  it.each(names)('%s carries the advice lines, letter for letter', (name) => {
-    const state = load(name);
-    const root = renderScreen(state);
-    const heads = [...root.querySelectorAll('[data-headline]')];
-    for (const h of heads) expect(h.textContent).toContain(ADVICE_SHORT);
-    if (state.route.step === 'answer' && root.querySelector('main').getAttribute('data-view') !== 'retired') expect(root.textContent).toContain(ADVICE_FULL);
-    expect(root.querySelector('[data-region="footer"]').textContent).toContain(ADVICE_SHORT);
-    // Neither can be closed, collapsed or dismissed.
-    for (const el of root.querySelectorAll('[hidden], details:not([open])')) {
-      expect(el.textContent).not.toContain(ADVICE_SHORT);
-      expect(el.textContent).not.toContain(ADVICE_FULL);
-    }
-  });
-
-  it('a person who has already stopped work is never given a stop-work word or a length of time to wait', () => {
-    const retired = /when you retire|until you retire|when you stop work|years to go|months to go|plan starts|countdown|to retirement|\bin \d+ (years|months)\b/i;
-    // C and D are for people who have stopped: every state of theirs
-    for (const name of names.filter((n) => ['c', 'd'].includes(load(n).route.q))) expect(visibleText(renderScreen(load(name))), name).not.toMatch(retired);
-    // A and B: the retired view, and stopping now (the stop at today's age), are drawn under the same rules
-    for (const name of ['a/answer-retired', 'a/answer-stop-now', 'b/answer-retired']) {
-      const state = load(name);
-      expect(scopesFor(state), name).toContain('retired');
-      expect(visibleText(renderScreen(state)), name).not.toMatch(retired);
-    }
-  });
-
-  it('no length of time to wait anywhere in A or B, working or not', () => {
-    const wait = /\b\d+ (more )?(years?|months?) (to go|until|till|before|from now)\b|\bin \d{1,2} years\b/i;
-    for (const name of names.filter((n) => n.startsWith('a/') || n.startsWith('b/'))) {
-      expect(scopesFor(load(name)), name).toContain('saver');
-      expect(visibleText(renderScreen(load(name))), name).not.toMatch(wait);
-    }
-  });
-
-  it('the words the test plan bans everywhere appear nowhere', () => {
-    const everywhere = /decumulation|plan year|bridge|stress test|accumulation|glidepath|monte carlo|percentile|simulation|sequence risk|wrapper|crystallis|UFPLS|PCLS|nominal|real terms|\btbc\b|\btodo\b|\bgross\b|\bnet\b|\bDB\b|\bDC\b|\bSIPP\b/i;
-    for (const name of names) expect(visibleText(renderScreen(load(name))), name).not.toMatch(everywhere);
   });
 });
 
 describe('the words and the input list agree', () => {
-  it('every field path has a label; every choice has words for each option', () => {
-    for (const f of SCHEMA_C.fields) {
-      expect(C.fields[f.path]?.label, f.path).toBeTruthy();
-      for (const o of f.options || []) expect(C.fields[f.path].options[o], `${f.path}: ${o}`).toBeTruthy();
-    }
-    expect(Object.keys(C.fields).sort()).toEqual(SCHEMA_C.fields.map((f) => f.path).sort());
-  });
-
-  it('every message a field can get has a sentence — its own, or the one for its kind', () => {
-    for (const f of SCHEMA_C.fields.filter((x) => x.type === 'money' || x.type === 'age')) {
-      for (const id of MESSAGE_IDS.filter((m) => m !== 'notAnOption')) {
-        expect(C.fields[f.path].errors?.[id] || C.errors[f.type][id], `${f.path} ${id}`).toBeTruthy();
-      }
-    }
-    for (const rule of SCHEMA_C.rules) expect(C.fields[rule.fields[0]].errors[rule.id], rule.id).toBeTruthy();
-    expect(C.errors.other).toBeTruthy();
-  });
-
-  it('every step and every next sentence of the rail has its words', async () => {
-    const { QUESTION_C, NEXT_C } = await import('../../../src/v7/rail/c.js');
-    for (const s of QUESTION_C.steps) { expect(C.steps[s.id].label).toBeTruthy(); expect(C.steps[s.id].short).toBeTruthy(); }
-    for (const id of NEXT_C) expect(C.next[id], id).toBeTruthy();
-    expect(FRONT.questions.map((q) => q.id)).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
-  });
 
   it('the advice lines are as agreed, letter for letter', () => {
     expect(ADVICE_SHORT).toBe('An illustration from your figures, not financial advice.');

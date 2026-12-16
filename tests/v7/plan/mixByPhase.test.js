@@ -16,36 +16,20 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('../../../src/firebase/index.js', () => ({ isFirebaseConfigured: () => false, isLoggedIn: () => false }));
-import { h, render } from 'preact';
-import { App } from '../../../src/v7/App.jsx';
-import { visibleText, bannedHits } from '../render/checkScreen.js';
 import { moveOf } from '../../../src/answers/plan/move.js';
 import { homeOf } from '../../../src/answers/plan/home.js';
 import { planPage } from '../../../src/answers/plan/read.js';
 import { MOVE } from '../../../src/v7/copy/move.js';
-import { PLAN } from '../../../src/v7/copy/plan.js';
 import { transitionHtml } from '../../../src/ui/components/TransitionView.js';
 import { unmarked } from '../../../src/reading/mark.js';
 import { transitionHeld } from '../../../src/ui/keepHoldingsUi.js';
 import { moveInputs } from '../../../src/services/PlanReading.js';
 import { diffHoldings, targetHoldings, yearNeedsOf } from '../../../src/services/TransitionPlanner.js';
-import { stateWith, entryOf, noon, corpus } from './_plans.js';
+import { entryOf, noon, corpus } from './_plans.js';
 import { ALEX_TODAY as TODAY, alex, alexRaw, CONV, samRaw, SAM_CONV, asMoving } from './_alex.js';
 import { heldLadder } from '../../../src/answers/plan/held.js';
 import { HELD } from '../../../src/v7/copy/held.js';
 
-const T = 'plan.move';
-const SCOPES = ['all', 'record', 'retired', 'planner', 'result'];
-function draw(state) {
-  const root = document.createElement('div');
-  root.id = 'app';
-  render(h(App, { state, dispatch: () => {} }), root);
-  const copy = root.cloneNode(true);
-  for (const el of copy.querySelectorAll('.plan-name')) el.remove();
-  return { root, text: visibleText(root), words: visibleText(copy) };
-}
-const one = (root, id) => root.querySelector(`[data-testid="${id}"]`);
-const onPage = (plan, today = TODAY) => draw(stateWith([{ plan }], '#/plan/' + plan.id + '/move', { today }));
 const sam = (today = TODAY) => entryOf(samRaw(), today).plan;
 /** Sam once what is held was accepted (7.10.0's agreement), before the month work stops: Moving by agreement. */
 const samAgreed = () => {
@@ -78,35 +62,6 @@ describe('Living on it: "Your plan\'s mix" is what is held, never a move', () =>
       ['Example Shares plc', 'fund', null], ['Vanguard FTSE All-World (Acc)', 'fund', null]]);
     for (const x of I.lines) expect(x).not.toHaveProperty('year');
     expect(I.money.cash).toBe(50);
-  });
-
-  it('the page draws no Buy, Sell, When, Next, totals, "What skipping it costs" or order sheet — and says what is held', () => {
-    const { root, text, words } = onPage(p);
-    expect(root.querySelector('main').getAttribute('data-screen')).toBe('plan.move');
-    expect(root.querySelector('[data-region="plan-move"]').getAttribute('data-mode')).toBe('held');
-    expect(one(root, 'plan.step.move').textContent).toBe(PLAN.steps.move.short);
-    for (const id of ['buy', 'sell', 'held', 'next', 'totals', 'schedule', 'cost', 'how', 'optional', 'start', 'cash', 'cashInfo', 'sheet', 'gaps', 'heldInfo']) expect(one(root, `${T}.${id}`), id).toBe(null);
-    expect(root.querySelectorAll('input[type="checkbox"]').length).toBe(0);
-    expect(text).not.toMatch(/what to buy and sell|Next: (buy|sell)|Totals: buy|What skipping it costs|By [A-Z][a-z]+ \d{4}: (buy|sell)|proceeds pay for the ladder|more than the rung needs/);
-    expect(text).toContain(HELD.lead);
-    expect(text).not.toContain(MOVE.held.lead);
-    // restated by ruling Z3 (25 Nov 2026): a gilt held in part is held (was 12 of 14, the gilts held in full only)
-    expect(one(root, `${T}.heldLadder.figure`).textContent).toBe('14 of 14 of your plan’s gilts are held: 12 in full, 2 below the plan’s units.');
-    const tr31 = one(root, `${T}.heldLadder.gilts`).querySelector('tr[data-key="gilt:TR31"]');
-    expect([...tr31.querySelectorAll('td')].map((td) => td.textContent).slice(0, 4)).toEqual(['0 1/8% Index-linked Treasury Gilt 2031 (TR31)', '2032/33', '15,500', '2,000']);
-    const also = one(root, `${T}.heldLadder.also`).textContent;
-    // round 3: a gilt that pays inside the cash years is a row of the dated table, on its day, with what it pays then
-    // (30,000 + one half-coupon of 618.75 = £30,619), and not a second time in the also table
-    expect(also).not.toContain('4 1/8% Treasury Gilt 2027');
-    const row = one(root, `${T}.heldLadder.cashYears`).querySelector('tr[data-when="2027-01-29"]');
-    expect([...row.querySelectorAll('td')].map((td) => td.textContent)).toEqual(['29 January 2027', '—', '£30,619: 4 1/8% Treasury Gilt 2027']);
-    expect(also).toContain('Example Shares plc£12,000');
-    expect(also).not.toMatch(/counted toward/);
-    expect(one(root, `${T}.heldLadder.footer`).textContent).toBe(HELD.footer);
-    expect(one(root, `${T}.footer`)).toBe(null);
-    expect(bannedHits(words, SCOPES)).toEqual([]);
-    expect(text).not.toMatch(/undefined|NaN|\[object|\{\w+\}/);
-    expect(words).not.toMatch(/\btransition\b|\bnominal\b|\bwrappers?\b|run-?up|\byou should\b/i);
   });
 
   it('the full view reads the same module and draws the same, with no Buy, Sell, totals or schedule', () => {
@@ -157,11 +112,6 @@ describe('Moving once what is held was accepted: not a move either', () => {
     expect(V.mode).toBe('held');
     // 7.12.0: the one reading (held.js), its agreement first
     expect(V.heldInfo.agreed).toBe('2026-11-01T10:00:00.000Z');
-    const { root, text } = onPage(p);
-    expect(one(root, 'plan.step.move').textContent).toBe(PLAN.steps.move.short);
-    for (const id of ['buy', 'sell', 'next', 'totals', 'schedule', 'cost']) expect(one(root, `${T}.${id}`), id).toBe(null);
-    expect(one(root, `${T}.heldLadder.agreed`).textContent).toBe('You accepted what you hold as your plan on 1 November 2026.');
-    expect(text).toContain(HELD.lead);
   });
 });
 
@@ -171,18 +121,6 @@ describe('Moving, nothing accepted: the move as 7.10.0 built it', () => {
   const p = sam();
   const V = moveOf([{ plan: p }], p.id, { today: TODAY });
   // retaken in 7.12.0: a line outside the ladder is money the plan does not use — no Sell list, no "Next:"; "Paying for it" instead
-  it('Sam reads Moving; the buys, what pays for them and the schedule are there', () => {
-    expect(V.phase).toBe('moving');
-    expect(V.mode).toBe('move');
-    expect(V.heldInfo).toBe(null);
-    expect(V.buy.length).toBeGreaterThan(0);
-    expect(V.schedule.steps.length).toBeGreaterThan(0);
-    const { root } = onPage(p);
-    expect(one(root, `${T}.sell`)).toBe(null);
-    expect(one(root, `${T}.next`)).toBe(null);
-    expect(one(root, `${T}.paying`)).not.toBe(null);
-    expect(one(root, `${T}.schedule`)).not.toBe(null);
-  });
   it('every gilt outside the rungs, and the share fund, are money the plan does not use — whatever year the gilt matures in', () => {
     const sold = V.outside.map((s) => s.label);
     for (const l of ['1 5/8% Treasury Gilt 2028', '1¼% Index-linked Treasury Gilt 2027', '0 1/8% Index-linked Treasury Gilt 2028', '4 3/8% Treasury Gilt 2030', 'Vanguard FTSE All-World (Acc)']) expect(sold).toContain(l);
@@ -192,10 +130,6 @@ describe('Moving, nothing accepted: the move as 7.10.0 built it', () => {
     expect(diff).not.toHaveProperty('cashGilts');
     expect(diff.totals).not.toHaveProperty('cashFreed');
     expect(V.cash).not.toHaveProperty('gilts');
-    const { root } = onPage(p);
-    const rows = [...root.querySelectorAll(`[data-testid="${T}.cash.table"] tbody tr`)].map((tr) => tr.getAttribute('data-row'));
-    expect(rows.slice(-3, -1)).toEqual(['total', 'held']);
-    expect(['spare', 'short']).toContain(rows[rows.length - 1]);
     const mi = moveInputs(p, { now: noon(TODAY) });
     const held = transitionHeld(p, p.holdings, noon(TODAY));
     expect(held.mode).toBe('move');
@@ -222,9 +156,6 @@ describe('Living on it: what the cash years\' lines say with the gilts and witho
     const p = alex({ lines });
     const V = moveOf([{ plan: p }], p.id, { today: TODAY });
     expect(V.heldInfo.money).toEqual({ cash: 50, gilts: 0, funds: 52000, available: 52050 });
-    const { root } = onPage(p);
-    const state = [...root.querySelectorAll(`[data-testid="${T}.heldLadder.state"]`)].map((e) => e.textContent);
     // 50 + 52,000 = 52,050 against 47,166.67: 4,883 more, part of it in shares and funds; no gilt pays in the cash years
-    expect(state[0]).toBe('Your pension holds £50 in cash. With what else you hold, at today’s value, that is £4,883 more than these years need. Part of it is in shares and funds.');
   });
 });

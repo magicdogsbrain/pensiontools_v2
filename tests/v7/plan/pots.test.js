@@ -17,11 +17,10 @@ import { answerAge, bandsOf } from '../../../src/answers/plan/about.js';
 import { POTS_FIELDS, POTS_WRITES, POTS_HELD_WRITES, ALL_WRITES, ABOUT_WRITES, INCOME_WRITES, SPEND_WRITES, LASTS_WRITES, LOCK_WRITES, UNLOCK_WRITES, DOCUMENT_WRITES, WAY_WRITES, MIX_WRITES, isPotsPath, isPlanEditPath, ISA_GROWTHS, ISA_USES, TAXABLE_MIXES, GIA_BANDS, TAX_MODES, TAX_FREES, HOUSEHOLD_WRITES, PLANS_WRITES, CLOSE_WRITES, LATER_DRAFT_WRITES } from '../../../src/answers/plan/schema.js';
 import { SUB_STEPS, ALL_SUB_STEPS } from '../../../src/answers/plan/steps.js';
 import { planPage } from '../../../src/answers/plan/read.js';
-import { parse, format, screenName, PLAN_SUB_STEPS } from '../../../src/v7/router/routes.js';
 import { effectiveStressSettings, laterDraftReading } from '../../../src/services/PlanReading.js';
 import { chargesPctOf, normaliseChargesPct } from '../../../src/services/Charges.js';
 import { isaGrowthOf } from '../../../src/services/IsaGrowth.js';
-import { sippTodayOf, potScaleOf } from '../../../src/services/PotsAtRetirement.js';
+import { sippTodayOf } from '../../../src/services/PotsAtRetirement.js';
 import { ISA_STRATEGIES } from '../../../src/services/IsaDrawdown.js';
 import { RISK_PRESETS } from '../../../src/services/GlidepathService.js';
 import { BOUGHT_STRATEGIES } from '../../../src/ui/strategySettingsUse.js';
@@ -434,15 +433,10 @@ describe('T1 — the stale-answer rule gains the pots when the record carries th
 });
 
 describe('T1 — the sub-step, the address and the plan page\'s section', () => {
-  it('"pots" sits under "plan" beside the other three; the address parses and formats; the screen is plan.pots', () => {
+  it('"pots" sits under "plan" beside the other three', () => {
     expect(SUB_STEPS.plan).toEqual(['about', 'income', 'spend', 'pots', 'lasts', 'way', 'mix']);
     expect(ALL_SUB_STEPS).toEqual(['about', 'income', 'spend', 'pots', 'lasts', 'way', 'mix']);
-    expect(PLAN_SUB_STEPS).toEqual(['about', 'income', 'spend', 'pots', 'lasts', 'way', 'mix', 'household', 'hold', 'move', 'budget', 'saving', 'checkin', 'review']);   // 7.10.0: "Your review", one page in every phase
     // (before:) a saver's check-in too (release step R3); the household, hold and move rail steps draw their own screens (road-to-7.md steps 9, 10); the budget and "What you pay in" too (step 11b)
-    const r = parse('#/plan/AboutPlan01/pots');
-    expect(r).toEqual({ screen: 'plan', q: null, step: 'pots', planId: 'AboutPlan01', focus: null });
-    expect(format(r)).toBe('#/plan/AboutPlan01/pots');
-    expect(screenName(r)).toBe('plan.pots');
   });
   it('every corpus plan: the plan step\'s "Pots" section links to the step', () => {
     const entries = entriesAt(TODAY);

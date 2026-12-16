@@ -6,18 +6,12 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('../src/firebase/index.js', () => ({ isFirebaseConfigured: () => false, isLoggedIn: () => false }));
-import { h, render } from 'preact';
-import { App } from '../src/v7/App.jsx';
-import { reduce } from '../src/v7/state/reduce.js';
-import { A } from '../src/v7/state/actions.js';
-import { viewFor } from '../src/v7/effects/planSource.js';
-import { visibleText } from './v7/render/checkScreen.js';
 import { monthInputsOf, decideMonth } from '../src/services/MonthDecision.js';
 import { strategyOverlayOf } from '../src/services/DecisionOverlay.js';
 import { buildDecisionHTML } from '../src/ui/components/DecisionPanel.js';
 import { monthAdviceOf } from '../src/answers/plan/month.js';
 import { MONTH } from '../src/v7/copy/month.js';
-import { stateWith, noon } from './v7/plan/_plans.js';
+import { noon } from './v7/plan/_plans.js';
 import { TODAY, alexLivingRaw, living } from './v7/plan/_alexLiving.js';
 
 const MONTHLY = Math.round(34000 / 12);   // £2,833
@@ -25,17 +19,6 @@ const flat = (t) => t.replace(/\s+/g, ' ').trim();
 const plan = living(alexLivingRaw());
 const month = (cash) => decideMonth(monthInputsOf(plan, { now: noon(TODAY) }), '2026-11', { equity: 0, bond: 380000, cash });
 const fullText = (d) => { const div = document.createElement('div'); div.innerHTML = buildDecisionHTML(d); return flat(div.textContent); };
-function simpleText(cash) {
-  let s = stateWith([{ plan }], '#/plan/' + plan.id + '/month', { today: TODAY });
-  for (const [path, value] of Object.entries({ 'mo.month': '2026-11', 'mo.mode': 'type', 'mo.equity': '0', 'mo.bond': '380000', 'mo.cashT': String(cash) })) s = reduce(s, { type: A.PLAN_EDIT, planId: plan.id, path, value });
-  s = reduce(s, { type: A.PLANS_VIEW, view: viewFor(s) });
-  const root = document.createElement('div');
-  render(h(App, { state: s, dispatch: () => {} }), root);
-  const from = root.querySelector('[data-testid="plan.month.from"]');
-  expect(from).not.toBe(null);
-  return flat(visibleText(from.parentNode));
-}
-
 describe('the cash entered is less than the month', () => {
   // round 3 (walker 7, decision 6): the next money in is the 3¾% 2027 gilt: 34,000 units + one half-coupon of 637.50, on
   // 7 March 2027 = £34,638; "Nothing is sold" and "the cash years bucket" are never said beside £12 of cash
@@ -48,14 +31,10 @@ describe('the cash entered is less than the month', () => {
     expect(d.strategyOverlay.floorMonthly).toBe(MONTHLY);
     expect(d.strategyOverlay.cashShort).toEqual({ cash: 12, month: MONTHLY, next: NEXT });
   });
-  it('the full view\'s source card and the simple view\'s "Where it comes from" say the same facts, and never "Nothing is sold"', () => {
+  it('the Decision tool\'s source card says the facts, and never "Nothing is sold"', () => {
     const full = fullText(month(12));
     expect(full).toContain(SAID);
-    const simple = simpleText(12);
-    expect(simple).toContain(SAID);
-    for (const t of [full, simple]) {
-      for (const w of ['already in cash', 'already cash', 'Nothing is sold', 'cash years bucket', 'The plan’s cash years']) expect(t, w).not.toContain(w);
-    }
+    for (const w of ['already in cash', 'already cash', 'Nothing is sold', 'cash years bucket', 'The plan’s cash years']) expect(full, w).not.toContain(w);
   });
   // retaken in step F5 (lead4.md D17): the full view works the month out through the one gatherer, overlay included
   it('the full view\'s month (the one gatherer, src/reading/month.js) finds the same next money in', async () => {
@@ -67,15 +46,12 @@ describe('the cash entered is less than the month', () => {
 });
 
 describe('the cash entered covers the month', () => {
-  it('both say nothing is sold; the simple view says the money is already in cash', () => {
+  it('the source card says nothing is sold', () => {
     const d = month(5000);
     expect(d.strategyOverlay.cashShort).toBe(null);
     const full = fullText(d);
     expect(full).toContain('Nothing is sold');
     expect(full).not.toContain('already cash');
-    const simple = simpleText(5000);
-    expect(simple).toContain('Nothing is sold');
-    expect(simple).toContain('the money is already in cash');
   });
 });
 
@@ -101,7 +77,7 @@ describe('a record stamped with the old label', () => {
   });
 });
 
-describe('the simple view names the gilt a month comes from without saying its money is in cash', () => {
+describe('the month\'s words name the gilt a month comes from without saying its money is in cash', () => {
   it('"Where it comes from" never says "as cash" in a label: the cash sentence under it says that, from the cash entered', () => {
     // a gilt's own label claimed its money was in cash even when the cash entered was £12; the full view says only "rung T29"
     for (const [id, words] of Object.entries(MONTH.advice.from)) { expect(words, id).not.toMatch(/already|as cash/); }

@@ -11,7 +11,6 @@ import { partsText } from '../../../src/answers/shared/format.js';
 import { RULES, SAVING, LEGACY_VERDICT as VERDICT, legacyVerdictOf as verdictOf } from '../../../src/answers/shared/rules.js';
 import { personFields, saverFields, moreFields, SPEND_FIELDS, spendLevelAMonth, partnerStopFields, untilBothStopField, taxFreeFields, stopKindField,
   askedAbout, alreadyStopped, agesToShow, handOverToC, stopYearsOf } from '../../../src/answers/shared/schemaParts.js';
-import { APART } from '../../../src/answers/shared/household.js';
 import { ACCUMULATION_RULES } from '../../../src/services/AccumulationEngine.js';
 import { PLSA_2024 } from '../../../src/services/BudgetModel.js';
 import { RISK_PRESETS } from '../../../src/services/GlidepathService.js';
@@ -557,72 +556,6 @@ describe('rules.js — the saving-years figures agree with today\'s engine and t
 
 // ---- The shell's data for A: the rail, the hand-over map, the registry, the state shapes (step 4 brief 4.11–4.14). --
 describe('the shell\'s data for question A', () => {
-  it('QUESTION_A has the steps of the brief with the budget step (budget-step.md) and keep built (save-as-plan.md), and every "needs" names a field of the input list or the answer', async () => {
-    const { QUESTION_A, NEXT_A } = await import('../../../src/v7/rail/a.js');
-    expect(QUESTION_A.id).toBe('a');
-    expect(QUESTION_A.steps.map((s) => s.id)).toEqual(['numbers', 'spend', 'answer', 'ages', 'keep']);
-    expect(QUESTION_A.steps.map((s) => s.optional)).toEqual([false, false, false, true, true]);
-    expect(QUESTION_A.steps.map((s) => s.built)).toEqual([true, true, true, true, true]);
-    expect(QUESTION_A.steps.map((s) => s.end)).toEqual([false, false, false, false, true]);
-    for (const s of QUESTION_A.steps) for (const n of s.needs) expect(n === 'answer' || byPath.has(n), n).toBe(true);
-    expect(QUESTION_A.steps[2].needs).toEqual(['you.age', 'you.pot', 'stop.age', 'spend.amount']);
-    expect(NEXT_A).toEqual(['a.retired', 'a.failed', 'a.working', 'a.blank', 'a.spend', 'a.fix', 'a.ready', 'a.keep', 'a.no', 'a.close', 'a.yes', 'a.ages', 'a.ages.none']);
-  });
-
-  it('the step lists of A and B exist beside C\'s, and the questions open to a visitor derive from OPEN', async () => {
-    const { STEP_LISTS, OPEN, QUESTIONS, BUILT } = await import('../../../src/v7/rail/questions.js');
-    expect(Object.keys(STEP_LISTS).sort()).toEqual(['a', 'b', 'c', 'd']);
-    expect(STEP_LISTS.a.id).toBe('a');
-    expect(STEP_LISTS.b.id).toBe('b');
-    for (const id of OPEN) expect(STEP_LISTS[id], id).toBeDefined();
-    expect(OPEN).toContain('c');
-    expect(QUESTIONS.map((q) => q.id)).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
-    expect(QUESTIONS.filter((q) => q.built).map((q) => q.id)).toEqual(OPEN.filter((id) => ['a', 'b', 'c', 'd'].includes(id)));
-    expect(Object.keys(BUILT)).toEqual([...OPEN]);
-  });
-
-  it('the hand-over map: every path is a field of the list it names; figures come from keys the answer has', async () => {
-    const { CARRY, CARRY_OPENS, carryKey } = await import('../../../src/v7/state/carry.js');
-    const { STEP_LISTS } = await import('../../../src/v7/rail/questions.js');
-    const r = answerA({ you: { pot: 250000, age: 50 }, stop: { age: 60 }, spend: { amount: 2000 } }, TEST_ENV);
-    const lists = { a: SCHEMA_A, b: SCHEMA_B, c: SCHEMA_C };
-    const results = { a: r };
-    expect(Object.keys(CARRY).sort()).toEqual(['a→b', 'a→c', 'b→a', 'b→c', 'c→a', 'c→b']);
-    expect(carryKey('c', 'a')).toBe('c→a');
-    for (const [key, entries] of Object.entries(CARRY)) {
-      const [from, to] = key.split('→');
-      const source = new Map(lists[from].fields.map((f) => [f.path, f]));
-      const target = new Map(lists[to].fields.map((f) => [f.path, f]));
-      const seen = new Set();
-      for (const [src, toPath] of entries) {
-        expect(target.has(toPath), `${key}: ${toPath}`).toBe(true);
-        expect(seen.has(toPath), `${key}: ${toPath} twice`).toBe(false);
-        seen.add(toPath);
-        if (typeof src === 'string') expect(source.has(src), `${key}: ${src}`).toBe(true);
-        // a partner's figure (saving.1, byPerson.1) is there for a couple only; for one person the box is emptied
-        else if ('result' in src) { if (results[from] && !/\.1\./.test(src.result)) expect(typeof get(results[from], src.result), `${key}: ${src.result}`).toBe('number'); }
-        else if ('fixed' in src) { const f = target.get(toPath); expect(f.type === 'choice' ? f.options.includes(src.fixed) : typeof src.fixed === 'string', `${key}: ${toPath} = ${src.fixed}`).toBe(true); }
-        else throw new Error(`${key}: unknown source ${JSON.stringify(src)}`);
-      }
-      const open = CARRY_OPENS[key];
-      expect(open.q).toBe(to);
-      expect(STEP_LISTS[to].steps.some((s) => s.id === open.step), `${key} opens ${open.step}`).toBe(true);
-      expect(open.step).toBe(to === 'c' ? 'answer' : 'numbers');
-      if (open.focus !== null) expect(target.has(open.focus), `${key} focus ${open.focus}`).toBe(true);
-    }
-    // ONE TEST (step 4 brief section 10, J10): into C go the inputs — each pot as typed, what goes in — never a figure
-    // worked out of them; C then runs on the same lives and gives A's careful figure at that age
-    expect(CARRY['a→c']).toContainEqual(['you.pot', 'you.pot']);
-    expect(CARRY['a→c']).toContainEqual(['savings', 'savings']);
-    expect(CARRY['a→c']).toContainEqual([{ result: 'saving.0.payIn.total' }, 'you.payIn.total']);
-    expect(CARRY['b→c']).toContainEqual(['you.pot', 'you.pot']);
-    expect(CARRY['b→c']).toContainEqual(['stop.age', 'start.age']);
-    for (const k of ['a→c', 'b→c']) expect(CARRY[k].some(([src]) => src && src.result && /potAtStop|number/.test(src.result)), k).toBe(false);
-    expect(CARRY['a→b']).toContainEqual([{ result: 'shown.age' }, 'stop.age']);
-    expect(CARRY['c→a']).toContainEqual(['start.age', 'stop.age']);
-    expect(CARRY['c→a']).toContainEqual(['take', 'spend.amount']);
-    expect(CARRY['a→b']).toContainEqual(['you.payIn.total', 'you.payIn.total']);
-  });
 
   it('answerA is registered under ANSWERS.a with SCHEMA_A', async () => {
     const { ANSWERS } = await import('../../../src/answers/index.js');
@@ -633,29 +566,6 @@ describe('the shell\'s data for question A', () => {
     expect(ANSWERS.b.schema).toBe(SCHEMA_B);
   });
 
-  it('the state shapes and the actions of step 4', async () => {
-    const { A, A_NEXT, ACTION_TYPES, OPENABLE } = await import('../../../src/v7/state/actions.js');
-    const { emptySaverDraft, emptySaverAnswer, emptyDraft, emptyAnswer, keptDraft, emptyDraftFor, emptyAnswerFor } = await import('../../../src/v7/state/initial.js');
-    expect(A_NEXT).toEqual({ DRAFT_CARRY: 'draft/carry', ANSWER_EXTEND: 'answer/extend' });
-    for (const t of Object.values(A_NEXT)) expect(Object.values(A)).toContain(t);         // the reducer knows them (P4)
-    expect(ACTION_TYPES).toEqual(Object.values(A));
-    for (const id of ['split', 'partTime', 'pots', 'levers', 'chart', 'partner', 'more', 'assumed', 'madeOf', 'allAssumed']) expect(OPENABLE).toContain(id);
-    expect(emptySaverDraft()).toEqual({ ...emptyDraft(), carriedFrom: null, spendHow: null, skipNoted: false });
-    expect(emptySaverAnswer()).toEqual({ ...emptyAnswer(), detail: null, extending: false });
-    expect(emptyDraftFor('a')).toEqual(emptySaverDraft());
-    expect(emptyDraftFor('c')).toEqual(emptyDraft());
-    expect(emptyAnswerFor('b')).toEqual(emptySaverAnswer());
-    expect(emptyAnswerFor('c')).toEqual(emptyAnswer());
-    expect(keptDraft({ a: { values: { 'you.pot': '250,000', x: 1 }, touched: ['you.pot', 2], asked: true, carriedFrom: 'c' } }, 'a'))
-      .toEqual({ values: { 'you.pot': '250,000' }, touched: ['you.pot'], asked: true, revealed: [], carriedFrom: 'c', spendHow: null, skipNoted: false });
-    expect(keptDraft({ a: { spendHow: 'lines', skipNoted: true } }, 'a')).toMatchObject({ spendHow: 'lines', skipNoted: true });
-    expect(keptDraft({ a: { spendHow: 'budget', skipNoted: 'yes' } }, 'a')).toMatchObject({ spendHow: null, skipNoted: false });
-    expect(keptDraft({ a: { carriedFrom: 'z' } }, 'a').carriedFrom).toBeNull();
-    // retaken in 7.12.0: C keeps where its figures were carried from across a reload, as A and B do (a or b only)
-    expect(keptDraft({ c: { values: { 'you.pot': '1' }, carriedFrom: 'a' } }, 'c')).toEqual({ values: { 'you.pot': '1' }, touched: [], asked: false, revealed: [], carriedFrom: 'a' });
-    expect(keptDraft({ c: { values: { 'you.pot': '1' } } }, 'c')).toEqual({ values: { 'you.pot': '1' }, touched: [], asked: false, revealed: [] });
-    expect(keptDraft(null, 'b')).toEqual(emptySaverDraft());
-  });
 });
 
 // ---- The answer function's contract, on the stub (P0) and then the real function (P2). ----------------------------

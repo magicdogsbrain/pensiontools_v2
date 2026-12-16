@@ -124,10 +124,4 @@ describe('the full view draws the same reading', () => {
     // nor prices one way on its own page
     expect(html).toMatch(/if \(sc0 && !planHasFigures\(sc0\)\) \{ if \(!stale\(\)\) box\.innerHTML/);
   });
-  it('the simple view\'s screen marks the same', () => {
-    const scr = read('src/v7/screens/plan/WayScreen.jsx');
-    expect(scr).toMatch(/<Fact id=\{card\.facts\.name\}>/);
-    expect(scr).toMatch(/m\.words = f\.verdict/);
-    expect(scr).toMatch(/plan\.way\.noFigures/);
-  });
 });

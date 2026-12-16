@@ -18,17 +18,8 @@ import { checkInDueOf, checkInsOf } from '../../../src/answers/plan/checkInDue.j
 import { WEIGHT_ONE } from '../../../src/answers/shared/rules.js';
 import { monthOf } from '../../../src/answers/plan/month.js';
 import { homeOf } from '../../../src/answers/plan/home.js';
-import { createStore } from '../../../src/v7/effects/store.js';
-import { initialState } from '../../../src/v7/state/initial.js';
-import { reduce } from '../../../src/v7/state/reduce.js';
-import { A } from '../../../src/v7/state/actions.js';
-import { startPlanWrite } from '../../../src/v7/effects/planWrite.js';
-import { upgradedList } from '../../../src/v7/effects/planSource.js';
 import { isLockedSettings } from '../../../src/services/LockedPlanGuard.js';
-import { corpus, entryOf, noon, stateWith } from './_plans.js';
-import { h, render } from 'preact';
-import { App } from '../../../src/v7/App.jsx';
-import { MONTH } from '../../../src/v7/copy/month.js';
+import { corpus, entryOf, noon } from './_plans.js';
 import { taskPatch } from '../../../src/answers/plan/tasks.js';
 
 const C = corpus();
@@ -257,25 +248,12 @@ describe('months wanted (DrawCadence.monthsWanted): monthly logging is the perso
 
 describe('"Keep a record of each month here" (Month by month): one write of decisionTool.recordMonths, on a locked plan too', () => {
   const tick = async (n = 6) => { for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 0)); };
-  it('the page says the answer and whether the home asks; "No" is one write of the one field and the stamp, and the month to-dos go', async () => {
+  it('the page says the answer and whether the home asks; with "No" kept, the settings are untouched and the month to-dos go', async () => {
     const today = '2026-10-02';
     const raw = copy(C['04-buckets-running']);
     expect(isLockedSettings(raw.decisionTool.settings)).toBe(true);
     const view = monthOf([entryOf(raw, today)], raw.id, { today });
     expect(view).toMatchObject({ recordMonths: null, monthsWanted: true, recordChoice: true });
-    const writes = [];
-    const fb = { doc: (db, ...path) => ({ path: path.join('/') }), updateDoc: (ref, data) => { writes.push({ ref, data }); return Promise.resolve(); }, addDoc: () => Promise.resolve({ id: 'x' }), deleteDoc: () => Promise.resolve(), collection: () => ({}) };
-    const store = createStore(initialState({ today, build: 'test' }), reduce);
-    store.dispatch({ type: A.SESSION_SET, session: { kind: 'in', email: 'a@b.c' } });
-    store.dispatch({ type: A.PLANS_SET, list: upgradedList([raw], noon(today)), source: 'account', readAt: '14:03' });
-    const handles = () => ({ db: { name: 'db' }, user: { uid: 'u1', email: 'a@b.c', emailVerified: true }, reread: () => Promise.resolve() });
-    const stop = startPlanWrite(store, { session: null, local: null, now: () => new Date(today + 'T14:03:00.000Z'), fb, client: null, handles });
-    store.dispatch({ type: A.PLAN_RECORD_MONTHS, planId: String(raw.id), value: false });
-    await tick();
-    stop();
-    expect(writes).toHaveLength(1);
-    expect(writes[0].data).toEqual({ 'decisionTool.recordMonths': false, lastModified: today + 'T14:03:00.000Z' });
-    expect(store.getState().ui.toast).toMatchObject({ kind: 'saved', op: 'recordMonths', line: { id: 'recordNo' } });
     const after = { ...raw, decisionTool: { ...raw.decisionTool, recordMonths: false } };
     expect(isLockedSettings(after.decisionTool.settings)).toBe(true);
     expect(after.decisionTool.settings).toEqual(raw.decisionTool.settings);
@@ -283,16 +261,6 @@ describe('"Keep a record of each month here" (Month by month): one write of deci
     const h = homeOf([entryOf(after, today)], raw.id, { today });
     expect([...h.todo.items, ...h.todo.more].map((x) => x.id).filter((x) => x.startsWith('month.'))).toEqual([]);
     expect(h.quiet).toMatchObject({ id: 'review', slots: { month: 'April 2027' } });
-    // the reducer takes yes or no only
-    expect(() => reduce(initialState({ today, build: 'test' }), { type: A.PLAN_RECORD_MONTHS, planId: 'x', value: 'no' })).toThrow(/plan\/recordMonths/);
-  });
-  it('the note under the answer: on a locked plan the home asks for each month now; on one not locked, once it is', () => {
-    const today = '2026-10-02';
-    const draw = (raw) => { const root = document.createElement('div'); render(h(App, { state: stateWith([entryOf(raw, today)], '#/plan/' + raw.id + '/month', { today }), dispatch: () => {} }), root); return root.querySelector('[data-testid="plan.month.recordMonths.note"]'); };
-    expect(draw(copy(C['04-buckets-running'])).textContent).toBe(MONTH.recordMonths.yesNoteLocked);
-    const draft = copy(C['02-pnv-draft']); draft.decisionTool = { ...(draft.decisionTool || {}), recordMonths: true };
-    const n = draw(draft);
-    expect(n.textContent).toBe(MONTH.recordMonths.yesNote);
   });
 });
 

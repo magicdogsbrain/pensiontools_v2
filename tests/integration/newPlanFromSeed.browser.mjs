@@ -3,16 +3,14 @@
  * Nothing here signs in, types a credential or reaches Firebase: every request that leaves the local server is
  * stopped, as e2e/full-view-unchanged.spec.js does.
  *
- *   SITE_OUT=<scratch>/prod npx vite build && SITE_OUT=<scratch>/prod npx vite build --config vite.v7.config.js   (never into docs/)
+ *   SITE_OUT=<scratch>/prod npx vite build   (never into docs/)
  *   node tests/integration/newPlanFromSeed.browser.mjs <scratch>/prod [--shots <folder>]
  *
- * Every address it visits or expects is the layout's (src/appLayout.js, through e2e/helpers/paths.js): the classic page
- * at CLASSIC_PATH, V7 at V7_PATH, the policy at /privacy.html. Run it with the LAYOUT the build was made with: since 7.0
- * the site's folder holds V7 at its root and the classic page in classic/ (vite.layout.js); LAYOUT=preview, the rollback,
- * the classic page at its root and V7 in v7/.
+ * Every address it visits or expects is the planner's (src/appLayout.js): the planner at the site's root, the policy at
+ * /privacy.html.
  *
  * It is a plain Node script (Playwright's library, the repo's own static server with the real headers) rather than an
- * e2e/*.spec.js, so it runs on the current app's build alone and does not wait on V7's builds. Exit code 0 = all good.
+ * e2e/*.spec.js, so it runs on the planner's build alone. Exit code 0 = all good.
  *
  * Walks:
  *  1. A seed waiting, a locked plan already in the tab: open /#new-plan → "carry on without an account" → the confirm
@@ -31,16 +29,16 @@
  *    (never "what your plan funds"), the chart's marker "your budget (a guide)", a couple's line;
  *  - "Just try it" after a reload carries on with the tab's plans (they were deleted), the partner link intact;
  *  - two windows holding one seed make ONE plan; the second says so;
- *  - a browser that blocks site data still gets today's app (it was a blank page);
- *  - with V7's build beside it (<dist> at V7_PATH): the whole way, V7 → the planner → "Not now" → Back: "Not saved…"
- *    (it said "Saved as"); then Save → the plan → Back: "Saved as …".
+ *  - a browser that blocks site data still gets today's app (it was a blank page).
  */
 import { chromium } from '@playwright/test';
-import { mkdirSync, existsSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { startServer } from '../../e2e/helpers/serve.mjs';
 import { seedA, seedBCouple } from './fixtures/planSeeds.js';
-import { V7_PATH, CLASSIC_PATH, LAYOUT_UNDER_TEST } from '../../e2e/helpers/paths.js';
+import { LAYOUT } from '../../src/appLayout.js';
+
+const CLASSIC_PATH = LAYOUT.classic.at;
 
 const args = process.argv.slice(2);
 const DIST = resolve(args[0] || process.env.SEED_E2E_DIST || 'dist/prod');
@@ -50,8 +48,6 @@ const PORT = Number(process.env.SEED_E2E_PORT || 4391);
 const BASE = `http://127.0.0.1:${PORT}`;
 const CLASSIC = BASE + CLASSIC_PATH;                // the classic page, with no hash
 const NEW_PLAN = CLASSIC + '#new-plan';             // the classic page's address for a waiting seed
-/** V7's page at a hash: its own folder, not the classic page's, whatever the layout. */
-const atV7 = (hash) => (u) => { const x = new URL(u); return x.pathname === V7_PATH && x.hash === hash; };
 const SEED_KEY = 'pt_v7_plan_seed';
 const GUEST_KEY = 'pt_guest_scenarios';
 const RECEIPT_KEY = 'pt_v7_plan_receipt';
@@ -123,7 +119,7 @@ try {
   await shot(page, 'planner-after-save');
   const note = await page.locator('#seedNote').innerText();
   check(note.startsWith('Made from your quick answer: saved as ‘Stop at 60 · £1,800 a month’.'), 'the planner opens with the one-line note: ' + note);
-  check((await page.locator('#seedNoteBack').count()) === 0 && LAYOUT_UNDER_TEST.classic.at === CLASSIC_PATH, 'the note has no link back to the question app (7.13.0: one app)');
+  check((await page.locator('#seedNoteBack').count()) === 0, 'the note has no link back to the question app (7.13.0: one app)');
   check(await page.locator('#mainApp').isVisible(), 'the planner is open');
   check(await page.locator('.sub-tab[data-stresstab="stresssettings"].active').count() === 1, 'on Stress tester → Settings');
   check((await page.locator('#scenarioActiveName').innerText()).trim() === 'Stop at 60 · £1,800 a month', 'the new plan is the open one');
@@ -315,58 +311,6 @@ try {
     await ctx.close();
   }
 
-  // ---- 11. the whole way, with V7's own build: Save → "Not now" → Back; Save → made → Back -------------------------
-  if (existsSync(join(DIST, V7_PATH, 'index.html'))) {
-    console.log('11. V7 → the planner → "Not now" → Back; then Save → made → Back');
-    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-    await ctx.route((url) => /^https?:$/.test(url.protocol) && !url.href.startsWith(BASE), (route) => route.abort());
-    const v = await ctx.newPage();
-    const seen = [];
-    v.on('framenavigated', (f) => { if (f === v.mainFrame()) seen.push(f.url()); });
-    v.on('request', (r) => seen.push(r.url()));
-    v.on('pageerror', (e) => problems.push('page error (V7 walk): ' + e.message));
-    await v.goto(BASE + V7_PATH + '#/c/numbers');
-    await v.getByTestId('c.you.pot').fill('250000');
-    await v.getByTestId('c.you.age').fill('58');
-    await v.getByTestId('c.action.show').click();
-    const final = () => v.waitForSelector('#app[data-answer="final"][data-ready="1"]', { timeout: 120000 });
-    await final();
-    const name1 = await v.getByTestId('c.keep.name').inputValue();
-    check(/^From 58 · £[\d,]+ a month$/.test(name1), 'V7 suggests the name: ' + name1);
-    await v.getByTestId('c.action.save').click();
-    await v.getByRole('button', { name: 'Carry on without an account' }).click({ timeout: 30000 });
-    await v.getByRole('button', { name: 'Not now' }).click({ timeout: 20000 });
-    await v.locator('#mainApp').waitFor({ state: 'visible', timeout: 30000 });
-    await v.goBack();
-    await v.waitForURL(atV7('#/c/answer'), { timeout: 20000 });
-    await final();
-    const notSaved = v.getByTestId('c.keep.notSaved');
-    await notSaved.waitFor({ timeout: 20000 }).catch(() => {});
-    const ns = ((await notSaved.textContent().catch(() => '')) || '').trim();
-    check(ns === 'Not saved: you chose not to make ‘' + name1 + '’ in the planner. Your figures are still here; save again whenever you like.', 'Back in V7 after "Not now": not saved, said plainly: ' + ns);
-    check(await v.getByTestId('c.keep.saved').count() === 0 && !/Saved as/.test(await v.locator('#app').innerText()), 'never "Saved as"');
-    check(!/is-done/.test((await v.locator('[data-testid="rail.c.keep"]').first().evaluate((el) => (el.closest('li') || el).className)) || ''), 'and the rail\'s save step is not ticked');
-    await shot(v, 'v7-after-not-now');
-    await v.getByTestId('c.action.save').click();
-    await v.getByRole('button', { name: 'Carry on without an account' }).click({ timeout: 30000 });
-    await v.getByRole('button', { name: 'Save as a new plan' }).click({ timeout: 20000 });
-    await v.locator('#seedNote').waitFor({ state: 'visible', timeout: 30000 });
-    await v.goBack();
-    await v.waitForURL(atV7('#/c/answer'), { timeout: 20000 });
-    await final();
-    const saved = v.getByTestId('c.keep.saved');
-    await saved.waitFor({ timeout: 20000 }).catch(() => {});
-    const sv = ((await saved.textContent().catch(() => '')) || '').trim();
-    check(sv === 'Saved as ‘' + name1 + '’. Try something else and save that too.', 'Back in V7 after the plan was made: "Saved as …": ' + sv);
-    check(/is-done/.test((await v.locator('[data-testid="rail.c.keep"]').first().evaluate((el) => (el.closest('li') || el).className)) || ''), 'and the rail\'s save step is ticked');
-    await shot(v, 'v7-after-saved');
-    // this site's addresses (Firebase's own, outside it, are stopped and carry nothing of the plan)
-    const badAddress = [...seen, v.url()].filter((u) => u.startsWith(BASE)).filter((u) => { const x = new URL(u); return x.search !== '' || /\d/.test(x.hash) || /250,?000/.test(decodeURIComponent(x.pathname)); });
-    check(badAddress.length === 0, 'no figure in any address: ' + badAddress.slice(0, 3).join(' '));
-    await ctx.close();
-  } else {
-    console.log('11. (skipped: no V7 build at ' + join(DIST, V7_PATH) + ')');
-  }
 } catch (e) {
   failures.push('the walk stopped: ' + (e && e.message ? e.message.split('\n')[0] : e));
 } finally {

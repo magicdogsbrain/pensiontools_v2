@@ -42,7 +42,7 @@ import { startSummaryHtml } from '../src/ui/startingPotsWords.js';
 import { ABOUT } from '../src/v7/copy/about.js';
 import { HOME } from '../src/v7/copy/home.js';
 import { LASTS } from '../src/v7/copy/lasts.js';
-import { bannedHits } from './v7/render/checkScreen.js';
+import { bannedHits } from './helpers/plainWords.js';
 
 const PLANS = join(process.cwd(), 'tests', 'fixtures', 'plans');
 const read = (name) => JSON.parse(readFileSync(join(PLANS, name + '.json'), 'utf8'));

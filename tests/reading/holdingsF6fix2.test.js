@@ -9,7 +9,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { FIXTURES, PARITY_DAY } from '../../e2e/parity/fixtures/plans.js';
-import { upgradedList } from '../../src/v7/effects/planSource.js';
+import { upgradedList } from '../helpers/upgraded.js';
 import { planPage } from '../../src/answers/plan/read.js';
 import { reviewOf } from '../../src/answers/plan/review.js';
 import { moveOf, heldMixSettings } from '../../src/answers/plan/move.js';

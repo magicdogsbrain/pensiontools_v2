@@ -41,8 +41,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { answerD, D1, D3, D5, D7, D9, withPlanPath } from '../d/_d.js';
-import { runStressStrip } from '../../../src/answers/shared/stressStrip.js';
+import { answerD, D1, D3, D5, D7, D9 } from '../d/_d.js';
 import { answerC } from '../c/_c.js';
 import { answerA } from '../a/_a.js';
 import { answerB } from '../b/_b.js';
@@ -76,7 +75,6 @@ function planReading(plan) {
 }
 
 /** Pounds to the nearest £1,000, as the plan's words say what is left (OneAnswer gbpK, from the figure to the pound). */
-const k = (v) => Math.round(Math.round(v) / 1000) * 1000;
 
 /** The answer's own reading, said the same way. */
 const answerReading = (d) => ({ lasted: N - d.fails, weighted: d.chance.weighted, floorAge: d.floorAge ?? null, worstAge: d.runOutAge,
@@ -186,15 +184,6 @@ describe('D: the answer is the plan kept from it (one person, the plan path)', (
       expect(at(m + 10).verdict, level).not.toBe('yes');
     }
   }, 60000);
-  it('"Try the bad years": As planned\'s left at the end is the kept plan\'s, said to the nearest £1,000', () => {
-    // D1 at £2,100 (before: the strip read the answers' own left, the middle of 40 one lower and the price level a year
-    // later, so it said a figure the kept plan does not show)
-    const d = answerD(D1, ENV);
-    const plan = planReading(keptPlansOf('d', d, ENV).yours);
-    const row = runStressStrip('d', d.inputs, withPlanPath(ENV), { perMonth: 2100 }).rows[0];
-    expect(row.id).toBe('asPlanned');
-    expect(row.sf.left).toEqual({ typical: k(plan.left), best: k(plan.best), mostNone: plan.lasted * 2 < N });
-  });
 });
 
 /**
@@ -211,7 +200,6 @@ function planShortfall(plan) {
     howMuch: sf.howMuch, floor: a.floor ? { age: a.floor.age, yearly: a.floor.yearly } : null
   };
 }
-const answerShortfall = (sf) => ({ when: sf.when, howLong: sf.howLong, howMuch: sf.howMuch, floor: sf.floor ? { age: sf.floor.age, yearly: sf.floor.yearly } : null });
 
 /** Pat (made up): 60, stopped, £200,000 in a pension, £20,000 of savings, a final-salary pension of £9,000 a year from 63. */
 const PAT_D = { you: { age: 60, pot: 200000, taxFreeTaken: 'no', finalSalary: { has: true, yearly: 9000, fromAge: 63 } }, savings: 20000 };
@@ -222,28 +210,6 @@ describe('D and C from now: the words are the kept plan\'s (one reader of its in
   // it ran out in (planShortfallOf: the year it first failed, f.fy). Pat at £1,950 a month, 100 futures (the check): the
   // words said "still pays for 28 of the 39 years", the plan's own stress panel 27 — e.g. a future out in month 330 (age
   // 87½) counted 27.5 years in the words and 27 in the plan, and the mean of such counts rounded down one apart.
-  for (const [name, ins, amounts] of [['Pat', PAT_D, [1850, 1950]], ['D1', D1, [2100]], ['D3', D3, [2000]], ['D5', D5, [1800]]]) {
-    it(`${name}: "Try the bad years"' As planned row and the words say the kept plan's when, how long, how much and floor`, () => {
-      for (const amount of amounts) {
-        const ins1 = { ...ins, spend: { kind: 'amount', amount } };
-        const d = answerD(ins1, ENV);
-        const kept = keptPlansOf('d', d, ENV).yours;
-        const plan = planShortfall(kept);
-        const row = runStressStrip('d', d.inputs, withPlanPath(ENV), { perMonth: amount }).rows[0];
-        expect(answerShortfall(row.sf), `${name} £${amount}`).toEqual(plan);
-        if (plan.howLong) expect(d.sentences.howLong.text, `${name} £${amount}`).toContain(` ${plan.howLong.paid} of the ${plan.howLong.of} years`);
-      }
-    }, 60000);
-  }
-  it('Pat, How much can I take, at an amount tried: As planned\'s when, how long, how much and floor are the kept plan\'s', () => {
-    const PAT_C = { you: { age: 60, pot: 200000, finalSalary: { has: true, yearly: 9000, fromAge: 63 } }, savings: 20000 };
-    for (const take of [1850, 1950]) {
-      const c = answerC({ ...PAT_C, take }, ENV);
-      const plan = planShortfall(keptPlansOf('c', c, ENV, { take: 'tried' }).yours);
-      const row = runStressStrip('c', c.inputs, withPlanPath(ENV), { perMonth: take }).rows[0];
-      expect(answerShortfall(row.sf), `£${take}`).toEqual(plan);
-    }
-  }, 60000);
   it('Pat: what it is made of, and what comes in anyway, are the kept plan\'s incomes', () => {
     // the kept plan pays the final-salary pension from its run year 3 (63) at £9,000 a year at today's prices (£750 a month)
     // and the full State Pension, £241.30 a week (£12,547.60 a year, £1,045.63 a month), from run year 7 (67); taxed with
@@ -288,52 +254,9 @@ describe('How much can I take never offers less than what comes in anyway (the l
 });
 
 /** The households of the C, A and B checks (made up). */
-const ALEX = { you: { pot: 250000, age: 58 } };
 const SAM = { household: 'single', you: { age: 45, pot: 60000, statePension: { kind: 'full' }, finalSalary: { has: false }, payIn: { kind: 'split', own: 500, employer: 300 } },
   savings: 10000, savingsIn: 0, savingRisk: 'balanced', risk: 'balanced', charge: 0.5, endAge: 95 };
 const samB = (stop, spend) => answerB({ ...SAM, spend: { kind: 'amount', amount: spend }, stop: { age: stop }, confidence: 'balanced' }, { ...ENV, detail: 'answer' });
-
-describe('C from now: the plan path keeps what the answer keeps', () => {
-  // the plan path's own keep (planPath.keptPlanAt, from the checked inputs and the level's amount alone) writes the plan the
-  // real answer's keep writes: Alex at 58 and someone of 68 with savings, each at the level's amount
-  for (const ins of [ALEX, { you: { pot: 300000, age: 68 }, savings: 40000 }]) {
-    it(`${ins.you.age}: the same settings and saving block as keptPlansOf on the answer`, () => {
-      const c = answerC(ins, ENV);
-      const real = keptPlansOf('c', c, ENV).yours;
-      const mine = keptPlanAt('c', c.inputs, ENV, c.levels[c.level].monthly, c.basis.startAge);
-      expect(mine.stressTool.settings).toEqual(real.stressTool.settings);
-      expect(mine.accumulationTool).toEqual(real.accumulationTool);
-    });
-  }
-});
-
-describe('C from now: the answer is the plan kept from it (one person, the plan path)', () => {
-  it('"Try the bad years": As planned\'s left at the end is the kept plan\'s, said to the nearest £1,000', () => {
-    const c = answerC({ ...ALEX, confidence: 'balanced' }, ENV);
-    const m = c.levels.balanced.monthly;
-    const plan = planReading(keptPlansOf('c', c, ENV).yours);
-    const row = runStressStrip('c', c.inputs, withPlanPath(ENV), { perMonth: m }).rows[0];
-    expect(row.sf.left).toEqual({ typical: k(plan.left), best: k(plan.best), mostNone: plan.lasted * 2 < N });
-  });
-  // Alex, 58, £250,000, from now: each level's amount, kept, is the kept plan's own reading to the last bit — the count of
-  // futures that last to the plan-to age, the weighted chance (so the verdict "yes" at the level), the middle and bad-case
-  // run-out ages, what is typically left and in the best 1 in 10; £10 a month more is not "yes" at the level.
-  for (const level of ['careful', 'balanced', 'bold']) {
-    it(`${level}: the same count, weighted chance, verdict, run-out ages, left at the end and plan-to age`, () => {
-      const c = answerC({ ...ALEX, confidence: level }, ENV);
-      const m = c.levels[level].monthly;
-      const at = answerC({ ...ALEX, confidence: level, take: m }, ENV);
-      const plan = planReading(keptPlansOf('c', c, ENV).yours);
-      expect({ lasted: N - c.chance.fails, weighted: c.chance.weighted, floorAge: c.floorAge, worstAge: at.take.runOutAge, left: c.left.typical, best: c.left.best,
-        planToAge: c.chance.planToAge, verdict: at.take.verdict, leftWords: c.sentences.left.text }).toEqual(plan);
-      // the amount tried at the level's amount says the same left
-      expect(at.sentences.takeLeft.text).toBe(plan.leftWords);
-      expect(plan.verdict).toBe('yes');
-      const more = planReading(keptPlansOf('c', answerC({ ...ALEX, confidence: level, take: m + 10 }, ENV), ENV, { take: 'tried' }).yours);
-      expect(more.verdict).not.toBe('yes');
-    });
-  }
-});
 
 describe('B: the plan kept from a saver\'s answer is the answer (one person, the plan path)', () => {
   it('the plan path keeps what the answer keeps: the same settings and saving block as keptPlansOf on the answer', () => {
@@ -367,20 +290,6 @@ describe('B: the plan kept from a saver\'s answer is the answer (one person, the
   });
 });
 
-describe('A: the plan kept from a saver\'s answer is the answer (one person, the plan path)', () => {
-  // Sam at £2,000 a month (40 futures, 30 September 2026), the age named and its row each the kept plan's own reading, to
-  // the last bit: at 60, 5 of 40 last to 95, weighted 0.320, "no" (before, the household's run: 6 of 40, 0.318); at 62 and
-  // 65 the same rule
-  for (const age of [60, 62, 65]) {
-    it(`A at ${age}: the same count, weighted chance, verdict and plan-to age`, () => {
-      const a = answerA({ ...SAM, spend: { kind: 'amount', amount: 2000 }, stop: { kind: 'age', age }, partTime: { has: false } }, { ...ENV, detail: 'chart' });
-      const plan = planReading(keptPlansOf('a', a, ENV).yours);
-      expect({ lasted: N - a.chance.fails, weighted: a.chance.weighted, verdict: a.shown.verdict, planToAge: a.chance.planToAge, leftWords: a.sentences.left ? a.sentences.left.text : null })
-        .toEqual({ lasted: plan.lasted, weighted: plan.weighted, verdict: plan.verdict, planToAge: plan.planToAge, leftWords: plan.leftWords });
-    });
-  }
-});
-
 /**
  * C FROM A LATER START (the lead's ruling L, 20 Nov 2026): C runs on the plan C's OWN Keep writes for the later start, and
  * that plan is the plan A's Keep writes for a stop at the same age, apart from the income (asked in A, found in C) and the
@@ -389,53 +298,7 @@ describe('A: the plan kept from a saver\'s answer is the answer (one person, the
  * which is A's spend: a saver paying in two parts; one with a final-salary pension from 63 and invested savings; one whose
  * pension opens at 57 under the 2028 rule, with cash savings; one already past the access age, still paying in.
  */
-const LATER = [
-  { label: '45, paying in two parts, from 60', you: { age: 45, pot: 60000, statePension: { kind: 'full' }, finalSalary: { has: false }, payIn: { has: 'yes', kind: 'split', own: 500, employer: 300 } }, savings: 10000, start: 60 },
-  { label: '60, final-salary from 63, from 63', you: { age: 60, pot: 150000, statePension: { kind: 'full' }, finalSalary: { has: true, yearly: 9000, fromAge: 63 }, payIn: { has: 'yes', kind: 'total', total: 600 } }, savings: 20000, isaGrowth: 'invested', start: 63 },
-  { label: '50, nothing going in, from 57', you: { age: 50, pot: 250000, statePension: { kind: 'full' }, finalSalary: { has: false } }, savings: 20000, isaGrowth: 'cash', start: 57 },
-  { label: '56, paying in, from 58', you: { age: 56, pot: 300000, statePension: { kind: 'full' }, finalSalary: { has: false }, payIn: { has: 'yes', kind: 'total', total: 1000 } }, savings: 50000, isaGrowth: 'invested', start: 58 }
-];
-const laterC = (x) => answerC({ household: 'single', you: x.you, savings: x.savings, risk: 'balanced', charge: 0.5, endAge: 95, start: { kind: 'age', age: x.start }, confidence: 'balanced',
-  ...(x.isaGrowth ? { isaGrowth: x.isaGrowth } : {}) }, ENV);
-const laterA = (x, perMonth) => {
-  const { has, ...pay } = x.you.payIn || {};
-  void has;
-  return answerA({ household: 'single', you: { ...x.you, payIn: x.you.payIn ? pay : { kind: 'total', total: 0 } }, savings: x.savings, savingsIn: 0, savingRisk: 'balanced', risk: 'balanced',
-    charge: 0.5, endAge: 95, spend: { kind: 'amount', amount: perMonth }, stop: { kind: 'age', age: x.start }, partTime: { has: false }, confidence: 'balanced',
-    ...(x.isaGrowth ? { isaGrowth: x.isaGrowth } : {}) }, { ...ENV, detail: 'chart' });
-};
 /** A kept plan without the record of the question that made it. */
-const asPlan = (s) => { const { planDetails, fromAnswer, ...rest } = JSON.parse(JSON.stringify(s)); void planDetails; void fromAnswer; return rest; };
-
-describe('C from a later start: C\'s own keep, the same plan as A\'s (one person, the plan path)', () => {
-  for (const x of LATER) {
-    it(`${x.label}: the plan C's Keep writes is the plan A's Keep writes at that stop, apart from the income`, () => {
-      const c = laterC(x);
-      expect(c.status).toBe('ok');
-      const m = c.levels.balanced.monthly;
-      const a = laterA(x, m);
-      expect(asPlan(keptPlansOf('c', c, ENV).yours)).toEqual(asPlan(keptPlansOf('a', a, ENV).yours));
-    });
-    it(`${x.label}: the plan path keeps what C's answer keeps (C's own keep, never A's)`, () => {
-      const c = laterC(x);
-      const m = c.levels.balanced.monthly;
-      const s = c.saving[0];
-      const saver = { S: s.yearsSaving, stopAge: c.basis.startAge, saving: c.saving };
-      const mine = keptPlanAt('c', c.inputs, ENV, m, c.basis.startAge, saver);
-      const real = keptPlansOf('c', c, ENV).yours;
-      expect(mine.stressTool.settings).toEqual(real.stressTool.settings);
-      expect(mine.accumulationTool).toEqual(real.accumulationTool);
-      expect(mine.fromAnswer.source).toBe('c');
-    });
-    it(`${x.label}: the balanced amount, kept, is the kept plan's own count, weighted chance and plan-to age, and passes`, () => {
-      const c = laterC(x);
-      const plan = planReading(keptPlansOf('c', c, ENV).yours);
-      expect({ lasted: N - c.chance.fails, weighted: c.chance.weighted, planToAge: c.chance.planToAge, leftWords: c.sentences.left ? c.sentences.left.text : null })
-        .toEqual({ lasted: plan.lasted, weighted: plan.weighted, planToAge: plan.planToAge, leftWords: plan.leftWords });
-      expect(plan.verdict).toBe('yes');
-    });
-  }
-});
 
 /**
  * A, B and C from a later start: the weighing words (when the money runs out, how long and how much of the plan is still
@@ -483,20 +346,3 @@ describe('A, B and C from a later start: the shortfall words are the kept plan\'
  * `simulate` can make (a final-salary pension beside the pots: Pat), the answer said nothing is left at all, where the kept plan
  * says £45,000 typical at £2,300 a month (its own figure: 44,558, to the nearest £1,000).
  */
-const N100 = 100;
-const ENV100 = { today: TODAY, futures: N100, seed: 0, trace: false };
-const PAT = { household: 'single', you: { age: 60, pot: 200000, statePension: { kind: 'full' }, finalSalary: { has: true, yearly: 9000, fromAge: 63 }, payIn: { kind: 'total', total: 600 } },
-  savings: 20000, isaGrowth: 'invested', savingsIn: 0, savingRisk: 'balanced', risk: 'balanced', charge: 0.5, endAge: 95 };
-const leftWordsOf = (plan) => lastsOf(plan, { today: TODAY, futures: N100, histories: false }).a.words.left;
-describe('A and B from a later start: what is left is the kept plan\'s (one person, the plan path)', () => {
-  for (const [who, name, stop, spend] of [[SAM, 'Sam', 62, 1800], [PAT, 'Pat', 63, 2300]]) {
-    it(`${name}, B at ${stop}, £${spend} a month: the left sentence is the kept plan's`, () => {
-      const b = answerB({ ...who, spend: { kind: 'amount', amount: spend }, stop: { age: stop }, confidence: 'balanced' }, { ...ENV100, detail: 'answer' });
-      expect(b.sentences.left ? b.sentences.left.text : null).toBe(leftWordsOf(keptPlansOf('b', b, ENV100).yours));
-    }, 60000);
-    it(`${name}, A at ${stop}, £${spend} a month: the left sentence is the kept plan's`, () => {
-      const a = answerA({ ...who, spend: { kind: 'amount', amount: spend }, stop: { kind: 'age', age: stop }, partTime: { has: false }, confidence: 'balanced' }, { ...ENV100, detail: 'chart' });
-      expect(a.sentences.left ? a.sentences.left.text : null).toBe(leftWordsOf(keptPlansOf('a', a, ENV100).yours));
-    }, 60000);
-  }
-});

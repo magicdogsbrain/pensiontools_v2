@@ -19,7 +19,6 @@ import { lockPatch, unlockPatch, documentPatch, applyPatch, isLockReversal, shap
 import { runForDocument } from '../../../src/answers/plan/lastsRun.js';
 import { LOCK_WRITES, UNLOCK_WRITES, DOCUMENT_WRITES, DECISION_SEED_KEYS, LOCK_FLAG_WRITES, ALL_WRITES, BOOKKEEPING_WRITES, LATER_DRAFT_WRITES, LOCK_AS_READ_WRITES } from '../../../src/answers/plan/schema.js';
 import { planPage } from '../../../src/answers/plan/read.js';
-import { parse, format, screenName } from '../../../src/v7/router/routes.js';
 import { planStage, effectiveStressSettings } from '../../../src/services/PlanReading.js';
 import { seedDecisionFromStress, unlockPatchesOf, planOfRecordFor, getDefaultDecisionSettings, decisionSettingsChecksum } from '../../../src/services/PlanCommit.js';
 import * as Repo from '../../../src/storage/ScenarioRepository.js';
@@ -384,13 +383,6 @@ describe('property: over random unlocked plans, a lock writes only declared path
 });
 
 describe('the lock step, the address and the plan page (read.js)', () => {
-  it('the lock step is its own screen: #/plan/<id>/lock parses, formats and names plan.lock', () => {
-    const r = parse('#/plan/abc/lock');
-    expect(r).toEqual({ screen: 'plan', q: null, step: 'lock', planId: 'abc', focus: null });
-    expect(format(r)).toBe('#/plan/abc/lock');
-    expect(screenName(r)).toBe('plan.lock');
-    expect(screenName(parse('#/plan/abc/plan'))).toBe('plan');
-  });
   for (const today of DATES) {
     it(`at ${today}: an unlocked plan's lock step says not locked, a saver's says so, the way of drawing is named; a locked plan's says locked and links to "Your plan as locked"`, () => {
       const entries = entriesAt(today);

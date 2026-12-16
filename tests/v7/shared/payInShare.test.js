@@ -26,9 +26,6 @@ import { SCHEMA_C } from '../../../src/answers/c/schema.js';
 import { answerA } from '../../../src/answers/a/answer.js';
 import { answerB } from '../../../src/answers/b/answer.js';
 import { answerC } from '../c/_c.js';
-import { CARRY } from '../../../src/v7/state/carry.js';
-import { leverActions } from '../../../src/v7/components/Levers.jsx';
-import { payInTypedOf, shareLandsOf } from '../../../src/v7/state/select.js';
 import { buildPlanSeed } from '../../../src/answers/keep/planSeed.js';
 import { checkSeed, seedToScenario } from '../../../src/services/PlanFromSeed.js';
 
@@ -237,51 +234,6 @@ describe('3 — the form', () => {
     // from real values, the same rule
     expect(checkInputs(SCHEMA_B, nest({ 'you.pot': 120000, 'you.age': 50, 'stop.age': 60, 'spend.amount': 2000, ...SHAREFLAT(), 'you.payIn.pay': 2000000 }), ENV).errors)
       .toEqual({ 'you.payIn.employerPct': 'pay-in-over-limit' });
-  });
-});
-
-describe('4 — the hand-overs and "Try"', () => {
-  it('A ↔ B carry the three boxes as typed; C → A and B carry the total it lands as one figure', () => {
-    for (const k of ['a→b', 'b→a']) for (const p of ['you.payIn.pay', 'you.payIn.ownPct', 'you.payIn.employerPct', 'partner.payIn.pay', 'partner.payIn.ownPct', 'partner.payIn.employerPct']) {
-      expect(CARRY[k].some(([from, to]) => from === p && to === p), `${k} ${p}`).toBe(true);
-    }
-    for (const k of ['c→a', 'c→b', 'a→c', 'b→c']) {
-      expect(CARRY[k].some(([from, to]) => from && from.fixed === 'total' && to === 'you.payIn.kind'), k).toBe(true);
-      expect(CARRY[k].some(([, to]) => to === 'you.payIn.pay'), k).toBe(false);
-    }
-  });
-  it('"Pay in more" on a share: the share is written and the kind kept — the lever\'s own share, or one that lands the pounds (3.6)', () => {
-    // the lever names a share (what would be enough, saving-enough-and-check-in.md 3.5): that share, your part of it
-    const result = { levers: { payMore: { payIn: 937.5, savingsIn: null, lasted: 36, ownPct: 26.5, totalPct: 32.5 } }, inputs: { household: 'single', you: { payIn: SHARE } } };
-    // (7.12.0, P2.1) a try, never the boxes typed as now: the lever's share
-    expect(leverActions('payMore', result)).toEqual([{ type: 'draft/set', q: 'b', path: 'try.payInPct', value: '26.5' }]);
-    // pounds only (an older answer): the share that lands at least that much, to the box's 0.01% — (500 − 175) × 12 / 35,000
-    const pounds = { ...result, levers: { payMore: { payIn: 500, savingsIn: null, lasted: 36 } } };
-    expect(leverActions('payMore', pounds)).toEqual([{ type: 'draft/set', q: 'b', path: 'try.payInPct', value: '11.15' }]);
-    // a share of a pay of £0 is no share: the pounds tried as your part (the answer reads them so: answer.js tryOf)
-    const paused = { ...pounds, inputs: { household: 'single', you: { payIn: { ...SHARE, pay: 0 } } } };
-    expect(leverActions('payMore', paused)).toEqual([{ type: 'draft/set', q: 'b', path: 'try.payIn', value: '500' }]);
-    // one figure or two parts: as before, one figure
-    const total = { ...pounds, inputs: { household: 'single', you: { payIn: { kind: 'total', total: 300 } } } };
-    expect(leverActions('payMore', total)).toEqual([{ type: 'draft/set', q: 'b', path: 'try.payIn', value: '500' }]);
-  });
-});
-
-describe('5 — the readers the screens use', () => {
-  const flat = { 'you.payIn.kind': 'share', 'you.payIn.pay': 35000, 'you.payIn.ownPct': 4, 'you.payIn.employerPct': 6 };
-  it('the total as typed, for every kind; null while a box it needs is blank', () => {
-    expect(payInTypedOf(flat)).toBe(291.67);
-    expect(payInTypedOf({ ...flat, 'you.payIn.employerPct': undefined })).toBe(null);
-    expect(payInTypedOf({ 'you.payIn.kind': 'total', 'you.payIn.total': 700 })).toBe(700);
-    expect(payInTypedOf({ 'you.payIn.kind': 'total' })).toBe(null);
-    expect(payInTypedOf({ 'you.payIn.kind': 'split', 'you.payIn.own': 450 })).toBe(450);
-    expect(payInTypedOf({ 'you.payIn.kind': 'split' })).toBe(null);
-    expect(payInTypedOf({ 'partner.payIn.kind': 'share', 'partner.payIn.pay': 30000, 'partner.payIn.ownPct': 8, 'partner.payIn.employerPct': 0 }, 'partner')).toBe(200);
-  });
-  it('the line under the boxes: the two parts in pounds, or nothing', () => {
-    expect(shareLandsOf(flat)).toEqual({ own: 116.67, employer: 175 });
-    expect(shareLandsOf({ ...flat, 'you.payIn.pay': undefined })).toBe(null);
-    expect(shareLandsOf({ 'you.payIn.kind': 'split', 'you.payIn.own': 450, 'you.payIn.employer': 250 })).toBe(null);
   });
 });
 

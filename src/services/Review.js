@@ -213,7 +213,7 @@ function paysOf(plan, ctx, { steps, ageNow, planAge, history, phase, firstTaxYea
   } : null;
   return {
     started, fromAge: num(cur.fromAge), stored: num(cur.stored), monthAfterTax: num(cur.monthAfterTax), yearBeforeTax: num(cur.beforeTax),
-    taxYear: ty ? ty.year : null, setUp: ty && ty.setUp ? { perMonth: Math.round(ty.setUp.perMonth), from: ty.setUp.from, payments: ty.setUp.payments, ...(ty.setUp.pension != null ? { pension: Math.round(ty.setUp.pension) } : {}) } : null,
+    taxYear: ty ? ty.year : null, setUp: ty && ty.setUp ? { perMonth: Math.round(ty.setUp.perMonth), from: ty.setUp.from, payments: ty.setUp.payments, ...(ty.setUp.pension != null ? { pension: Math.round(ty.setUp.pension) } : {}), ...(ty.setUp.after != null ? { after: Math.round(ty.setUp.after) } : {}) } : null,
     record, bands: steps.bands || null,
     year: started && phase === 'drawing' ? safe(() => yearMoneyOf(plan, ty, { stored: num(cur.stored), bands: steps.bands || null, firstTaxYear }), null) : null,
     // (F1) this tax year set up on the person's own figure: what they take and what the plan sets out, never one called the other

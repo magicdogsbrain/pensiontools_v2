@@ -90,7 +90,7 @@ export function thisTaxYearOf(plan, ctx = {}, { key: k = null } = {}) {
   const own = setUpIsOwn(cfg);
   out.setUp = {
     on: typeof cfg.setUpOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(cfg.setUpOn) ? cfg.setUpOn : null,
-    from: yp.from, payments: yp.payments, perMonth: yp.perMonth, total: yp.total, ...(yp.pension != null ? { pension: yp.pension } : {}),
+    from: yp.from, payments: yp.payments, perMonth: yp.perMonth, total: yp.total, ...(yp.pension != null ? { pension: yp.pension } : {}), ...(yp.after != null ? { after: yp.after } : {}),
     perYear: I && stored != null ? asTaken(stored, cfg, I) : null, stored,
     own, onTake: cfg.fromTaking === true
   };
@@ -143,6 +143,20 @@ export function yearAgainstPlanOf(t) {
   return { take, plan, gap: take - plan, onTake: !!S.onTake };
 }
 
+/**
+ * (F2) The year's month, the one reader of its three figures, each said as what it is: `pension` from the pension before
+ * tax, `all` all income before tax (the pension, other income and the State Pension), `after` all income after tax (as the
+ * set-up or the record works it out for the months the year pays), `other` the other income and State Pension in it. Null
+ * for a year not set up.
+ */
+export function yearMonthOf(t) {
+  const S = t && t.setUp;
+  if (!S || !(S.perMonth > 0)) return null;
+  const all = Math.round(S.perMonth);
+  const pension = S.pension != null ? Math.round(S.pension) : null;
+  return { pension, all, after: S.after != null ? Math.round(S.after) : null, other: pension != null ? Math.max(0, all - pension) : null };
+}
+
 /** "£952 a month more than your plan sets out (£2,198 a month before tax)" (F1): how far what is taken is from the plan. */
 export function gapWords(own, pounds) {
   return pounds(Math.abs(own.gap)) + ' a month ' + (own.gap > 0 ? 'more' : 'less') + ' than your plan sets out (' + pounds(own.plan) + ' a month before tax)';
@@ -156,12 +170,21 @@ export function thisYearSentences(t) {
   const april = S.from && S.from.slice(5) === '04' && S.payments === 12;
   // (F1) a year set up on the person's own figure: what they set it up to take, then what the plan sets out and how far apart
   const own = yearAgainstPlanOf(t);
-  const head = own ? ['In ' + t.year + ' you set this year up to take ', money('yearMonthly')] : ['In ' + t.year + ' your plan takes ', money('yearMonthly')];
+  // (F2) the month's three figures, each said as what it is: from the pension before tax; with other income, all income
+  // before tax; and after tax. A year with no other income says the pension's figure once, before and after tax.
+  const M = yearMonthOf(t);
+  const withOther = !!(M && M.pension != null && M.other >= 1);
+  if (withOther) { figures.yearPension = M.pension; figures.yearOther = M.other; }
+  if (M && M.after != null) figures.yearAfter = M.after;
+  const head = [own ? 'In ' + t.year + ' you set this year up to take ' : 'In ' + t.year + ' your plan takes ', ...(withOther
+    ? [money('yearPension'), ' a month before tax from your pension; with ', money('yearOther'), ' a month of other income, that is ', money('yearMonthly'), ' a month before tax']
+    : [money('yearMonthly'), ' a month before tax' + (M && M.pension != null ? ' from your pension' : '')])];
+  if (figures.yearAfter != null) head.push(withOther ? ' and ' : ' (', money('yearAfter'), ' after tax' + (withOther ? '' : ')'));
   const out = [{
     id: 'where.yearPlan', figures,
     parts: april
-      ? [...head, ' a month before tax.']
-      : [...head, ' a month before tax, from ' + monthWords(S.from) + ': ' + S.payments + ' payment' + (S.payments === 1 ? '' : 's') + ', ', money('yearTotal'), '.']
+      ? [...head, '.']
+      : [...head, ', from ' + monthWords(S.from) + ': ' + S.payments + ' payment' + (S.payments === 1 ? '' : 's') + ', ', money('yearTotal'), ' before tax in all.']
   }];
   if (own) {
     figures.planMonthly = own.plan; figures.gapMonthly = Math.abs(own.gap);

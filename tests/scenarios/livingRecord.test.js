@@ -155,7 +155,7 @@ describe('Step 2: the month the plan first pays, and the year\'s plan', () => {
     expect(M.gap).toBe(null);
     expect(M.earlier).toBe(true);
     // 5 payments of £2,577
-    expect(whereLine(kim, '2026-12-16', 'where.yearPlan')).toBe('In 2026/27 your plan takes £2,577 a month before tax, from November 2026: 5 payments, £' + (5 * 2577).toLocaleString('en-GB') + '.');
+    expect(whereLine(kim, '2026-12-16', 'where.yearPlan')).toBe('In 2026/27 your plan takes £2,577 a month before tax from your pension (£2,191 after tax), from November 2026: 5 payments, £' + (5 * 2577).toLocaleString('en-GB') + ' before tax in all.');
   });
 
   it('Kim the day she locked: nothing set up, nothing recorded — the first month is not known, and nothing is said about earlier months', () => {
@@ -183,7 +183,7 @@ describe('Step 2: the month the plan first pays, and the year\'s plan', () => {
     const aug = monthOf([entryOf(jo, '2026-08-10')], jo.id, { today: '2026-08-10', typed: { 'mo.month': '2026-08' } });
     expect(aug.gap).toMatchObject({ count: 1, words: 'June 2026' });
     expect(fillSlots(MONTH.gap.one, aug.gap)).toBe('June 2026 is not recorded.');
-    expect(whereLine(jo, '2026-08-10', 'where.yearPlan')).toBe('In 2026/27 your plan takes £2,600 a month before tax.');
+    expect(whereLine(jo, '2026-08-10', 'where.yearPlan')).toBe('In 2026/27 your plan takes £2,600 a month before tax from your pension (£2,290 after tax).');
     // two months missed: the first is due, the second reads "not recorded"
     const jo2 = lockedOn('2026-03-20T10:00:00.000Z', { id: 'LivingJo02', name: 'Jo', taxYear: setUpFrom(4, 12, 2600), records: ['2026-04', '2026-07'].map((m) => rec(m)) });
     const two = homeAt(jo2, '2026-08-10');
@@ -196,7 +196,7 @@ describe('Step 2: the month the plan first pays, and the year\'s plan', () => {
     const alex = lockedOn('2026-06-20T10:00:00.000Z', { id: 'LivingAlex02', name: 'Alex', taxYear: setUpFrom(7, 9, 2833.33), records: [rec('2026-07', { sipp: 2833.33, stdSipp: 2833.33 })] });
     const { H } = homeAt(alex, '2026-08-02');
     for (const m of ['2026-04', '2026-05', '2026-06']) expect(cellOf(H, m).state, m).toBe('before');
-    expect(whereLine(alex, '2026-08-02', 'where.yearPlan')).toBe('In 2026/27 your plan takes £2,833 a month before tax, from July 2026: 9 payments, £' + Math.round(9 * 2833.33).toLocaleString('en-GB') + '.');
+    expect(whereLine(alex, '2026-08-02', 'where.yearPlan')).toBe('In 2026/27 your plan takes £2,833 a month before tax from your pension (£2,290 after tax), from July 2026: 9 payments, £' + Math.round(9 * 2833.33).toLocaleString('en-GB') + ' before tax in all.');
   });
 });
 

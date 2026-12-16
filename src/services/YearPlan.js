@@ -3,7 +3,7 @@
  * storage and no clock of its own.
  *
  *   takenAgainstPlan(records) → { n, months, taken, said, diff, net, netKnown, cut, setUpMonths }
- *   yearPlanOf(plan, key)     → { setUp, from, payments, perMonth, total } | null: a tax year as it was set up
+ *   yearPlanOf(plan, key)     → { setUp, from, payments, perMonth, total, pension, after } | null: a tax year as it was set up
  *   firstPaymentMonth(plan, { now, settings }) → { month: 'YYYY-MM' | null, from: 'record' | 'setUp' | 'stop' | null }
  *   monthToRecord(plan, mon)  → { month: 'YYYY-MM' | null, latest: 'YYYY-MM' | null, gap: boolean }: the one month to record
  *   takenSentence(inc, { year, compare, setUpNote }) → { id, compare, parts, figures }: the words both views say
@@ -82,16 +82,21 @@ export function yearPlanOf(plan, key) {
   const payments = Number.isFinite(rm) && rm >= 1 && rm <= 12 ? Math.round(rm) : 12;
   const recs = (Array.isArray(dt.history) ? dt.history : []).filter((h) => h && h.taxYear === key && h.fromSetUp !== true).sort((a, b) => String(a.date).localeCompare(String(b.date)));
   const latest = recs.length ? recs[recs.length - 1] : null;
-  let perMonth = null, pension = null;
-  if (latest) { pension = pence(num(latest.stdSipp) != null ? latest.stdSipp : latest.sipp) / 100; perMonth = (pence(num(latest.stdSipp) != null ? latest.stdSipp : latest.sipp) + pence(latest.other) + pence(latest.state)) / 100; }
-  else {
-    const em = cfg.expectedMonthly && typeof cfg.expectedMonthly === 'object' ? cfg.expectedMonthly : null;
+  let perMonth = null, pension = null, after = null;
+  const em = cfg.expectedMonthly && typeof cfg.expectedMonthly === 'object' ? cfg.expectedMonthly : null;
+  if (latest) {
+    pension = pence(num(latest.stdSipp) != null ? latest.stdSipp : latest.sipp) / 100; perMonth = (pence(num(latest.stdSipp) != null ? latest.stdSipp : latest.sipp) + pence(latest.other) + pence(latest.state)) / 100;
+    // (F2) after tax: the record's own, when it took what the month said; else the set-up's own month after tax
+    if (num(latest.monthlyNet) != null && (num(latest.stdSipp) == null || Math.abs(+latest.stdSipp - (num(latest.sipp) || 0)) < 0.5) && !(num(latest.isa) > 0) && !(num(latest.giaDraw) > 0)) after = +latest.monthlyNet;
+  } else {
     const g = (k) => (em && em[k] && num(em[k].gross) != null ? +em[k].gross : 0);
     if (em) { pension = pence(g('sipp')) / 100; perMonth = (pence(g('sipp')) + pence(g('other')) + pence(g('statePension'))) / 100; }
   }
+  if (after == null && em && num(em.totalNet) != null && !(num(em.isa && em.isa.net) > 0)) after = +em.totalNet;
   if (perMonth == null) return null;
   // (7.30.0) `pension`: the pension's part of perMonth (what the Review offers as what you take, before anything is said)
-  return { setUp: true, from, payments, perMonth, total: Math.round(perMonth * payments), pension };
+  // (F2) `after`: perMonth after tax (all income, as the set-up or the record works it out for the months the year pays)
+  return { setUp: true, from, payments, perMonth, total: Math.round(perMonth * payments), pension, after };
 }
 
 /** 'YYYY-MM' of a local day. */

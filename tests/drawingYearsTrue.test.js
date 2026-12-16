@@ -6,11 +6,13 @@
  *   1. What you take is never called what the plan pays: a tax year set up on the person's own figure ("Set this year up on
  *      what I take") is said as what they take, with what the plan sets out beside it, on the plan document's strip, the
  *      Review, This period and History alike; a year set up on the plan's figure reads as before.
+ *   2. The plan's month, before and after tax never swapped: one reader gives it from the pension before tax, all income
+ *      before tax and all income after tax, and each page labels each figure as what it is.
  */
 import { describe, it, expect } from 'vitest';
 import { joPlan, at } from './helpers/joHeld.js';
 import { monthInputsOf, decideMonth, recordOf } from '../src/services/MonthDecision.js';
-import { thisTaxYearOf, thisYearSentences, yearAgainstPlanOf } from '../src/reading/thisYear.js';
+import { thisTaxYearOf, thisYearSentences, yearAgainstPlanOf, yearMonthOf } from '../src/reading/thisYear.js';
 import { whereAmIFor, effectiveStressSettings, historyAscending } from '../src/services/PlanReading.js';
 import { whereAmIHtml } from '../src/ui/components/PlanDocumentView.js';
 import { reviewBaseOf, inShortOf, monthsAt } from '../src/services/Review.js';
@@ -79,7 +81,7 @@ describe('1. what you take is never called what the plan pays', () => {
 
     // the Tax Years tab and the plan document's strip: the year as set up
     const year = text(yearPlanHtml(t));
-    expect(year).toContain('In 2026/27 you set this year up to take £3,300 a month before tax. Your plan sets out ' + pounds(plan) + ' a month before tax: you take ' + pounds(gap) + ' a month more.');
+    expect(year).toContain('In 2026/27 you set this year up to take £3,300 a month before tax from your pension (£2,850 after tax). Your plan sets out ' + pounds(plan) + ' a month before tax: you take ' + pounds(gap) + ' a month more.');
     expect(year).not.toMatch(/your plan takes/);
 
     // the plan document's strip: the months recorded, against what the year was set up to take
@@ -124,9 +126,38 @@ describe('1. what you take is never called what the plan pays', () => {
     const rv = reviewOf(p);
     expect(inShortOf(rv).find((x) => x.id === 'pays').text).toMatch(/^This year the plan pays £[\d,]+ a month after tax, as you last recorded it\.$/);
     expect(section(rv, 'where')).toContain('the same as the months set out');
-    expect(text(yearPlanHtml(at(DEC, () => thisTaxYearOf(p, { now: DEC }))))).toMatch(/^In 2026\/27 your plan takes £[\d,]+ a month before tax\./);
+    expect(text(yearPlanHtml(at(DEC, () => thisTaxYearOf(p, { now: DEC }))))).toMatch(/^In 2026\/27 your plan takes £[\d,]+ a month before tax from your pension \(£[\d,]+ after tax\)\./);
     expect(setUpTakeOf(p, '26/27')).toBe(null);
     const row = text(yearRowHtml(2, historyAscending(p).filter((h) => h.taxYear === '26/27'), { sippDraw: 26500, tax: 2000, isaBalance: 0 }, p.decisionTool.taxYears['26/27'], 0, pounds));
     expect(row).not.toContain('set this year up');
+  });
+});
+
+describe('2. the plan’s month: before tax and after tax, each said as what it is', () => {
+  /** Jo with 2026/27 set up part-way, from September: £1,500 a month from the pension and £600 of other income, £1,950 after tax. */
+  function joPartYear() {
+    const p = joPlan();
+    const cfg = p.decisionTool.taxYears['26/27'];
+    const em = { sipp: { gross: 1500, tax: 100, net: 1400 }, other: { gross: 600, tax: 50, net: 550 }, statePension: { gross: 0, tax: 0, net: 0 }, isa: { gross: 0, tax: 0, net: 0 }, totalGross: 2100, totalTax: 150, totalNet: 1950 };
+    return { ...p, decisionTool: { ...p.decisionTool, history: [], taxYears: { '26/27': { ...cfg, startMonth: 9, remainingMonths: 7, other: 7200, expectedMonthly: em } } } };
+  }
+
+  it('one reader gives the month from the pension before tax, all income before tax and all income after tax', () => {
+    const p = joPartYear();
+    const t = at(DEC, () => thisTaxYearOf(p, { now: DEC }));
+    expect(yearMonthOf(t)).toEqual({ pension: 1500, all: 2100, after: 1950, other: 600 });
+    const s = sentenceText(thisYearSentences(t)[0]);
+    expect(s).toBe('In 2026/27 your plan takes £1,500 a month before tax from your pension; with £600 a month of other income, that is £2,100 a month before tax and £1,950 after tax, from September 2026: 7 payments, £14,700 before tax in all.');
+  });
+
+  it('the Review says the same three figures with the same labels, and its whole-year sum is labelled as one', () => {
+    const p = joPartYear();
+    const rv = reviewOf(p);
+    const take = section(rv, 'take');
+    expect(take).toContain('was set up at £1,500 a month before tax from your pension; with £600 a month of other income, £2,100 a month before tax and £1,950 after tax, 7 payments from September 2026.');
+    expect(take).toMatch(/a month after tax taxed as a whole tax year, on the tax bands this tax year was set up with/);
+    // never one figure under the other's label
+    const all = take + ' ' + text(yearPlanHtml(at(DEC, () => thisTaxYearOf(p, { now: DEC }))));
+    expect(all).not.toMatch(/£2,100 a month after tax|£1,950 a month before tax|£2,100 after tax/);
   });
 });

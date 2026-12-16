@@ -67,8 +67,12 @@ export function ladderScheduleHtml(plan, { yields = null, title = 'Your ladder, 
   for (const r of rows) {
     h += '<tr><td>' + ty(r.Y) + '</td><td>' + esc(r.age) + '</td><td>' + gbp(r.need) + (r.gross - r.need > 1 ? ' <span class="hint">+ State Pension ' + gbp(r.gross - r.need) + '</span>' : '') + '</td><td>' + paidByWords(r) + '</td><td>' + gbp(r.cost) + '</td></tr>';
   }
-  const total = rows.reduce((t, r) => t + r.cost, 0);
-  h += '<tr><td colspan="4"><strong>Total today</strong></td><td><strong>' + gbp(total) + '</strong></td></tr></tbody></table></div>';
+  // (7.29.0) the total is the ladder's own price (plan.total, the figure every sentence about the ladder says): a ladder priced
+  // before 7.15.0 can hold a small sum in its price that no year carries, said on a row of its own so the column adds up
+  const sum = rows.reduce((t, r) => t + r.cost, 0);
+  const priced = plan && Number.isFinite(+plan.total) && +plan.total > 0 ? +plan.total : sum;
+  if (Math.abs(priced - sum) >= 1) h += '<tr data-row="priceRest"><td colspan="4">Also in the price, not tied to one year</td><td>' + gbp(priced - sum) + '</td></tr>';
+  h += '<tr><td colspan="4"><strong>Total today</strong></td><td><strong>' + gbp(priced) + '</strong></td></tr></tbody></table></div>';
   if (fromYield) {
     // the same rungs at half a point either side: each rung's years away read back from its cost at the plan's yield
     const at = (y2) => rows.reduce((t, r) => {

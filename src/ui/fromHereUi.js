@@ -12,7 +12,8 @@
  * lastsInputOf, strategyPlanFor, tryStartOf, potAtStop, tryIncomeStartOf, tryIncomeYearOf, runInWorker, stressTestStrategy, names
  * (strategy id → name), refreshNumberOverlays, asWhatIf, switchToTab
  */
-import { fromHereSettingsOf, fromHereOf, ladderStepsOf, scaleIncomeOf, fromHereStartOf } from '../services/FromHere.js';
+import { fromHereSettingsOf, fromHereOf, ladderStepsOf, scaleIncomeOf } from '../services/FromHere.js';
+import { testTodayOf } from '../reading/testToday.js';
 import { fromHereHtml, fromHereLadderHtml } from './fromHereView.js';
 import { money, moneyK } from '../reading/format.js';
 
@@ -32,16 +33,17 @@ export function fromHereStartWords({ rec = null, atStop = null, startAge, yearsL
 }
 
 /**
- * (7.28.1) A way that buys its income at the start (a ladder, a floor, a schedule) cannot run when the pension in the boxes
- * cannot buy it: the test hands back its reason ("it costs £X — £Y more than the pot") and no result. Said whole, so the
- * figure is not read as money the person must find: what was asked, the reason, and what can be tried.
+ * (7.28.1; 7.29.0 the one sentence of every page) A way that buys its income at the start (a ladder, a floor, a schedule)
+ * cannot run when the pension cannot buy it: the test hands back its reason ("it costs £X — £Y more than the pot") and no
+ * result. Said whole, the same on From here, the Review, the Stress tester, Strategies and the plan document, so the figure is
+ * not read as money the person must find and no chance is shown beside it: the reason, and what can be tried.
  */
 export function fromHereCannotWords({ reason = '', wayName = '' } = {}) {
   const r = String(reason || '').trim().replace(/\.$/, '');
   if (!r) return 'The test could not run on these figures.';
   if (!/\bcosts?\b/.test(r)) return r.charAt(0).toUpperCase() + r.slice(1) + '.';
-  return (wayName ? wayName + ' buys' : 'This way of drawing buys') + ' its income with the pension at the start. For the income and the years in the boxes above, '
-    + r + '. So nothing can be bought and there is no chance to show. You can try a lower amount, fewer years or another way of drawing. Nothing here is saved.';
+  return (wayName ? wayName + ' buys' : 'This way of drawing buys') + ' its income with the pension at the start. On these figures, '
+    + r + '. So it cannot be bought, and there is no chance to show. You can try a lower income, fewer years or another way of drawing.';
 }
 
 export function installFromHere(win, doc, deps) {
@@ -50,15 +52,16 @@ export function installFromHere(win, doc, deps) {
   // the plan the boxes start from: its settings as its own test reads them, the years already behind, the years left
   async function base() {
     await win._marketReady; await d.flushSettings();
-    const [sc, plans] = await Promise.all([d.getActiveScenarioAsync().catch(() => null), d.listScenariosAsync().catch(() => [])]);
+    const sc = await d.getActiveScenarioAsync().catch(() => null);
     if (!sc) throw new Error('Open a plan first.');
-    const ctx = d.contextFor(sc, { now: d.todayOf(), plans });
-    const s = d.lastsInputOf(sc, ctx).settings;
-    // the pots where "Try a strategy" starts them (a locked plan's last record, a saver's pots today, else the plan's own);
-    // a record's pots are today's, so the years are counted from today (7.14.0: FromHere.fromHereStartOf)
-    const start = d.tryStartOf(sc, { today: d.dayKeyOf(d.todayOf()) });
-    const at = fromHereStartOf(s, start, d.strategyPlanFor);
-    return { sc, ctx, s, start, today: at.today, lived: at.lived, yearsLeft: at.yearsLeft, startAge: at.startAge };
+    const ctx = d.contextFor(sc, { now: d.todayOf() });
+    // (7.29.0) the test today, the one reader every page uses (src/reading/testToday.js): the pots where "Try a strategy"
+    // starts them (a locked plan's last record, a saver's pots today, else the plan's own); a record's pots are today's, so
+    // the years are counted from today. The boxes as filled run the same copy the Review, the Stress tester and the plan
+    // document read.
+    const T = testTodayOf(sc, ctx, { planOf: d.strategyPlanFor });
+    if (!T.box) throw new Error('The test could not run on these figures.');
+    return { sc, ctx, s: T.base, start: T.tried, today: T.box.today, lived: T.box.lived, yearsLeft: T.box.years, startAge: T.start.startAge, T };
   }
   win.fromHereModeChanged = (v) => { const w = $('fhAmountWrap'); if (w) w.style.display = v === 'steps' ? 'none' : ''; };
   win.resetFromHereUI = async function () {
@@ -114,7 +117,8 @@ export function installFromHere(win, doc, deps) {
     if (!(box.pot + box.isa > 0)) { out.innerHTML = '<div class="alert alert-info">Put in the money you have today to test from.</div>'; return; }
     if (mode === 'flat' && !(amount > 0)) { out.innerHTML = '<div class="alert alert-info">Put in the amount a year you want to test, or choose the plan’s own steps.</div>'; return; }
     // a year after tax, as typed, to a year before tax on the plan's own bands (the way back "Try a strategy" uses)
-    const settingsAt = (f) => (mode === 'flat' ? fromHereSettingsOf(b.s, { ...box, incomeYear: d.tryIncomeYearOf(amount * f / 12, b.sc, b.ctx) }) : scaleIncomeOf(fromHereSettingsOf(b.s, box), f));
+    // (7.29.0) the plan's own steps at the plan's own amount are the copy itself, unrounded: the test today every page runs
+    const settingsAt = (f) => (mode === 'flat' ? fromHereSettingsOf(b.s, { ...box, incomeYear: d.tryIncomeYearOf(amount * f / 12, b.sc, b.ctx) }) : f === 1 ? fromHereSettingsOf(b.s, box) : scaleIncomeOf(fromHereSettingsOf(b.s, box), f));
     const token = {}; win._fhRun = token;
     out.style.minHeight = (out.offsetHeight || 0) + 'px';
     out.innerHTML = '<div class="loading"><div class="spinner"></div>Running the test from here…</div>';

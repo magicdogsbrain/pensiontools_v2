@@ -30,6 +30,7 @@ import { heldSettingsOf, ladderGapsOf, keptAssetsOf } from './keepTest.js';
 import { FAMILY } from './lasts.js';
 import { ROW_IDS, MARKET_IDS, HELD_IDS, ROW_CHANGE, stressKeyOf, stressSpendOf, lockedLadderOf } from './stressPanel.js';
 import { contextFor } from '../../reading/context.js';
+import { testTodayOf } from '../../reading/testToday.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const num = (v) => (Number.isFinite(+v) ? +v : 0);
@@ -52,13 +53,20 @@ function rowFigures(a) {
  *   effective ones (answers/plan/review.js reviewSettingsOf: the pots entered, from today) — never saved. With neither, every
  *   row is as in 7.9.0.
  */
-export function runStressRow(plan, { today, row, onProgress = null, weighted = undefined, whole = false, settings: given = null } = {}) {
+export function runStressRow(plan, { today, row, onProgress = null, weighted = undefined, whole = false, settings: given = null, fromToday = false } = {}) {
   const id = typeof row === 'string' ? row : row && row.id;
   if (!ROW_IDS.includes(id)) throw new Error('runStressRow: no row called "' + id + '"');
   const ctx = contextFor(plan, { today });
   const now = ctx.now;
   const tell = (done, total) => { if (typeof onProgress === 'function') onProgress(done, total); };
-  const settings = isObj(given) ? given : effectiveStressSettings(plan, { now });
+  // (7.29.0) the full view (`fromToday`, its engine worker): the test today (src/reading/testToday.js), a plan in its drawing
+  // years runs its rows from today's figures, as every page's one test does there. The simple view, and a plan not yet
+  // drawing, on the plan's own reading, as before (its As planned is its "Does it last?"). What is held is read as it was.
+  const T = isObj(given) ? null : fromToday ? testTodayOf(plan, ctx) : null;
+  const drawing = !!(T && T.drawing);
+  const own = isObj(given) || T ? null : effectiveStressSettings(plan, { now });
+  const settings = isObj(given) ? given : T ? T.settings : own;
+  const base = isObj(given) ? given : T ? T.base : own;
   const strategyId = settings.strategyId || 'pots-and-valves';
   const family = FAMILY.includes(strategyId);
   const weigh = weighing({ weighted });
@@ -70,11 +78,12 @@ export function runStressRow(plan, { today, row, onProgress = null, weighted = u
     return { family, cutsOn: family && !cfg.disableProtection, cutPct: Math.round((1 - (cfg.protectionMult ?? 0.8)) * 100), months: cfg.consecutiveLimit ?? 3 };
   };
   tell(0, 1);
-  const ladder = lockedLadderOf(plan, strategyId);
-  if (MARKET_IDS.includes(id) && ladder) return done({ na: 'lockedLadder' });
+  const lockedL = lockedLadderOf(plan, strategyId);
+  const ladder = drawing ? null : lockedL;   // (7.29.0) a plan drawing: its ladder is today's, for the years left
+  if (MARKET_IDS.includes(id) && lockedL) return done({ na: 'lockedLadder' });
   if (id === 'prices' && !family) return done({ na: 'todaysPrices' });
   const change = ROW_CHANGE[id];
-  const doc = ladder ? plan.planDocument : null;
+  const doc = lockedL ? plan.planDocument : null;
 
   // the one test on a copy of the settings, the row on it; weighing, the run followed on to the weighting age with the same row
   const one = (s, rowChange) => {
@@ -97,12 +106,12 @@ export function runStressRow(plan, { today, row, onProgress = null, weighted = u
   if (HELD_IDS.includes(id)) {
     const rec = normaliseHoldings(plan && plan.holdings);
     const mine = keptAssetsOf(rec).filter((k) => k.as === 'mine');
-    if (ladder) {
+    if (lockedL) {
       if (change.held && !mine.some((k) => k.counted)) return done({ na: 'notCounted' });
       return done(heldLadder(plan, doc, { today, shock: change.held, level: ctx.level, count: () => { runs += 1; } }));
     }
     if (change.held && !mine.some((k) => k.counted && k.value > 0)) return done({ na: 'notCounted' });
-    return done(one(heldSettingsOf(settings, rec, { withExpected: true, shock: change.held || null, now, whole: whole === true }), {}));
+    return done(one(heldSettingsOf(base, rec, { withExpected: true, shock: change.held || null, now, whole: whole === true }), {}));
   }
   if (id === 'asPlanned' && ladder) {
     // a locked ladder is its document's own run (runLasts): never priced again; its weighted figure the one it was locked with

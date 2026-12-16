@@ -70,11 +70,11 @@ self.onmessage = async (e) => {
       const fn = type === 'household' ? runHousehold : type === 'householdSurvivor' ? runSurvivor : runCare;
       post({ id, result: cloneSafe(fn(payload.plan, payload.partner, { ...(payload.boxes || {}), today: payload.today, ...(type === 'household' ? { limit: payload.limit || null, need: payload.need == null ? null : payload.need } : {}), onProgress })) });
     } else if (type === 'mixCompare') {   // "Compare allocations": the simple view's "Which mix lasts best?" (mixRun.js), the eight cells on the plan and the day
-      post({ id, result: cloneSafe(runMixCompare(payload.plan, { today: payload.today, onProgress: (i, n) => self.postMessage({ id, progress: { i, n, name: '' } }) })) });
+      post({ id, result: cloneSafe(runMixCompare(payload.plan, { today: payload.today, fromToday: true, onProgress: (i, n) => self.postMessage({ id, progress: { i, n, name: '' } }) })) });
     } else if (type === 'stressRow') {   // "Try the bad years" (7.9.0): one row on the plan as stored
       // (7.14.0, the Review) the same row on a what-if copy of the settings from today's figures, counted without weighing
       const own = { ...(payload.settings && typeof payload.settings === 'object' ? { settings: payload.settings } : {}), ...(payload.weighted === false ? { weighted: false } : {}) };
-      post({ id, result: cloneSafe(runStressRow(payload.plan, { today: payload.today, row: payload.row, ...own })) });
+      post({ id, result: cloneSafe(runStressRow(payload.plan, { today: payload.today, row: payload.row, fromToday: true, ...own })) });   // (7.29.0) the full view: from today's figures
     } else if (type === 'keepRetest') {   // "Test what you keep against your plan" (7.7.0): the simple view's own run (keepRun.js) on the plan as stored and the day
       post({ id, result: cloneSafe(runKeepRetest(payload.plan, { today: payload.today, onProgress: (i, n) => self.postMessage({ id, progress: { i, n, name: '' } }) })) });
     } else if (type === 'saver') {   // "Am I on course?" (lead4.md R6): question B on the plan's figures, as the simple view's worker runs it

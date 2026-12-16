@@ -430,7 +430,6 @@ function lastsSection(rv) {
     h += '<div class="machine-scroll rv-chart">' + lineChartSvg(d.stillGoing, { pct: true, valueFmt: pc, xLabel: (i) => 'Age ' + age(i), tip: (v, i) => 'Age ' + age(i) + ': ' + pc(v) + ' of futures still going', label: 'Chance your plan is still going, year by year' }) + '</div>';
     h += '<p class="hint">The line: the share of futures still paying in full at each age, from 100% today to ' + esc(pc(d.chance)) + ' at ' + d.endAge + '.</p>';
   }
-  if (rv.household && rv.household.text) h += '<p data-rv-household="1">' + esc('With your partner\'s plan: ' + rv.household.text) + '</p>' + go('household', '', 'Both plans together on Household');
   return h + go('stress', 'fromhere', 'This test on its own page (Stress Tester, From here)');
 }
 

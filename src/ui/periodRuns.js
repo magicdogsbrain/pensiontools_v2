@@ -13,8 +13,8 @@
  *   recordBeforeOf(sc, plans, box, run)  the same test from the record before the latest, its pots and its day: { chance, month } or null
  *   levelsOf(points, chanceAt, o)        Careful, Balanced and Bold: the most of the plan's income each pays in full (Review.levelSearch)
  */
-import { potsFromWords } from '../reading/potsFrom.js';
-import { fromHereOf, fromHereSettingsOf, fromHereStartOf, scaleIncomeOf } from '../services/FromHere.js';
+import { lastsFromWords, fromTodayRunOf } from '../reading/testToday.js';
+import { fromHereOf, scaleIncomeOf } from '../services/FromHere.js';
 import { headlineChanceOf, futureCountOf } from '../services/FutureTiming.js';
 import { latestChangeOf } from '../services/WayChange.js';
 import { levelSearch } from '../services/Review.js';
@@ -24,22 +24,20 @@ import { contextFor } from '../reading/context.js';
 import { lastsInputOf, enginePlanOf } from '../reading/gather.js';
 import { levelsWorking } from './reviewView.js';
 
-/** Where today's figures come from, in words (tryPotFromRecord gives the month in words): the latest record, what you hold, or the plan's own figures. */
-export const lastsFromWords = (start, settings = null) => (start && start.rec ? (start.rec.pension.source === 'hold' ? 'what you hold (' + start.rec.pension.month + ')' : 'your record for ' + start.rec.pension.month)
-  // (7.26.0) a plan that has stopped and is not locked, read from what is held (PlanReading.withHeldPots): said where from
-  : settings && settings.potsFrom && settings.potsFrom.from ? 'what you hold, ' + potsFromWords(settings.potsFrom).said : 'the plan\'s own figures');
+/** Where today's figures come from, in words (7.29.0: the one reader of the test today, src/reading/testToday.js). */
+export { lastsFromWords };
 
 /** The other amounts the Review runs, in its order, as shares of the plan's income changed (percent). */
 export const AMOUNT_STEPS = Object.freeze([-10, 10, -20, 20]);
 
 /**
- * The From here box and settings the Review runs: today's figures, the years left, the plan's own steps. `start` is
- * tryStartOf's; `planOf(settings)` builds the engine's plan on the day (FromHere.fromHereStartOf, as the From here tab).
+ * The From here box and settings the Review runs: today's figures, the years left, the plan's own steps (7.29.0: the one
+ * reader of the test today, src/reading/testToday.js fromTodayRunOf). `start` is tryStartOf's; `planOf(settings)` builds the
+ * engine's plan on the day.
  */
 export function reviewRunsOf(s, start, planOf) {
-  const at = fromHereStartOf(s, start, planOf);
-  const box = { way: s.strategyId || 'pots-and-valves', pot: start && start.pot != null ? +start.pot : 0, isa: start ? +start.isa || 0 : 0, years: Math.max(1, Math.min(45, Math.round(+at.yearsLeft || 1))), lived: at.lived, mode: 'steps', today: at.today };
-  return { box, settings: fromHereSettingsOf(s, box) };
+  const { box, settings } = fromTodayRunOf(s, start, planOf);
+  return { box, settings };
 }
 
 export function runnersOf(d) {

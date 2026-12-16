@@ -21,8 +21,8 @@
  * typically, and the income that arrives whatever markets do (life.js floorAt: State Pension and other income, after tax,
  * today's money) in the years worth naming. Plain data out.
  */
-import { effectiveStressSettings } from '../../services/PlanReading.js';
 import { contextFor } from '../../reading/context.js';
+import { testTodayOf } from '../../reading/testToday.js';
 import { planFor, oneTestRun } from './lastsRun.js';
 import { oneAnswer } from '../../services/OneAnswer.js';
 import { planToAgeOf } from '../shared/rules.js';
@@ -38,8 +38,9 @@ const plain = (v) => JSON.parse(JSON.stringify(v, (k, x) => (typeof x === 'funct
 const isLocked = (plan) => !!(plan && plan.decisionTool && plan.decisionTool.settings && plan.decisionTool.settings.locked);
 
 function settingsOf(plan, today) {
-  const now = contextFor(plan, { today }).now;
-  return { now, settings: effectiveStressSettings(plan, { now }) };
+  // (7.29.0) the test today (src/reading/testToday.js): a plan drawing from today's figures and the years left, as every page
+  const ctx = contextFor(plan, { today });
+  return { now: ctx.now, settings: testTodayOf(plan, ctx).settings };
 }
 
 /** How the plan takes its tax-free part from today (the run's own config, after the years already lived): 'ufpls', 'drawdown' or 'phased'. */

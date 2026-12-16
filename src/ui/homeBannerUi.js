@@ -2,16 +2,17 @@
  * The classic page's next-step banner (7.10.0; research/v7/replan-nov-2026.md §6.4, spec-7100 §5): the very reading the new
  * app's plan home makes (answers/plan/home.js homeOf), so the two apps never give different to-dos. The banner shows the
  * home's first thing due, in the new app's words (the rail's next sentence, its button):
- *   - a month or a tax year to record → the Decision tab (a partner's month opens that plan);
- *   - the review, off course, "did you stop work?", an age, a partner's plan → the planner's own page for it
+ *   - a month or a tax year to record → the Decision tab;
+ *   - the review, off course, "did you stop work?", an age → the planner's own page for it
  *     (plannerActionOf; 7.13.0: one app, so nothing here leads to the question app any more);
  *   - a closed plan's way on → the plan that carries it on ({ kind: 'plan' }).
  * With nothing due: a plan Moving by its agreement says so, as the new app's home does ("You accepted what you hold on …");
  * any other plan not locked gets the onboarding chain (NextStep.nextStepFor); a locked one its stage's sentence, as
  * information.
  *
- * Every plan in the account is read (as the new app reads them: upgraded, a newer or unreadable one marked), so a linked
- * partner and a closed plan's successor are found as the new app finds them. Nothing is written on open.
+ * Every plan in the account is read (as the new app reads them: upgraded, a newer or unreadable one marked), so a closed
+ * plan's successor is found as the new app finds it. (7.29.0) A linked partner's to-dos are left out: only the Household tab
+ * reads another plan. Nothing is written on open.
  *
  * The ×: on a to-do that may be put away, "Not now", stored on the plan (ScenarioRepository.saveActivePlanTasks: the stored
  * plan read afresh, one key added, no stamp) — the new app's home and a partner's device then see the same; on anything else,
@@ -103,7 +104,8 @@ export function plannerActionOf(href) {
 export function homeBannerOf(entries, activeId, { today, stage = null, budget = {}, stress = {}, decision = {}, fromAnswer = false } = {}) {
   let h = null;
   try { h = homeOf(entries, activeId, { today }); } catch (e) { h = null; }
-  const it = h && h.found && h.todo && h.todo.items.length ? h.todo.items[0] : null;
+  // (7.29.0) the plan's own to-dos only: a linked partner's month or tax year is theirs, read on the Household tab, never here
+  const it = h && h.found && h.todo && h.todo.items.length ? h.todo.items.find((x) => x && !x.planId) || null : null;
   if (it) {
     const b = it.button || null;
     const words = it.planId

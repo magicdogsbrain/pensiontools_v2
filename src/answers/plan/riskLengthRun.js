@@ -19,8 +19,8 @@
  *
  * Nothing is reimplemented and nothing is written: the plan is read, never changed. Plain data out.
  */
-import { effectiveStressSettings } from '../../services/PlanReading.js';
 import { contextFor } from '../../reading/context.js';
+import { testTodayOf } from '../../reading/testToday.js';
 import { planFor, oneTestRun } from './lastsRun.js';
 import { planToAgeOf } from '../../services/AgeConvention.js';
 import { gridOf, cellSettings, shareOf, ownLengthOf, mixReads } from './riskLength.js';
@@ -28,8 +28,9 @@ import { gridOf, cellSettings, shareOf, ownLengthOf, mixReads } from './riskLeng
 const plain = (v) => JSON.parse(JSON.stringify(v, (k, x) => (typeof x === 'function' ? undefined : (typeof x === 'number' && !Number.isFinite(x)) ? null : x)));
 
 function settingsOf(plan, today) {
-  const now = contextFor(plan, { today }).now;
-  return { now, settings: effectiveStressSettings(plan, { now }) };
+  // (7.29.0) the test today (src/reading/testToday.js): a plan drawing from today's figures and the years left, as every page
+  const ctx = contextFor(plan, { today });
+  return { now: ctx.now, settings: testTodayOf(plan, ctx).settings };
 }
 
 /** One run of the plan's own test on these settings: whether it can be bought, how often it lasts, to what age. */

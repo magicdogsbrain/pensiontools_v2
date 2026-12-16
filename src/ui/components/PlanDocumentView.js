@@ -26,6 +26,7 @@ import { LABELS } from '../../reading/labels.js';
 import { yearTakenOf } from '../../reading/income.js';
 import { takesAsDrawn } from '../../services/BeforeTax.js';
 import { monthsOf } from '../../services/PaidYear.js';
+import { potsAsOfWords, startedAtLock, pricedWholeFirstYear } from '../../reading/drawingToday.js';
 import { FACT, factId } from '../../reading/facts.js';
 import { GUARDRAIL_FACTS, TAKEN_FACTS, PLAN_MIX_SLOTS, POT_FROM_FIND, sentenceHtml } from '../../reading/sentenceMarks.js';
 import { planYearSentence, stepSentence, ladderSentence, potSentence, WHERE_KEYS, stepKeysOf, STEP_FINDS } from '../../reading/where.js';
@@ -42,38 +43,35 @@ function table(head, rows) {
     + rows.map((r) => '<tr>' + r.map((c) => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
 }
 
-const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-/**
- * A plan locked after its year 0 (6.50.0: `pots.asOfPlanYear`): the plan year its pots belong to, and the month they were
- * entered in ('November 2026'), from the document's own year 0 and `timing.monthsIntoYear`. Null for every other document.
- */
-export function potsAsOfWords(doc) {
-  const d = doc || {};
-  const n = Math.round(+(d.pots && d.pots.asOfPlanYear) || 0);
-  const y0 = +(d.timing && d.timing.firstTaxYear) || +(d.assumptions && d.assumptions.firstTaxYear) || 0;
-  if (!(n > 0) || !(y0 > 0)) return null;
-  const m = Math.max(0, Math.min(11, Math.round(+(d.timing && d.timing.monthsIntoYear) || 0)));
-  const idx = 3 + m;   // April is month 0 of a plan year
-  return { planYear: n, month: MONTH_NAMES[idx % 12] + ' ' + (y0 + n + Math.floor(idx / 12)), monthsLeft: 12 - m };
-}
-
-/**
- * Had the plan's income started on the day it was locked (6.51.0)? A document locked in a later plan year (potsAsOfWords),
- * on its year 0's pots (`pots.asOfPlanYear` 0, written), or on or after 6 April of its year 0. Its header and its
- * assumptions then say "Plan started"; every other document "Plan starts".
- */
-export function startedAtLock(doc) {
-  const d = doc || {};
-  if (potsAsOfWords(d) || (d.pots && d.pots.asOfPlanYear === 0)) return true;
-  const y0 = +(d.timing && d.timing.firstTaxYear) || +(d.assumptions && d.assumptions.firstTaxYear) || 0;
-  const at = d.lockedAt ? new Date(d.lockedAt) : null;
-  return y0 > 0 && !!at && Number.isFinite(at.getTime()) && at.getTime() >= new Date(y0, 3, 6).getTime();
-}
+// potsAsOfWords and startedAtLock moved to src/reading/drawingToday.js (7.29.0), shared with the simple view's plan page
+export { potsAsOfWords, startedAtLock, pricedWholeFirstYear };
 
 /** When the document's own sentences were written: on the lock's day, or on the day it was written after it. */
 export function writtenWhen(doc) {
   const d = doc || {};
   return d.createdAt && dateGB(d.createdAt) !== dateGB(d.lockedAt) ? 'As written on ' + dateGB(d.createdAt) : 'As written when the plan was locked';
+}
+
+/**
+ * (7.29.0) The document's "locked when its gilt ladder cost more than its pots" line, read against the test today (`a`:
+ * src/ui/testTodayView.js testTodayAnswerOf; null while it runs). Said with its advice (unlock, lower the income, lock again)
+ * only when today's test cannot buy the plan either; when it can, what is true, once: what the document priced, and what the
+ * plan does from today's figures. '' for a document without the line, and while the test runs.
+ */
+export function lockedShortTodayHtml(doc, a) {
+  const ls = lockedShortOf(doc);
+  if (!ls || !a) return '';
+  const short = '£' + ls.short.toLocaleString('en-GB');
+  if (a.cannot) return '<div class="alert alert-warning" id="pdLockedShort" data-locked-short="cannot">' + esc(PLAN.lockedShort.replace('{short}', short)) + '</div>';
+  const priced = 'When this plan was locked, its gilt ladder was priced at ' + short + ' more than its pots'
+    + (pricedWholeFirstYear(doc) ? ', for the whole of its first tax year, though part of that year had already been drawn when the pots were read' : '') + '.';
+  return '<p class="hint" id="pdLockedShort" data-locked-short="lasts">' + esc(priced + ' ' + a.sentence) + '</p>';
+}
+
+/** (7.29.0) The test today's answer at the head of "Where you are" (`a` as above; null while it runs). */
+export function testTodayLeadHtml(a) {
+  if (!a) return '<div id="pdTestToday" data-test-today="working"><p class="hint" style="margin:4px 0 0;">Testing your plan from today’s figures…</p></div>';
+  return '<div id="pdTestToday">' + a.html + '</div>';
 }
 
 /**
@@ -153,6 +151,32 @@ export function holdingsAtLockHtml(doc) {
 }
 
 /**
+ * (7.29.0) The rotation's later years in the year-by-year table: { row(x) → x with that year's rung in `contract`, words } for a
+ * Gilt ladder + rotation document whose rungs are stored, else null. A rung pays its year in the middle future when fewer than
+ * half the futures tested made the rotation (signature.triggeredShare); otherwise the row stays as stored and the words say
+ * what pays those years. Read only: the document is never rewritten.
+ */
+export function rotationRowsOf(doc) {
+  const st = doc && doc.strategy;
+  if (!st || st.id !== 'gilt-rotation' || !st.r || !st.r.plan || !Array.isArray(st.r.plan.years)) return null;
+  const sig = st.r.signature || {};
+  const need = new Map(st.r.plan.years.filter((y) => y && typeof y.from === 'string' && y.from.startsWith('rung-')).map((y) => [y.from, +y.need || 0]));
+  const share = Number.isFinite(+sig.triggeredShare) ? +sig.triggeredShare : null;
+  const paysInMiddle = share != null && share < 0.5;
+  const cut = Number.isFinite(+sig.rotateCutAge) ? Math.round(+sig.rotateCutAge) : null;
+  const fall = Number.isFinite(+sig.rotateTrigger) ? Math.round(+sig.rotateTrigger) : 30;
+  const inTen = share == null ? '' : ' In the futures tested it was made in about ' + Math.round(share * 100) + ' in 100.';
+  const words = (cut ? 'From age ' + (cut + 1) + ', each' : 'Each') + ' later year is paid by the rung bought for it'
+    + (paysInMiddle ? ', shown under "By contract"' : '') + ', unless shares fall ' + fall + '% below their high: then the rungs for those years are sold for shares, and those years are paid from the shares instead.' + inTen;
+  const row = (x) => {
+    const n = x && typeof x.source === 'string' ? need.get(x.source) : 0;
+    if (!paysInMiddle || !(n > 0) || +x.contract > 0) return x;
+    return { ...x, contract: Math.round(n), market: Math.max(0, Math.round((+x.market || 0) - n)) };
+  };
+  return { row, words };
+}
+
+/**
  * The whole document.
  * @param {object} doc
  * @param {object} r  { strategyCard(r, p, opts) → html, staircaseSvg(layersArgs) → svg, whereAmI: html to place at the top,
@@ -165,9 +189,13 @@ export function planDocumentHtml(doc, r = {}) {
   const t = d.timing;
   let h = '<div class="card pd">';
   h += planDocumentHeaderHtml(d, { steps: r.steps });
-  // 7.12.0: locked when its gilt ladder cost more than its pots — said once, at the top (V7's words)
+  // 7.12.0: locked when its gilt ladder cost more than its pots — said once, at the top (V7's words). (7.29.0) A plan in its
+  // drawing years (`r.today` handed in: the test today's answer, or null while it runs) says it only when today's test cannot
+  // buy the plan either; the page fills the slot when the answer is in
+  const today = r.today !== undefined;
   const ls = lockedShortOf(d);
-  if (ls) h += '<div class="alert alert-warning" id="pdLockedShort">' + esc(PLAN.lockedShort.replace('{short}', '£' + ls.short.toLocaleString('en-GB'))) + '</div>';
+  if (today) h += ls ? '<div id="pdLockedShortSlot">' + lockedShortTodayHtml(d, r.today) + '</div>' : '';
+  else if (ls) h += '<div class="alert alert-warning" id="pdLockedShort">' + esc(PLAN.lockedShort.replace('{short}', '£' + ls.short.toLocaleString('en-GB'))) + '</div>';
   if (r.notice) h += r.notice;
   if (r.whereAmI) h += r.whereAmI;
   // The timing sentence is the snapshot's (its "in 9 months" was counted on the day it was written): say so, or it reads as
@@ -205,7 +233,13 @@ export function planDocumentHtml(doc, r = {}) {
     const grossOf = (x) => { const k = x.y - lived; return share == null ? x.gross : Math.round(yearTakenOf(x.gross, { p: k < 0 ? null : P, k: Math.max(0, k), share, bands: d.assumptions, fixed: (+x.sp || 0) + (+x.other || 0) })); };
     const head = ['Plan year', 'Tax year', 'Age', share == null ? 'Income as locked (every pound counted as taxed)' : 'Income before tax', 'State Pension', 'Other / DB', ...(anyLumpUse ? ['From a lump sum'] : []), anyContract ? 'By contract' : 'From the pot', 'From the market'];
     if (anyLump) head.push('Lump sums');
-    const rows = d.timeline.map((x) => {
+    // (7.29.0) Gilt ladder + rotation: the years above the cut age are paid by the rungs bought for them unless the rotation is
+    // made. The stored timeline counts those rungs in neither column (its "By contract" stops at the cut age); the rungs are in
+    // the document (strategy.r.plan.years), so each such year's rung is shown where it pays — by contract — in the middle
+    // future when most futures never rotate, and the rule is said under the table
+    const rot = rotationRowsOf(d);
+    const rows = d.timeline.map((x0) => {
+      const x = rot ? rot.row(x0) : x0;
       const gross = grossOf(x);
       const fromPot = anyContract ? x.contract : Math.max(0, gross - x.sp - x.other - (x.lump || 0));
       const cells = [String(x.y) + (x.lived ? ' <span class="hint">lived</span>' : '') + (x.cashYear ? ' <span class="hint">cash year</span>' : '') + (!x.lived && P && monthsOf(P, x.y - lived) < 12 ? ' <span class="hint">part year</span>' : ''), esc(x.taxYear), String(x.age), gbp(gross), x.sp ? gbp(x.sp) : '—', x.other ? gbp(x.other) : '—', ...(anyLumpUse ? [x.lump ? gbp(x.lump) : '—'] : []), fromPot ? gbp(fromPot) : '—', x.market ? gbp(x.market) : '—'];
@@ -217,10 +251,11 @@ export function planDocumentHtml(doc, r = {}) {
     const asOf = potsAsOfWords(d);
     tl += '<div class="section-title" style="font-size:13px;margin-top:10px;">Year by year</div>' + table(head, rows)
       + '<p class="hint">' + (share == null ? 'Income as locked is the total for the year in today\'s money, counted as if every pound were taxed.' : 'Income before tax is what is taken in the year (a part year: its months, from the month the plan starts to March), in today\'s money, with a tax-free part taken as the plan takes it.') + ' "From the market" is the median future\'s contribution over and above the guaranteed layers' + (anyContract ? ' and the rungs bought by contract' : '') + '.'
+      + (rot ? ' ' + esc(rot.words) : '')
       + (asOf ? ' The plan was locked in plan year ' + asOf.planYear + ', on the pots as they stood in ' + esc(asOf.month) + ': plan year ' + asOf.planYear + ' here is the twelve months from that month, at plan year ' + asOf.planYear + '\'s figures, and each later year the twelve months after it. The years marked "lived" had already been lived: they show the plan\'s own figures, and nothing was run or bought for them.' : '')
       + '</p>';
   }
-  h += section('1. Timeline — your age against the tax years', tl, { open: true, sub: 'what you planned to take, and who pays it' });
+  h += section('1. Timeline — your age against the tax years', tl, { open: true, sub: (today ? writtenWhen(d) + ': ' : '') + 'what you planned to take, and who pays it' });
 
   // Strategy
   let st = '';
@@ -251,7 +286,7 @@ export function planDocumentHtml(doc, r = {}) {
       + table(['Plan year', 'Shares', 'Bonds', 'Cash'], d.targetMix.map((m, i) => [String(m.y), ...[[m.equity, 'shares'], [m.bond, 'bonds'], [m.cash, 'cash']].map(([v, b]) => (i === 0 ? markFact(PLAN_MIX_SLOTS[b], esc(String(v))) : esc(String(v))) + '%')]))   // the plan's own mix: its first year marked (mix.plan.#), as the move step says it
       + '<p class="hint">' + esc(mixWords(d.strategy?.id, { allocMode: P.allocation?.allocMode })) + '</p>';
   }
-  h += section('3. Portfolio — what you held, and what the plan was priced on', pf);
+  h += section('3. Portfolio — what you held, and what the plan was priced on', pf, today ? { sub: writtenWhen(d) } : {});
 
   // Assumptions + how the Decision tool runs it
   const A = d.assumptions || {}, DR = d.decisionRun || {};
@@ -283,7 +318,7 @@ export function planDocumentHtml(doc, r = {}) {
     + '<li>Each month you enter: ' + (DR.monthlyAsks || []).map(esc).join(' · ') + '.</li>'
     + '<li>' + esc(decisionRunWords(d.strategy?.id)) + '</li>'
     + '<li>The tax-year wizard each April takes the next step from this document\'s schedule, uplifted by the CPI you enter.</li></ul>';
-  h += section('4. Assumptions and how the Decision tool runs it', as);
+  h += section('4. Assumptions and how the Decision tool runs it', as, today ? { sub: writtenWhen(d) } : {});
 
   // Getting there (6.7.0): the locked accumulation path for a plan that starts later
   if (d.accumulation && d.accumulation.potNow == null) {
@@ -517,9 +552,10 @@ export function strategyNameOf(st) {
 /**
  * The "where you are" strip. `opts` (step F2, lead4.md D6, D7): `steps`, the reading's income steps (src/reading/income.js
  * incomeStepsOf: each step a year before tax as it is taken), and `year`, this tax year's lines already drawn
- * (src/ui/thisYearHtml.js: `plan` the year as set up, `changed` the line when the plan's figure differs).
+ * (src/ui/thisYearHtml.js: `plan` the year as set up, `changed` the line when the plan's figure differs). `lead` (7.29.0): html
+ * said first, under the heading — the test today's answer on a plan in its drawing years.
  */
-export function whereAmIHtml(w, g = null, { steps = null, year = null, pot = true } = {}) {
+export function whereAmIHtml(w, g = null, { steps = null, year = null, pot = true, lead = '' } = {}) {
   if (!w) return '';
   const parts = [];
   if (w.saving && w.beforeStart) {
@@ -567,7 +603,8 @@ export function whereAmIHtml(w, g = null, { steps = null, year = null, pot = tru
   if (lad) parts.push(sentenceHtml(lad, lad.figures, { keys: WHERE_KEYS[lad.id] }, esc));
   // the guardrail reading (7.9.0; services/PlanDocument.js guardrailOf, passed in by the page): the words V7 says
   const guard = g && STRESS_ON.guardrail && STRESS.guardrail[g.state] ? '<p class="hint" id="planDocGuardrail" data-guardrail="' + esc(g.state) + '" style="margin:6px 0 0;">' + fillSlotsMarked(STRESS.guardrail[g.state], g.slots, GUARDRAIL_FACTS) + esc(g.cutsOn ? ' ' + STRESS.guardrail.cuts : '') + '</p>' : '';
-  return '<div class="alert alert-info pd-where"><div class="section-title" style="font-size:13px;">Where you are — ' + esc(dateGB(w.today)) + '</div><p style="margin:4px 0 0;">' + parts.join(' ') + '</p>' + guard + (year && year.changed ? year.changed : '') + '</div>';
+  // (7.29.0) `lead`: the test today's answer (testTodayLeadHtml), first under the heading, in the words every page says it
+  return '<div class="alert alert-info pd-where"><div class="section-title" style="font-size:13px;">Where you are — ' + esc(dateGB(w.today)) + '</div>' + (lead || '') + '<p style="margin:4px 0 0;">' + parts.join(' ') + '</p>' + guard + (year && year.changed ? year.changed : '') + '</div>';
 }
 /** The same, escaped, with the slots that hold a figure of the fact register marked (lead4.md G1). */
 const fillSlotsMarked = (t, slots, marks) => String(t).split(/(\{\w+\})/).map((piece) => {

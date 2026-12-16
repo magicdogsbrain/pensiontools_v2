@@ -15,6 +15,7 @@
  */
 import { LOCK_WORDS } from '../../reading/labels.js';
 import { READ_FAULT_WORDS } from '../../reading/readFault.js';
+import { drawingToday, pricedWholeFirstYear } from '../../reading/drawingToday.js';
 import { planStage, settingsForScreen, whereAmIFor, whereAmIInputs, moveInputs, thisMonth, historyAscending, planMoneyOf } from '../../services/PlanReading.js';
 import { moveReadingOf } from '../../reading/holdings.js';
 import { CONTRACT_STRATEGIES, planToAgeOfDefinition, guardrailOf } from '../../services/PlanDocument.js';
@@ -1344,8 +1345,16 @@ export function planPage(entries, id, stepId, { today, source = 'account' } = {}
     before: beforeReading(plan, list, now),
     locked,
     lockedOn: locked ? dayWords(lockedAtOf(plan)) : null,
-    // 7.12.0: locked when its gilt ladder cost more than its pots (an old document): said at the top of "Your plan as locked"
-    lockedShort: locked && plan.planDocument ? (() => { const x = lockedShortOf(plan.planDocument); return x ? { short: '£' + x.short.toLocaleString('en-GB') } : null; })() : null,
+    // 7.12.0: locked when its gilt ladder cost more than its pots (an old document): said at the top of "Your plan as locked".
+    // (7.29.0) A plan in its drawing years whose document priced a whole first tax year on pots read part-way through it: its
+    // shortfall counted the months already drawn twice, so it is not said here (this page reads without the engine, which
+    // prices today's ladder); "Does it last?" tests the plan from today. Every other document: its own words, as before.
+    lockedShort: locked && plan.planDocument ? (() => {
+      const x = lockedShortOf(plan.planDocument);
+      if (!x) return null;
+      try { if (pricedWholeFirstYear(plan.planDocument) && drawingToday(plan, { now }, settingsForScreen(plan, { now }))) return null; } catch { /* the document's own words, as before */ }
+      return { short: '£' + x.short.toLocaleString('en-GB') };
+    })() : null,
     readonly,
     source,
     steps,

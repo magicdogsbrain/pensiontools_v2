@@ -3,7 +3,7 @@
  * once from what needs no run, then the runs one after another through the engine worker, each filling its section as it
  * finishes. Every run is a run the planner already makes: the worker's `strategy` job on a what-if copy of the plan's
  * settings (services/FromHere.js fromHereSettingsOf / scaleIncomeOf, the copy "From here" runs), its `stressRow` job (the
- * rows of "Try the bad years", on the same copy), its `saver` job (the Accumulation answer) and its `household` job. No new
+ * rows of "Try the bad years", on the same copy) and its `saver` job (the Accumulation answer). No new
  * engine arithmetic, and nothing is saved: the page only reads.
  *
  *   installReview(win, doc, deps)   window.loadReviewUI, reviewGo, reviewPrint, reviewCopy
@@ -15,21 +15,18 @@
  */
 import { fromHereSettingsOf, fromHereOf, FROM_HERE_STEPS } from '../services/FromHere.js';
 import { reviewBaseOf, noRiseOf, LONGER_YEARS, SPEND_LESS, SPEND_MORE, SAVER_MORE_MONTHLY } from '../services/Review.js';
-import { effectiveStressSettings } from '../services/PlanReading.js';
 import { contextFor } from '../reading/context.js';
 import { lastsInputOf } from '../reading/gather.js';
 import { reviewRunsOf, runnersOf, chanceAtOf, lockCompareOf, changeCompareOf, recordBeforeOf, levelsOf, AMOUNT_STEPS, lastsFromWords } from './periodRuns.js';
-import { tryStartOf } from '../reading/tryStart.js';
+import { testTodayOf } from '../reading/testToday.js';
+import { fromHereCannotWords } from './fromHereUi.js';
 import { incomeStepsOf } from '../reading/income.js';
-import { dayKeyOf } from '../reading/clock.js';
 import { missingWords } from './draftPlanLine.js';
 import { incomeLayersRows } from './incomeLayersGraphic.js';
 import { reviewHtml, levelsWorking, noRiseWords } from './reviewView.js';
 import { entriesOf } from './homeBannerUi.js';
 import { saverVerdictOf } from '../answers/plan/saving.js';
 import { SAVER_ENV } from './saverAnswerUi.js';
-import { householdVerdictHtml } from './householdView.js';
-import { householdNamesOf } from '../answers/plan/householdRun.js';
 import { FALL_AT_START, LOWER_RETURNS_PCT, PRICES_FASTER } from '../answers/plan/stressPanel.js';
 import { lifeTimelineOf } from '../services/LifeTimeline.js';
 import { heldVsPlanFor } from './heldVsPlan.js';
@@ -38,7 +35,6 @@ import { OTHER_AS, OTHER_AS_DEFAULT } from '../services/HeldForTest.js';
 
 const pounds = (v) => '£' + Math.round(Math.abs(+v || 0)).toLocaleString('en-GB');
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const plainOf = (html) => String(html || '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, '\'').replace(/\s+/g, ' ').trim();
 
 /** The From here box and settings the Review runs (src/ui/periodRuns.js, shared with This period on the Decision Tool). */
 export { reviewRunsOf };
@@ -154,15 +150,18 @@ export function installReview(win, doc, deps) {
       const base = reviewBaseOf(sc, ctx, { settings: s, saver: v && v.ok ? v.now : null, strategyName: names[s.strategyId || 'pots-and-valves'] || null });
       let steps = null; try { steps = incomeStepsOf(sc, ctx); } catch { steps = null; }
       const stepsWords = steps && Array.isArray(steps.steps) ? steps.steps.map((st) => (st.fromAge != null ? 'from age ' + st.fromAge + ': ' : '') + pounds(st.monthAfterTax) + ' a month after tax') : [];
-      const start = tryStartOf(sc, { today: dayKeyOf(ctx.now) });
-      const { box, settings: c } = reviewRunsOf(s, start, d.strategyPlanFor);
+      // (7.29.0) the test today: the one reader every page uses (src/reading/testToday.js), so the Stress tester, From here, the
+      // plan document and this page give the same answer
+      const T = testTodayOf(sc, ctx, { planOf: d.strategyPlanFor });
+      const start = T.tried;
+      const { box, run: c } = T;
       const ladder = FROM_HERE_STEPS.map((pc) => ({ pc, chance: null }));
       const saverWanted = !!(v && v.ok && typeof d.saverRun === 'function');
       // the life timeline, compact (7.17.0): read from the plan where its test reads it; no run
       let timeline = null;
+      // (7.29.0) this plan's own marks only: another plan's dates are read on the Household tab, never here
       try {
-        const pp = ctx.partnerPlan ? ((plans || []).find((x) => x && x.id === ctx.partnerPlan.id) || ctx.partnerPlan) : null;
-        timeline = lifeTimelineOf(sc, { now: ctx.now, settings: s, partner: pp ? { plan: pp, settings: effectiveStressSettings(pp, { now: ctx.now }) } : null });
+        timeline = lifeTimelineOf(sc, { now: ctx.now, settings: s });
       } catch (e) { console.warn('review: the timeline', e); timeline = null; }
       rv = { ...base, names, stepsWords, timeline, lastsState: 'working', lastsFrom: lastsFromWords(start, s), ladder, levels: levelsWorking(), hurts: [], choices: [], compare: null, saverWanted };
       // (7.27.0) a way that pays by contract, drawing: what is held against what the plan holds today (no run of the test; a
@@ -179,7 +178,7 @@ export function installReview(win, doc, deps) {
       const one = await run(c);
       if (!alive()) return;
       const lasts = fromHereOf(one.r, one.p);
-      if (!lasts) { rv.lastsState = 'failed'; rv.lastsWhy = (one.r && one.r.reason) || 'The test could not run on these figures.'; rv.ladder = null; rv.levels = null; if (rv.heldTest && rv.heldTest.state === 'working') rv.heldTest = { state: 'failed' }; paint(); return; }
+      if (!lasts) { rv.lastsState = 'failed'; rv.lastsWhy = fromHereCannotWords({ reason: one.r && one.r.reason, wayName: names[c.strategyId || 'pots-and-valves'] || '' }); rv.ladder = null; rv.levels = null; if (rv.heldTest && rv.heldTest.state === 'working') rv.heldTest = { state: 'failed' }; paint(); return; }
       rv.lasts = lasts; rv.lastsState = 'done';
       // a plan still saving: the pots its drawing years start from, read off the run's own plan (never worked out again here)
       if (base.phase === 'saving' && one.p) rv.lastsStart = { total: Math.round((+one.p.pot || 0) + (+one.p.isa || 0)), lives: !!one.p.stopLives };
@@ -296,21 +295,6 @@ export function installReview(win, doc, deps) {
             }
           }
         } catch (e) { console.warn('review: the saver run', e); }
-      }
-
-      // 4: a plan linked to a partner's — one line, the Household tab's own verdict
-      if (ctx.partnerPlan) {
-        try {
-          const partner = (plans || []).find((x) => x && x.id === ctx.partnerPlan.id) || ctx.partnerPlan;
-          const res = await d.runInWorker('household', { plan: sc, partner, today, limit: null });
-          if (!alive()) return;
-          if (res && res.ok) {
-            const nm = householdNamesOf(sc, partner, ctx.now);
-            const html = householdVerdictHtml(res.own.combined, { ownName: nm.a, pName: nm.b, setA: effectiveStressSettings(sc, { now: ctx.now }), setB: effectiveStressSettings(partner, { now: ctx.now }), offsets: res.offsets, now: ctx.now, lasts: res.lasts || null });
-            const text = plainOf(html);
-            if (text) { rv.household = { text }; paint(); }
-          }
-        } catch (e) { console.warn('review: the household check', e); }
       }
 
       // 5: the most the plan's income can be at each level of sureness (a halving search over the same copy)

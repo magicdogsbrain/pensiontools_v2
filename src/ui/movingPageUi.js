@@ -19,7 +19,7 @@ import { movingHtml } from './movingByClassView.js';
 const INTRO = 'From working, through the years before a pension or the State Pension starts, to the age your plan is tested to: the dates, what pays each year, and the path of your mix. Everything here is information about your plan; what you do with it is your choice.';
 
 export function movingPageHtml(plan, M, { now, settings, plans = [], movingOpts = {}, win = typeof window !== 'undefined' ? window : null } = {}) {
-  const { T, BR } = movingReadingOf(plan, { now, settings, plans });
+  const { T, BR } = movingReadingOf(plan, { now, settings });   // (7.29.0) this plan only: no other plan is read here
   if (win) { win._bridgeReading = BR; win._pathYears = M.stopped || M.sameMix ? null : M.window; }
   // the facts before you stop: while work, or the years the pension is still closed, are ahead
   const facts = T && T.ok && (T.saving || (T.lock && T.lock.years > 0)) ? beforeStopHtml(beforeStopOf(plan, T, { now })) : '';

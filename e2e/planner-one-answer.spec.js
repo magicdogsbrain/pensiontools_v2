@@ -10,6 +10,9 @@
  *   - no page says "not affordable", or tells Jo to unlock and lower the income, while another gives a count
  *   - Jo linked to a partner's plan: nothing outside the Household tab mentions the partner; Household shows both
  *   - reading and running every page saves nothing: the stored plans are byte for byte the same
+ * 7.32.0: Jo's November record and Lee's (tests/fixtures/one-answer/lee-ladder-with-shares.json, made up: a locked full ladder whose
+ * record holds gilts, cash and shares) are read by kind, so every page tests what each holds and says so; the same walk runs
+ * for both.
  * With WALK_DIR set, every page's text is written there, at desktop width and at 390px. No sideways scroll. Firebase is never
  * reached (`outside: 'block'`).
  */
@@ -23,6 +26,8 @@ test.use({ outside: 'block' });
 const GUEST_KEY = 'pt_guest_scenarios';
 const NOW = '2026-12-11T12:00:00.000Z';
 const JO = JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'one-answer', 'jo-locked-part-year.json'), 'utf8'));
+const LEE = JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'one-answer', 'lee-ladder-with-shares.json'), 'utf8'));
+const HELD_WORDS = 'Tested on what you hold, from your record for November 2026';
 const SAM = (() => {
   const p = JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'plans', '10-couple-b.json'), 'utf8'));
   return { ...p, id: 'SamOneAnswer729', name: 'Sam', isActive: false, planDetails: { ...(p.planDetails || {}), name: 'Sam’s plan' }, household: { partnerScenarioId: JO.id } };
@@ -38,10 +43,10 @@ async function plant(page, plans) {
   await expect(page.locator('#app [data-screen]')).toBeVisible();
   await page.evaluate(([k, text]) => { sessionStorage.setItem(k, text); }, [GUEST_KEY, JSON.stringify(plans)]);
 }
-async function openPlanner(page, place) {
+async function openPlanner(page, place, planId = JO.id) {
   await page.goto(PROD + V7_PATH + '#/');
   await expect(page.locator('#app [data-screen]')).toBeVisible();
-  const request = makeRequest({ planId: JO.id, place, back: '#/plans', at: NOW });
+  const request = makeRequest({ planId, place, back: '#/plans', at: NOW });
   expect(request).not.toBeNull();
   await page.evaluate(([rk, req]) => { sessionStorage.setItem(rk, req); }, [OPEN_PLACE_KEY, request]);
   await page.goto(PROD + CLASSIC_PATH);
@@ -54,11 +59,12 @@ const toTab = async (page, tab) => {
   else await page.evaluate((t) => window.switchToTab(t), tab);
 };
 const subTab = (page, attr, which) => page.evaluate(([a, w]) => document.querySelector('.sub-tab[' + a + '="' + w + '"]').click(), [attr, which]);
+let WHO = '';   // the walk's person, in the saved file names
 const save = async (page, name, sel) => {
   if (!WALK) return;
   mkdirSync(WALK, { recursive: true });
   const w = page.viewportSize().width;
-  writeFileSync(join(WALK, w + '-' + name + '.txt'), await page.locator(sel).innerText());
+  writeFileSync(join(WALK, w + '-' + WHO + name + '.txt'), await page.locator(sel).innerText());
 };
 
 /** "From today's figures, to age 92: of 1,000 futures, 948 …" and "That is 94.8% of the futures, from age 63 to 92" → the figures. */
@@ -80,12 +86,12 @@ async function readReview(page) {
   return { sentence, hint, all, hist };
 }
 
-test.describe('7.29.0: one answer from today\'s figures, on every page', () => {
-  test('Jo: the Review, the Stress tester, From here and the plan document agree; History and Strategies read the same test; nothing is saved', async ({ page }) => {
-    test.setTimeout(900_000);
-    await plant(page, [{ ...JO, isActive: true }]);
+/** The walk of every page for one plan: the same count, percentage, years and age on each, on what is held. */
+async function walkPages(page, plan, way) {
+    WHO = plan.name.toLowerCase() + '-';
+    await plant(page, [{ ...plan, isActive: true }]);
     const before = await stored(page);
-    await openPlanner(page, 'test');
+    await openPlanner(page, 'test', plan.id);
 
     const R = await readReview(page);
     const F0 = figuresOf(R.sentence, R.hint);
@@ -104,7 +110,8 @@ test.describe('7.29.0: one answer from today\'s figures, on every page', () => {
       const sentence = (await head.locator('[data-test-today-count]').innerText()).trim();
       expect(sentence).toBe(R.sentence);
       expect(figuresOf(sentence, await head.innerText())).toEqual(F0);
-      await expect(page.locator('#mcStartSummary')).toContainText('Tested from today’s figures: the pension from your record for November 2026');
+      await expect(page.locator('#mcStartSummary')).toContainText(HELD_WORDS);
+      expect(sentence).toMatch(/^On what you hold today, to age /);
       const all = await page.locator('#stress-content').innerText();
       expect(all).not.toMatch(/not re-priced|This is your locked plan's ladder|Not affordable/);
       await noSideways(page);
@@ -147,12 +154,13 @@ test.describe('7.29.0: one answer from today\'s figures, on every page', () => {
       const pct = /That is ([^ ]+) of the futures, from age (\d+) to (\d+)/.exec(t);
       expect({ futures: count[1], full: count[3] || count[2], pct: pct[1], from: pct[2], to: pct[3], age: pct[3] }).toEqual({ futures: F0.futures, full: F0.full, pct: F0.pct, from: F0.from, to: F0.to, age: F0.age });
       expect(t).not.toMatch(/cannot be bought|not affordable/i);
+      await expect(page.locator('#fhStartNote')).toContainText('on what you hold');
       await noSideways(page);
       await save(page, 'stress-from-here', '#stress-content');
     });
 
     await test.step('the plan document: "Where you are" starts with the same sentence; no advice to unlock', async () => {
-      await openPlanner(page, 'document');
+      await openPlanner(page, 'document', plan.id);
       const lead = page.locator('#pdTestToday [data-test-today-count]');
       await expect(lead).toBeVisible({ timeout: LONG });
       expect((await lead.innerText()).trim()).toBe(R.sentence);
@@ -165,7 +173,7 @@ test.describe('7.29.0: one answer from today\'s figures, on every page', () => {
 
     await test.step('Strategies: the plan\'s own way, ranked on the same test', async () => {
       await toTab(page, 'strategies');
-      const row = page.locator('.cmp-matrix tbody tr').filter({ hasText: 'Gilt ladder + rotation' }).first();
+      const row = page.locator('.cmp-matrix tbody tr').filter({ hasText: way }).first();
       await expect(row).toBeVisible({ timeout: LONG });
       const t = await row.innerText();
       // "What can go wrong": the share of futures cut, to one place; the rest is the share that pays in full
@@ -173,22 +181,34 @@ test.describe('7.29.0: one answer from today\'s figures, on every page', () => {
       expect(m, t).not.toBeNull();
       expect(Math.round((100 - parseFloat(m[1])) * 10) / 10 + '%').toBe(F0.pct);
       // the ranking above it rounds the same share to a whole percent
-      const ranked = /Gilt ladder \+ rotation read →\s+lasts in [^(]*\((\d+)%, else cut\)/.exec(await page.locator('#stratPage').innerText());
+      const esc = way.replace(/[+]/g, '\\+');
+      const ranked = new RegExp(esc + ' read →\\s+lasts in [^(]*\\((\\d+)%, else cut\\)').exec(await page.locator('#stratPage').innerText());
       expect(ranked).not.toBeNull();
       expect(+ranked[1]).toBe(Math.round(parseFloat(F0.pct)));
-      expect(await page.locator('#stratPage').innerText()).toContain('Tested from today’s figures');
+      expect(await page.locator('#stratPage').innerText()).toContain(HELD_WORDS);
       await save(page, 'strategies', '#stratPage');
     });
 
     await test.step('Moving and the Decision tool read; nothing was saved', async () => {
-      await openPlanner(page, 'move');
+      await openPlanner(page, 'move', plan.id);
       await expect(page.locator('#transitionPage')).not.toBeEmpty({ timeout: LONG });
       await save(page, 'moving', '#transitionPage');
-      await openPlanner(page, 'month');
+      await openPlanner(page, 'month', plan.id);
       await expect(page.locator('#decision-entry')).toBeVisible({ timeout: 45_000 });
       await save(page, 'decision-month', '#decision-entry');
       expect(await stored(page)).toBe(before);
     });
+    WHO = '';
+}
+
+test.describe('7.29.0: one answer from today\'s figures, on every page', () => {
+  test('Jo: the Review, the Stress tester, From here and the plan document agree; History and Strategies read the same test; nothing is saved', async ({ page }) => {
+    test.setTimeout(900_000);
+    await walkPages(page, JO, 'Gilt ladder + rotation');
+  });
+  test('Lee (7.32.0, a full ladder whose record holds shares): every page tests what Lee holds and gives the same answer; nothing is saved', async ({ page }) => {
+    test.setTimeout(900_000);
+    await walkPages(page, LEE, 'Full index-linked gilt ladder');
   });
 
   test('Jo linked to a partner\'s plan: nothing outside the Household tab mentions the partner; Household shows both', async ({ page }) => {

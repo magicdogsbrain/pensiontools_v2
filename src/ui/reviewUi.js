@@ -127,16 +127,16 @@ export function installReview(win, doc, deps) {
     }
   };
 
-  /**
-   * (7.28.0) The test on what is held, run (again) in the engine worker on the page's own copy from today's figures, `held`
-   * added; the plan's side is the page's own result. A later ask wins; nothing is saved.
-   */
   /** (7.30.0) A row's run, once per input on this page (a later choice that needs the same run reads it again). */
   const sideOf = (H, spec) => {
     const key = JSON.stringify(spec);
     if (!sideRuns.has(key)) sideRuns.set(key, runSide(d.runInWorker, H.c, spec).catch((e) => { sideRuns.delete(key); throw e; }));
     return sideRuns.get(key);
   };
+  /**
+   * The block beside the answer (7.28.0; 7.32.0): the page's own result is the test on what is held; the row "If you held what
+   * your plan holds" is the same copy run without `held`, in the engine worker. A later ask wins; nothing is saved.
+   */
   const runHeld = async (otherAs = ask.otherAs) => {
     ask.otherAs = otherAs;
     const H = heldCtx;

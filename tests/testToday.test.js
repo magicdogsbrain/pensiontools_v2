@@ -4,7 +4,7 @@
  * From here as it opens and the plan document's "Where you are" — the count, the percentage, the years and the age. A plan not
  * yet drawing is tested as before (tests/testToday.identity.test.js). Outside the Household tab no page reads another plan.
  *
- * Jo (tests/fixtures/plans/jo-locked-part-year.json, made up from scratch: tests/helpers/joOneAnswer.js) is a gilt ladder with
+ * Jo (tests/fixtures/one-answer/jo-locked-part-year.json, made up from scratch: tests/helpers/joOneAnswer.js) is a gilt ladder with
  * rotation, first tax year begun the April before, locked part-way through it on that day's pots, months recorded since, a
  * final-salary pension in payment and a lump sum expected; every plan of the corpus in its drawing years is read beside her.
  * The runs here are the engine's own, at fewer futures and fewer histories for speed, the same on every page alike.

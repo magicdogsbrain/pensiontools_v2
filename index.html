@@ -4250,7 +4250,7 @@
     import { installLockedStart, startLaterOfActive, fillPlanStart, fillPlanBounds, decisionPotsYear, stressLockBannerHtml, plansInListOrder, planListDesc, decisionLockBannerHtml, planDocumentMay, planDocumentEmptyHtml, paintPlanDocumentTools, planNoticeHtml, drawClosedTransition, taxYearTabsFor, closedTimingSummary } from './src/ui/lockedStartUi.js';   // a locked plan's stop month (6.53.0); "Move to a new plan" and a closed plan (6.56.0, src/ui/planCloseUi.js)
     import { planExportFileName, planExportJson } from './src/services/PlanExport.js';
     import { guardrailOf, potRecordOf, recordIsaOf, guaranteeSaid } from './src/services/PlanDocument.js';
-    import { planDocumentHtml, whereAmIHtml, planDocumentHeaderHtml, strategyNameOf, testTodayLeadHtml, lockedShortTodayHtml } from './src/ui/components/PlanDocumentView.js'; import { startOpenPlace, straightIn } from './src/ui/components/OpenPlace.js';   // the hand-over from the preview's plan pages (6.26); straight in without an account (2 Nov 2026)
+    import { planDocumentHtml, whereAmIHtml, planDocumentHeaderHtml, strategyNameOf, testTodayLeadHtml } from './src/ui/components/PlanDocumentView.js'; import { startOpenPlace, straightIn } from './src/ui/components/OpenPlace.js';   // the hand-over from the preview's plan pages (6.26); straight in without an account (2 Nov 2026)
     import { isPlanNewerThanApp } from './src/storage/ScenarioRepository.js'; import { saveActiveWayChange } from './src/storage/ScenarioRepository.js'; import { installWayChange } from './src/ui/wayChangeUi.js'; import { wayChangesListHtml } from './src/ui/wayChangeView.js'; import { changesOf } from './src/services/WayChange.js';
     import { getActivePlanDocument, getActivePlanDocumentArchive, saveActivePlanDocument, getActiveJourney, saveActiveJourney, getActiveAccumulationHistory, saveActiveAccumulationHistory, getActiveTransition, saveActiveTransition, getActiveHoldings, saveActiveHoldings, getActiveDrawCadence, saveActiveDrawCadence, saveActivePlanAmendments, saveActivePlanTasks, saveActivePhases, saveActiveWant, saveActiveAccumulationTab, saveActivePensionToday, saveActiveIsaToday, saveActiveHeldTyped } from './src/storage/ScenarioRepository.js'; import { TYPED_POT_KEYS, heldTodayOf } from './src/services/HeldToday.js'; import { contractOtherOf } from './src/services/ContractWays.js'; import { heldVsPlanFor } from './src/ui/heldVsPlan.js'; import { potsFromWords } from './src/reading/potsFrom.js';
     import { deriveStage, decisionEntryAllowed, arrivalCheck, journeyAppend } from './src/services/LifeStage.js';
@@ -4277,7 +4277,7 @@
     import { guestPlanRefusal, isExamplePlanError, DEMO_PLANS, EXAMPLE_PLAN_KEY, EXAMPLE_PLAN_DESCRIPTION } from './src/services/GuestPlans.js';   // three plans without an account; the read-only example (6.23.0)
     import { refreshDraftLines, paintDraftSettingsLine, openStressSettings, blankUnsetPots, missingWords, bedAndIsaTicked, DRAFT_WORDS } from './src/ui/draftPlanLine.js'; window.openStressSettingsTab = () => openStressSettings(window); import { planHasFigures } from './src/services/DraftDecision.js'; import { testReadyOf } from './src/services/PlanFigures.js'; import { sippTodayOf } from './src/services/PotsAtRetirement.js';   // an unlocked plan's own figures (7.12.0)
     import { installUpToDate } from './src/ui/upToDatePage.js'; import { saveFile } from './src/ui/saveFile.js';   // "Bring your plans up to date" (7.25.0)
-    import { installFromHere, fromHereCannotWords } from './src/ui/fromHereUi.js'; import { testTodayHtml, testTodayAnswerOf } from './src/ui/testTodayView.js'; import { installReview } from './src/ui/reviewUi.js'; import { installThisPeriod } from './src/ui/thisPeriodUi.js'; import { overTheYearsOf } from './src/services/OverTheYears.js'; import { overTheYearsHtml } from './src/ui/overTheYearsView.js'; import { installAlertAway } from './src/ui/alertAwayUi.js';   // "From here" (7.13.0); the Review (7.14.0)
+    import { installFromHere } from './src/ui/fromHereUi.js'; import { testTodayHtml } from './src/ui/testTodayView.js'; import { testTodayPage } from './src/ui/testTodayPage.js'; import { installReview } from './src/ui/reviewUi.js'; import { installThisPeriod } from './src/ui/thisPeriodUi.js'; import { overTheYearsOf } from './src/services/OverTheYears.js'; import { overTheYearsHtml } from './src/ui/overTheYearsView.js'; import { installAlertAway } from './src/ui/alertAwayUi.js';   // "From here" (7.13.0); the Review (7.14.0)
     import { familiesCardHtml } from './src/ui/familiesView.js';   // the three kinds of strategy (7.13.0)
     window.setFamilyAnswer = (k, v) => { window._famQ = { ...(window._famQ || {}), [k]: v }; const el = document.getElementById('familiesCard'); if (el) el.outerHTML = familiesCardHtml({ ...window._famQ, names: STRATEGY_NAMES, active: window._famActive }); };
     import { installStressSubTabs } from './src/ui/stressSubTabs.js'; import { installStressSettingsAutosave, installAccumulationAutosave, accumulationInputsOf, SAVE_WORDS, SAVE_OUTCOME_WORDS, saveOutcomeToast } from './src/ui/settingsAutosave.js'; import { orderStressSettingsSections, refreshSettingsSummaries } from './src/ui/settingsLayout.js'; import { tryFillKeyOf, tryNeedsFill, watchTryTouched, paintTryPotWords } from './src/ui/tryBoxes.js';   // the Stress tester's sub-tabs (Settings pressed while open is not drawn again); Settings and the Saving tab save as they change; Settings' order (7.12.0)
@@ -5634,8 +5634,8 @@
     // Render the read-only "starting from Settings" summary on the stress sub-tabs, and default
     // the (still-editable) Simulation Years to the Settings duration. Sims read their starting
     // balances from the Settings' Fund Minimums via createSimulationConfigFromSettings.
-    /** (7.29.0) The test today of the plan open (src/reading/testToday.js), when it is in its drawing years; null otherwise. */
-    async function drawingTestToday() { await window._marketReady; const sc = await getActiveScenarioAsync(); if (!sc) return null; const T = testTodayOf(sc, contextFor(sc, { now: todayOf() }), { planOf: strategyPlanFor }); return T.drawing ? T : null; }
+    // (7.29.0) the test today of the plan open, its answer and what Strategies runs on (src/ui/testTodayPage.js)
+    const { drawingTestToday, planDrawsToday, testTodayAnswerNow, fillTestToday, strategySettingsAsync, cannotTodayHtml } = testTodayPage(window, document, { getActiveScenarioAsync: () => getActiveScenarioAsync(), getStressSettingsAsync: () => getStressSettingsAsync(), contextFor, todayOf, strategyPlanFor: (x) => strategyPlanFor(x), oneTestFor: (x) => oneTestFor(x), names: STRATEGY_NAMES, esc: (x) => budEsc(x) });
     function renderStressStartSummary(s) {
       // Some callers pass only the allocation slice; the SP note and the pots at retirement need the full settings object.
       const knowsSp = ('statePension' in s) || ('spStartDate' in s);
@@ -5816,8 +5816,7 @@
       await new Promise((r) => setTimeout(r, 30));
       try {
         const t = await oneTestFor(settings), { p, r, lockedNote, market } = t;
-        // (7.29.0) a plan drawing: the test today's answer first, in the words every page says it (src/ui/testTodayView.js);
-        // a way that cannot be bought from today's figures says so in the one sentence, and no card or chance is shown
+        // (7.29.0) a plan drawing: the test today's answer first (src/ui/testTodayView.js); a way it cannot buy: the one sentence
         const head = t.today ? testTodayHtml(t.today, t, { wayName: STRATEGY_NAMES[t.settings.strategyId || 'pots-and-valves'] || '' }) : '';
         if (t.today && !r.affordable) { target.innerHTML = head; return; }
         target.innerHTML = head + lockedNote + strategyResultCard(r, p, { docSheet: !!lockedNote }) + (market ? '<p class="hint" data-line="ran.market">' + markFact('market.gilts', budEsc(marketLabel(market))) + '</p>' : '') + ownYearsCardHtml(t);
@@ -5843,9 +5842,7 @@
       const ctx = contextFor(sc, { now: todayOf() });
       // the one gatherer (src/reading/gather.js): the input the simple view's worker is handed for the same plan
       const input = lastsInputOf(sc, ctx);
-      // (7.29.0) the test today (src/reading/testToday.js): a plan in its drawing years is tested from today's figures — the
-      // pension as last recorded, the years left, the plan's own income — the one answer the Review, From here and the plan
-      // document give; a plan not yet drawing runs on its own reading, as before
+      // (7.29.0) the test today (src/reading/testToday.js): a plan drawing from today's figures, as every page; else as before
       const T = sc ? testTodayOf(sc, ctx, { planOf: strategyPlanFor }) : { settings: input.settings, drawing: false };
       settings = T.settings;
       const settingsKey = JSON.stringify(settings), key = oneTestKeyOf(settingsKey, ctx.level);
@@ -7059,24 +7056,6 @@
       const w = sc ? whereAmIFor(sc, { now: todayOf() }) : null;
       if (w && w.beforeStart && !w.saving) w.startLater = await startLaterOfActive();   // a year 0 ahead points to the move only on a plan stored the old way (7.3.3)
       return w;
-    }
-    // (7.29.0) Is the open plan in its drawing years (src/reading/testToday.js)? Its plan document then leads "Where you are"
-    // with the test today's answer, and says its "cost more than its pots" line only when today's test cannot buy it either.
-    async function planDrawsToday() {
-      try { await window._marketReady; const sc = await getActiveScenarioAsync(); return !!(sc && testTodayOf(sc, contextFor(sc, { now: todayOf() }), { planOf: strategyPlanFor }).drawing); } catch (e) { return false; }
-    }
-    // the test today's answer in words (src/ui/testTodayView.js), from the one test every tab reads (oneTestFor)
-    async function testTodayAnswerNow() {
-      const t = await oneTestFor(await getStressSettingsAsync());
-      return t.today ? testTodayAnswerOf(t.today, t, { wayName: STRATEGY_NAMES[t.settings.strategyId || 'pots-and-valves'] || '' }) : null;
-    }
-    async function fillTestToday(doc) {
-      let a = null; try { a = await testTodayAnswerNow(); } catch (e) { a = null; }
-      if (window._planDocLast !== doc) return;
-      const lead = document.getElementById('pdTestToday');
-      if (lead) lead.outerHTML = a ? testTodayLeadHtml(a) : '<div id="pdTestToday" data-test-today="failed"><p class="hint" style="margin:4px 0 0;">The test from today’s figures could not run.</p></div>';
-      const slot = document.getElementById('pdLockedShortSlot');
-      if (slot && a) slot.innerHTML = lockedShortTodayHtml(doc, a);
     }
     window.renderPlanDocumentPage = async function () {
       const box = document.getElementById('planDocumentPage'); if (!box) return;
@@ -8546,20 +8525,6 @@
       'full-il-gilt':      { fail: 'no upside; the official index is not your basket', doWhat: 'nothing monthly; each March check 12 months of cash', exit: 'sell gilts at market; annuitise at 75/80' },
       'gilt-rotation':     { fail: 'a 1929 arriving late: the rotated years can be cut — the floor to the cut age never fails', doWhat: 'the ladder runs itself; ONE watch: is the market 30% below its high?', exit: 'never triggers → it is the full ladder; triggered → sell the sleeve any day' }
     };
-    // (7.29.0) What the Strategies pages run on: for a plan in its drawing years, the test today (src/reading/testToday.js) —
-    // today's figures, the years left, the plan's own income — so its own way's figure is the one every page gives; for a
-    // plan not yet drawing, its settings as before. `T` is the test today (null when the plan is not drawing).
-    async function strategySettingsAsync() {
-      const s = await getStressSettingsAsync();
-      try {
-        await window._marketReady;
-        const sc = await getActiveScenarioAsync(); if (!sc) return { settings: s, T: null };
-        const T = testTodayOf(sc, contextFor(sc, { now: todayOf() }), { planOf: strategyPlanFor });
-        return T.drawing ? { settings: T.settings, T } : { settings: s, T: null };
-      } catch (e) { return { settings: s, T: null }; }
-    }
-    // A plan drawing whose own way cannot be bought from today's figures: the one sentence every page says (src/ui/fromHereUi.js)
-    const cannotTodayHtml = (T, id, r) => '<div class="alert alert-warning" data-test-today="cannot" style="margin-top:10px;">' + budEsc(fromHereCannotWords({ reason: r && r.reason, wayName: STRATEGY_NAMES[id] || '' })) + (T && T.words ? '<br><span class="hint">' + budEsc(T.words) + '</span>' : '') + '</div>';
     async function cmpRun() {
       // the one context and the one gatherer (src/reading/): the ways run on the input the simple view's worker is handed
       await window._marketReady;

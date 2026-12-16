@@ -16,7 +16,6 @@
 import { describe, it, expect } from 'vitest';
 import { boughtSettings, taxFreeOf, pensionOf, ladderRowsOf, ladderCostOf, TAX_FREE_LIMIT, ANNUITY_LABEL, TAX_FREE_LABEL } from '../src/answers/plan/bought.js';
 import { boughtBasis, runBought, purchaseOf } from '../src/answers/plan/boughtRun.js';
-import { effectiveStressSettings } from '../src/services/PlanReading.js';
 import { planFor, oneTestRun } from '../src/answers/plan/lastsRun.js';
 import { oneAnswer } from '../src/services/OneAnswer.js';
 import { contextFor } from '../src/reading/context.js';
@@ -24,6 +23,7 @@ import { countAgeHtml } from '../src/ui/oneAnswerView.js';
 import { scheduleCost } from '../src/services/LadderYield.js';
 import { getStrategy } from '../src/strategies/registry.js';
 import { corpus, entryOf } from './v7/plan/_plans.js';
+import { testTodayOf } from '../src/reading/testToday.js';
 
 const DAY = '2026-12-14';
 const raw = corpus();
@@ -36,9 +36,10 @@ const ladder = planOf('03-gilt-ladder-locked');
 const quote = (cost, annual, rises = 'level') => ({ kind: 'quote', cost, annual, rises });
 
 function own(plan, day = DAY) {
-  const now = contextFor(plan, { today: day }).now;
-  const s = effectiveStressSettings(plan, { now });
-  return { now, s };
+  const ctx = contextFor(plan, { today: day });
+  // (7.29.0) the plan's own test is the test today (src/reading/testToday.js): a plan in its drawing years from today's figures
+  const s = testTodayOf(plan, ctx).settings;
+  return { now: ctx.now, s };
 }
 
 describe('no cost and no income is the plan\'s own test, figure for figure', () => {

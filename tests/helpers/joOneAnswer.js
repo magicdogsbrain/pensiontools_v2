@@ -6,7 +6,7 @@
  * her pages on 11 December 2026. A final-salary pension is in payment; a lump sum is expected in a few years.
  *
  *   buildJo()          the plan, made through the app's own lock and month code (writes nothing)
- *   JO_FILE            tests/fixtures/plans/jo-locked-part-year.json, the plan as built (the tests read it)
+ *   JO_FILE            tests/fixtures/one-answer/jo-locked-part-year.json, the plan as built (the tests read it)
  *   joPlan()           the fixture, read and brought up to date on JO_OPEN
  *   JO_OPEN, JO_TODAY  the day Jo opens her pages
  */
@@ -26,7 +26,7 @@ export const JO_LOCK = new Date(2026, 8, 14, 12, 0, 0);
 export const JO_LOCK_DAY = '2026-09-14';
 export const JO_OPEN = new Date(2026, 11, 11, 12, 0, 0);
 export const JO_TODAY = '2026-12-11';
-export const JO_FILE = join(process.cwd(), 'tests', 'fixtures', 'plans', 'jo-locked-part-year.json');
+export const JO_FILE = join(process.cwd(), 'tests', 'fixtures', 'one-answer', 'jo-locked-part-year.json');
 
 const at = (now, fn) => { vi.useFakeTimers({ toFake: ['Date'], now }); try { return fn(); } finally { vi.useRealTimers(); } };
 const asRead = (raw, now) => upgradeScenario(upToDateSeed(raw, now), { now }).scenario;

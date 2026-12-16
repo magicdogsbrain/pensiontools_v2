@@ -1,5 +1,5 @@
 /**
- * 7.29.0, without an account, on the PUBLISHED build. Jo (tests/fixtures/plans/jo-locked-part-year.json, made up from scratch:
+ * 7.29.0, without an account, on the PUBLISHED build. Jo (tests/fixtures/one-answer/jo-locked-part-year.json, made up from scratch:
  * tests/helpers/joOneAnswer.js) is on the gilt ladder with rotation, her first tax year begun the April before, locked part-way
  * through it on that day's pots, with October and November recorded since, a final-salary pension in payment and a lump sum
  * expected. The window's clock is 11 December 2026.
@@ -22,7 +22,7 @@ test.use({ outside: 'block' });
 
 const GUEST_KEY = 'pt_guest_scenarios';
 const NOW = '2026-12-11T12:00:00.000Z';
-const JO = JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'plans', 'jo-locked-part-year.json'), 'utf8'));
+const JO = JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'one-answer', 'jo-locked-part-year.json'), 'utf8'));
 const SAM = (() => {
   const p = JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'plans', '10-couple-b.json'), 'utf8'));
   return { ...p, id: 'SamOneAnswer729', name: 'Sam', isActive: false, planDetails: { ...(p.planDetails || {}), name: 'Sam’s plan' }, household: { partnerScenarioId: JO.id } };

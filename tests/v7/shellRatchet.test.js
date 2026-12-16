@@ -110,7 +110,8 @@ import { resolve } from 'node:path';
 // No gilt list, no prices and no fund lists (7.15.0): the ladder from one yield, the Transition tab by class in
 // src/ui/movingByClassView.js, the fund-list and example-portfolio code gone: 8,546. Its fix round adds the money-for-rungs,
 // rung-for-every-year and clear handlers and the two figures' call (their working is in src/services/MovingInputs.js): 8,556.
-const MAX_LINES = 8556;
+// One answer from today's figures (7.29.0): the test today's helpers in src/ui/testTodayPage.js: 8,554.
+const MAX_LINES = 8554;
 
 describe('index.html\'s inline script may only get shorter', () => {
   const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');

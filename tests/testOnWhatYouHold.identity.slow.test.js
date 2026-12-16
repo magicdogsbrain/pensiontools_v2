@@ -55,6 +55,7 @@ const BEFORE = process.env.UPDATE_7280_BEFORE === '1' ? {} : JSON.parse(readFile
 /** The pages that move, and why. Every other page is 7.27.0's, and no test on what is held is asked for it. */
 const RECORD = 'a gilt ladder plan, drawing, whose last record holds shares beyond the margin: the Review tests it on what is held too';
 const STATEMENT = 'on a gilt ladder way, drawing, a statement of what is held, newer than any record, holds shares beyond the margin: the Review tests it on what is held too';
+const CANNOT = '7.29.0: the gilt ladder cannot be bought on these figures, said in the one sentence every page says';
 export const MOVED = Object.freeze({
   'corpus 12-lumpy-db-gia.json (full-il-gilt)': STATEMENT,
   'corpus 12-lumpy-db-gia.json (gilt-rotation)': STATEMENT,
@@ -68,9 +69,13 @@ export const MOVED = Object.freeze({
   'walk households-a.json locked 0 (own)': RECORD,
   'walk households-b.json ladder 1 (own)': RECORD,
   'Jo, shares recorded': RECORD,
-  'Pat, shares recorded': 'the schedule bought up front with shares recorded: one sentence, that this way of drawing cannot be tested on what is held yet; no test is run'
+  'Pat, shares recorded': 'the schedule bought up front with shares recorded: one sentence, that this way of drawing cannot be tested on what is held yet; no test is run',
+  // (7.29.0) a way that cannot be bought from today's figures: the Review says it in the one sentence every page says
+  // (src/ui/fromHereUi.js fromHereCannotWords) instead of the engine's bare reason; no test on what is held is run
+  'walk households-a.json home 1 (full-il-gilt)': CANNOT,
+  'walk households-a.json home 1 (gilt-rotation)': CANNOT
 });
-const RUNS = Object.keys(MOVED).filter((k) => !/^Pat/.test(k));
+const RUNS = Object.keys(MOVED).filter((k) => !/^Pat/.test(k) && MOVED[k] !== CANNOT);
 
 if (process.env.UPDATE_7280_BEFORE !== '1') describe('7.28.0: every page 7.27.0 drew, on every plan, except the moves named', () => {
   it('every case here was read on 7.27.0 too', () => { expect(Object.keys(BEFORE).sort()).toEqual(CASES.map((c) => c.name).sort()); });

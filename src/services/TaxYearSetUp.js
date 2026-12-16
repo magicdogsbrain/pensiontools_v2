@@ -762,6 +762,24 @@ export function isaCalcFor(ctx, inputs) {
 export const noTopUpPot = (held) => held != null && held !== '' && Number.isFinite(+held) && +held <= 0;
 
 /**
+ * (7.32.0) What the person said they take from their pension (services/TakingNow.js), offered in the set-up beside the plan's
+ * figure, said as theirs; it never replaces the plan's on its own. `st` the statement in force (takingNowOf), `sp` the
+ * State Pension reading for the year, `other` the year's other income. { yearTaken, words } or null with none in force:
+ * yearTaken is the year's income before tax as it is taken (the box's measure): the pension a month × 12, with the other
+ * income and the State Pension this tax year.
+ */
+export function takingOfferOf(st, { sp = null, other = 0, taxYear = '' } = {}) {
+  if (!st || !(+st.monthly > 0)) return null;
+  const spYear = sp && +sp.amount > 0 ? +sp.amount : 0;
+  const yearTaken = Math.round(+st.monthly * 12 + (+other || 0) + spYear);
+  const [y, m, d] = String(st.saidOn || '').split('-').map(Number);
+  const on = y && m && d ? d + ' ' + ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1] + ' ' + y : '';
+  const until = Number.isInteger(st.untilTaxYear) ? taxYearLabel(st.untilTaxYear) : '';
+  const extra = (+other || 0) > 0 || spYear > 0 ? ' With ' + ((+other || 0) > 0 && spYear > 0 ? 'your other income and State Pension' : (+other || 0) > 0 ? 'your other income' : 'your State Pension') + (taxYear ? ' in ' + taxYear : ' this tax year') + ', that is ' + gbp(yearTaken) + ' a year before tax.' : ' That is ' + gbp(yearTaken) + ' a year before tax.';
+  return { yearTaken, words: 'What you said you take: ' + gbp(st.monthly) + ' a month from your pension' + (on ? ' (said on ' + on + (until ? ', until ' + until : '') + ')' : '') + '.' + extra + ' Your plan’s figure is the one above; you can set this year up on either.' };
+}
+
+/**
  * (7.32.0) The top-up screen's words when the ISA and savings hold £0: the need, said once, and that nothing is proposed from
  * them. "To keep the pension income within the 20% band (£50,270) for the 5 payments to come and reach £56,000 before tax,
  * about £1,200 would have to come from an ISA or savings this tax year. The month you are working out says your ISA and

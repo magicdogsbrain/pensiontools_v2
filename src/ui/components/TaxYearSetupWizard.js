@@ -17,6 +17,7 @@ import {
   settleTopUp as settleTopUpOf,
   noTopUpPot,
   noTopUpWords,
+  takingOfferOf,
   breakdownFor,
   setUpConfigOf,
   wizardScreens,
@@ -210,6 +211,8 @@ function renderThisYear() {
         <span class="wizard-unit">a year</span>
       </div>
 
+      ${takingHtml()}
+
       <div class="wizard-step-desc" style="margin-top: 14px;">
         <strong>Other taxable income this year</strong> — a workplace or private pension in payment, rent, part-time work, dividends above the allowance. A year's worth.
       </div>
@@ -258,6 +261,19 @@ function renderThisYear() {
       </div>
     </div>
   `;
+}
+
+/**
+ * (7.32.0) What the person said they take (services/TakingNow.js), beside the plan's figure, said as theirs, with a button that
+ * puts it in the income box; nothing changes until it is pressed.
+ */
+function takingHtml() {
+  const o = takingOfferOf(wizardContext.takingNow, { sp: wizardContext.statePension, other: wizardInputs.other, taxYear: yearWords(wizardContext.taxYear) });
+  if (!o) return '';
+  return `<div class="wizard-info-box" id="wizTaking" style="margin-top: 12px;">
+        <p>${esc(o.words)}</p>
+        <button type="button" class="wizard-btn secondary" data-action="useTaking" data-taken="${o.yearTaken}">Set this year up on what I take</button>
+      </div>`;
 }
 
 /** The one place the top-up need is worked out from screen 1's answers. */
@@ -513,6 +529,12 @@ function handleAction(action) {
   const onTopUp = currentStep === 2;
 
   switch (action) {
+    case 'useTaking': {
+      // (7.32.0) the person's own figure into the income box, on their press only
+      const o = takingOfferOf(wizardContext.takingNow, { sp: wizardContext.statePension, other: wizardInputs.other });
+      if (o) { wizardInputs.confirmedSalary = targetOfTaken(o.yearTaken, beforeTaxOpts()); wizardInputs.isaSavingsAllocation = null; wizardInputs.fromTaking = true; renderWizard(); }
+      break;
+    }
     case 'cancel':
       hideWizard();
       if (onCompleteCallback) onCompleteCallback({ completed: false, cancelled: true });

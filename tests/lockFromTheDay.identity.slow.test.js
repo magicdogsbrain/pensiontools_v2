@@ -24,6 +24,7 @@ import { lockPatch, unlockPatch, applyPatch } from '../src/answers/plan/lock.js'
 import { drawingToday } from '../src/reading/drawingToday.js';
 import { contextFor } from '../src/reading/context.js';
 import { effectiveStressSettings } from '../src/services/PlanReading.js';
+import { VERSION } from '../src/constants.js';
 
 const LOCK = new Date(2026, 11, 14, 12, 0, 0);
 const UNLOCK = new Date(2026, 11, 14, 9, 0, 0);
@@ -31,7 +32,10 @@ const TODAY = '2026-12-14';
 const FIXTURE = 'tests/fixtures/lockFromTheDay-before.json';
 const read = (f) => JSON.parse(readFileSync(f, 'utf8'));
 const asRead = (raw, now) => upgradeScenario(upToDateSeed(raw, now), { now }).scenario;
-const sha = (x) => createHash('sha256').update(JSON.stringify(x === undefined ? null : x)).digest('hex').slice(0, 16);
+// the document carries the version it was written by: read as the base commit's, so that a release alone moves no digest
+const BASE_VERSION = '7.31.0';
+const asBase = (x) => JSON.stringify(x === undefined ? null : x).split('"appVersion":"' + VERSION + '"').join('"appVersion":"' + BASE_VERSION + '"');
+const sha = (x) => createHash('sha256').update(asBase(x)).digest('hex').slice(0, 16);
 
 function corpus() {
   const out = [];

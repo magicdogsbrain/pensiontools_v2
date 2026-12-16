@@ -135,7 +135,7 @@ test.describe('7.30.0: what Jo takes from her pension, tested beside her plan, w
       await expect(row).toContainText('As you hold it and take it: £3,000 a month until 2029/30', WAIT);
       await settled(page);
       await expect(row).toContainText('of 1,000');
-      await expect(block(page).locator('[data-rv-take-count="1"]')).toHaveText(/^Held as you hold it and taking £3,000 a month until 2029\/30, /);
+      await expect(block(page).locator('[data-rv-take-count="1"]')).toHaveText(/^Taking £3,000 a month until 2029\/30, .*(than as you hold it, taking what your plan sets out\.|the same number of futures pay in full\.)$/);
       await expect(block(page).locator('[data-rv-take-beside="1"]')).toHaveText(/^Your plan sets out £[\d,]+ a month before tax from your pension this tax year; this row takes £3,000 a month until 2029\/30, then your plan’s amounts\.$/);
       await expect(block(page).locator('[data-rv-counted="drawInPounds"]')).toBeVisible();
       await expect(block(page)).toContainText('How it was counted');

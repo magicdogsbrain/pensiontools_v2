@@ -79,9 +79,9 @@ const toReview = async (page) => {
   const wide = page.viewportSize().width >= 900;
   await (wide ? page.locator('nav.tabs .tab[data-tab="review"]') : page.locator('#mobileTabBar [data-mtab="review"]')).click();
 };
-const REST = 'The rest of this page is worked out on what your plan holds.';
+const REST = 'The rest of this page is worked out on what you hold.';   // (7.32.0) the page's own answer is the test on what is held
 const PLAN_SENTENCE = 'The chance and the figures on this page are worked out on what your plan holds, not on what you hold.';
-const COUNT = /Held as you hold it, (the same number of futures pay in full\.|[\d,]+ (more|fewer) futures? in 1,000 falls? short than as your plan holds it\.)/;
+const COUNT = /If you held what your plan holds, (the same number of futures would pay in full\.|[\d,]+ (more|fewer) futures? in 1,000 would fall short than as you hold it\.)/;
 
 test.describe('7.28.0: the Review tests what Jo holds beside what her plan holds, without an account', () => {
   test('Jo records shares and other holdings: two rows, the sentence, how it was counted; each choice runs again and saves nothing', async ({ page }) => {
@@ -93,8 +93,8 @@ test.describe('7.28.0: the Review tests what Jo holds beside what her plan holds
       await toReview(page);
       const block = page.locator('#reviewBody [data-rv="held"]');
       await expect(block.locator('[data-rv-held-test="1"]')).toBeVisible({ timeout: 120_000 * CI_FACTOR });
-      await expect(block.locator('[data-rv-held-test-row="plan"]')).toContainText('As your plan holds it');
-      await expect(block.locator('[data-rv-held-test-row="held"]')).toContainText('As you hold it today');
+      await expect(block.locator('[data-rv-held-test-row="plan"]')).toContainText('If you held what your plan holds');
+      await expect(block.locator('[data-rv-held-test-row="held"]')).toContainText('As you hold it');
       await expect(block.locator('[data-rv-held-test-row="held"]')).toContainText('of 1,000');
       await expect(block.locator('[data-rv-held-count="1"]')).toHaveText(COUNT);
       await expect(block.locator('[data-rv-held-counted="1"]')).toContainText('Your gilts');
@@ -103,12 +103,13 @@ test.describe('7.28.0: the Review tests what Jo holds beside what her plan holds
       await expect(block).toContainText(REST);
       await expect(block).not.toContainText(PLAN_SENTENCE);
       await expect(block.locator('[data-rv-otheras="gold"]')).toHaveAttribute('aria-pressed', 'true');
-      // the plan's row is the page's own figure from today: its count is the one "Will it last?" says
+      // (7.32.0) the held row is the page's own figure from today: its count is the one "Will it last?" says
       const own = await page.locator('#reviewBody [data-rv-lasts="1"]').innerText();
-      const planRow = await block.locator('[data-rv-held-test-row="plan"]').innerText();
-      const n = /([\d,]+) of ([\d,]+) \(/.exec(planRow);
-      expect(n, planRow).not.toBeNull();
-      if (/of [\d,]+ futures/.test(own)) expect(own).toContain(n[2] + ' futures');
+      const heldRow = await block.locator('[data-rv-held-test-row="held"]').innerText();
+      const n = /([\d,]+) of ([\d,]+) \(/.exec(heldRow);
+      expect(n, heldRow).not.toBeNull();
+      expect(own).toContain('On what you hold today');
+      expect(own).toContain('of ' + n[2] + ' futures, ' + n[1] + ' pay in full');
       const text = await page.locator('#reviewBody').innerText();
       expect(text).not.toMatch(/you should|run-up|bridge|undefined|NaN/i);
       await noSideways(page);
@@ -143,7 +144,7 @@ test.describe('7.28.0: the Review tests what Jo holds beside what her plan holds
     const body = page.locator('#reviewBody');
     await expect(body.locator('[data-rv-lasts="1"]')).toBeVisible({ timeout: 120_000 * CI_FACTOR });
     await expect(body.locator('[data-rv="held"]')).toHaveCount(0);
-    await expect(body).not.toContainText('As you hold it today');
+    await expect(body.locator('[data-rv-held-test-row="held"]')).toHaveCount(0);
     await expect(body).not.toContainText(REST);
     await noSideways(page);
   });

@@ -171,6 +171,7 @@ const RECORD = 'its last record holds shares, so what is held differs from what 
 const TAKEN = 'what was taken this tax year is said as "Income this tax year before tax", with what it is made of; the figures are the same';
 const WHERE = 'where-am-I carries the parts of what was taken this tax year beside the same figures';
 const PARTS = { 'own.now.where': WHERE };
+const CAPPED = 'the month\'s line of what comes from the pension is the withdrawal, never more than is taken (7.32.0): here the plan\'s figure for the month is above what the month withdraws';
 const AFTER = { 'own.after.review': TAKEN, 'own.after.where': WHERE };
 const TAKEN_ALL = { 'own.now.review': TAKEN, ...PARTS, ...AFTER };
 export const MOVED = Object.freeze({
@@ -184,9 +185,9 @@ export const MOVED = Object.freeze({
   'corpus 19-back-to-work-saving.json': { 'ladder.now.review': STATEMENT, 'ladder.now.pots': STATEMENT },
   // locked on the gilt ladder and drawing: the Review shows what is held beside what the plan holds today, and its ladder
   // sentence says what is held is not that ladder alone; Moving says the mix today is what is held
-  'corpus 13-stopped-drawing-since.json': { 'own.now.review': RECORD, 'own.now.moving': RECORD, ...PARTS, ...AFTER },
-  'walk households-a.json locked 0': { 'own.now.review': RECORD, 'own.now.moving': RECORD, ...PARTS, ...AFTER },
-  'walk households-b.json ladder 1': { 'own.now.review': RECORD, 'own.now.moving': RECORD, ...PARTS, ...AFTER },
+  'corpus 13-stopped-drawing-since.json': { 'own.now.review': RECORD, 'own.now.moving': RECORD, 'own.month.d': CAPPED, ...PARTS, ...AFTER },
+  'walk households-a.json locked 0': { 'own.now.review': RECORD, 'own.now.moving': RECORD, 'own.month.d': CAPPED, ...PARTS, ...AFTER },
+  'walk households-b.json ladder 1': { 'own.now.review': RECORD, 'own.now.moving': RECORD, 'own.month.d': CAPPED, ...PARTS, ...AFTER },
   // (7.32.0, the Decision tool's figures) a plan with months recorded this tax year: the Review says what was taken under
   // its one label, "Income this tax year before tax", with what it is made of; where-am-I carries those parts beside the same
   // figures (src/reading/takenThisYear.js). With the month added, every plan has a month this tax year. The record stored is

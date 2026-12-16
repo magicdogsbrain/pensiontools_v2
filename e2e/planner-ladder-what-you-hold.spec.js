@@ -80,6 +80,8 @@ const toReview = async (page) => {
 };
 const HELD_HEAD = 'What you hold differs from what your plan holds today';
 const PLAN_SENTENCE = 'The chance and the figures on this page are worked out on what your plan holds, not on what you hold.';
+// (7.32.0) a gilt ladder plan with a dated record by kind is tested on what is held, and the page says so
+const HELD_SENTENCE = 'The rest of this page is worked out on what you hold.';
 const MOVING_LINE = 'The mix today above is what you hold, which differs from what your plan holds today';
 
 test.describe('7.27.0: a gilt ladder plan can say what it holds, without an account', () => {
@@ -126,7 +128,8 @@ test.describe('7.27.0: a gilt ladder plan can say what it holds, without an acco
       const body = page.locator('#reviewBody');
       await expect(body).toContainText(HELD_HEAD, { timeout: 60_000 * CI_FACTOR });
       await expect(body).toContainText('from your record for September 2026');
-      await expect(body).toContainText(PLAN_SENTENCE);
+      await expect(body).toContainText(HELD_SENTENCE);
+      await expect(body).not.toContainText(PLAN_SENTENCE);
       const block = body.locator('[data-rv="held"]');
       await expect(block).toContainText('£150,000');
       await expect(block).toContainText('£260,000');
@@ -187,6 +190,7 @@ test.describe('7.27.0: a gilt ladder plan can say what it holds, without an acco
     await expect(body).toContainText('Where you are now', { timeout: 60_000 * CI_FACTOR });
     await expect(body).not.toContainText(HELD_HEAD);
     await expect(body).not.toContainText(PLAN_SENTENCE);
+    await expect(body).not.toContainText(HELD_SENTENCE);
     await openPlanner(page, 'move');
     const tp = page.locator('#transitionPage');
     await expect(tp).toContainText('Your plan pays from a ladder', { timeout: 120_000 * CI_FACTOR });

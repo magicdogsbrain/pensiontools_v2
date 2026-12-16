@@ -15,6 +15,7 @@ import { effectiveStressSettings } from '../../../src/services/PlanReading.js';
 import { createSimulationConfigFromSettings } from '../../../src/storage/StressRepository.js';
 import { planFromSettings, stressTestStrategy } from '../../../src/strategies/stressTest.js';
 import { withLadderYield } from '../../../src/reading/ladderYield.js';
+import { lockRunSettingsOf, pricedOf } from '../../../src/reading/lockFromToday.js';
 import { oneAnswer } from '../../../src/services/OneAnswer.js';
 import { corpus, entryOf, TODAY, noon } from './_plans.js';
 import { isLocked, expectLastsAsPlanner } from './_l2.js';
@@ -54,7 +55,15 @@ describe('L2 — the one test in the preview equals the planner\'s, to the pound
  */
 describe('the document\'s run in the preview equals the planner\'s document, to the byte', { timeout: 180_000 }, () => {
   async function plannerDocument(plan, { essentials = 0, budgetGross = 0, lockedAt, lockedBy }) {
-    const s = effectiveStressSettings(plan, { now });
+    // (7.32.0) a plan in its drawing years is priced from the day of the lock: the run on the copy every page tests that day
+    // (src/reading/lockFromToday.js), the document written from it with the plan's own dials, and saying what it priced
+    const L = lockRunSettingsOf(plan, { now });
+    const s = L.settings;
+    const own = effectiveStressSettings(plan, { now });
+    const ownP = (own && own.strategyParams) || {};
+    const dials = { ...(s.strategyParams || {}) };
+    if (L.fromToday) for (const k of ['sippTotal', 'isaTotal']) if (!(k in ownP)) delete dials[k];
+    const written = L.fromToday ? { ...s, strategyParams: dials } : s;
     const sid = s.strategyId || 'pots-and-valves';
     const ess = essentials > 0 ? essentials : undefined;
     // index.html strategyPlanFor(settings, essentialsOverride) + stressTestStrategy, the same clock
@@ -66,7 +75,7 @@ describe('the document\'s run in the preview equals the planner\'s document, to 
     const savingPath = savingPathFor({ settings: s, accumulation, holdings: documentHoldingsOf(plan), now, phases: plan.phases || null, plan });
     // (7.8.0: the definition it is tested under, as index.html works it out from the live result: documentSuccessOf)
     const success = documentSuccessOf(plan, { settings: s, strategyId: sid, p, r, now, essentials: ess });
-    return buildPlanDocument({ planName: plan.planDetails.name || 'My plan', holdings: documentHoldingsOf(plan), settings: s, p, r, lockedAt, lockedBy, budgetGross, essentials, journey: plan.journey || [], accumulation, now, savingPath, success, potsSource: potsSourceOf(plan, s) });   // (7.26.0) where the pots came from (documentFor.potsSourceOf)
+    return buildPlanDocument({ planName: plan.planDetails.name || 'My plan', holdings: documentHoldingsOf(plan), settings: written, p, r, lockedAt, lockedBy, budgetGross, essentials, journey: plan.journey || [], accumulation, now, savingPath, success, potsSource: potsSourceOf(plan, written), ...(L.fromToday ? { priced: pricedOf(plan, { now, p: trimPlan(p) }) } : {}) });   // (7.26.0) where the pots came from (documentFor.potsSourceOf)
   }
   for (const [name, raw] of Object.entries(C)) {
     if (isLocked(raw)) continue;

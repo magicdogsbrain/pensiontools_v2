@@ -214,6 +214,8 @@ describe('Jo: "It is already being paid"', () => {
     expect(text(b.html)).not.toMatch(/final-salary pension (starts|starting|started)/i);
     expect(text(b.html)).not.toContain('Your records count');
     expect(b.rv.timeline.marks.some((m) => m.kind === 'finalSalary')).toBe(false);
+    expect(b.rv.timeline.marks.find((m) => m.kind === 'today').words).toBe('Today you are 63. Your final-salary pension is being paid: £4,080 a year before tax, as entered.');
+    expect(a.rv.timeline.marks.find((m) => m.kind === 'today').words).toBe('Today you are 63.');
   });
 
   it('the card says it as stored, then as put right', () => {

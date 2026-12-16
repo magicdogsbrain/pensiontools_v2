@@ -22,6 +22,7 @@ import { simulationConfigFromSettings } from './SimulationConfig.js';
 import { spIn, monthsOf } from './PaidYear.js';
 import { statePensionOf } from '../reading/statePension.js';
 import { dbInPaymentOf } from './FactChange.js';
+import { inPaymentWords } from './FactReview.js';
 
 const num = (v) => (Number.isFinite(+v) ? +v : 0);
 const r0 = (v) => Math.round(num(v));
@@ -196,7 +197,9 @@ export function lifeTimelineOf(plan, { now = new Date(), settings = null, partne
     add({ kind: 'pensionOpens', Y: yOfAge(accessAge) , age: accessAge, who: 'you', accessAge, words: 'You can take money from your pension from ' + accessAge + '.' });
   }
   const cfg = n.cfg || {};
-  if (num(cfg.dbAmount) > 0 && !dbInPaymentOf(s)) {   // one already being paid has no start to mark (FactChange.js)
+  // one already being paid has no start to mark: today's line says it is being paid (FactChange.js, FactReview.js)
+  if (num(cfg.dbAmount) > 0 && dbInPaymentOf(s) && marks.length && marks[0].kind === 'today') marks[0].words += ' ' + inPaymentWords(r0(cfg.dbAmount));
+  if (num(cfg.dbAmount) > 0 && !dbInPaymentOf(s)) {
     const y = Math.max(0, Math.round(num(cfg.dbStartYear)));
     if (y > 0 || runY >= thisY) add({ kind: 'finalSalary', Y: runY + y, age: startAge + y, who: 'you', amount: r0(cfg.dbAmount), words: 'Your final-salary pension starts' + (y > 0 ? ' at ' + (startAge + y) : '') + ': £' + r0(cfg.dbAmount).toLocaleString('en-GB') + ' a year before tax, as entered.' });
   }

@@ -4,6 +4,9 @@
  * up; the bars of when futures fell short sum to the number that fell short; the ladder's five amounts. The plan is
  * fictional (Kim, 62, made-up pots drawn hard enough that some futures fall short).
  */
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, it, expect } from 'vitest';
 import { planFromSettings, stressTestStrategy } from '../src/strategies/stressTest.js';
 import { createSimulationConfigFromSettings, getStressSettings } from '../src/storage/StressRepository.js';
@@ -92,7 +95,7 @@ describe('the ladder of amounts', () => {
 
 // ---- 7.13.0 fix round: three wordings -----------------------------------------------------------------------------------
 import { yearsPaidWords } from '../src/ui/fromHereView.js';
-import { fromHereStartWords } from '../src/ui/fromHereUi.js';
+import { fromHereStartWords, fromHereCannotWords } from '../src/ui/fromHereUi.js';
 
 describe('From here says it plainly', () => {
   it('years paid: never the full length while any future fell short; "all N years" when none did', () => {
@@ -110,6 +113,24 @@ describe('From here says it plainly', () => {
     expect(fromHereStartWords({ atStop: { middle: 428000 }, startAge: 60, yearsLeft: 35 }))
       .toBe('Your pension today is grown to the day work stops, at age 60 (in the middling case, about £428,000); then the test covers the 35 years from that age, to age 95.');
     expect(fromHereStartWords({ startAge: 66, yearsLeft: 29 })).toBe('The pots start from your plan. From age 66, the plan has 29 years left, to age 95.');
+  });
+  it('(7.28.1) a way that cannot buy the income in the boxes: what was asked, the test\'s own reason, and what can be tried', () => {
+    expect(fromHereCannotWords({ reason: 'it costs £610,000 — £60,000 more than the pot', wayName: 'Gilt ladder + rotation' }))
+      .toBe('Gilt ladder + rotation buys its income with the pension at the start. For the income and the years in the boxes above, it costs £610,000 — £60,000 more than the pot. So nothing can be bought and there is no chance to show. You can try a lower amount, fewer years or another way of drawing. Nothing here is saved.');
+    expect(fromHereCannotWords({ reason: 'buying the whole schedule costs £500,000 — £20,000 more than the pot.' }))
+      .toBe('This way of drawing buys its income with the pension at the start. For the income and the years in the boxes above, buying the whole schedule costs £500,000 — £20,000 more than the pot. So nothing can be bought and there is no chance to show. You can try a lower amount, fewer years or another way of drawing. Nothing here is saved.');
+    expect(fromHereCannotWords({ reason: 'no ladder could be priced' })).toBe('No ladder could be priced.');
+    expect(fromHereCannotWords({})).toBe('The test could not run on these figures.');
+  });
+  it('(7.28.1) the page opens on the plan\'s own steps: the first choice in the box, the amount box out of sight until one amount is chosen', () => {
+    const html = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'index.html'), 'utf8');
+    const sel = html.slice(html.indexOf('<select id="fhIncomeMode"'), html.indexOf('</select>', html.indexOf('<select id="fhIncomeMode"')));
+    expect(sel.indexOf('value="steps"')).toBeGreaterThan(0);
+    expect(sel.indexOf('value="steps"')).toBeLessThan(sel.indexOf('value="flat"'));
+    expect(html).toContain('id="fhAmountWrap" style="display:none;"');
+    const ui = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'ui', 'fromHereUi.js'), 'utf8');
+    expect(ui).toContain("$('fhIncomeMode').value = 'steps'; win.fromHereModeChanged('steps');");
+    expect(ui).not.toContain("$('fhIncomeMode').value = 'flat'");
   });
 });
 

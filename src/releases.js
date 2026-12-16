@@ -71,6 +71,28 @@ function ladderHoldingMore(sc) {
 
 export const RELEASES = [
   {
+    version: '7.28.1', date: '2026-12-16', engineVersion: ENGINE_VERSION,
+    title: 'From here starts from your plan’s own income',
+    summary: 'The Stress tester’s From here page opened set to one amount for every year left: this year’s. On a plan whose income steps down later, that tests far more than the plan pays, and on a gilt ladder it could not be bought at all, so the page said only what it cost and how much more than the pot that was, while the Review, testing the plan’s own steps, gave a chance. From here now opens on your plan’s own income, year by year, so its first answer is the Review’s. One amount for every year is still there to choose.',
+    changes: [
+      'Stress tester, From here: “Income” starts on “The plan’s own steps for the years left”. Choose “One amount a year” to try a single amount; the box for it shows only then.',
+      'When a way of drawing that buys its income at the start cannot buy the income in the boxes, the page now says so whole: what was asked, what it costs against the pension in the boxes, and that you can try a lower amount, fewer years or another way.'
+    ],
+    corrections: [
+      'From here opened on this year’s amount for every year left, so on a plan with lower steps later its first answer disagreed with the Review’s on the same figures, and on a gilt ladder it said only “it costs … more than the pot”.'
+    ],
+    effects: {
+      budget: [],
+      stress: ['From here opens on your plan’s own income. No saved figure changes: the page saves nothing.'],
+      strategies: [],
+      decision: [],
+      accumulation: [],
+      household: []
+    },
+    actions: [],
+    notes: ['The arithmetic of each way of drawing is unchanged, so the engine version a plan is locked with stays the same.']
+  },
+  {
     version: '7.28.0', date: '2026-12-16', engineVersion: ENGINE_VERSION,
     title: 'On a gilt ladder plan, the Review tests what you hold beside what your plan holds',
     summary: 'A way of drawing is a plan; what you hold is a fact, and the risk can differ. Until now, when your record said you hold shares or other holdings where your gilt ladder plan holds gilts and cash, the Review said only that its figures were worked out on what your plan holds. It now runs the same test a second time on what you hold, over the same futures, and sets the two side by side: how many futures pay in full to the end, what is left in the middle future, and, where some fall short, in which tax years they first do. It tells you what the difference does; it does not tell you what to hold.',

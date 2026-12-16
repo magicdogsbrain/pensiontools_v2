@@ -2870,8 +2870,8 @@
               <div class="form-group"><label for="fhPot">Pension today (£)</label><input type="number" id="fhPot" step="10000" min="0"></div>
               <div class="form-group"><label for="fhIsa">ISAs and savings today (£)</label><input type="number" id="fhIsa" step="5000" min="0"></div>
               <div class="form-group"><label for="fhYears">Years to cover from here</label><input type="number" id="fhYears" min="1" max="45"></div>
-              <div class="form-group"><label for="fhIncomeMode">Income</label><select id="fhIncomeMode" data-on-change="fromHereModeChanged(this.value)"><option value="flat">One amount a year</option><option value="steps">The plan's own steps for the years left</option></select></div>
-              <div class="form-group" id="fhAmountWrap"><label for="fhAmount">Amount a year after tax (£, today's money)</label><input type="number" id="fhAmount" step="500" min="0"></div>
+              <div class="form-group"><label for="fhIncomeMode">Income</label><select id="fhIncomeMode" data-on-change="fromHereModeChanged(this.value)"><option value="steps">The plan's own steps for the years left</option><option value="flat">One amount a year</option></select></div>
+              <div class="form-group" id="fhAmountWrap" style="display:none;"><label for="fhAmount">Amount a year after tax (£, today's money)</label><input type="number" id="fhAmount" step="500" min="0"></div>
             </div>
             <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
               <button type="button" data-on-click="runFromHereUI()">Test from here</button>

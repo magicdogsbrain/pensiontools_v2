@@ -130,6 +130,8 @@ test.describe('the full view, beside the simple view', () => {
     if (wide) {
       await page.locator('.sub-tab[data-stresstab="fromhere"]').click();
       await expect(page.locator('#fhYears')).not.toHaveValue('', { timeout: 30_000 });
+      await expect(page.locator('#fhIncomeMode')).toHaveValue('steps');   // (7.28.1) the plan's own income, as the Review tests it
+      await expect(page.locator('#fhAmountWrap')).toBeHidden();
       await page.locator('#stress-fromhere button[data-on-click="runFromHereUI()"]').click();
       const fh = page.locator('#fromHereResults [data-from-here]');
       await expect(fh.locator('[data-fh-count]')).toContainText(/^Of [\d,]+ futures, /, { timeout: 120_000 });

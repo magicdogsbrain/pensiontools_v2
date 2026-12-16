@@ -6,6 +6,7 @@
  *
  *   installFromHere(win, doc, deps)   window.resetFromHereUI, runFromHereUI, fromHereModeChanged, openFromHere
  *   fromHereStartWords(o)             the note over the boxes
+ *   fromHereCannotWords(o)            what the page says when the way of drawing cannot buy the income in the boxes
  *
  * deps (the page's own): flushSettings, getActiveScenarioAsync, listScenariosAsync, contextFor, todayOf, dayKeyOf,
  * lastsInputOf, strategyPlanFor, tryStartOf, potAtStop, tryIncomeStartOf, tryIncomeYearOf, runInWorker, stressTestStrategy, names
@@ -28,6 +29,19 @@ export function fromHereStartWords({ rec = null, atStop = null, startAge, yearsL
     return 'Your pension today is grown to the day work stops, at age ' + startAge + ' (in the middling case, about ' + moneyK(+atStop.middle) + '); then the test covers the ' + yearsLeft + ' years from that age' + to;
   }
   return 'The pots start from your plan. From age ' + startAge + ', the plan has ' + yearsLeft + ' years left' + to;
+}
+
+/**
+ * (7.28.1) A way that buys its income at the start (a ladder, a floor, a schedule) cannot run when the pension in the boxes
+ * cannot buy it: the test hands back its reason ("it costs £X — £Y more than the pot") and no result. Said whole, so the
+ * figure is not read as money the person must find: what was asked, the reason, and what can be tried.
+ */
+export function fromHereCannotWords({ reason = '', wayName = '' } = {}) {
+  const r = String(reason || '').trim().replace(/\.$/, '');
+  if (!r) return 'The test could not run on these figures.';
+  if (!/\bcosts?\b/.test(r)) return r.charAt(0).toUpperCase() + r.slice(1) + '.';
+  return (wayName ? wayName + ' buys' : 'This way of drawing buys') + ' its income with the pension at the start. For the income and the years in the boxes above, '
+    + r + '. So nothing can be bought and there is no chance to show. You can try a lower amount, fewer years or another way of drawing. Nothing here is saved.';
 }
 
 export function installFromHere(win, doc, deps) {
@@ -60,7 +74,10 @@ export function installFromHere(win, doc, deps) {
     $('fhYears').value = b.yearsLeft;
     let inc = null; try { inc = d.tryIncomeStartOf(b.sc, b.ctx); } catch (e) { inc = null; }
     $('fhAmount').value = inc == null ? '' : Math.round(inc * 12);   // this year's step, a year after tax
-    $('fhIncomeMode').value = 'flat'; win.fromHereModeChanged('flat');
+    // (7.28.1) the boxes start from the plan, so the income is the plan's own, year by year: the first test here is then the
+    // Review's "from today's figures". One amount for every year left stays a choice (it opened on it, and on a plan whose
+    // income steps down a ladder for this year's amount in every year could not be bought, which read as a shortfall)
+    $('fhIncomeMode').value = 'steps'; win.fromHereModeChanged('steps');
     let atStop = null; try { atStop = typeof d.potAtStop === 'function' ? d.potAtStop(b.sc, b.ctx) : null; } catch (e) { atStop = null; }
     if (note) note.textContent = fromHereStartWords({ rec: start && start.rec, atStop, startAge: b.startAge, yearsLeft: b.yearsLeft });
     $('fromHereResults').innerHTML = '';
@@ -107,7 +124,7 @@ export function installFromHere(win, doc, deps) {
       if (win._fhRun !== token) return;
       const data = fromHereOf(r, p);
       out.style.minHeight = '';
-      if (!data) { out.innerHTML = '<div class="alert alert-warning">' + esc((r && r.reason) || 'The test could not run on these figures.') + '</div>'; return; }
+      if (!data) { out.innerHTML = '<div class="alert alert-warning" data-fh-cannot="1">' + esc(fromHereCannotWords({ reason: r && r.reason, wayName: (d.names || {})[box.way] || '' })) + '</div>'; return; }
       out.innerHTML = d.asWhatIf(fromHereHtml(data));   // a what-if is never marked as the plan's figure
       const rows = ladderStepsOf(mode === 'flat' ? amount : 100).map((x) => ({ ...x, chance: x.pc === 0 ? data.chance : null }));
       const words = mode === 'flat' ? (row) => money(row.amount) + ' a year after tax' : () => 'Your plan’s own steps';

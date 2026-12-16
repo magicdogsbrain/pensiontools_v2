@@ -36,8 +36,11 @@ import { heldVsPlanFor } from './heldVsPlan.js';
 import { heldTestInputOf, heldTestOf, runHeldTest, heldLastsOf, takeBasisOf, takeDrawOf, prescribedOf, runSide, blockOf, TRY_FALLS, TRY_FROM } from './heldTest.js';
 import { OTHER_AS, OTHER_AS_DEFAULT } from '../services/HeldForTest.js';
 import { takingCheckOf, takingShapeOf } from '../services/TakingNow.js';
+import { PLAN_LOCKED_CODE, PLAN_CLOSED_MESSAGE } from '../services/LockedPlanGuard.js';
 import { takeKeptNote, TAKE_STOPPED, TAKE_SAVE_FAILED, TAKE_WORKING, FALL_WORKING } from './reviewView.js';
 
+/** (7.30.0) A keep or a stop that did not go through, in plain words: a closed plan says so; anything else, never the error's text. */
+const takeFailedWords = (e) => (e && e.code === PLAN_LOCKED_CODE && e.closed ? PLAN_CLOSED_MESSAGE : TAKE_SAVE_FAILED);
 const pounds = (v) => '£' + Math.round(Math.abs(+v || 0)).toLocaleString('en-GB');
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const plainOf = (html) => String(html || '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, '\'').replace(/\s+/g, ' ').trim();
@@ -223,7 +226,7 @@ export function installReview(win, doc, deps) {
       rv.take.note = kept ? takeKeptNote(kept.saidOn) : null;
       ask.take = kept ? { monthly: kept.monthly, rises: kept.rises, untilTaxYear: kept.untilTaxYear } : c.said;
     } catch (e) {
-      rv.take.note = TAKE_SAVE_FAILED + ((e && e.message) || e);
+      rv.take.note = takeFailedWords(e);
       paint();
       return;
     }
@@ -243,7 +246,7 @@ export function installReview(win, doc, deps) {
   win.reviewTakeStop = async () => {
     if (!rv || !rv.take || typeof d.removeTakingNow !== 'function') return;
     try { await d.removeTakingNow(); }
-    catch (e) { rv.take.note = TAKE_SAVE_FAILED + ((e && e.message) || e); paint(); return; }
+    catch (e) { rv.take.note = takeFailedWords(e); paint(); return; }
     const B = heldCtx && heldCtx.basis;
     rv.take.kept = null; rv.take.mode = 'form'; rv.take.testing = false; rv.take.problems = null;
     rv.take.draft = { monthly: B ? B.fill : '', rises: 'prices', until: B ? String(B.thisTaxYear) : '' };

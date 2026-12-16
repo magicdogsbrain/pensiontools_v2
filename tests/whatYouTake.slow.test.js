@@ -165,3 +165,20 @@ describe('6. a try that sells nothing, or after a fall no future reaches, gives 
     expect(b.text).toContain('The other rows use your plan’s own rotation rule.');
   }, 300000);
 });
+
+describe('a keep that does not go through', () => {
+  it('says so in plain words, never the error\'s text; a closed plan says it is closed; nothing changes on the page', async () => {
+    const { TAKE_SAVE_FAILED } = await import('../src/ui/reviewView.js');
+    const { PlanLockedError, PLAN_CLOSED_MESSAGE } = await import('../src/services/LockedPlanGuard.js');
+    for (const [err, words] of [[new Error('network-request-failed (code 7)'), TAKE_SAVE_FAILED], [new PlanLockedError(['takingNow'], { closed: true }), PLAN_CLOSED_MESSAGE]]) {
+      const S = store(joTaking());
+      S.deps.saveTakingNow = async () => { throw err; };
+      const page = await fresh(null, S);
+      type(page, { monthly: 3000, until: 2029 });
+      const r = await press(page, 'reviewTakeKeep');
+      expect(r.rv.take.note).toBe(words);
+      expect(r.text).not.toContain('code 7');
+      expect(r.rv.take.kept).toBe(null);
+    }
+  }, 300000);
+});

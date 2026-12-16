@@ -336,7 +336,7 @@ export const TAKE_PROBLEMS = Object.freeze({
 });
 export const TAKE_TESTED = 'Tested below, not kept. If you keep it, it is tested each time you open this page.';
 export const TAKE_STOPPED = 'No longer kept: this page tests your plan’s own amounts.';
-export const TAKE_SAVE_FAILED = 'It could not be kept: ';
+export const TAKE_SAVE_FAILED = 'It could not be saved just now. Nothing in your plan changed.';
 export const ROW_FAILED = 'This could not be tested just now.';
 export const COUNTED_HEAD = 'How it was counted';
 export const FALL_TITLE = 'A sale after a fall, as a try';

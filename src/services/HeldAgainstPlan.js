@@ -43,3 +43,24 @@ export function heldAgainstPlanOf({ held = null, strategyId = null, ladder = nul
   const beyond = amounts.shares >= 0.5 || amounts.other >= 0.5;
   return { plan, held: { amounts, total, from: pen.from, asOf: pen.asOf }, gap, margin, beyond, differs: beyond && gap > margin };
 }
+
+/**
+ * (7.32.0) The plan's side with its ladder at the day's gilt prices: the same make-up as planHoldsTodayOf (the ladder as bonds,
+ * the cash its cash years need, what is left of the pension held as shares when the way invests it, else as cash), with what
+ * the ladder is worth at the day's prices (services/LadderAtDayPrices.js: `{ value, asOf }`) in the place of its cost at the
+ * plan's yield. So gilts held, which a platform shows at the day's price, are set beside the plan's like for like: a move in
+ * gilt prices alone is no difference. Null when the ladder cannot be valued there.
+ * @returns {{ amounts, total, gilts, cash, left, invested, at: 'day', asOf: string|null }|null}
+ */
+export function planAtDayOf(V, atDay) {
+  const v = atDay && Number.isFinite(+atDay.value) && +atDay.value > 0 ? +atDay.value : null;
+  if (!V || !V.plan || !V.held || v == null) return null;
+  const cash = Math.max(0, num(V.plan.cash));
+  const left = Math.max(0, num(V.held.total) - v - cash);
+  const invested = !!V.plan.invested;
+  const amounts = { shares: invested ? left : 0, bonds: v, cash: cash + (invested ? 0 : left), other: 0 };
+  return { amounts, total: CLASSES.reduce((t, k) => t + amounts[k], 0), gilts: v, cash, left, invested, at: 'day', asOf: atDay.asOf || null };
+}
+
+/** The widest gap in any one class between what is held and a plan's side (planHoldsTodayOf's, or planAtDayOf's). */
+export const gapOf = (held, plan) => Math.max(...CLASSES.map((k) => Math.abs(num(held && held.amounts && held.amounts[k]) - num(plan && plan.amounts && plan.amounts[k]))));

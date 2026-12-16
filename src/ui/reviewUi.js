@@ -319,7 +319,7 @@ export function installReview(win, doc, deps) {
       // (7.27.0) a way that pays by contract, drawing: what is held against what the plan holds today (no run of the test; a
       // plan not locked reads the ladder its own settings would buy, as the Decision tool does). Shown only when they differ.
       // (7.32.0) on what is held: whether it differs reads the plan's gilts at the day's prices (testToday.heldInputOf)
-      const heldV = (H) => { const v = { ...H.V, differs: !!H.differs }; Object.defineProperty(v, 'basis', { value: H.V.basis, enumerable: false }); return v; };
+      const heldV = (H) => { const v = { ...H.V, differs: !!H.differs, planDay: H.planDay || null }; Object.defineProperty(v, 'basis', { value: H.V.basis, enumerable: false }); return v; };
       try { rv.heldVsPlan = T.held ? heldV(T.held) : heldVsPlanFor(sc, { now: ctx.now, settings: s, phase: base.phase, strategyPlanFor: d.strategyPlanFor, stressTestStrategy: d.stressTestStrategy }); } catch (e) { console.warn('review: held against the plan', e); rv.heldVsPlan = null; }
       if (rv.heldVsPlan && rv.heldVsPlan.differs && rv.band) rv.band = { ...rv.band, heldDiffers: true };
       // (7.28.0) a gilt ladder plan whose record says otherwise: the test on what is held runs once the page's own is back

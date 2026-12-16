@@ -129,10 +129,12 @@ export const HELD_ON_HELD_SENTENCE = 'The chance and the figures on this page ar
 
 /** Where the plan's column comes from, in words: its gilts, the cash for its cash years and the money left over, kept in shares or cash. */
 export function planHoldsWords(P) {
-  const parts = ['its gilts at its yield, ' + pounds(P.gilts)];
+  const day = P.at === 'day';
+  const parts = [day ? 'its gilts, ' + pounds(P.gilts) + ' at the day’s gilt prices' + (P.asOf ? ' (the real-yield curve of ' + dayWords(P.asOf) + ')' : '') : 'its gilts at its yield, ' + pounds(P.gilts)];
   if (P.cash >= 0.5) parts.push('the cash for its cash years, ' + pounds(P.cash));
   if (P.left >= 0.5) parts.push('the ' + pounds(P.left) + ' left over, kept in ' + (P.invested ? 'shares' : 'cash'));
   const list = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0];
+  if (day) return 'Today your plan holds ' + list + '. Its gilts are counted at the day’s prices, as a platform shows yours, so a move in gilt prices alone shows no difference here.';
   return 'Today your plan holds ' + list + '. A platform shows gilts at the day’s price, so the two can differ even when you hold the plan’s gilts.';
 }
 
@@ -153,14 +155,16 @@ export function heldTitleOf(rv) {
 export function heldSection(rv) {
   const V = rv && rv.heldVsPlan;
   if (!V || !V.differs) return saidSection(rv);
+  // (7.32.0) where the test is on what is held, the plan's gilts at the day's prices: like for like with what a platform shows
+  const P = V.planDay || V.plan;
   const rows = [['bonds', 'Gilts and bonds'], ['cash', 'Cash'], ['shares', 'Shares'], ['other', 'Other']]
-    .filter(([k]) => V.plan.amounts[k] >= 0.5 || V.held.amounts[k] >= 0.5)
-    .map(([k, w]) => '<tr data-rv-held-row="' + k + '"><td>' + esc(w) + '</td><td>' + pounds(V.plan.amounts[k]) + '</td><td>' + pounds(V.held.amounts[k]) + '</td></tr>');
-  rows.push('<tr class="rv-total"><td>Total</td><td>' + pounds(V.plan.total) + '</td><td>' + pounds(V.held.total) + '</td></tr>');
+    .filter(([k]) => P.amounts[k] >= 0.5 || V.held.amounts[k] >= 0.5)
+    .map(([k, w]) => '<tr data-rv-held-row="' + k + '"><td>' + esc(w) + '</td><td>' + pounds(P.amounts[k]) + '</td><td>' + pounds(V.held.amounts[k]) + '</td></tr>');
+  rows.push('<tr class="rv-total"><td>Total</td><td>' + pounds(P.total) + '</td><td>' + pounds(V.held.total) + '</td></tr>');
   const when = V.held.asOf ? potsFromWords({ from: V.held.from, asOf: V.held.asOf }).said : '';
   let h = lead('What you hold differs from what your plan holds today' + (when ? ' (what you hold is ' + when + ')' : '') + '.', ' data-rv-held="1"');
   h += table(['', 'Your plan holds today', 'You hold'], rows, ' data-rv-held-table="1"');
-  h += '<p class="hint">' + esc(planHoldsWords(V.plan)) + '</p>';
+  h += '<p class="hint">' + esc(planHoldsWords(P)) + '</p>';
   // (7.28.0) on a gilt ladder plan, the test run a second time on what is held, beside the plan's own (src/ui/heldTest.js)
   const T = rv.heldTest;
   if (T && T.state === 'done' && T.plan && T.held) return h + heldTestHtml(T, rv.tryFall ? tryFormHtml(rv) : '');

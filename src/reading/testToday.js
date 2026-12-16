@@ -55,6 +55,7 @@ import { ladderInputsOf } from '../strategies/stressTest.js';
 import { buildGiltLadder } from '../strategies/GiltLadderPlan.js';
 import { isYield } from '../services/LadderYield.js';
 import { heldVsPlanFor } from '../ui/heldVsPlan.js';
+import { planAtDayOf, gapOf } from '../services/HeldAgainstPlan.js';
 import { heldForTestOf, OTHER_AS_DEFAULT } from '../services/HeldForTest.js';
 import { ladderAtDayPricesOf } from '../services/LadderAtDayPrices.js';
 import { prescribedHeldOf, AS_HELD_LADDER_WAYS, HELD_REASONS } from '../services/AsHeldInput.js';
@@ -116,15 +117,11 @@ export function heldInputOf(plan, ctx, { base, run, build, otherAs = OTHER_AS_DE
   if (!input || !input.held) return input || { no: HELD_REASONS.noHeld };
   const reading = { from: V.held.from, asOf: V.held.asOf };
   // what is held differs from what the plan holds (7.27.0's rule), with the plan's gilts at the day's prices as they are set
-  // against what is held: the same total, what the ladder is worth less at the day's prices held where the plan keeps the rest
+  // against what is held (HeldAgainstPlan.planAtDayOf: the one sum the Review's table shows too)
   let differs = !!V.differs;
-  if (atDay && V.plan && V.held && V.beyond) {
-    const P0 = V.plan.amounts, d = num(V.plan.gilts) - atDay.value;
-    const planDay = { ...P0, bonds: P0.bonds - d, [V.plan.invested ? 'shares' : 'cash']: P0[V.plan.invested ? 'shares' : 'cash'] + d };
-    const gap = Math.max(...['shares', 'bonds', 'cash', 'other'].map((k) => Math.abs(num(V.held.amounts[k]) - num(planDay[k]))));
-    differs = gap > num(V.margin);
-  }
-  const extra = { V, reading, differs, otherAs };
+  const planDay = planAtDayOf(V, atDay);
+  if (planDay && V.beyond) differs = gapOf(V.held, planDay) > num(V.margin);
+  const extra = { V, reading, differs, otherAs, planDay };
   // what is held is what the run from today's figures holds, to the pound: the way's own input
   try {
     const rp = ladderPlanOf(p);

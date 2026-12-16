@@ -33,6 +33,8 @@ import { installFromHere } from '../src/ui/fromHereUi.js';
 import { testTodayAnswerOf } from '../src/ui/testTodayView.js';
 import { testTodayLeadHtml } from '../src/ui/components/PlanDocumentView.js';
 import { ladderAtDayPricesOf, DAY_CURVE } from '../src/services/LadderAtDayPrices.js';
+import { planAtDayOf, gapOf } from '../src/services/HeldAgainstPlan.js';
+import { planHoldsWords } from '../src/ui/reviewView.js';
 import { ENGINE_VERSION } from '../src/strategies/version.js';
 import { namedStartRows } from '../src/services/NamedStarts.js';
 import { historyTabHtml } from '../src/ui/oneAnswerView.js';
@@ -165,6 +167,41 @@ describe('1. gilt prices alone do not move the answer', () => {
     const R = await reviewPage(plan, { now: NOW, mcRuns: MC, stride: STRIDE });
     expect(R.rv.heldTest && R.rv.heldTest.state).toBe('done');
     expect(R.text).toMatch(/at the day’s prices \(the tool’s prices of 10 December 2026\)|10 December 2026/);
+  }, 300_000);
+});
+
+describe('The Review\'s table sets the plan\'s gilts beside what is held like for like', () => {
+  it('the plan\'s side at the day\'s prices: the same make-up, the ladder at what it is worth; one sum for the table and for "differs"', () => {
+    const V = { plan: { amounts: { shares: 0, bonds: 147000, cash: 30000, other: 0 }, total: 177000, gilts: 147000, cash: 30000, left: 0, invested: false }, held: { amounts: { shares: 18000, bonds: 133500, cash: 22000, other: 0 }, total: 173500 } };
+    const P = planAtDayOf(V, { value: 133400, asOf: '2026-12-10' });
+    // the ladder at the day's value, the cash its cash years need, and what is left of the pension held over those two, as cash
+    expect(P.amounts).toEqual({ shares: 0, bonds: 133400, cash: 30000 + (173500 - 133400 - 30000), other: 0 });
+    expect(P).toMatchObject({ gilts: 133400, cash: 30000, left: 10100, at: 'day', asOf: '2026-12-10', total: 173500 });
+    expect(gapOf(V.held, P)).toBe(18100);   // the cash: 40,100 against 22,000
+    // a way that invests what is left keeps it as shares; a pension short of the ladder and its cash has nothing left over
+    expect(planAtDayOf({ ...V, plan: { ...V.plan, invested: true } }, { value: 133400 }).amounts).toEqual({ shares: 10100, bonds: 133400, cash: 30000, other: 0 });
+    expect(planAtDayOf(V, { value: 150000 })).toMatchObject({ left: 0, total: 180000 });
+    // nothing to value it with: no day-priced side, and the page shows the plan's own (7.27.0)
+    expect(planAtDayOf(V, null)).toBe(null);
+    expect(planAtDayOf(V, { value: 0 })).toBe(null);
+  });
+
+  it('Lee, far from the ladder: the table\'s plan column is the day-priced side, its gilts the figure the counting line gives, and the words say so', async () => {
+    const plan = again(leeWithNovember(raw(lee()), { gilts: 80000 }));
+    const R = await reviewPage(plan, { now: NOW, mcRuns: MC, stride: STRIDE });
+    const V = R.rv.heldVsPlan, P = V.planDay;
+    expect(P && P.at).toBe('day');
+    expect(R.text).toContain('is worth at the day’s gilt prices, £' + Math.round(P.gilts).toLocaleString('en-GB') + ' (the real-yield curve of 10 December 2026)');   // the one value: the counting line's and the table's
+    expect(P.gilts).not.toBe(V.plan.gilts);                // not the plan's cost at its own yield
+    const cell = (k, i) => R.doc.querySelector('[data-rv-held-row="' + k + '"]').children[i].textContent.replace(/[^0-9]/g, '');
+    expect(cell('bonds', 1)).toBe(String(Math.round(P.amounts.bonds)));
+    expect(cell('bonds', 2)).toBe(String(Math.round(V.held.amounts.bonds)));
+    expect(cell('cash', 1)).toBe(String(Math.round(P.amounts.cash)));
+    expect(text(planHoldsWords(P))).toMatch(/its gilts, £[\d,]+ at the day’s gilt prices \(the real-yield curve of 10 December 2026\)/);
+    expect(R.text).toContain('Its gilts are counted at the day’s prices, as a platform shows yours, so a move in gilt prices alone shows no difference here.');
+    expect(R.text).not.toContain('holds its gilts at its yield');
+    // a plan with no day-priced side keeps 7.27.0's words
+    expect(planHoldsWords(V.plan)).toContain('its gilts at its yield, ');
   }, 300_000);
 });
 

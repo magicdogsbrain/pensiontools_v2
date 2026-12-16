@@ -13,6 +13,7 @@
  * Every person and figure is made up.
  */
 import { describe, it, expect } from 'vitest';
+import { takenWordsBefore } from './helpers/takenWordsBefore.js';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { variants, CORPUS_NOW } from './helpers/heldCorpus.js';
@@ -52,7 +53,8 @@ async function pageOf(c) {
     const { JSDOM } = await import('jsdom');
     const d = new JSDOM('<div id="b">' + P.html + '</div>').window.document;
     d.querySelectorAll('[data-rv-take], [data-rv-try]').forEach((x) => x.remove());
-    return { text: unlinkedText(d.getElementById('b').innerHTML), heldJobs: P.jobs.filter((j) => j.held).length };
+    // (7.32.0) the line of what was taken this tax year back in its earlier words (tests/helpers/takenWordsBefore.js): only its words moved
+    return { text: takenWordsBefore(unlinkedText(d.getElementById('b').innerHTML)), heldJobs: P.jobs.filter((j) => j.held).length };
   } catch (e) { return { threw: String(e && e.message) }; }
 }
 

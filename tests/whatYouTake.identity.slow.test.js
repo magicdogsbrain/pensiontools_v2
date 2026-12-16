@@ -14,6 +14,7 @@
  * Every person and figure is made up.
  */
 import { describe, it, expect } from 'vitest';
+import { takenWordsBefore } from './helpers/takenWordsBefore.js';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { JSDOM } from 'jsdom';
@@ -45,7 +46,8 @@ async function pageOf(c) {
     // with the same release and are pinned by tests/factsUnderLock.identity.test.js: taken out here, with the space before each
     d.querySelectorAll('a[data-fact-link]').forEach((a) => { const b = a.previousSibling; if (b && b.nodeType === 3) b.textContent = b.textContent.replace(/\s+$/, ''); a.remove(); });
     d.querySelectorAll('p.rv-fact-link').forEach((x) => { if (!x.textContent.trim()) x.remove(); });
-    return { text: d.getElementById('b').textContent.replace(/\s+/g, ' '), heldJobs: P.jobs.filter((j) => j.held).length, drawJobs: P.jobs.filter((j) => j.pensionDraw).length, take, tryLine, rv: P.rv };
+    // (7.32.0) the line of what was taken this tax year back in its earlier words (tests/helpers/takenWordsBefore.js): only its words moved
+    return { text: takenWordsBefore(d.getElementById('b').textContent.replace(/\s+/g, ' ')), heldJobs: P.jobs.filter((j) => j.held).length, drawJobs: P.jobs.filter((j) => j.pensionDraw).length, take, tryLine, rv: P.rv };
   } catch (e) { return { threw: String(e && e.message) }; }
 }
 

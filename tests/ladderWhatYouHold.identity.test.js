@@ -168,6 +168,11 @@ const BEFORE = read(FIXTURE);
  */
 const STATEMENT = 'a statement of what is held, newer than any record, holds shares';
 const RECORD = 'its last record holds shares, so what is held differs from what the plan holds today';
+const TAKEN = 'what was taken this tax year is said as "Income this tax year before tax", with what it is made of; the figures are the same';
+const WHERE = 'where-am-I carries the parts of what was taken this tax year beside the same figures';
+const PARTS = { 'own.now.where': WHERE };
+const AFTER = { 'own.after.review': TAKEN, 'own.after.where': WHERE };
+const TAKEN_ALL = { 'own.now.review': TAKEN, ...PARTS, ...AFTER };
 export const MOVED = Object.freeze({
   // on a gilt ladder: the Review reads the pension by class from the newer statement and sets it beside what the plan holds;
   // Moving says the mix today is what is held; the plan document's pots say the figure is not the plan's gilts and cash alone
@@ -179,9 +184,23 @@ export const MOVED = Object.freeze({
   'corpus 19-back-to-work-saving.json': { 'ladder.now.review': STATEMENT, 'ladder.now.pots': STATEMENT },
   // locked on the gilt ladder and drawing: the Review shows what is held beside what the plan holds today, and its ladder
   // sentence says what is held is not that ladder alone; Moving says the mix today is what is held
-  'corpus 13-stopped-drawing-since.json': { 'own.now.review': RECORD, 'own.now.moving': RECORD },
-  'walk households-a.json locked 0': { 'own.now.review': RECORD, 'own.now.moving': RECORD },
-  'walk households-b.json ladder 1': { 'own.now.review': RECORD, 'own.now.moving': RECORD }
+  'corpus 13-stopped-drawing-since.json': { 'own.now.review': RECORD, 'own.now.moving': RECORD, ...PARTS, ...AFTER },
+  'walk households-a.json locked 0': { 'own.now.review': RECORD, 'own.now.moving': RECORD, ...PARTS, ...AFTER },
+  'walk households-b.json ladder 1': { 'own.now.review': RECORD, 'own.now.moving': RECORD, ...PARTS, ...AFTER },
+  // (7.32.0, the Decision tool's figures) a plan with months recorded this tax year: the Review says what was taken under
+  // its one label, "Income this tax year before tax", with what it is made of; where-am-I carries those parts beside the same
+  // figures (src/reading/takenThisYear.js). With the month added, every plan has a month this tax year. The record stored is
+  // the same.
+  'corpus 03-gilt-ladder-locked.json': TAKEN_ALL,
+  'corpus 04-buckets-running.json': TAKEN_ALL,
+  'corpus 18-moved-to-new-plan.json': TAKEN_ALL,
+  'corpus 19-back-to-work.json': TAKEN_ALL,
+  'corpus 20-locked-start-after-stop.json': TAKEN_ALL,
+  'stored closed.json': TAKEN_ALL,
+  'stored locked-ladder-before-kept-yield.json': TAKEN_ALL,
+  'stored locked-with-months.json': TAKEN_ALL,
+  'corpus 05-saver-committed.json': { ...PARTS, ...AFTER },
+  'stored saver-from-answer.json': { ...PARTS, ...AFTER }
 });
 
 describe('the corpus', () => {

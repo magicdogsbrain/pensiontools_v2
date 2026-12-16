@@ -266,13 +266,59 @@ export function withDerivedPots(scenario, settings, now = new Date(), env = {}, 
     const locked = doc && doc.pots && doc.pots.potAtRetirement;
     return locked && typeof locked === 'object' ? { ...s, potAtRetirement: { ...locked } } : s;
   }
+  // (7.26.2) on a way that buys its income, the way's own totals follow the pension today and the pots are laid as it
+  // (withSaverTotals), before the pots at the stop are worked out, so every page that works them out again from these
+  // settings comes to the same figure
+  const laid = asTyped ? s : withSaverTotals(scenario, s, now);
   let worked = null;
-  try { worked = potsAtStopOf(scenario, s, { now, env }); } catch (e) { worked = null; }
+  try { worked = potsAtStopOf(scenario, laid, { now, env }); } catch (e) { worked = null; }
   // one model (lead4.md D4; step F1): an unlocked plan's pots at the stop are the worked ones, never a stored figure (the
   // answer's, a typed one, a projection once saved) — with none worked out (no age), none
   if (!(worked && worked.source === 'worked')) return { ...s, potAtRetirement: null };
   const { rows, sippLow, sippHigh, ...pots } = worked;   // the band is the reading's (src/reading/atStop.js), not the settings'
-  return { ...s, potAtRetirement: pots };
+  return { ...laid, potAtRetirement: pots };
+}
+
+/** The ways that draw from a split of their own (PlanDocument.POT_STRATEGIES): their pots are scaled, never a bought total. */
+const SPLIT_WAYS = ['pots-and-valves', 'buckets-in-order'];
+
+/**
+ * (7.26.2) Settings on a way that keeps totals of its own (strategyParams.sippTotal: a way that buys its income), not Pots &
+ * Valves or Buckets. On a plan still saving and not locked, withSaverTotals lays them as the pension today with the pots, and a
+ * lock writes those pots and totals down (answers/plan/lock.js), as it writes what is held for a plan that has stopped.
+ */
+export function hasOwnTotals(s) {
+  const sp = s && s.strategyParams && typeof s.strategyParams === 'object' ? s.strategyParams : null;
+  return !!sp && !SPLIT_WAYS.includes(s.strategyId || 'pots-and-valves') && +sp.sippTotal > 0;
+}
+
+/**
+ * A plan still saving and not locked, on a way that buys its income (7.26.2), in memory only. The way's own totals
+ * (strategyParams.sippTotal and isaTotal, saved on the day the way was chosen) follow the pension and ISA today, the figures
+ * its pots at the stop are worked out from (PensionToday.pensionTodayOf, isaTodayOf, as services/SaverFacts.js reads them);
+ * and its pots are laid as that pension today, split as stored (potsAs, as the pension box already shows them:
+ * src/reading/money.js pensionBoxOf). Every reader that turns a pinned total into the pot at the stop scales it by the pots at
+ * the stop over the pots (PotsAtRetirement.potScaleOf), so a total and the pots on one footing come to the "Pots when you
+ * stop" every page names. Until 7.26.2 the pots were the figures typed into the plan, which a saver is never asked to type
+ * again, while the total was the pension today on the day the way was chosen: the pot at the stop was the one multiplied by
+ * the other's growth. A Pots & Valves or Buckets plan, a way with no total of its own, or a plan whose pension today is not
+ * known: as it was.
+ */
+function withSaverTotals(scenario, s, now) {
+  if (!hasOwnTotals(s)) return s;
+  const sp = s.strategyParams;
+  let t = null;
+  try { t = pensionTodayOf(scenario, { now, settings: s }); } catch (e) { t = null; }
+  const today = t && t.from !== 'none' && Number.isFinite(+t.value) ? +t.value : NaN;
+  if (!(today > 0)) return s;
+  const out = Math.round(sippTodayOf(s)) === Math.round(today) ? { ...s } : potsAs(s, today);
+  let isa = null;
+  try { isa = isaTodayOf(scenario, { now, settings: s, today: t }).value; } catch (e) { isa = null; }
+  if (isa != null && Number.isFinite(+isa) && Math.round(+isa) !== Math.round(+s.isaBalance || 0)) out.isaBalance = Math.max(0, Math.round(+isa));
+  const params = { ...sp, sippTotal: Math.round(sippTodayOf(out)) };
+  if (sp.isaTotal != null) params.isaTotal = Math.max(0, Math.round(+out.isaBalance || 0));
+  out.strategyParams = params;
+  return out;
 }
 
 /**

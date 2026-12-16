@@ -24,7 +24,7 @@
  * Every path is declared in schema.js (LOCK_WRITES, UNLOCK_WRITES, DOCUMENT_WRITES) and the effect refuses any other.
  * Nothing here runs the engine (the run arrives as data), writes, or reads a clock.
  */
-import { effectiveStressSettings, planStage } from '../../services/PlanReading.js';
+import { effectiveStressSettings, planStage, hasOwnTotals } from '../../services/PlanReading.js';
 import { journeyAppend } from '../../services/LifeStage.js';
 import { isLockedSettings } from '../../services/LockedPlanGuard.js';
 import { isClosedPlan } from '../../services/PlanClosed.js';
@@ -114,8 +114,10 @@ export function lockPatch(plan, { now, run, entries = [] }) {
   // not write it would leave the locked plan testing another plan than its document's (on the day it was locked)
   if (st && !ACCESS_METHODS.includes(st.accessMethod) && ACCESS_METHODS.includes(ss.accessMethod)) asRead['stressTool.settings.accessMethod'] = ss.accessMethod;
   // 1d. (7.26.0) the pots it was priced on, when the plan read them from what is held (PlanReading.withHeldPots `potsFrom`):
-  // a locked plan reads its own pots, so they are written down, each that differs from the one saved; as 1c, out of `previous`
-  if (st && isObj(ss.potsFrom)) {
+  // a locked plan reads its own pots, so they are written down, each that differs from the one saved; as 1c, out of `previous`.
+  // (7.26.2) So are those of a plan still saving on a way with totals of its own, read as the pension today
+  // (PlanReading.withSaverTotals): a locked plan reads its stored totals and pots, which must be the ones it was priced on
+  if (st && (isObj(ss.potsFrom) || (ss.retired === false && hasOwnTotals(ss)))) {
     for (const k of LOCK_POTS_KEYS) {
       if (ss[k] === undefined || text(ss[k]) === text(st[k])) continue;
       asRead['stressTool.settings.' + k] = copy(ss[k]);

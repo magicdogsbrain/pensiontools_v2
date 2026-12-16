@@ -16,9 +16,10 @@ import { join } from 'node:path';
 import { JSDOM } from 'jsdom';
 import { joPlan, joDraft, JO_OPEN, JO_TODAY, asRead } from './helpers/joOneAnswer.js';
 import { reviewPage } from './helpers/joHeld.js';
+import { leePlan } from './helpers/leeHeld.js';
 import { upgradeScenario } from '../src/firebase/scenarioMigration.js';
 import { upToDateSeed } from './helpers/upToDateSeed.js';
-import { testTodayOf, ladderBuysToday } from '../src/reading/testToday.js';
+import { testTodayOf, ladderBuysToday, runWithHeld } from '../src/reading/testToday.js';
 import { contextFor } from '../src/reading/context.js';
 import { lastsInputOf, enginePlanOf } from '../src/reading/gather.js';
 import { tryStartOf } from '../src/reading/tryStart.js';
@@ -48,7 +49,9 @@ const plainRun = (x) => JSON.parse(JSON.stringify(x, (k, v) => (typeof v === 'fu
 
 /** The engine's plan as every page's run builds it on the day, at this file's futures and histories. */
 const build = (s, now = NOW) => { const p = enginePlanOf({ settings: s, now: now.toISOString() }); p.mcRuns = MC; p.stride = STRIDE; return p; };
-const run = (s, now = NOW) => { const p = build(s, now); return plainRun({ p, r: stressTestStrategy(s.strategyId || 'pots-and-valves', p) }); };
+// (7.32.0) `held` laid on the engine's plan as the worker's 'strategy' job lays it: the test today of a ladder plan drawing with a
+// reading by kind runs on what is held
+const run = (s, now = NOW, held = null) => { const p = build(s, now); return plainRun({ p, r: stressTestStrategy(s.strategyId || 'pots-and-valves', held ? { ...p, held } : p) }); };
 
 /** The corpus plans in their drawing years on the day (tests/fixtures/plans/NN-*.json), as the app reads them. */
 function corpusDrawing(now = NOW) {
@@ -62,29 +65,31 @@ async function fromHerePage(plan, now = NOW) {
   const dom = new JSDOM('<p id="fhStartNote"></p><select id="fhStrategy"></select><input id="fhPot"><input id="fhIsa"><input id="fhYears"><input id="fhAmount">'
     + '<select id="fhIncomeMode"><option value="flat">flat</option><option value="steps">steps</option></select><div id="fhAmountWrap"></div><div id="fromHereResults"></div><div id="fromHereLadder"></div>');
   const win = dom.window, doc = win.document;
-  const jobs = [];
+  const jobs = [], heldJobs = [];
   const deps = {
     flushSettings: async () => {}, getActiveScenarioAsync: async () => plan, listScenariosAsync: async () => [plan], contextFor, todayOf: () => now, dayKeyOf, lastsInputOf,
     strategyPlanFor: (s) => build(s, now), tryStartOf, potAtStop, tryIncomeStartOf, tryIncomeYearOf, stressTestStrategy, names: STRATEGY_NAMES,
-    runInWorker: async (type, payload) => { jobs.push(JSON.stringify(payload.settings)); return run(payload.settings, now); },
+    runInWorker: async (type, payload) => { jobs.push(JSON.stringify(payload.settings)); heldJobs.push(payload.held ? JSON.stringify(payload.held) : null); return run(payload.settings, now, payload.held || null); },
     refreshNumberOverlays: () => {}, asWhatIf: (h) => h, switchToTab: () => {}
   };
   installFromHere(win, doc, deps);
   await win.resetFromHereUI();
   const boxes = { pot: doc.getElementById('fhPot').value, isa: doc.getElementById('fhIsa').value, years: doc.getElementById('fhYears').value, mode: doc.getElementById('fhIncomeMode').value, note: doc.getElementById('fhStartNote').textContent };
   await win.runFromHereUI();
-  return { boxes, text: text(doc.getElementById('fromHereResults').innerHTML), jobs };
+  return { boxes, text: text(doc.getElementById('fromHereResults').innerHTML), jobs, heldJobs };
 }
 
 /** What every page should say for a plan: the test today, run once. */
 function answerOf(plan, now = NOW) {
   const ctx = contextFor(plan, { now });
   const T = testTodayOf(plan, ctx, { planOf: (s) => build(s, now) });
-  const one = run(T.settings, now);
+  const one = run(T.settings, now, runWithHeld(T).held || null);
   return { T, one, a: testTodayAnswerOf(T, one, { wayName: '' }), lasts: fromHereOf(one.r, one.p) };
 }
 
 const JO = joPlan();
+// (7.32.0) Lee: a locked full ladder, drawing, whose November record holds gilts, cash and shares (tests/helpers/leeHeld.js)
+const LEE = leePlan();
 const CORPUS = corpusDrawing();
 
 describe('the test today: one reader', () => {
@@ -94,7 +99,10 @@ describe('the test today: one reader', () => {
     expect(T.start.rec && T.start.rec.pension.month).toMatch(/November 2026/);
     expect(T.start.today).toBe(true);
     expect(T.settings.potsAsOf).toBe('today');
-    expect(T.words).toBe('Tested from today’s figures: the pension from ' + T.start.from + ', and the plan’s own income for the ' + T.start.yearsLeft + ' years left, from age ' + T.start.startAge + ' to ' + T.start.endAge + '.');
+    // (7.32.0) a gilt ladder drawing, with a record by kind: tested on what she holds, said in one sentence
+    expect(T.held && T.held.held).toBeTruthy();
+    expect(T.words).toMatch(/^Tested on what you hold, from your record for November 2026: /);
+    expect(T.words).toContain('the plan’s own income for the ' + T.start.yearsLeft + ' years left, from age ' + T.start.startAge + ' to ' + T.start.endAge + '.');
   });
   it('the corpus has plans in their drawing years to read beside Jo', () => { expect(CORPUS.length).toBeGreaterThanOrEqual(3); });
   it('a plan not yet drawing is tested on its own reading, unchanged', () => {
@@ -108,7 +116,7 @@ describe('the test today: one reader', () => {
 });
 
 describe('the four agree: the Review, the Stress tester, From here as it opens and the plan document say the same count, percentage, years and age', () => {
-  for (const c of [{ name: 'Jo', plan: JO }, ...CORPUS]) {
+  for (const c of [{ name: 'Jo', plan: JO }, { name: 'Lee', plan: LEE }, ...CORPUS]) {
     it(c.name, async () => {
       const { T, a, lasts } = answerOf(c.plan);
       expect(a, 'an answer from today').not.toBeNull();
@@ -118,7 +126,9 @@ describe('the four agree: the Review, the Stress tester, From here as it opens a
         : [countSentenceOf(lasts).replace(/^Of /, ''), 'from age ' + lasts.startAge + ' to ' + lasts.endAge, String(lasts.endAge)];
       // (a) the Review "From today's figures": it runs the copy the test today hands it, and says the shared sentence
       const R = await reviewPage(c.plan, { now: NOW, mcRuns: MC, stride: STRIDE });
-      expect(R.jobs.find((j) => j.type === 'strategy' && !j.held).settings, 'the Review runs the test today').toBe(JSON.stringify(T.settings));
+      const first = R.jobs.find((j) => j.type === 'strategy');
+      expect(first.settings, 'the Review runs the test today').toBe(JSON.stringify(T.settings));
+      expect(first.held ? JSON.stringify(first.held) : null, 'on what is held when the test today is').toBe(T.held ? JSON.stringify(T.held.held) : null);
       if (lasts) { expect(R.text).toContain(a.sentence); expect(R.text).toContain(a.hint); } else expect(R.text).toContain(a.cannot);
       // (b) the Stress tester: its one test (index.html oneTestFor) takes the test today's settings, and says the same words
       expect(INDEX_ONE_TEST).toMatch(/const T = sc \? testTodayOf\(sc, ctx, \{ planOf: strategyPlanFor \}\)/);
@@ -130,6 +140,7 @@ describe('the four agree: the Review, the Stress tester, From here as it opens a
       expect(+F.boxes.pot).toBe(T.box.pot);
       expect(+F.boxes.years).toBe(T.box.years);
       expect(JSON.parse(F.jobs[0]), 'From here runs the test today').toEqual(JSON.parse(JSON.stringify(T.settings)));
+      expect(F.heldJobs[0], 'From here as it opens runs on what is held when the test today is').toBe(T.held ? JSON.stringify(T.held.held) : null);
       for (const s of said) expect(F.text).toContain(s);
       if (lasts && !one) expect(F.text).toContain('That is ' + a.hint.split('That is ')[1].split(' of the futures')[0] + ' of the futures');
       // (d) the plan document's "Where you are": the shared answer leads it; the "cost more than its pots" line never contradicts it
@@ -178,7 +189,8 @@ describe('the pages that run the one test read the test today', () => {
     const r = runStressRow(JO, { today: TODAY, row: 'asPlanned', fromToday: true, weighted: false });
     const own = runStressRow(JO, { today: TODAY, row: 'asPlanned', weighted: false });
     const T = testTodayOf(JO, contextFor(JO, { now: NOW }));
-    const withToday = runStressRow(JO, { today: TODAY, row: 'asPlanned', settings: T.settings, weighted: false });
+    const withToday = runStressRow(JO, { today: TODAY, row: 'asPlanned', settings: T.settings, weighted: false, ...runWithHeld(T) });
+    expect(T.held).toBeTruthy();   // (7.32.0) Jo is tested on what she holds: the row from today runs on it too
     expect(r.a.share).toBe(withToday.a.share);
     expect(r.a.futures).toBe(withToday.a.futures);
     // the simple view's row is its "Does it last?", unchanged
@@ -195,7 +207,7 @@ describe('the pages that run the one test read the test today', () => {
 
 describe('no page says "not affordable" while another gives a count', () => {
   it('Jo and every corpus plan drawing: the Review, From here and the plan document agree on whether the plan can be bought', async () => {
-    for (const c of [{ name: 'Jo', plan: JO }, ...CORPUS]) {
+    for (const c of [{ name: 'Jo', plan: JO }, { name: 'Lee', plan: LEE }, ...CORPUS]) {
       const { a, lasts } = answerOf(c.plan);
       const F = await fromHerePage(c.plan);
       const words = [F.text, text(a.html), text(testTodayLeadHtml(a)), c.plan.planDocument ? text(lockedShortTodayHtml(c.plan.planDocument, a)) : ''].join(' | ');
@@ -210,6 +222,10 @@ describe('no page says "not affordable" while another gives a count', () => {
     ss.incomeSteps = ss.incomeSteps.map((x) => ({ ...x, amount: x.amount * 3 }));
     ss.baseSalary = ss.incomeSteps[0].amount;
     ss.targetSchedule = (ss.targetSchedule || []).map((v) => (v == null ? v : v * 3));
+    // (7.32.0) with no reading of the pension by kind (nothing recorded, no statement): the ladder is priced from today's
+    // figures, as before. With her records it is tested on what she holds, and never "cannot be bought"
+    // (tests/heldIsTheAnswer.test.js)
+    big.decisionTool.history = []; delete big.heldNow;
     const { a, lasts } = answerOf(big);
     expect(lasts).toBeNull();
     expect(a.cannot).toMatch(/^This way of drawing buys its income with the pension at the start\. On these figures, .*costs .* more than the pot\. So it cannot be bought, and there is no chance to show\./);

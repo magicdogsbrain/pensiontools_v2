@@ -53,7 +53,7 @@ function rowFigures(a) {
  *   effective ones (answers/plan/review.js reviewSettingsOf: the pots entered, from today) — never saved. With neither, every
  *   row is as in 7.9.0.
  */
-export function runStressRow(plan, { today, row, onProgress = null, weighted = undefined, whole = false, settings: given = null, fromToday = false } = {}) {
+export function runStressRow(plan, { today, row, onProgress = null, weighted = undefined, whole = false, settings: given = null, fromToday = false, held: givenHeld = null } = {}) {
   const id = typeof row === 'string' ? row : row && row.id;
   if (!ROW_IDS.includes(id)) throw new Error('runStressRow: no row called "' + id + '"');
   const ctx = contextFor(plan, { today });
@@ -68,6 +68,9 @@ export function runStressRow(plan, { today, row, onProgress = null, weighted = u
   const settings = isObj(given) ? given : T ? T.settings : own;
   const base = isObj(given) ? given : T ? T.base : own;
   const strategyId = settings.strategyId || 'pots-and-valves';
+  // (7.32.0) a plan tested on what is held (the test today's `held`, or the one handed in with run-only settings): every row
+  // that runs the one test runs it on what is held, as the page's own test does
+  const heldIn = isObj(given) ? (isObj(givenHeld) ? givenHeld : null) : T && T.held ? T.held.held : null;
   const family = FAMILY.includes(strategyId);
   const weigh = weighing({ weighted });
   const key = stressKeyOf(plan, today);
@@ -79,7 +82,7 @@ export function runStressRow(plan, { today, row, onProgress = null, weighted = u
   };
   tell(0, 1);
   const lockedL = lockedLadderOf(plan, strategyId);
-  const ladder = drawing ? null : lockedL;   // (7.29.0) a plan drawing: its ladder is today's, for the years left
+  const ladder = drawing || heldIn ? null : lockedL;   // (7.29.0) a plan drawing: its ladder is today's, for the years left; (7.32.0) on what is held, the ladder held
   if (MARKET_IDS.includes(id) && lockedL) return done({ na: 'lockedLadder' });
   if (id === 'prices' && !family) return done({ na: 'todaysPrices' });
   const change = ROW_CHANGE[id];
@@ -87,7 +90,8 @@ export function runStressRow(plan, { today, row, onProgress = null, weighted = u
 
   // the one test on a copy of the settings, the row on it; weighing, the run followed on to the weighting age with the same row
   const one = (s, rowChange) => {
-    const p = rowPlanOf(planFor(s, now), rowChange);
+    const p0 = rowPlanOf(planFor(s, now), rowChange);
+    const p = heldIn ? { ...p0, held: heldIn } : p0;
     const r = stressTestStrategy(strategyId, p);
     runs += 1;
     const a0 = oneAnswer(r, p);

@@ -73,6 +73,63 @@ export function shortTimingWords(d, { review = false } = {}) {
   return cannot + later;
 }
 
+const taxYearText = (Y) => Y + '/' + String(Y + 1).slice(2);
+const poundsOf = (v) => '£' + Math.round(+v || 0).toLocaleString('en-GB');
+const SHARE_WORDS = [[0.1, 'a tenth'], [0.2, 'a fifth'], [0.25, 'a quarter'], [1 / 3, 'a third'], [0.5, 'half'], [2 / 3, 'two thirds'], [0.75, 'three quarters']];
+/** A share in plain words: "about a quarter", "about 37%", "all", "under 1%". */
+export function shareWords(x) {
+  const v = Math.max(0, +x || 0);
+  if (v >= 0.995) return 'all';
+  if (v < 0.01) return 'under 1%';
+  const near = SHARE_WORDS.find(([f]) => Math.abs(v - f) <= 0.015);
+  return 'about ' + (near ? near[1] : Math.round(v * 100) + '%');
+}
+const between = (y) => (y.from === y.to ? 'in ' + taxYearText(y.from) : 'between ' + taxYearText(y.from) + ' and ' + taxYearText(y.to));
+
+/** One group's words: those paid in full again (`back`), or those that stay short (`stay`). `who` leads it ("120 are"). */
+function backWords(g, who, one) {
+  const m = g.middle;
+  const inOne = one || g.n === 1 ? '' : ' in the middle one';
+  if (g.only != null) return who.lead + ' short only in ' + taxYearText(g.only) + ', by ' + poundsOf(m.total) + inOne + ' (' + shareWords(m.asked > 0 ? m.total / m.asked : 0) + ' of that year’s income from the pension); every other year is paid in full.';
+  const yrs = m.years === 1 ? 'the one year it is short' : 'the ' + m.years + ' years it is short';
+  return who.lead + ' short in some years ' + between(g.years) + ' and then paid in full again to the end: ' + poundsOf(m.total) + ' in all' + inOne + ' (' + shareWords(m.asked > 0 ? m.total / m.asked : 0) + ' of the income from the pension in ' + yrs + ').';
+}
+function stayWords(g, who, one) {
+  const m = g.middle;
+  const each = m.years > 0 ? m.total / m.years : 0;
+  return who.first + ' ' + between(g.years) + ' and ' + who.stay + ' short to the end: ' + (one || g.n === 1 ? '' : 'in the middle one, ') + 'about ' + poundsOf(each) + ' a year is not paid (' + shareWords(m.asked > 0 ? m.total / m.asked : 0) + ' of the income from the pension in those years).';
+}
+
+/**
+ * (7.32.0) How short the futures that fall short are, in today's money, from the run's own figures (FromHere.howShortOf): the
+ * ones short in some years and then paid in full again, apart from the ones that run short and stay short. '' when the run does
+ * not report it, or none falls short. Said once for the Review, From here and the Stress tester.
+ */
+export function howShortWords(d) {
+  const H = d && d.howShort;
+  if (!H || (!H.back && !H.stay)) return '';
+  if (d.futures === 1) {
+    if (H.back) return backWords(H.back, { lead: 'It is' }, true);
+    return stayWords(H.stay, { first: 'It first falls short', stay: 'stays' }, true);
+  }
+  const S = (H.back ? H.back.n : 0) + (H.stay ? H.stay.n : 0);
+  const both = H.back && H.stay;
+  const are = (n) => (n === 1 ? 'is' : 'are');
+  const parts = [];
+  const intro = S === 1 ? 'The one future that falls short ' : 'Of the ' + n0(S) + ' futures that fall short, ';
+  const all = S === 2 ? 'both' : 'all';
+  if (H.back) {
+    const lead = S === 1 ? intro + 'is' : intro + (both ? n0(H.back.n) + ' ' + are(H.back.n) : all + ' are');
+    parts.push(backWords(H.back, { lead }, S === 1));
+  }
+  if (H.stay) {
+    const n = H.stay.n;
+    const first = both ? n0(n) + (n === 1 ? ' first falls short' : ' first fall short') : S === 1 ? intro + 'first falls short' : intro + all + ' first fall short';
+    parts.push(stayWords(H.stay, { first, stay: n === 1 ? 'stays' : 'stay' }, S === 1));
+  }
+  return parts.join(' ');
+}
+
 const section = (title, body) => '<div style="margin-top:14px;"><div class="section-title" style="font-size:13px;">' + esc(title) + '</div>' + body + '</div>';
 
 /**
@@ -83,6 +140,7 @@ function oneFutureHtml(d) {
   const sentence = d.short ? 'From these figures the plan falls short at age ' + d.timing.ages.earliest + ', before ' + d.endAge + '.' : 'From these figures the plan pays in full for all ' + yrs(d.years) + ', to age ' + d.endAge + '.';
   let h = '<p style="font-size:16px;margin:4px 0 6px;" data-fh-count="1"><strong>' + esc(sentence) + '</strong></p>';
   if (d.closedShort) h += '<p class="notice" style="margin:4px 0;" data-fh-closed-short="1">' + esc(closedShortWords(d)) + '</p>';
+  { const hs = howShortWords(d); if (hs) h += '<p style="margin:0 0 6px;" data-fh-how-short="1">' + esc(hs) + '</p>'; }
   h += '<p class="hint" style="margin:0;" data-fh-one="1">This way of drawing pays fixed sums, so the test has one future, not a range: it is paid in full or it is not. From age ' + d.startAge + ' to ' + d.endAge + '.</p>';
   if (d.left) h += section('Left at the end, today\'s money', '<p style="margin:0;" data-fh-left="1">About ' + esc(leftText(d.left.middle)) + ' is left at ' + d.endAge + ' (the test has one future).</p>');
   return h;
@@ -108,6 +166,7 @@ export function fromHereHtml(d) {
     });
     h += section('When the ones that fell short did so',
       '<p class="hint" style="margin:0 0 4px;">Each bar counts the futures that first ' + (d.cut ? 'cut the income' : 'ran out') + ' in that year. ' + esc(shortTimingWords(d)) + '</p>'
+      + (howShortWords(d) ? '<p style="margin:0 0 4px;" data-fh-how-short="1">' + esc(howShortWords(d)) + '</p>' : '')
       + '<div class="machine-scroll" data-fh-bars="1">' + svg + '</div>');
   }
   // 3: the years paid

@@ -4,9 +4,11 @@
  * second time with it (src/ui/reviewUi.js), so the two results can sit side by side. A way of drawing is a template; what is
  * held is a fact: this says how the fact is counted, never what to hold.
  *
- *   heldForTestOf({ strategyId, held, planHolds, ladder, lp, funded, otherAs, phase, isa })
- *     → { held: <AsHeldInput shape>, said: [key], ladderShare, cashYears } | { no: <HELD_REASONS key> }
- *       (cashYears: what the plan's cash years still need, today's money — paid from the money outside the ladder)
+ *   heldForTestOf({ strategyId, held, planHolds, ladder, lp, funded, otherAs, phase, isa, atDay })
+ *     → { held: <AsHeldInput shape>, said: [key], ladderShare, cashYears, gilts } | { no: <HELD_REASONS key> }
+ *       (cashYears: what the plan's cash years still need, today's money — paid from the money outside the ladder;
+ *        gilts: { held, plan, at, asOf } — the gilts held and the plan's ladder they were set against, `at` 'day' (the day's
+ *        prices, `asOf` their date) or 'planYield' (the yield the plan keeps))
  *
  *   strategyId  only 'full-il-gilt' and 'gilt-rotation' (every other way: { no: 'wayNotHeld' })
  *   held        the one reading of what is held (services/HeldToday.js heldTodayOf): dated, its pension by class
@@ -18,11 +20,15 @@
  *   phase       the plan's stage when known: anything but 'drawing' is { no: 'saving' }
  *   isa         the ISA the plan's own run spends with its pension (its run's plan: the ISA unless it is held back), today's
  *               money: as the plan has it, it is in the money left over, kept where the plan keeps that (shares or cash)
+ *   atDay       (7.32.0) the plan's ladder for the years left at the day's gilt prices (services/LadderAtDayPrices.js:
+ *               { value, asOf }), when the tool can value it there: the gilts held are set against that, so a move in gilt
+ *               prices alone never reads as gilts missing or over; absent, against the plan's gilts at its own yield (7.28.0)
  *
  * The ladder held, in this order:
  *   1. any rung typed on Moving: those years at those amounts; a year not typed pays nothing          said 'rungsTyped'
- *   2. else the gilts held against the plan's gilts today, within HELD_MARGIN of the pension either way: the plan's ladder in
- *      full (a platform shows gilts at the day's price, the plan counts them at its yield)               said 'giltsAsPlanLadder'
+ *   2. else the gilts held against the plan's ladder today — at the day's prices when `atDay` is given (`gilts.at` 'day'), else
+ *      at the plan's yield (`gilts.at` 'planYield') — within HELD_MARGIN of the pension either way: the plan's ladder in
+ *      full (the margin covers what is left between the tool's prices and a platform's, and their age)   said 'giltsAsPlanLadder'
  *      below by more: every year of the plan's ladder at the share gilts held / plan's gilts          said 'giltsShareOfLadder'
  *      above by more: the plan's ladder in full, the excess as bonds outside the ladder                said 'giltsOverLadder'
  * The plan's ladder is its rungs after the tax year it is in: its cash years (and this year's payments) are paid from the
@@ -66,7 +72,7 @@ export function typedRungsOf(funded, lp) {
     .filter((r) => r.year > Y0 && r.pays > 0).sort((a, b) => a.year - b.year);
 }
 
-export function heldForTestOf({ strategyId = null, held = null, planHolds = null, ladder = null, lp = null, funded = null, otherAs = OTHER_AS_DEFAULT, phase = null, isa = 0 } = {}) {
+export function heldForTestOf({ strategyId = null, held = null, planHolds = null, ladder = null, lp = null, funded = null, otherAs = OTHER_AS_DEFAULT, phase = null, isa = 0, atDay = null } = {}) {
   if (!AS_HELD_LADDER_WAYS.includes(strategyId)) return { no: HELD_REASONS.wayNotHeld };
   if (phase && phase !== 'drawing') return { no: HELD_REASONS.saving };
   const pen = held && held.dated && isObj(held.pension) ? held.pension : null;
@@ -81,11 +87,13 @@ export function heldForTestOf({ strategyId = null, held = null, planHolds = null
   const typed = typedRungsOf(funded, lp);
   const said = [];
   let ladderHeld, ladderShare = null, bondsOutside = 0;
+  const day = atDay && Number.isFinite(+atDay.value) && +atDay.value > 0 ? atDay : null;
+  const gilts = { held: a.bonds, plan: day ? +day.value : Math.max(0, num(planHolds.gilts)), at: day ? 'day' : 'planYield', asOf: day ? day.asOf || null : null };
   if (typed.length) {
     ladderHeld = typed;
     said.push('rungsTyped');
   } else {
-    const G = a.bonds, P = Math.max(0, num(planHolds.gilts));
+    const G = a.bonds, P = gilts.plan;
     const margin = HELD_MARGIN * total;
     if (Math.abs(G - P) <= margin) { ladderHeld = planYears; said.push('giltsAsPlanLadder'); }
     else if (G < P) {
@@ -101,7 +109,7 @@ export function heldForTestOf({ strategyId = null, held = null, planHolds = null
   if (a.other > 0) said.push(OTHER_SAID[preset]);
   if (strategyId === 'gilt-rotation') said.push('rotationAsWay');   // the sale rule: the way's own, on the years held
   if (I > 0) said.push('isaAsPlanned');
-  return { held: { ladder: ladderHeld, outside }, said, ladderShare, cashYears: Math.max(0, num(lp.cashYears && lp.cashYears.need)) };
+  return { held: { ladder: ladderHeld, outside }, said, ladderShare, cashYears: Math.max(0, num(lp.cashYears && lp.cashYears.need)), gilts };
 }
 
 /** A preset's three figures, for the words under Assumptions (services/OwnHolding.js OWN_PRESETS). */

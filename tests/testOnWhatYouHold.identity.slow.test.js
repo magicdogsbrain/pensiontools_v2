@@ -18,9 +18,22 @@ import { createHash } from 'node:crypto';
 import { variants, CORPUS_NOW } from './helpers/heldCorpus.js';
 import { joPlan, withMonth, samPlan, patPlan, reviewPage, JO_NOW } from './helpers/joHeld.js';
 import { cannotRowsAsBefore } from './helpers/cannotRows.js';
+import { testTodayOf } from '../src/reading/testToday.js';
+import { contextFor } from '../src/reading/context.js';
+import { enginePlanOf } from '../src/reading/gather.js';
 
 const FIXTURE = 'tests/fixtures/testOnWhatYouHold-before.json';
 const sha = (x) => createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 16);
+
+/**
+ * (7.32.0) A plan whose test today is on what is held (a gilt ladder way, drawing, with a dated reading of the pension by
+ * kind): the Review's answer is that test, said so, and every run on the page carries `held`
+ * (tests/heldIsTheAnswer.test.js, tests/heldIsTheAnswer.identity.test.js). Its page moves.
+ */
+const HELD_732 = 'the test today is on what is held (7.32.0): a gilt ladder way, drawing, with a reading of the pension by kind; the Review says so and runs every test on it';
+const onHeld = (c) => { try { return !!testTodayOf(c.plan, contextFor(c.plan, { now: c.now }), { planOf: (s) => enginePlanOf({ settings: s, now: c.now.toISOString() }) }).held; } catch { return false; } };
+/** (7.32.0) How short the futures that fall short are: a new sentence wherever they are counted, taken out here. */
+const HOW_SHORT = '[data-rv-how-short], [data-fh-how-short], [data-test-today-how-short]';
 
 function cases() {
   const out = variants().map((v) => ({ ...v, now: CORPUS_NOW }));
@@ -54,6 +67,7 @@ async function pageOf(c) {
     const d = new JSDOM('<div id="b">' + P.html + '</div>').window.document;
     d.querySelectorAll('[data-rv-take], [data-rv-try]').forEach((x) => x.remove());
     cannotRowsAsBefore(d, P.rv);   // (7.29.0) a row that cannot be bought says so in words: as 7.27.0 printed it, for the digest
+    d.querySelectorAll(HOW_SHORT).forEach((x) => x.remove());
     return { text: unlinkedText(d.getElementById('b').innerHTML), heldJobs: P.jobs.filter((j) => j.held).length };
   } catch (e) { return { threw: String(e && e.message) }; }
 }
@@ -98,7 +112,8 @@ const RUNS = Object.keys(MOVED).filter((k) => !/^Pat/.test(k) && MOVED[k] !== CA
 if (process.env.UPDATE_7280_BEFORE !== '1') describe('7.28.0: every page 7.27.0 drew, on every plan, except the moves named', () => {
   it('every case here was read on 7.27.0 too', () => { expect(Object.keys(BEFORE).sort()).toEqual(CASES.map((c) => c.name).sort()); });
   for (const c of CASES) {
-    const why = MOVED[c.name];
+    const held = onHeld(c);
+    const why = held ? HELD_732 : MOVED[c.name];
     it(c.name + (why ? ' (moves: ' + why + ')' : ''), async () => {
       const P = await pageOf(c);
       expect(P.threw, P.threw).toBeUndefined();
@@ -106,7 +121,8 @@ if (process.env.UPDATE_7280_BEFORE !== '1') describe('7.28.0: every page 7.27.0 
       expect(was.heldJobs).toBe(0);
       if (why) expect(sha(P.text), 'moves').not.toBe(was.page);
       else expect(sha(P.text)).toBe(was.page);
-      expect(P.heldJobs).toBe(RUNS.includes(c.name) ? 1 : 0);
+      if (held) expect(P.heldJobs).toBeGreaterThan(0);
+      else expect(P.heldJobs).toBe(RUNS.includes(c.name) ? 1 : 0);
     }, 300000);
   }
 });

@@ -138,7 +138,9 @@ describe('2. what the Review shows', () => {
     expect(text(h)).toContain('Left at 90, middle future');
     expect(text(h)).toContain(HELD_ROWS.plan + ' 1,000 of 1,000 (100%) £150,000');
     expect(text(h)).toContain(HELD_ROWS.held + ' 959 of 1,000 (95.9%) £412,000');
-    expect(text(h)).toContain('Held as you hold it, 41 more futures in 1,000 fall short than as your plan holds it.');
+    // (7.32.0) the answer is the row as you hold it; the plan's holdings are the comparison
+    expect(text(h).indexOf(HELD_ROWS.held)).toBeLessThan(text(h).indexOf(HELD_ROWS.plan));
+    expect(text(h)).toContain('If you held what your plan holds, 41 fewer futures in 1,000 would fall short than as you hold it.');
     expect(text(h)).toContain('Of the 41 futures that fall short as you hold it, the earliest first falls short in 2027/28, and half have fallen short by 2031/32.');
     expect(text(h)).toContain(HELD_REST_SENTENCE);
     expect(text(h)).not.toContain(HELD_PLAN_SENTENCE);
@@ -148,15 +150,15 @@ describe('2. what the Review shows', () => {
     expect(text(sec)).not.toContain(HELD_PLAN_SENTENCE);
   });
   it('the sentence by case: the same, fewer, more; one future; singular', () => {
-    expect(heldCountSentence(T0({ full: 950, short: 50 }, { full: 950, short: 50 }))).toBe('Held as you hold it, the same number of futures pay in full.');
-    expect(heldCountSentence(T0({ full: 950, short: 50 }, { full: 970, short: 30 }))).toBe('Held as you hold it, 20 fewer futures in 1,000 fall short than as your plan holds it.');
-    expect(heldCountSentence(T0({ full: 950, short: 50 }, { full: 949, short: 51 }))).toBe('Held as you hold it, 1 more future in 1,000 falls short than as your plan holds it.');
+    expect(heldCountSentence(T0({ full: 950, short: 50 }, { full: 950, short: 50 }))).toBe('If you held what your plan holds, the same number of futures would pay in full.');
+    expect(heldCountSentence(T0({ full: 950, short: 50 }, { full: 970, short: 30 }))).toBe('If you held what your plan holds, 20 more futures in 1,000 would fall short than as you hold it.');
+    expect(heldCountSentence(T0({ full: 950, short: 50 }, { full: 949, short: 51 }))).toBe('If you held what your plan holds, 1 fewer future in 1,000 would fall short than as you hold it.');
     // the plan's side with one future (fixed sums): every future the same, paid in full or not
     const one = T0({ futures: 1, full: 1, short: 0, one: true }, { full: 988, short: 12 });
-    expect(heldCountSentence(one)).toBe('Held as you hold it, 12 more futures in 1,000 fall short than as your plan holds it.');
+    expect(heldCountSentence(one)).toBe('If you held what your plan holds, 12 fewer futures in 1,000 would fall short than as you hold it.');
     expect(text(heldTestHtml(one))).toContain(HELD_ROWS.plan + ' 1,000 of 1,000 (100%)');
-    expect(text(heldTestHtml(one))).toContain('As your plan holds it, nothing moves with markets, so every future is the same.');
-    expect(heldCountSentence(T0({ futures: 1, full: 0, short: 1, one: true }, { full: 300, short: 700 }))).toBe('Held as you hold it, 300 fewer futures in 1,000 fall short than as your plan holds it.');
+    expect(text(heldTestHtml(one))).toContain('If you held what your plan holds, nothing would move with markets, so every future would be the same.');
+    expect(heldCountSentence(T0({ futures: 1, full: 0, short: 1, one: true }, { full: 300, short: 700 }))).toBe('If you held what your plan holds, 300 more futures in 1,000 would fall short than as you hold it.');
   });
   it('when: the earliest tax year and the one by which half have; one future; none', () => {
     expect(heldWhenSentence(T0({}, { short: 0 }))).toBe('');
@@ -213,14 +215,14 @@ describe('2. what the Review shows', () => {
     expect(heldSection({ heldVsPlan: V })).toBe(heldSection({ heldVsPlan: V, heldTest: undefined }));
     expect(heldSection({ heldVsPlan: { ...V, differs: false }, heldTest: T0({}, {}) })).toBe('');   // nothing differs: nothing at all
   });
-  it('"In short": one more line, only when the two counts differ, after the plan\'s own count', () => {
-    expect(heldShortLine(T0({}, { full: 959, short: 41 }))).toBe('As you hold it today, your plan pays in full in 959 of 1,000 futures; as your plan holds it, 1,000.');
+  it('"In short": the count as you hold it, once (the page\'s own run); no second count beside it', () => {
+    expect(heldShortLine(T0({}, { full: 959, short: 41 }))).toBeNull();
     expect(heldShortLine(T0({ full: 959, short: 41 }, { full: 959, short: 41 }))).toBeNull();
     expect(heldShortLine({ state: 'working' })).toBeNull();
     const lasts = { years: 27, startAge: 63, endAge: 90, futures: 1000, full: 1000, short: 0, chance: 100, timing: { byYear: [], ages: {} }, left: { low: 1, middle: 2, high: 3 }, cut: true };
     const ids = (rv) => sectionsOf(rv).find((s) => s.id === 'short').html.match(/data-rv-s="(\w+)"/g);
     const rv = { today: '2026-09-30', phase: 'drawing', lasts, heldVsPlan: V, heldTest: T0({}, { full: 959, short: 41 }) };
-    expect(ids(rv)).toEqual(['data-rv-s="lasts"', 'data-rv-s="held"']);
+    expect(ids(rv)).toEqual(['data-rv-s="lasts"']);
     expect(ids({ ...rv, heldTest: T0({}, {}) })).toEqual(['data-rv-s="lasts"']);
   });
   it('a side read from the page\'s own reading, the tax years from the run\'s first', () => {

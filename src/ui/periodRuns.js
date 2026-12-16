@@ -5,15 +5,18 @@
  * Every run is one the planner already makes (the worker's `strategy` job on the What-if copy reviewRunsOf builds); nothing
  * here works out a figure of its own, and nothing is saved.
  *
- *   runnersOf(d)                         { run(settings, extra), runRow(plan, today, row, settings) }: the worker, else inline
+ *   runnersOf(d)                         { run(settings, extra), runRow(plan, today, row, settings, held) }: the worker, else inline
+ *                                        (`held`, 7.32.0: the test today's, laid on the row's run; absent, as before)
  *   chanceAtOf(points, run, c)           the chance at a share f of the plan's income, each share run once (points: [{ f, chance }])
  *   AMOUNT_STEPS                         the shares the Review tries before it looks for the levels: −10%, +10%, −20%, +20%
  *   lockCompareOf(sc)                    the figure the plan was locked with (atLockOf its document): { chance, on, one } or null
  *   changeCompareOf(sc)                  the figure on the day of the latest change of the way or the mix: { chance, on, one } or null
  *   recordBeforeOf(sc, plans, box, run)  the same test from the record before the latest, its pots and its day: { chance, month } or null
+ *   recordBeforeHeldOf(sc, plans, run)   (7.32.0) the same, for a plan tested on what is held: the test today as it read on that
+ *                                        record's day, on what was held then
  *   levelsOf(points, chanceAt, o)        Careful, Balanced and Bold: the most of the plan's income each pays in full (Review.levelSearch)
  */
-import { lastsFromWords, fromTodayRunOf } from '../reading/testToday.js';
+import { lastsFromWords, fromTodayRunOf, testTodayOf, runWithHeld } from '../reading/testToday.js';
 import { fromHereOf, scaleIncomeOf } from '../services/FromHere.js';
 import { cannotOf } from './fromHereView.js';
 import { headlineChanceOf, futureCountOf } from '../services/FutureTiming.js';
@@ -47,12 +50,14 @@ export function runnersOf(d) {
     catch (e) {
       console.warn('engine worker unavailable, running inline', e);
       const p = extra.now ? enginePlanOf({ settings, now: extra.now }) : d.strategyPlanFor(settings);
-      return { p, r: d.stressTestStrategy(settings.strategyId, p) };
+      // (7.32.0) as the worker's 'strategy' job: `held` (and what you take) laid on the engine's plan, never dropped
+      const q = extra.held || extra.pensionDraw ? { ...p, ...(extra.held ? { held: extra.held } : {}), ...(extra.pensionDraw ? { pensionDraw: extra.pensionDraw } : {}) } : p;
+      return { p, r: d.stressTestStrategy(settings.strategyId, q) };
     }
   };
-  const runRow = async (plan, today, row, settings) => {
-    try { return await d.runInWorker('stressRow', { plan, today, row, settings, weighted: false }); }
-    catch (e) { const m = await import('../answers/plan/stressPanelRun.js'); return m.runStressRow(plan, { today, row, settings, weighted: false }); }
+  const runRow = async (plan, today, row, settings, held = null) => {
+    try { return await d.runInWorker('stressRow', { plan, today, row, settings, weighted: false, ...(held ? { held } : {}) }); }
+    catch (e) { const m = await import('../answers/plan/stressPanelRun.js'); return m.runStressRow(plan, { today, row, settings, weighted: false, ...(held ? { held } : {}) }); }
   };
   return { run, runRow };
 }
@@ -114,6 +119,27 @@ export async function recordBeforeOf(sc, plans, box, run) {
   const s0 = lastsInputOf(sc, ctx0).settings;
   const r0 = reviewRunsOf(s0, { pot: e0.pension, isa: e0.isa != null ? e0.isa : box.isa, rec: { pension: { month: e0.month } } }, (x) => enginePlanOf({ settings: x, now: then.toISOString() }));
   const res = await run(r0.settings, { now: then.toISOString() });
+  const dd = fromHereOf(res.r, res.p);
+  return dd ? { chance: dd.chance, month: e0.month } : null;
+}
+
+/**
+ * (7.32.0) The same figure at the record before the latest, for a plan whose test today runs on what is held: the plan read as
+ * it was on that record's day (its records to that month, and no statement of what is held dated after it), its test today
+ * (src/reading/testToday.js) run on what was held then. Null as recordBeforeOf, and when that day's test is not on what is held.
+ */
+export async function recordBeforeHeldOf(sc, plans, run) {
+  const entries = potEntriesOf(historyAscending(sc));
+  if (!isLockedPlan(sc) || entries.length < 2) return null;
+  const e0 = entries[entries.length - 2];
+  const then = new Date(+e0.month.slice(0, 4), +e0.month.slice(5, 7) - 1, 15, 12, 0, 0, 0);
+  const dt = sc.decisionTool || {};
+  const sc0 = { ...sc, decisionTool: { ...dt, history: (Array.isArray(dt.history) ? dt.history : []).filter((h) => h && String(h.date || '').slice(0, 7) <= e0.month) } };
+  if (sc0.heldNow && String(sc0.heldNow.asOf || '').slice(0, 7) > e0.month) delete sc0.heldNow;
+  const ctx0 = contextFor(sc0, { now: then, plans });
+  const T0 = testTodayOf(sc0, ctx0, { planOf: (x) => enginePlanOf({ settings: x, now: then.toISOString() }) });
+  if (!T0.drawing || !T0.held) return null;
+  const res = await run(T0.settings, { now: then.toISOString(), ...runWithHeld(T0) });
   const dd = fromHereOf(res.r, res.p);
   return dd ? { chance: dd.chance, month: e0.month } : null;
 }

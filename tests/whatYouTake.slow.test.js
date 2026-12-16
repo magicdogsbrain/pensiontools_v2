@@ -77,8 +77,12 @@ describe('4. reading, testing and trying save nothing; Keep and Stop write only 
     // each run is the page's own settings, on the page's day, with what is said laid on (one job each, never another way)
     const strat = page.jobs.filter((j) => j.type === 'strategy');
     const own = strat[0].settings;   // the page's "From today's figures" run
-    const said = strat.filter((j) => j.held || j.pensionDraw);
-    for (const j of said) expect(j.settings).toBe(own);
+    // (7.32.0) the page's own run is the one on what is held; the other amounts and years are on what is held too, each on its
+    // own income or years; the row "if you held what your plan holds" is the one run without it
+    const said = strat.filter((j) => j.held && j.settings === own);
+    expect(strat[0].held).toBeTruthy();
+    for (const j of strat.filter((j) => j.pensionDraw)) expect(j.settings).toBe(own);
+    expect(strat.filter((j) => !j.held).map((j) => j.settings)).toEqual([own]);
     // one job each: what is held (once), what is taken, the try; nothing run twice
     expect(said.map((j) => [!!j.held, !!j.pensionDraw])).toEqual([[true, false], [true, true], [true, true]]);
     await press(page, 'reviewTakeKeep');

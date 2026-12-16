@@ -505,6 +505,8 @@ export function testWordsOf(rv) {
   if (rv && rv.phase === 'saving') {
     return { test: 'the test of the drawing years on their own', same: 'the same test of the drawing years on their own', row: 'The drawing years on their own', most: 'The most the drawing years on their own pay in full' };
   }
+  // (7.32.0) a gilt ladder plan drawing with a reading of the pension by kind: the test is on what you hold
+  if (rv && rv.onHeld) return { test: 'the test on what you hold', same: 'the same test on what you hold', row: 'On what you hold today', most: 'The most what you hold today pays in full' };
   return { test: 'the test from today\'s figures', same: 'the same test from today\'s figures', row: 'From today\'s figures', most: 'The most today\'s figures pay in full' };
 }
 
@@ -544,7 +546,7 @@ export function inShortOf(rv) {
     out.push({ id: 'lasts', text: L.short ? at + ' the plan falls short at age ' + L.timing.ages.earliest + ', before ' + L.endAge + '.' : at + ' the plan pays in full to ' + L.endAge + '.' });
   } else if (L && L.futures > 0) {
     const what = L.cut ? 'your plan pays in full' : 'your money lasts';
-    out.push({ id: 'lasts', text: saving ? T.row + ', from ' + L.startAge + ': ' + what + ' to ' + L.endAge + ' in ' + n0(L.full) + ' of ' + n0(L.futures) + ' futures.' : 'From today\'s figures ' + what + ' to ' + L.endAge + ' in ' + n0(L.full) + ' of ' + n0(L.futures) + ' futures.' });
+    out.push({ id: 'lasts', text: saving ? T.row + ', from ' + L.startAge + ': ' + what + ' to ' + L.endAge + ' in ' + n0(L.full) + ' of ' + n0(L.futures) + ' futures.' : T.row + ' ' + what + ' to ' + L.endAge + ' in ' + n0(L.full) + ' of ' + n0(L.futures) + ' futures.' });
   }
   const P = rv.pays;
   if (P && P.record && P.record.net > 0) out.push({ id: 'pays', text: 'This year the plan pays ' + pounds(P.record.net) + ' a month after tax, as you last recorded it.' });

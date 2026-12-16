@@ -194,18 +194,21 @@ describe('4. the block\'s words', () => {
     expect(takeRowLabel(K({ differs: true }))).toBe('As you hold it and take it: £3,000 a month until 2029/30');
     expect(takeAmountWords({ monthly: 3000, rises: 'none', untilTaxYear: 2029 })).toBe('£3,000 a month, the same in pounds, until 2029/30');
     expect(h).toContain('976 of 1,000 (97.6%)');
-    expect(takeCountSentence(t, 1000)).toBe('Taking £3,000 a month until 2029/30, 24 more futures in 1,000 fall short than as your plan holds it.');
-    expect(takeCountSentence(T({ take: K({ differs: true }) }), 1000)).toMatch(/^Held as you hold it and taking £3,000/);
+    // (7.32.0) the take row is set beside the page's answer: as your plan holds it here (no held row), taking what it sets out
+    expect(takeCountSentence(t, 1000)).toBe('Taking £3,000 a month until 2029/30, 24 more futures in 1,000 fall short than as your plan holds it, taking what your plan sets out.');
+    expect(takeCountSentence(T({ take: K({ differs: true }) }), 1000)).toMatch(/^Taking £3,000 a month until 2029\/30, 24 more futures in 1,000 fall short than as your plan holds it/);
     expect(h).toContain('Of the 24 futures that fall short taking it, the earliest first falls short in 2044/45, and half have fallen short by 2048/49.');
     expect(takeBesideSentence(K())).toBe('Your plan sets out £2,389 a month before tax from your pension this tax year; this row takes £3,000 a month until 2029/30, then your plan’s amounts.');
     expect(takeBesideSentence(K({ planMonthly: null }))).toBe('This row takes £3,000 a month until 2029/30, then your plan’s amounts.');
-    expect(fallCountSentence(t, 1000)).toBe('After a fall, with the sale, 11 fewer futures in 1,000 fall short than in the row above.');
+    expect(fallCountSentence(t, 1000)).toBe('After a fall, with the sale, 11 fewer futures in 1,000 fall short than without the sale.');
     expect(fallDoesSentence(FA(), 1000)).toBe('If shares fall 30% from their high, the rungs that pay 2048/49 to 2052/53 are sold and the money put in shares: after the sale those years are paid from shares. The sale is never bought back. In 713 of 1,000 futures shares fall that far.');
     expect(fallDoesSentence(FA({ soldTaxYears: [] }), 1000)).toMatch(/^None of your ladder’s years can be sold this way/);
     expect(h).toContain(FALL_RULE_LINE);
     expect(heldTestHtml(T({ fall: FA({ rotation: false }) }))).not.toContain(FALL_RULE_LINE);
     expect(h).toContain('<h3 class="rv-sub">' + COUNTED_HEAD + '</h3>');
-    expect(h).toContain(HELD_REST_SENTENCE); expect(h).toContain(TAKE_REST_SENTENCE);
+    // (7.32.0) the rest sentence says the page is on what you hold; a page not tested on what is held has no such sentence
+    expect(h).not.toContain(HELD_REST_SENTENCE); expect(h).toContain(TAKE_REST_SENTENCE);
+    expect(heldTestHtml({ ...t, onHeld: true })).toContain(HELD_REST_SENTENCE);
     expect([...handlersOf(h)]).toEqual([]);
     expect(h).not.toMatch(/you should|undefined|NaN/i);
   });
@@ -229,7 +232,7 @@ describe('4. the block\'s words', () => {
     expect(blockOf({ heldT: t, lasts: null, firstTaxYear: 2026 })).toEqual(t);
   });
   it('In short gains the take row\'s count when it differs from the plan\'s; the section is titled by what it tests', () => {
-    expect(takeShortLine(T())).toBe('Taking £3,000 a month until 2029/30, your plan pays in full in 976 of 1,000 futures; as your plan holds it, 1,000.');
+    expect(takeShortLine(T())).toBe('Taking £3,000 a month until 2029/30, your plan pays in full in 976 of 1,000 futures; taking what it sets out, 1,000.');
     expect(takeShortLine(T({ take: K({ side: PLAN_SIDE }) }))).toBe(null);
     expect(heldTitleOf({ heldTest: T() })).toBe(TAKE_TITLE);
     expect(heldTitleOf({ heldTest: T({ take: null, fall: FA({ over: 'plan' }) }) })).toBe(FALL_TITLE);

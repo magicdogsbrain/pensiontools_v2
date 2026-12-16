@@ -1,0 +1,154 @@
+/**
+ * The test today on what is held (7.32.0): nothing else moves.
+ *
+ * Every made-up plan under tests/ (the plan corpus, the stored shapes, the walks' households) read on one day, each on its own,
+ * through the pages this release touches: the Review's words, the Stress tester's answer and its opening paragraph, the plan
+ * document's "Where you are", and From here as it opens and its first test. tests/fixtures/heldIsTheAnswer-before.json holds
+ * what 7.31.0's code (commit 088ecf77) gave for each, as a digest of each reading (written by this file with
+ * UPDATE_HELD_BEFORE=1 on that tree): the figures stay in the fixtures they are read from.
+ *
+ *   - a plan whose test today is not on what is held (not a gilt ladder way, not drawing, still saving, or no dated reading of
+ *     the pension by kind): every reading identical;
+ *   - a plan whose test today is on what is held: its readings may move, each named in MOVES below with why.
+ * How short the futures that fall short are (a new sentence wherever they are counted) is taken out of the readings: it is
+ * new on every plan whose way reports it, and tests/heldIsTheAnswer.test.js holds it to the pound.
+ * Every person and figure is made up.
+ */
+import { describe, it, expect } from 'vitest';
+import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { JSDOM } from 'jsdom';
+import { upgradeScenario } from '../src/firebase/scenarioMigration.js';
+import { upToDateSeed } from './helpers/upToDateSeed.js';
+import { reviewPage } from './helpers/joHeld.js';
+import { contextFor } from '../src/reading/context.js';
+import { lastsInputOf, enginePlanOf } from '../src/reading/gather.js';
+import { tryStartOf } from '../src/reading/tryStart.js';
+import { potAtStop } from '../src/reading/atStop.js';
+import { statePensionOf } from '../src/reading/statePension.js';
+import { tryIncomeStartOf, tryIncomeYearOf } from '../src/reading/tryIncome.js';
+import { dayKeyOf } from '../src/reading/clock.js';
+import { stressTestStrategy, STRATEGY_NAMES } from '../src/strategies/stressTest.js';
+import { installFromHere } from '../src/ui/fromHereUi.js';
+import { startSummaryHtml } from '../src/ui/startingPotsWords.js';
+import { testTodayAnswerOf } from '../src/ui/testTodayView.js';
+import { testTodayLeadHtml } from '../src/ui/components/PlanDocumentView.js';
+import * as TT from '../src/reading/testToday.js';
+
+const NOW = new Date(2026, 11, 11, 12, 0, 0);
+const MC = 60, STRIDE = 36;
+const read = (f) => JSON.parse(readFileSync(f, 'utf8'));
+const asRead = (raw) => upgradeScenario(upToDateSeed(raw, NOW), { now: NOW }).scenario;
+const isLocked = (p) => !!(p && p.decisionTool && p.decisionTool.settings && p.decisionTool.settings.locked);
+const plainRun = (x) => JSON.parse(JSON.stringify(x, (k, v) => (typeof v === 'function' ? undefined : v)));
+const safe = async (fn) => { try { return await fn(); } catch (e) { return { threw: String(e && e.message) }; } };
+const build = (s) => { const p = enginePlanOf({ settings: s, now: NOW.toISOString() }); p.mcRuns = MC; p.stride = STRIDE; return p; };
+// on 7.31.0's tree there is no test on what is held: nothing is laid on the run
+const heldOf = (T) => (typeof TT.runWithHeld === 'function' ? TT.runWithHeld(T).held || null : null);
+const run = (s, held = null) => { const p = build(s); return plainRun({ p, r: stressTestStrategy(s.strategyId || 'pots-and-valves', held ? { ...p, held } : p) }); };
+/** Text with the how-short sentences (7.32.0) taken out. */
+const HOW_SHORT = '[data-rv-how-short], [data-fh-how-short], [data-test-today-how-short]';
+const textOf = (html) => { const d = new JSDOM('<div id="b">' + String(html || '') + '</div>').window.document; d.querySelectorAll(HOW_SHORT).forEach((x) => x.remove()); return d.getElementById('b').textContent.replace(/\s+/g, ' ').trim(); };
+
+/** Every made-up plan under tests/ (as tests/testToday.identity.test.js gathers them). */
+function corpus() {
+  const out = [];
+  const plans = 'tests/fixtures/plans';
+  for (const f of readdirSync(plans).filter((x) => /^\d\d-.*\.json$/.test(x))) out.push({ name: 'corpus ' + f, raw: read(join(plans, f)) });
+  const v4 = 'tests/fixtures/stored/v4';
+  for (const f of readdirSync(v4)) out.push({ name: 'stored ' + f, raw: { id: f.replace(/\.json$/, ''), ...read(join(v4, f)) } });
+  const walk = 'tests/fixtures/stored/walk';
+  for (const f of readdirSync(walk)) {
+    for (const [k, list] of Object.entries(read(join(walk, f)))) (Array.isArray(list) ? list : []).forEach((p, i) => { if (p && p.stressTool) out.push({ name: 'walk ' + f + ' ' + k + ' ' + i, raw: p }); });
+  }
+  return out.map((x) => ({ ...x, plan: asRead(x.raw) }));
+}
+
+async function fromHereOpened(plan) {
+  const dom = new JSDOM('<p id="fhStartNote"></p><select id="fhStrategy"></select><input id="fhPot"><input id="fhIsa"><input id="fhYears"><input id="fhAmount">'
+    + '<select id="fhIncomeMode"><option value="flat">flat</option><option value="steps">steps</option></select><div id="fhAmountWrap"></div><div id="fromHereResults"></div><div id="fromHereLadder"></div>');
+  const win = dom.window, doc = win.document;
+  installFromHere(win, doc, {
+    flushSettings: async () => {}, getActiveScenarioAsync: async () => plan, listScenariosAsync: async () => [plan], contextFor, todayOf: () => NOW, dayKeyOf, lastsInputOf,
+    strategyPlanFor: build, tryStartOf, potAtStop, tryIncomeStartOf, tryIncomeYearOf, stressTestStrategy, names: STRATEGY_NAMES,
+    runInWorker: async (type, payload) => run(payload.settings, payload.held || null),
+    refreshNumberOverlays: () => {}, asWhatIf: (h) => h, switchToTab: () => {}
+  });
+  await win.resetFromHereUI();
+  const v = (id) => doc.getElementById(id).value;
+  const boxes = { pot: v('fhPot'), isa: v('fhIsa'), years: v('fhYears'), amount: v('fhAmount'), mode: v('fhIncomeMode'), note: doc.getElementById('fhStartNote').textContent };
+  await win.runFromHereUI();
+  return { boxes, result: textOf(doc.getElementById('fromHereResults').innerHTML) };
+}
+
+/** Every reading of one plan, read alone, on NOW. */
+export async function readingsOf(plan) {
+  const ctx = contextFor(plan, { now: NOW });
+  const T = await safe(() => TT.testTodayOf(plan, ctx, { planOf: build }));
+  const drawing = !!(T && T.drawing);
+  const doc = plan.planDocument || null;
+  const answer = drawing ? await safe(() => testTodayAnswerOf(T, run(T.settings, heldOf(T)), { wayName: '' })) : null;
+  return {
+    review: await safe(async () => textOf((await reviewPage(plan, { now: NOW, mcRuns: MC, stride: STRIDE })).html)),
+    stress: answer && !answer.threw ? textOf(answer.html) : answer,
+    opening: drawing ? await safe(() => textOf(startSummaryHtml(T.settings, { locked: isLocked(plan), atStop: potAtStop(plan, ctx), sp: statePensionOf(plan, ctx), now: NOW, lockedPots: isLocked(plan) && doc ? doc.pots : null, today: T }))) : null,
+    lead: answer && !answer.threw ? textOf(testTodayLeadHtml(answer)) : null,
+    fromHere: await safe(() => fromHereOpened(plan))
+  };
+}
+
+const FIXTURE = 'tests/fixtures/heldIsTheAnswer-before.json';
+const CASES = corpus();
+const sha = (x) => createHash('sha256').update(JSON.stringify(x === undefined ? null : x)).digest('hex').slice(0, 16);
+const digestsOf = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, sha(v)]));
+
+if (process.env.UPDATE_HELD_BEFORE === '1') {
+  describe('writing the digests of this tree', () => {
+    it('every plan', async () => {
+      const out = {};
+      for (const c of CASES) out[c.name] = digestsOf(await readingsOf(c.plan));
+      writeFileSync(FIXTURE, JSON.stringify(out, null, 1) + '\n');
+    }, 1_800_000);
+  });
+} else {
+  const BEFORE = existsSync(FIXTURE) ? read(FIXTURE) : {};
+  const onHeld = (plan) => { try { return !!TT.testTodayOf(plan, contextFor(plan, { now: NOW }), { planOf: build }).held; } catch { return false; } };
+
+  /**
+   * The plans whose test today is on what is held, each with why it moves: a gilt ladder way, drawing, with a dated reading
+   * of the pension by kind (a record or a statement). Its answer is now the test on what is held, said so on every page.
+   */
+  const HELD = 'a gilt ladder way in its drawing years with a record of the pension by kind: its test today is now on what is held, and every page says so';
+  const MOVES = Object.freeze(Object.fromEntries(CASES.filter((c) => onHeld(c.plan)).map((c) => [c.name, HELD])));
+
+  describe('the corpus', () => {
+    it('every plan here was read on 7.31.0 too', () => { expect(Object.keys(BEFORE).sort()).toEqual(CASES.map((c) => c.name).sort()); });
+    it('the plans that move: every one is tested on what is held, and they are named', () => {
+      // the list as this release reads it (printed so the report can name each)
+      console.log('moves on what is held:\n' + Object.keys(MOVES).join('\n'));
+      expect(Object.keys(MOVES).length).toBeGreaterThanOrEqual(1);
+      expect(CASES.length - Object.keys(MOVES).length).toBeGreaterThanOrEqual(20);
+    });
+  });
+
+  describe('a plan whose test today is not on what is held reads exactly as 7.31.0 read it', () => {
+    for (const c of CASES) {
+      if (MOVES[c.name]) continue;
+      it(c.name, async () => {
+        expect(digestsOf(await readingsOf(c.plan))).toEqual(BEFORE[c.name]);
+      }, 300_000);
+    }
+  });
+
+  describe('a plan tested on what is held moves, and says why', () => {
+    for (const c of CASES) {
+      if (!MOVES[c.name]) continue;
+      it(c.name + ' (moves: ' + MOVES[c.name] + ')', async () => {
+        const R = await readingsOf(c.plan);
+        expect(R.stress).toMatch(/On what you hold today|Tested on what you hold/);
+        expect(digestsOf(R).stress).not.toBe(BEFORE[c.name].stress);
+      }, 300_000);
+    }
+  });
+}

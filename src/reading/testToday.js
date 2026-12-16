@@ -13,7 +13,7 @@
  * A plan not yet drawing (still saving, its first day ahead, closed, or with nothing to run on) is tested as it always was:
  * `settings` is its own reading (gather.js lastsInputOf), unchanged.
  *
- *   testTodayOf(plan, ctx, { planOf })   → { settings, drawing, base, start, tried, box, run, words }
+ *   testTodayOf(plan, ctx, { planOf, curve })   → { settings, drawing, base, start, tried, box, run, words, held, heldNo }
  *       settings  what the one test runs on today (the copy from today on a plan drawing, else `base`)
  *       drawing   whether the plan is in its drawing years today
  *       base      the plan's own reading (lastsInputOf(plan, ctx).settings)
@@ -21,12 +21,23 @@
  *       tried     tryStartOf's own result (the boxes of Try a strategy and From here start from it)
  *       box, run  the From here box and its settings copy, for every plan (the Review runs them for a plan still saving too)
  *       words     one plain sentence saying what is tested (a plan drawing), else null
+ *       held      (7.32.0) on a gilt ladder way in its drawing years with a dated reading of the pension by kind: THE test today
+ *                 runs on what is held — `held.held` is the engine's `held` input (services/AsHeldInput.js), laid on the run of
+ *                 `settings` by every page that runs the one test; with it `said`, `ladderShare`, `cashYears`, `gilts` (the
+ *                 gilts held and the plan's ladder they were set against, at the day's prices when the tool can value it there),
+ *                 `reading` ({ from, asOf }: where what is held was read), `differs` (7.27.0's block shows) and `V` (that
+ *                 reading). Null otherwise: the run is the copy from today's figures, as 7.29.0
+ *       heldNo    why there is no `held` on a plan drawing (HELD_REASONS key, or null)
+ *   heldInputOf(plan, ctx, { base, run, build, otherAs, curve })  the same `held` for one choice of how other holdings are
+ *                                        counted (the Review's try); { no } when it cannot be read
+ *   runWithHeld(T)                       the extra the one test's run takes: { held } when the test today is on what is held, else {}
  *   fromTodayRunOf(s, start, planOf)     { box, settings }: the From here box and copy from today's figures (the Review's runs)
  *   lastsFromWords(start, settings)      where today's figures come from, in words
  *   testTodayWords(start)                the sentence above
  *   ladderBuysToday(plan, ctx, T)        for a gilt ladder way (with or without rotation): can the ladder be bought from today's
  *                                        figures — the ladder the one test prices first (buildGiltLadder on the engine's plan),
- *                                        no futures run; null for any other way (only the run can say)
+ *                                        no futures run; true when the test today is on what is held (the ladder is held, never
+ *                                        bought again); null for any other way (only the run can say)
  *
  * When a way that buys its income cannot be bought from these figures, every page says so in the one sentence of
  * src/ui/fromHereUi.js fromHereCannotWords, and shows no chance.
@@ -37,11 +48,16 @@
 import { lastsInputOf, enginePlanOf } from './gather.js';
 import { tryStartOf } from './tryStart.js';
 import { potsFromWords } from './potsFrom.js';
+const potsFromWordsOf = (r) => potsFromWords(r || {}).said;
 import { fromHereStartOf, fromHereSettingsOf } from '../services/FromHere.js';
 import { drawingToday } from './drawingToday.js';
 import { ladderInputsOf } from '../strategies/stressTest.js';
 import { buildGiltLadder } from '../strategies/GiltLadderPlan.js';
 import { isYield } from '../services/LadderYield.js';
+import { heldVsPlanFor } from '../ui/heldVsPlan.js';
+import { heldForTestOf, OTHER_AS_DEFAULT } from '../services/HeldForTest.js';
+import { ladderAtDayPricesOf } from '../services/LadderAtDayPrices.js';
+import { prescribedHeldOf, AS_HELD_LADDER_WAYS, HELD_REASONS } from '../services/AsHeldInput.js';
 
 /** The ways whose plan document holds a ladder bought by contract (PlanCommit.lockedShortOf reads their documents). */
 const LADDER_WAYS = Object.freeze(['full-il-gilt', 'gilt-rotation']);
@@ -72,9 +88,93 @@ export function testTodayWords(start) {
   return 'Tested from today’s figures: the pension from ' + start.from + ', and the plan’s own income for ' + yearsWords(start.yearsLeft) + ', from age ' + start.startAge + ' to ' + start.endAge + '.';
 }
 
-export function testTodayOf(plan, ctx, { planOf = null } = {}) {
+/** The ladder a way's settings would buy (fullGiltTest's plan, priced as the way prices it): no futures are run. */
+const ladderPlanOf = (p) => buildGiltLadder({ ...ladderInputsOf(p), ...(isYield(p.ladderYield) ? { realYield: p.ladderYield } : {}) });
+const num = (v) => (Number.isFinite(+v) ? +v : 0);
+const pad2 = (n) => String(n).padStart(2, '0');
+const dayIsoOf = (d) => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+
+/**
+ * What is held, as the engine's `held` input (7.32.0), for a gilt ladder plan in its drawing years: the one reading of what is
+ * held (HeldToday through heldVsPlan.js), the plan's ladder (its document's, else the one its settings would buy), the gilts
+ * held set against that ladder at the day's prices (services/LadderAtDayPrices.js; the plan's yield when it cannot be valued
+ * there), the ISA as the run spends it (`run`'s engine plan). When what is held is, to the pound, what the run from today's
+ * figures holds (its ladder, its cash, its money left over), the input is exactly what the way prescribes (prescribedHeldOf),
+ * so the answer is the plan's own result, figure for figure (said 'asPlanHolds').
+ */
+export function heldInputOf(plan, ctx, { base, run, build, otherAs = OTHER_AS_DEFAULT, curve = null } = {}) {
+  const s = base || {};
+  if (!AS_HELD_LADDER_WAYS.includes(s.strategyId)) return { no: HELD_REASONS.wayNotHeld };
+  const V = heldVsPlanFor(plan, { now: ctx.now, settings: s, phase: 'drawing', strategyPlanFor: build, stressTestStrategy: (sid, p) => ({ plan: ladderPlanOf(p) }) });
+  if (!V || !V.basis) return { no: HELD_REASONS.noHeld };
+  const B = V.basis;
+  const p = build(run);
+  const isa = p && !p.isaHold ? Math.max(0, num(p.isa)) : 0;
+  const atDay = ladderAtDayPricesOf(B.ladder, B.lp, dayIsoOf(ctx.now), curve ? { curve } : {});
+  const funded = plan && plan.transition && typeof plan.transition.funded === 'object' && !Array.isArray(plan.transition.funded) ? plan.transition.funded : null;
+  const input = heldForTestOf({ strategyId: s.strategyId, held: B.reading, planHolds: V.plan, ladder: B.ladder, lp: B.lp, funded, otherAs, phase: 'drawing', isa, atDay });
+  if (!input || !input.held) return input || { no: HELD_REASONS.noHeld };
+  const reading = { from: V.held.from, asOf: V.held.asOf };
+  // what is held differs from what the plan holds (7.27.0's rule), with the plan's gilts at the day's prices as they are set
+  // against what is held: the same total, what the ladder is worth less at the day's prices held where the plan keeps the rest
+  let differs = !!V.differs;
+  if (atDay && V.plan && V.held && V.beyond) {
+    const P0 = V.plan.amounts, d = num(V.plan.gilts) - atDay.value;
+    const planDay = { ...P0, bonds: P0.bonds - d, [V.plan.invested ? 'shares' : 'cash']: P0[V.plan.invested ? 'shares' : 'cash'] + d };
+    const gap = Math.max(...['shares', 'bonds', 'cash', 'other'].map((k) => Math.abs(num(V.held.amounts[k]) - num(planDay[k]))));
+    differs = gap > num(V.margin);
+  }
+  const extra = { V, reading, differs, otherAs };
+  // what is held is what the run from today's figures holds, to the pound: the way's own input
+  try {
+    const rp = ladderPlanOf(p);
+    const grows = !!(p.params && p.params.spareGrowth);
+    if (rp && rp.spare >= 0) {
+      const c = B.reading.pension.byClass;
+      const isaIn = V.plan.invested ? 'shares' : 'cash';
+      const heldK = { shares: num(c.shares) + (isaIn === 'shares' ? isa : 0), bonds: num(c.bonds), cash: num(c.cash) + (isaIn === 'cash' ? isa : 0), other: num(c.other) };
+      const runK = { shares: grows ? rp.spare : 0, bonds: rp.giltsCost, cash: rp.cash + (grows ? 0 : rp.spare), other: 0 };
+      if (['shares', 'bonds', 'cash', 'other'].every((k) => Math.abs(heldK[k] - runK[k]) <= 1)) {
+        return { ...input, ...extra, differs: false, held: prescribedHeldOf(rp, p), said: ['asPlanHolds'], ladderShare: null, cashYears: 0 };
+      }
+    }
+  } catch { /* the plan's run cannot be read: the input as mapped */ }
+  return { ...input, ...extra };
+}
+
+/** The extra the one test's run takes: `held` when the test today is on what is held, else nothing. */
+export const runWithHeld = (T) => (T && T.held && T.held.held ? { held: T.held.held } : {});
+
+const GILT_WORDS = {
+  asPlanHolds: () => 'what you hold is what your plan holds',
+  rungsTyped: () => 'the rungs you typed on Moving pay their years',
+  giltsAsPlanLadder: () => 'your gilts pay the years of your plan’s ladder as they were bought to',
+  giltsShareOfLadder: (H) => (num(H.ladderShare) > 0 ? 'your gilts pay ' + Math.round(num(H.ladderShare) * 100) + '% of each year of your plan’s ladder' : 'you hold no gilts, so no year is paid by them'),
+  giltsOverLadder: () => 'your gilts pay the years of your plan’s ladder as they were bought to (what they are worth above it counts as other bonds)'
+};
+
+/** The money outside the ladder, in words: "your cash and shares" (null with none). */
+function outsideWords(o) {
+  const x = o || {};
+  const kinds = [['cash', 'cash'], ['shares', 'shares'], ['bonds', 'other bonds'], ['own', 'other holdings']].filter(([k]) => (k === 'own' ? Array.isArray(x.own) && x.own.length : num(x[k]) > 0)).map(([, w]) => w);
+  if (!kinds.length) return null;
+  return 'your ' + (kinds.length === 1 ? kinds[0] : kinds.slice(0, -1).join(', ') + ' and ' + kinds[kinds.length - 1]);
+}
+
+/** The one sentence saying what is tested today, on what is held. */
+export function testTodayHeldWords(start, H) {
+  if (!start || !H || !H.held) return null;
+  const from = potsFromWordsOf(H.reading);
+  const key = (H.said || []).find((k) => GILT_WORDS[k]);
+  const gilts = key ? GILT_WORDS[key](H) : 'your gilts pay the years they were bought for';
+  const out = key === 'asPlanHolds' ? null : outsideWords(H.held.outside);
+  const rest = 'the plan’s own income for ' + yearsWords(start.yearsLeft) + ', from age ' + start.startAge + ' to ' + start.endAge;
+  return 'Tested on what you hold, ' + from + ': ' + gilts + (out ? ', and ' + out + ' pay the rest of ' : (key === 'asPlanHolds' ? ', for ' : ', and nothing else is held to pay the rest of ')) + rest + '.';
+}
+
+export function testTodayOf(plan, ctx, { planOf = null, curve = null } = {}) {
   const base = lastsInputOf(plan, ctx).settings;
-  const out = { settings: base, drawing: false, base, start: null, tried: null, box: null, run: null, words: null };
+  const out = { settings: base, drawing: false, base, start: null, tried: null, box: null, run: null, words: null, held: null, heldNo: null };
   if (!plan) return out;
   const build = typeof planOf === 'function' ? planOf : (x) => enginePlanOf({ settings: x, now: ctx.now.toISOString() });
   let tried = null, R = null;
@@ -87,13 +187,23 @@ export function testTodayOf(plan, ctx, { planOf = null } = {}) {
     pot: R.box.pot, isa: R.box.isa, rec: (tried && tried.rec) || null, lived: R.box.lived, yearsLeft: R.box.years,
     startAge: R.at.startAge, endAge: R.at.startAge + R.box.years, today: !!R.at.today, from: lastsFromWords(tried, base)
   };
-  return { settings: drawing ? R.settings : base, drawing, base, start, tried, box: R.box, run: R.settings, words: drawing ? testTodayWords(start) : null };
+  // (7.32.0) a gilt ladder way in its drawing years, with a reading of the pension by kind: the test runs on what is held
+  let held = null, heldNo = null;
+  if (drawing && AS_HELD_LADDER_WAYS.includes(base.strategyId)) {
+    try {
+      const H = heldInputOf(plan, ctx, { base, run: R.settings, build, curve });
+      if (H && H.held) held = H; else heldNo = (H && H.no) || HELD_REASONS.noHeld;
+    } catch { held = null; heldNo = HELD_REASONS.noHeld; }
+  }
+  const words = drawing ? (held ? testTodayHeldWords(start, held) : testTodayWords(start)) : null;
+  return { settings: drawing ? R.settings : base, drawing, base, start, tried, box: R.box, run: R.settings, words, held, heldNo };
 }
 
 export function ladderBuysToday(plan, ctx, T = null) {
   const t = T || testTodayOf(plan, ctx);
   const s = t && t.settings;
   if (!s || !LADDER_WAYS.includes(s.strategyId)) return null;
+  if (t.held) return true;   // (7.32.0) the ladder is held: it is never bought again from today's figures
   try {
     const p = enginePlanOf({ settings: s, now: ctx.now.toISOString() });
     return !!buildGiltLadder({ ...ladderInputsOf(p), ...(isYield(p.ladderYield) ? { realYield: p.ladderYield } : {}) }).affordable;

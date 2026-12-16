@@ -10,6 +10,8 @@
  *   scaleIncomeOf(c, f)              the same copy with every income figure × f (the ladder's rows in "the plan's own steps")
  *   ladderStepsOf(amount)            the five amounts: −20%, −10%, as asked, +10%, +20%
  *   fromHereOf(r, p, { meta })       everything the page says, as data
+ *   howShortOf(r, p)                 (7.32.0) how short the futures that fall short are, from the run's own report
+ *                                    (`r.futuresMc.shortBy`, `asked`): null when the run does not report it or none is short
  */
 import { trySettingsOf, closedOf } from '../answers/plan/lastsRun.js';
 import { POTS_TODAY } from './PlanFromToday.js';
@@ -110,8 +112,47 @@ export function fromHereOf(r, p, { meta = dataMeta() } = {}) {
     cut: !!r.ruinLabel,
     // the years the pension is still closed and the money outside it cannot pay in full (the plan home's reading:
     // PensionLock.closedYearsShort): their income is cut, never counted as running out, so the count says so beside it
-    closedShort: closedShortOf(p)
+    closedShort: closedShortOf(p),
+    howShort: t.short ? howShortOf(r, p) : null
   };
+}
+
+/**
+ * How short (7.32.0), in today's money, from the run's own figures: the futures that are short in some years and then paid in
+ * full again to the end (`back`), apart from those that run short and are still short in the plan's last year (`stay`). For
+ * each group: how many, the tax years (`years`: the first and last tax year any of them is short in, `only` when every one is
+ * short in that one tax year alone; for `stay`, the first and last tax year one of them first falls short in), and the middle
+ * future of the group by what it was short in all (`middle`: { total, years: how many tax years it is short in, worst: { taxYear,
+ * short, asked } its largest year, asked: what the pension was asked to pay in its short years }). Null without the report.
+ */
+export function howShortOf(r, p) {
+  const f = r && r.futuresMc;
+  if (!f || !Array.isArray(f.shortBy) || !Array.isArray(f.asked)) return null;
+  const first = Math.round(num(p && (p.runFirstTaxYear || p.firstTaxYear)));
+  const asked = f.asked;
+  const back = [], stay = [];
+  f.shortBy.forEach((sb) => {
+    if (!Array.isArray(sb)) return;
+    const ys = [];
+    sb.forEach((v, y) => { if (num(v) > 0) ys.push(y); });
+    if (!ys.length) return;
+    const total = ys.reduce((t, y) => t + num(sb[y]), 0);
+    (num(sb[sb.length - 1]) > 0 ? stay : back).push({ ys, total, sb });
+  });
+  if (!back.length && !stay.length) return null;
+  const groupOf = (list, firstOnly) => {
+    if (!list.length) return null;
+    const tops = list.map((x) => (firstOnly ? [x.ys[0]] : x.ys)).flat();
+    const lo = Math.min(...tops), hi = Math.max(...tops);
+    const only = !firstOnly && list.every((x) => x.ys.length === 1 && x.ys[0] === lo) ? first + lo : null;
+    const sorted = list.slice().sort((a, b) => a.total - b.total);
+    const m = sorted[Math.floor((sorted.length - 1) / 2)];
+    let wy = m.ys[0];
+    for (const y of m.ys) if (num(m.sb[y]) > num(m.sb[wy])) wy = y;
+    const middle = { total: m.total, years: m.ys.length, firstTaxYear: first + m.ys[0], worst: { taxYear: first + wy, short: num(m.sb[wy]), asked: num(asked[wy]) }, asked: m.ys.reduce((t, y) => t + num(asked[y]), 0) };
+    return { n: list.length, years: { from: first + lo, to: first + hi }, only, middle };
+  };
+  return { back: groupOf(back, false), stay: groupOf(stay, true) };
 }
 
 /** The closed years left unpaid, for the words: { age, amount, years } (closedOf's), or null. */

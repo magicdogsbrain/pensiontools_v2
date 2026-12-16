@@ -50,7 +50,10 @@ describe('one reader of the old gilt prices', () => {
   it('only the yield that keeps a saved plan\'s cost reads a gilt price; the name readers read names only', () => {
     const readers = [...shipped(), 'index.html'].filter((f) => !/src[\\/](services[\\/]EquityIndex\.js|data[\\/].*)$/.test(f))
       .filter((f) => /data\/giltsSnapshot\.js/.test(readFileSync(f, 'utf8')));
-    expect(readers.sort()).toEqual(['src/services/GiltName.js', 'src/services/HoldingsPaste.js', 'src/services/LadderYieldFromPrices.js', 'src/services/TransitionPlanner.js']);
+    // (7.32.0) services/LadderAtDayPrices.js reads the real-yield curve only (dated), to set the gilts a person holds against
+    // the plan's ladder at the day's prices; never a gilt's price
+    expect(readers.sort()).toEqual(['src/services/GiltName.js', 'src/services/HoldingsPaste.js', 'src/services/LadderAtDayPrices.js', 'src/services/LadderYieldFromPrices.js', 'src/services/TransitionPlanner.js']);
+    expect(readFileSync('src/services/LadderAtDayPrices.js', 'utf8')).not.toMatch(/cleanPrice|indexRatio|\.gilts\b/);
     for (const f of ['src/services/GiltName.js', 'src/services/HoldingsPaste.js']) expect(readFileSync(f, 'utf8')).not.toMatch(/cleanPrice|indexRatio|InflationCurve|realCurve|\.level\b/);
   });
   it('no page or worker fetches a price file', () => {

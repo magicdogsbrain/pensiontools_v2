@@ -509,7 +509,9 @@ describe('PROT1 — a contract strategy (a bought gilt ladder) is never cut by t
     // step LEFT: one list, the page imports it (the month entry's shape reads the same list)
     expect(html).toContain("import { CONTRACT_IDS } from './src/services/DecisionOverlay.js';");
     expect(html).not.toContain('const CONTRACT_IDS =');
-    expect(readFileSync(join(root, 'src/services/DecisionOverlay.js'), 'utf8')).toContain("export const CONTRACT_IDS = Object.freeze(['full-il-gilt', 'gilt-rotation', 'floor-the-schedule']);");
+    // (7.27.0) the one list lives in ContractWays.js (the record readers use it too); the overlay re-exports it
+    expect(readFileSync(join(root, 'src/services/ContractWays.js'), 'utf8')).toContain("export const CONTRACT_IDS = Object.freeze(['full-il-gilt', 'gilt-rotation', 'floor-the-schedule']);");
+    expect(readFileSync(join(root, 'src/services/DecisionOverlay.js'), 'utf8')).toContain("import { CONTRACT_IDS } from './ContractWays.js';");
     const fx = JSON.parse(readFileSync(join(root, 'tests/fixtures/plans/20-locked-start-after-stop.json'), 'utf8'));
     const recs = Object.values(fx.decisionTool.history || {}).flat().filter((h) => h && h.date);
     expect(recs.length).toBeGreaterThanOrEqual(3);

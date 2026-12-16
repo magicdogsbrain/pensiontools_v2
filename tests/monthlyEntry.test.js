@@ -409,7 +409,10 @@ describe('a plan opened after a gilt-ladder plan asks for its own figures (the e
   it('the full view sets the whole entry shape on every plan load, never merging the previous plan\'s', () => {
     const src = readFileSync('index.html', 'utf8');
     const init = src.slice(src.indexOf('async function initializeAllInputsFromSettings'), src.indexOf('async function initializeAllInputsFromSettings') + 2500);
-    expect(init).toMatch(/resetMonthlyEntry\(entryOptionsOf\(/);
+    // (7.27.0) the shape is read through entryShapeNow, which hands back entryOptionsOf's whole shape for the plan
+    expect(init).toMatch(/resetMonthlyEntry\(await entryShapeNow\(/);
+    const helper = src.slice(src.indexOf('async function entryShapeNow'), src.indexOf('async function initializeAllInputsFromSettings'));
+    expect(helper).toMatch(/return entryOptionsOf\(sid, decisionSettings, \{ byKind: true, history, held \}\)/);
     expect(init).not.toMatch(/configureMonthlyEntry\(\{ hasDiversifiers/);
   });
 });

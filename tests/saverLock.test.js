@@ -338,7 +338,8 @@ describe('the arrival check uses the reading\'s own measure', () => {
   });
   it('index.html passes the ISA box as it stands (a blank box is no figure) and the entry\'s month on the same line', () => {
     const src = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
-    expect(src).toContain("arrivalCheck(stage, doc, { sipp: equity + bond + cash, isa: document.getElementById('entryIsa')?.value }, { at: dateStr })");
+    // (7.27.0) on a way that pays by contract the other holdings typed beside the gilts are part of the pension
+    expect(src).toContain("arrivalCheck(stage, doc, { sipp: equity + bond + cash + (CONTRACT_IDS.includes(window._activeStrategyId || '') ? (+entry.diversifier || 0) : 0), isa: document.getElementById('entryIsa')?.value }, { at: dateStr })");
   });
 });
 

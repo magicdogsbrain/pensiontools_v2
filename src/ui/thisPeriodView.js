@@ -10,7 +10,7 @@
 import { monthWords, dayWords } from '../services/Review.js';
 import { periodRowsOf } from '../services/ThisPeriod.js';
 import { spanWords, bandWords, figuresLead, lastsSentenceOf, lastsHintOf, directionTableOf, oneFuture, chanceText, noRiseWords, levelShareWords } from './reviewView.js';
-import { closedShortWords } from './fromHereView.js';
+import { closedShortWords, cannotRowWords } from './fromHereView.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const pounds = (v) => '£' + Math.round(Math.abs(+v || 0)).toLocaleString('en-GB');
@@ -31,7 +31,8 @@ export function periodRowWords(row, tp) {
   const share = (f) => Math.round(f * 100) + '% of your plan\'s amount';
   const money = (v, over = false) => (v != null ? (over ? 'over ' : '') + pounds(v) : '—');
   const before = money(row.before), after = money(row.after);
-  const chance = row.chance == null ? (row.id === 'level' && row.level && row.level.below ? '—' : '…') : chanceText(tp, row.chance);
+  // (7.32.0) an amount that cannot be bought: the words the Review and From here say, never "0%"
+  const chance = row.chance == null ? (row.id === 'level' && row.level && row.level.below ? '—' : '…') : row.cannot ? cannotRowWords(row.cannot) : chanceText(tp, row.chance);
   const base = { before, after, chance };
   switch (row.id) {
     case 'plan': return { ...base, title: 'Your plan\'s amount, as it stands', what: 'The income your plan sets out this tax year.' + (row.took ? ' ' + tookName(row.took).replace(/^./, (c) => c.toUpperCase()) + ' took this amount' + aMonth(row.took) + '.' : '') };

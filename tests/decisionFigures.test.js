@@ -206,3 +206,22 @@ describe('4. ISA and savings of £0: the set-up proposes nothing from an ISA', (
     expect(topUpHeldOf([], {})).toBeNull();
   });
 });
+
+describe('6. an amount that cannot be bought: This period, the Review and From here say the same words, never "0%"', () => {
+  it('This period’s rows read the point the runs mark, in the words the others say', async () => {
+    const { periodRowsOf } = await import('../src/services/ThisPeriod.js');
+    const { periodRowWords } = await import('../src/ui/thisPeriodView.js');
+    const { cannotRowWords } = await import('../src/ui/fromHereView.js');
+    const tp = {
+      base: { pays: null }, lasts: { chance: 62, futures: 1000, endAge: 95 }, took: null, cut: null,
+      noRise: { f: 0.96 }, levels: [],
+      points: [{ f: 1, chance: 62 }, { f: 0.96, chance: 0, cannot: 'cost' }, { f: 0.9, chance: 0, cannot: 'failed' }]
+    };
+    const rows = periodRowsOf(tp);
+    const nr = rows.find((r) => r.id === 'norise'), less = rows.find((r) => r.id === 'less');
+    expect(periodRowWords(nr, tp).chance).toBe(cannotRowWords('cost'));
+    expect(periodRowWords(nr, tp).chance).toBe('Cannot be bought on these figures');
+    expect(periodRowWords(less, tp).chance).toBe('Could not be tested');
+    for (const r of rows) expect(periodRowWords(r, tp).chance).not.toMatch(/^0(\.0)?%/);
+  });
+});

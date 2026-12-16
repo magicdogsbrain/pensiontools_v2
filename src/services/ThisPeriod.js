@@ -81,23 +81,26 @@ export const tookPlanAmount = (took) => !!took && Math.abs(took.share - 1) <= 0.
  */
 export function periodRowsOf(tp) {
   const pts = Array.isArray(tp && tp.points) ? tp.points : [];
-  const chanceAt = (f) => { const p = f == null ? null : pts.find((x) => Math.abs(x.f - f) < 1e-9); return p ? p.chance : null; };
+  const pointAt = (f) => (f == null ? null : pts.find((x) => Math.abs(x.f - f) < 1e-9) || null);
+  const chanceAt = (f) => { const p = pointAt(f); return p ? p.chance : null; };
+  // (7.32.0) an amount the way cannot buy (src/ui/periodRuns.js chanceAtOf marks the point): said so on its row, never "0%"
+  const cannotAt = (f) => { const p = pointAt(f); return p && p.cannot ? { cannot: p.cannot } : {}; };
   const pays = tp.base && tp.base.pays;
   const money = (f) => (f == null ? { before: null, after: null } : monthsAt(pays, f));
   const rows = [];
   const took = tp.took || null;
   rows.push({ id: 'plan', f: 1, ...money(1), chance: tp.lasts ? tp.lasts.chance : null, took: tookPlanAmount(took) ? took : null });
-  if (took && !tookPlanAmount(took)) { const f = tookShareOf(took, pts); rows.push({ id: 'took', f, took, before: took.before, after: took.after, chance: chanceAt(f) }); }
-  if (tp.noRise) rows.push({ id: 'norise', f: tp.noRise.f, ...money(tp.noRise.f), chance: chanceAt(tp.noRise.f), noRise: tp.noRise });
+  if (took && !tookPlanAmount(took)) { const f = tookShareOf(took, pts); rows.push({ id: 'took', f, took, before: took.before, after: took.after, chance: chanceAt(f), ...cannotAt(f) }); }
+  if (tp.noRise) rows.push({ id: 'norise', f: tp.noRise.f, ...money(tp.noRise.f), chance: chanceAt(tp.noRise.f), ...cannotAt(tp.noRise.f), noRise: tp.noRise });
   const cut = tp.cut || null;
   const cutIsTen = !!(cut && Math.abs(cut.pct - 10) < 1e-9);
-  rows.push({ id: 'less', f: SPEND_LESS, ...money(SPEND_LESS), chance: chanceAt(SPEND_LESS), cut: cutIsTen ? cut : null });
-  if (cut && !cutIsTen) { const f = Math.round((1 - cut.pct / 100) * 10000) / 10000; rows.push({ id: 'cut', f, ...money(f), chance: chanceAt(f), cut }); }
+  rows.push({ id: 'less', f: SPEND_LESS, ...money(SPEND_LESS), chance: chanceAt(SPEND_LESS), ...cannotAt(SPEND_LESS), cut: cutIsTen ? cut : null });
+  if (cut && !cutIsTen) { const f = Math.round((1 - cut.pct / 100) * 10000) / 10000; rows.push({ id: 'cut', f, ...money(f), chance: chanceAt(f), ...cannotAt(f), cut }); }
   const one = !!(tp.lasts && tp.lasts.futures === 1);
   const levels = Array.isArray(tp.levels) ? (one ? tp.levels.slice(0, 1) : tp.levels) : [];
   for (const lv of levels) {
     const done = lv.f != null || !!lv.below;
-    rows.push({ id: 'level', level: lv, one, f: lv.f, ...money(lv.f), chance: lv.f != null ? chanceAt(lv.f) : null, done });
+    rows.push({ id: 'level', level: lv, one, f: lv.f, ...money(lv.f), chance: lv.f != null ? chanceAt(lv.f) : null, ...(lv.f != null ? cannotAt(lv.f) : {}), done });
   }
   return rows;
 }

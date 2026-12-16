@@ -108,7 +108,10 @@ function agesOf(plan, settings, now) {
   try { t = deriveTiming(settings, now); } catch { t = null; }
   if (!t || t.mode === 'legacy' || !(t.currentAge > 0)) return null;
   const sp = (() => { try { return statePensionOf(plan, { now }); } catch { return null; } })();
-  const stopAge = t.mode === 'future' ? num(t.retireAge) || null : t.stoppedWork ? ageOnDate(settings, new Date(+t.stoppedWork.slice(0, 4), +t.stoppedWork.slice(5, 7) - 1, 15), now) : null;
+  // (F5) a plan still saving: its own stop age. A plan that has stopped holds a month, not an age: the age on the last day of
+  // that month (PlanTiming.ageOnDate, the one rule for an age on a day), so a birthday in the month the work stopped is in
+  // it, and the stop is never said at an age below the one the plan held for that month (the 15th of it once was)
+  const stopAge = t.mode === 'future' ? num(t.retireAge) || null : t.stoppedWork ? ageOnDate(settings, new Date(+t.stoppedWork.slice(0, 4), +t.stoppedWork.slice(5, 7), 0), now) : null;
   return { ageNow: Math.floor(t.currentAge), stopAge, stopMonth: t.mode === 'future' ? t.startMonth : t.stoppedWork || null, saving: t.mode === 'future',
     spAge: sp && sp.kind !== 'none' && num(sp.startAge) > 0 ? Math.round(sp.startAge) : null };
 }
@@ -251,8 +254,9 @@ export function lifeTimelineOf(plan, { now = new Date(), settings = null, partne
   // the first stretch of a plan already drawing starts today, or — when its pots are the tax year's (the year counted whole,
   // twelve months) — at the start of this tax year
   const firstPlan = years.find((y) => y.phase === 'plan');
+  // (F5) the start of this tax year is a day: the age on that day (PlanTiming.ageOnDate), not the age the tax year is labelled with
   const yearStart = !saving && firstPlan && firstPlan.Y === thisY && firstPlan.months === 12 && !(now.getMonth() === 3 && now.getDate() <= 6)
-    ? { kind: 'yearStart', age: firstPlan.age } : null;
+    ? { kind: 'yearStart', age: ageOnDate(s, new Date(thisY, 3, 6), now) ?? firstPlan.age } : null;
   const stretches = stretchesOf(years, cuts, split).map((st, i) => ({ ...st, from: i === 0 && yearStart ? yearStart : boundOf(marks, st.fromY, i === 0 ? (saving ? 'stop' : 'today') : null), to: boundOf(marks, st.toY, null) }));
   return {
     ok: true, saving: !!saving, stopped: !saving, ageNow, stopAge, stopMonth: own ? own.stopMonth : null, startAge, endAge, thisY, firstY, runY,

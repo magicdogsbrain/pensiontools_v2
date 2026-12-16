@@ -123,6 +123,13 @@ const F_MOVES = [
     'corpus facts-sam-state-pension.json', 'stored locked-before-charges.json', 'stored locked-ladder-before-kept-yield.json', 'stored locked-with-months.json',
     'walk households-a.json locked 0', 'walk households-b.json ladder 1']]
 ];
+// (F5) ages, one rule: a stop said at the age on the last day of the month work stopped (a birthday in that month is in it),
+// and "from the start of this tax year" at the age on 6 April, not the age the tax year is labelled with
+const F5 = 'the stop is said at the age on the last day of the month work stopped, and the start of this tax year at the age on that day';
+F_MOVES.push([F5, 'timeline', ['corpus 12-lumpy-db-gia.json', 'corpus 13-stopped-drawing-since.json', 'corpus 18-moved-to-new-plan-next.json', 'corpus 18-moved-to-new-plan.json',
+  'corpus 19-back-to-work.json', 'corpus facts-pat-lump-sum.json', 'stored closed.json', 'stored saved-list.json', 'stored successor.json',
+  'walk households-a.json locked 0', 'walk households-b.json ladder 1']]);
+F_MOVES.push([F5, 'review', ['corpus 12-lumpy-db-gia.json', 'stored saved-list.json']]);
 function movedOf() {
   const out = Object.fromEntries(Object.entries(MOVED_BEFORE).map(([k, v]) => [k, { ...v }]));
   for (const [why, key, names] of F_MOVES) for (const n of names) { out[n] = out[n] || {}; out[n][key] = out[n][key] ? out[n][key] + '; and ' + why : why; }

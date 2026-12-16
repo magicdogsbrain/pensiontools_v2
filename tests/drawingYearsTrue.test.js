@@ -9,6 +9,8 @@
  *   2. The plan's month, before and after tax never swapped: one reader gives it from the pension before tax, all income
  *      before tax and all income after tax, and each page labels each figure as what it is.
  *   3. One step, one figure: what comes in anyway over a stretch is said a year over the stretch's own months.
+ *   5. Ages, one rule (PlanTiming.ageOnDate): the life line's stop, a month, is said at the age on its last day, so a birthday
+ *      in that month is in it; and the start of a tax year, a day, is said with the age on that day.
  */
 import { describe, it, expect } from 'vitest';
 import { joPlan, at } from './helpers/joHeld.js';
@@ -25,7 +27,9 @@ import { sentenceText } from '../src/services/YearPlan.js';
 import { buildTaxYearConfig } from '../src/services/TaxYearSetUp.js';
 import { yearRowHtml } from '../src/ui/planStartUi.js';
 import { yearPlanHtml } from '../src/ui/thisYearHtml.js';
-import { stretchesOf } from '../src/services/LifeTimeline.js';
+import { stretchesOf, lifeTimelineOf } from '../src/services/LifeTimeline.js';
+import { joDraft, asRead } from './helpers/joOneAnswer.js';
+import { compileSteps } from '../src/services/IncomeSchedule.js';
 import { stretchWords } from '../src/ui/lifeTimelineView.js';
 
 const DEC = new Date(2026, 11, 16, 12, 0, 0);
@@ -174,5 +178,37 @@ describe('3. one income step, one figure: a year of what comes in anyway is a ye
     const [A] = stretchesOf(years, [2039]);
     expect(A).toMatchObject({ months: 97, years: 9, needYear: 12000, comesAnyway: 48500, comesYear: 6000 });
     expect(stretchWords(A, 0, {})).toBe('A. From 60 to 69, 8 years and one month: your pots pay £12,000 a year (£97,000 in all), on top of £6,000 a year that comes in anyway.');
+  });
+});
+
+/**
+ * Pat (made up): 63 on 20 March 2026 (so a birthday late in March), a final-salary pension of £5,400 a year, the plan's income
+ * £27,800 a year from its first tax year; `o` sets when work stops and when the final-salary pension starts.
+ */
+function patPlan(o) {
+  const p = joDraft();
+  const s = p.stressTool.settings;
+  const steps = [{ fromAge: o.shapeAgeNow, amount: 27800 }];
+  Object.assign(s, { currentAge: 63, currentAgeAsOf: '2026-03-20', spStartDate: null, dbAmount: 5400, incomeSteps: steps, baseSalary: 27800, duration: 30 }, o);
+  s.targetSchedule = compileSteps({ incomeShape: 'phases', incomeSteps: steps, shapeAgeNow: o.shapeAgeNow, duration: 30, baseSalary: 27800 });
+  return p;
+}
+const lineOf = (p, now) => { const plan = asRead(p, now); return lifeTimelineOf(plan, { now, settings: effectiveStressSettings(plan, { now }) }); };
+const markOf = (T, kind) => T.marks.find((m) => m.kind === kind);
+const STOPPED = { shapeAgeNow: 64, firstTaxYear: 2026, retired: true, stoppedWork: '2027-03', dbStartYear: 0, dbStartAge: 64 };
+
+describe('5. ages: one rule', () => {
+  it('a stop in the month of a birthday is said at the age reached in that month, as the plan’s settings say it', () => {
+    const T = lineOf(patPlan(STOPPED), new Date(2027, 8, 20, 12));
+    // work stopped in March 2027, the month Pat turned 64; the plan starts its income at 64 (its settings, its plan document)
+    expect(markOf(T, 'stop').words).toBe('You stopped work at 64, in March 2027.');
+    expect(T.stopAge).toBe(64);
+  });
+
+  it('"from the start of this tax year" is said with the age on that day, not the age the year is labelled with', () => {
+    // 10 April 2027: the tax year 2027/28 counted whole; Pat is 64 on 6 April 2027 and reaches 65 in March 2028
+    const T = lineOf(patPlan(STOPPED), new Date(2027, 3, 10, 12));
+    expect(T.stretches[0].from).toEqual({ kind: 'yearStart', age: 64 });
+    expect(stretchWords(T.stretches[0], 0, T)).toMatch(/^A\. From the start of this tax year \(64\) to your State Pension starting \(67\), 2 years:/);
   });
 });

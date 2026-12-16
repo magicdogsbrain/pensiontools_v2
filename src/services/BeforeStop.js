@@ -23,11 +23,22 @@ const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const gbp = (v) => '£' + Math.round(+v || 0).toLocaleString('en-GB');
 const Y = BEFORE_STOP_RULES_YEAR;
 
+/**
+ * (7.32.0) "As the rules stand in 2026/27" in that tax year (or before it); read in a later year, the rules are said as they
+ * stood, with when they were checked, never as if they were this year's.
+ */
+export function rulesAsWords(now = new Date()) {
+  const d = now instanceof Date && !Number.isNaN(now.getTime()) ? now : new Date();
+  const ty = d.getMonth() > 3 || (d.getMonth() === 3 && d.getDate() >= 6) ? d.getFullYear() : d.getFullYear() - 1;
+  return ty <= +Y.slice(0, 4) ? 'As the rules stand in ' + Y : 'As the rules stood in ' + Y + ' (the last tax year we checked them; they may have changed since)';
+}
+
 /** What the plan has saved for each fact: { ticked } or { gone }. */
 const savedOf = (plan) => (plan && isObj(plan.transition) && isObj(plan.transition.beforeStop) ? plan.transition.beforeStop : {});
 
 export function beforeStopOf(plan, T, { now = new Date() } = {}) {
   const saved = savedOf(plan);
+  const R = rulesAsWords(now);
   const out = [];
   const add = (id, title, text, link = null) => {
     const s = isObj(saved[id]) ? saved[id] : {};
@@ -36,17 +47,17 @@ export function beforeStopOf(plan, T, { now = new Date() } = {}) {
   };
   const opens = T && T.ok ? T.marks.find((m) => m.kind === 'pensionOpens') : null;
   add('opens', 'When your pension opens',
-    (opens ? opens.words + ' ' : '') + 'As the rules stand in ' + Y + ', the earliest age most people can take money from a personal or workplace pension is 55, rising to 57 on 6 April 2028; some schemes have a protected age that is lower. Your provider can tell you the age for your own pension.',
+    (opens ? opens.words + ' ' : '') + R + ', the earliest age most people can take money from a personal or workplace pension is 55, rising to 57 on 6 April 2028; some schemes have a protected age that is lower. Your provider can tell you the age for your own pension.',
     { href: 'https://www.gov.uk/early-retirement-pension', words: 'Early retirement and your pension (gov.uk)' });
   const a = accessOf(plan);
   add('taxFree', 'Tax-free cash: at once or in stages',
-    'As the rules stand in ' + Y + ', you can usually take a quarter of a pension tax-free, up to ' + gbp(RULE_FIGURES.lumpSumAllowance) + ' in all for most people. You can take it at once when you start drawing, or in stages as you go. Your plan has it as: ' + (a.method === 'drawdown' ? 'the tax-free part taken at once or kept separate, every pound drawn after it taxed' : 'a quarter of each payment tax-free') + (a.chosen ? '' : ' (assumed, as nothing was chosen)') + '.',
+    R + ', you can usually take a quarter of a pension tax-free, up to ' + gbp(RULE_FIGURES.lumpSumAllowance) + ' in all for most people. You can take it at once when you start drawing, or in stages as you go. Your plan has it as: ' + (a.method === 'drawdown' ? 'the tax-free part taken at once or kept separate, every pound drawn after it taxed' : 'a quarter of each payment tax-free') + (a.chosen ? '' : ' (assumed, as nothing was chosen)') + '.',
     { href: 'https://www.gov.uk/tax-on-pension', words: 'Tax when you get a pension (gov.uk)' });
   add('payInLimit', 'The £10,000 limit on paying in',
-    'As the rules stand in ' + Y + ', once you take taxable money from a pension (beyond the tax-free part), the most you can pay into pensions each year with tax relief falls to ' + gbp(RULE_FIGURES.moneyPurchaseAllowance) + '. Taking only the tax-free part does not start it.',
+    R + ', once you take taxable money from a pension (beyond the tax-free part), the most you can pay into pensions each year with tax relief falls to ' + gbp(RULE_FIGURES.moneyPurchaseAllowance) + '. Taking only the tax-free part does not start it.',
     { href: 'https://www.gov.uk/tax-on-your-private-pension/annual-allowance', words: 'Annual allowance (gov.uk)' });
   add('emergencyTax', 'Tax on the first payment',
-    'The first taxable payment from a pension is often taxed on an emergency tax code, so more tax can be taken than is due. As the rules stand in ' + Y + ', you can claim the extra back from HMRC, or it is put right later in the tax year.',
+    'The first taxable payment from a pension is often taxed on an emergency tax code, so more tax can be taken than is due. ' + R + ', you can claim the extra back from HMRC, or it is put right later in the tax year.',
     { href: 'https://www.gov.uk/claim-tax-refund', words: 'Claim a tax refund (gov.uk)' });
   let sp = null;
   try { sp = statePensionOf(plan, { now }); } catch { sp = null; }

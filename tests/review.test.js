@@ -241,8 +241,10 @@ describe('the fix round\'s words', () => {
   const base = { phase: 'drawing', today: '2026-12-12', name: 'Sam', strategyName: 'Pots & Valves', hasRecords: true, comingUp: [], changed: {} };
   it('what was taken: the same as the months set out, or more or less than them', () => {
     const at = (t) => sectionsOf({ ...base, figures: { from: 'record', month: '2026-11', pots: [{ key: 'pension', value: 300000, month: '2026-11' }], total: 300000 }, taken: { taxYear: '2026/27', recorded: 8, ...t } }).find((x) => x.id === 'where').html;
-    expect(at({ drawn: 18027, said: 18027 })).toContain('£18,027 taken before tax, the same as the months set out.');
-    expect(at({ drawn: 18500, said: 18027 })).toContain('£18,500 taken before tax, £473 more than the £18,027 the months set out.');
+    // (7.32.0) the one label for the figure: income this tax year before tax (reading/takenThisYear.js)
+    expect(at({ drawn: 18027, said: 18027 })).toContain('This tax year (2026/27) you have recorded 8 months. Income this tax year before tax: £18,027, the same as the months set out.');
+    expect(at({ drawn: 18500, said: 18027 })).toContain('Income this tax year before tax: £18,500, £473 more than the £18,027 the months set out.');
+    expect(at({ drawn: 18500, said: 18027, pots: 18000, other: 500 })).toContain('Income this tax year before tax: £18,500 (£18,000 from your pots and £500 of other income), £473 more than the £18,027 the months set out.');
     expect(at({ drawn: 17000, said: 18027 })).toContain('£1,027 less than the £18,027 the months set out.');
   });
   it('a range to the nearest £1,000 (£100 under £10,000)', () => {

@@ -7,6 +7,7 @@
  */
 import { futuresWords } from './fourNumbersView.js';
 import { stretchWords } from './lifeTimelineView.js';
+import { rulesAsWords } from '../services/BeforeStop.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const gbp = (v) => '£' + Math.round(Math.abs(+v || 0)).toLocaleString('en-GB');
@@ -17,6 +18,8 @@ const pct = (w) => (isNum(w) ? Math.round(w * 1000) / 10 + '%' : '');
 export const EIGHT_YEARS = 'Money needed within about eight years is commonly held in cash or index-linked gilts rather than shares, so a fall in markets just before it is spent does not cut it.';
 /** The rule the closed years rest on, with the tax year it is true for. */
 export const RELIEF_FACT = 'As the rules stand in 2026/27, money paid into a pension gets tax relief but cannot be taken before the pension opens; money paid into an ISA gets no relief going in, and can be taken at any age without tax.';
+/** (7.32.0) The fact as read on `now`: in a later tax year the rules are said as they stood (BeforeStop.rulesAsWords). */
+export const reliefFactAt = (now) => RELIEF_FACT.replace('As the rules stand in 2026/27', rulesAsWords(now));
 
 /** The words of the closed years' figures (each sentence states its own numbers). */
 export function bridgeNeedWords(B) {
@@ -57,7 +60,7 @@ export function ownWords(payIn, monthly) {
 }
 
 /** The section: the stretches before the State Pension, the closed years' figures, the facts, and the ways (saving plans). */
-export function bridgeHtml(B, T) {
+export function bridgeHtml(B, T, { now = new Date() } = {}) {
   if (!B) return '';
   let h = '<div class="settings-section" id="mvBridge" data-testid="bridgeYears"><div class="section-title">The years before your State Pension</div>';
   if (B.none) {
@@ -68,7 +71,7 @@ export function bridgeHtml(B, T) {
   h += '<ul style="margin:0 0 8px 20px;padding:0;">' + B.stretches.map((st) => '<li>' + esc(stretchWords(st, T.stretches.indexOf(st), T)) + '</li>').join('') + '</ul>';
   const words = bridgeNeedWords(B);
   if (words.length) h += words.map((t) => '<p style="margin:4px 0;">' + esc(t) + '</p>').join('');
-  if (B.need) h += '<p class="hint">' + esc(RELIEF_FACT) + '</p>';
+  if (B.need) h += '<p class="hint">' + esc(reliefFactAt(now)) + '</p>';
   h += '<p class="hint">' + esc(EIGHT_YEARS) + '</p>';
   if (B.saving && B.need) {
     h += '<div style="margin-top:10px;" data-testid="bridgeWays"><div class="section-title" style="font-size:14px;">Ways to cover these years</div>'

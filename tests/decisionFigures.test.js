@@ -283,3 +283,25 @@ describe('2. monthly amounts: each said once, for what it is', () => {
     expect(setUpAgainstPlanWords(lp, { yearSetupComplete: false }, {})).toBe('');
   });
 });
+
+describe('10. words', () => {
+  it('a batch of months recorded at once: the pension by class is said for the month its figures were typed in, never a month not yet lived', async () => {
+    const { latestByClass } = await import('../src/services/Review.js');
+    const byClass = { shares: 120000, bonds: 300000, cash: 25000, other: 0 };
+    const batch = ['2070-07', '2070-08', '2070-09', '2070-10', '2070-11', '2070-12', '2071-01', '2071-02', '2071-03'].map((m) => ({ date: m + '-01', byClass }));
+    const plan = { decisionTool: { history: [{ date: '2070-06-01', byClass: { ...byClass, cash: 27000 } }, ...batch] } };
+    expect(latestByClass(plan, new Date(2070, 6, 20)).month).toBe('2070-07');   // read in July 2070: July, not March 2071
+    expect(latestByClass(plan, new Date(2070, 9, 2)).month).toBe('2070-07');    // read in October: still the month typed
+    expect(latestByClass(plan, new Date(2070, 9, 2)).cash).toBe(25000);
+  });
+  it('the rules are said as they stand in their tax year, and as they stood when read in a later one', async () => {
+    const { rulesAsWords, beforeStopOf } = await import('../src/services/BeforeStop.js');
+    expect(rulesAsWords(new Date(2026, 11, 16))).toBe('As the rules stand in 2026/27');
+    expect(rulesAsWords(new Date(2027, 3, 5))).toBe('As the rules stand in 2026/27');
+    expect(rulesAsWords(new Date(2070, 6, 20))).toBe('As the rules stood in 2026/27 (the last tax year we checked them; they may have changed since)');
+    const later = beforeStopOf({}, null, { now: new Date(2070, 6, 20) }).map((f) => f.text).join(' ');
+    expect(later).not.toContain('rules stand in');
+    const { reliefFactAt } = await import('../src/ui/bridgeView.js');
+    expect(reliefFactAt(new Date(2070, 6, 20))).toMatch(/^As the rules stood in 2026\/27 \(/);
+  });
+});

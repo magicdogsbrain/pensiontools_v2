@@ -77,13 +77,27 @@ function phaseOf(stageKey) {
   return 'new';
 }
 
-/** The latest record holding the pension by class (7.15.0): { month, shares, bonds, cash, other }, else null. */
-function latestByClass(plan) {
+/**
+ * The latest record holding the pension by class (7.15.0): { month, shares, bonds, cash, other }, else null.
+ * (7.32.0) The month is the one the figures were typed in: a batch (a quarter or a year recorded at once) writes the same
+ * figures into each month it covers, months not yet lived among them, so the reading takes the latest record not after
+ * today and walks back over the months before it that carry the same figures, to the batch's first.
+ */
+export function latestByClass(plan, now = null) {
   const h = plan && plan.decisionTool && Array.isArray(plan.decisionTool.history) ? plan.decisionTool.history : [];
-  const r = h.filter((x) => x && x.byClass && typeof x.byClass === 'object').sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))).pop();
-  if (!r) return null;
+  const recs = h.filter((x) => x && x.byClass && typeof x.byClass === 'object').sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+  if (!recs.length) return null;
+  const d = now instanceof Date && !Number.isNaN(now.getTime()) ? now : null;
+  const today = d ? d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') : null;
+  const ym = (x) => String(x.date || '').slice(0, 7);
+  let i = recs.length - 1;
+  if (today) { while (i > 0 && ym(recs[i]) > today) i -= 1; }
+  const same = (a, b) => ['shares', 'bonds', 'cash', 'other'].every((k) => Math.round(+a.byClass[k] || 0) === Math.round(+b.byClass[k] || 0));
+  const prevMonth = (m) => { const [y, mo] = m.split('-').map(Number); return mo === 1 ? (y - 1) + '-12' : y + '-' + String(mo - 1).padStart(2, '0'); };
+  while (i > 0 && ym(recs[i - 1]) === prevMonth(ym(recs[i])) && same(recs[i - 1], recs[i])) i -= 1;
+  const r = recs[i];
   const n = (v) => (Number.isFinite(+v) ? Math.round(+v) : 0);
-  return { month: String(r.date || '').slice(0, 7), shares: n(r.byClass.shares), bonds: n(r.byClass.bonds), cash: n(r.byClass.cash), other: n(r.byClass.other) };
+  return { month: ym(r), shares: n(r.byClass.shares), bonds: n(r.byClass.bonds), cash: n(r.byClass.cash), other: n(r.byClass.other) };
 }
 
 /**
@@ -91,11 +105,11 @@ function latestByClass(plan) {
  * of a record and a statement). A record is read as before (latestByClass); a statement newer than the last record gives its
  * own classes, with its day. Null when nothing dated by class is held.
  */
-function heldByClassOf(plan, settings) {
+function heldByClassOf(plan, settings, now = null) {
   const h = heldTodayOf(plan, { settings });
-  if (!h || !h.dated || !h.pension || h.pension.from === 'record') return latestByClass(plan);
+  if (!h || !h.dated || !h.pension || h.pension.from === 'record') return latestByClass(plan, now);
   const c = h.pension.byClass;
-  if (!c || typeof c !== 'object') return latestByClass(plan);
+  if (!c || typeof c !== 'object') return latestByClass(plan, now);
   const n = (v) => (Number.isFinite(+v) ? Math.round(+v) : 0);
   return { month: String(h.pension.asOf || '').slice(0, 7), from: h.pension.from, asOf: h.pension.asOf, shares: n(c.shares), bonds: n(c.bonds), cash: n(c.cash), other: n(c.other) };
 }
@@ -449,7 +463,7 @@ export function reviewBaseOf(plan, ctx, { settings = null, saver = null, strateg
   const figures = figuresOf(plan, ctx, { w, saving: phase === 'saving', locked, hasRecords: history.length > 0, settings: s });
   // the pension by class (7.15.0): the latest record that holds its amounts by class (models/Decision.js byClass)
   // (7.27.0) on a way that pays by contract, the one reading of what is held: a statement newer than the record gives its classes
-  if (figures) { const rec = safe(() => (CONTRACT_IDS.includes(s.strategyId) ? heldByClassOf(plan, s) : latestByClass(plan)), null); if (rec) figures.byClass = rec; }
+  if (figures) { const rec = safe(() => (CONTRACT_IDS.includes(s.strategyId) ? heldByClassOf(plan, s, now) : latestByClass(plan, now)), null); if (rec) figures.byClass = rec; }
   const band = phase === 'saving' ? null : bandOf(w);
   const taken = w && w.incomeThisYear && w.incomeThisYear.recorded > 0 ? { ...w.incomeThisYear } : null;
   let saverPath = null;

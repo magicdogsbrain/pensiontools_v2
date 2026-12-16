@@ -41,6 +41,10 @@ async function pageOf(c) {
     const d = new JSDOM('<div id="b">' + P.html + '</div>').window.document;
     const take = d.querySelectorAll('[data-rv-take]').length, tryLine = d.querySelectorAll('[data-rv-try]').length;
     d.querySelectorAll('[data-rv-take], [data-rv-try]').forEach((x) => x.remove());
+    // the quiet links to the facts card on a locked plan ("Not right? You can put it right.", src/ui/factReviewView.js) came
+    // with the same release and are pinned by tests/factsUnderLock.identity.test.js: taken out here, with the space before each
+    d.querySelectorAll('a[data-fact-link]').forEach((a) => { const b = a.previousSibling; if (b && b.nodeType === 3) b.textContent = b.textContent.replace(/\s+$/, ''); a.remove(); });
+    d.querySelectorAll('p.rv-fact-link').forEach((x) => { if (!x.textContent.trim()) x.remove(); });
     return { text: d.getElementById('b').textContent.replace(/\s+/g, ' '), heldJobs: P.jobs.filter((j) => j.held).length, drawJobs: P.jobs.filter((j) => j.pensionDraw).length, take, tryLine, rv: P.rv };
   } catch (e) { return { threw: String(e && e.message) }; }
 }

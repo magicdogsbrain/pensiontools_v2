@@ -17,7 +17,7 @@ import { dbStartAgeOf, dbStartYearOfAge, dbStartWords } from './dbStartSetting.j
 import { statePensionOf, spDayOf, spDayWords } from '../reading/statePension.js';
 import { spKindForSave, spKindOfSettings, FULL_SP_WEEKLY } from './spKindBox.js';
 import { moneyProblem, ageProblem, spDateProblem } from '../services/FieldChecks.js';
-import { todayOf } from '../reading/clock.js';
+import { todayOf, dayKeyOf } from '../reading/clock.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const num = (v) => (v == null || v === '' || !Number.isFinite(+v) ? null : +v);
@@ -103,7 +103,9 @@ function statePensionLine(s, ctx) {
   let sp = null;
   try { sp = statePensionOf(plan, { now: ctx.now }); } catch { sp = null; }
   if (!sp || sp.kind === 'none' || !(+sp.year > 0)) return W.none;
-  const from = sp.startWords ? ' from ' + sp.startWords : sp.startAge != null ? ' from age ' + sp.startAge : '';
+  // a start already behind today reads "since": "from 2 March 2026" said in December would read as still to come
+  const began = !!sp.startDate && String(sp.startDate) <= dayKeyOf(ctx.now instanceof Date ? ctx.now : todayOf());
+  const from = sp.startWords ? (began ? ' since ' : ' from ') + sp.startWords : sp.startAge != null ? ' from age ' + sp.startAge : '';
   return pounds(sp.year) + ' a year' + from + (sp.assumed ? ' (assumed: none was entered)' : '');
 }
 

@@ -15,11 +15,13 @@ import { inPaymentWords, noticeWords } from '../services/FactReview.js';
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 export const FACT_LINK_WORDS = 'Not right? You can put it right.';
+/** The notice's own link: its sentence already says "you can put that right", so the link is the two words that do it. */
+export const NOTICE_LINK_WORDS = 'Put it right';
 /** The Review's "Coming up" kinds that state a fact, and the fact each one is. */
 const COMING_KIND = Object.freeze({ finalSalary: 'finalSalary', statePension: 'statePension', lump: 'lumpSums' });
 const MARK_KIND = Object.freeze({ finalSalary: 'finalSalary', statePension: 'statePension', lump: 'lumpSums' });
 
-const linkHtml = (kind) => ' <a href="#" class="rv-fact-link rv-noprint" data-fact-link="' + esc(kind) + '" data-on-click="openFactCard(\'' + esc(kind) + '\'); return false;">' + esc(FACT_LINK_WORDS) + '</a>';
+const linkHtml = (kind, words = FACT_LINK_WORDS) => ' <a href="#" class="rv-fact-link rv-noprint" data-fact-link="' + esc(kind) + '" data-on-click="openFactCard(\'' + esc(kind) + '\'); return false;">' + esc(words) + '</a>';
 
 export function factLink(rv, kind) {
   if (!kind || !rv || !rv.facts || !rv.facts.canPutRight) return '';
@@ -46,6 +48,6 @@ export function factWhereHtml(rv) {
   let h = '';
   if (F.inPayment) h += '<p data-rv-fs-paid="1">' + esc(inPaymentWords(F.inPayment.amount)) + factLink(rv, 'finalSalary') + '</p>';
   // (the notice is never given on a closed plan; on one not locked the link lands on the settings form's own boxes)
-  if (F.notice) h += '<p data-rv-fact-notice="1">' + esc(noticeWords(F.notice)) + linkHtml('finalSalary') + '</p>';
+  if (F.notice) h += '<p data-rv-fact-notice="1">' + esc(noticeWords(F.notice)) + linkHtml('finalSalary', NOTICE_LINK_WORDS) + '</p>';
   return h;
 }

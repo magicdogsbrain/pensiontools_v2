@@ -6,7 +6,9 @@
  * services/HeldAgainstPlan.js's. A read: nothing is saved.
  *
  *   heldVsPlanFor(plan, { now, settings, phase, strategyPlanFor, stressTestStrategy, ladder? })
- *       → HeldAgainstPlan.heldAgainstPlanOf's reading, or null (not a contract way, not drawing, nothing to read)
+ *       → HeldAgainstPlan.heldAgainstPlanOf's reading, or null (not a contract way, not drawing, nothing to read); its `basis`
+ *         (not enumerable, so the reading reads as before): { ladder, lp, reading } — the plan's ladder, its place today and the
+ *         one reading of what is held, which the test on what is held maps from (src/ui/heldTest.js)
  */
 import { CONTRACT_IDS } from '../services/ContractWays.js';
 import { heldAgainstPlanOf } from '../services/HeldAgainstPlan.js';
@@ -47,5 +49,8 @@ export function heldVsPlanFor(plan, { now, settings, phase = null, strategyPlanF
   if (!ladderPlan || !lp) return null;
   const y = ladderYieldsOf(withLadderYield(s, { now: at })).real;
   const spareInvested = !!(s.strategyParams && s.strategyParams.spareGrowth);
-  return heldAgainstPlanOf({ held, strategyId: sid, ladder: ladderPlan, lp, y, todayIso, spareInvested });
+  const V = heldAgainstPlanOf({ held, strategyId: sid, ladder: ladderPlan, lp, y, todayIso, spareInvested });
+  // (7.28.0) what the reading was made from, for the test on what is held (src/ui/heldTest.js): kept off the reading's own keys
+  if (V) Object.defineProperty(V, 'basis', { value: { ladder: ladderPlan, lp, reading: held }, enumerable: false });
+  return V;
 }

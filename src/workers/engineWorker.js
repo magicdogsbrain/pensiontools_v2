@@ -59,7 +59,10 @@ self.onmessage = async (e) => {
       post({ id, result: cloneSafe({ p, all }) });
     } else if (type === 'strategy') {
       const p = plan(payload.settings, payload.cfg, payload.essentialsAnnual);
-      post({ id, result: cloneSafe({ p, r: stressTestStrategy(payload.strategyId, p) }) });
+      // (7.28.0) the Review's test on what is held: the same run with `held` laid on the engine's plan (in memory only,
+      // strategies/AsHeld.js); the plan handed back is the plan's own, as the run without it hands back
+      const q = payload.held ? { ...p, held: payload.held } : p;
+      post({ id, result: cloneSafe({ p, r: stressTestStrategy(payload.strategyId, q) }) });
     } else if (type === 'household' || type === 'householdSurvivor' || type === 'householdCare') {
       // "Your household" (lead4.md D20): the couple's two plans, the survivor and the care checks through the simple view's own
       // functions (answers/plan/householdRun.js), handed the two plans and the day — one gatherer for both views

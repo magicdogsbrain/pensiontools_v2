@@ -7205,6 +7205,8 @@
         const M = movingOf(plan, { now, settings, ladder, yields, bought: B.bought, planPayIn, spareInvested: B.spareInvested });
         // (7.27.0) a way that pays by contract, work stopped: what is held against what the plan holds today (the Review's one sum)
         try { if (M.ladderWay && M.stopped) M.heldVsPlan = heldVsPlanFor(plan, { now, settings, ladder }); } catch (e) { M.heldVsPlan = null; }
+        // (7.28.0) the one reading of what is held holds gilts and no rung is typed: the ladder's table says why every year is a gap
+        try { if (M.ladderWay && M.funding && !M.funding.typed) { const h = heldTodayOf(plan, { settings }); const g = h && h.dated && h.pension && h.pension.byClass ? +h.pension.byClass.bonds || 0 : 0; if (g >= 0.5) M.funding.heldGilts = { amount: g, from: h.pension.from, asOf: h.pension.asOf }; } } catch (e) { /* the line is left out */ }
         const locked = !!(plan.decisionTool && plan.decisionTool.settings && plan.decisionTool.settings.locked);
         window._mvFundingRows = M.funding ? M.funding.rows.map((r) => ({ Y: r.Y, need: r.need })) : [];
         box.innerHTML = movingPageHtml(plan, M, { now, settings, plans: await listScenariosAsync().catch(() => []), movingOpts: { listed: heldListByClass(plan.holdings), yields, ladderKind, locked } });   // 7.17.0: timeline, bridge, the path of your mix, before you stop (src/ui/movingPageUi.js)

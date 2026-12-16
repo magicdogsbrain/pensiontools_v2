@@ -33,6 +33,8 @@ import { householdNamesOf } from '../answers/plan/householdRun.js';
 import { FALL_AT_START, LOWER_RETURNS_PCT, PRICES_FASTER } from '../answers/plan/stressPanel.js';
 import { lifeTimelineOf } from '../services/LifeTimeline.js';
 import { heldVsPlanFor } from './heldVsPlan.js';
+import { heldTestInputOf, heldTestOf, runHeldTest, heldLastsOf } from './heldTest.js';
+import { OTHER_AS, OTHER_AS_DEFAULT } from '../services/HeldForTest.js';
 
 const pounds = (v) => '£' + Math.round(Math.abs(+v || 0)).toLocaleString('en-GB');
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -48,6 +50,9 @@ export function installReview(win, doc, deps) {
   const $ = (id) => doc.getElementById(id);
   let rv = null;
   let token = null;
+  // (7.28.0) what the test on what is held needs to run again with another choice for other holdings (in memory only)
+  let heldCtx = null;
+  let heldAsk = 0;
   const paint = () => { const el = $('reviewBody'); if (el && rv) el.innerHTML = reviewHtml(rv); };
 
   const { run, runRow } = runnersOf(d);
@@ -96,10 +101,40 @@ export function installReview(win, doc, deps) {
     }
   };
 
+  /**
+   * (7.28.0) The test on what is held, run (again) in the engine worker on the page's own copy from today's figures, `held`
+   * added; the plan's side is the page's own result. A later ask wins; nothing is saved.
+   */
+  const runHeld = async (otherAs) => {
+    const H = heldCtx;
+    if (!H || !rv) return;
+    const my = ++heldAsk;
+    const input = heldTestInputOf(H.plan, { heldVsPlan: rv.heldVsPlan, settings: H.settings, phase: H.phase, otherAs, runPlan: H.runPlan });
+    if (!input || input.no) { rv.heldTest = input && input.no ? { state: 'no', no: input.no } : undefined; paint(); return; }
+    const was = rv.heldTest;
+    rv.heldTest = was && was.state === 'done' ? { ...was, rerunning: true } : { state: 'working' };
+    paint();
+    try {
+      const res = await runHeldTest(d.runInWorker, H.c, input);
+      if (my !== heldAsk || heldCtx !== H) return;
+      const heldLasts = heldLastsOf(res);
+      if (!heldLasts) throw new Error('the test on what you hold gave no result');
+      rv.heldTest = heldTestOf({ lasts: rv.lasts, heldLasts, input, otherAs, assumes: res.r.assumes, firstTaxYear: H.firstTaxYear, hasOther: !!(input.held.outside.own && input.held.outside.own.length) });
+    } catch (e) {
+      if (my !== heldAsk || heldCtx !== H) return;
+      console.warn('review: the test on what you hold', e);
+      rv.heldTest = { state: 'failed' };
+    }
+    paint();
+  };
+  /** The choice of how other holdings are counted: the held side runs again; nothing is saved. */
+  win.reviewOtherAs = (k) => { if (OTHER_AS.includes(k) && heldCtx) return runHeld(k); return undefined; };
+
   win.loadReviewUI = async function () {
     const el = $('reviewBody');
     if (!el) return;
     const my = {}; token = my;
+    heldCtx = null;
     const alive = () => token === my;
     el.innerHTML = '<div class="loading"><div class="spinner"></div>Reading your plan…</div>';
     try {
@@ -134,19 +169,28 @@ export function installReview(win, doc, deps) {
       // plan not locked reads the ladder its own settings would buy, as the Decision tool does). Shown only when they differ.
       try { rv.heldVsPlan = heldVsPlanFor(sc, { now: ctx.now, settings: s, phase: base.phase, strategyPlanFor: d.strategyPlanFor, stressTestStrategy: d.stressTestStrategy }); } catch (e) { console.warn('review: held against the plan', e); rv.heldVsPlan = null; }
       if (rv.heldVsPlan && rv.heldVsPlan.differs && rv.band) rv.band = { ...rv.band, heldDiffers: true };
+      // (7.28.0) a gilt ladder plan whose record says otherwise: the test on what is held runs once the page's own is back
+      const heldFirst = (() => { try { return heldTestInputOf(sc, { heldVsPlan: rv.heldVsPlan, settings: s, phase: base.phase }); } catch { return null; } })();
+      if (heldFirst && heldFirst.held) rv.heldTest = { state: 'working' };
+      else if (heldFirst && heldFirst.no) rv.heldTest = { state: 'no', no: heldFirst.no };
       paint();
 
       // 4: the one test from today's figures, the plan's own steps for the years left
       const one = await run(c);
       if (!alive()) return;
       const lasts = fromHereOf(one.r, one.p);
-      if (!lasts) { rv.lastsState = 'failed'; rv.lastsWhy = (one.r && one.r.reason) || 'The test could not run on these figures.'; rv.ladder = null; rv.levels = null; paint(); return; }
+      if (!lasts) { rv.lastsState = 'failed'; rv.lastsWhy = (one.r && one.r.reason) || 'The test could not run on these figures.'; rv.ladder = null; rv.levels = null; if (rv.heldTest && rv.heldTest.state === 'working') rv.heldTest = { state: 'failed' }; paint(); return; }
       rv.lasts = lasts; rv.lastsState = 'done';
       // a plan still saving: the pots its drawing years start from, read off the run's own plan (never worked out again here)
       if (base.phase === 'saving' && one.p) rv.lastsStart = { total: Math.round((+one.p.pot || 0) + (+one.p.isa || 0)), lives: !!one.p.stopLives };
       let layers = []; try { layers = incomeLayersRows(one.r, one.p); } catch { layers = []; }
       rv.outcomes = { wealth: one.r.cones && one.r.cones.wealth, startAge: lasts.startAge, layers };
       ladder.find((x) => x.pc === 0).chance = lasts.chance;
+      // (7.28.0) the test on what is held: the same run, `held` added, in the worker; the plan's side is `lasts` itself
+      if (heldFirst && heldFirst.held) {
+        heldCtx = { plan: sc, settings: s, phase: base.phase, c, runPlan: one.p, firstTaxYear: Math.round(+(one.p.runFirstTaxYear || one.p.firstTaxYear) || 0) };
+        runHeld(OTHER_AS_DEFAULT);   // not awaited: the page's other runs go on; the worker takes the jobs in turn
+      }
       // the same figure when the plan was locked (its document's own test, from its starting figures)
       rv.compare = { lock: lockCompareOf(sc), change: changeCompareOf(sc), record: null };
       paint();

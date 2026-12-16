@@ -10,6 +10,7 @@
 import { CLASSES, CLASS_WORDS, WINDOW_LIMITS } from '../services/MovingByClass.js';
 import { yieldWords, GILTS_IN_ISSUE_URL, discount } from '../services/LadderYield.js';
 import { yieldFromWords } from './ladderScheduleView.js';
+import { potsFromWords } from '../reading/potsFrom.js';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const gbp = (v) => '£' + Math.round(+v || 0).toLocaleString('en-GB');
@@ -140,6 +141,19 @@ function stepHtml(M) {
   return h + '</div>';
 }
 
+/**
+ * (7.28.0) One line above the ladder's table when the one reading of what is held (HeldToday.heldTodayOf, set on the funding as
+ * `heldGilts` by the page: { amount, from, asOf }) holds gilts and no rung is typed. '' otherwise. The table's sums do not change.
+ */
+export function heldGiltsLine(F) {
+  const G = F && !F.typed ? F.heldGilts : null;
+  if (!G || !(+G.amount >= 0.5)) return '';
+  const tail = ' This table counts a year as funded only where you type what its rung will pay.';
+  if (G.from === 'record' || G.from === 'saving') return 'Your record says you hold ' + gbp(G.amount) + ' in gilts.' + tail;
+  const w = potsFromWords({ from: G.from, asOf: G.asOf }).said;
+  return (/^from what you said you hold on /.test(w) ? 'You said on ' + w.replace(/^from what you said you hold on /, '') + ' that you hold ' : 'Your figures say you hold ') + gbp(G.amount) + ' in gilts.' + tail;
+}
+
 function fundingHtml(M, { yields, ladderKind }) {
   const F = M.funding;
   if (!F) {
@@ -152,6 +166,9 @@ function fundingHtml(M, { yields, ladderKind }) {
     const a = Math.min(...F.cashYears), b = Math.max(...F.cashYears);
     h += '<p class="hint" style="margin:0 0 8px;">' + (a === b ? ty(a) + ' is' : ty(a) + ' to ' + ty(b) + ' are') + ' paid from your plan’s cash years, so ' + (a === b ? 'it is' : 'they are') + ' not in this table.</p>';
   }
+  // (7.28.0) the reading holds gilts and no rung is typed: the table calls every year a gap, so say why, above it
+  const HG = heldGiltsLine(F);
+  if (HG) h += '<p data-mv-held-gilts="1" style="margin:0 0 8px;">' + esc(HG) + '</p>';
   h += '<div class="table-scroll-container"><table><thead><tr><th>Tax year</th><th>It pays <span class="hint">(today’s money)</span></th><th>Your rung will pay</th><th></th><th>Gap costs today</th></tr></thead><tbody>';
   for (const r of F.rows) {
     h += '<tr><td>' + ty(r.Y) + '</td><td>' + gbp(r.need) + '</td><td><input type="number" min="0" step="100" style="max-width:120px;" aria-label="What your rung for ' + ty(r.Y) + ' will pay" value="' + (r.pays > 0 ? Math.round(r.pays) : '') + '" data-on-change="saveFunded(' + r.Y + ', this.value)"></td>'

@@ -272,6 +272,24 @@ describe('2. monthly amounts: each said once, for what it is', () => {
     expect((monthFromHtml({ strategyOverlay: { id: 'gilt-rotation', floorMonthly: 2208, sleeveMonthly: 0, floorLabel: 'the cash years bucket', hidePots: true } }).match(/<li/g) || []).length).toBe(1);
     expect((monthFromHtml({ drawFromCash: 1000, drawFromEquity: 500 }).match(/<li/g) || []).length).toBe(2);
   });
+  it('a month whose withdrawal is less than the plan’s figure (other income pays part): what comes from the pension is the withdrawal, never more than is taken', async () => {
+    const { strategyOverlayOf } = await import('../src/services/DecisionOverlay.js');
+    const settings = { strategyId: 'full-il-gilt', firstTaxYear: 2026, shapeAgeNow: 63, duration: 29 };
+    const lp = { phase: 'running', monthly: 2167, source: 'cash', taxYear: 2026, taxYearLabel: '2026/27', age: 63, instruction: 'The plan’s cash years pay this month.' };
+    const of = (d) => strategyOverlayOf(d, '2026-11', { strategy: { id: 'full-il-gilt' }, stressSettings: settings, name: 'Full index-linked gilt ladder', ladder: { lp, firstRung: null } });
+    // £2,067 taken from the pension where the plan's month is £2,167 (£100 of other income): the line says £2,067
+    const less = of({ sippDraw: 2067, cash: 0 });
+    expect(less.floorMonthly).toBe(2067);
+    expect(less.sleeveMonthly).toBe(0);
+    expect(less.cashShort.month).toBe(2067);
+    expect(less.note).toContain('so this month’s £2,067 is not in cash');
+    expect(less.note).not.toContain('£2,167');
+    // the plan's figure when that is what is taken, and its two parts when more is: as before
+    expect(of({ sippDraw: 2167, cash: 5000 })).toMatchObject({ floorMonthly: 2167, sleeveMonthly: 0, cashShort: null });
+    expect(of({ sippDraw: 2400, cash: 5000 })).toMatchObject({ floorMonthly: 2167, sleeveMonthly: 233 });
+    // a month with nothing taken keeps the plan's figure (nothing to set it against)
+    expect(of({ sippDraw: 0, cash: 5000 }).floorMonthly).toBe(2167);
+  });
   it('the set-up takes another amount than “the plan pays”: why, in one sentence', async () => {
     const { setUpAgainstPlanWords } = await import('../src/services/LadderPosition.js');
     const lp = { phase: 'running', monthly: 2208, taxYear: 2026, taxYearLabel: '2026/27' };

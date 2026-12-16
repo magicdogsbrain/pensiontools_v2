@@ -53,6 +53,9 @@ export function strategyOverlayOf(decision, dateStr, { strategy, stressSettings,
     const lp = ladder ? ladder.lp : null;
     ({ floorMonthly, floorLabel, note } = ladderMonthAdvice(lp, lp && ladder ? ladder.firstRung : null, total, planYearSigned, { heldDiffers }));
     heldInstead = heldDiffers ? heldInsteadOf(lp, { cash: decision.cash, shares, other }) : null;
+    // (7.32.0) a month's withdrawal can be less than the plan's figure for it (other income covers part of the month): what is
+    // said to come from the pension is the withdrawal, never more than is taken
+    if (total > 0 && floorMonthly > total) floorMonthly = total;
   }
   else if (st.id === 'floor-to-age') { const A = (params.floorToAge || 80) - startAge; if (planYear < A) { floorMonthly = total; floorLabel = 'this year\'s matured rung'; note = 'Bought by contract to ' + (params.floorToAge || 80) + '; nothing to sell this year.'; } else { note = 'Past the floor age: the reserve now pays — this is a Pots & Valves-style draw on what is left.'; } }
   else if (st.id === 'bridge-and-engine') { const B = (params.bridgeAge || 67) - startAge; const cy = params.cashYears ?? 3; if (planYear < B) { floorMonthly = total; floorLabel = planYear < cy ? 'the cash years bucket' : 'this year\'s matured rung'; note = 'Before the State Pension: ' + (planYear < cy ? 'the cash pays' : 'the rung that matured before this April pays') + ' — the engine is untouched.'; } else { note = 'Past the gilts: the State Pension is in payment and the engine pays the rest by a standing withdrawal from the world-equity fund. Nothing to re-buy, nothing to trigger.'; floorLabel = 'the engine'; } }

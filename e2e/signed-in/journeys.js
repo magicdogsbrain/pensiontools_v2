@@ -15,7 +15,7 @@ export async function signIn(page, who) {
   await page.locator('#signinEmail').fill(who.email);
   await page.locator('#signinPassword').fill(who.password);
   await page.locator('#signinForm button[type="submit"]').click();
-  await expect(page.locator('#mainApp, #setupWizard, #upToDatePage').filter({ visible: true }).first()).toBeVisible({ timeout: 45_000 });
+  await expect(page.locator('#mainApp:not(.hidden), #wizCurrentAge, #upToDateTitle').filter({ visible: true }).first()).toBeVisible({ timeout: 45_000 });
 }
 
 /**

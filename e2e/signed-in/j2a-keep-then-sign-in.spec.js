@@ -58,7 +58,7 @@ async function broughtIn(page, uid) {
   await expect(page.locator('#mainApp')).toBeVisible({ timeout: 45_000 });
   await expect.poll(async () => (await plansOf(uid)).map((p) => p.planDetails.name), { timeout: 30_000 }).toContain(NAME + ' (from guest)');
   await expect(page.locator('#scenarioActiveName')).toHaveText(NAME + ' (from guest)', { timeout: 45_000 });
-  await expect(page.locator('#userEmail')).toBeVisible();
+  await expect(page.locator('#userEmail')).toHaveText(/@/);   // signed in (the header line, hidden on a phone's width)
   expect(await page.evaluate((k) => JSON.parse(sessionStorage.getItem(k) || '[]'), GUEST_KEY)).toEqual([]);
 }
 

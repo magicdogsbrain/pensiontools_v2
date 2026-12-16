@@ -2225,7 +2225,7 @@
     .assump .assump-kv .note { color: var(--text-muted); font-size: 12px; grid-column: 2; }
     @media (max-width: 700px) { .assump .assump-kv > div { grid-template-columns: 1fr; } .assump .assump-kv .note { grid-column: 1; } }
     </style>
-  <script type="module" crossorigin src="./assets/main-Bx7yBRLw.js"></script>
+  <script type="module" crossorigin src="./assets/main-2d9R0De1.js"></script>
 </head>
 <body>
   <!-- Global Loading Overlay -->
@@ -2462,6 +2462,8 @@
                 </div>
                 <!-- Why Save is off, or what was just saved (3 Nov 2026): the words are MonthFill.saveStateWords. -->
                 <p class="hint" id="saveStateNote" role="status" style="margin:8px 0 0;"></p>
+                <!-- (7.32.0) a lock refused from this page: why no month can be recorded, and what to do (src/ui/draftPlanLine.js) -->
+                <p class="notice" id="entryLockRefused" role="alert" hidden style="margin:8px 0 0;"></p>
               </form>
             </div>
 
@@ -3012,6 +3014,7 @@
             <div id="ssPlanClose" class="lock-banner" style="display:none;" data-testid="planClose.line"></div>
             <div id="ssStaleDraftBanner" class="lock-banner amending stale-draft-banner" style="display:none;"></div>
             <div id="ssFactCard" class="settings-section" style="display:none;" data-testid="factCard"></div>
+            <div id="ssHeldCard" class="settings-section" style="display:none;" data-testid="heldCard"></div>
 
             <!-- Legacy net-first target box: superseded by "Your income shape" (step 1 = this figure). Kept hidden so the save/load + net⇄gross plumbing (ssNetSpend/ssBaseSalary) keeps working. -->
             <div class="settings-section" style="display:none;">

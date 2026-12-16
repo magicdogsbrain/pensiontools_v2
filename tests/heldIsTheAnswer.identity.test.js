@@ -134,11 +134,31 @@ if (process.env.UPDATE_HELD_BEFORE === '1') {
     });
   });
 
+  /**
+   * Plans not tested on what is held whose Review reads differently, with the readings and why (the words a person reads put
+   * right; every other reading of these plans, and every reading of every other plan, is as 7.31.0 read it).
+   */
+  const NAMED = {};
+  const nameMove = (why, key, names) => { for (const n of names) { NAMED[n] = NAMED[n] || {}; NAMED[n][key] = NAMED[n][key] ? NAMED[n][key] + '; and ' + why : why; } };
+  // (F2) the month this tax year was set up at, said with which figure is from the pension before tax and which after tax
+  nameMove('the Review says which figure of the month this tax year was set up at is from the pension before tax and which after tax', 'review',
+    ['corpus 03-gilt-ladder-locked.json', 'corpus 04-buckets-running.json', 'corpus 06-pre-6.4-no-timing.json', 'corpus 08-dotted-keys.json',
+      'corpus 13-stopped-drawing-since.json', 'corpus 20-locked-start-after-stop.json', 'stored locked-before-charges.json',
+      'stored locked-ladder-before-kept-yield.json', 'stored locked-with-months.json', 'walk households-a.json locked 0', 'walk households-b.json ladder 1']);
+  // (F5) the stop said at the age on the last day of the month work stopped
+  nameMove('the life line says the stop at the age on the last day of the month work stopped', 'review', ['corpus 12-lumpy-db-gia.json', 'stored saved-list.json']);
+  // (F6) the final-salary pension said with its age, and as paid since then once its year has begun
+  nameMove('the life line says the final-salary pension with its age, and as paid since then once its year has begun', 'review', ['walk households-a.json finalsalary 0', 'walk households-a.json home 0']);
+
   describe('a plan whose test today is not on what is held reads exactly as 7.31.0 read it', () => {
     for (const c of CASES) {
       if (MOVES[c.name]) continue;
-      it(c.name, async () => {
-        expect(digestsOf(await readingsOf(c.plan))).toEqual(BEFORE[c.name]);
+      const named = NAMED[c.name] || {};
+      it(c.name + (Object.keys(named).length ? ' (moves: ' + Object.entries(named).map(([k, v]) => k + ', ' + v).join('; ') + ')' : ''), async () => {
+        const now = digestsOf(await readingsOf(c.plan));
+        const was = { ...BEFORE[c.name] };
+        for (const k of Object.keys(named)) { expect(now[k], k + ' moves').not.toBe(was[k]); was[k] = now[k]; }
+        expect(now).toEqual(was);
       }, 300_000);
     }
   });

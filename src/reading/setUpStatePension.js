@@ -10,7 +10,8 @@
  *     undefined when the plan cannot be read
  *   planStatePensionInfo(plan, taxYears, key, ctx) → StatePensionUtils.statePensionInfoFor's reading for tax year `key`
  *     ('26/27') on those figures: the year's amount, the monthly payment once it has started and the month it starts;
- *     `fallback` (the Decision settings the caller holds) only for a plan that cannot be read
+ *     `fallback` (the Decision settings the caller holds) only for a plan that cannot be read; with no day saved, the start
+ *     in words (never a made-up 6 April) and `noDate` { Y, age }
  *
  * Pure: the day arrives in ctx.now.
  */
@@ -21,7 +22,8 @@ import { statePensionInfoFor } from '../utils/StatePensionUtils.js';
 
 const nowOf = (ctx) => (ctx && ctx.now instanceof Date ? ctx.now : new Date());
 
-export function spSettingsOfPlan(plan, ctx = {}) {
+/** The plan's State Pension as the runs count it, with whether its start is a saved day; undefined/null as spSettingsOfPlan. */
+function spOfPlan(plan, ctx) {
   let sp = null;
   // statePensionOf reads a plan it cannot read as one with none: here that is told apart, so the caller's settings stand
   try { if (!savedIncome(plan, { today: dayKeyOf(nowOf(ctx)) }).sp) return undefined; } catch { return undefined; }
@@ -30,11 +32,29 @@ export function spSettingsOfPlan(plan, ctx = {}) {
   const week = +sp.week > 0 ? +sp.week : Math.round((+sp.year / 52) * 100) / 100;
   const start = sp.startDate || (Number.isFinite(+sp.taxYear) && sp.taxYear != null ? sp.taxYear + '-04-06' : null);
   if (!start || !(week > 0)) return null;
-  return { spStartDate: start, spWeeklyAmount: week };
+  return { settings: { spStartDate: start, spWeeklyAmount: week }, sp };
 }
 
+export function spSettingsOfPlan(plan, ctx = {}) {
+  const o = spOfPlan(plan, ctx);
+  return o ? o.settings : o;
+}
+
+/**
+ * (F8) With no day saved for it the runs count the whole tax year the plan starts it in, from 6 April: that 6 April is not a
+ * day anyone gave, so it is never said as one. `noDate` { Y, age } (the tax year and the plan's age for it) and `startDate`
+ * as words: "the tax year 2068/69, the year you reach 67". A saved day reads as before.
+ */
 export function planStatePensionInfo(plan, taxYears, key, ctx = {}, fallback = null) {
-  const s = plan ? spSettingsOfPlan(plan, ctx) : undefined;
+  const o = plan ? spOfPlan(plan, ctx) : undefined;
   // a plan that cannot be read (undefined): the settings the caller holds, as before
-  return statePensionInfoFor(s === undefined ? (fallback || {}) : (s || {}), taxYears || {}, key, nowOf(ctx));
+  const info = statePensionInfoFor(o === undefined ? (fallback || {}) : (o ? o.settings : {}), taxYears || {}, key, nowOf(ctx));
+  if (!o || o.sp.startDate || !Number.isFinite(+o.sp.taxYear) || o.sp.taxYear == null) return info;
+  const Y = +o.sp.taxYear, age = Number.isFinite(+o.sp.startAge) && +o.sp.startAge > 0 ? Math.round(+o.sp.startAge) : null;
+  return { ...info, startDate: noDateWords(Y, age), noDate: { Y, age } };
+}
+
+/** "the tax year 2068/69, the year you reach 67" (no age: "the tax year 2068/69"). */
+export function noDateWords(Y, age) {
+  return 'the tax year ' + Y + '/' + String((Y + 1) % 100).padStart(2, '0') + (age != null ? ', the year you reach ' + age : '');
 }

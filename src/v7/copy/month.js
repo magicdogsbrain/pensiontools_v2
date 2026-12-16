@@ -114,7 +114,8 @@ export const MONTH = {
       noAmount: 'State Pension: starts {when}. Your plan has no amount for it yet. You can add your forecast under Money that comes in anyway.',
       paying: 'State Pension: {monthly} a month ({amount} this tax year).',
       startsThisYear: 'State Pension: starts {when}, {monthly} a month ({amount} this tax year).',
-      later: 'State Pension: {yearly} a year from {when}. None is paid in {year}.'
+      later: 'State Pension: {yearly} a year from {when}. None is paid in {year}.',
+      wholeYear: 'State Pension: {amount} this tax year ({when}). With no date saved for it, the whole tax year is counted. You can add the date from your forecast under Money that comes in anyway to count it from that day.'
     },
     /** Under the table when a part of each pension payment is tax-free (7.12.0). */
     taxFree: 'A quarter of each pension payment is tax-free.',

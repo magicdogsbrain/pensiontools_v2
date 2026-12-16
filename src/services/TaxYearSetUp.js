@@ -386,7 +386,7 @@ export function bandsAssumptionText({ pa, brl, hrl } = {}) {
  * copy/month.js, the full view from statePensionLine). `sp` is getStatePensionForTaxYear's result (this tax year's amount:
  * 0 when it starts in a later year); `planYearly` the plan's own yearly amount (Decision settings `statePension`, else the
  * Stress settings' weekly amount × 52), so "no amount" is said only when the plan truly holds none.
- *   { id: 'paying' | 'startsThisYear' | 'later' | 'noAmount' | 'none', slots: { when, monthly, amount, yearly } }
+ *   { id: 'paying' | 'startsThisYear' | 'wholeYear' | 'later' | 'noAmount' | 'none', slots: { when, monthly, amount, yearly } }
  * @param {string} ym 'YYYY-MM' the set-up starts from
  */
 export function statePensionFact(sp, ym, planYearly = 0) {
@@ -405,6 +405,8 @@ export function statePensionFact(sp, ym, planYearly = 0) {
   const monthly = s.monthlyFull != null ? +s.monthlyFull : (s.monthly != null ? +s.monthly : amount / 12);
   const started = s.startYm ? (!ym || String(s.startYm) <= String(ym)) : !!s.isReceiving;
   if (!started && !s.isReceiving) return { id: 'later', slots: { when, yearly: gbp(yearly || amount) } };
+  // (F8) its first tax year with no day saved: the whole year is counted, and said so
+  if (s.noDate && s.isFirstYear) return { id: 'wholeYear', slots: { when, monthly: gbp(monthly), amount: gbp(amount) } };
   return { id: started ? 'paying' : 'startsThisYear', slots: { when, monthly: gbp(monthly), amount: gbp(amount) } };
 }
 
@@ -424,6 +426,7 @@ const SP_WORDS = {
   paying: 'State Pension: {monthly} a month ({amount} this tax year).',
   startsThisYear: 'State Pension: starts {when}, {monthly} a month ({amount} this tax year).',
   later: 'State Pension: {yearly} a year from {when}. None is paid in {year}.',
+  wholeYear: 'State Pension: {amount} this tax year ({when}). With no date saved for it, the whole tax year is counted. You can add the date from your forecast under Settings to count it from that day.',
   noAmount: 'State Pension: starts {when}. Your plan has no amount for it yet. You can add your forecast under Settings.',
   none: 'State Pension: not in your plan. You can add your forecast under Settings.'
 };

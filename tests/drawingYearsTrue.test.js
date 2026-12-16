@@ -15,6 +15,8 @@
  *      starts in, "has been paid since" from then.
  *   7. From here opens with the answer for a plan in its drawing years: the boxes as filled run the one test today, with the
  *      same count as the plan's other pages and the same sentence of where its figures come from.
+ *   8. The State Pension with no date saved: never a made-up day; the tax year and the plan's age for it, and in that year,
+ *      that the whole year is counted and where the date can be added.
  */
 import { describe, it, expect } from 'vitest';
 import { joPlan, at } from './helpers/joHeld.js';
@@ -43,6 +45,10 @@ import { tryIncomeStartOf, tryIncomeYearOf } from '../src/reading/tryIncome.js';
 import { dayKeyOf } from '../src/reading/clock.js';
 import { stressTestStrategy, STRATEGY_NAMES } from '../src/strategies/stressTest.js';
 import { fromHereOf } from '../src/services/FromHere.js';
+import { planStatePensionInfo } from '../src/reading/setUpStatePension.js';
+import { statePensionLine, statePensionFact } from '../src/services/TaxYearSetUp.js';
+import { statePensionOf } from '../src/reading/statePension.js';
+import { RULES } from '../src/answers/shared/rules.js';
 import { stretchWords } from '../src/ui/lifeTimelineView.js';
 
 const DEC = new Date(2026, 11, 16, 12, 0, 0);
@@ -285,5 +291,45 @@ describe('7. From here opens with the answer', () => {
     F.doc.getElementById('fhPot').value = String(Math.round(+F.doc.getElementById('fhPot').value / 2));
     await F.win.runFromHereUI();
     expect(F.q('[data-fh-source]')).toBe('');
+  });
+});
+
+describe('8. the State Pension with no date saved: no made-up day', () => {
+  /** Jo with the full State Pension and no date for it anywhere: the runs start it in a tax year, not on a day. */
+  function noDate() {
+    const jo = joPlan();
+    const ss = { ...jo.stressTool.settings, spWeeklyAmount: RULES.fullStatePensionWeekly, spStartDate: null };
+    const ds = { ...jo.decisionTool.settings }; delete ds.spStartDate; delete ds.spWeeklyAmount;
+    return { ...jo, stressTool: { ...jo.stressTool, settings: ss }, decisionTool: { ...jo.decisionTool, settings: ds }, planDocument: { ...jo.planDocument, assumptions: { ...jo.planDocument.assumptions, spStartDate: null, spWeeklyAmount: RULES.fullStatePensionWeekly } } };
+  }
+  const key = (Y) => String(Y % 100).padStart(2, '0') + '/' + String((Y + 1) % 100).padStart(2, '0');
+
+  it('the years before it say its tax year and the plan’s age for it, never a day', () => {
+    const p = noDate();
+    const sp = statePensionOf(p, { now: DEC });
+    expect(sp.startDate).toBe(null);
+    const Y = sp.taxYear, age = sp.startAge;
+    const label = Y + '/' + String((Y + 1) % 100).padStart(2, '0');
+    const info = planStatePensionInfo(p, {}, key(Y - 2), { now: DEC });
+    const line = statePensionLine(info, (Y - 2) + '-05', RULES.fullStatePensionWeekly * 52, key(Y - 2));
+    expect(line).toMatch(new RegExp('^State Pension: £[\\d,]+ a year from the tax year ' + label.replace('/', '\\/') + ', the year you reach ' + age + '\\. None is paid in '));
+    expect(line).not.toMatch(/6 April/);
+  });
+
+  it('its first year says the whole tax year is counted, and where the date can be added', () => {
+    const p = noDate();
+    const sp = statePensionOf(p, { now: DEC });
+    const Y = sp.taxYear;
+    const info = planStatePensionInfo(p, {}, key(Y), { now: DEC });
+    expect(info.noDate).toEqual({ Y, age: sp.startAge });
+    expect(statePensionFact(info, Y + '-05').id).toBe('wholeYear');
+    const line = statePensionLine(info, Y + '-05', 0, key(Y));
+    expect(line).toMatch(/^State Pension: £[\d,]+ this tax year \(the tax year \d{4}\/\d\d, the year you reach \d+\)\. With no date saved for it, the whole tax year is counted\. You can add the date from your forecast under Settings to count it from that day\.$/);
+  });
+
+  it('a saved date reads as before', () => {
+    const info = planStatePensionInfo(joPlan(), {}, '30/31', { now: DEC });
+    expect(info.noDate).toBeUndefined();
+    expect(statePensionLine(info, '2030-04', 0, '30/31')).toMatch(/^State Pension: starts \d+ \w+ 2030, /);
   });
 });

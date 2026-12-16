@@ -33,10 +33,20 @@ function cases() {
   return out;
 }
 
+/**
+ * The page's text with the quiet links "Not right? You can put it right." taken out (src/ui/factReviewView.js, after 7.28.1):
+ * on a plan with nothing put right they are the only new words, and tests/factsUnderLock.identity.test.js holds them to that.
+ */
+function unlinkedText(html) {
+  const box = document.createElement('div');
+  box.innerHTML = String(html || '').replace(/\s*<a [^>]*data-fact-link[^>]*>[^<]*<\/a>/g, '').replace(/<p class="rv-noprint rv-fact-link"[^>]*>\s*<\/p>/g, '');
+  return box.textContent.replace(/\s+/g, ' ');
+}
+
 async function pageOf(c) {
   try {
     const P = await reviewPage(c.plan, { now: c.now, mcRuns: 20, stride: 120 });
-    return { text: P.text, heldJobs: P.jobs.filter((j) => j.held).length };
+    return { text: unlinkedText(P.html), heldJobs: P.jobs.filter((j) => j.held).length };
   } catch (e) { return { threw: String(e && e.message) }; }
 }
 

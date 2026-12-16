@@ -21,7 +21,7 @@ import { factChangePatch, factLogOf } from '../services/FactChange.js';
 import { isPlanLockedError } from '../services/LockedPlanGuard.js';
 import { isClosedPlan } from '../services/PlanClosed.js';
 import { getDefaultStressSettings } from '../storage/stressDefaults.js';
-import { momentOf, dayKeyOf } from '../reading/clock.js';
+import { momentOf, dayKeyOf, todayOf } from '../reading/clock.js';
 import { factCardHtml, draftOf, valuesOf, changeSentence, fsHintOf, timingOf, FACT_WORDS } from './factChangeView.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -37,7 +37,7 @@ export function installFactChange(win, doc, deps) {
   let st = { open: null, draft: null, problem: null, saving: false, saved: null, planId: null };
   let plan = null;   // the plan as stored, as last read for the card
 
-  const now = () => (typeof d.todayOf === 'function' ? d.todayOf() : new Date());
+  const now = () => (typeof d.todayOf === 'function' ? d.todayOf() : todayOf());
   const el = () => doc.getElementById('ssFactCard');
   function paint() {
     const box = el();

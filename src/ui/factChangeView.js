@@ -17,6 +17,7 @@ import { dbStartAgeOf, dbStartYearOfAge, dbStartWords } from './dbStartSetting.j
 import { statePensionOf, spDayOf, spDayWords } from '../reading/statePension.js';
 import { spKindForSave, spKindOfSettings, FULL_SP_WEEKLY } from './spKindBox.js';
 import { moneyProblem, ageProblem, spDateProblem } from '../services/FieldChecks.js';
+import { todayOf } from '../reading/clock.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const num = (v) => (v == null || v === '' || !Number.isFinite(+v) ? null : +v);
@@ -128,7 +129,7 @@ function otherIncomeLine(s, T) {
 
 export function factLinesOf(stress, ctx = {}) {
   const s = isObj(stress) ? stress : {};
-  const now = ctx.now instanceof Date ? ctx.now : new Date();
+  const now = ctx.now instanceof Date ? ctx.now : todayOf();
   const T = timingOf(s, now);
   return { finalSalary: finalSalaryLine(s, T), statePension: statePensionLine(s, { ...ctx, now }), lumpSums: lumpSumsLine(s, T), otherIncome: otherIncomeLine(s, T) };
 }
@@ -147,7 +148,7 @@ export function changeSentence(entry, stress, ctx = {}) {
 /** What a fact's form opens with, from the plan's settings as stored. */
 export function draftOf(kind, stress, ctx = {}) {
   const s = isObj(stress) ? stress : {};
-  const T = timingOf(s, ctx.now instanceof Date ? ctx.now : new Date());
+  const T = timingOf(s, ctx.now instanceof Date ? ctx.now : todayOf());
   if (kind === 'finalSalary') {
     const has = +s.dbAmount > 0;
     return { amount: has ? String(Math.round(+s.dbAmount)) : '0', when: dbInPaymentOf(s) ? 'paid' : 'age', age: has && !dbInPaymentOf(s) ? String(dbStartAgeOf(s, T.age0) ?? '') : '', rises: W.rises[s.dbIndexation] ? s.dbIndexation : 'lpi5' };
@@ -233,7 +234,7 @@ function otherIncomeForm(d, T) {
 /** The values a fact's form gives (FactChange.factChangePatch's `values`), or the problem that holds the save, in words. */
 export function valuesOf(kind, d, stress, ctx = {}) {
   const s = isObj(stress) ? stress : {};
-  const now = ctx.now instanceof Date ? ctx.now : new Date();
+  const now = ctx.now instanceof Date ? ctx.now : todayOf();
   const T = timingOf(s, now);
   const money = (raw) => moneyProblem(raw);
   if (kind === 'finalSalary') {
@@ -301,7 +302,7 @@ export function valuesOf(kind, d, stress, ctx = {}) {
  */
 export function factCardHtml(view) {
   const v = view || {};
-  const now = v.now instanceof Date ? v.now : new Date();
+  const now = v.now instanceof Date ? v.now : todayOf();
   const lines = factLinesOf(v.stress, { now, plan: v.plan });
   const T = timingOf(v.stress || {}, now);
   let h = '<div class="section-title">' + esc(W.title) + '</div><p class="hint" style="margin:0 0 8px;">' + esc(W.intro) + '</p>';

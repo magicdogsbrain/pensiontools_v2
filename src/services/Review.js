@@ -38,6 +38,8 @@ import { pctText, CHANCE_BARS } from './OneAnswer.js';
 import { lockLogOf, mixChanged, mixWordsOf } from './WayChange.js';
 import { heldTodayOf } from './HeldToday.js';
 import { CONTRACT_IDS } from './ContractWays.js';
+import { dbInPaymentOf } from './FactChange.js';
+import { factsOfReview } from './FactReview.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const num = (v) => (v == null || v === '' || !Number.isFinite(+v) ? null : +v);
@@ -338,7 +340,7 @@ export function comingUpItemsOf(plan, ctx, { settings, timing, steps, sp, ageNow
   const age0 = timing ? num(timing.shapeAgeNow) : null;
   const ageToTY = (a) => (fty != null && age0 != null && num(a) != null ? fty + (Math.round(a) - age0) : null);
   const s = settings || {};
-  if (+s.dbAmount > 0) {
+  if (+s.dbAmount > 0 && !dbInPaymentOf(s)) {   // one already being paid has no start to come (FactChange.js)
     const a = safe(() => dbStartAgeOf(s, age0), null);
     const Y = ageToTY(a);
     if (Y != null) items.push({ kind: 'finalSalary', on: aprilOf(Y), age: a, amount: Math.round(+s.dbAmount), year: taxYearLabel(Y) });
@@ -461,6 +463,7 @@ export function reviewBaseOf(plan, ctx, { settings = null, saver = null, strateg
     taxFree: taxFreeOf(history),
     changed: phase === 'saving' ? { saver: saverChangedOf(plan, { monthly: saver && num(saver.total) }), record: null, lock: null, plan: [] } : changedOf(plan, ctx, { history, settings: s }),
     comingUp,
+    facts: factsOfReview(plan, { now, settings: s, locked }),   // a fact put right under the lock, and the notice (FactReview.js)
     sp: sp && sp.kind !== 'none' ? { kind: sp.kind, year: num(sp.year), startWords: sp.startWords, startAge: num(sp.startAge), assumed: !!sp.assumed } : null,
     basis: {
       chargesPct: num(s.chargesPct), duration: num(s.duration), startAge: timing ? num(timing.shapeAgeNow) : null,

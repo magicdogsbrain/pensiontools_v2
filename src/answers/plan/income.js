@@ -18,6 +18,7 @@
  * as it is writes nothing.
  */
 import { taxYearStartOf, taxYearLabel, ageOnDate } from '../../services/PlanTiming.js';
+import { factPutRightSinceDocument } from '../../services/FactChange.js';
 import { spSimConfigFromSettings, parseStatePensionDate, validateStatePensionDate } from '../../utils/StatePensionUtils.js';
 import { defaultSpYear } from '../../services/IncomeSchedule.js';
 import { routeWindfall, GIA_DEFAULTS } from '../../services/TaxableSleeve.js';
@@ -137,8 +138,9 @@ export function savedIncome(plan, { today }) {
   const ageToday = ageNow + Math.max(0, Math.round(num(timing.planYearNow) || 0));
   const source = locked ? { kind: 'locked', at: dayWords(lockedAtOf(plan)) } : { kind: 'saved', at: plan && plan.lastModified ? dayWords(plan.lastModified) : null };
 
-  const dateText = doc && isObj(doc.assumptions) ? (doc.assumptions.spStartDate || null) : (ss.spStartDate || null);
-  const weekly = doc && isObj(doc.assumptions) ? (num(doc.assumptions.spWeeklyAmount) || 0) : (num(ss.spWeeklyAmount) || 0);
+  const spDoc = doc && isObj(doc.assumptions) && !factPutRightSinceDocument(plan, 'statePension');   // a forecast put right since (FactChange.js)
+  const dateText = spDoc ? (doc.assumptions.spStartDate || null) : (ss.spStartDate || null);
+  const weekly = spDoc ? (num(doc.assumptions.spWeeklyAmount) || 0) : (num(ss.spWeeklyAmount) || 0);
   const sp = spView(ss, timing, ageNow, { dateText, weekly, now });
 
   const rows = Array.isArray(stored.extraIncomes) ? stored.extraIncomes : (Array.isArray(ss.extraIncomes) ? ss.extraIncomes : []);

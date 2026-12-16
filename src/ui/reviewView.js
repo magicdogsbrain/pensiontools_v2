@@ -19,6 +19,7 @@ import { mixText } from './wayChangeView.js';
 import { potsFromWords } from '../reading/potsFrom.js';
 import { OWN_PRESETS, OWN_PRESETS_AS_OF } from '../services/OwnHolding.js';
 import { OTHER_AS } from '../services/HeldForTest.js';
+import { factWhereHtml, comingFactLink, shortFactLink, timelineFactLink } from './factReviewView.js';
 
 /** 'YYYY-MM-DD' → a local Date at noon (the review's own day), or null. */
 const dateOfDay = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3], 12) : null; };
@@ -109,7 +110,7 @@ function whereSection(rv) {
     }
   }
   const link = rv.phase === 'saving' ? go('accumulation', '', 'Your saving on the Saving tab') : rv.hasRecords ? go('decision', 'history', 'Your records on the Decision Tool') : go('stress', 'stresssettings', 'The plan\'s figures in Settings');
-  return h + link;
+  return h + factWhereHtml(rv) + link;
 }
 
 // ---- 2b. What you hold and what your plan holds (7.27.0) ---------------------------------------------------------------------
@@ -581,7 +582,7 @@ function comingSection(rv) {
   const list = rv.comingUp || [];
   if (!list.length) return '';
   return lead(list.length === 1 ? 'One date from your plan falls in the next twelve months.' : list.length + ' dates from your plan fall in the next twelve months.')
-    + '<ul class="rv-list" data-rv-coming="1">' + list.map((it) => '<li data-rv-item="' + esc(it.key) + '"><strong>' + esc(dayWords(it.on)) + '.</strong> ' + esc(it.text) + '</li>').join('') + '</ul>'
+    + '<ul class="rv-list" data-rv-coming="1">' + list.map((it) => '<li data-rv-item="' + esc(it.key) + '"><strong>' + esc(dayWords(it.on)) + '.</strong> ' + esc(it.text) + comingFactLink(rv, it) + '</li>').join('') + '</ul>'
     + '<p class="hint">These are dates from your plan, not things you have to do.</p>';
 }
 
@@ -619,10 +620,10 @@ export function sectionsOf(rv) {
   // (7.28.0) one more line when the test on what is held counts differently from the plan's own, after the plan's count
   const held = heldShortLine(rv.heldTest);
   if (held) { const at = short.findIndex((x) => x.id === 'lasts'); short.splice(at >= 0 ? at + 1 : 0, 0, { id: 'held', text: held }); }
-  push('short', 'In short', short.length ? '<div data-rv-short="1">' + short.map((s) => '<p class="rv-lead" data-rv-s="' + esc(s.id) + '">' + esc(s.text) + '</p>').join('') + '</div>' : '');
+  push('short', 'In short', short.length ? '<div data-rv-short="1">' + short.map((s) => '<p class="rv-lead" data-rv-s="' + esc(s.id) + '">' + esc(s.text) + shortFactLink(rv, s) + '</p>').join('') + '</div>' : '');
   push('where', 'Where you are now', whereSection(rv));
   push('held', 'What you hold and what your plan holds', heldSection(rv));
-  push('life', 'Your life on one line', rv.timeline && rv.timeline.ok ? timelineHtml(rv.timeline, { id: 'rvlt', compact: true }) + go('transition', '', 'Each stretch, the years before your State Pension and your mix, on the Moving tab') : '');
+  push('life', 'Your life on one line', rv.timeline && rv.timeline.ok ? timelineHtml(rv.timeline, { id: 'rvlt', compact: true }) + timelineFactLink(rv) + go('transition', '', 'Each stretch, the years before your State Pension and your mix, on the Moving tab') : '');
   push('changed', 'What has changed', changedSection(rv));
   push('lasts', 'Will it last?', lastsSection(rv));
   push('take', 'What you can take out', takeSection(rv));

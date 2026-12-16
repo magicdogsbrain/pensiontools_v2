@@ -34,6 +34,9 @@ import { testTodayAnswerOf } from '../src/ui/testTodayView.js';
 import { testTodayLeadHtml } from '../src/ui/components/PlanDocumentView.js';
 import { ladderAtDayPricesOf, DAY_CURVE } from '../src/services/LadderAtDayPrices.js';
 import { ENGINE_VERSION } from '../src/strategies/version.js';
+import { namedStartRows } from '../src/services/NamedStarts.js';
+import { historyTabHtml } from '../src/ui/oneAnswerView.js';
+import { oneAnswer } from '../src/services/OneAnswer.js';
 import { SCHEMA_VERSION } from '../src/storage/schema.js';
 
 const MC = 120, STRIDE = 24;
@@ -162,6 +165,21 @@ describe('1. gilt prices alone do not move the answer', () => {
     expect(R.rv.heldTest && R.rv.heldTest.state).toBe('done');
     expect(R.text).toMatch(/at the day’s prices \(the tool’s prices of 10 December 2026\)|10 December 2026/);
   }, 300_000);
+});
+
+describe('History\'s named starts on what is held', () => {
+  it('each real start replays what Lee holds: never bought again, said in plain words', () => {
+    const { T, one } = answerOf(lee());
+    const p = { ...build(T.settings), held: T.held.held };
+    const rows = namedStartRows(T.settings.strategyId, p);
+    const ran = rows.filter((x) => !x.tooShort);
+    expect(ran.length).toBeGreaterThan(0);
+    for (const x of ran) expect(x.kind).toBe('held');
+    const h = text(historyTabHtml({ strategyId: T.settings.strategyId, name: 'Full index-linked gilt ladder', a: oneAnswer(one.r, one.p), rows }));
+    expect(h).toMatch(/what you hold (paid every year in full|ran short from \d+)/);
+    expect(h).not.toMatch(/bought by contract|undefined|NaN/);
+    expect(one.r.asHeld).toBe(true);
+  }, 120_000);
 });
 
 describe('3. no page says "cannot be bought" when the plan is tested on what is held', () => {

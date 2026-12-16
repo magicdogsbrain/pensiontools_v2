@@ -88,7 +88,7 @@ async function readReview(page) {
 
 /** The walk of every page for one plan: the same count, percentage, years and age on each, on what is held. */
 async function walkPages(page, plan, way) {
-    WHO = plan.name.toLowerCase() + '-';
+    WHO = (plan === LEE ? 'lee' : 'jo') + '-';
     await plant(page, [{ ...plan, isActive: true }]);
     const before = await stored(page);
     await openPlanner(page, 'test', plan.id);
@@ -125,10 +125,11 @@ async function walkPages(page, plan, way) {
       await expect(box.locator('[data-test-today-count]')).toBeVisible({ timeout: LONG });
       expect((await box.locator('[data-test-today-count]').innerText()).trim()).toBe(R.sentence);
       const t = await box.innerText();
-      const m = /every real (\d+)-year stretch of markets since 1871 — ([\d,]+) starts?, a month apart, and the plan was cut in ([\d,]+) of them/.exec(t);
+      // a way that cuts says "the plan was cut in"; the full ladder "the money ran out in" (7.32.0: Lee)
+      const m = /every real (\d+)-year stretch of markets since 1871 — ([\d,]+) starts?, a month apart, and (?:the plan was cut|the money ran out) in ([\d,]+) of them/.exec(t);
       expect(m, t.slice(0, 600)).not.toBeNull();
       expect(R.hist, 'the Review says its count in real history').not.toBeNull();
-      expect([m[1], m[2], m[3]]).toEqual([R.hist[2], R.hist[1], R.hist[4]]);
+      expect([m[1], m[2], m[3]]).toEqual([R.hist[2], R.hist[1], R.hist[4] || '0']);
       await save(page, 'stress-history', '#stress-content');
     });
 
@@ -177,12 +178,12 @@ async function walkPages(page, plan, way) {
       await expect(row).toBeVisible({ timeout: LONG });
       const t = await row.innerText();
       // "What can go wrong": the share of futures cut, to one place; the rest is the share that pays in full
-      const m = /([\d.]+)%\s+chance of a cut/.exec(t);
+      const m = /([\d.]+)%\s+chance of (?:a cut|running out)/.exec(t);
       expect(m, t).not.toBeNull();
       expect(Math.round((100 - parseFloat(m[1])) * 10) / 10 + '%').toBe(F0.pct);
       // the ranking above it rounds the same share to a whole percent
       const esc = way.replace(/[+]/g, '\\+');
-      const ranked = new RegExp(esc + ' read →\\s+lasts in [^(]*\\((\\d+)%, else cut\\)').exec(await page.locator('#stratPage').innerText());
+      const ranked = new RegExp(esc + ' read →\\s+lasts in [^(]*\\((\\d+)%(?:, else cut)?\\)').exec(await page.locator('#stratPage').innerText());
       expect(ranked).not.toBeNull();
       expect(+ranked[1]).toBe(Math.round(parseFloat(F0.pct)));
       expect(await page.locator('#stratPage').innerText()).toContain(HELD_WORDS);

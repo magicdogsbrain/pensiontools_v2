@@ -302,7 +302,9 @@ describe('both apps: the writes and the views', () => {
 });
 
 describe('identity: a plan that keeps nothing reads exactly as before', () => {
-  const files = readdirSync(FIX).filter((x) => x.endsWith('.json'));
+  // the plan corpus (its two figures): the plans made for facts put right under the lock (facts-*.json) hold months but no
+  // list of holdings, so since 7.26.0 their move reads the money from the latest record and this comparison does not apply
+  const files = readdirSync(FIX).filter((x) => /^\d\d-.*\.json$/.test(x));
   it.each(files)('%s — the diff with the document\'s needs equals the diff without; the schedule and the views carry nothing new', (f) => {
     const p = fixture(f);
     if (!p.planDocument) return;

@@ -60,8 +60,9 @@ self.onmessage = async (e) => {
     } else if (type === 'strategy') {
       const p = plan(payload.settings, payload.cfg, payload.essentialsAnnual);
       // (7.28.0) the Review's test on what is held: the same run with `held` laid on the engine's plan (in memory only,
-      // strategies/AsHeld.js); the plan handed back is the plan's own, as the run without it hands back
-      const q = payload.held ? { ...p, held: payload.held } : p;
+      // strategies/AsHeld.js); (7.30.0) and what is taken from the pension, `pensionDraw`, laid on it the same way. The plan
+      // handed back is the plan's own, as the run without them hands back
+      const q = payload.held || payload.pensionDraw ? { ...p, ...(payload.held ? { held: payload.held } : {}), ...(payload.pensionDraw ? { pensionDraw: payload.pensionDraw } : {}) } : p;
       post({ id, result: cloneSafe({ p, r: stressTestStrategy(payload.strategyId, q) }) });
     } else if (type === 'household' || type === 'householdSurvivor' || type === 'householdCare') {
       // "Your household" (lead4.md D20): the couple's two plans, the survivor and the care checks through the simple view's own

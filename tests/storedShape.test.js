@@ -25,6 +25,7 @@ import { holdPatch } from '../src/answers/plan/hold.js';
 import { applyPatch } from '../src/answers/plan/about.js';
 import { successorOf, closeWrite } from '../src/services/PlanClose.js';
 import { upToDateWhole } from '../src/storage/upToDate.js';
+import { takingPatchOf, takingRemovePatch } from '../src/services/TakingNow.js';
 
 const STORED = join(process.cwd(), 'tests', 'fixtures', 'stored');
 const SHAPE_FILE = join(STORED, 'shape-v' + SCHEMA_VERSION + '.json');
@@ -71,6 +72,12 @@ function canonicalPlans() {
   const running = out['upToDate.locked-with-months'];
   out.closedNow = applyPatch(running, closeWrite(running, { month: '2026-11', nextPlanId: 'ShapeNextJo0002', now: DAY }));
   out.carriedOn = up({ ...successorOf(running, { month: '2026-11', name: 'Jo — carried on', now: DAY }), id: 'ShapeNextJo0002' });
+  // what you take from your pension (7.30.0), kept beside a locked plan and then stopped (services/TakingNow.js, the patches
+  // ScenarioRepository.saveActiveTakingNow / removeActiveTakingNow write): an optional key, absent = nothing said, so no step
+  const kept = takingPatchOf({ monthly: '1,800', rises: 'none', untilTaxYear: 2028 }, { today: TODAY, now: DAY, thisTaxYear: 2026, lastTaxYear: 2050 });
+  expect(kept.ok, 'what you take, kept').toBe(true);
+  out.takingKept = applyPatch(running, kept.patch);
+  out.takingStopped = applyPatch(out.takingKept, takingRemovePatch());
   return out;
 }
 

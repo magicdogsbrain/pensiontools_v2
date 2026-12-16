@@ -129,3 +129,16 @@ export function normalisePensionDraw(pd) {
 
 /** How many run years a pension draw covers: the run's first tax year to `untilTaxYear` inclusive (0 when it is already past). */
 export const drawYearsOf = (pd, runFirstTaxYear) => (pd ? Math.max(0, pd.untilTaxYear - Math.round(num(runFirstTaxYear)) + 1) : 0);
+
+/**
+ * `held` describing exactly what the way prescribes (strategies/AsHeld.js's header): every year its ladder pays, its cash years
+ * too, and its money left over, kept in cash or (when the way grows it) in shares. Moved here unchanged in 7.30.0 so a page
+ * can read it without importing the engine; strategies/AsHeld.js exports it as before.
+ */
+const numP = (v) => (Number.isFinite(+v) ? +v : 0);
+export function prescribedHeldOf(plan, p) {
+  const ladder = (plan && Array.isArray(plan.years) ? plan.years : []).filter((yr) => yr.from !== 'none' && numP(yr.need) > 0).map((yr) => ({ year: yr.Y, pays: yr.need }));
+  const spare = Math.max(0, numP(plan && plan.spare));
+  const grows = !!(p && p.params && p.params.spareGrowth) && spare > 0;
+  return { ladder, outside: grows ? { shares: spare } : { cash: spare } };
+}

@@ -1,0 +1,610 @@
+{
+ "corpus 01-fresh-default.json (own)": {
+  "page": "77bb0cdf474e3be0",
+  "heldJobs": 0
+ },
+ "corpus 01-fresh-default.json (full-il-gilt)": {
+  "page": "77bb0cdf474e3be0",
+  "heldJobs": 0
+ },
+ "corpus 01-fresh-default.json (gilt-rotation)": {
+  "page": "77bb0cdf474e3be0",
+  "heldJobs": 0
+ },
+ "corpus 02-pnv-draft.json (own)": {
+  "page": "af14e4ad42776d96",
+  "heldJobs": 0
+ },
+ "corpus 02-pnv-draft.json (full-il-gilt)": {
+  "page": "78634b63b873570d",
+  "heldJobs": 0
+ },
+ "corpus 02-pnv-draft.json (gilt-rotation)": {
+  "page": "00ab0d0e62c6f547",
+  "heldJobs": 0
+ },
+ "corpus 03-gilt-ladder-locked.json (own)": {
+  "page": "44889f20001a91bd",
+  "heldJobs": 0
+ },
+ "corpus 04-buckets-running.json (own)": {
+  "page": "0a99f1173f0a3370",
+  "heldJobs": 0
+ },
+ "corpus 05-saver-committed.json (own)": {
+  "page": "f39b6f2ce41d0bfd",
+  "heldJobs": 0
+ },
+ "corpus 06-pre-6.4-no-timing.json (own)": {
+  "page": "bbdbe8acf333f453",
+  "heldJobs": 0
+ },
+ "corpus 07-pre-6.13-flat-params.json (own)": {
+  "page": "88c6153ddf417387",
+  "heldJobs": 0
+ },
+ "corpus 07-pre-6.13-flat-params.json (full-il-gilt)": {
+  "page": "71f7a7ac3511eff3",
+  "heldJobs": 0
+ },
+ "corpus 07-pre-6.13-flat-params.json (gilt-rotation)": {
+  "page": "88c6153ddf417387",
+  "heldJobs": 0
+ },
+ "corpus 08-dotted-keys.json (own)": {
+  "page": "1b2ba053d7a99c49",
+  "heldJobs": 0
+ },
+ "corpus 08-dotted-keys.json (full-il-gilt)": {
+  "page": "7e9c8bc12c3696df",
+  "heldJobs": 0
+ },
+ "corpus 08-dotted-keys.json (gilt-rotation)": {
+  "page": "d0f9abbd015be9f2",
+  "heldJobs": 0
+ },
+ "corpus 09-couple-a.json (own)": {
+  "page": "d5fbd05ed22ce6d9",
+  "heldJobs": 0
+ },
+ "corpus 09-couple-a.json (full-il-gilt)": {
+  "page": "c94e12010b19c492",
+  "heldJobs": 0
+ },
+ "corpus 09-couple-a.json (gilt-rotation)": {
+  "page": "21329c1c79e1ef04",
+  "heldJobs": 0
+ },
+ "corpus 10-couple-b.json (own)": {
+  "page": "f5e958e1821e9ac0",
+  "heldJobs": 0
+ },
+ "corpus 10-couple-b.json (full-il-gilt)": {
+  "page": "d7760b95eac94a1d",
+  "heldJobs": 0
+ },
+ "corpus 10-couple-b.json (gilt-rotation)": {
+  "page": "e6e1514dd483e83e",
+  "heldJobs": 0
+ },
+ "corpus 11-guest-demo.json (own)": {
+  "page": "dfb822aa360e2f7c",
+  "heldJobs": 0
+ },
+ "corpus 11-guest-demo.json (full-il-gilt)": {
+  "page": "d601a3e7b677a65d",
+  "heldJobs": 0
+ },
+ "corpus 11-guest-demo.json (gilt-rotation)": {
+  "page": "606f8190b8223838",
+  "heldJobs": 0
+ },
+ "corpus 12-lumpy-db-gia.json (own)": {
+  "page": "a8cd90b7c56abeaf",
+  "heldJobs": 0
+ },
+ "corpus 12-lumpy-db-gia.json (full-il-gilt)": {
+  "page": "8e7aaa836af5c4d7",
+  "heldJobs": 1
+ },
+ "corpus 12-lumpy-db-gia.json (gilt-rotation)": {
+  "page": "857f1ea7ecf1619d",
+  "heldJobs": 1
+ },
+ "corpus 13-stopped-drawing-since.json (own)": {
+  "page": "8a6f08dc2ee5d2aa",
+  "heldJobs": 1
+ },
+ "corpus 18-moved-to-new-plan-next.json (own)": {
+  "page": "6844d376cc4ee43a",
+  "heldJobs": 0
+ },
+ "corpus 18-moved-to-new-plan-next.json (full-il-gilt)": {
+  "page": "2d406deb4a0da1ba",
+  "heldJobs": 1
+ },
+ "corpus 18-moved-to-new-plan-next.json (gilt-rotation)": {
+  "page": "9118fa7ed0ab26a6",
+  "heldJobs": 1
+ },
+ "corpus 18-moved-to-new-plan.json (own)": {
+  "page": "1e80d480ab518884",
+  "heldJobs": 0
+ },
+ "corpus 19-back-to-work-saving.json (own)": {
+  "page": "7b6bb0de1ad712f8",
+  "heldJobs": 0
+ },
+ "corpus 19-back-to-work-saving.json (full-il-gilt)": {
+  "page": "92cb90028ff59369",
+  "heldJobs": 0
+ },
+ "corpus 19-back-to-work-saving.json (gilt-rotation)": {
+  "page": "a0468cfa8b63b2f1",
+  "heldJobs": 0
+ },
+ "corpus 19-back-to-work.json (own)": {
+  "page": "262d7b0bae5f8904",
+  "heldJobs": 0
+ },
+ "corpus 20-locked-start-after-stop.json (own)": {
+  "page": "7b7af526bdf6eb64",
+  "heldJobs": 0
+ },
+ "stored closed.json (own)": {
+  "page": "a30a37cc5ba6101d",
+  "heldJobs": 0
+ },
+ "stored linked-a.json (own)": {
+  "page": "6fb9adbc095a2f4d",
+  "heldJobs": 0
+ },
+ "stored linked-a.json (full-il-gilt)": {
+  "page": "05d27bba69102c9b",
+  "heldJobs": 0
+ },
+ "stored linked-a.json (gilt-rotation)": {
+  "page": "3a7ea5529fbeb8f4",
+  "heldJobs": 0
+ },
+ "stored linked-b.json (own)": {
+  "page": "798bee90843c2bcb",
+  "heldJobs": 0
+ },
+ "stored linked-b.json (full-il-gilt)": {
+  "page": "53778f14dab8431d",
+  "heldJobs": 0
+ },
+ "stored linked-b.json (gilt-rotation)": {
+  "page": "cbca0256a2834531",
+  "heldJobs": 0
+ },
+ "stored locked-before-charges.json (own)": {
+  "page": "7cce4136afab6707",
+  "heldJobs": 0
+ },
+ "stored locked-ladder-before-kept-yield.json (own)": {
+  "page": "07b3495bf84a8365",
+  "heldJobs": 0
+ },
+ "stored locked-with-months.json (own)": {
+  "page": "38736cac2136dcb3",
+  "heldJobs": 0
+ },
+ "stored open-pots-and-valves.json (own)": {
+  "page": "abe2d2a4310cf3f4",
+  "heldJobs": 0
+ },
+ "stored open-pots-and-valves.json (full-il-gilt)": {
+  "page": "a2acdaadcdd037c6",
+  "heldJobs": 0
+ },
+ "stored open-pots-and-valves.json (gilt-rotation)": {
+  "page": "a0827612150b80b9",
+  "heldJobs": 0
+ },
+ "stored saved-list.json (own)": {
+  "page": "2db30a01252815f5",
+  "heldJobs": 0
+ },
+ "stored saved-list.json (full-il-gilt)": {
+  "page": "5e2cb10ba358e142",
+  "heldJobs": 1
+ },
+ "stored saved-list.json (gilt-rotation)": {
+  "page": "b80eb1b10fd02e45",
+  "heldJobs": 1
+ },
+ "stored saver-from-answer.json (own)": {
+  "page": "5cfa418bb96f43fe",
+  "heldJobs": 0
+ },
+ "stored successor.json (own)": {
+  "page": "51a34237e409bc45",
+  "heldJobs": 0
+ },
+ "stored successor.json (full-il-gilt)": {
+  "page": "ab10808ada1b0f86",
+  "heldJobs": 1
+ },
+ "stored successor.json (gilt-rotation)": {
+  "page": "3a6f8e934c2ac416",
+  "heldJobs": 1
+ },
+ "walk households-a.json same 0 (own)": {
+  "page": "08366223ee36c9c5",
+  "heldJobs": 0
+ },
+ "walk households-a.json same 0 (full-il-gilt)": {
+  "page": "c1aaf626df221aca",
+  "heldJobs": 0
+ },
+ "walk households-a.json same 0 (gilt-rotation)": {
+  "page": "88ff458f1cb45d17",
+  "heldJobs": 0
+ },
+ "walk households-a.json same 1 (own)": {
+  "page": "12b7c6e780055892",
+  "heldJobs": 0
+ },
+ "walk households-a.json same 1 (full-il-gilt)": {
+  "page": "25a62e7732d51a35",
+  "heldJobs": 0
+ },
+ "walk households-a.json same 1 (gilt-rotation)": {
+  "page": "876bf978ce0a48d2",
+  "heldJobs": 0
+ },
+ "walk households-a.json apart 0 (own)": {
+  "page": "1f3ebc3f4f019d86",
+  "heldJobs": 0
+ },
+ "walk households-a.json apart 0 (full-il-gilt)": {
+  "page": "000b68d834e63bdb",
+  "heldJobs": 0
+ },
+ "walk households-a.json apart 0 (gilt-rotation)": {
+  "page": "9675c10e8ffe759b",
+  "heldJobs": 0
+ },
+ "walk households-a.json apart 1 (own)": {
+  "page": "b9d3287ad1c2feb8",
+  "heldJobs": 0
+ },
+ "walk households-a.json apart 1 (full-il-gilt)": {
+  "page": "6ccfd5845decd0f3",
+  "heldJobs": 0
+ },
+ "walk households-a.json apart 1 (gilt-rotation)": {
+  "page": "c99f004b93a748a2",
+  "heldJobs": 0
+ },
+ "walk households-a.json finalsalary 0 (own)": {
+  "page": "275903989b59e448",
+  "heldJobs": 0
+ },
+ "walk households-a.json finalsalary 0 (full-il-gilt)": {
+  "page": "fb9994b844421627",
+  "heldJobs": 0
+ },
+ "walk households-a.json finalsalary 0 (gilt-rotation)": {
+  "page": "f675a57771510ced",
+  "heldJobs": 0
+ },
+ "walk households-a.json finalsalary 1 (own)": {
+  "page": "1dd426d4593ddfd0",
+  "heldJobs": 0
+ },
+ "walk households-a.json finalsalary 1 (full-il-gilt)": {
+  "page": "6cd4847fc2e3bedf",
+  "heldJobs": 0
+ },
+ "walk households-a.json finalsalary 1 (gilt-rotation)": {
+  "page": "f73f032747470599",
+  "heldJobs": 0
+ },
+ "walk households-a.json bigsmall 0 (own)": {
+  "page": "d5254d52b0f1d487",
+  "heldJobs": 0
+ },
+ "walk households-a.json bigsmall 0 (full-il-gilt)": {
+  "page": "fde3e9f78bdf1cda",
+  "heldJobs": 0
+ },
+ "walk households-a.json bigsmall 0 (gilt-rotation)": {
+  "page": "488cd0370fa945b0",
+  "heldJobs": 0
+ },
+ "walk households-a.json bigsmall 1 (own)": {
+  "page": "3ead4efcdb37a85b",
+  "heldJobs": 0
+ },
+ "walk households-a.json bigsmall 1 (full-il-gilt)": {
+  "page": "a43c46d5458d75c6",
+  "heldJobs": 0
+ },
+ "walk households-a.json bigsmall 1 (gilt-rotation)": {
+  "page": "ac2e7cb4ddf5c3de",
+  "heldJobs": 0
+ },
+ "walk households-a.json locked 0 (own)": {
+  "page": "3f8ec1919aa5475b",
+  "heldJobs": 1
+ },
+ "walk households-a.json locked 1 (own)": {
+  "page": "dc99a754dc52b374",
+  "heldJobs": 0
+ },
+ "walk households-a.json locked 1 (full-il-gilt)": {
+  "page": "678c32c0ebe687e6",
+  "heldJobs": 0
+ },
+ "walk households-a.json locked 1 (gilt-rotation)": {
+  "page": "ea3337a4fcd3c2cc",
+  "heldJobs": 0
+ },
+ "walk households-a.json unmarried 0 (own)": {
+  "page": "37e9d674075d6a01",
+  "heldJobs": 0
+ },
+ "walk households-a.json unmarried 0 (full-il-gilt)": {
+  "page": "298673d04d06a56f",
+  "heldJobs": 0
+ },
+ "walk households-a.json unmarried 0 (gilt-rotation)": {
+  "page": "d1a756b729122252",
+  "heldJobs": 0
+ },
+ "walk households-a.json unmarried 1 (own)": {
+  "page": "92fe13ca0f1acaed",
+  "heldJobs": 0
+ },
+ "walk households-a.json unmarried 1 (full-il-gilt)": {
+  "page": "b9095bcbb7c79409",
+  "heldJobs": 0
+ },
+ "walk households-a.json unmarried 1 (gilt-rotation)": {
+  "page": "1323304a48c61789",
+  "heldJobs": 0
+ },
+ "walk households-a.json home 0 (own)": {
+  "page": "43c51ec29b72531e",
+  "heldJobs": 0
+ },
+ "walk households-a.json home 0 (full-il-gilt)": {
+  "page": "d69de0e2a85c224e",
+  "heldJobs": 0
+ },
+ "walk households-a.json home 0 (gilt-rotation)": {
+  "page": "247ce1b78968fa35",
+  "heldJobs": 0
+ },
+ "walk households-a.json home 1 (own)": {
+  "page": "1b4179abe790d678",
+  "heldJobs": 0
+ },
+ "walk households-a.json home 1 (full-il-gilt)": {
+  "page": "340d0f3a3d6f96a3",
+  "heldJobs": 0
+ },
+ "walk households-a.json home 1 (gilt-rotation)": {
+  "page": "340d0f3a3d6f96a3",
+  "heldJobs": 0
+ },
+ "walk households-a.json single 0 (own)": {
+  "page": "c7e7808c8a775d3a",
+  "heldJobs": 0
+ },
+ "walk households-a.json single 0 (full-il-gilt)": {
+  "page": "7f7417c4fd19c385",
+  "heldJobs": 0
+ },
+ "walk households-a.json single 0 (gilt-rotation)": {
+  "page": "93aec19397737d1e",
+  "heldJobs": 0
+ },
+ "walk households-b.json sameYear 0 (own)": {
+  "page": "f85ef0a0ce35752b",
+  "heldJobs": 0
+ },
+ "walk households-b.json sameYear 0 (full-il-gilt)": {
+  "page": "474acde888381746",
+  "heldJobs": 0
+ },
+ "walk households-b.json sameYear 0 (gilt-rotation)": {
+  "page": "c2bec59b84b1757b",
+  "heldJobs": 0
+ },
+ "walk households-b.json sameYear 1 (own)": {
+  "page": "bdfee8bf1a595cb9",
+  "heldJobs": 0
+ },
+ "walk households-b.json sameYear 1 (full-il-gilt)": {
+  "page": "a0f5044de8db0437",
+  "heldJobs": 0
+ },
+ "walk households-b.json sameYear 1 (gilt-rotation)": {
+  "page": "0acd5f1a63341960",
+  "heldJobs": 0
+ },
+ "walk households-b.json apart 0 (own)": {
+  "page": "2f3d93a71b7c780b",
+  "heldJobs": 0
+ },
+ "walk households-b.json apart 0 (full-il-gilt)": {
+  "page": "2a38ad72a2c08a73",
+  "heldJobs": 0
+ },
+ "walk households-b.json apart 0 (gilt-rotation)": {
+  "page": "ce506dd79084a65f",
+  "heldJobs": 0
+ },
+ "walk households-b.json apart 1 (own)": {
+  "page": "9d501437201cdbaa",
+  "heldJobs": 0
+ },
+ "walk households-b.json apart 1 (full-il-gilt)": {
+  "page": "1910c9f6a7e20454",
+  "heldJobs": 0
+ },
+ "walk households-b.json apart 1 (gilt-rotation)": {
+  "page": "16d485d119328100",
+  "heldJobs": 0
+ },
+ "walk households-b.json oneDrawing 0 (own)": {
+  "page": "fefc284cf9cd32d4",
+  "heldJobs": 0
+ },
+ "walk households-b.json oneDrawing 0 (full-il-gilt)": {
+  "page": "a0fda1519fa58b0a",
+  "heldJobs": 0
+ },
+ "walk households-b.json oneDrawing 0 (gilt-rotation)": {
+  "page": "807143338bc1b6cb",
+  "heldJobs": 0
+ },
+ "walk households-b.json oneDrawing 1 (own)": {
+  "page": "9a18e62156b8112b",
+  "heldJobs": 0
+ },
+ "walk households-b.json oneDrawing 1 (full-il-gilt)": {
+  "page": "7f028b0f36f5f8cc",
+  "heldJobs": 0
+ },
+ "walk households-b.json oneDrawing 1 (gilt-rotation)": {
+  "page": "43cc324a22cc4e44",
+  "heldJobs": 0
+ },
+ "walk households-b.json ladder 0 (own)": {
+  "page": "dc99a754dc52b374",
+  "heldJobs": 0
+ },
+ "walk households-b.json ladder 0 (full-il-gilt)": {
+  "page": "678c32c0ebe687e6",
+  "heldJobs": 0
+ },
+ "walk households-b.json ladder 0 (gilt-rotation)": {
+  "page": "ea3337a4fcd3c2cc",
+  "heldJobs": 0
+ },
+ "walk households-b.json ladder 1 (own)": {
+  "page": "3f8ec1919aa5475b",
+  "heldJobs": 1
+ },
+ "walk households-b.json small 0 (own)": {
+  "page": "0cf8a2f68558a41e",
+  "heldJobs": 0
+ },
+ "walk households-b.json small 0 (full-il-gilt)": {
+  "page": "8d12548cbaa83d69",
+  "heldJobs": 0
+ },
+ "walk households-b.json small 0 (gilt-rotation)": {
+  "page": "c199229cdd1b4b8e",
+  "heldJobs": 0
+ },
+ "walk households-b.json small 1 (own)": {
+  "page": "7ec3a836314ab134",
+  "heldJobs": 0
+ },
+ "walk households-b.json small 1 (full-il-gilt)": {
+  "page": "6b8e0ccb59ff2656",
+  "heldJobs": 0
+ },
+ "walk households-b.json small 1 (gilt-rotation)": {
+  "page": "d57bb5d0728e08ff",
+  "heldJobs": 0
+ },
+ "walk households-b.json large 0 (own)": {
+  "page": "46cc51319a040ba4",
+  "heldJobs": 0
+ },
+ "walk households-b.json large 0 (full-il-gilt)": {
+  "page": "4df4f207b78599c1",
+  "heldJobs": 0
+ },
+ "walk households-b.json large 0 (gilt-rotation)": {
+  "page": "3361fcdea4b407f5",
+  "heldJobs": 0
+ },
+ "walk households-b.json large 1 (own)": {
+  "page": "bc244c6113a15f65",
+  "heldJobs": 0
+ },
+ "walk households-b.json large 1 (full-il-gilt)": {
+  "page": "d10686ce5b8dc6b7",
+  "heldJobs": 0
+ },
+ "walk households-b.json large 1 (gilt-rotation)": {
+  "page": "f7c7ea9724f9493e",
+  "heldJobs": 0
+ },
+ "walk households-b.json single 0 (own)": {
+  "page": "9d501437201cdbaa",
+  "heldJobs": 0
+ },
+ "walk households-b.json single 0 (full-il-gilt)": {
+  "page": "1910c9f6a7e20454",
+  "heldJobs": 0
+ },
+ "walk households-b.json single 0 (gilt-rotation)": {
+  "page": "16d485d119328100",
+  "heldJobs": 0
+ },
+ "walk savers.json onCourse 0 (own)": {
+  "page": "9c89a43d4c71cf67",
+  "heldJobs": 0
+ },
+ "walk savers.json onCourse 0 (full-il-gilt)": {
+  "page": "715b2e22b68021f3",
+  "heldJobs": 0
+ },
+ "walk savers.json onCourse 0 (gilt-rotation)": {
+  "page": "7f57cd72bc7f0f25",
+  "heldJobs": 0
+ },
+ "walk savers.json ahead 0 (own)": {
+  "page": "3705a07bfaac9a9a",
+  "heldJobs": 0
+ },
+ "walk savers.json ahead 0 (full-il-gilt)": {
+  "page": "365e2752d980b04c",
+  "heldJobs": 0
+ },
+ "walk savers.json ahead 0 (gilt-rotation)": {
+  "page": "4e079037de00ff8d",
+  "heldJobs": 0
+ },
+ "walk savers.json large3 0 (own)": {
+  "page": "9a584e83c52751a2",
+  "heldJobs": 0
+ },
+ "walk savers.json large3 0 (full-il-gilt)": {
+  "page": "12b6cb7451eb9e6f",
+  "heldJobs": 0
+ },
+ "walk savers.json large3 0 (gilt-rotation)": {
+  "page": "cec8a2c2339c054f",
+  "heldJobs": 0
+ },
+ "Jo, shares and other left empty": {
+  "page": "3514b6c13c6e60cb",
+  "heldJobs": 0
+ },
+ "Jo, the full ladder, shares left empty": {
+  "page": "e1c0d27d76845f58",
+  "heldJobs": 0
+ },
+ "Sam, a statement with no shares": {
+  "page": "68bde16b3283bd55",
+  "heldJobs": 0
+ },
+ "Jo, shares recorded": {
+  "page": "c81252142af3b018",
+  "heldJobs": 1
+ },
+ "Pat, shares recorded": {
+  "page": "c8897808ae172891",
+  "heldJobs": 0
+ }
+}

@@ -51,6 +51,11 @@
  *      (loggedChangeOf): a tab that loaded the plan before a change cannot put the old way back by saving. The log itself
  *      (`strategyLog`, a root list) is never edited or removed; an entry is added only on a locked plan that is not
  *      closed, one at a time (logWriteOf). Nothing else rides along: any other key in the same write is refused as ever.
+ *    - Stress, WITH one new entry in the plan's log of facts put right and only then (services/FactChange.js): the keys of ONE
+ *      kind of fact — FactChange.FACT_KINDS (a final-salary pension, the State Pension, the lump sums expected, other income) —
+ *      exactly as the entry says (its "was" the keys as stored, its "now" what the write leaves). The log (`factLog`, a root list)
+ *      is never edited or removed; one entry at a time, on a locked plan that is not closed; nothing but the Stress settings and
+ *      the stamp rides along with it (FactChange.factLogWriteOf). What the person chose stays locked.
  *    - Decision: the one-off rewrite of the old "Declining with age" spending profile (v6.2.1, made on load by
  *      DecisionRepository.loadDecisionDBAsync and saved with the next tax-year save), and only when it is exactly
  *      that rewrite (isDecliningBake).
@@ -86,6 +91,10 @@
  *      passed, and on the example plan and a plan shown as saved (phaseWriteRefusal);
  *    - how often months are recorded (7.10.0, `decisionTool.recordMonths`): a preference beside the draw cadence, outside the
  *      Decision settings and their checksum, so it stays writable on a locked plan and on a closed one;
+ *    - what you take from your pension (7.30.0, `takingNow`, services/TakingNow.js): a stated fact, a root written whole by
+ *      its one path (ScenarioRepository.saveActiveTakingNow / removeActiveTakingNow, the Review's Keep and Stop). Writable on
+ *      a locked plan; never with anything else in the same write, tab and store alike (takingWriteRefusal); frozen once the
+ *      plan is closed (PlanClosed.FROZEN_WHEN_CLOSED);
  *    - the saved-plan migrations (storage/migrations.js). They write through FirestoreService directly (not through
  *      saveScenario) and keep their own rules: no key of a locked plan's Decision settings, and from step 2 no key of
  *      its Stress settings.
@@ -98,6 +107,7 @@ import { unlockPatchesOf } from './PlanCommit.js';
 import { isClosedPlan, closesAhead, closureRefusal, closedPlanRefusal, successorRefusal, writeTouchesClosure, writeTouchesClosedParts, writeTouchesMonths, writeTouchesSaverMonths } from './PlanClosed.js';
 import { isExamplePlan } from './GuestPlans.js';
 import { LOG_ROOT, logOf, logWriteOf, loggedChangeOf, writeTouchesLog } from './WayChange.js';
+import { FACT_LOG, factLogWriteOf, factChangeOf } from './FactChange.js';
 
 export const PLAN_LOCKED_CODE = 'plan-locked';
 /** What the person is told when a write is refused. Plain, and says where the unlock is. */
@@ -194,6 +204,29 @@ export const MONTH_KEYS = Object.freeze(['decisionTool.history', 'decisionTool.t
 export function monthWriteRefusal(data) {
   const bad = Object.keys(data || {}).filter((k) => k !== 'lastModified' && !MONTH_KEYS.includes(k)).sort();
   return bad.length ? bad : null;
+}
+
+/**
+ * What you take from your pension (7.30.0, services/TakingNow.js): its one key. A write that carries it carries nothing else
+ * but the stamp every save carries (lastModified), on any plan, tab and store alike: the keys beyond, or null.
+ */
+export const TAKING_KEYS = Object.freeze(['takingNow']);
+export const writeTouchesTaking = (data) => !!data && typeof data === 'object' && Object.keys(data).some((k) => k === 'takingNow' || k.startsWith('takingNow.'));
+export function takingWriteRefusal(data) {
+  if (!writeTouchesTaking(data)) return null;
+  const bad = Object.keys(data).filter((k) => k !== 'lastModified' && !TAKING_KEYS.includes(k)).sort();
+  return bad.length ? bad : null;
+}
+
+/**
+ * The tab's own check before it writes what you take (ScenarioRepository.saveActiveTakingNow / removeActiveTakingNow), against
+ * its copy of the plan: the key and nothing with it, and nothing on a closed plan — the same writes the store refuses
+ * (lockedPlanWriteRefusal against the plan as stored). The keys refused, or null.
+ */
+export function takingTabRefusal(plan, data) {
+  const bad = [...(takingWriteRefusal(data) || [])];
+  if (isClosedPlan(plan) || (!!plan && plan.closedAt != null)) bad.push(...(closedPlanRefusal(plan, data) || []));
+  return bad.length ? [...new Set(bad)].sort() : null;
 }
 
 /** The keys of the Decision copy's "Declining with age" rewrite (allowed only as that exact rewrite). */
@@ -303,7 +336,7 @@ export function writeTouchesLockedParts(data) {
  * plan is open) goes as it always did, with no read of the stored plan's rules.
  */
 export function writeNeedsGuard(storedPlan, data) {
-  return writeTouchesLockedParts(data) || writeTouchesLog(data) || writeTouchesClosure(data) || (!!storedPlan && storedPlan.closedAt != null && writeTouchesClosedParts(data))
+  return writeTouchesLockedParts(data) || writeTouchesLog(data) || writeTouchesLog(data, FACT_LOG) || writeTouchesClosure(data) || writeTouchesTaking(data) || (!!storedPlan && storedPlan.closedAt != null && writeTouchesClosedParts(data))
     || (!!storedPlan && storedPlan.before != null && (writeTouchesMonths(data) || writeTouchesSaverMonths(data)));
 }
 
@@ -340,12 +373,14 @@ export function lockedPlanWriteRefusal(plan, data, stressDefaults, { now = null 
   const before = { stress: plan?.stressTool?.settings, decision: plan?.decisionTool?.settings, strategy: plan?.strategy };
   // The close (PlanClosed.js): its two keys once, on any plan; on a closed plan, nothing it froze.
   const closed = isClosedPlan(plan) || (!!plan && plan.closedAt != null);
-  const closure = [...(closureRefusal(plan, data) || []), ...(closed ? closedPlanRefusal(plan, data) || [] : []), ...(successorRefusal(plan, data) || [])];
+  const closure = [...(closureRefusal(plan, data) || []), ...(closed ? closedPlanRefusal(plan, data) || [] : []), ...(successorRefusal(plan, data) || []), ...(takingWriteRefusal(data) || [])];
   // The log of changes (7.19.0, WayChange.js): never edited or removed; one entry more only on a locked plan, not closed.
   const locked = isLockedSettings(before.decision);
   const log = logWriteOf(plan, data, { locked, closed });
   if (log.bad) closure.push(...log.bad);
-  if (!(locked || closed) || !writeTouchesLockedParts(data)) return closure.length ? closure : (log.entry ? [LOG_ROOT] : null);
+  const facts = factLogWriteOf(plan, data, { locked, closed });   // the log of facts put right (FactChange.js): the same rules
+  if (facts.bad) closure.push(...facts.bad);
+  if (!(locked || closed) || !writeTouchesLockedParts(data)) return closure.length ? closure : (log.entry ? [LOG_ROOT] : facts.entry ? [FACT_LOG] : null);
   const after = lockedPartsAfter(plan, data);
   const orDefaults = (s) => (s === undefined ? stressDefaults : s);
   // With the unlock, and only then: the Stress defaults an unlock gives the plan (unlockPatchesOf), at exactly those values.
@@ -355,7 +390,9 @@ export function lockedPlanWriteRefusal(plan, data, stressDefaults, { now = null 
   // With the one entry added to the log, and only then: the way of drawing and the mix, exactly as the entry says (7.19.0)
   const change = log.entry ? loggedChangeOf({ before: orDefaults(before.stress), after: stressNext, strategyAfter: after.strategy, entry: log.entry, prev: logOf(plan) }) : null;
   if (change && !change.ok) closure.push(LOG_ROOT);
-  const also = change && change.ok ? change.also : [];
+  const fact = factChangeOf(facts, orDefaults(before.stress), stressNext);
+  if (fact && !fact.ok) closure.push(FACT_LOG);
+  const also = [...(change && change.ok ? change.also : []), ...(fact && fact.ok ? fact.also : [])];
   const stressBad = (lockedWriteRefusal('stress', { locked: true, closed, stored: orDefaults(before.stress), next: stressNext, also }) || [])
     .filter((k) => !(k in onUnlock && isObj(stressNext) && text(stressNext[k]) === text(onUnlock[k])));
   const bad = [

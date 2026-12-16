@@ -47,15 +47,17 @@ function sortKeys(v) {
 /** Text for a value: key order does not count, undefined is "absent" (LockedPlanGuard's reading). */
 export const text = (v) => (v === undefined ? '<absent>' : JSON.stringify(sortKeys(v)));
 
-/** The plan's log of changes, oldest first (a copy of nothing: read only). [] when it has none. */
-export function logOf(plan) {
-  const l = plan && plan[LOG_ROOT];
+/** The plan's log of changes, oldest first (a copy of nothing: read only). [] when it has none. `root`: another log kept the
+ * same way (FactChange.js FACT_LOG). */
+export function logOf(plan, root = LOG_ROOT) {
+  const l = plan && plan[root];
   return Array.isArray(l) ? l.filter((e) => isObj(e)) : [];
 }
 
 /**
  * Does an entry count under the plan's lock as it stands? An entry belongs to the lock it was made under, and counts — for
- * the month, for "it was locked with", for the latest-change row and for "Change it back" — only while that lock holds: on a
+ * the month, for "it was locked with", for the latest-change row and for "Change it back" — only while that lock holds (the log of
+ * facts put right, FactChange.js, is read by the same rule): on a
  * plan that is not locked, none does; on a locked plan, those made after its last unlock (`unlockedAt`, which every unlock
  * writes), all of them on a plan never unlocked. A plan said to have been unlocked with no day of it kept counts those made
  * on or after the day it was locked. The log itself is never cut (the guard reads it whole): older entries stay as history.
@@ -90,9 +92,9 @@ export const potTotalOf = (o) => POT_KEYS.reduce((t, k) => t + (Number.isFinite(
 export const wayChanged = (a, b) => !!a && !!b && (a.strategyId !== b.strategyId || text(a.strategyParams) !== text(b.strategyParams));
 export const mixChanged = (a, b) => !!a && !!b && text(a.mix) !== text(b.mix);
 
-/** Does a write reach the log? */
-export function writeTouchesLog(data) {
-  return !!data && typeof data === 'object' && Object.keys(data).some((k) => k === LOG_ROOT || k.startsWith(LOG_ROOT + '.'));
+/** Does a write reach the log (`root`: another log kept the same way)? */
+export function writeTouchesLog(data, root = LOG_ROOT) {
+  return !!data && typeof data === 'object' && Object.keys(data).some((k) => k === root || k.startsWith(root + '.'));
 }
 
 /**
@@ -101,16 +103,16 @@ export function writeTouchesLog(data) {
  * added (null when none). Nothing is checked of the entry itself here (loggedChangeOf does that).
  * @returns {{ bad: string[]|null, entry: object|null }}
  */
-export function logWriteOf(plan, data, { locked = false, closed = false } = {}) {
-  if (!writeTouchesLog(data)) return { bad: null, entry: null };
-  if (Object.keys(data).some((k) => k.startsWith(LOG_ROOT + '.'))) return { bad: [LOG_ROOT], entry: null };
-  const prev = logOf(plan);
-  const raw = data[LOG_ROOT];
+export function logWriteOf(plan, data, { locked = false, closed = false, root = LOG_ROOT } = {}) {
+  if (!writeTouchesLog(data, root)) return { bad: null, entry: null };
+  if (Object.keys(data).some((k) => k.startsWith(root + '.'))) return { bad: [root], entry: null };
+  const prev = logOf(plan, root);
+  const raw = data[root];
   const next = Array.isArray(raw) ? raw : [];
-  if (next.length < prev.length || prev.some((e, i) => text(e) !== text(next[i]))) return { bad: [LOG_ROOT], entry: null };
+  if (next.length < prev.length || prev.some((e, i) => text(e) !== text(next[i]))) return { bad: [root], entry: null };
   const added = next.length - prev.length;
   if (added === 0) return { bad: null, entry: null };
-  if (added > 1 || closed || !locked || !isObj(next[next.length - 1])) return { bad: [LOG_ROOT], entry: null };
+  if (added > 1 || closed || !locked || !isObj(next[next.length - 1])) return { bad: [root], entry: null };
   return { bad: null, entry: next[next.length - 1] };
 }
 

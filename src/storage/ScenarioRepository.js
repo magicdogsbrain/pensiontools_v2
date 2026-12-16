@@ -36,7 +36,8 @@ import { DEFAULT_ISA_GROWTH, isIsaGrowth } from '../services/IsaGrowth.js';
 import { getDefaultDecisionSettings, seedDecisionFromStress, chargesPatchOnUnlock, unlockPatchesOf, budgetSharedFromOf, BUDGET_OWN_SIDE, ownSideOf, sharedBudgetView, shareBudgetWrite, stopSharingWrite, sharedBudgetWrites } from '../services/PlanCommit.js';
 import { getDefaultTaxYears, getDefaultBudget, defaultStrategyBlock as pureDefaultStrategyBlock, getDefaultScenario as pureGetDefaultScenario, strategyOf as pureStrategyOf } from '../services/PlanFromSeed.js';
 import { PlanReadError } from '../reading/readFault.js';
-import { PlanLockedError, lockedWriteRefusal, isLockedSettings, isPlanLockedError, lockedPlanWriteRefusal, phaseWriteRefusal } from '../services/LockedPlanGuard.js';
+import { PlanLockedError, lockedWriteRefusal, isLockedSettings, isPlanLockedError, lockedPlanWriteRefusal, phaseWriteRefusal, takingTabRefusal } from '../services/LockedPlanGuard.js';
+import { takingPatchOf, takingRemovePatch } from '../services/TakingNow.js';
 import { taskPatch } from '../answers/plan/tasks.js';
 import { savingPatch } from '../answers/plan/saving.js';
 import { accumulationTabPatch } from '../answers/plan/accumulationTab.js';
@@ -58,9 +59,10 @@ import { isaBoxOf } from '../reading/money.js';
 import { partnerOf } from '../services/HouseholdLink.js';
 import { withV7Keys } from '../services/SaverPayIn.js';
 import { LOG_ROOT, logOf } from '../services/WayChange.js';
+import { FACT_LOG } from '../services/FactChange.js';
 import { heldStatementOf } from '../services/MovingByClass.js';
 import { typedHeldPatch } from '../services/HeldToday.js';
-import { todayOf, dayKeyOf } from '../reading/clock.js';
+import { todayOf, dayKeyOf, momentOf } from '../reading/clock.js';
 
 /** A closed plan's household is read, not changed (6.56.0, PlanClosed.js): its partner's plan pairs with its successor. */
 function refuseClosedHousehold(scenario) {
@@ -936,6 +938,26 @@ export async function saveActiveWayChange(patch) {
 }
 
 /**
+ * A fact put right on a locked plan (services/FactChange.js): `patch` is the write FactChange.factChangePatch builds (the Stress
+ * settings and the fact log with one entry more), checked here against the plan as this tab loaded it and again by the store,
+ * exactly as the way of drawing's change is (saveActiveWayChange, the same function with its own log).
+ * @returns {Promise<void>} throws PlanLockedError (nothing written) when refused
+ */
+export async function saveActiveFactChange(patch) { await saveLoggedChange(patch, FACT_LOG); }
+async function saveLoggedChange(patch, root) {
+  const scenario = await getActiveScenarioAsync();
+  if (!scenario) throw new Error('No active scenario');
+  if (isClosedPlan(scenario) || (scenario && scenario.closedAt != null)) throw new PlanLockedError([root], { closed: true });
+  const asLoaded = await getActiveScenarioAsStored();
+  if (!(patch && Array.isArray(patch[root]) && patch[root].length === logOf(asLoaded, root).length + 1) || !isLockedSettings(storedOf(scenario).decision)) throw new PlanLockedError([root]);
+  const keys = lockedPlanWriteRefusal(asLoaded, patch, getDefaultStressSettings());
+  if (keys) throw new PlanLockedError(keys);
+  await saveGuardedWrite(scenario.id, patch);
+  invalidateScenarioCache();
+  dropStalePlanCopies();
+}
+
+/**
  * The plan's strategy, as the one test runs it (6.33.0). The test reads the stress settings' strategyId
  * (stressTest via SimulationConfig: absent = Pots & Valves); the scenario's own strategy block is a second copy that
  * every switch writes too, but plans could carry the two apart — and then the page named one strategy above a figure
@@ -1144,6 +1166,36 @@ export async function saveActiveHeldTyped(settings, { now = todayOf() } = {}) {
   if (cachedActiveScenario) cachedActiveScenario.heldNow = patch.heldNow;
   invalidateScenarioCache();
   return { written: true };
+}
+
+/**
+ * What you take from your pension (7.30.0, services/TakingNow.js), kept by the Review's "Keep this as what I take": the one
+ * path that writes `takingNow`, on a locked plan too (LockedPlanGuard.takingWriteRefusal: this key and nothing with it).
+ * `typed` { monthly, rises, untilTaxYear }; `years` { thisTaxYear, lastTaxYear } the tax years it may name. Returns
+ * { ok, takingNow } or { ok: false, problems } (nothing written). Refused on a closed plan, as the store refuses it.
+ */
+export async function saveActiveTakingNow(typed, { years = {}, now = momentOf() } = {}) {
+  const active = await getActiveScenarioAsync();
+  if (!active) throw new Error('No active scenario');
+  const P = takingPatchOf(typed, { today: dayKeyOf(todayOf(now)), now, ...years });
+  if (!P.ok) return P;
+  await writeTaking(active, P.patch);
+  return { ok: true, takingNow: P.patch.takingNow };
+}
+/** "Stop using this": `takingNow` removed (null, which reads as nothing said), nothing else. */
+export async function removeActiveTakingNow() {
+  const active = await getActiveScenarioAsync();
+  if (!active) throw new Error('No active scenario');
+  await writeTaking(active, takingRemovePatch());
+  return { ok: true };
+}
+/** The tab's own check, against the plan as this tab loaded it; the store asks again against the plan as stored. */
+async function writeTaking(active, patch) {
+  const bad = takingTabRefusal(active, patch);
+  if (bad) throw new PlanLockedError(bad, { closed: isClosedPlan(active) });
+  await saveScenario(active.id, patch);
+  if (cachedActiveScenario) cachedActiveScenario.takingNow = patch.takingNow;
+  invalidateScenarioCache();
 }
 
 export async function saveActiveAccumulation(settings) {

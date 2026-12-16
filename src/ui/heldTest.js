@@ -15,6 +15,9 @@
  */
 import { heldForTestOf, OTHER_AS_DEFAULT } from '../services/HeldForTest.js';
 import { fromHereOf } from '../services/FromHere.js';
+import { AS_HELD_LADDER_WAYS, prescribedHeldOf } from '../services/AsHeldInput.js';
+import { pricesSinceFirstYearOf } from '../services/Review.js';
+import { takingNowOf, taxYearOfDay, takingYearsOf, pensionDrawOf } from '../services/TakingNow.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 
@@ -59,3 +62,87 @@ export async function runHeldTest(runInWorker, c, input) {
 
 /** The held side read as the page reads its own run. */
 export const heldLastsOf = (res) => (res && res.r ? fromHereOf(res.r, res.p) : null);
+
+// ---- 7.30.0: what you take, and a sale after a fall, as more rows of the same test ---------------------------------------
+//
+//   takeBasisOf({ plan, settings, phase, today, runP, runR, pays })
+//       → null (not offered: not a gilt ladder way, not drawing, no run, no money to count it in) | { thisTaxYear,
+//         lastTaxYear, years, factor, planMonthly, kept, fill, tryYears }
+//         `factor`: prices since the plan's first year (services/Review.js pricesSinceFirstYearOf): what is taken is said in
+//         today's money, the plan's run counts in its first year's prices; `planMonthly`: what the plan's run sets out from the
+//         pension this tax year, in this tax year's money (null when the run does not give it); `kept`: what is kept as taken
+//         and in force (services/TakingNow.js takingNowOf); `fill`: what the form offers before anything is kept (the pension's
+//         part of this tax year's latest record, else of its set-up; '' with neither); `tryYears`: the ladder years a try may sell
+//   takeDrawOf(said, factor)        what is taken, as the engine's `pensionDraw` (in the plan's money)
+//   tryYearsOf(runR, heldLadder, thisTaxYear)   how many ladder years a sale could sell (rungs after this tax year, held)
+//   runSide(runInWorker, c, { held, pensionDraw })   one more row's run: the worker's 'strategy' job on the page's own copy
+//   blockOf({ heldT, lasts, take, fall, firstTaxYear })   the block the page draws: 7.28.0's comparison (or the plan's row
+//                                   alone) with the take and fall rows laid on it
+
+/** The ladder years a sale may sell, in the order a try offers them. */
+export const TRY_YEARS = Object.freeze([2, 5, 10]);
+export const TRY_FALLS = Object.freeze([20, 30, 40]);
+export const TRY_FROM = Object.freeze(['high', 'start']);
+const isLadderYear = (y) => y && y.from !== 'cash' && y.from !== 'none' && (+y.need || 0) > 0;
+
+/** How many ladder years a sale could sell: the run's rungs after this tax year (cash years never), held (when `heldLadder`). */
+export function tryYearsOf(runR, heldLadder, thisTaxYear) {
+  const years = runR && runR.plan && Array.isArray(runR.plan.years) ? runR.plan.years : [];
+  const held = Array.isArray(heldLadder) ? new Set(heldLadder.filter((r) => (+r.pays || 0) > 0).map((r) => Math.round(+r.year))) : null;
+  return years.filter((y) => isLadderYear(y) && y.Y > thisTaxYear && (!held || held.has(y.Y))).length;
+}
+
+export function takeBasisOf({ plan = null, settings = null, phase = null, today = null, runP = null, runR = null, pays = null, heldLadder = null } = {}) {
+  const s = settings || {};
+  if (!AS_HELD_LADDER_WAYS.includes(s.strategyId) || phase !== 'drawing' || !runP || !runR || !runR.plan) return null;
+  const thisTaxYear = taxYearOfDay(today);
+  const first = Math.round(+(runP.runFirstTaxYear || runP.firstTaxYear) || 0);
+  const lastTaxYear = first + Math.round(+runP.durationYears || 0) - 1;
+  const years = takingYearsOf({ thisTaxYear, lastTaxYear });
+  const factor = pricesSinceFirstYearOf(plan, { taxYear: thisTaxYear, firstTaxYear: Math.round(+runP.firstTaxYear || 0) || null });
+  if (!years.length || !(factor > 0)) return null;
+  const y0 = runR.plan.years.find((y) => y && y.Y === thisTaxYear);
+  const months = y0 && y0.months > 0 && y0.months < 12 ? y0.months : 12;
+  const planMonthly = y0 && (+y0.need || 0) > 0 ? (+y0.need / months) * factor : null;
+  const P = pays || {};
+  const fill = P.record && Number.isFinite(+P.record.pension) && +P.record.pension > 0 ? String(Math.round(+P.record.pension))
+    : P.setUp && Number.isFinite(+P.setUp.pension) && +P.setUp.pension > 0 ? String(Math.round(+P.setUp.pension)) : '';
+  const tryCount = tryYearsOf(runR, heldLadder, thisTaxYear);
+  return { thisTaxYear, lastTaxYear, years, factor, planMonthly, kept: takingNowOf(plan, { today }), fill, tryYears: TRY_YEARS.filter((n) => n <= tryCount) };
+}
+
+/** What is taken, as the engine's `pensionDraw`: in the plan's money (today's money ÷ prices since its first year). */
+export function takeDrawOf(said, factor) {
+  const pd = pensionDrawOf(said);
+  if (!pd) return null;
+  return { ...pd, monthly: pd.monthly / (factor > 0 ? factor : 1) };
+}
+
+/** `held` exactly as the plan's way prescribes, from the page's own run (services/AsHeldInput.js prescribedHeldOf). */
+export const prescribedOf = (runR, runP) => prescribedHeldOf(runR.plan, runP);
+
+/** One more row's run, in the engine worker only. { r, p, lasts } or throws. */
+export async function runSide(runInWorker, c, { held = null, pensionDraw = null } = {}) {
+  const res = await runInWorker('strategy', { settings: c, strategyId: c.strategyId, essentialsAnnual: undefined, ...(held ? { held } : {}), ...(pensionDraw ? { pensionDraw } : {}) });
+  if (!res || !res.r) throw new Error('the row did not run');
+  const lasts = fromHereOf(res.r, res.p);
+  if (!lasts) throw new Error('the row gave no result');
+  return { r: res.r, p: res.p, lasts };
+}
+
+/**
+ * The block the page draws. `heldT`: 7.28.0's comparison (heldTestOf) when what is held differs, else null; `lasts` the page's
+ * own reading. `take`: { run, said, planMonthly, differs } | null; `fall`: { run, sale, rotation } | null (each run a runSide
+ * result). The rows' own words are src/ui/reviewView.js heldTestHtml's.
+ */
+export function blockOf({ heldT = null, lasts, take = null, fall = null, firstTaxYear, outside = null }) {
+  const T = heldT ? { ...heldT } : { state: 'done', otherAs: null, hasOther: false, plan: heldSideOf(lasts, firstTaxYear), held: null, said: [], assumes: take ? (take.run.r.assumes || []) : fall ? (fall.run.r.assumes || []) : [], ladderShare: null, cashYears: false, outside };
+  if (take) T.take = { side: heldSideOf(take.run.lasts, firstTaxYear), said: take.said, planMonthly: take.planMonthly, differs: !!heldT, assumes: take.run.r.assumes || [],
+    factor: take.factor || 1, firstTaxYear: take.planFirstTaxYear || null, levelYears: Math.max(0, take.said.untilTaxYear - firstTaxYear) };
+  if (fall) {
+    const h = fall.run.r.held || {};
+    const sig = fall.run.r.signature || {};
+    T.fall = { side: heldSideOf(fall.run.lasts, firstTaxYear), sale: fall.sale, rotation: !!fall.rotation, soldTaxYears: Array.isArray(h.soldTaxYears) ? h.soldTaxYears : [], triggered: Number.isFinite(+sig.triggeredShare) && sig.triggeredShare != null ? +sig.triggeredShare : null, over: take ? 'take' : heldT ? 'held' : 'plan', assumes: fall.run.r.assumes || [] };
+  }
+  return T;
+}

@@ -58,7 +58,7 @@ describe('the ladder box: one need', () => {
 describe('the full view\'s box draws those words and no instruction about where to keep money', () => {
   it('ladderDecisionCardHtml and its check say nothing of parking or a money-market fund; the check is ladderCheckWords', () => {
     const html = readFileSync(join(process.cwd(), 'index.html'), 'utf8');
-    const i = html.indexOf('    function ladderDecisionCardHtml(lp, sid) {');
+    const i = html.indexOf('    function ladderDecisionCardHtml(lp, sid, why = ');
     const j = html.indexOf('\n    // A contract-ladder plan has no risk mix', i);
     expect(i).toBeGreaterThan(0);
     const box = html.slice(i, j);

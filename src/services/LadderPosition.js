@@ -169,6 +169,33 @@ export function ladderPosition(plan, o = {}) {
 }
 
 function fmt(v) { return '£' + Math.round(v).toLocaleString('en-GB'); }
+
+/**
+ * (7.32.0) Why this tax year's set-up takes a different amount a month from the pension than "the plan pays", in one sentence
+ * beside the plan's figure; '' when they agree (within £1) or the year is not set up. `cfg` the year as set up (the Decision
+ * tool's taxYears[key]): what it takes a month is its expected pension a month (`expectedMonthly.sipp.gross`). The reason:
+ *   - the set-up took the plan's own figure for the year (`planSaid`, kept with it) in a year after the plan's first: the set-up
+ *     raises the plan's income with prices since the plan began, and the ladder's figure is in its own prices
+ *   - the person set the year up on a figure of their own: said so, with that figure
+ *   - an older set-up that kept neither: the two figures, each with what it is
+ */
+export function setUpAgainstPlanWords(lp, cfg, { planFirstTaxYear = null } = {}) {
+  if (!lp || lp.phase !== 'running' || !cfg || !cfg.yearSetupComplete) return '';
+  const em = cfg.expectedMonthly && cfg.expectedMonthly.sipp ? +cfg.expectedMonthly.sipp.gross : NaN;
+  if (!Number.isFinite(em) || !(em > 0)) return '';
+  const plan = +lp.monthly || 0;
+  if (Math.abs(Math.round(em) - Math.round(plan)) < 1) return '';
+  const head = 'This tax year was set up to take ' + fmt(em) + ' a month from your pension';
+  const said = +cfg.planSaid, set = +cfg.confirmedSalary;
+  const later = Number.isFinite(+planFirstTaxYear) && lp.taxYear > +planFirstTaxYear;
+  if (Number.isFinite(said) && said > 0 && Number.isFinite(set) && Math.abs(said - set) < 1 && later) {
+    return head + ': your plan’s income for ' + lp.taxYearLabel + ', raised with prices since the plan began. The ' + fmt(plan) + ' here is in your plan’s own prices, as its gilts and cash years were bought.';
+  }
+  if (Number.isFinite(said) && said > 0 && Number.isFinite(set) && set > 0 && Math.abs(said - set) >= 1) {
+    return head + ', on the income you gave when you set it up (' + fmt(set) + ' a year before tax). The ' + fmt(plan) + ' here is your plan’s own figure.';
+  }
+  return head + '. The ' + fmt(plan) + ' here is your plan’s own figure, in its own prices.';
+}
 /**
  * The month a plan's first payment is due, from its timing (deriveTiming, or a plan document's copy of it): the month work
  * stops for a plan still to start (mode 'future'), else null (a plan already running: its year began as it always did).

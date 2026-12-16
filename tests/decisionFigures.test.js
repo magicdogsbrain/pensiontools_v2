@@ -258,3 +258,28 @@ describe('5. a plan that is not locked: the page says in plain words whether a m
     expect(draftLineOf(sam, { stage }).kind).toBe('figures');
   });
 });
+
+describe('2. monthly amounts: each said once, for what it is', () => {
+  it('a gilt ladder month in two parts: one withdrawal from the pension, one line; the plan’s split said apart, as the plan’s', async () => {
+    const { monthFromHtml } = await import('../src/ui/components/DecisionPanel.js');
+    const d = { strategyOverlay: { id: 'gilt-rotation', floorMonthly: 2208, sleeveMonthly: 180, floorLabel: 'the cash years bucket', hidePots: true } };
+    const h = monthFromHtml(d);
+    expect((h.match(/<li/g) || []).length).toBe(1);
+    const text = h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    expect(text).toBe('From your pension £2,388 Your plan pays £2,208 of it from the plan’s cash years. The other £180 is above your plan’s figure for this month: it comes from what else your pension holds.');
+    // one part stays one line, in the plan's words; a way that is not bought by contract keeps its pots
+    expect((monthFromHtml({ strategyOverlay: { id: 'gilt-rotation', floorMonthly: 2208, sleeveMonthly: 0, floorLabel: 'the cash years bucket', hidePots: true } }).match(/<li/g) || []).length).toBe(1);
+    expect((monthFromHtml({ drawFromCash: 1000, drawFromEquity: 500 }).match(/<li/g) || []).length).toBe(2);
+  });
+  it('the set-up takes another amount than “the plan pays”: why, in one sentence', async () => {
+    const { setUpAgainstPlanWords } = await import('../src/services/LadderPosition.js');
+    const lp = { phase: 'running', monthly: 2208, taxYear: 2026, taxYearLabel: '2026/27' };
+    const cfg = (o) => ({ yearSetupComplete: true, expectedMonthly: { sipp: { gross: 2388.5 } }, ...o });
+    expect(setUpAgainstPlanWords(lp, cfg({ planSaid: 28662, confirmedSalary: 28662 }), { planFirstTaxYear: 2024 }))
+      .toBe('This tax year was set up to take £2,389 a month from your pension: your plan’s income for 2026/27, raised with prices since the plan began. The £2,208 here is in your plan’s own prices, as its gilts and cash years were bought.');
+    expect(setUpAgainstPlanWords(lp, cfg({ planSaid: 26500, confirmedSalary: 28800 }), { planFirstTaxYear: 2026 }))
+      .toBe('This tax year was set up to take £2,389 a month from your pension, on the income you gave when you set it up (£28,800 a year before tax). The £2,208 here is your plan’s own figure.');
+    expect(setUpAgainstPlanWords(lp, cfg({ expectedMonthly: { sipp: { gross: 2208.2 } } }), {})).toBe('');   // they agree: nothing said
+    expect(setUpAgainstPlanWords(lp, { yearSetupComplete: false }, {})).toBe('');
+  });
+});

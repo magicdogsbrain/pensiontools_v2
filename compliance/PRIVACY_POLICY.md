@@ -27,22 +27,26 @@ To use the saving features you create an account and log in. We process:
 | Tax details | allowances/bands you set, other taxable income, tax paid/projected | tax-efficient calculations | Contract |
 | Ages / dates | current/retirement/end ages; if you choose to say it, whether to use the figures for women or for men (optional: not saying uses the figures for women) | planning horizon: how long people your age are likely to live | Contract |
 | Household budget | itemised spending you enter, including any health-related, dependent or partner costs | estimate your income needs | Contract |
-| App preferences | the last version whose release notes you have seen; the plan and page you were last on (which plan and which step, no figures); which view the site opens in (simple or full) | show release notes once, not every visit; open where you left off, in the full view unless you chose the simple view | Contract |
+| App preferences | the last version whose release notes you have seen; the plan and page you were last on (which plan and which step, no figures) | show release notes once, not every visit; open where you left off | Contract |
 
 All of the above is stored against your account in **Google Cloud Firestore**.
+
+The site used to have two views (a simple view of questions and a full view) and could remember which one to open in.
+There is now one view, so that choice is no longer used or written. A choice saved earlier may remain in your account's
+preferences, unused, until you delete your account.
 
 **Storage in your browser.** The app also keeps a few small items in your browser's own storage
 (not cookies, and never sent to us): the time of your last activity (for the automatic sign-out),
 which one-off banners you have dismissed, and the last version whose release notes you have seen; and while you are
-signed in, a note that you are signed in on this browser, which view the site opens in (so it can open there at once: the full view, unless you chose the simple view), and, for each browser window, the plan and page you were last on
-(no figures), so the site can open where you left off.
+signed in, for each browser window, the plan and page you were last on (no figures), so the site can open where you left
+off. Notes left in your browser by the old simple view (that you were signed in, which view to open in, where you were on
+its pages and what you had typed there) are removed the next time you open PensionTools.
 In **guest mode** ("Just try it") your plan lives only in that browser tab's session storage and is
 discarded when the tab closes; nothing is sent anywhere. Guest use is metered in this browser (a count of
 active minutes, so we can ask you to sign in after a few hours); and if you choose "keep this work" when
-signing in, the guest plan is held in this browser only until it has been copied into your account, then removed. If you keep an answer from the question pages as a plan, the figures you gave there (including any spending lines) are held in this browser until the plan is made and are never used after a day: they are deleted when the plan is made, when you choose "Not now", when you sign out, "Reset" or "Delete Account", and otherwise the next time you open PensionTools after that day; they are never put in the page address. When you move from the simple view to the full view, this browser tab notes which plan and page to open; the note holds no figures and is gone once it is used. Signing out, "Reset" and "Delete Account"
-clear these items. If you are signed out from somewhere else instead (for example, when your password is changed on another device), the notes about signing in and about the view stay in this browser until the simple view is next opened in it; until then, unless you chose the simple view, the site's address opens the full view. What you type on the question pages, including any spending lines you work out
-there, and whether a plan was made from it (with the name it was saved under), is kept only in that browser
-tab's session storage and is discarded when the tab closes; nothing is sent anywhere. We do **not** sell
+signing in, the guest plan is held in this browser only until it has been copied into your account, then removed. If you choose "Open my plan" after a quick question on the front page, the figures you gave there are held in this browser until the plan is made and are never used after a day: they are deleted when the plan is made, when you choose "Not now", when you sign out, "Reset" or "Delete Account", and otherwise the next time you open PensionTools after that day; they are never put in the page address. Signing out, "Reset" and "Delete Account" clear these items. Whether a plan was made from a quick question (with the
+name it was saved under) is kept only in that browser tab's session storage and is discarded when the tab closes;
+nothing is sent anywhere. We do **not** sell
 your data, use it for advertising, or share it for marketing.
 
 ## Who processes your data on our behalf
@@ -73,7 +77,8 @@ Account"). You can also ask us to delete everything by emailing **privacy@useful
 ## Your rights
 Under UK GDPR you can ask us to: access a copy of your data; correct it; delete it ("right to
 erasure"); restrict or object to processing; or receive it in a portable format. Email
-**privacy@usefulish.uk** and we will respond within one month. You can also complain to the ICO
+**privacy@usefulish.uk** and we will respond within one month. In the app you can also save a copy
+of every plan and your settings yourself: "Download everything (JSON)" in the plan menu. You can also complain to the ICO
 (ico.org.uk).
 
 ## Security

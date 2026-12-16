@@ -25,64 +25,42 @@ without bumping.
   `npx vitest run`). A test file that takes more than a few seconds gets the `.slow.test.js` suffix;
   nothing else changes, because the include glob matches both.
 
-## The browser job (V7, from the first slice)
+## The browser job
 
-Beside the vitest job, `.github/workflows/test.yml` runs a **separate** `browser` job on every push: it
-builds the published site and V7's test build (`npm run e2e:build` → `dist/prod`, with the planner at its root and
-V7 in `dist/prod/v7`, and `dist/test`, V7's test build in `dist/test/v7`), serves
-them with the real headers of `public/_headers` (`e2e/helpers/serve.mjs`, so a script the security policy
-would block is found before deployment), and walks them in Chromium, WebKit and Firefox with Playwright
-(`e2e/*.spec.js`, `playwright.config.js`). The two jobs do not wait for each other. Browsers are cached
-by the exact Playwright version in `package.json`; every container tag in the workflows must equal it
-(`tests/v7/e2eRules.test.js` checks).
+Beside the vitest job, `.github/workflows/test.yml` runs a **separate** `browser` job on every push: it builds the
+published site (`npm run e2e:build` → `dist/prod`, the planner at its root and the forwards at `/v7/` and `/classic/`),
+serves it with the real headers of `public/_headers` and the redirects of `_redirects` (`e2e/helpers/serve.mjs`, so a
+script the security policy would block is found before deployment), and walks the planner in Chromium at a phone's and a
+desktop's width with Playwright (`e2e/*.spec.js`, `playwright.config.js`). The two jobs do not wait for each other. It
+runs in Playwright's own container; every container tag in the workflows must equal the exact Playwright version in
+`package.json` (`tests/v7/e2eRules.test.js` checks).
 
-- **While the V7 stubs stand**, the scripts that need a part not built yet are *skipped with the reason*
-  (`e2e/helpers/app.js` `BUILT` / `waitsFor`); the moment a stub is replaced they run. Nothing to switch on.
-- **At home**: `npm run e2e:build && npm run e2e` (about 10 seconds per script; the first run needs
-  `npx playwright install chromium webkit firefox`). `npm run e2e -- c-forum-guest` for one journey.
-  The report is `playwright-report/index.html`; `test-results/` holds traces of failures, the pictures
-  (`test-results/screens/`) and the counted first answer (`test-results/first-answer/<project>.json`).
-- **Pictures** (`e2e/screens.spec.js`, 25 of C, 36 of A and B): made and uploaded with the report on every push, **not
-  compared** until we have looked at the three screens on a real phone and approved a first set.
-  To approve: run the **"approve screenshots"** workflow from the Actions page on the branch (one button).
-  It makes the pictures in the official Playwright container — the only place pictures are ever made or
-  compared, so the typefaces are the same every time — and commits them to `e2e/screens.spec.js-snapshots/`
-  as "Screenshots approved: <run>". Never run `--update-snapshots` on a Mac: its pictures would not match
-  the CI machine's. Once a set is approved, comparing on every push is switched on by adding
-  `SCREENS_GATE: '1'` to the environment of a job that runs `screens.spec.js` **in the same container**
-  (the plain runner's typefaces differ; move the picture step into a container job when the gate goes on).
-- **While another package's screens are mid-change**, `E2E_IGNORE=<regexp>` drops matching screen-check
-  problems locally so the rest of a journey can be seen. Never in a workflow (the rules test checks).
+- **At home**: `npm run e2e:build && npx playwright test` (the first run needs `npx playwright install chromium`).
+  `npx playwright test planner-tools` for one file. The report is `playwright-report/index.html`; `test-results/` holds
+  traces of failures.
+- **No pictures are compared.** No browser test takes a screenshot to compare; a page is checked by what it says.
 - **The night run** (`.github/workflows/nightly.yml`, 02:30 UTC, and by hand): the long random runs
-  (`NIGHTLY=1 FC_RUNS=2000 npx vitest run tests/v7`), the full sameness list in three browsers, and the
-  journeys in WebKit at phone and iPad widths and in Firefox. A red night sends the usual email; the
-  failing input goes into `tests/v7/c/found.cases.json`.
-- **The wait budget** (first figure within 3 s, final within 15 s with the processor slowed four times) is
-  measured by `c-forum-guest.spec.js` at full speed and multiplied by four, because Chromium can slow a
-  page's processor but not a worker's; the figures are in `test-results/first-answer/`.
-- **Questions A and B (step 4)** add five journeys — `a-stop-soon` (the counted first answer to A, on the
-  published build) and `b-my-number` (A's figures carried into B), `a-couple`, `a-from-savings`, `b-coast`
-  (the counted first answer to B) — A's and B's named states in the crawl, keyboard and sameness cases, and
-  36 more pictures (61 in all). The budgets: A at most 4 typed things, 4 screens, 8 clicks; B at most 5, 4,
-  8 (4 screens since the budget step "What would you spend?" became a screen of its own, 1 Oct 2026; the counts are
-  `FIRST_ANSWER_BUDGET` in `e2e/helpers/app.js`); the first figure within 3 s and the answer step's final figure within 15 s, the optional step ("every
-  age", "two levers together") within 30 s more, arriving as `partial` — slowed four times as above. The
-  counts are in `test-results/first-answer-a/` and `first-answer-b/`. Until A and B are open on the front
-  door (the joining-up change) these scripts are skipped with the reason, as C's were.
-- **`npm run v7:cases`** rewrites all three generated case lists (C's `tests/v7/c/cases.pairs.json`, A's and
-  B's under `tests/v7/a/` and `tests/v7/b/`); the pairs tests fail when a list is out of date.
+  (`NIGHTLY=1 FC_RUNS=2000 npx vitest run tests/v7`, in three parts), then the wall-clock timing checks alone and the
+  planner's browser tests once more. A red night sends the usual email; the failing input goes into
+  `tests/v7/c/found.cases.json`.
+- **The wait budgets** (`e2e/helpers/app.js`: the strip, the panel, the Review) are measured at full speed and multiplied
+  by `SLOWDOWN` (4, a phone four times slower; scaled by this machine's measured speed, `e2e/helpers/calibrate.mjs`),
+  because Chromium can slow a page's processor but not a worker's.
+- **`npm run v7:cases`** rewrites the three generated case lists (C's `tests/v7/c/cases.pairs.json`, A's and B's under
+  `tests/v7/a/` and `tests/v7/b/`) that the quick questions' answer tests read; the pairs tests fail when a list is out of
+  date.
 
 ### The signed-in journeys (from 7.1.0; local, not in CI yet)
 
-Every other browser test runs without an account. The journeys a person makes with one — keep a plan and sign in,
-come back signed in, hand over to the classic planner signed in (research/v7/after-7.md) — run against the **local
-Firebase emulators** of a `demo-pensiontools` project: a `demo-` project cannot reach any live service, and the build
-they run has no live project id or key in it (`tests/emulatorBuild.test.js`). Never point them at the live project or
-a real account; the accounts are fictional (`alex@example.test`, `sam@example.test`).
+Every other browser test runs without an account. The journeys a person makes with one — sign in and sign up from the
+front page, keep a plan made without an account, come back signed in, bring plans up to date, download everything — run
+against the **local Firebase emulators** of a `demo-pensiontools` project: a `demo-` project cannot reach any live
+service, and the build they run has no live project id or key in it (`tests/emulatorBuild.test.js`). Never point them at
+the live project or a real account; the accounts are fictional (`alex@example.test`, `sam@example.test`).
 
 - **Run**: `node scripts/e2e-signed-in.mjs` (add `--no-build` to reuse the last emulator build, and any Playwright
   arguments after it, e.g. `--project=signed-in-phone-390`; `E2E_PORT_PROD=<port>` picks the server's port). It builds
-  the emulator build into `dist/emu` (`SITE_OUT=dist/emu VITE_EMULATORS=1`, both apps, the published layout), then runs
+  the emulator build into `dist/emu` (`SITE_OUT=dist/emu VITE_EMULATORS=1`, the published layout), then runs
   `firebase emulators:exec --only auth,firestore --project demo-pensiontools` (`firebase.json`'s emulators block: Auth
   on 9099, Firestore on 8080, the real `firestore.rules`, no UI) around `playwright.signed-in.config.js`, which serves
   `dist/emu` with the real headers plus the two emulator addresses and runs `e2e/signed-in/*.spec.js` at desktop-1440
@@ -95,10 +73,11 @@ a real account; the accounts are fictional (`alex@example.test`, `sam@example.te
 ### The scenario tests (from 7.12.0; local, not in CI yet)
 
 The release gate for what people ask. Each scenario is one fictional person asking one question from the catalogue
-(`e2e/scenarios/questions.js`), taking the route a person takes, in both views, and reading figures off the screen. The
+(`e2e/scenarios/questions.js`), taking the route a person takes in the planner, and reading figures off the screen. The
 expected figures are worked by hand in the test (`e2e/scenarios/hand/`), never taken from the app:
 `tests/scenarioRules.test.js` refuses any import that leads from `e2e/scenarios/` to `src/`, an engine-in-Node helper or
-a pins file. Plans are made on the screen; a plan written into the store says so in its failure (`seeded: true`).
+a pins file. Plans are made on the screen; a plan written into the store says so in its failure (`seeded: true`). A
+question no scenario asks of the planner yet is listed in the catalogue as "not built yet".
 
 - **Run**: `npm run e2e:scenarios` (= `node scripts/e2e-signed-in.mjs --scenarios`; `--all` runs the journeys, then the
   scenarios, in one emulator session). Four at a time, each on its own account; the emulators are cleared once.
@@ -108,25 +87,17 @@ a pins file. Plans are made on the screen; a plan written into the store says so
 - **The report**: `test-results/scenarios/answers.md`, the catalogue with this run's status.
 - **The ratchet**: a question an area chose not to answer this release goes in `e2e/scenarios/known-unanswered.json`
   with its owner and reason, and its scenario must still fail. The list may only shrink from one release to the next.
-- The `*InNode` checks of the other browser tests prove the screen shows what the engine returned. They are not the
-  evidence that a screen is right; the scenarios are.
 
-### Before a V7 release: the stopwatch line and the real-phone look
+### Before a release: the stopwatch line and the real-phone look
 
-The machine's count guards against creep (a sixth box, a fourth screen, a slow first run); it does not
-prove a real person finishes in two minutes. Once per release we:
+The machine's count guards against creep; it does not prove a real person gets a first answer quickly. Once per release
+that changes the front page or a quick question we:
 
-1. Time one real person (or ourselves, cold) from arriving at the front page (`/`) to the first figure, and writes the
-   figure here in the release commit, once per question that ships:
-   - C: **stopwatch: __ s (who, device, date)**
-   - A ("When can I afford to stop work?"): **stopwatch: __ s (who, device, date)**
-   - B ("Am I saving enough?"): **stopwatch: __ s (who, device, date)**
-2. Open the three screens (front door, your numbers, the answer) on a real phone and a real iPad, since
-   Playwright's WebKit is close to Safari but is not it, and say yes before the first pictures are approved.
-3. For A and B, the same on a real phone and iPad: A's numbers, answer (a "close" verdict, a couple stopping
-   before 57, stopping now) and every-age screens; B's numbers, answer (short and on course) and two-levers
-   screens — and the four A and five B fixtures' sentences and figures read and approved — before A's and B's
-   first pictures are approved (step 4 brief 7, items 6 and 7).
+1. Time one real person (or ourselves, cold) from arriving at the front page (`/`) to the first figure of a quick
+   question, and write the figure here in the release commit:
+   - A quick question on the front page: **stopwatch: __ s (who, device, date)**
+2. Open the front page, a quick question's answer and "Open my plan" on a real phone and a real iPad, since Playwright's
+   browsers are close to Safari but are not it.
 
 ## Version numbers
 
@@ -163,86 +134,71 @@ prove a real person finishes in two minutes. Once per release we:
    Then the scenario tests (see "The scenario tests" below): `npm run e2e:scenarios` — no unexpected failure, no
    unexpected pass, `known-unanswered.json` no longer than at the last release, and the whole run within 13 minutes.
    Read `test-results/scenarios/answers.md`: it says, question by question, what this build answers.
-4. `npm run build` (rebuilds `docs/`, the folder that is deployed, in the published layout: see "Where each bundle lives"
-   below; `docs/sw.js` is the kill switch from `public/sw.js`, published as it is: it clears any old service worker and
+4. `npm run build` (rebuilds `docs/`, the folder that is deployed: see "Where each bundle lives" below; `docs/sw.js` is the kill switch from `public/sw.js`, published as it is: it clears any old service worker and
    never needs a stamp, so leave it in place for as long as the site runs).
 5. Commit as `Release vX.Y.Z — <title>` and tag: `git tag vX.Y.Z`.
 6. `git push --follow-tags origin main` (GitHub Pages mirror updates itself).
 7. Deploy to pensiontools.uk: `scripts/deploy-pages.sh` (never `wrangler pages deploy docs` on its own), then run the
    checks after a deploy (below): each bundle's name on the live site must match `docs/`. The script deploys `docs/`
-   with the previous release's hashed files kept beside it (`git archive <previous tag> docs/assets docs/classic/assets`,
-   never replacing a file of this build), so a tab opened before the deploy can still load its own worker and the parts
-   it loads on demand; it refuses when the previous release's answer worker would be missing. `--dry-run` builds and
-   checks the folder and prints the `wrangler` command without deploying; `--previous vX.Y.Z` names the release before
-   when it is not the newest tag before this one. A tab older than that loads itself again once, or says "PensionTools
+   with the previous release's hashed files kept beside it (`git archive <previous tag> docs/assets`, never replacing a
+   file of this build), so a tab opened before the deploy can still load its engine worker and the parts it loads on
+   demand; it refuses when the previous release's engine worker would be missing, and when `docs/` is still an older build
+   that holds the question pages' own `docs/v7/assets` (rebuild first). The previous release's files under
+   `docs/classic/assets` or `docs/v7/assets` are not carried: every address under `/classic/` and `/v7/` forwards to `/`.
+   `--dry-run` checks the folder and prints the `wrangler` command without deploying (it also runs before the version is
+   bumped, saying so); `--previous vX.Y.Z` names the release before when it is not the newest tag before this one. A tab older than that loads itself again once, or says "PensionTools
    has been updated since this page was opened" (`src/utils/staleBuild.js`).
 8. If the release adds a data category, a processor or analytics: update
    `compliance/PRIVACY_POLICY.md` + `public/privacy.html` FIRST (see `compliance/GDPR_TODO.md`), with "Last updated"
    in both set to the day the release ships (wording written earlier keeps the day it was written until then).
 
-## Where each bundle lives (from 7.13.0: one planner)
+## Where each bundle lives (one page: the planner)
 
-Two builds from one commit, each into its own folder of `docs/`, in either order (`vite.layout.js`; the addresses each
-app hands the other are `src/appLayout.js`'s, chosen by the `LAYOUT` flag at build time). From 7.13.0 the published
-layout is `preview` (the default when `LAYOUT` is unset): the planner is the product, at the site's root. The question
-app is being retired: it still builds, at `/v7/`, reached by address only, and nothing in the planner links to it.
+One build, `vite build` (`vite.config.js`, `vite.layout.js`), writes the whole site into `docs/` (or `SITE_OUT`): the
+planner at the site's root, with the public folder, and the forwards from the two old addresses. The addresses the page
+uses are `src/appLayout.js`'s. The question pages (the "simple view", built to `/v7/` from 7.0 to 7.32.0) were retired:
+nothing builds or publishes them.
 
-| Address | What it is | Built by | In `docs/` |
-|---|---|---|---|
-| `/` | PensionTools, the planner: the one installable app (it links the site's `manifest.json`, named "PensionTools", starting at `./index.html`) | `vite build` | `index.html` (`assets/main-*.js`), with the whole public folder: `_headers`, `privacy.html`, `data/`, `sw.js`, `manifest.json`, the icons, `reddit/` |
-| `/classic/` | the old address of the planner (7.0 to 7.12): a page that forwards to `/`, the query and `#…` part kept; on Cloudflare Pages `_redirects` (written by the build, this layout only) sends `/classic` and everything under it to `/` with a 302 | `vite build` | `classic/index.html`, `classic/forward.js`, `_redirects` |
-| `/v7/` | the question app, being retired: "do not index", no manifest | `vite build --config vite.v7.config.js` | `v7/index.html` (`v7/assets/index-*.js`) |
+| Address | What it is | In `docs/` |
+|---|---|---|
+| `/` | PensionTools, the planner: the one installable app (it links the site's `manifest.json`, named "PensionTools", starting at `./index.html`) | `index.html` (`assets/main-*.js`, its engine worker `assets/engineWorker-*.js`), with the whole public folder: `_headers`, `privacy.html`, `data/`, `sw.js`, `manifest.json`, the icons, `reddit/` |
+| `/classic/` | the old address of the planner (7.0 to 7.12): a page that forwards to `/`, the query and `#…` part kept | `classic/index.html`, `classic/forward.js` |
+| `/v7/` | the old address of the question pages (to 7.32.0): a page that forwards to `/`, the query and `#…` part kept | `v7/index.html`, `v7/forward.js` |
 
-Old question-app links opened at `/` (`/#/plan/…`, `/#/a/answer`) open the planner: it reads no `#…` route, so an unknown
-one is ignored. `public/data/` and `docs/data/` hold the last market files the nightly job wrote before 7.15.0 removed it: kept for
-old open tabs, read by nothing new. `tests/publishedSite.test.js` checks that `docs/` is one whole build in the layout `LAYOUT` names
-and that the files asked for by name are served as files.
+On Cloudflare Pages `_redirects` (written by the build) sends `/classic`, `/v7` and everything under them to `/` with a
+302, so a deep or bookmarked address under either (an old tab's asset among them) never gets the planner's page at the
+wrong folder; the GitHub Pages mirror reads no redirect file and forwards by the two pages. `_headers` marks both old
+addresses "do not index". Old question links (`/#/plan/…`, `/v7/#/a/answer`) open the planner: it reads no `#/…` route,
+so an unknown one is ignored. `public/data/` and `docs/data/` hold the last market files the nightly job wrote before
+7.15.0 removed it: kept for old open tabs, read by nothing new. `tests/publishedSite.test.js` checks that `docs/` is one
+whole build of this layout and that the files asked for by name are served as files (it fails, by design, until `docs/`
+is rebuilt after a change to the layout).
 
 **Service worker.** None is registered. `public/sw.js` is the kill switch: a browser that installed a worker long ago
 fetches it, has its caches deleted and is reloaded from the network once. The planner asks any old registration to
 update at start-up, which fetches the kill switch. So a returning visitor at `/` gets the planner from the network on
-the first load after the deploy, not a cached question app.
+the first load after the deploy.
 
 **Checks after a deploy** (none of them signs in or touches an account):
 
 ```sh
 curl -s https://pensiontools.uk/ | grep -o 'assets/main-[^"]*\.js'                  # = docs/index.html's
-curl -s https://pensiontools.uk/v7/ | grep -o 'assets/index-[^"]*\.js'              # = docs/v7/index.html's
 curl -sI https://pensiontools.uk/classic/ | grep -i '^location'                      # location: / (302)
+curl -sI https://pensiontools.uk/v7/ | grep -i '^location'                           # location: / (302)
+curl -sI https://pensiontools.uk/v7/anything | grep -i '^location'                   # location: / (302)
 for p in /privacy.html /data/gilts.json /data/equity.json /sw.js /manifest.json; do
   curl -s -o /dev/null -w "%{http_code} %{content_type} $p\n" "https://pensiontools.uk$p"   # 200, and never text/html but for the policy
 done
-curl -sI https://pensiontools.uk/v7/ | grep -i x-robots-tag                            # X-Robots-Tag: noindex
 curl -sI https://pensiontools.uk/ | grep -ci x-robots-tag                              # 0
 ```
 
-Then in a browser: `https://pensiontools.uk/classic/` lands on `/`; `https://pensiontools.uk/#/plans` opens the planner.
-The GitHub Pages mirror follows `docs/` with the same layout (every address is relative; there `/classic/` forwards by
-its page, as the mirror reads no `_redirects`).
-
-**Rollback** (the 7.0 to 7.12 layout, the question app at `/` and the planner at `/classic/`, from the same commit:
-never redeploy an older build, and never swap the folders by hand: each bundle carries the other app's address). Build it
-into a scratch folder outside the repository, never over `docs/`, and deploy that folder:
-
-```sh
-LAYOUT=switch SITE_OUT=/tmp/pt-rollback npm run build    # V7 at /, the planner at /classic/, no _redirects
-LAYOUT=switch npm run e2e:build
-LAYOUT=switch E2E_PORT_PROD=<p1> E2E_PORT_TEST=<p2> npx playwright test e2e/production.spec.js e2e/full-view-unchanged.spec.js --project=desktop-1440
-npx wrangler pages deploy /tmp/pt-rollback --project-name=pension-planner-pwa --branch=main
-npm run e2e:build                                        # dist/ back to the published layout for the next browser run
-```
-
-and check `curl -s https://pensiontools.uk/ | grep -o 'assets/index-[^"]*\.js'` against `/tmp/pt-rollback/index.html`. Both
-layouts publish the kill-switch `sw.js` and the same `_headers` (which marks both `/classic/*` and `/v7/*` "do not index").
-The rollback writes no `_redirects`, so `/classic/` is the planner again; the 302 is never cached for good.
+Then in a browser: `https://pensiontools.uk/classic/`, `https://pensiontools.uk/v7/` and
+`https://pensiontools.uk/v7/#/plan/x/plan` land on `/`; `https://pensiontools.uk/#/plans` opens the planner.
 (A build refuses to empty a folder that is the repository, holds it, or holds a `.git` or `package.json`, so a mistyped
 `SITE_OUT` stops it before anything is deleted.)
 
-Nothing of a rollback is committed. `docs/` and the repository stay on the published layout, so the suite stays green
-(`tests/publishedSite.test.js` holds `docs/` to the layout `LAYOUT` names, and CI runs without it) and the GitHub Pages
-mirror, which follows `docs/` on `main`, stays on it while pensiontools.uk is rolled back. The fix then ships as the next
-release, built and deployed in the published layout as usual. Going back to the old layout for good would be a release
-of its own: the default in `src/appLayout.js` (`layoutNamed`) changed with its tests, and `docs/` rebuilt from it.
+**Going back.** There is no second layout to build any more: the way back from a bad release is the previous release's
+tag, built and deployed as a release of its own (never a folder swapped by hand).
 
 ## Saved-plan schema version (`schemaVersion`)
 
@@ -253,8 +209,7 @@ when a plan is created — a new plan, a copy, a guest plan brought into an acco
 normalised and then moved up the chain in memory. A step that does not ask (`ask: false`) is written
 back silently on the next save; a step that asks (`ask: true`, from step 4 in 7.25.0) is never written
 silently for a signed-in person: their plans below it are brought up to date only by the page "Bring
-your plans up to date" (`src/storage/upToDate.js`, drawn by `src/ui/upToDatePage.js` and
-`src/v7/screens/UpToDateScreen.jsx`), and until it is pressed such a plan cannot be opened or saved
+your plans up to date" (`src/storage/upToDate.js`, drawn by `src/ui/upToDatePage.js`), and until it is pressed such a plan cannot be opened or saved
 (`PlanNeedsUpdateError`). Guests are upgraded in memory and never asked.
 `tests/migrations.test.js` enforces the contract: `SCHEMA_VERSION` must equal the last entry's `to`
 and the chain must be contiguous from 1 — so you cannot bump without a step, or add a step without
@@ -285,7 +240,7 @@ of worked out on every load. A new optional key that is read with a default need
 5. Regenerate the shape file with `UPDATE_SHAPE=1 npx vitest run tests/storedShape.test.js` and read
    the diff of `tests/fixtures/stored/shape-v<N>.json`: every key a writer puts into a plan is in it, and
    a key nobody meant to store fails the test.
-6. If the step asks, update the page's words in `src/v7/copy/upToDate.js` and the lines in
+6. If the step asks, update the page's words in `src/v7/copy/upToDate.js` (read by `src/ui/upToDatePage.js`) and the lines in
    `statedLines` (stated.js), and add a signed-in journey with raw old-shape plans (as
    `e2e/signed-in/j28-plans-up-to-date.spec.js`).
 7. Say what it does to saved plans in the release note's `effects{}`.

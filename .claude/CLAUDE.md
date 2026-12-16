@@ -45,8 +45,12 @@ saved-data flow, consult these first.
 - Firestore layout: `users/{uid}/scenarios/{scenarioId}` — a "scenario" is a saved plan that
   **embeds** the user's financial data (decision tool settings + dated history of real pot values,
   stress tool, budget tool). `users/{uid}/profile/settings` holds per-user preferences only
-  (`lastSeenVersion` for the once-only release-notes pop-up, `lastLocation` for landing where you left off, `view` for
-  the view the site opens in: simple or full); it is wiped with the account.
+  (`lastSeenVersion` for the once-only release-notes pop-up, `lastLocation` for landing where you left off); it is wiped
+  with the account. An older `view` field (the view the site opened in, simple or full) may still be there: since the
+  simple view was retired nothing reads or writes it, and it is left in place, never deleted.
+- One app: the planner at `/`. The old question pages ("simple view", `/v7/`) were retired after 7.32.0: `/v7/*` and
+  `/classic/*` forward to `/` (`vite.layout.js`). Some planner modules still live under `src/v7/` (its words in
+  `src/v7/copy/`, `src/v7/components/{facts,countPlain}.js`, `src/v7/state/saverBlock.js`): kept where they are.
 - Key files: `src/firebase/{config,AuthService,FirestoreService}.js`,
   `src/storage/{Scenario,Decision,Budget}Repository.js`, `src/models/Decision.js`,
   `src/services/BudgetModel.js`, `src/ui/components/AuthPanel.js`, `index.html`.

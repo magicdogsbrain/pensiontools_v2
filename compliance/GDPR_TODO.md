@@ -359,3 +359,34 @@ delete call sites).
       reviews; the "Saved plans" row adds the to-dos put off or done and whether a record of each month is kept. "Last
       updated" is left as it is: it is set when the release ships.
 - [ ] To read and approve the wording, then publish with the release that ships 7.10.0 — setting "Last updated" then.
+
+## One view: the question pages (the "simple view", /v7/) retired — 16 Dec 2026 (written, NOT yet published or deployed)
+
+- **What changes.** The site has one view, the planner at `/`. The question pages that were built to `/v7/` are no longer
+  built or published; every address under `/v7/` forwards to `/` (as `/classic/` already did). Nothing in this changes
+  what is stored about a plan.
+- **The choice of view is no longer used or written.** Nothing reads or writes the `view` field of the account's settings
+  document (`users/{uid}/profile/settings`) any more: `src/services/ViewChoice.js` and `src/ui/viewSwitch.js` are gone, and
+  the planner's sign-in and sign-out no longer touch it (`src/firebase/AuthService.js`). A value saved earlier is **not**
+  deleted (no stored data is deleted by this change): it stays in that document, unused, and goes with the account's
+  deletion, as every other preference does. `firestore.rules` is unchanged (it names no field of the settings document).
+- **Browser storage.** The notes the question pages and the old choice of view left in a browser are removed when the
+  planner's page loads (`src/ui/viewNotes.js` `clearOldViewNotes`): `localStorage` `pt_v7_signed_in`, `pt_view`,
+  `pt_view_asked`; `sessionStorage` `pt_view_switch`, `pt_v7_place`, `pt_v7_return`, `pt_v7_draft`,
+  `pt_guest_offer_declined`. The plan seed (`pt_v7_plan_seed`) and its receipt (`pt_v7_plan_receipt`) stay: the planner's
+  quick questions ("Open my plan") write and read them as before.
+- **"Download everything" moves into the planner.** The question pages' account page gave one file of every plan and the
+  settings document; the planner now gives the same file: "Download everything (JSON)" in the plan menu, beside "Download
+  this plan (JSON)", and in the phone's menu (`src/ui/downloadEverything.js`; the file is `src/services/PlanExport.js`
+  `everythingJson`). It reads every plan and the settings through the existing repositories (`loadAllScenarios`,
+  `loadUserProfile`), strips identity (`stripIdentity`) and saves ONE file on the person's own computer
+  (`src/ui/saveFile.js`); nothing is sent anywhere and nothing is written. A full copy can still be asked for by email (the
+  policy's "Your rights").
+- [x] `compliance/PRIVACY_POLICY.md` and `public/privacy.html`: the App-preferences row no longer names the view; a
+      paragraph says the choice is no longer used or written and that a value saved earlier may remain until the account
+      is deleted; "Storage in your browser" drops the view and the question pages, says the old notes are removed at the
+      next visit, and names "Open my plan" after a quick question as what writes the seed. "Your rights" names "Download everything (JSON)"
+      in the plan menu as the in-app way to a copy of every plan and the settings. "Last updated" is left as it
+      is: it is set when the release ships.
+- [ ] To read and approve the wording, then publish with the release that retires the question pages, setting "Last
+      updated" then.

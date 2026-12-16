@@ -56,14 +56,10 @@ jobs:
       - run: npm run build
 
   browser:
-    # The browser job (V7 build brief, package 5): both builds, served with the real security headers, walked
-    # in real browsers. A SEPARATE job: it does not wait for `test`, and `test` does not wait for it. Pictures are made and uploaded with the report; they are not compared until we approve a
-    # first set (the picture gate: see e2e/screens.spec.js and RELEASING.md).
-    # Step 4 adds A's and B's journeys, their named states in the crawl, keyboard and sameness cases and 36
-    # pictures: about 4 minutes more, planned under 12 minutes in all against the 15-minute limit (test plan
-    # A–B 13.3). If it runs over, cut in that plan's order — never the journeys' counted first answers.
+    # The browser job: the published build of the planner (with the forwards from /classic/ and /v7/), served with the real
+    # security headers, walked in real browsers. A SEPARATE job: it does not wait for `test`, and `test` does not wait for it.
     #
-    # In Playwright's own container since 6.45.0, as the night run and the picture workflow are: the browsers and their
+    # In Playwright's own container since 6.45.0, as the night run is: the browsers and their
     # system libraries are already there, so nothing is installed from Ubuntu's mirror. Until 27 Oct 2026 the shards
     # installed the libraries on the plain runner, and that step failed three ways — the mirror stalling at ~100 kB/s
     # (1 Oct: two 20-minute hangs), the runner's own apt-get holding the dpkg lock for the first minute of a job (27 Oct,
@@ -91,7 +87,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      # The published build (dist/prod, the current app and V7 exactly as deployed) and V7's test build (dist/test).
+      # The published build (dist/prod, the site exactly as deployed).
       - run: npm run e2e:build
       - run: npx playwright test --shard=${{ matrix.shard }}/6
       - uses: actions/upload-artifact@v4

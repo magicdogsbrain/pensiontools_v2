@@ -26,6 +26,7 @@
 import { ENGINE_VERSION } from './strategies/version.js';
 import { deriveTiming, earlyPensionDrawOf } from './services/PlanTiming.js';
 import { laterStartEffects } from './services/PlanMove.js';
+import { heldTodayOf } from './services/HeldToday.js';
 
 export const TOOL_IDS = ['budget', 'stress', 'strategies', 'decision', 'accumulation', 'household'];
 export const TOOL_LABELS = {
@@ -57,7 +58,49 @@ function contractWithMonths(sc) {
   return CONTRACT_WAYS.includes(ss.strategyId) && h.some((r) => r && typeof r === 'object' && r.date);
 }
 
+/** (7.28.0) A plan on the gilt ladder or the ladder with rotation whose newest record or statement holds shares or other holdings. */
+function ladderHoldingMore(sc) {
+  const ss = sc.stressTool && sc.stressTool.settings && typeof sc.stressTool.settings === 'object' ? sc.stressTool.settings : {};
+  if (!['full-il-gilt', 'gilt-rotation'].includes(ss.strategyId)) return false;
+  try {
+    const h = heldTodayOf(sc, { settings: ss });
+    const c = h && h.dated && h.pension && h.pension.byClass ? h.pension.byClass : null;
+    return !!c && ((+c.shares || 0) >= 0.5 || (+c.other || 0) >= 0.5);
+  } catch { return false; }
+}
+
 export const RELEASES = [
+  {
+    version: '7.28.0', date: '2026-12-16', engineVersion: ENGINE_VERSION,
+    title: 'On a gilt ladder plan, the Review tests what you hold beside what your plan holds',
+    summary: 'A way of drawing is a plan; what you hold is a fact, and the risk can differ. Until now, when your record said you hold shares or other holdings where your gilt ladder plan holds gilts and cash, the Review said only that its figures were worked out on what your plan holds. It now runs the same test a second time on what you hold, over the same futures, and sets the two side by side: how many futures pay in full to the end, what is left in the middle future, and, where some fall short, in which tax years they first do. It tells you what the difference does; it does not tell you what to hold.',
+    changes: [
+      'The Review, “What you hold and what your plan holds”, on the Full index-linked gilt ladder and Gilt ladder + rotation: a small table with two rows, as your plan holds it and as you hold it today, one sentence reading the two counts, and when the futures that fall short first do so. The plan’s row is the same figure as “From today’s figures” under “Will it last?”.',
+      'Under it, “How what you hold was counted”, one line for each thing assumed. Your gilts count as your plan’s ladder when they are within a twentieth of your pension of what it costs today (a platform shows gilts at the day’s price, the plan counts them at its yield); when they are less, each year of the ladder counts as paying that share; when they are more, the rest counts as bonds outside the ladder. Where you have typed what each rung will pay on Moving, those figures are used instead. Cash keeps its value, shares follow the same futures as the rest of the test after charges, and a year your gilts do not pay is paid from your cash first, then from your other money. Your ISA is counted as your plan has it.',
+      'Other holdings can be counted like gold, like one company’s shares, or as very volatile. Each choice runs the second test again; it is a try and nothing is saved. What each choice assumes is stated under it.',
+      '“In short” gains one line when the two counts differ.',
+      'Moving, “Your ladder’s years: funded and gaps”: when your record says you hold gilts and no rung is typed, one line above the table says the table counts a year as funded only where you type what its rung will pay.'
+    ],
+    corrections: [],
+    effects: {
+      budget: [],
+      stress: [],
+      strategies: [],
+      decision: ['On a gilt ladder plan whose record holds shares or other holdings, the Review now tests the plan on what you hold as well. Your plan, its months and what it pays each month are unchanged.'],
+      accumulation: [],
+      household: []
+    },
+    actions: ['On a gilt ladder plan, if your pension holds shares or other holdings, you can give them in your next month’s record, and the Review will test both.'],
+    notes: [
+      'The arithmetic of each way of drawing is unchanged, so the engine version a plan is locked with stays the same. The rest of the Review is still worked out on what your plan holds.',
+      'Not yet done: the other ways of drawing (Floor the schedule says so in one sentence), and a second pension held elsewhere.'
+    ],
+    affects(scenario) {
+      const sc = scenario && typeof scenario === 'object' ? scenario : {};
+      if (!ladderHoldingMore(sc)) return [];
+      return ['Your newest record or statement for this plan holds shares or other holdings, so its Review now also tests the plan on what you hold, beside what your plan holds.'];
+    }
+  },
   {
     version: '7.27.0', date: '2026-12-16', engineVersion: ENGINE_VERSION,
     title: 'On a gilt ladder plan, your month’s record can say what you hold',

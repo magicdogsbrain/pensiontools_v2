@@ -130,6 +130,10 @@ F_MOVES.push([F5, 'timeline', ['corpus 12-lumpy-db-gia.json', 'corpus 13-stopped
   'corpus 19-back-to-work.json', 'corpus facts-pat-lump-sum.json', 'stored closed.json', 'stored saved-list.json', 'stored successor.json',
   'walk households-a.json locked 0', 'walk households-b.json ladder 1']]);
 F_MOVES.push([F5, 'review', ['corpus 12-lumpy-db-gia.json', 'stored saved-list.json']]);
+// (F6) the final-salary pension's line says its age, and "has been paid since" once the plan's year it starts in has begun
+const F6 = 'the final-salary pension is said with its age, and as paid since then once its year has begun';
+F_MOVES.push([F6, 'timeline', ['walk households-a.json finalsalary 0', 'walk households-a.json home 0']]);
+F_MOVES.push([F6, 'review', ['walk households-a.json finalsalary 0', 'walk households-a.json home 0']]);
 function movedOf() {
   const out = Object.fromEntries(Object.entries(MOVED_BEFORE).map(([k, v]) => [k, { ...v }]));
   for (const [why, key, names] of F_MOVES) for (const n of names) { out[n] = out[n] || {}; out[n][key] = out[n][key] ? out[n][key] + '; and ' + why : why; }

@@ -23,6 +23,7 @@ import { spIn, monthsOf } from './PaidYear.js';
 import { statePensionOf } from '../reading/statePension.js';
 import { dbInPaymentOf } from './FactChange.js';
 import { inPaymentWords } from './FactReview.js';
+import { dbStartAgeOf } from '../ui/dbStartSetting.js';
 
 const num = (v) => (Number.isFinite(+v) ? +v : 0);
 const r0 = (v) => Math.round(num(v));
@@ -206,8 +207,15 @@ export function lifeTimelineOf(plan, { now = new Date(), settings = null, partne
   // one already being paid has no start to mark: today's line says it is being paid (FactChange.js, FactReview.js)
   if (num(cfg.dbAmount) > 0 && dbInPaymentOf(s) && marks.length && marks[0].kind === 'today') marks[0].words += ' ' + inPaymentWords(r0(cfg.dbAmount));
   if (num(cfg.dbAmount) > 0 && !dbInPaymentOf(s)) {
+    // (F6) its start as the plan sets it, always with its age (the age the plan gives that tax year); once the plan's year it
+    // starts in has begun it is said as paid since then, never "starts" for a start in the past
+    const db = dbStartOf(s, t, now);
     const y = Math.max(0, Math.round(num(cfg.dbStartYear)));
-    if (y > 0 || runY >= thisY) add({ kind: 'finalSalary', Y: runY + y, age: startAge + y, who: 'you', amount: r0(cfg.dbAmount), words: 'Your final-salary pension starts' + (y > 0 ? ' at ' + (startAge + y) : '') + ': £' + r0(cfg.dbAmount).toLocaleString('en-GB') + ' a year before tax, as entered.' });
+    const Y = db ? db.Y : runY + y, age = db ? db.age : startAge + y;
+    const amount = '£' + r0(cfg.dbAmount).toLocaleString('en-GB') + ' a year before tax, as entered.';
+    const atStop = own && own.stopAge === age && (own.saving || (own.stopMonth && taxYearOfMonth(own.stopMonth) === Y));
+    if (Y <= thisY) add({ kind: 'finalSalary', Y: Math.max(Y, firstY), age, who: 'you', amount: r0(cfg.dbAmount), words: 'Your final-salary pension has been paid since ' + age + ' (' + taxYearLabel(Y) + '): ' + amount });
+    else add({ kind: 'finalSalary', Y, age, who: 'you', amount: r0(cfg.dbAmount), words: 'Your final-salary pension starts ' + (atStop ? 'when you stop work, at ' : 'at ') + age + ': ' + amount });
   }
   const sp = (() => { try { return statePensionOf(plan, { now }); } catch { return null; } })();
   if (n.spAnnual > 0 && n.spStartYear < 99) {
@@ -273,6 +281,19 @@ const BOUNDS = ['stop', 'pensionOpens', 'finalSalary', 'statePension', 'end'];
 function boundOf(marks, Y, first) {
   const m = marks.find((x) => x.who === 'you' && x.Y === Y && BOUNDS.includes(x.kind)) || (first ? marks.find((x) => x.kind === first) : null);
   return m ? { kind: m.kind, age: m.age } : null;
+}
+
+/**
+ * (F6) A final-salary pension's start as the plan sets it: the tax year the engines start it in (the plan's first tax year
+ * moved on by `dbStartYear`) and the plan's own age for it (`dbStartAge` when kept, else the plan's start age moved on by
+ * the same years: ui/dbStartSetting.js dbStartAgeOf). Null when the plan's start is not known.
+ */
+function dbStartOf(s, t, now) {
+  const first = num(t.firstTaxYear);
+  if (!(first > 0)) return null;
+  const Y = first + Math.max(0, Math.round(num(s.dbStartYear)));
+  const age = dbStartAgeOf(s, num(t.shapeAgeNow) > 0 ? num(t.shapeAgeNow) : ageInTaxYear(s, first, now));
+  return age == null ? null : { Y, age };
 }
 
 /** The tax year a 'YYYY-MM' month falls in (April onwards is that year's). */

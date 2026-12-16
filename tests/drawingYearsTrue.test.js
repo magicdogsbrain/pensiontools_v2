@@ -11,6 +11,8 @@
  *   3. One step, one figure: what comes in anyway over a stretch is said a year over the stretch's own months.
  *   5. Ages, one rule (PlanTiming.ageOnDate): the life line's stop, a month, is said at the age on its last day, so a birthday
  *      in that month is in it; and the start of a tax year, a day, is said with the age on that day.
+ *   6. The final-salary pension's line: always with its age (the plan's own for it); "starts" only before the plan's year it
+ *      starts in, "has been paid since" from then.
  */
 import { describe, it, expect } from 'vitest';
 import { joPlan, at } from './helpers/joHeld.js';
@@ -210,5 +212,21 @@ describe('5. ages: one rule', () => {
     const T = lineOf(patPlan(STOPPED), new Date(2027, 3, 10, 12));
     expect(T.stretches[0].from).toEqual({ kind: 'yearStart', age: 64 });
     expect(stretchWords(T.stretches[0], 0, T)).toMatch(/^A\. From the start of this tax year \(64\) to your State Pension starting \(67\), 2 years:/);
+  });
+});
+
+describe('6. the final-salary pension’s line', () => {
+  const SEPT = new Date(2027, 8, 20, 12);
+  it('once its year has begun: paid since its age and tax year, never "starts"', () => {
+    const w = markOf(lineOf(patPlan(STOPPED), SEPT), 'finalSalary').words;
+    expect(w).toBe('Your final-salary pension has been paid since 64 (2026/27): £5,400 a year before tax, as entered.');
+  });
+  it('before it starts: "starts at" its age, or "starts when you stop work, at" when that is the stop', () => {
+    const later = { shapeAgeNow: 64, firstTaxYear: 2026, retired: true, stoppedWork: '2027-03', dbStartYear: 3, dbStartAge: 67 };
+    expect(markOf(lineOf(patPlan(later), SEPT), 'finalSalary').words).toBe('Your final-salary pension starts at 67: £5,400 a year before tax, as entered.');
+    const saving = { shapeAgeNow: 66, firstTaxYear: 2029, retired: false, retireAge: 66, stoppedWork: null, dbStartYear: 0, dbStartAge: 66 };
+    const T = lineOf(patPlan(saving), SEPT);
+    expect(markOf(T, 'stop').words).toBe('You stop work at 66, in March 2029.');
+    expect(markOf(T, 'finalSalary').words).toBe('Your final-salary pension starts when you stop work, at 66: £5,400 a year before tax, as entered.');
   });
 });

@@ -11,7 +11,8 @@ const page = html.slice(html.indexOf('async function specStrategyPageHtml(id)'),
 
 describe('the rotation page on a locked plan', () => {
   it('reads whether this is the locked plan\'s own way with no dial turned, from its plan document', () => {
-    expect(page).toMatch(/const docOwn = id === 'gilt-rotation' && settings\.strategyId === id && !Object\.values\(d \|\| \{\}\)\.some\(\(v\) => v != null\) \? await lockedPlanLadder\(settings\)/);
+    // (7.29.0) only on a plan not yet drawing: a plan drawing is tested from today (T), its ladder today's
+    expect(page).toMatch(/const undialled = !Object\.values\(d \|\| \{\}\)\.some\(\(v\) => v != null\); const docOwn = id === 'gilt-rotation' && settings\.strategyId === id && undialled && !T \? await lockedPlanLadder\(settings\)/);
   });
   it('then its result card points to the plan document instead of printing a priced sheet', () => {
     expect(page).toMatch(/strategyResultCard\(r, p, \{ title: '5 · The honest numbers', docSheet: !!docOwn \}\)/);

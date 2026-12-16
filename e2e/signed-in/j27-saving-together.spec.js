@@ -1,7 +1,7 @@
 /**
  * J27: Saving together on the Household tab (7.24.0), signed in, against the local emulators with the real firestore.rules.
- * Two made-up linked plans (tests/fixtures/saving-together.json, "Alex" and "Sam"), both still saving. From the Saving tab
- * the line opens the section; the years show; each press (each alone and together, what would change it, what would be
+ * Two made-up linked plans (tests/fixtures/saving-together.json, "Alex" and "Sam"), both still saving. On the Household
+ * tab the section shows; the years show; each press (each alone and together, what would change it, what would be
  * enough) paints its figures from the engine worker. Nothing is written: both stored plans are as they were, byte for byte.
  */
 import { readFileSync } from 'node:fs';
@@ -17,7 +17,7 @@ const storedOf = async (uid) => canon((await plansOf(uid)).sort((x, y) => (x.id 
 
 test.beforeEach(async () => { await clearEmulators(); });
 
-test('two savers linked: from the Saving tab to Saving together, every press works, nothing is written', async ({ page }) => {
+test('two savers linked: Saving together on Household, every press works, nothing is written', async ({ page }) => {
   test.setTimeout(900_000);
   const { uid } = await makeAccount(ALEX);
   const [a, b] = PEOPLE.sameYear.map((p, i) => ({ ...JSON.parse(JSON.stringify(p)), isActive: i === 0 }));
@@ -30,10 +30,8 @@ test('two savers linked: from the Saving tab to Saving together, every press wor
   await openFull(page);
   await closeNews(page);
   await plannerDrawn(page);
-  await page.evaluate(() => window.switchToTab('accumulation'));
-  const line = page.locator('#acOnTrack [data-testid="ac.together"]');
-  await expect(line).toBeVisible({ timeout: 120_000 });
-  await line.locator('[data-testid="ac.together.open"]').click();
+  // (7.29.0) the Saving tab reads this plan alone; Saving together is opened on the Household tab
+  await page.evaluate(() => window.switchToTab('household'));
   const section = page.locator('#hhTogether [data-testid="hhTogether"]');
   await expect(section).toBeVisible({ timeout: 60_000 });
   await expect(section.locator('[data-testid="hhTogetherYears"]')).toContainText('Alex stops work, at 62; Sam stops work, at 61');

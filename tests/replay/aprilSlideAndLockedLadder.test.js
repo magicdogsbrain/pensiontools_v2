@@ -235,7 +235,8 @@ describe('B — a locked plan\'s gilt ladder is the one in its plan document, ne
     expect(lockedFn).toContain('getActivePlanDocument()');
     expect(lockedFn).toContain('documentLadder(doc, settings && settings.strategyId)');
     const stressTab = between('async function runStrategyWindowsUI(', '// ---- "Try a strategy"');
-    expect(stressTab).toMatch(/const locked = await lockedPlanLadder\(settings\);\s*if \(locked && locked\.doc\.strategy\.p\) \{\s*p = locked\.doc\.strategy\.p; r = locked\.doc\.strategy\.r;/);
+    // (7.29.0) a plan not yet drawing: its document's ladder; a plan drawing is tested from today, on today's ladder
+    expect(stressTab).toMatch(/const locked = T\.drawing \? null : await lockedPlanLadder\(settings\);\s*if \(locked && locked\.doc\.strategy\.p\) \{\s*p = locked\.doc\.strategy\.p; r = locked\.doc\.strategy\.r;/);
     const page = between('async function fullGiltPageHtml()', 'window._ftaFrame = 4;');
     expect(page).toContain('const r = fromDoc ? locked.doc.strategy.r : stressTestStrategy(\'full-il-gilt\', p);');
     expect(page).toContain('A what-if, not your locked plan.');

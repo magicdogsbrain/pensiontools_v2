@@ -22,14 +22,14 @@ describe('contextFor', () => {
     expect(contextFor(plan({ fromAnswer: { answer: { level: 'careful', levelChosen: true } } }), { today: '2026-11-16' }).level).toBe('careful');
     expect(contextFor(plan({ phases: { level: { level: 'bold', at: 'x' } }, fromAnswer: { answer: { level: 'careful', levelChosen: true } } }), { today: '2026-11-16' }).level).toBe('bold');
   });
-  it('the plan\'s own budget, its linked partner, and the market as this context has it', () => {
+  it('the plan\'s own budget and the market as this context has it; (7.29.0) never another plan, linked or not', () => {
     const p = plan({ household: { partnerScenarioId: 'b' }, budgetTool: { settings: { currentAge: 66 } } });
     const other = { id: 'b', createdAt: '2026-01-01T00:00:00Z' };
     const ctx = contextFor(p, { today: '2026-11-16', plans: [p, other, { id: 'c' }] });
     expect(ctx.budget).toEqual({ currentAge: 66 });
-    expect(ctx.partnerPlan).toBe(other);
+    expect('partnerPlan' in ctx).toBe(false);
+    expect(JSON.stringify(ctx)).not.toContain('"b"');
     expect(ctx.market).toEqual(marketStamp());
-    expect(contextFor(plan(), { today: '2026-11-16' }).partnerPlan).toBeNull();
     expect(contextFor(plan(), { today: '2026-11-16' }).budget).toBeNull();
   });
 });

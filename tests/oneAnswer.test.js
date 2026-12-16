@@ -296,7 +296,9 @@ describe('the retired paths are gone from index.html; the plan\'s own settings r
     // 6.41.0: the what-if copy is lifted (src/answers/plan/lastsRun.js trySettingsOf): the planner hands it the boxes, and the
     // years clamp to the engines' 45 lives there
     // (step F3) with the flat income turned back to a year before tax by the one function both views use
-    expect(script).toMatch(/function tryStrategySettings\(s, sc\) \{[^}]*const b = readTryBoxes\(\);\s*return trySettingsOf\(s, \{ \.\.\.b, income: sc \? tryIncomeYearOf\(b\.income, sc,/);
+    expect(script).toMatch(/function tryStrategySettings\(s, sc\) \{[^}]*const b = readTryBoxes\(\);\s*const income = sc \? tryIncomeYearOf\(b\.income, sc,/);
+    // (7.29.0) a plan drawing: the years in the box are the years left, on the copy the test today runs; otherwise as before
+    expect(script).toMatch(/const T = window\._tryToday;\s*if \(T\) \{ const c = trySettingsOf\(T\.base, \{ \.\.\.b, income, years: T\.box\.lived \+ b\.years \}\); if \(T\.box\.today\) c\.potsAsOf = T\.run\.potsAsOf; return c; \}\s*return trySettingsOf\(s, \{ \.\.\.b, income \}\);/);
     const lifted = readFileSync(process.cwd() + '/src/answers/plan/lastsRun.js', 'utf8');
     expect(lifted).toContain('export const TRY_YEARS = Object.freeze({ min: 5, max: 45 });');
     expect(lifted).toContain('c.duration = Math.max(TRY_YEARS.min, Math.min(TRY_YEARS.max, +b.years || s.duration || 35));');

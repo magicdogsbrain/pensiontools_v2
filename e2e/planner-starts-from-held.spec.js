@@ -48,7 +48,9 @@ test.describe('A plan that starts drawing starts from what you hold, without an 
     await test.step('the Stress tester: the starting balances are what Alex holds, from the November record', async () => {
       await openPlanner(page, 'test');
       const summary = page.locator('#mcStartSummary');
-      await expect(summary).toContainText('Starting balances are what you hold, from your record for November 2026: Equity £288,400 · Bond £82,400 · Cash £41,200.', { timeout: 45_000 * CI_FACTOR });
+      // (7.29.0) a plan drawing is tested from today: what Alex holds, from the November record, in the shared words
+      await expect(summary).toContainText('Tested from today’s figures: the pension from what you hold, from your record for November 2026', { timeout: 45_000 * CI_FACTOR });
+      await expect(summary).toContainText('Starting balances are from what you hold, from your record for November 2026, split as your Settings are: Equity £288,400 · Bond £82,400 · Cash £41,200.');
       await expect(summary).not.toContainText('Fund Minimums');
       await noSideways(page);
     });

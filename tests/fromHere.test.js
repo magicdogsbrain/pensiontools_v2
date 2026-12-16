@@ -114,11 +114,11 @@ describe('From here says it plainly', () => {
       .toBe('Your pension today is grown to the day work stops, at age 60 (in the middling case, about £428,000); then the test covers the 35 years from that age, to age 95.');
     expect(fromHereStartWords({ startAge: 66, yearsLeft: 29 })).toBe('The pots start from your plan. From age 66, the plan has 29 years left, to age 95.');
   });
-  it('(7.28.1) a way that cannot buy the income in the boxes: what was asked, the test\'s own reason, and what can be tried', () => {
+  it('(7.29.0) a way that cannot buy the income: the one sentence of every page — the test\'s own reason, and what can be tried', () => {
     expect(fromHereCannotWords({ reason: 'it costs £610,000 — £60,000 more than the pot', wayName: 'Gilt ladder + rotation' }))
-      .toBe('Gilt ladder + rotation buys its income with the pension at the start. For the income and the years in the boxes above, it costs £610,000 — £60,000 more than the pot. So nothing can be bought and there is no chance to show. You can try a lower amount, fewer years or another way of drawing. Nothing here is saved.');
+      .toBe('Gilt ladder + rotation buys its income with the pension at the start. On these figures, it costs £610,000 — £60,000 more than the pot. So it cannot be bought, and there is no chance to show. You can try a lower income, fewer years or another way of drawing.');
     expect(fromHereCannotWords({ reason: 'buying the whole schedule costs £500,000 — £20,000 more than the pot.' }))
-      .toBe('This way of drawing buys its income with the pension at the start. For the income and the years in the boxes above, buying the whole schedule costs £500,000 — £20,000 more than the pot. So nothing can be bought and there is no chance to show. You can try a lower amount, fewer years or another way of drawing. Nothing here is saved.');
+      .toBe('This way of drawing buys its income with the pension at the start. On these figures, buying the whole schedule costs £500,000 — £20,000 more than the pot. So it cannot be bought, and there is no chance to show. You can try a lower income, fewer years or another way of drawing.');
     expect(fromHereCannotWords({ reason: 'no ladder could be priced' })).toBe('No ladder could be priced.');
     expect(fromHereCannotWords({})).toBe('The test could not run on these figures.');
   });

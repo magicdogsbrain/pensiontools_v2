@@ -1,0 +1,151 @@
+/**
+ * The test today (7.29.0): nothing moves for a plan not yet drawing.
+ *
+ * Every made-up plan under tests/ (the plan corpus, the stored shapes, the walks' households) read on one day, each on its own
+ * (no other plan beside it), through the pages 7.29.0 touches: the Review's words, the Stress tester's opening paragraph, the
+ * plan document (its "Where you are" and its year by year), the ladder's table, From here as it opens and its first test, the
+ * grid "How much risk for how long", the Tools' reading of the plan, the simple view's page and the opening page's next step.
+ * tests/fixtures/testToday-before.json holds what 7.28.1's code (commit 646d2018) gave for each, as a digest of each reading
+ * (written by this file with UPDATE_TODAY_BEFORE=1 on that tree): the figures stay in the fixtures they are read from.
+ *
+ *   - a plan not yet drawing (still saving, its first day ahead, closed, or with nothing to run on): every reading identical,
+ *     but the ladder's table where named in DOC_MOVED below, with why;
+ *   - a plan in its drawing years: tested from today, so its readings may move (tests/testToday.test.js holds what they say).
+ * Every person and figure is made up.
+ */
+import { describe, it, expect } from 'vitest';
+import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { JSDOM } from 'jsdom';
+import { upgradeScenario } from '../src/firebase/scenarioMigration.js';
+import { upToDateSeed } from './helpers/upToDateSeed.js';
+import { reviewPage } from './helpers/joHeld.js';
+import { effectiveStressSettings, whereAmIFor } from '../src/services/PlanReading.js';
+import { contextFor } from '../src/reading/context.js';
+import { lastsInputOf, enginePlanOf } from '../src/reading/gather.js';
+import { tryStartOf } from '../src/reading/tryStart.js';
+import { potAtStop } from '../src/reading/atStop.js';
+import { statePensionOf } from '../src/reading/statePension.js';
+import { tryIncomeStartOf, tryIncomeYearOf } from '../src/reading/tryIncome.js';
+import { dayKeyOf } from '../src/reading/clock.js';
+import { stressTestStrategy, STRATEGY_NAMES } from '../src/strategies/stressTest.js';
+import { installFromHere } from '../src/ui/fromHereUi.js';
+import { startSummaryHtml } from '../src/ui/startingPotsWords.js';
+import { planDocumentHtml, whereAmIHtml } from '../src/ui/components/PlanDocumentView.js';
+import { ladderScheduleHtml } from '../src/ui/ladderScheduleView.js';
+import { gridFor } from '../src/answers/plan/riskLengthRun.js';
+import { boughtBasis } from '../src/answers/plan/boughtRun.js';
+import { planPage } from '../src/answers/plan/read.js';
+import { homeBannerOf } from '../src/ui/homeBannerUi.js';
+
+const NOW = new Date(2026, 11, 11, 12, 0, 0);
+const TODAY = '2026-12-11';
+const MC = 60, STRIDE = 36;
+const read = (f) => JSON.parse(readFileSync(f, 'utf8'));
+const asRead = (raw) => upgradeScenario(upToDateSeed(raw, NOW), { now: NOW }).scenario;
+const isLocked = (p) => !!(p && p.decisionTool && p.decisionTool.settings && p.decisionTool.settings.locked);
+const text = (html) => String(html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+const plainRun = (x) => JSON.parse(JSON.stringify(x, (k, v) => (typeof v === 'function' ? undefined : v)));
+const safe = async (fn) => { try { return await fn(); } catch (e) { return { threw: String(e && e.message) }; } };
+const build = (s) => { const p = enginePlanOf({ settings: s, now: NOW.toISOString() }); p.mcRuns = MC; p.stride = STRIDE; return p; };
+
+/** Every made-up plan under tests/ (as tests/heldToday.identity.test.js gathers them). */
+function corpus() {
+  const out = [];
+  const plans = 'tests/fixtures/plans';
+  for (const f of readdirSync(plans).filter((x) => /^\d\d-.*\.json$/.test(x))) out.push({ name: 'corpus ' + f, raw: read(join(plans, f)) });
+  const v4 = 'tests/fixtures/stored/v4';
+  for (const f of readdirSync(v4)) out.push({ name: 'stored ' + f, raw: { id: f.replace(/\.json$/, ''), ...read(join(v4, f)) } });
+  const walk = 'tests/fixtures/stored/walk';
+  for (const f of readdirSync(walk)) {
+    for (const [k, list] of Object.entries(read(join(walk, f)))) (Array.isArray(list) ? list : []).forEach((p, i) => { if (p && p.stressTool) out.push({ name: 'walk ' + f + ' ' + k + ' ' + i, raw: p }); });
+  }
+  return out.map((x) => ({ ...x, plan: asRead(x.raw) }));
+}
+
+async function fromHereOpened(plan) {
+  const dom = new JSDOM('<p id="fhStartNote"></p><select id="fhStrategy"></select><input id="fhPot"><input id="fhIsa"><input id="fhYears"><input id="fhAmount">'
+    + '<select id="fhIncomeMode"><option value="flat">flat</option><option value="steps">steps</option></select><div id="fhAmountWrap"></div><div id="fromHereResults"></div><div id="fromHereLadder"></div>');
+  const win = dom.window, doc = win.document;
+  installFromHere(win, doc, {
+    flushSettings: async () => {}, getActiveScenarioAsync: async () => plan, listScenariosAsync: async () => [plan], contextFor, todayOf: () => NOW, dayKeyOf, lastsInputOf,
+    strategyPlanFor: build, tryStartOf, potAtStop, tryIncomeStartOf, tryIncomeYearOf, stressTestStrategy, names: STRATEGY_NAMES,
+    runInWorker: async (type, payload) => { const p = build(payload.settings); return plainRun({ p, r: stressTestStrategy(payload.settings.strategyId, p) }); },
+    refreshNumberOverlays: () => {}, asWhatIf: (h) => h, switchToTab: () => {}
+  });
+  await win.resetFromHereUI();
+  const v = (id) => doc.getElementById(id).value;
+  const boxes = { pot: v('fhPot'), isa: v('fhIsa'), years: v('fhYears'), amount: v('fhAmount'), mode: v('fhIncomeMode'), note: doc.getElementById('fhStartNote').textContent };
+  await win.runFromHereUI();
+  return { boxes, result: text(doc.getElementById('fromHereResults').innerHTML) };
+}
+
+/** Every reading of one plan, read alone, on NOW. */
+export async function readingsOf(plan) {
+  const ctx = contextFor(plan, { now: NOW });
+  const s = await safe(() => effectiveStressSettings(plan, { now: NOW }));
+  const doc = plan.planDocument || null;
+  return {
+    review: await safe(async () => (await reviewPage(plan, { now: NOW, mcRuns: MC, stride: STRIDE })).text),
+    stressWords: await safe(() => text(startSummaryHtml(s, { locked: isLocked(plan), atStop: potAtStop(plan, ctx), sp: statePensionOf(plan, ctx), now: NOW, lockedPots: isLocked(plan) && doc ? doc.pots : null }))),
+    doc: doc ? await safe(() => text(planDocumentHtml(doc, { whereAmI: whereAmIHtml(whereAmIFor(plan, { now: NOW })) }))) : null,
+    ladder: doc && doc.strategy && doc.strategy.r && doc.strategy.r.plan ? await safe(() => text(ladderScheduleHtml(doc.strategy.r.plan))) : null,
+    fromHere: await safe(() => fromHereOpened(plan)),
+    grid: await safe(() => gridFor(plan, { today: TODAY })),
+    bought: await safe(() => boughtBasis(plan, { today: TODAY })),
+    page: await safe(() => { const pg = planPage([{ plan }], plan.id, 'plan', { today: TODAY }); return pg.found ? { lockedShort: pg.lockedShort, stageKey: pg.stageKey } : null; }),
+    banner: await safe(() => homeBannerOf([{ plan }], plan.id, { today: TODAY }))
+  };
+}
+
+const FIXTURE = 'tests/fixtures/testToday-before.json';
+const CASES = corpus();
+const sha = (x) => createHash('sha256').update(JSON.stringify(x === undefined ? null : x)).digest('hex').slice(0, 16);
+const digestsOf = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, sha(v)]));
+
+if (process.env.UPDATE_TODAY_BEFORE === '1') {
+  describe('writing the digests of this tree', () => {
+    it('every plan', async () => {
+      const out = {};
+      for (const c of CASES) out[c.name] = digestsOf(await readingsOf(c.plan));
+      writeFileSync(FIXTURE, JSON.stringify(out, null, 1) + '\n');
+    }, 900_000);
+  });
+} else {
+  const BEFORE = existsSync(FIXTURE) ? read(FIXTURE) : {};
+  const TODAY_READER = '../src/reading/' + 'testToday.js';   // not on 7.28.1's tree, where this file writes the digests
+  const { testTodayOf } = await import(/* @vite-ignore */ TODAY_READER);
+  const drawing = (plan) => { try { return testTodayOf(plan, contextFor(plan, { now: NOW }), { planOf: build }).drawing; } catch { return false; } };
+
+  /**
+   * A plan not yet drawing whose plan document reads differently, each with why: the document's year by year now accounts for
+   * the rotation's later years, and a ladder's table adds up to its price. Only the readings named may move.
+   */
+  const PRICE_ROW = 'its ladder was priced by an earlier version with a small sum in its price that no year carries: the table now shows it on a row of its own, so "Total today" is the price every sentence says';
+  const DOC_MOVED = Object.freeze({
+    'corpus 20-locked-start-after-stop.json': { why: PRICE_ROW, readings: ['ladder'] },
+    'stored locked-ladder-before-kept-yield.json': { why: PRICE_ROW, readings: ['ladder'] }
+  });
+
+  describe('the corpus', () => {
+    it('every plan here was read on 7.28.1 too', () => { expect(Object.keys(BEFORE).sort()).toEqual(CASES.map((c) => c.name).sort()); });
+    it('it holds plans not yet drawing and plans in their drawing years', () => {
+      const n = CASES.filter((c) => drawing(c.plan)).length;
+      expect(n).toBeGreaterThanOrEqual(5);
+      expect(CASES.length - n).toBeGreaterThanOrEqual(5);
+    });
+  });
+
+  describe('a plan not yet drawing reads exactly as 7.28.1 read it, on every page this release touches', () => {
+    for (const c of CASES) {
+      if (drawing(c.plan)) continue;
+      it(c.name + (DOC_MOVED[c.name] ? ' (moves: ' + DOC_MOVED[c.name].why + ')' : ''), async () => {
+        const now = digestsOf(await readingsOf(c.plan));
+        const was = { ...BEFORE[c.name] };
+        if (DOC_MOVED[c.name]) for (const k of DOC_MOVED[c.name].readings) { expect(now[k], k + ' moves').not.toBe(was[k]); was[k] = now[k]; }
+        expect(now).toEqual(was);
+      }, 300_000);
+    }
+  });
+}

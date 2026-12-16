@@ -164,7 +164,9 @@ test.describe('7.27.0: a gilt ladder plan can say what it holds, without an acco
       expect(s.decisionTool.settings.locked).toBe(true);
       expect({ e: s.stressTool.settings.equityMin, b: s.stressTool.settings.bondMin, c: s.stressTool.settings.cashTarget }).toEqual({ e: 150000, b: 260000, c: 20000 });
       await openPlanner(page, 'test');
-      await expect(page.locator('#mcStartSummary')).toContainText('from your record for September 2026: Equity £150,000 · Bond £260,000 · Cash £20,000', { timeout: 45_000 * CI_FACTOR });
+      // (7.29.0) a plan drawing is tested from today: the same figures, from the September record, said once in the shared words
+      await expect(page.locator('#mcStartSummary')).toContainText('Tested from today’s figures: the pension from your record for September 2026', { timeout: 45_000 * CI_FACTOR });
+      await expect(page.locator('#mcStartSummary')).toContainText('Starting balances are from your record for September 2026, split as your Settings are: Equity £150,000 · Bond £260,000 · Cash £20,000.');
       await noSideways(page);
     });
   });

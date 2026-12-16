@@ -75,10 +75,10 @@ describe('one gatherer: both views hand the engine the same input, for every par
       const stored = upgradeScenario(JSON.parse(JSON.stringify(raw.find((p) => p.id === f.subject))), { now: NOW }).scenario;
       const ctxS = contextFor(stored, { today: PARITY_DAY, plans: raw });
       const simpleLasts = lastsInputOf(stored, ctxS);
-      // the one clock, the one level, the one partner
+      // the one clock, the one level; (7.29.0) neither carries another plan
       expect(ctxF.now.getTime()).toBe(ctxS.now.getTime());
       expect(ctxF.level).toBe(ctxS.level);
-      expect(ctxF.partnerPlan && ctxF.partnerPlan.id).toBe(ctxS.partnerPlan && ctxS.partnerPlan.id);
+      expect('partnerPlan' in ctxF || 'partnerPlan' in ctxS).toBe(false);
       // the settings the full view's repository reads ARE the gatherer's
       expect(plain(fullLasts.settings)).toEqual(plain(fullSettings));
       expect(fullLasts).toEqual(plain(simpleLasts));

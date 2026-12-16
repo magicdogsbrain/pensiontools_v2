@@ -86,15 +86,14 @@ test.describe('Saving together, without an account', () => {
     await fits(page);
   });
 
-  test('the Saving tab\'s line goes to the section', async ({ page }) => {
+  // (7.29.0) only the Household tab reads the other plan: the Saving tab reads this plan alone and says nothing of the partner's
+  test('the Saving tab says nothing of the other plan; the section is on Household', async ({ page }) => {
     test.setTimeout(300_000);
     await openPlanner(page, pair('sameYear'));
     await page.evaluate(() => switchToTab('accumulation'));
-    const line = page.locator('#acOnTrack [data-testid="ac.together"]');
-    await expect(line).toBeVisible({ timeout: PRESS_MS });
-    await line.locator('[data-testid="ac.together.open"]').click();
-    await expect(page.locator('nav.tabs .tab.active')).toHaveAttribute('data-tab', 'household');
-    await expect(page.locator('#hhTogether [data-testid="hhTogether"]')).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator('#acOnTrack')).not.toBeEmpty({ timeout: PRESS_MS });
+    await expect(page.locator('#acOnTrack [data-testid="ac.together"]')).toHaveCount(0);
+    await openSection(page);
   });
 
   test('one saving and one drawing, the saver\'s plan locked: the presses work and nothing is written', async ({ page }) => {

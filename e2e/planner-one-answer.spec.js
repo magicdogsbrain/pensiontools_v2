@@ -1,0 +1,215 @@
+/**
+ * 7.29.0, without an account, on the PUBLISHED build. Jo (tests/fixtures/plans/jo-locked-part-year.json, made up from scratch:
+ * tests/helpers/joOneAnswer.js) is on the gilt ladder with rotation, her first tax year begun the April before, locked part-way
+ * through it on that day's pots, with October and November recorded since, a final-salary pension in payment and a lump sum
+ * expected. The window's clock is 11 December 2026.
+ *
+ *   - the Review's "From today's figures", the Stress tester's "Will it last?", From here as it opens and the plan document's
+ *     "Where you are" say the same count, percentage, years and age, read off the screen; History's count of real stretches is
+ *     the Review's; Strategies' figure for the plan's own way is the same test's
+ *   - no page says "not affordable", or tells Jo to unlock and lower the income, while another gives a count
+ *   - Jo linked to a partner's plan: nothing outside the Household tab mentions the partner; Household shows both
+ *   - reading and running every page saves nothing: the stored plans are byte for byte the same
+ * With WALK_DIR set, every page's text is written there, at desktop width and at 390px. No sideways scroll. Firebase is never
+ * reached (`outside: 'block'`).
+ */
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { test, expect, PROD, REPO, V7_PATH, CLASSIC_PATH, plannerDrawn, CI_FACTOR } from './helpers/app.js';
+import { OPEN_PLACE_KEY, makeRequest } from '../src/services/OpenPlace.js';
+
+test.use({ outside: 'block' });
+
+const GUEST_KEY = 'pt_guest_scenarios';
+const NOW = '2026-12-11T12:00:00.000Z';
+const JO = JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'plans', 'jo-locked-part-year.json'), 'utf8'));
+const SAM = (() => {
+  const p = JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'plans', '10-couple-b.json'), 'utf8'));
+  return { ...p, id: 'SamOneAnswer729', name: 'Sam', isActive: false, planDetails: { ...(p.planDetails || {}), name: 'Sam’s plan' }, household: { partnerScenarioId: JO.id } };
+})();
+const WALK = process.env.WALK_DIR || '';
+const LONG = 180_000 * CI_FACTOR;
+
+const stored = (page) => page.evaluate((k) => sessionStorage.getItem(k), GUEST_KEY);
+const noSideways = async (page) => { const w = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, win: window.innerWidth })); expect(w.doc, 'no sideways scroll').toBeLessThanOrEqual(w.win + 1); };
+async function plant(page, plans) {
+  await page.clock.setFixedTime(new Date(NOW));
+  await page.goto(PROD + V7_PATH + '#/');
+  await expect(page.locator('#app [data-screen]')).toBeVisible();
+  await page.evaluate(([k, text]) => { sessionStorage.setItem(k, text); }, [GUEST_KEY, JSON.stringify(plans)]);
+}
+async function openPlanner(page, place) {
+  await page.goto(PROD + V7_PATH + '#/');
+  await expect(page.locator('#app [data-screen]')).toBeVisible();
+  const request = makeRequest({ planId: JO.id, place, back: '#/plans', at: NOW });
+  expect(request).not.toBeNull();
+  await page.evaluate(([rk, req]) => { sessionStorage.setItem(rk, req); }, [OPEN_PLACE_KEY, request]);
+  await page.goto(PROD + CLASSIC_PATH);
+  await expect(page.locator('#mainApp')).toBeVisible({ timeout: 45_000 });
+  await plannerDrawn(page);
+}
+const toTab = async (page, tab) => {
+  const wide = page.viewportSize().width >= 900;
+  if (wide) await page.locator('nav.tabs .tab[data-tab="' + tab + '"]').click();
+  else await page.evaluate((t) => window.switchToTab(t), tab);
+};
+const subTab = (page, attr, which) => page.evaluate(([a, w]) => document.querySelector('.sub-tab[' + a + '="' + w + '"]').click(), [attr, which]);
+const save = async (page, name, sel) => {
+  if (!WALK) return;
+  mkdirSync(WALK, { recursive: true });
+  const w = page.viewportSize().width;
+  writeFileSync(join(WALK, w + '-' + name + '.txt'), await page.locator(sel).innerText());
+};
+
+/** "From today's figures, to age 92: of 1,000 futures, 948 …" and "That is 94.8% of the futures, from age 63 to 92" → the figures. */
+function figuresOf(sentence, hint) {
+  const age = /to age (\d+)/.exec(sentence);
+  const count = /of ([\d,]+) futures, (every one|([\d,]+))/.exec(sentence);
+  const pct = /That is ([^ ]+) of the futures, from age (\d+) to (\d+)/.exec(hint);
+  return { age: age && age[1], futures: count && count[1], full: count && (count[3] || count[2]), pct: pct && pct[1], from: pct && pct[2], to: pct && pct[3] };
+}
+
+async function readReview(page) {
+  await toTab(page, 'review');
+  const body = page.locator('#reviewBody');
+  await expect(body.locator('[data-rv-lasts="1"]')).toBeVisible({ timeout: LONG });
+  const sentence = (await body.locator('[data-rv-lasts="1"]').innerText()).trim();
+  const all = await body.innerText();
+  const hint = (/That is [^\n]*/.exec(all) || [''])[0];
+  const hist = /of the ([\d,]+) real (\d+)-year stretches since \d+, (none fell short|([\d,]+) fell short)/.exec(all);
+  return { sentence, hint, all, hist };
+}
+
+test.describe('7.29.0: one answer from today\'s figures, on every page', () => {
+  test('Jo: the Review, the Stress tester, From here and the plan document agree; History and Strategies read the same test; nothing is saved', async ({ page }) => {
+    test.setTimeout(900_000);
+    await plant(page, [{ ...JO, isActive: true }]);
+    const before = await stored(page);
+    await openPlanner(page, 'test');
+
+    const R = await readReview(page);
+    const F0 = figuresOf(R.sentence, R.hint);
+    expect(F0.age, R.sentence).not.toBeNull();
+    expect(F0.futures).not.toBeNull();
+    expect(F0.pct).not.toBeNull();
+    expect(R.all).not.toMatch(/not affordable|lower the income|you should|run-up|undefined|NaN/i);
+    await save(page, 'review', '#reviewBody');
+
+    await test.step('the Stress tester, Will it last?: the same sentence, the same figures', async () => {
+      await toTab(page, 'stress');
+      await subTab(page, 'data-stresstab', 'montecarlo');
+      await page.locator('#stress-content button[data-on-click="runMonteCarloUI()"]').click();
+      const head = page.locator('#strategyRunResults [data-test-today="1"]');
+      await expect(head).toBeVisible({ timeout: LONG });
+      const sentence = (await head.locator('[data-test-today-count]').innerText()).trim();
+      expect(sentence).toBe(R.sentence);
+      expect(figuresOf(sentence, await head.innerText())).toEqual(F0);
+      await expect(page.locator('#mcStartSummary')).toContainText('Tested from today’s figures: the pension from your record for November 2026');
+      const all = await page.locator('#stress-content').innerText();
+      expect(all).not.toMatch(/not re-priced|This is your locked plan's ladder|Not affordable/);
+      await noSideways(page);
+      await save(page, 'stress-will-it-last', '#stress-content');
+    });
+
+    await test.step('History: its own count of real stretches is the Review\'s', async () => {
+      await subTab(page, 'data-stresstab', 'historical');
+      await page.locator('#stress-content button[data-on-click="runHistoricalUI()"]').click();
+      const box = page.locator('#histResults');
+      await expect(box.locator('[data-test-today-count]')).toBeVisible({ timeout: LONG });
+      expect((await box.locator('[data-test-today-count]').innerText()).trim()).toBe(R.sentence);
+      const t = await box.innerText();
+      const m = /every real (\d+)-year stretch of markets since 1871 — ([\d,]+) starts?, a month apart, and the plan was cut in ([\d,]+) of them/.exec(t);
+      expect(m, t.slice(0, 600)).not.toBeNull();
+      expect(R.hist, 'the Review says its count in real history').not.toBeNull();
+      expect([m[1], m[2], m[3]]).toEqual([R.hist[2], R.hist[1], R.hist[4]]);
+      await save(page, 'stress-history', '#stress-content');
+    });
+
+    await test.step('Scenarios and the year-by-year pages: the same answer', async () => {
+      await subTab(page, 'data-stresstab', 'scenarios');
+      await expect(page.locator('#stress-content')).toBeVisible();
+      await save(page, 'stress-scenarios', '#stress-content');
+      await subTab(page, 'data-stresstab', 'drawdown');
+      await page.locator('#stress-content button[data-on-click="showDrawdownScheduleUI()"]').click();
+      await expect(page.locator('#drawdownResults')).not.toBeEmpty({ timeout: LONG });
+      await save(page, 'stress-year-by-year', '#stress-content');
+    });
+
+    await test.step('From here as it opens: the same figures', async () => {
+      await subTab(page, 'data-stresstab', 'fromhere');
+      await expect(page.locator('#fhStartNote')).not.toBeEmpty({ timeout: 45_000 });
+      await expect(page.locator('#fhIncomeMode')).toHaveValue('steps');
+      await page.locator('#stress-content button[data-on-click="runFromHereUI()"]').click();
+      const res = page.locator('#fromHereResults [data-fh-count]');
+      await expect(res).toBeVisible({ timeout: LONG });
+      const t = await page.locator('#fromHereResults').innerText();
+      const count = /Of ([\d,]+) futures, (every one|([\d,]+))/.exec((await res.innerText()).trim());
+      const pct = /That is ([^ ]+) of the futures, from age (\d+) to (\d+)/.exec(t);
+      expect({ futures: count[1], full: count[3] || count[2], pct: pct[1], from: pct[2], to: pct[3], age: pct[3] }).toEqual({ futures: F0.futures, full: F0.full, pct: F0.pct, from: F0.from, to: F0.to, age: F0.age });
+      expect(t).not.toMatch(/cannot be bought|not affordable/i);
+      await noSideways(page);
+      await save(page, 'stress-from-here', '#stress-content');
+    });
+
+    await test.step('the plan document: "Where you are" starts with the same sentence; no advice to unlock', async () => {
+      await openPlanner(page, 'document');
+      const lead = page.locator('#pdTestToday [data-test-today-count]');
+      await expect(lead).toBeVisible({ timeout: LONG });
+      expect((await lead.innerText()).trim()).toBe(R.sentence);
+      const doc = await page.locator('#decision-plandoc').innerText();
+      expect(doc).toContain('As written when the plan was locked');
+      expect(doc).not.toMatch(/unlock it, lower the income|not affordable|worked out under the earlier test/i);
+      await noSideways(page);
+      await save(page, 'plan-document', '#decision-plandoc');
+    });
+
+    await test.step('Strategies: the plan\'s own way, ranked on the same test', async () => {
+      await toTab(page, 'strategies');
+      const row = page.locator('.cmp-matrix tbody tr').filter({ hasText: 'Gilt ladder + rotation' }).first();
+      await expect(row).toBeVisible({ timeout: LONG });
+      const t = await row.innerText();
+      // "What can go wrong": the share of futures cut, to one place; the rest is the share that pays in full
+      const m = /([\d.]+)%\s+chance of a cut/.exec(t);
+      expect(m, t).not.toBeNull();
+      expect(Math.round((100 - parseFloat(m[1])) * 10) / 10 + '%').toBe(F0.pct);
+      // the ranking above it rounds the same share to a whole percent
+      const ranked = /Gilt ladder \+ rotation read →\s+lasts in [^(]*\((\d+)%, else cut\)/.exec(await page.locator('#stratPage').innerText());
+      expect(ranked).not.toBeNull();
+      expect(+ranked[1]).toBe(Math.round(parseFloat(F0.pct)));
+      expect(await page.locator('#stratPage').innerText()).toContain('Tested from today’s figures');
+      await save(page, 'strategies', '#stratPage');
+    });
+
+    await test.step('Moving and the Decision tool read; nothing was saved', async () => {
+      await openPlanner(page, 'move');
+      await expect(page.locator('#transitionPage')).not.toBeEmpty({ timeout: LONG });
+      await save(page, 'moving', '#transitionPage');
+      await openPlanner(page, 'month');
+      await expect(page.locator('#decision-entry')).toBeVisible({ timeout: 45_000 });
+      await save(page, 'decision-month', '#decision-entry');
+      expect(await stored(page)).toBe(before);
+    });
+  });
+
+  test('Jo linked to a partner\'s plan: nothing outside the Household tab mentions the partner; Household shows both', async ({ page }) => {
+    test.setTimeout(600_000);
+    const jo = { ...JO, isActive: true, household: { partnerScenarioId: SAM.id } };
+    await plant(page, [jo, SAM]);
+    const before = await stored(page);
+    await openPlanner(page, 'test');
+    const R = await readReview(page);
+    expect(R.all).not.toMatch(/\bSam\b|partner/);
+    await save(page, 'linked-review', '#reviewBody');
+    for (const [place, sel, name] of [['test', '#stress-content', 'linked-stress'], ['document', '#decision-plandoc', 'linked-plan-document'], ['move', '#transitionPage', 'linked-moving'], ['month', '#decision-entry', 'linked-decision'], ['saving', '#accumulation-content, #tab-accumulation, main', 'linked-saving']]) {
+      await openPlanner(page, place);
+      const el = page.locator(sel).first();
+      await expect(el).toBeVisible({ timeout: 45_000 });
+      await expect(el).not.toBeEmpty({ timeout: LONG });
+      expect(await el.innerText(), place).not.toMatch(/\bSam\b|Sam’s plan/);
+      await save(page, name, sel.split(',')[0]);
+    }
+    await toTab(page, 'household');
+    await expect(page.locator('#household-content, #tab-household').first()).toContainText('Sam', { timeout: LONG });
+    expect(await stored(page)).toBe(before);
+  });
+});

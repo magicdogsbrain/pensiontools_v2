@@ -7,8 +7,9 @@
  *     this way and in how many futures they do; the Stress tester's result says the same count and the same line.
  *  2. Alex, stopped, drawing, a record for November (e2e/fixtures/starts-from-held/alex.json), locked on 12 December, part-way
  *     through the tax year. The same day: the plan document has no "earlier test" note and its first step is the Review's;
- *     the Review gives one income step before tax before the lock and after; the Stress tester's starting balances say the
- *     pots the plan was locked with, from the November record, and never "Edit them". (The guardrail line is shown only
+ *     the Review gives one income step before tax before the lock and after; (7.29.0) Alex is in the drawing years, so the
+ *     plan document's "Where you are" starts with the answer from today's figures, and the Stress tester's starting balances
+ *     are today's, from the November record, never "Edit them". (The guardrail line is shown only
  *     once a month is recorded: tests/lockedPartYear.test.js reads it on the day.)
  * No sideways scroll. Firebase is never reached: every request outside the site is stopped (`outside: 'block'`).
  */
@@ -129,8 +130,11 @@ test.describe('7.26.1, without an account', () => {
       const doc = page.locator('#decision-plandoc');
       await expect(doc).toContainText('from your record for November 2026', { timeout: 45_000 * CI_FACTOR });
       await expect(doc).toContainText(`Income step 1 of 1: ${stepBefore[1]} a year before tax`);
-      // today's test set beside the document's figure: the same run, so no note
-      await expect(page.locator('#pdEarlierTest')).toHaveAttribute('data-checked', '1', { timeout: 120_000 * CI_FACTOR });
+      // (7.29.0) a plan drawing: "Where you are" starts with the answer from today's figures, and no "earlier test" note
+      await expect(page.locator('#pdTestToday [data-test-today-count]')).toBeVisible({ timeout: 120_000 * CI_FACTOR });
+      await expect(page.locator('#pdTestToday')).toContainText('From today\'s figures, to age');
+      // nothing recorded since the lock: the pension is the plan's own figure, the November record it was locked on
+      await expect(page.locator('#pdTestToday')).toContainText('Tested from today’s figures: the pension from the plan\'s own figures');
       await expect(page.locator('#pdEarlierTest')).toHaveText('');
       expect(await doc.innerText()).not.toMatch(/worked out under the earlier test/);
       await noSideways(page);
@@ -144,10 +148,12 @@ test.describe('7.26.1, without an account', () => {
       await noSideways(page);
     });
 
-    await test.step('the Stress tester: the pots the plan was locked with, where from; never "Edit them"', async () => {
+    await test.step('the Stress tester: today\'s figures, where from; never "Edit them"', async () => {
       await openPlanner(page, alex.id, 'test', NOW);
       const summary = page.locator('#mcStartSummary');
-      await expect(summary).toContainText('Starting balances are the pots your plan was locked with, from your record for November 2026: Equity £288,400 · Bond £82,400 · Cash £41,200.', { timeout: 45_000 * CI_FACTOR });
+      // (7.29.0) a plan drawing is tested from today: the record for November, the years left
+      await expect(summary).toContainText('Tested from today’s figures: the pension from the plan\'s own figures', { timeout: 45_000 * CI_FACTOR });
+      await expect(summary).toContainText('Starting balances are the pots your plan was locked with, from your record for November 2026, split as your Settings are: Equity £288,400 · Bond £82,400 · Cash £41,200.');
       await expect(summary).not.toContainText('Edit them');
       await expect(summary).not.toContainText('Fund Minimums');
       await noSideways(page);

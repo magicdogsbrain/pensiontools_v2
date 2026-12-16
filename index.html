@@ -4282,7 +4282,7 @@
     import { guestPlanRefusal, isExamplePlanError, DEMO_PLANS, EXAMPLE_PLAN_KEY, EXAMPLE_PLAN_DESCRIPTION } from './src/services/GuestPlans.js';   // three plans without an account; the read-only example (6.23.0)
     import { refreshDraftLines, paintDraftSettingsLine, openStressSettings, blankUnsetPots, missingWords, bedAndIsaTicked, DRAFT_WORDS } from './src/ui/draftPlanLine.js'; window.openStressSettingsTab = () => openStressSettings(window); import { planHasFigures } from './src/services/DraftDecision.js'; import { testReadyOf } from './src/services/PlanFigures.js'; import { sippTodayOf } from './src/services/PotsAtRetirement.js';   // an unlocked plan's own figures (7.12.0)
     import { installUpToDate } from './src/ui/upToDatePage.js'; import { saveFile } from './src/ui/saveFile.js';   // "Bring your plans up to date" (7.25.0)
-    import { installFromHere, FROM_HERE_POTS_NOTE } from './src/ui/fromHereUi.js'; import { testTodayHtml } from './src/ui/testTodayView.js'; import { testTodayPage } from './src/ui/testTodayPage.js'; import { installReview } from './src/ui/reviewUi.js'; import { installThisPeriod } from './src/ui/thisPeriodUi.js'; import { overTheYearsOf } from './src/services/OverTheYears.js'; import { overTheYearsHtml } from './src/ui/overTheYearsView.js'; import { installAlertAway } from './src/ui/alertAwayUi.js';   // "From here" (7.13.0); the Review (7.14.0)
+    import { installFromHere, FROM_HERE_POTS_NOTE } from './src/ui/fromHereUi.js'; import { heldCardHeadHtml, ownWayHeldOf, heldOwnOf, tryOnHeldOf, tryHeldLineHtml } from './src/ui/heldPages.js'; import { testTodayHtml } from './src/ui/testTodayView.js'; import { testTodayPage } from './src/ui/testTodayPage.js'; import { installReview } from './src/ui/reviewUi.js'; import { installThisPeriod } from './src/ui/thisPeriodUi.js'; import { overTheYearsOf } from './src/services/OverTheYears.js'; import { overTheYearsHtml } from './src/ui/overTheYearsView.js'; import { installAlertAway } from './src/ui/alertAwayUi.js';   // "From here" (7.13.0); the Review (7.14.0)
     import { familiesCardHtml } from './src/ui/familiesView.js';   // the three kinds of strategy (7.13.0)
     window.setFamilyAnswer = (k, v) => { window._famQ = { ...(window._famQ || {}), [k]: v }; const el = document.getElementById('familiesCard'); if (el) el.outerHTML = familiesCardHtml({ ...window._famQ, names: STRATEGY_NAMES, active: window._famActive }); };
     import { installStressSubTabs } from './src/ui/stressSubTabs.js'; import { installStressSettingsAutosave, installAccumulationAutosave, accumulationInputsOf, SAVE_WORDS, SAVE_OUTCOME_WORDS, saveOutcomeToast } from './src/ui/settingsAutosave.js'; import { orderStressSettingsSections, refreshSettingsSummaries } from './src/ui/settingsLayout.js'; import { tryFillKeyOf, tryNeedsFill, watchTryTouched, paintTryPotWords } from './src/ui/tryBoxes.js';   // the Stress tester's sub-tabs (Settings pressed while open is not drawn again); Settings and the Saving tab save as they change; Settings' order (7.12.0)
@@ -5722,13 +5722,7 @@
         head = (r.signature.ladderYears > 0 ? '<strong>' + gbp(p.targetAnnual) + '/yr bolted on to age ' + (p.startAge + r.signature.ladderYears) + ' by contract</strong> (' + r.signature.ladderYears + ' rungs, ' + gbp(Math.round(r.signature.baseLadderCost)) + '). ' : '<strong>The base ladder has all been paid</strong>: nothing is held by contract from today, so the ratcheted rungs and the sleeve pay. ')
           + 'The ratchet then locked a median ' + Math.round(r.signature.securedMedian) + ' more years in history (' + Math.round(r.signature.securedMedianMc) + ' in the futures; fully secured to the horizon in ' + pctText(r.signature.fullySecuredPct) + ' of histories). '
           + 'The sleeve ran out before the horizon in <strong>' + pctText(ruinMc, 1, RUIN_BARS) + ' ± ' + (r.ruinMcHalfWidthPp ?? 0) + 'pp of ' + r.n.mc.toLocaleString() + ' futures</strong> and ' + pctText(ruinH, 1) + ' of ' + r.n.hist + ' histories.';
-      } else if (r.asHeld && r.held && (r.strategyId === 'full-il-gilt' || r.strategyId === 'gilt-rotation')) {
-        // (7.32.0) tested on what is held: nothing is bought today; the gilts held pay the plan's ladder, the money beside them the rest
-        const sg = r.signature || {}, rot = r.strategyId === 'gilt-rotation';
-        head = '<strong>Tested on what you hold: nothing is bought again.</strong> Your gilts pay the years of your plan\'s ladder as far as they reach; the rest of what you hold pays the other years, and any shares rise and fall with the futures. '
-          + (rot && sg.rotateTrigger ? 'If shares ever close ' + Math.round(sg.rotateTrigger) + '% below their high, the rungs for the years above ' + sg.rotateCutAge + ' are sold and the money put in shares, as your plan sets out. ' : '')
-          + 'Some years were not paid in full in <strong>' + pctText(ruinMc, 1, RUIN_BARS) + ' of ' + r.n.mc.toLocaleString() + ' futures</strong> and ' + pctText(ruinH, 1) + ' of ' + (+r.n.hist || 0).toLocaleString('en-GB') + ' real histories.'
-          + '<br><strong>The only rule:</strong> ' + (rot ? 'the ladder\'s March routine, plus one watch: are shares ' + Math.round(sg.rotateTrigger || 30) + '% below their high?' : 'a standing monthly withdrawal at the planned amount; each March, check twelve months of cash is there.');
+      } else if (heldCardHeadHtml(r, { pctText, RUIN_BARS })) { head = heldCardHeadHtml(r, { pctText, RUIN_BARS });   // (7.32.0) on what is held: nothing is bought again (src/ui/heldPages.js)
       } else if (r.strategyId === 'full-il-gilt') {
         const sg = r.signature;
         head = '<strong>Every year of your income is bought today</strong> — ' + gbp(Math.round(sg.cash)) + ' in cash ' + cashYearsWords(sg.firstTaxYear, sg.cashYears) + ', then ' + sg.orders + ' index-linked gilts (' + gbp(Math.round(sg.giltsCost)) + '), each maturing before the April it pays for; ' + sg.doubleDrops + ' of them pay for two or more years. Total ' + gbp(Math.round(sg.total)) + ', leaving ' + gbp(Math.round(sg.spare)) + '. ' + (sg.spareGrowth ? 'Your income rides nothing. The ' + gbp(Math.round(sg.spare)) + ' left over is invested in shares (your setting), so what you would have left does ride the market — the spread in the cone below is that money; it is never drawn for income.' : 'Nothing rides the market; there is no cone because there is no uncertainty in the plan — only in what the money will buy (see the debasement note).')
@@ -5857,8 +5851,7 @@
       // (7.29.0) the test today (src/reading/testToday.js): a plan drawing from today's figures, as every page; else as before
       const T = sc ? testTodayOf(sc, ctx, { planOf: strategyPlanFor }) : { settings: input.settings, drawing: false };
       settings = T.settings;
-      // (7.32.0) a gilt ladder way drawing, with a reading by kind: the test runs on what is held (T.held), on every page
-      const heldX = runWithHeld(T);
+      const heldX = runWithHeld(T);   // (7.32.0) a gilt ladder way drawing, with a reading by kind: on what is held, on every page
       const settingsKey = JSON.stringify(settings) + (heldX.held ? '|held:' + JSON.stringify(heldX.held) : ''), key = oneTestKeyOf(settingsKey, ctx.level);
       if (window._oneTest && window._oneTest.key === key) return window._oneTest;
       const sid = settings.strategyId || 'pots-and-valves';
@@ -5988,14 +5981,8 @@
       await new Promise((r) => setTimeout(r, 30));
       try {
         let p, r;
-        // "What's different": the lifted list (answers/plan/lasts.js tryDifferencesOf, 6.41.0) in the planner's words
-        const diffs = tryDifferencesOf(s, c, window._tryBase);
-        const diff = diffs.map((d) => TRY_DIFF_WORDS[d.id](d));   // against where the boxes started (tryStartOf)
-        // (7.32.0) a plan tested on what is held: the boxes as filled (or with only the income, the years or the cuts changed) run
-        // on what is held; another way or other pots test moving to them today, from the pots in the boxes, and say so
-        const T0 = window._tryToday;
-        const onHeld = !!(T0 && T0.held && !diffs.some((d) => ['way', 'pot', 'isa', 'isaPolicy'].includes(d.id)));
-        const heldX = onHeld ? { held: T0.held.held } : {};
+        const diffs = tryDifferencesOf(s, c, window._tryBase), diff = diffs.map((d) => TRY_DIFF_WORDS[d.id](d));   // "What's different" (answers/plan/lasts.js, 6.41.0), against where the boxes started
+        const { onHeld, extra: heldX } = tryOnHeldOf(window._tryToday, diffs);   // (7.32.0) on what is held unless the way or the pots change (src/ui/heldPages.js)
         try {
           const res = await runInWorker('strategy', { settings: c, strategyId: c.strategyId, essentialsAnnual: undefined, ...heldX });
           p = res.p; r = res.r;
@@ -6004,8 +5991,7 @@
           p = strategyPlanFor(c); r = stressTestStrategy(c.strategyId, onHeld ? { ...p, ...heldX } : p);
         }
         _tryLast = { id: c.strategyId, params: c.strategyParams };
-        const heldLine = onHeld && T0.words ? '<p class="hint" data-test-today-words="1">' + budEsc(T0.words) + '</p>' : T0 && T0.held ? '<p class="hint" data-try-from-pots="1">' + budEsc(FROM_HERE_POTS_NOTE) + '</p>' : '';
-        out.innerHTML = heldLine + (diff.length ? '<div class="alert alert-warning" style="font-size:12px;"><strong>What-if, not your plan:</strong> ' + budEsc(diff.join(' · ')) + '. Nothing has been saved.</div>' : '<div class="alert alert-info" style="font-size:12px;">This is your plan as saved, run through ' + budEsc(STRATEGY_NAMES[c.strategyId]) + '.</div>')
+        out.innerHTML = tryHeldLineHtml(window._tryToday, onHeld, { esc: budEsc, potsNote: FROM_HERE_POTS_NOTE }) + (diff.length ? '<div class="alert alert-warning" style="font-size:12px;"><strong>What-if, not your plan:</strong> ' + budEsc(diff.join(' · ')) + '. Nothing has been saved.</div>' : '<div class="alert alert-info" style="font-size:12px;">This is your plan as saved, run through ' + budEsc(STRATEGY_NAMES[c.strategyId]) + '.</div>')
           + asWhatIf(strategyResultCard(r, p));   // a what-if is never marked as the plan's figure (src/reading/mark.js, step F3)
         document.getElementById('tryUseBtn').style.display = '';
       } catch (e) { console.error('Try strategy error:', e); out.innerHTML = '<div class="alert alert-danger">Could not run: ' + budEsc(e.message) + '</div>'; }
@@ -8547,29 +8533,19 @@
       'gilt-rotation':     { fail: 'a 1929 arriving late: the rotated years can be cut — the floor to the cut age never fails', doWhat: 'the ladder runs itself; ONE watch: is the market 30% below its high?', exit: 'never triggers → it is the full ladder; triggered → sell the sleeve any day' }
     };
     async function cmpRun() {
-      // the one context and the one gatherer (src/reading/): the ways run on the input the simple view's worker is handed
-      await window._marketReady;
+      await window._marketReady;   // the one context and the one gatherer (src/reading/): the ways run on the input the simple view's worker is handed
       const sc = await getActiveScenarioAsync().catch(() => null);
       const ctx0 = contextFor(sc, { now: todayOf() });
       const input0 = waysInputOf(sc, ctx0);
-      // (7.29.0) a plan in its drawing years: every way runs from today's figures, the test today's copy (testTodayOf)
-      const T = sc ? testTodayOf(sc, ctx0, { planOf: strategyPlanFor }) : null;
+      const T = sc ? testTodayOf(sc, ctx0, { planOf: strategyPlanFor }) : null;   // (7.29.0) a plan drawing: every way runs from today's figures (testTodayOf)
       const input = T && T.drawing ? { ...input0, settings: T.settings } : input0;
       const settings = input.settings;
-      // (ruling Z1b) the plan's first step from the one income reader: each panel's dashed line is it as that way takes it
-      let first = null; try { first = sc ? incomeStepsOfPlan(sc, ctx0).steps[0] || null : null; } catch (e) { first = null; }
-      // a plan with no figures of its own is never ranked on a default income: said, as the simple view says it (step F3)
-      if (sc && !planHasFigures(sc)) return { noFigures: missingWords(settings) || DRAFT_WORDS.none, settings };
+      let first = null; try { first = sc ? incomeStepsOfPlan(sc, ctx0).steps[0] || null : null; } catch (e) { first = null; }   // (ruling Z1b) the plan's first step from the one income reader: each panel's dashed line is it as that way takes it
+      if (sc && !planHasFigures(sc)) return { noFigures: missingWords(settings) || DRAFT_WORDS.none, settings };   // a plan with no figures of its own is never ranked on a default income: said, as the simple view says it (step F3)
       const eff = settings;
       const key = JSON.stringify(eff) + (T && T.held ? '|held:' + JSON.stringify(T.held.held) : '');
       if (window._cmpCache && window._cmpCache.key === key) return window._cmpCache;
-      // (7.32.0) a plan tested on what is held: its own way's row is the one test's own (on what is held), never the ways' run of it
-      const ownHeld = async (all) => {
-        if (!(T && T.drawing && T.held) || !all || !all.strategies) return all;
-        const own = settings.strategyId || 'pots-and-valves';
-        try { const t = await oneTestFor(settings); if (t && t.r) return { ...all, strategies: { ...all.strategies, [own]: t.r } }; } catch (e) { console.warn('the own way on what is held', e); }
-        return all;
-      };
+      const ownHeld = ownWayHeldOf(T, settings, oneTestFor);   // (7.32.0) on what is held: the own way's row is the one test's own
       const prog = document.getElementById('cmpProgress');
       const say = (t) => { if (prog) prog.textContent = t; };
       // Off the main thread when we can (a phone must not freeze); the synchronous loop is the fallback.
@@ -8640,9 +8616,7 @@
       h += '<div class="card"><h2>Side by side, on your plan</h2>';
       if (c.p && c.p.spAssumed) h += '<div class="alert alert-warning" style="font-size:12px;margin:0 0 8px;">State Pension not entered in Settings — every strategy below ASSUMES ' + gbp(Math.round(c.p.spAnnual || 0)) + '/yr from age ' + (c.p.startAge + (c.p.spStartYear || 0)) + '. Enter your forecast (date + weekly amount) for a real answer.</div>';
       h += '<p class="hint" style="margin:0 0 8px;">Pots &amp; Valves and Buckets in order ran ' + budEsc(cutsSettingWords(c.settings, 'pots-and-valves')) + ' — read their rows knowing that. A what-if with the cuts off is in Try a strategy.</p>';
-      const cell = (id, f) => S[id].affordable ? f(S[id]) : '<span class="hint">' + cannotHtml(id) + '</span>';
-      // (7.32.0) the plan's own way, tested on what is held: its gilts are held, never bought again (cmpRun's own row)
-      const heldOwn = (id) => !!(c.T && c.T.held && id === (c.settings.strategyId || 'pots-and-valves'));
+      const cell = (id, f) => S[id].affordable ? f(S[id]) : '<span class="hint">' + cannotHtml(id) + '</span>', heldOwn = heldOwnOf(c);   // (7.32.0) the own way on what is held
       const costHead = labelOf(FACT.WAY_COST);
       h += '<div class="table-scroll-container cmp-matrix-wrap"><table class="cmp-matrix"><thead><tr><th>Strategy</th><th>What you get</th><th>' + budEsc(costHead) + '</th><th>What can go wrong</th><th>What you do</th><th>How you get out</th></tr></thead><tbody>';
       for (const id of ids) {
@@ -8714,10 +8688,8 @@
       const locked = settings.strategyId === 'full-il-gilt' && !T ? await lockedPlanLadder(settings) : null;
       const fromDoc = !!(locked && locked.doc.strategy.p && !dialled);
       const ownToday = !!(T && settings.strategyId === 'full-il-gilt' && !dialled);
-      const p = fromDoc ? locked.doc.strategy.p : strategyPlanFor(over);
-      // (7.32.0) the plan's own ladder, tested on what is held: the ladder is held, never bought again from today's figures
-      const ownHeld = !!(ownToday && T.held);
-      const r = fromDoc ? locked.doc.strategy.r : stressTestStrategy('full-il-gilt', ownHeld ? { ...p, held: T.held.held } : p);
+      const ownHeld = !!(ownToday && T.held), p = fromDoc ? locked.doc.strategy.p : ownHeld ? { ...strategyPlanFor(over), held: T.held.held } : strategyPlanFor(over);   // (7.32.0) the own ladder on what is held: never bought again
+      const r = fromDoc ? locked.doc.strategy.r : stressTestStrategy('full-il-gilt', p);
       const plan = r.plan; window._giltPlanCache = plan;
       const lockedNote = fromDoc ? lockedLadderNoteHtml(locked)
         : (locked && dialled) ? '<div class="alert alert-warning" style="font-size:13px;margin:8px 0;"><strong>A what-if, not your locked plan.</strong> You have turned a dial, so this ladder is rebuilt at your plan\'s yield. Your plan\'s own years and costs are in the plan document and have not changed.</div>' : '';
@@ -8734,8 +8706,7 @@
         + '<div class="hint" style="flex:1 1 260px;">Income shape: <strong>' + budEsc(shape) + '</strong>; State Pension ' + gbp(Math.round(p.spAnnual)) + ' from age ' + (p.startAge + (p.spStartYear ?? 0)) + '; horizon age ' + (p.startAge + p.durationYears) + '. <button type="button" class="risk-btn" style="padding:2px 8px;" data-on-click="switchToTab(\'stress\'); setTimeout(() => openToolSettingsTab(\'stress\'), 300);">Change these in Settings</button></div>'
         + '</div>';
       if (!ownHeld && plan.affordable && typeof r !== 'undefined' && r && r.affordable) { const vb = verdictBlockHtml(r, p, chanceOptsOf(r, {}, window._oneTest)); h += '<div style="margin-top:10px;">' + (fromDoc ? vb : asWhatIf(vb)) + '</div>'; }   // the plan document's own figures keep their marks; a fresh run is a what-if
-      if (ownHeld) { if (r && r.affordable) { const vb = verdictBlockHtml(r, p, chanceOptsOf(r, {}, window._oneTest)); h += '<div style="margin-top:10px;">' + vb + '</div>'; } h += '<div class="alert alert-info" style="margin-top:10px;" data-test-today-words="1">' + budEsc(T.words || '') + '</div>'; }   // (7.32.0) on what is held: what is tested, never a price to buy
-      else if (ownToday && !(plan.affordable && r && r.affordable)) h += cannotTodayHtml(T, 'full-il-gilt', r);   // (7.29.0) the one sentence, no chance
+      if (ownHeld) { if (r && r.affordable) { const vb = verdictBlockHtml(r, p, chanceOptsOf(r, {}, window._oneTest)); h += '<div style="margin-top:10px;">' + vb + '</div>'; } h += '<div class="alert alert-info" style="margin-top:10px;" data-test-today-words="1">' + budEsc(T.words || '') + '</div>'; } else if (ownToday && !(plan.affordable && r && r.affordable)) h += cannotTodayHtml(T, 'full-il-gilt', r);   // (7.32.0) on what is held: what is tested, never a price to buy; (7.29.0) else the one sentence, no chance
       else h += '<div class="alert ' + (plan.affordable ? 'alert-success' : 'alert-danger') + '" style="margin-top:10px;">' + (plan.affordable
         ? '<strong>Affordable.</strong> Cash ' + gbp(Math.round(plan.cash)) + ' + ' + plan.orders.length + ' rungs ' + gbp(Math.round(plan.giltsCost)) + ' = <strong>' + gbp(Math.round(plan.total)) + '</strong> of your ' + gbp(Math.round(p.pot + (p.isaHold ? 0 : (p.isa || 0)))) + (p.isaHold && p.isa ? ' (ISA held aside)' : '') + ' → ' + gbp(Math.round(plan.spare)) + ' left over.'
         : '<strong>Not affordable as it stands:</strong> ' + budEsc(plan.reason || '') + '. Every £1k a year across the whole plan is roughly £27k; the cheapest years to trim are the early ones (they cost nearly £1 per £1), the dearest to add are the late ones (about 55p per £1).') + '</div>';
@@ -8992,9 +8963,7 @@
       let over = { ...settings, strategyId: id, strategyParams: prm, ...cutPatch };   // the what-if names its own strategy: planFromSettings reads the dials as that strategy's (6.13.5)
       if (id === 'pots-and-valves' || id === 'buckets-in-order') over = applyAllocDials(over);
       const p = strategyPlanFor(over, prm.essentialsAnnual);
-      const undialled = !Object.values(d || {}).some((v) => v != null);
-      const ownHeld = !!(T && T.held && settings.strategyId === id && undialled);   // (7.32.0) the plan's own way, tested on what is held
-      const r = stressTestStrategy(id, ownHeld ? { ...p, held: T.held.held } : p); const docOwn = id === 'gilt-rotation' && settings.strategyId === id && undialled && !T ? await lockedPlanLadder(settings) : null;   // a locked rotation plan's own way: its sheet is the document's (7.12.0)
+      const undialled = !Object.values(d || {}).some((v) => v != null); const docOwn = id === 'gilt-rotation' && settings.strategyId === id && undialled && !T ? await lockedPlanLadder(settings) : null; const ownHeld = !!(T && T.held && settings.strategyId === id && undialled); const r = stressTestStrategy(id, ownHeld ? { ...p, held: T.held.held } : p);   // a locked rotation plan's own way: its sheet is the document's (7.12.0)
       let h = '<div class="card"><h2>' + budEsc(STRATEGY_NAMES[id]) + ' <span class="hint" style="font-weight:normal;font-size:13px;">— ' + budEsc(spec.tag) + '</span></h2><p style="font-size:14px;margin:0 0 4px;">' + spec.intro + '</p>';
       if (!r.affordable) {
         const short = r.shortfall || 0; const perK = 27000;

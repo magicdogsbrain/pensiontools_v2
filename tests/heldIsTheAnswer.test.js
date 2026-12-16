@@ -36,7 +36,8 @@ import { ladderAtDayPricesOf, DAY_CURVE } from '../src/services/LadderAtDayPrice
 import { ENGINE_VERSION } from '../src/strategies/version.js';
 import { namedStartRows } from '../src/services/NamedStarts.js';
 import { historyTabHtml } from '../src/ui/oneAnswerView.js';
-import { oneAnswer } from '../src/services/OneAnswer.js';
+import { oneAnswer, pctText, RUIN_BARS } from '../src/services/OneAnswer.js';
+import { heldCardHeadHtml, tryOnHeldOf, tryHeldLineHtml } from '../src/ui/heldPages.js';
 import { SCHEMA_VERSION } from '../src/storage/schema.js';
 
 const MC = 120, STRIDE = 24;
@@ -179,6 +180,24 @@ describe('History\'s named starts on what is held', () => {
     expect(h).toMatch(/what you hold (paid every year in full|ran short from \d+)/);
     expect(h).not.toMatch(/bought by contract|undefined|NaN/);
     expect(one.r.asHeld).toBe(true);
+  }, 120_000);
+});
+
+describe('The Stress tester\'s card and Try a strategy on what is held', () => {
+  it('the card says nothing is bought again; a try on what is held unless the way or the pots change', () => {
+    const { T, one } = answerOf(lee());
+    const head = text(heldCardHeadHtml(one.r, { pctText, RUIN_BARS }));
+    expect(head).toMatch(/^Tested on what you hold: nothing is bought again\./);
+    expect(head).toMatch(/of 1,470 real histories|of [\d,]+ real histories/);
+    expect(head).not.toMatch(/bought today|no uncertainty|undefined|NaN/);
+    expect(heldCardHeadHtml({ ...one.r, asHeld: false }, { pctText, RUIN_BARS })).toBeNull();
+    expect(tryOnHeldOf(T, [{ id: 'income' }]).onHeld).toBe(true);
+    expect(tryOnHeldOf(T, [{ id: 'income' }]).extra.held).toBe(T.held.held);
+    for (const id of ['way', 'pot', 'isa', 'isaPolicy']) expect(tryOnHeldOf(T, [{ id }])).toEqual({ onHeld: false, extra: {} });
+    const esc = (x) => x;
+    expect(tryHeldLineHtml(T, true, { esc, potsNote: 'P' })).toContain(T.words);
+    expect(tryHeldLineHtml(T, false, { esc, potsNote: 'P' })).toBe('<p class="hint" data-try-from-pots="1">P</p>');
+    expect(tryHeldLineHtml({ ...T, held: null }, true, { esc, potsNote: 'P' })).toBe('');
   }, 120_000);
 });
 

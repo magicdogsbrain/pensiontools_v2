@@ -1,11 +1,11 @@
 /**
- * A sweep: open every page of a plan that the register (facts.js) names, in one view or both, read every fact each
- * page states, and look each page over for the never-list. Returns the readings by fact, so a scenario can hold one fact
+ * A sweep: open every page of the planner that the register (facts.js) names, read every fact each page states, and look
+ * each page over for the never-list. Returns the readings by fact, so a scenario can hold one fact
  * to one value across pages (SAME), and the never-list findings by page.
  */
 import { FACTS } from './facts.js';
 import { fact, neverOnAnyPage, placesOf } from './read.js';
-import { planPage, fullPage, settled } from './routes.js';
+import { fullPage } from './routes.js';
 
 /** The pages of a view the register names for these facts (all facts by default), in the register's order. */
 export function pagesFor(view, ids = Object.keys(FACTS)) {
@@ -15,28 +15,23 @@ export function pagesFor(view, ids = Object.keys(FACTS)) {
 }
 
 /**
- * Reads `ids` on every page of `views` for the plan. A simple page is read once it has settled; a full-view page is
- * given `fullWait` for its figures to appear. Readings: { [id]: [{ where, value, raw }] } (a page that does not state
- * the fact is left out); never: [{ where, found }].
+ * Reads `ids` on every page of the planner that names them, for the plan open (`planId` names it in the report only).
+ * Each page is given `fullWait` for its figures to appear. Readings: { [id]: [{ where, value, raw }] } (a page that does
+ * not state the fact is left out); never: [{ where, found }].
  */
-export async function sweep(page, planId, { views = ['simple', 'full'], ids = Object.keys(FACTS), simpleWait = 2_500, fullWait = 8_000, pages = null } = {}) {
+export async function sweep(page, planId, { views = ['full'], ids = Object.keys(FACTS), fullWait = 8_000, pages = null } = {}) {
   const readings = Object.fromEntries(ids.map((id) => [id, []]));
   const never = [];
   for (const view of views) {
     for (const name of pages?.[view] || pagesFor(view, ids)) {
-      const where = `${view === 'simple' ? 'simple' : 'full view'} ${name}`;
-      if (view === 'simple') {
-        await planPage(page, planId, name);
-        await settled(page).catch(() => {});
-      } else {
-        if (!(await fullPage(page, name))) continue;     // a tab this plan's stage does not show
-      }
+      const where = `full view ${name}`;
+      if (!(await fullPage(page, name))) continue;     // a tab this plan's stage does not show
       for (const id of ids) {
         if (!placesOf(FACTS[id], view).some((p) => p.page === name)) continue;
-        const got = await fact(page, id, { view, page: name, timeout: view === 'simple' ? simpleWait : fullWait });
+        const got = await fact(page, id, { view, page: name, timeout: fullWait });
         if (got && got.value !== null) readings[id].push({ where, value: got.value, raw: got.raw });
       }
-      const found = await neverOnAnyPage(page, { view });
+      const found = await neverOnAnyPage(page);
       if (found.length) never.push({ where, found });
     }
   }

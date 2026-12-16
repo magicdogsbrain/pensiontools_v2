@@ -59,11 +59,11 @@ export const QUESTIONS = Object.freeze([
   { id: 'L13', stage: 'living', text: 'Does money I expect count once?', asked: 'whether money expected counts once', owner: 'HOLD', screen: 'Your plan\'s mix', sc: [], why: 'needs a design from its owner before there is a reading to pin', was: 'P' },
   { id: 'L14', stage: 'living', text: 'A gilt I listed has matured. What does the site say?', asked: 'what the site says of a gilt that has matured', owner: 'HOLD', screen: 'What you hold', sc: [], why: 'needs a design from its owner before there is a reading to pin', was: 'N' },
   // Couples
-  { id: 'C1', stage: 'couples', text: 'Together, do we have enough, and until whose age?', asked: 'whether together there is enough, and until whose age', owner: 'COUPLE', screen: 'Your household; Household tab', sc: ['s12'], was: 'P' },
+  { id: 'C1', stage: 'couples', text: 'Together, do we have enough, and until whose age?', asked: 'whether together there is enough, and until whose age', owner: 'COUPLE', screen: 'Your household; Household tab', sc: [], why: 'not built yet for the planner: s12 asked it on the retired question pages (the simple view), and its planner walk does not ask it yet', was: 'P' },
   { id: 'C2', stage: 'couples', text: 'Who draws what, to pay least tax?', asked: 'who draws what to pay least tax', owner: 'COUPLE', screen: 'Who draws what (both views)', sc: [], why: 'needs a design from its owner before there is a reading to pin', was: 'P' },
   { id: 'C3', stage: 'couples', text: 'If one of us dies first, what does the other have?', asked: 'what the other has if one of them dies first', owner: 'COUPLE', screen: 'Survivor check', sc: ['s24'], was: 'P' },
-  { id: 'C4', stage: 'couples', text: 'One of us stops a year earlier. What changes for both?', asked: 'what changes for both when one stops a year earlier', owner: 'COUPLE', screen: 'About you and when → household', sc: ['s12'], was: 'P' },
-  { id: 'C5', stage: 'couples', text: 'Where do I see both of us, from either plan, in either view?', asked: 'where both of them are seen, from either plan, in either view', owner: 'COUPLE', screen: 'Home tile; Household tab', sc: ['s12'], was: 'P' },
+  { id: 'C4', stage: 'couples', text: 'One of us stops a year earlier. What changes for both?', asked: 'what changes for both when one stops a year earlier', owner: 'COUPLE', screen: 'About you and when → household', sc: [], why: 'not built yet for the planner: s12 asked it on the retired question pages (the simple view), and its planner walk does not ask it yet', was: 'P' },
+  { id: 'C5', stage: 'couples', text: 'Where do I see both of us, from either plan, in either view?', asked: 'where both of them are seen, from either plan, in either view', owner: 'COUPLE', screen: 'Home tile; Household tab', sc: [], why: 'not built yet for the planner: s12 asked it on the retired question pages (the simple view), and its planner walk does not ask it yet', was: 'P' },
   // Changing their mind
   { id: 'X1', stage: 'changing', text: 'What if £2,500, or stop at 58, or 65?', asked: 'what another income or stop age would do', owner: 'SAVER', screen: 'Answer "Try a change"; plan', sc: ['s02'], was: 'P' },
   { id: 'X2', stage: 'changing', text: 'I changed the stop age or the income on one page. Does every page follow?', asked: 'whether every page follows a change of stop age or income', owner: 'FACTS', screen: 'Every plan page, both views', sc: ['s02', 's05', 's26'], was: 'P' },
@@ -91,25 +91,29 @@ export const QUESTIONS = Object.freeze([
   { id: 'H0', stage: 'harness', text: 'Does the harness say plainly what went wrong?', asked: 'whether the harness says plainly what went wrong', owner: 'TESTS', screen: 'none', sc: ['s00'], was: 'Y', harness: true }
 ]);
 
-/** Every scenario of the brief (3.3). `built`: its spec file exists. Part 2 (s13 to s25) is a later sitting. */
+/**
+ * Every scenario of the brief (3.3). `built`: its spec file exists. Part 2 (s13 to s25) is a later sitting. s01 to s05,
+ * s07, s08, s10, s11, s13 and s26 were built on the retired question pages (the simple view) and went with them after 7.32.0:
+ * not built yet for the planner, the people and their questions kept.
+ */
 export const SCENARIOS = Object.freeze({
   s00: { file: 's00-harness.spec.js', who: 'the harness', built: true, part: 1 },
-  s01: { file: 's01-jo-pay-in.spec.js', who: 'Jo, 33', built: true, part: 1 },
-  s02: { file: 's02-jo-keeps-and-changes.spec.js', who: 'Jo, 33', built: true, part: 1 },
-  s03: { file: 's03-sam-pay-in-units.spec.js', who: 'Sam, 45', built: true, part: 1 },
-  s04: { file: 's04-sam-a-year-later.spec.js', who: 'Sam, 45', built: true, part: 1 },
-  s05: { file: 's05-sam-stops-later.spec.js', who: 'Sam, 45', built: true, part: 1 },
+  s01: { file: null, who: 'Jo, 33', built: false, part: 1 },
+  s02: { file: null, who: 'Jo, 33', built: false, part: 1 },
+  s03: { file: null, who: 'Sam, 45', built: false, part: 1 },
+  s04: { file: null, who: 'Sam, 45', built: false, part: 1 },
+  s05: { file: null, who: 'Sam, 45', built: false, part: 1 },
   s06: { file: 's06-checker-sweep.spec.js', who: 'the checker', built: true, part: 1, seeded: true },
-  s07: { file: 's07-kim-first-months.spec.js', who: 'Kim, 62', built: true, part: 1 },
-  s08: { file: 's08-kim-this-month.spec.js', who: 'Kim, 62', built: true, part: 1 },
+  s07: { file: null, who: 'Kim, 62', built: false, part: 1 },
+  s08: { file: null, who: 'Kim, 62', built: false, part: 1 },
   s09: { file: 's09-alex-totals-only.spec.js', who: 'Alex, 57', built: true, part: 1 },
-  s10: { file: 's10-alex-gilts-for-cash-years.spec.js', who: 'Alex, 64', built: true, part: 1 },
-  s11: { file: 's11-sam-moving.spec.js', who: 'Sam, 59', built: true, part: 1 },
+  s10: { file: null, who: 'Alex, 64', built: false, part: 1 },
+  s11: { file: null, who: 'Sam, 59', built: false, part: 1 },
   s12: { file: 's12-couple-stops-earlier.spec.js', who: 'Kim, 66 and Sam, 61', built: true, part: 1 },
-  s13: { file: 's13-pat-late-starter.spec.js', who: 'Pat, 52', built: true, part: 2 },
+  s13: { file: null, who: 'Pat, 52', built: false, part: 2 },
   ...Object.fromEntries(['s14', 's15', 's16', 's17', 's18', 's19', 's20', 's21', 's22', 's23', 's24', 's25'].map((s) => [s, { file: null, who: null, built: false, part: 2 }])),
   // round 3 (7.12.0): Jo's sentence followed through, five changes of mind, both views
-  s26: { file: 's26-jo-changes-her-mind.spec.js', who: 'Jo, 33', built: true, part: 2 },
+  s26: { file: null, who: 'Jo, 33', built: false, part: 2 },
   // 7.14.0: the Review read on a locked plan with months recorded
   s27: { file: 's27-pat-reads-the-review.spec.js', who: 'Pat, 63', built: true, part: 2 }
 });

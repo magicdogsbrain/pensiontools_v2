@@ -14,7 +14,7 @@
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, PROD, REPO, V7_PATH, CLASSIC_PATH, plannerDrawn, CI_FACTOR } from './helpers/app.js';
+import { test, expect, PROD, REPO, CLASSIC_PATH, plannerDrawn, CI_FACTOR, plant } from './helpers/app.js';
 import { OPEN_PLACE_KEY, makeRequest } from '../src/services/OpenPlace.js';
 
 test.use({ outside: 'block' });
@@ -35,12 +35,10 @@ async function save(page, name, locator) {
   writeFileSync(join(OUT, name + '-' + page.viewportSize().width + '.txt'), text);
 }
 
-async function plant(page, plan, place) {
-  await page.goto(PROD + V7_PATH + '#/');
-  await expect(page.locator('#app [data-screen]')).toBeVisible();
+async function plantPlan(page, plan, place) {
   const request = makeRequest({ planId: plan.id, place, back: '#/plans', at: NOW });
   expect(request).not.toBeNull();
-  await page.evaluate(([k, text, rk, req]) => { sessionStorage.setItem(k, text); sessionStorage.setItem(rk, req); }, [GUEST_KEY, JSON.stringify([plan]), OPEN_PLACE_KEY, request]);
+  await plant(page, { session: { [GUEST_KEY]: JSON.stringify([plan]), [OPEN_PLACE_KEY]: request } });
   await page.goto(PROD + CLASSIC_PATH);
   await expect(page.locator('#mainApp')).toBeVisible({ timeout: 45_000 });
   await plannerDrawn(page);
@@ -61,7 +59,7 @@ test.describe('Facts put right on a locked plan, without unlocking', () => {
     await page.clock.setFixedTime(new Date(NOW));
 
     await test.step('Jo: the Review\'s notice and its link', async () => {
-      await plant(page, planOf('facts-jo-final-salary', 'FactsJo01'), 'settings');
+      await plantPlan(page, planOf('facts-jo-final-salary', 'FactsJo01'), 'settings');
       const card = page.locator('#ssFactCard');
       await expect(card).toBeVisible({ timeout: 45_000 * CI_FACTOR });
       await expect(card).toContainText('Facts you can put right without unlocking');
@@ -112,7 +110,7 @@ test.describe('Facts put right on a locked plan, without unlocking', () => {
     });
 
     await test.step('Sam: the State Pension forecast', async () => {
-      await plant(page, planOf('facts-sam-state-pension', 'FactsSam02'), 'settings');
+      await plantPlan(page, planOf('facts-sam-state-pension', 'FactsSam02'), 'settings');
       const before = await stored(page, 'FactsSam02');
       const card = page.locator('#ssFactCard');
       await expect(card.locator('[data-fact-line="statePension"]')).toHaveText('£10,686 a year from 9 October 2030', { timeout: 45_000 * CI_FACTOR });
@@ -135,7 +133,7 @@ test.describe('Facts put right on a locked plan, without unlocking', () => {
     });
 
     await test.step('Pat: the lump sum a year later', async () => {
-      await plant(page, planOf('facts-pat-lump-sum', 'FactsPat03'), 'settings');
+      await plantPlan(page, planOf('facts-pat-lump-sum', 'FactsPat03'), 'settings');
       const before = await stored(page, 'FactsPat03');
       const card = page.locator('#ssFactCard');
       await expect(card.locator('[data-fact-line="lumpSums"]')).toHaveText('£36,000 (Inheritance) in 2027/28, into ISAs and savings', { timeout: 45_000 * CI_FACTOR });

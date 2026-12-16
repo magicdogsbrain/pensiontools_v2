@@ -1,103 +1,28 @@
 /**
- * s12 · Kim, 66 and Sam, 61 · C1, C4, C5 · Sam stops at 62 instead of 63 · COUPLE
+ * s12 · Kim, 66 and Sam, 61 · X8 · two plans in one account, typed into the planner · COUPLE, VIEWS
  *
- * One account, two plans made on the screen: Kim's ("Already retired: will it last?": £280,000 in a pension, £40,000 in
- * an ISA, a final-salary pension of £6,000 a year, a State Pension of £221.20 a week) and Sam's ("Am I saving enough?":
- * £150,000, £300 a month from take-home pay and £200 from the employer, stopping at 63). Sam links the two from Sam's
- * plan and runs the household check; then Sam stops at 62 on "About you and when" and checks again. Worked by hand:
- *   a year less of paying in   (375 + 200) × 12 = 6,900: Sam's pot at 62 is at least that below the pot at 63
- *   the household's start      Kim's 280,000 + 40,000 = 320,000, plus Sam's pot at 62 read from Sam's plan
- *   the verdict                for p %, "N in 20" with N = round(p ÷ 5)
+ * One account, two plans made in the planner's wizard: Kim's (already retired: £280,000 in a pension, £40,000 in an ISA)
+ * and Sam's (still saving: £150,000, £300 a month from take-home pay and £200 from the employer, stopping at 63). What
+ * each types stays after a reload; Will it last?'s Try a strategy starts from each one's own figures; the household check
+ * from Sam's plan, with Kim's, runs on both plans: Kim's pots 280,000 + 40,000 = £320,000 on the page.
+ * (Until 7.32.0 a first test made both plans from the retired question pages and asked C1, C4 and C5 there: whether
+ * together they have enough, and what Sam stopping a year earlier changes. Those questions wait for the planner.)
  */
 import { test, expect } from '@playwright/test';
 import { ask } from './ask.js';
 import { accountFor, made, plansOf } from './account.js';
-import { at, signIn, openSimple, answer, keep, planPage, settled, editAndSave, fullPage, fullWizard, typeBox, savedLine } from './routes.js';
-import { visibleText, moneyAll, fact, neverOnAnyPage } from './read.js';
-import { knownUnanswered } from './known.js';
+import { at, signIn, fullPage, fullWizard, typeBox, savedLine } from './routes.js';
+import { visibleText, moneyAll } from './read.js';
 import { KIM66, SAM61 } from './people.js';
-import { goingIn } from './hand/money.js';
-import { leastMove, nIn20 } from './hand/growth.js';
 import { readFileSync } from 'node:fs';
 
 const VERSION = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
-const ROUTE = { path: 'both plans made in one account > Sam\'s household page: link Kim\'s plan > check > Sam\'s About: stop 62 > check again; both plans, both views', who: 'signed in', asked: 'whether together they have enough, and what Sam stopping a year earlier changes' };
-const KIM_D = { numbers: { stopped: 'yes', 'you.age': KIM66.age, 'you.pot': KIM66.pot, savings: KIM66.isa, 'you.taxFreeTaken': 'yes', 'you.statePension.kind': 'forecast', 'you.statePension.yearly': Math.round(KIM66.statePensionWeekly * 52), 'you.finalSalary.has': true, 'you.finalSalary.yearly': KIM66.finalSalary, 'you.finalSalary.fromAge': 60 }, spend: { 'spend.amount': 2200 } };
-const SAM_B = { numbers: { 'you.age': SAM61.age, 'you.pot': SAM61.pot, 'you.payIn.kind': 'split', 'you.payIn.own': SAM61.fromTakeHome, 'you.payIn.employer': SAM61.employer, 'stop.age': SAM61.stopAge }, spend: { 'spend.amount': 1800 } };
-
-/** The household check on a plan's household page: pressed, and its result read. */
-async function check(page, planId) {
-  await planPage(page, planId, 'household');
-  await page.getByTestId('plan.household.check').click();
-  await page.getByTestId('plan.household.headline').waitFor({ timeout: 120_000 });
-  await settled(page).catch(() => {});
-  return visibleText(page);
-}
-
-test('s12 · Kim and Sam: Sam stops at 62 instead of 63, and the household check follows', async ({ page }) => {
-  knownUnanswered('s12');
-  test.setTimeout(420_000);
-  const me = await made(accountFor({ name: 'Kim and Sam' }), { lastSeenVersion: VERSION, view: 'simple' });
-  await ask({ name: 'Kim, 66 and Sam, 61' }, 'C4', ROUTE, async (q) => {
-    await at(page);
-    await q.step('sign in', () => signIn(page, me));
-    const kim = await q.step('Kim\'s plan: Will it last? > Keep', async () => { await openSimple(page, '#/d/numbers'); await answer(page, 'd', KIM_D); return keep(page, 'd'); });
-    const sam = await q.step('Sam\'s plan: Am I saving enough? > Keep as a new plan', async () => { await openSimple(page, '#/b/numbers'); await answer(page, 'b', SAM_B); return keep(page, 'b'); });
-    await q.step('Sam\'s household page: link Kim\'s plan', async () => {
-      await planPage(page, sam, 'household');
-      const pick = page.getByTestId('plan.household.link.choice');
-      const options = await pick.locator('option').evaluateAll((os) => os.map((o) => ({ value: o.value, text: o.textContent })));
-      const kimOption = options.find((o) => o.value && o.value === kim) || options.find((o) => /62|66|2,200|Kim/.test(o.text) && o.value);
-      await pick.selectOption(kimOption ? kimOption.value : { index: 1 });
-      await page.getByTestId('plan.household.link').click();
-    });
-    const p63 = await q.step('Sam\'s pot at 63, on Sam\'s plan', async () => { await planPage(page, sam, 'plan'); await settled(page).catch(() => {}); return (await fact(page, 'pot.atStop', { page: 'plan' }))?.value ?? null; });
-    const before = await q.step('the household check', () => check(page, sam));
-    // the second walk (walker 8): "pensions go to them free of tax before 75" beside a death at 76, which the check never
-    // did: the pension inherited is added to the survivor's pension and taxed as it is drawn, and the page says so
-    q.never('the household page, "If one of you dies first"', ['free of tax before 75', 'inherited free of tax'].filter((w) => before.includes(w)), { must: 'what the check does with an inherited pension, never "free of tax" as the check', owner: 'COUPLE' });
-    q.reach('the inherited pension said as added to the survivor\'s pension and taxed as it is drawn', /pension inherited is added to the pension in their name and taxed as it is drawn/.test(before), { did: before.split('\n').find((l) => /inherit/i.test(l)) || 'no word of the inheritance', owner: 'COUPLE' });
-    // C5: the link shows from Kim's plan too, in both views
-    await q.step('Kim\'s household page', async () => { await planPage(page, kim, 'household'); await settled(page).catch(() => {}); });
-    const fromKim = await visibleText(page);
-    q.reach('the link to Sam\'s plan, from Kim\'s plan', /linked|together|household/i.test(fromKim) && !/(not linked|no other plan)/i.test(fromKim), { did: fromKim.split('\n').filter((l) => /link/i.test(l)).slice(0, 2).join(' / ') || 'no word of the link', owner: 'COUPLE' });
-    const fullHousehold = await q.step('the full view, Household', async () => (await fullPage(page, 'household')) ? page.locator('body').innerText() : '');
-    q.reach('both plans on the full view\'s Household tab', /linked|both plans|together/i.test(fullHousehold), { did: fullHousehold ? 'the tab names no link' : 'no Household tab', owner: 'COUPLE' });
-
-    // C4: Sam stops at 62
-    await q.step('Sam\'s About: stop at 62', () => editAndSave(page, sam, 'about', 'stopAge', SAM61.stopAgeLater));
-    const p62 = await q.step('Sam\'s pot at 62, on Sam\'s plan', async () => { await planPage(page, sam, 'plan'); await settled(page).catch(() => {}); return (await fact(page, 'pot.atStop', { page: 'plan' }))?.value ?? null; });
-    q.follows('Sam\'s pot at the stop, 63 against 62', p62, p63, leastMove(1, 12 * (goingIn(SAM61.fromTakeHome) + SAM61.employer)), { byHand: '(375 + 200) × 12 = 6,900 a year less going in', owner: 'COUPLE' });
-    // (7.12.0, lead decision 9; the second walk: "132.3% of your pay in all") no pay-in past all of Sam's pay is offered
-    await q.step('Sam\'s home after the stop moved to 62', async () => { await planPage(page, sam, 'home'); await settled(page).catch(() => {}); });
-    const samHome = await visibleText(page);
-    const overPay = [...samHome.matchAll(/([\d.]+)% of your pay/g)].filter((m) => Number(m[1]) > 100).map((m) => m[0]);
-    q.never('Sam\'s home', overPay, { must: 'no share of pay above all of Sam\'s pay', byHand: 'Sam\'s own part can be no more than the £38,000 a year Sam earns', owner: 'SAVER' });
-    const after = await q.step('check again', () => check(page, sam));
-    if (p62 !== null) {
-      // (7.20.0) Kim's pots are counted now and Sam's at the stop: two dates, so the page says each and never adds them up
-      const start = KIM66.pot + KIM66.isa;
-      q.reach(`the household's starting pots, £${start.toLocaleString('en-GB')} (Kim's, now) and £${p62.toLocaleString('en-GB')} (Sam's at 62)`, moneyAll(after).some((v) => Math.abs(v - start) <= 1000) && moneyAll(after).some((v) => Math.abs(v - p62) <= 1000), { did: `sums on the page: ${moneyAll(after).slice(0, 8).map((v) => `£${v.toLocaleString('en-GB')}`).join(', ')}`, byHand: `320,000 (Kim's) and £${p62.toLocaleString('en-GB')} (Sam's at 62), two dates`, owner: 'COUPLE' });
-      q.never('the household check', moneyAll(after).filter((v) => Math.abs(v - (start + p62)) <= 1000).map((v) => `£${v.toLocaleString('en-GB')}`), { must: 'no sum of two pots counted at different dates', owner: 'COUPLE' });
-    }
-    // the verdict's words and its percentage agree
-    const v = /(\d{1,3})%/.exec(after); const n = /(\d+) (?:times )?in 20\b/.exec(after);   // (7.20.0) never "… in 2027/28", a tax year
-    if (v && n) q.exact(`the verdict's "N in 20" for ${v[1]}%`, Number(n[1]), nIn20(Number(v[1])), { byHand: `round(${v[1]} ÷ 5)`, owner: 'MEASURE' });
-    // whose age, and both chances after "check again"
-    const flat = (await visibleText(page, 'plan.household.result')).replace(/\s+/g, ' ');
-    const ages = [...flat.matchAll(/(?:until|to|at) (?:age )?(\d{2})\b(?! ·)/g)].map((m) => flat.slice(Math.max(0, m.index - 30), m.index + m[0].length + 15).trim());
-    q.never('the household check\'s result', ages.filter((s) => !/Kim|Sam/.test(s)).slice(0, 3), { must: 'every age said with whose it is', owner: 'COUPLE' });
-    q.reach('the chance before and after the change, both on the page', (after.match(/\d+ (?:times )?in 20|\d{1,3}%/g) || []).length >= 2 && /before|was|now/i.test(after), { did: 'one chance only', owner: 'COUPLE' });
-    q.never('the household check', [...await neverOnAnyPage(page), ...(/\bUntil \d\b/.test(before) ? ['Until <plan year>'] : [])]);
-  });
-});
-
-// ---- 7.12.0 (the second walk, Kim and Sam in the full view): what is typed stays, and every answer uses it -------------
+// ---- 7.12.0 (the second walk, Kim and Sam in the planner): what is typed stays, and every answer uses it ---------------
 const ROUTE_FULL = { path: 'the full view\'s wizard: Kim > See if I can afford to retire > Settings: type, Tab, reload; Sam > I\'m still saving > Accumulation, Settings; Sam\'s Household: check with Kim', view: 'full', who: 'signed in', asked: 'whether the figures each typed into the full view are kept and used' };
 
 test('s12 · Kim and Sam in the full view: what each types stays, and Will it last?, Try a strategy and the household check use it', async ({ page }) => {
   test.setTimeout(420_000);
-  const me = await made(accountFor({ name: 'Kim and Sam' }, 'full'), { lastSeenVersion: VERSION, view: 'full' });
+  const me = await made(accountFor({ name: 'Kim and Sam' }, 'full'), { lastSeenVersion: VERSION });
   await ask({ name: 'Kim, 66 and Sam, 61' }, 'X8', ROUTE_FULL, async (q) => {
     await at(page);
     await q.step('sign in', () => signIn(page, me));

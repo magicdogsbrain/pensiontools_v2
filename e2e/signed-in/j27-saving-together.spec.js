@@ -22,7 +22,7 @@ test('two savers linked: Saving together on Household, every press works, nothin
   const { uid } = await makeAccount(ALEX);
   const [a, b] = PEOPLE.sameYear.map((p, i) => ({ ...JSON.parse(JSON.stringify(p)), isActive: i === 0 }));
   await putPlan(uid, a, { now: NOW }); await putPlan(uid, b, { now: NOW });
-  await putSettings(uid, { lastSeenVersion: VERSION, view: 'full' });
+  await putSettings(uid, { lastSeenVersion: VERSION });
   await page.clock.setFixedTime(new Date(NOW));
   await signIn(page, ALEX);
   const before = await storedOf(uid);

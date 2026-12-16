@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { test, expect } from '../helpers/app.js';
 import { clearEmulators, makeAccount, putPlan, putSettings, ALEX, PROJECT } from './emulator.js';
 import { PARITY_TODAY, fixtureNamed } from '../parity/fixtures/plans.js';
-import { waitQuiet } from '../parity/collect.js';
+import { waitQuiet } from './journeys.js';
 import { openFull, closeNews, signIn } from '../scenarios/routes.js';
 import { VERSION } from '../../src/constants.js';
 import { READ_FAULT_WORDS } from '../../src/reading/readFault.js';
@@ -31,7 +31,7 @@ test('a plan the store refuses: the fault is said, no figures, no first-plan wiz
   test.setTimeout(240_000);
   const { uid } = await makeAccount(ALEX);
   for (const p of fixtureNamed('retired-locked-pots').plans()) await putPlan(uid, { ...p, isActive: p.id === 'ParRetiredPots' }, { now: PARITY_TODAY });
-  await putSettings(uid, { lastSeenVersion: VERSION, view: 'full' });
+  await putSettings(uid, { lastSeenVersion: VERSION });
   await page.clock.setFixedTime(new Date(PARITY_TODAY));
   await signIn(page, ALEX);
   await openFull(page);

@@ -1,7 +1,7 @@
 /**
- * Say when you stopped work (6.51.0; research/plan-start.md §7, browser cases a, c and e), without an account. The
- * PUBLISHED build: the planner at / and the preview at /v7/ on one site, so this window's plans (sessionStorage
- * pt_guest_scenarios) are seen by both. The clock is the corpus's: 30 September 2026 (tax year 2026/27).
+ * Say when you stopped work (6.51.0; research/plan-start.md §7, browser cases a and c), without an account, in the planner
+ * on the PUBLISHED build; the plan lives in this window (sessionStorage pt_guest_scenarios). The clock is the corpus's:
+ * 30 September 2026 (tax year 2026/27).
  *
  *  (a) The planner, a draft for Alex (fictional; the corpus's fixture 13 made a draft that does not say when work stopped,
  *      its income from next April): the month box takes October 2023, the plan's income then starts in 2023/24 — the year
@@ -12,15 +12,12 @@
  *  (c) The same draft, saved with next April (7.4.0): read from this tax year, said once in the summary; nothing written by
  *      opening it; locked from the Stress settings, it is locked as it reads — from 2026/27 — with nothing to move. The words
  *      "run-up" and "bridge" appear nowhere.
- *  (e) The preview's "About you and when" on a draft whose start year has passed (offered "update it to today"): the month
- *      work stopped is typed — a past one — the tax year it is in is chosen by default; saved, the offer is gone and the plan
- *      page's stage line is the draft's own.
  *
  * Firebase is never reached: every request outside the site is stopped (`outside: 'block'`).
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, PROD, REPO, FIXED_NOW, V7_PATH, CLASSIC_PATH } from './helpers/app.js';
+import { test, expect, PROD, REPO, FIXED_NOW, CLASSIC_PATH, plant } from './helpers/app.js';
 import { OPEN_PLACE_KEY, makeRequest } from '../src/services/OpenPlace.js';
 
 test.use({ outside: 'block' });
@@ -52,10 +49,8 @@ const storedPlan = (page) => page.evaluate(([k, id]) => JSON.parse(sessionStorag
 /** Plant the plan in the window and open the planner on the Timing block ("When your plan starts"). */
 async function openTiming(page, plan) {
   await page.clock.setFixedTime(new Date(FIXED_NOW));
-  await page.goto(PROD + V7_PATH + '#/');
-  await expect(page.locator('#app [data-screen]')).toBeVisible();
   const request = makeRequest({ planId: PLAN_ID, place: 'about', back: '#/plans', at: FIXED_NOW });
-  await page.evaluate(([k, text, rk, req]) => { sessionStorage.setItem(k, text); sessionStorage.setItem(rk, req); }, [GUEST_KEY, JSON.stringify([plan]), OPEN_PLACE_KEY, request]);
+  await plant(page, { session: { [GUEST_KEY]: JSON.stringify([plan]), [OPEN_PLACE_KEY]: request } });
   await page.goto(PROD + CLASSIC_PATH);
   await expect(page.locator('#mainApp')).toBeVisible({ timeout: 45_000 });
   await expect(page.locator('#ssTimingBlock')).toBeVisible({ timeout: 45_000 });
@@ -101,7 +96,7 @@ test.describe('Say when you stopped work, without an account', () => {
     expect(locked.planDocument.strategy.r.plan.years[0].Y).toBe(2026);
     expect('bridgeCash' in locked.planDocument.assumptions).toBe(false);   // 7.4.2: never written
     const strip = page.locator('.pd-where');
-    // step F5 (lead4.md R8): the strip says the plan year in the words both views say (src/reading/where.js), never "plan year N"
+    // step F5 (lead4.md R8): the strip says the plan year in the words of src/reading/where.js, never "plan year N"
     await expect(strip).toContainText(/Tax year 2026\/27 is 3 years into your plan, which runs \d+ tax years\./);
     const doc = await page.locator('.pd').innerText();
     expect(doc).toContain('Plan started');
@@ -171,55 +166,5 @@ test.describe('Say when you stopped work, without an account', () => {
     expect(tt).not.toMatch(/You have stopped work|set aside|before the plan/);
     noOldWords(tt);
     expect(tt).not.toMatch(/SIPP cash/);
-  });
-
-  test('(e) "About you and when": a past month accepted, its tax year chosen; the out-of-date offer goes, the stage line is the draft\'s', async ({ page }) => {
-    test.setTimeout(180_000);
-    const plan = read('02-pnv-draft');
-    plan.id = 'StopAbout02';
-    plan.planDetails.name = 'Sam’s plan';
-    plan.isActive = true;
-    delete plan.household;
-    plan.stressTool.settings.firstTaxYear = 2025;            // a start that has passed: offered "update it to today"
-    plan.decisionTool.settings.firstTaxYear = 2025;
-    await page.clock.setFixedTime(new Date(FIXED_NOW));
-    await page.goto(PROD + V7_PATH + '#/');
-    await expect(page.locator('#app [data-screen]')).toBeVisible();
-    await page.evaluate(([k, text]) => sessionStorage.setItem(k, text), [GUEST_KEY, JSON.stringify([plan])]);
-    await page.goto(PROD + V7_PATH + '#/plan/StopAbout02/about');
-    await expect(page.locator('#app [data-screen]')).toHaveAttribute('data-screen', 'plan.about');
-    await expect(page.getByTestId('plan.about.stale')).toBeVisible({ timeout: 45_000 });
-    await expect(page.getByTestId('plan.about.stopped.yes')).toBeChecked();
-    // the month work stopped, under "I have stopped work": a past month is taken, and the tax year it is in is chosen
-    await page.getByTestId('plan.about.stopMonth').fill('September 2025');
-    await expect(page.getByTestId('plan.about.startWhen.stop')).toBeChecked();
-    await expect(page.locator('label[for="plan.about.startWhen.stop"]')).toHaveText('2025/26, the tax year you stopped work');
-    await expect(page.locator('[data-line="about.stoppedIn"]')).toHaveText('You stopped work in September 2025.');
-    await expect(page.locator('[data-line="about.started"]')).toContainText('Your plan’s income started in 2025/26.');
-    await page.getByTestId('plan.about.save').click();
-    await expect(page.locator('#app')).toContainText('Saved.', { timeout: 60_000 });
-    const saved = await page.evaluate((k) => JSON.parse(sessionStorage.getItem(k))[0], GUEST_KEY);
-    expect(saved.stressTool.settings).toMatchObject({ stoppedWork: '2025-09', firstTaxYear: 2025, retired: true });
-    expect(saved.decisionTool.settings.firstTaxYear).toBe(2025);
-    // running, not out of date: the offer is gone, and the plan page says what a draft says
-    await expect(page.getByTestId('plan.about.stale')).toHaveCount(0, { timeout: 45_000 });
-    await page.goto(PROD + V7_PATH + '#/plan/StopAbout02');
-    // 7.10.0, each fact once: the headline says it, with no line under it saying it again
-    await expect(page.getByTestId('plan.home.headline')).toHaveText('Living on it. Not locked yet.', { timeout: 45_000 });
-    await expect(page.getByTestId('plan.stageLine')).toHaveCount(0);
-    // the plan's home: never "update it to today"; 7.10.0: the lock is no longer a to-do either — nothing due, said as
-    // nothing due (its months waiting for the lock are said on the Month by month tool); the rail on a page of the plan says
-    // nothing is due
-    await expect(page.locator('[data-todo="draft.stale"]')).toHaveCount(0);
-    await expect(page.locator('[data-todo="lock.first"]')).toHaveCount(0);
-    await expect(page.getByTestId('plan.home.quiet')).toHaveText('Nothing due. You can review your plan whenever you like.');
-    await expect(page.getByTestId('plan.home.tool.month')).toContainText('Months are recorded once the plan is locked');
-    await page.goto(PROD + V7_PATH + '#/plan/StopAbout02/plan');
-    await expect(page.getByTestId('rail.next')).not.toContainText('was set to start in', { timeout: 45_000 });
-    await expect(page.getByTestId('rail.next')).toContainText('Nothing due. You can review your plan whenever you like.');
-    const text = await page.locator('#app').innerText();
-    expect(text).not.toMatch(/\bplan year\b|\byear \d\b|\brun[\s-]?up\b|\bbridge\b/i);
-    const widths = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, win: window.innerWidth }));
-    expect(widths.doc, 'no sideways scroll').toBeLessThanOrEqual(widths.win + 1);
   });
 });

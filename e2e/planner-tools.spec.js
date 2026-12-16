@@ -12,7 +12,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, PROD, REPO, FIXED_NOW, V7_PATH, CLASSIC_PATH, plannerDrawn } from './helpers/app.js';
+import { test, expect, PROD, REPO, FIXED_NOW, CLASSIC_PATH, plannerDrawn, openPlannerWith } from './helpers/app.js';
 import { OPEN_PLACE_KEY, makeRequest } from '../src/services/OpenPlace.js';
 
 test.use({ outside: 'block' });
@@ -33,14 +33,9 @@ const storedPlan = (page) => page.evaluate(([k, id]) => JSON.parse(sessionStorag
 
 async function openTools(page, planted) {
   await page.clock.setFixedTime(new Date(FIXED_NOW));
-  await page.goto(PROD + V7_PATH + '#/');
-  await expect(page.locator('#app [data-screen]')).toBeVisible();
   const request = makeRequest({ planId: PLAN_ID, place: 'test', back: '#/plans', at: FIXED_NOW });
-  await page.evaluate(([k, text, rk, req]) => { sessionStorage.setItem(k, text); sessionStorage.setItem(rk, req); }, [GUEST_KEY, JSON.stringify([planted]), OPEN_PLACE_KEY, request]);
-  await page.goto(PROD + CLASSIC_PATH);
-  await expect(page.locator('#mainApp')).toBeVisible({ timeout: 45_000 });
+  await openPlannerWith(page, { session: { [GUEST_KEY]: JSON.stringify([planted]), [OPEN_PLACE_KEY]: request } });
   await plannerDrawn(page);
-  await page.evaluate(() => { try { window.setView && window.setView('full'); } catch { /* one view */ } });
   await page.evaluate(() => switchToTab('tools'));
   await expect(page.locator('#toolsPage [data-testid="toolsList"]')).toBeVisible({ timeout: 60_000 });
 }

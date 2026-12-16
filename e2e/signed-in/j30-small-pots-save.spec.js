@@ -7,7 +7,7 @@
  */
 import { test, expect, CLASSIC_PATH, PROD } from '../helpers/app.js';
 import { clearEmulators, makeAccount, putSettings, plansOf, ALEX } from './emulator.js';
-import { openAt, signIn } from './journeys.js';
+import { signIn } from './journeys.js';
 import { VERSION } from '../../src/constants.js';
 
 test.beforeEach(async () => { await clearEmulators(); });
@@ -17,10 +17,8 @@ test('a saver with £4,000 in all presses Save Settings, is asked whether the lo
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   const { uid } = await makeAccount(ALEX);
-  await putSettings(uid, { lastSeenVersion: VERSION, view: 'full' });
-  await openAt(page, '#/account');
+  await putSettings(uid, { lastSeenVersion: VERSION });
   await signIn(page, ALEX);
-  await expect(page.getByTestId('account.signIn')).toHaveCount(0, { timeout: 30_000 });
 
   await page.goto(PROD + CLASSIC_PATH);
   const wiz = page.locator('#setupWizard');

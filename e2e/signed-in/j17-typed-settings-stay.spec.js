@@ -6,7 +6,7 @@
  */
 import { test, expect } from '../helpers/app.js';
 import { clearEmulators, makeAccount, putSettings, plansOf, ALEX } from './emulator.js';
-import { openAt, signIn } from './journeys.js';
+import { signIn } from './journeys.js';
 import { CLASSIC_PATH, PROD } from '../helpers/app.js';
 import { VERSION } from '../../src/constants.js';
 
@@ -15,10 +15,8 @@ test.beforeEach(async () => { await clearEmulators(); });
 test('a way of drawing pressed and figures typed on a new plan\'s Settings are still there after the page\'s own presses', async ({ page }) => {
   test.setTimeout(180_000);
   const { uid } = await makeAccount(ALEX);
-  await putSettings(uid, { lastSeenVersion: VERSION, view: 'full' });
-  await openAt(page, '#/account');
+  await putSettings(uid, { lastSeenVersion: VERSION });
   await signIn(page, ALEX);
-  await expect(page.getByTestId('account.signIn')).toHaveCount(0, { timeout: 30_000 });
 
   await page.goto(PROD + CLASSIC_PATH);
   const wiz = page.locator('#setupWizard');
@@ -85,10 +83,8 @@ const saved = (page) => expect(page.getByTestId('settings.saveState')).toHaveTex
 test('figures typed on Settings stay after Tab and a reload, after another sub-tab, and after another plan', async ({ page }) => {
   test.setTimeout(300_000);
   const { uid } = await makeAccount(ALEX);
-  await putSettings(uid, { lastSeenVersion: VERSION, view: 'full' });
-  await openAt(page, '#/account');
+  await putSettings(uid, { lastSeenVersion: VERSION });
   await signIn(page, ALEX);
-  await expect(page.getByTestId('account.signIn')).toHaveCount(0, { timeout: 30_000 });
   await newPlan(page, { age: 66, retired: true, retireAge: 66, start: 'start-stress' });
   await openSettings(page);
 
@@ -140,10 +136,8 @@ test('figures typed on Settings stay after Tab and a reload, after another sub-t
 test('a box with a problem says what beside it, the heading says "Not saved yet", and nothing of it is stored', async ({ page }) => {
   test.setTimeout(240_000);
   const { uid } = await makeAccount(ALEX);
-  await putSettings(uid, { lastSeenVersion: VERSION, view: 'full' });
-  await openAt(page, '#/account');
+  await putSettings(uid, { lastSeenVersion: VERSION });
   await signIn(page, ALEX);
-  await expect(page.getByTestId('account.signIn')).toHaveCount(0, { timeout: 30_000 });
   await newPlan(page, { age: 66, retired: true, retireAge: 66, start: 'start-stress' });
   await openSettings(page);
   await typeIn(page, page.locator('#ssPot'), '-5');
@@ -166,10 +160,8 @@ test('a box with a problem says what beside it, the heading says "Not saved yet"
 test('the Saving tab keeps what is typed: the stop age and the pot today, after a reload, and Settings says the same stop', async ({ page }) => {
   test.setTimeout(240_000);
   const { uid } = await makeAccount(ALEX);
-  await putSettings(uid, { lastSeenVersion: VERSION, view: 'full' });
-  await openAt(page, '#/account');
+  await putSettings(uid, { lastSeenVersion: VERSION });
   await signIn(page, ALEX);
-  await expect(page.getByTestId('account.signIn')).toHaveCount(0, { timeout: 30_000 });
   await newPlan(page, { age: 61, retired: false, retireAge: 63, start: 'start-accumulation' });
   await page.evaluate(() => window.switchToTab('accumulation'));
   await expect(page.locator('#acRetireAge')).toHaveValue('63', { timeout: 30_000 });
@@ -192,10 +184,8 @@ test('the Saving tab keeps what is typed: the stop age and the pot today, after 
 test('a saver\'s pension typed on Settings is the pension today on the Saving tab, and the pot at the stop follows', async ({ page }) => {
   test.setTimeout(240_000);
   const { uid } = await makeAccount(ALEX);
-  await putSettings(uid, { lastSeenVersion: VERSION, view: 'full' });
-  await openAt(page, '#/account');
+  await putSettings(uid, { lastSeenVersion: VERSION });
   await signIn(page, ALEX);
-  await expect(page.getByTestId('account.signIn')).toHaveCount(0, { timeout: 30_000 });
   // Pat (fictional), 52, stopping at 63: £45,000 on the Saving tab, then £52,000 typed on Settings
   await newPlan(page, { age: 52, retired: false, retireAge: 63, start: 'start-accumulation' });
   await page.evaluate(() => window.switchToTab('accumulation'));
@@ -227,10 +217,8 @@ test('a saver\'s pension typed on Settings is the pension today on the Saving ta
 test('a figure typed and the page reloaded at once is saved', async ({ page }) => {
   test.setTimeout(300_000);
   const { uid } = await makeAccount(ALEX);
-  await putSettings(uid, { lastSeenVersion: VERSION, view: 'full' });
-  await openAt(page, '#/account');
+  await putSettings(uid, { lastSeenVersion: VERSION });
   await signIn(page, ALEX);
-  await expect(page.getByTestId('account.signIn')).toHaveCount(0, { timeout: 30_000 });
   await newPlan(page, { age: 50, retired: false, retireAge: 60, start: 'start-accumulation' });
   await page.evaluate(() => window.switchToTab('accumulation'));
   await expect(page.locator('#acRetireAge')).toHaveValue('60', { timeout: 30_000 });

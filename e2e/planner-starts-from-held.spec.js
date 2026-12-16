@@ -3,17 +3,17 @@
  * (12 December 2026). A made-up plan kept in this window: Alex typed a small pension (£40,000) when young, kept a saving
  * record every year after (£412,000 and an ISA of £25,000 by November 2026), then stopped work; the plan is not locked.
  *
- *   - the full view's Stress tester says its starting balances are what Alex holds, from the November record, with those pots
+ *   - the Stress tester says its starting balances are what Alex holds, from the November record, with those pots
  *   - Settings: the pension box holds that figure, with the same words beside it
  *   - the Review says the same figures and where they came from, never "the plan's own starting figures"
- *   - the simple view's lock writes the pots it was priced on into the plan and its document says where they came from
- *   - the full view's plan document says "Priced on £412,000, from your record for November 2026", and the Review of the
+ *   - the lock (Stress tester → Settings) writes the pots it was priced on into the plan and its document says where they came from
+ *   - the plan document says "Priced on £412,000, from your record for November 2026", and the Review of the
  *     locked plan says its figures are the ones it was priced on, from that record
  * No sideways scroll. Firebase is never reached: every request outside the site is stopped (`outside: 'block'`).
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, PROD, REPO, V7_PATH, CLASSIC_PATH, plannerDrawn, CI_FACTOR } from './helpers/app.js';
+import { test, expect, PROD, REPO, CLASSIC_PATH, plannerDrawn, CI_FACTOR, plant } from './helpers/app.js';
 import { OPEN_PLACE_KEY, makeRequest } from '../src/services/OpenPlace.js';
 
 test.use({ outside: 'block' });
@@ -26,11 +26,9 @@ const storedPlan = (page) => page.evaluate(([k, id]) => JSON.parse(sessionStorag
 const noSideways = async (page) => { const w = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, win: window.innerWidth })); expect(w.doc, 'no sideways scroll').toBeLessThanOrEqual(w.win); };
 
 async function openPlanner(page, place) {
-  await page.goto(PROD + V7_PATH + '#/');
-  await expect(page.locator('#app [data-screen]')).toBeVisible();
   const request = makeRequest({ planId: ID, place, back: '#/plans', at: NOW });
   expect(request).not.toBeNull();
-  await page.evaluate(([rk, req]) => { sessionStorage.setItem(rk, req); }, [OPEN_PLACE_KEY, request]);
+  await plant(page, { session: { [OPEN_PLACE_KEY]: request } });
   await page.goto(PROD + CLASSIC_PATH);
   await expect(page.locator('#mainApp')).toBeVisible({ timeout: 45_000 });
   await plannerDrawn(page);
@@ -40,10 +38,8 @@ test.describe('A plan that starts drawing starts from what you hold, without an 
   test('the Stress tester and the Review start from the November record and say so; the lock writes it down; the document says it', async ({ page }) => {
     test.setTimeout(300_000);
     await page.clock.setFixedTime(new Date(NOW));
-    await page.goto(PROD + V7_PATH + '#/');
-    await expect(page.locator('#app [data-screen]')).toBeVisible();
-    await page.evaluate(([k, text]) => { sessionStorage.setItem(k, text); }, [GUEST_KEY, JSON.stringify([plan()])]);
-    const planted = JSON.stringify(await storedPlan(page));
+    await plant(page, { session: { [GUEST_KEY]: JSON.stringify([plan()]) } });
+    const planted = JSON.stringify(plan());   // what is planted in the window, before any page has opened
 
     await test.step('the Stress tester: the starting balances are what Alex holds, from the November record', async () => {
       await openPlanner(page, 'test');
@@ -73,12 +69,11 @@ test.describe('A plan that starts drawing starts from what you hold, without an 
     });
 
     await test.step('the lock: priced on £412,000 from the November record, the pots written into the plan', async () => {
-      await page.goto(PROD + V7_PATH + '#/plan/' + ID + '/lock');
-      await expect(page.locator('#app [data-screen]')).toHaveAttribute('data-screen', 'plan.lock', { timeout: 45_000 });
-      await page.getByTestId('plan.lock.lock').click();
-      await page.getByTestId('plan.lock.confirm').click();
-      await page.waitForURL((u) => new URL(u).hash === '#/plan/' + ID + '/plan', { timeout: 120_000 * CI_FACTOR });
-      await expect(page.getByTestId('plan.plan.toast')).toBeVisible({ timeout: 60_000 });
+      // from Stress tester → Settings: "Lock plan & create the plan document", confirmed; the plan document opens
+      await openPlanner(page, 'about');
+      await page.locator('#ssLockBtn').click();
+      await page.getByRole('button', { name: 'Lock the plan', exact: true }).click();
+      await expect(page.locator('.pd-where')).toBeVisible({ timeout: 120_000 * CI_FACTOR });
       const s = await storedPlan(page);
       expect(s.decisionTool.settings.locked).toBe(true);
       expect(s.planDocument.pots).toMatchObject({ sipp: 412000, isa: 25000, from: 'saving', asOf: '2026-11' });

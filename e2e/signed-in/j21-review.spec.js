@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, REPO, FIXED_NOW, CLASSIC_PATH, PROD } from '../helpers/app.js';
 import { clearEmulators, makeAccount, putPlan, putSettings, plansOf, ALEX } from './emulator.js';
-import { openAt, signIn } from './journeys.js';
+import { signIn } from './journeys.js';
 import { VERSION } from '../../src/constants.js';
 
 const ID = 'AlexReview21';
@@ -32,11 +32,9 @@ test('the Review of a locked plan with months recorded: its figures, the split o
   test.setTimeout(300_000);
   const { uid } = await makeAccount(ALEX);
   await putPlan(uid, plan(), { now: FIXED_NOW });
-  await putSettings(uid, { lastSeenVersion: VERSION, view: 'full' });
+  await putSettings(uid, { lastSeenVersion: VERSION });
   await page.clock.setFixedTime(new Date(FIXED_NOW));
-  await openAt(page, '#/account');
   await signIn(page, ALEX);
-  await expect(page.getByTestId('account.signIn')).toHaveCount(0, { timeout: 30_000 });
   await page.goto(PROD + CLASSIC_PATH);
   await expect(page.locator('#mainApp:not(.hidden)')).toBeVisible({ timeout: 45_000 });
   const before = sortKeys((await plansOf(uid)).find((x) => x.id === ID));

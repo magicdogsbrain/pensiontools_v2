@@ -6,7 +6,7 @@
  */
 import { test, expect } from '../helpers/app.js';
 import { clearEmulators, makeAccount, putSettings, ALEX } from './emulator.js';
-import { openAt, signIn } from './journeys.js';
+import { signIn } from './journeys.js';
 import { CLASSIC_PATH, PROD } from '../helpers/app.js';
 import { VERSION } from '../../src/constants.js';
 
@@ -30,10 +30,8 @@ async function willItLast(page) {
 test('a new plan from the wizard: no income, no ticked bed-and-ISA, empty what-if boxes, and the test says what to add', async ({ page }) => {
   test.setTimeout(240_000);
   const { uid } = await makeAccount(ALEX);
-  await putSettings(uid, { lastSeenVersion: VERSION, view: 'full' });
-  await openAt(page, '#/account');
+  await putSettings(uid, { lastSeenVersion: VERSION });
   await signIn(page, ALEX);
-  await expect(page.getByTestId('account.signIn')).toHaveCount(0, { timeout: 30_000 });
 
   // Sam, saving: £120,000 typed on the Saving tab, no income given
   await page.goto(PROD + CLASSIC_PATH);

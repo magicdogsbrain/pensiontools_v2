@@ -14,7 +14,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, PROD, REPO, V7_PATH, CLASSIC_PATH, plannerDrawn, CI_FACTOR } from './helpers/app.js';
+import { test, expect, PROD, REPO, CLASSIC_PATH, plannerDrawn, CI_FACTOR, plant } from './helpers/app.js';
 import { OPEN_PLACE_KEY, makeRequest } from '../src/services/OpenPlace.js';
 
 test.use({ outside: 'block' });
@@ -35,10 +35,8 @@ test.describe('A locked plan\'s mix and way of drawing, changed without unlockin
   test('the mix, changed and changed back, then the way of drawing: each one logged write, the records untouched', async ({ page }) => {
     test.setTimeout(420_000);
     await page.clock.setFixedTime(new Date(NOW));
-    await page.goto(PROD + V7_PATH + '#/');
-    await expect(page.locator('#app [data-screen]')).toBeVisible();
     const request = makeRequest({ planId: PLAN_ID, place: 'allocation', back: '#/plans', at: NOW });
-    await page.evaluate(([k, text, rk, req]) => { sessionStorage.setItem(k, text); sessionStorage.setItem(rk, req); }, [GUEST_KEY, JSON.stringify([lockedPlan()]), OPEN_PLACE_KEY, request]);
+    await plant(page, { session: { [GUEST_KEY]: JSON.stringify([lockedPlan()]), [OPEN_PLACE_KEY]: request } });
     await page.goto(PROD + CLASSIC_PATH);
     await expect(page.locator('#mainApp')).toBeVisible({ timeout: 45_000 });
     await plannerDrawn(page);

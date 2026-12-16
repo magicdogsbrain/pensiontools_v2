@@ -6,7 +6,7 @@
  * engine runs (the platform view's figure problem); when September, worked out again with the filled-in months on
  * record, moves from what the panel showed at Calculate, the saved line says what moved.
  *
- * The PUBLISHED build at /, opened straight onto Monthly Entry through the preview's own hand-over request
+ * The PUBLISHED build at /, opened straight onto Monthly Entry through a hand-over request
  * (src/services/OpenPlace.js), on a plan kept in this window: corpus 04 (Buckets, running) with its July–September
  * records taken out, so April to June are on record, July and August are the missed months, and September 2026 (the
  * test clock, 30 September 2026) is the month in the box.
@@ -23,7 +23,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, PROD, REPO, FIXED_NOW, V7_PATH, CLASSIC_PATH, plannerDrawn } from './helpers/app.js';
+import { test, expect, PROD, REPO, FIXED_NOW, CLASSIC_PATH, plannerDrawn, plant } from './helpers/app.js';
 import { OPEN_PLACE_KEY, makeRequest } from '../src/services/OpenPlace.js';
 
 test.use({ outside: 'block' });
@@ -53,18 +53,16 @@ const storedPlan = (page) => page.evaluate(([k, id]) => JSON.parse(sessionStorag
 test.describe('Month by month, without an account', () => {
   test('why Save is off; the missed months filled in, in order and marked; a failed Calculate stays on the page', async ({ page, watch }) => {
     test.setTimeout(240_000);
-    // as on the live site today: the engine worker asks for the market files from its own address (e2e/full-view-unchanged.spec.js)
+    // as on the live site today: the engine worker asks for the market files from its own address (e2e/planner-unchanged.spec.js)
     // a Calculate that fails is logged by the planner as it always was; this test makes one fail on purpose at the end
     watch.allow(/^console error: Decision error: /);
 
     // plant: the plan in the window and the hand-over request for Monthly Entry, then the planner
     await page.clock.setFixedTime(new Date(FIXED_NOW));
-    await page.goto(PROD + V7_PATH + '#/');
-    await expect(page.locator('#app [data-screen]')).toBeVisible();
     const request = makeRequest({ planId: PLAN_ID, place: 'month', back: '#/plans', at: FIXED_NOW });
     expect(request).not.toBeNull();
     const planted = plan();
-    await page.evaluate(([k, text, rk, req]) => { sessionStorage.setItem(k, text); sessionStorage.setItem(rk, req); }, [GUEST_KEY, JSON.stringify([planted]), OPEN_PLACE_KEY, request]);
+    await plant(page, { session: { [GUEST_KEY]: JSON.stringify([planted]), [OPEN_PLACE_KEY]: request } });
     await page.goto(PROD + CLASSIC_PATH);
     await expect(page.locator('#mainApp')).toBeVisible({ timeout: 45_000 });
     await expect(page.locator('#openPlaceNote')).toContainText(/^Opened ‘.+’\./);   // 7.13.0: one planner, the note names the plan opened (no "from the simple view")
@@ -221,11 +219,9 @@ test.describe('Month by month, without an account', () => {
   test('fill in from a month you choose: before the first record, a part-year set-up left as entered, the next month as it was', async ({ page, watch }) => {
     test.setTimeout(240_000);
     await page.clock.setFixedTime(new Date(FIXED_NOW));
-    await page.goto(PROD + V7_PATH + '#/');
-    await expect(page.locator('#app [data-screen]')).toBeVisible();
     const request = makeRequest({ planId: PLAN_ID, place: 'month', back: '#/plans', at: FIXED_NOW });
     const planted = partYearPlan();
-    await page.evaluate(([k, text, rk, req]) => { sessionStorage.setItem(k, text); sessionStorage.setItem(rk, req); }, [GUEST_KEY, JSON.stringify([planted]), OPEN_PLACE_KEY, request]);
+    await plant(page, { session: { [GUEST_KEY]: JSON.stringify([planted]), [OPEN_PLACE_KEY]: request } });
     await page.goto(PROD + CLASSIC_PATH);
     await expect(page.locator('#mainApp')).toBeVisible({ timeout: 45_000 });
     await expect(page.locator('#decision-entry')).toBeVisible({ timeout: 45_000 });

@@ -36,7 +36,7 @@ test('the way of drawing changed on a locked plan: one logged write, the records
   test.setTimeout(300_000);
   const { uid } = await makeAccount(ALEX);
   await putPlan(uid, lockedPlan(), { now: NOW });
-  await putSettings(uid, { lastSeenVersion: VERSION, view: 'full' });
+  await putSettings(uid, { lastSeenVersion: VERSION });
   await page.clock.setFixedTime(new Date(NOW));
   await signIn(page, ALEX);
   await openFull(page);

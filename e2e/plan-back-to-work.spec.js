@@ -1,6 +1,6 @@
 /**
- * Back to work (research/plan-start.md §2 J, §7), without an account. The PUBLISHED build: the planner and the preview on one
- * site, so this window's plans (sessionStorage pt_guest_scenarios) are seen by both. The clock: 4 November 2026 (2026/27).
+ * Back to work (research/plan-start.md §2 J, §7), without an account, in the planner on the PUBLISHED build; the plan lives in
+ * this window (sessionStorage pt_guest_scenarios). The clock: 4 November 2026 (2026/27).
  *
  * The plan is the corpus's fixture 13 (Alex, fictional): an index-linked gilt ladder whose year 0 is 2024/25, locked, with
  * months recorded to September 2026 — each with income taken from the pension — and a record of what is held.
@@ -9,14 +9,11 @@
  *    carries; confirmed, the drawing plan is closed at the end of October 2026 and a saving plan made from its figures opens
  *    on its Accumulation page, which says the £10,000 limit since November 2024. Its Settings say what came before it, and
  *    the closed plan says why it closed.
- *  - The preview: the same close from "Your plans" — the row's "I'm going back to work", the box with the stop, one press;
- *    the closed plan under "Previous plans" saying why; the saving plan on the saver's rail, What you pay in saying the
- *    limit, its page saying what came before it.
  * At desktop-1440 and phone-390. Firebase is never reached: every request outside the site is stopped (`outside: 'block'`).
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, PROD, REPO, V7_PATH, CLASSIC_PATH } from './helpers/app.js';
+import { test, expect, PROD, REPO, CLASSIC_PATH, plant } from './helpers/app.js';
 import { OPEN_PLACE_KEY, makeRequest } from '../src/services/OpenPlace.js';
 
 test.use({ outside: 'block' });
@@ -37,11 +34,11 @@ function lockedPlan() {
 }
 const storedPlans = (page) => page.evaluate((k) => JSON.parse(sessionStorage.getItem(k)), GUEST_KEY);
 
+/** This window's plan, and the hand-over request that opens it in the planner at its Timing block (Stress tester → Settings). */
 async function seed(page) {
   await page.clock.setFixedTime(new Date(NOW));
-  await page.goto(PROD + V7_PATH + '#/');
-  await expect(page.locator('#app [data-screen]')).toBeVisible();
-  await page.evaluate(([k, text]) => sessionStorage.setItem(k, text), [GUEST_KEY, JSON.stringify([lockedPlan()])]);
+  const request = makeRequest({ planId: PLAN_ID, place: 'about', back: '#/plans', at: NOW });
+  await plant(page, { session: { [GUEST_KEY]: JSON.stringify([lockedPlan()]), [OPEN_PLACE_KEY]: request } });
 }
 
 async function openStressSettings(page) {
@@ -53,8 +50,6 @@ test.describe('Back to work, without an account', () => {
   test('the planner: the drawing plan closed, a saving plan made that says the £10,000 limit on its Accumulation page', async ({ page, watch }) => {
     test.setTimeout(360_000);
     await seed(page);
-    const request = makeRequest({ planId: PLAN_ID, place: 'about', back: '#/plans', at: NOW });
-    await page.evaluate(([rk, req]) => sessionStorage.setItem(rk, req), [OPEN_PLACE_KEY, request]);
     await page.goto(PROD + CLASSIC_PATH);
     await expect(page.locator('#mainApp')).toBeVisible({ timeout: 45_000 });
     await expect(page.locator('#ssTimingBlock')).toBeVisible({ timeout: 45_000 });
@@ -96,44 +91,6 @@ test.describe('Back to work, without an account', () => {
     await expect(page.locator('#scenarioActiveName')).toHaveText('Alex’s linkers', { timeout: 60_000 });
     await openStressSettings(page);
     await expect(page.locator('#ssLockBanner')).toContainText('Closed October 2026: back to work; carried on as ‘Alex saving again’.', { timeout: 45_000 });
-
-    const widths = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, win: window.innerWidth }));
-    expect(widths.doc, 'no sideways scroll').toBeLessThanOrEqual(widths.win + 1);
-  });
-
-  test('the preview: the same close from "Your plans"; the saving plan on the saver\'s rail, What you pay in saying the limit', async ({ page, watch }) => {
-    test.setTimeout(240_000);
-    await seed(page);
-    await page.goto(PROD + V7_PATH + '#/plans');
-    await expect(page.locator('#app [data-screen]')).toHaveAttribute('data-screen', 'plans', { timeout: 45_000 });
-    await page.getByTestId('plans.closeWorking.' + PLAN_ID).click();
-    const box = page.getByTestId('plans.closeBox.' + PLAN_ID);
-    await expect(box).toHaveAttribute('data-reason', 'working');
-    await expect(page.getByTestId('plans.close.month')).toHaveValue('2026-11');
-    await expect(page.getByTestId('plans.close.flexible')).toContainText(LIMIT);
-    // the default name says the month, and follows the month chosen until it is typed over
-    await expect(page.getByTestId('plans.close.name')).toHaveValue('Alex’s linkers, back to work from November 2026');
-    await page.getByTestId('plans.close.month').selectOption('2026-12');
-    await expect(page.getByTestId('plans.close.name')).toHaveValue('Alex’s linkers, back to work from December 2026');
-    await page.getByTestId('plans.close.month').selectOption('2026-11');
-    await page.getByTestId('plans.close.stopMonth').fill('June 2030');
-    await page.getByTestId('plans.close.name').fill('Alex saving again');
-    await page.getByTestId('plans.close.yes').click();
-    await expect(page.getByTestId('plans.toast')).toContainText('‘Alex’s linkers’ is closed. ‘Alex saving again’ carries on from November 2026, saving until you stop again.', { timeout: 45_000 });
-    await expect(page.getByTestId('plans.group.previous')).toContainText('Closed October 2026: back to work; carried on as ‘Alex saving again’.', { timeout: 45_000 });
-    const plans = await storedPlans(page);
-    const made = plans.find((p) => p.id !== PLAN_ID);
-    expect(made).toMatchObject({ before: { kind: 'working', from: '2026-11' }, flexibleAccess: { since: '2024-11', fromPlanId: PLAN_ID } });
-    expect(made.stressTool.settings).toMatchObject({ retired: false, stoppedWork: '2030-06' });
-
-    // the saving plan: what came before it (on its home, 7.3.0, with What you pay in among its tools), the saver's rail, What you pay in with the limit
-    await page.goto(PROD + V7_PATH + '#/plan/' + made.id);
-    await expect(page.getByTestId('plan.before')).toContainText('Under your previous plan ‘Alex’s linkers’ until October 2026 — its months are there.', { timeout: 45_000 });
-    await expect(page.getByTestId('plan.home.tool.saving')).toHaveCount(1);
-    await page.goto(PROD + V7_PATH + '#/plan/' + made.id + '/plan');
-    await expect(page.getByTestId('rail.plan.saving')).toHaveCount(1);
-    await page.goto(PROD + V7_PATH + '#/plan/' + made.id + '/saving');
-    await expect(page.getByTestId('plan.saving.allowance')).toHaveText(LIMIT, { timeout: 45_000 });
 
     const widths = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, win: window.innerWidth }));
     expect(widths.doc, 'no sideways scroll').toBeLessThanOrEqual(widths.win + 1);

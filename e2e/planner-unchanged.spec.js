@@ -1,36 +1,22 @@
 /**
- * The full view still starts and answers, and keeps every page it has (test plan 7.4; 7.11.0: research/v7/replan-nov-2026.md
- * §8, "Full keeps every tab, sub-tab and dial"). The published build at the full view's address (/classic/ at 7.0; / in the
- * rollback layout), as a first-time visitor, in guest mode — no account, nothing saved.
+ * The planner still starts and answers, and keeps every page it has (test plan 7.4; 7.11.0: research/v7/replan-nov-2026.md
+ * §8, "keeps every tab, sub-tab and dial"). The published build at the site's root, as a first-time visitor, in guest mode —
+ * no account, nothing saved.
  *
  * Kept to what the current shell lets a script drive. Firebase is never reached: every request outside the
  * local server is stopped (`outside: 'block'`), so this cannot touch a real account or real data.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, DIST, PROD, REPO, CLASSIC_PATH, CLASSIC_TITLE, V7_PATH, LAYOUT_UNDER_TEST, atClassic } from './helpers/app.js';
+import { test, expect, DIST, PROD, REPO, CLASSIC_PATH, CLASSIC_TITLE } from './helpers/app.js';
 
 test.use({ outside: 'block' });
 
-/** At 7.0 the page names itself (since 7.11.0 "PensionTools (full view)") and has a way back to the simple view; the rollback layout is the page before 7.0. */
-const SWITCHED = LAYOUT_UNDER_TEST.name === 'switch';
 /** Every strategy page the Strategies tab links to (index.html's nav), and the seven with dials of their own (STRATEGY_PAGES). */
 const STRATEGY_LINKS = ['gilt-rotation', 'ladder-and-ratchet', 'floor-and-flex', 'floor-the-schedule', 'bridge-and-engine', 'buckets-in-order', 'pots-and-valves', 'floor-to-age', 'full-il-gilt', 'gilts', 'overview', 'assumptions', 'whatsnew'];
 const STRATEGY_PAGES = ['gilt-rotation', 'ladder-and-ratchet', 'floor-and-flex', 'floor-the-schedule', 'bridge-and-engine', 'buckets-in-order', 'pots-and-valves'];
-const NAME = 'PensionTools (full view)';
-/** A screen drawn over the whole window (the landing page, the sign-in screen) starts below the line naming the view. */
-async function belowTheLine(page, selector) {
-  const line = await page.locator('#classicToFrontOutside').boundingBox();
-  const screen = await page.locator(selector).boundingBox();
-  expect(line && screen, selector).toBeTruthy();
-  expect(screen.y, selector).toBeGreaterThanOrEqual(line.y + line.height - 0.5);
-  const hit = await page.evaluate(() => { const a = document.querySelector('#classicToFrontOutside a'); const r = a.getBoundingClientRect(); const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return at === a || a.contains(at); });
-  expect(hit, 'the line\'s link is the topmost thing where it is drawn').toBe(true);
-}
-const LINE = 'This is the full view. Back to the simple view.';
-const BACK = 'Back to the simple view.';
 
-test.describe('the full view, beside the simple view', () => {
+test.describe('the planner', () => {
   test('opens, starts guest mode, shows its tabs, and a demo plan produces a result', async ({ page, watch }) => {
     // (both workers price on the one data folder their page hands them, src/reading/market.js: a missing market file is a
     // fault in every layout, so nothing is let pass)
@@ -39,28 +25,13 @@ test.describe('the full view, beside the simple view', () => {
     await expect(page).toHaveTitle(CLASSIC_TITLE);
 
     // A first-time visitor: the landing page, under the page's name, with the way in that needs no account.
-    await expect(page.locator('.landing-hero h1')).toHaveText(SWITCHED ? NAME : 'PensionTools');
+    await expect(page.locator('.landing-hero h1')).toHaveText('PensionTools');
     await expect(page.locator('#landingTryGuest')).toBeVisible();
     await expect(page.locator('#landingLookAround')).toBeVisible();
-    // 7.0.1: the way back to the simple view is on the landing page too, before anyone is in (the app's own link, below,
-    // is inside the app); the rollback has none, as before 7.0. Every way back carries a hash (7.11.0), so the simple
-    // view's root never sends it on to the full view again; the landing page's own line too.
-    const toFrontOutside = page.locator('#classicToFrontOutside a');
-    if (SWITCHED) {
-      await expect(page.locator('#classicToFrontOutside')).toHaveText(LINE);
-      await expect(toFrontOutside).toBeVisible();
-      await expect(toFrontOutside).toHaveText(BACK);
-      const out = new URL(await toFrontOutside.getAttribute('href'), page.url());
-      expect(out.pathname).toBe(V7_PATH);
-      expect(out.hash).toBe('#/');
-      // …and it can be pressed: the landing page covers the whole window, and starts below the line, never over it
-      // (before 7.11.0 it covered the line, and a press never reached it)
-      await toFrontOutside.click({ trial: true, timeout: 5_000 });
-      await belowTheLine(page, '.landing-page');
-    } else await expect(toFrontOutside).toHaveCount(0);
-    // 7.13.0, one app: the landing page has no line to the question app (the rollback build keeps only the line above it)
+    // one app: no line to another view anywhere on the landing page
+    await expect(page.locator('#classicToFrontOutside')).toHaveCount(0);
     await expect(page.locator('#landingPreviewLink')).toHaveCount(0);
-    if (!SWITCHED) expect(await page.locator('body').innerText()).not.toMatch(/simple view|full view/i);
+    expect(await page.locator('body').innerText()).not.toMatch(/simple view|full view/i);
     await page.locator('#landingLookAround').click();   // the example plan (6.23.0): "Just try it" now opens the setup wizard for a plan of your own
 
     // Guest mode has started: the banner says so, and the example plan lives in this window only.
@@ -69,21 +40,10 @@ test.describe('the full view, beside the simple view', () => {
     const plans = await page.evaluate(() => JSON.parse(sessionStorage.getItem('pt_guest_scenarios') || '[]').length);
     expect(plans).toBe(1);
 
-    // At 7.0 the way back to the simple view is at the top at every width (the header's own buttons are behind the menu on
-    // a phone), and the header names the page; the rollback has neither, as before 7.0. Once the example plan is open the
-    // link goes to that plan's home in the simple view (7.11.0: the banner points it at the plan that is open).
+    // The header names the page, and there is no line to another view.
     const wide = page.viewportSize().width >= 900;
-    const toFront = page.locator('#classicToFront a');
-    const exampleId = await page.evaluate(() => JSON.parse(sessionStorage.getItem('pt_guest_scenarios') || '[]')[0].id);
-    if (SWITCHED) {
-      await expect(page.locator('#classicToFront')).toHaveText(LINE);
-      await expect(toFront).toBeVisible();
-      await expect(toFront).toHaveText(BACK);
-      await expect.poll(async () => new URL(await toFront.getAttribute('href'), page.url()).hash, { timeout: 45_000 }).toBe('#/plan/' + exampleId);
-      expect(new URL(await toFront.getAttribute('href'), page.url()).pathname).toBe(V7_PATH);
-      await expect(page.locator('#classicToFrontOutside')).toBeHidden();   // one link at a time: the app's own, once in
-    } else await expect(toFront).toHaveCount(0);
-    if (wide) await expect(page.locator('header.header h1')).toHaveText(SWITCHED ? NAME : 'PensionTools');
+    await expect(page.locator('#classicToFront')).toHaveCount(0);
+    if (wide) await expect(page.locator('header.header h1')).toHaveText('PensionTools');
 
     // The tab bar is there: the row of tabs on a wide screen, the bottom bar on a phone.
     if (wide) {
@@ -103,7 +63,7 @@ test.describe('the full view, beside the simple view', () => {
     expect(first).not.toMatch(/undefined|NaN/);
 
     // 7.8.0: the plan's verdict block on the stress page says the chance the money lasts as long as you do at the level, with
-    // the count to the plan's age in the same block (the one render rule, both apps)
+    // the count to the plan's age in the same block (the one render rule)
     await (wide ? page.locator('nav.tabs .tab[data-tab="stress"]') : page.locator(`button[data-on-click="mobileGo('stress')"]`)).click();
     // ("Run the test": the one test on the demo plan, its card opening with the verdict block)
     await page.locator('#stress-content button[data-on-click="runMonteCarloUI()"]').click();
@@ -117,7 +77,7 @@ test.describe('the full view, beside the simple view', () => {
     expect(await chanceBlock.innerText()).not.toMatch(/undefined|NaN/);
     // 7.13.0: the result as it was in October, on today's test: the title and two big figures, three tiles, the still-going
     // chart, and a closed "More detail"
-    if (!SWITCHED) {
+    {
       const card = page.locator('#stress-content .card').filter({ has: page.locator('[data-result-heroes]') }).first();
       await expect(card.locator('[data-result-title]')).toContainText(/^Will (your money last|you get what you planned)\? — /);
       await expect(card.locator('[data-plain-chance] .hero')).toHaveText(/^\d+(\.\d+)?%$/);
@@ -140,34 +100,10 @@ test.describe('the full view, beside the simple view', () => {
       expect(await fh.innerText()).not.toMatch(/undefined|NaN/);
     }
 
-    // and the way back lands on that plan in the simple view, and stays there (no bounce back to the full view)
-    if (SWITCHED) {
-      await toFront.click();
-      await page.waitForURL((u) => new URL(u.href).pathname === V7_PATH && new URL(u.href).hash === '#/plan/' + exampleId);
-      await expect(page.locator('#app')).toBeAttached();
-      const went = await page.waitForURL((u) => atClassic(u.href), { timeout: 3_000 }).then(() => true, () => false);
-      expect(went, 'the way back went on to the full view again').toBe(false);
-    }
     // The `watch` fixture fails this test on any console error, uncaught error or failed request of the app's own.
   });
 
-  // The sign-in screen covers the whole window too (7.11.0): it starts below the line naming the view, whose link can be
-  // pressed there and takes the visitor to the simple view's front door.
-  test('the sign-in screen starts below the line naming the view, and its way back can be pressed', async ({ page }) => {
-    test.skip(!SWITCHED, 'the rollback layout has no such line, as before 7.0');
-    await page.goto(PROD + CLASSIC_PATH + '?signin=1');
-    await expect(page.locator('#signinForm')).toBeVisible({ timeout: 30_000 });
-    const line = page.locator('#classicToFrontOutside');
-    await expect(line).toHaveText(LINE);
-    await line.locator('a').click({ trial: true, timeout: 5_000 });
-    await belowTheLine(page, '.auth-screen');
-    await page.locator('#signinEmail').click({ trial: true, timeout: 5_000 });
-    await line.locator('a').click();
-    await page.waitForURL((u) => new URL(u.href).pathname === V7_PATH && new URL(u.href).hash === '#/');
-    await expect(page.locator('#app [data-screen]')).toHaveAttribute('data-screen', 'front', { timeout: 30_000 });
-  });
-
-  // Parity by presence (7.11.0): every page the full view has is still there. Counted, not looked at: a plan's stage can
+  // Every page by presence (7.11.0): every page the planner has is still there. Counted, not looked at: a plan's stage can
   // hide a tab, and a phone puts the tab row behind the bottom bar.
   test('every page is there: the nine tabs, the bottom bar and its More sheet, every sub-page and every strategy page', async ({ page, watch }) => {
     await page.goto(PROD + CLASSIC_PATH);
@@ -224,21 +160,23 @@ test.describe('the full view, beside the simple view', () => {
     }
   });
 
-  test('its page still loads its own script, and V7 added nothing to it', async ({ page }) => {
+  test('its page still loads its own script, and nothing of the retired question pages is built', async ({ page }) => {
     const response = await page.goto(PROD + CLASSIC_PATH);
     expect(response.status()).toBe(200);
     const html = readFileSync(join(DIST, 'prod', CLASSIC_PATH, 'index.html'), 'utf8');
-    // The current page never mentions V7 (the address is the only switch)…
+    // The page never mentions the old question pages' address…
     expect(html).not.toMatch(/\/v7\/|v7\/index|preact/i);
-    // …and every script and stylesheet it names is in the build, under the current app's own names.
+    // …and every script and stylesheet it names is in the build, under the planner's own names.
     const assets = readdirSync(join(DIST, 'prod', CLASSIC_PATH, 'assets'));
     const named = [...html.matchAll(/(?:src|href)="\.\/assets\/([^"]+)"/g)].map((m) => m[1]);
     expect(named.length).toBeGreaterThan(0);
     expect(named.filter((n) => !assets.includes(n))).toEqual([]);
     expect(named.some((n) => /^main-[\w-]+\.js$/.test(n))).toBe(true);
-    // The V7 build kept to its own folder. Read each file's name without the build's hash: the hash is eight random
-    // characters and can itself spell "v7" (engineWorker-v7puTgnq.js).
+    // No file of the retired question pages is built. Read each file's name without the build's hash: the hash is eight
+    // random characters and can itself spell "v7" (engineWorker-v7puTgnq.js).
     const stem = (n) => n.replace(/-[A-Za-z0-9_-]{8}(\.\w+)$/, '$1');
-    expect(assets.filter((n) => /preact|v7/i.test(stem(n)))).toEqual([]);
+    expect(assets.filter((n) => /preact|v7|answerWorker/i.test(stem(n)))).toEqual([]);
+    // /v7/ holds only its forward page and script
+    expect(readdirSync(join(DIST, 'prod', 'v7')).sort()).toEqual(['forward.js', 'index.html']);
   });
 });

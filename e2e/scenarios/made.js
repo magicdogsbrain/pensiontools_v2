@@ -1,8 +1,9 @@
 /**
- * Plans made on the screen, as a person makes them (rule 4): the routes several scenarios start from. Each returns the
- * plan's id and leaves the person signed in on the page it ends on.
+ * Plans made on the screen in the planner, as a person makes them (rule 4): the routes several scenarios start from. Each
+ * leaves the person signed in on the page it ends on.
  */
 import { expect } from '@playwright/test';
+import { fullPage, closeNews, openFull } from './routes.js';
 
 /**
  * A year before tax as a month after tax, by hand on the default bands (no app code: scenarios stay independent). The
@@ -14,40 +15,6 @@ function monthAfterTax(gross) {
   const slice = (lo, hi) => Math.max(0, Math.min(g, hi) - lo);
   const tax = 0.2 * slice(pa, 50270) + 0.4 * slice(Math.max(pa, 50270), 125140) + 0.45 * Math.max(0, g - 125140);
   return Math.round((g - tax) / 12);
-}
-import { confirmEmail } from './account.js';
-import { at, openSimple, answer, keep, signUp, editAndSave, planAddress, settled, fullPage, closeNews, openFull, planPage } from './routes.js';
-import { SAM_B, KIM_D } from './typed.js';
-import { SAM45 } from './people.js';
-
-/** A question answered as a guest, kept, and carried into a new account made from the kept panel. */
-export async function keptIntoNewAccount(page, q, typed, me) {
-  await openSimple(page, `#/${q}/numbers`);
-  await answer(page, q, typed);
-  await keep(page, q);
-  await page.getByTestId(`${q}.keep.toAccount`).click();
-  await signUp(page, me, confirmEmail);
-  await page.waitForURL((u) => /#\/plan\//.test(u.hash), { timeout: 30_000 });
-  await settled(page).catch(() => {});
-  return planAddress(page).planId;
-}
-
-/**
- * Sam, 44, on 12 November 2025: "Am I saving enough?" with £120,000 and the pay-in as two amounts, kept into a new
- * account; then the pay, £52,000, on What you pay in.
- */
-export async function samAYearAgo(page, me) {
-  await at(page, '2025-11-12T10:00:00.000Z');
-  const typed = { numbers: { ...SAM_B.numbers, 'you.age': SAM45.age - 1 }, spend: SAM_B.spend };
-  const planId = await keptIntoNewAccount(page, 'b', typed, me);
-  await editAndSave(page, planId, 'saving', 'salary', SAM45.pay);
-  await expect(page.locator('#app [data-screen]')).toBeVisible();
-  return planId;
-}
-
-/** Kim, 62, on 16 November 2026: "Will it last?" answered, kept into a new account. */
-export async function kimKept(page, me) {
-  return keptIntoNewAccount(page, 'd', KIM_D, me);
 }
 
 /** In the full view: Stress Tester > Settings > "Lock plan & create the plan document" > "Lock the plan". */
@@ -245,15 +212,4 @@ export async function orderSheet(page) {
   const t = await page.locator('body').innerText();
   const cash = /^\d+\tMoney-market fund\t[^\n]*?£([\d,]+)\s*$/m.exec(t);
   return Object.assign([...t.matchAll(/^\d+\t([^\t]+)\t([A-Z0-9]{7})\t([A-Z0-9.]+)\t[^\n]*?([\d,]+) units/gm)].map((m) => ({ name: m[1], sedol: m[2], code: m[3], units: Number(m[4].replace(/,/g, '')) })), { cash: cash ? Number(cash[1].replace(/,/g, '')) : null });
-}
-
-/** What you hold > "Paste a table": the table pasted into the pension, then "Add these lines". */
-export async function pasteHoldings(page, planId, text) {
-  await planPage(page, planId, 'hold');
-  await page.getByTestId('plan.hold.paste.open').click();
-  await page.getByTestId('plan.hold.paste.text').fill(text);
-  await expect(page.getByTestId('plan.hold.paste.summary')).toBeVisible({ timeout: 15_000 });
-  await page.getByTestId('plan.hold.paste.add').click();
-  await expect(page.getByTestId('plan.hold.paste.add')).toHaveCount(0, { timeout: 30_000 });
-  await settled(page).catch(() => {});
 }

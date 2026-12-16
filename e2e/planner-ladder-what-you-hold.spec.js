@@ -13,7 +13,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, PROD, REPO, FIXED_NOW, V7_PATH, CLASSIC_PATH, plannerDrawn, CI_FACTOR } from './helpers/app.js';
+import { test, expect, PROD, REPO, FIXED_NOW, CLASSIC_PATH, plannerDrawn, CI_FACTOR, plant } from './helpers/app.js';
 import { OPEN_PLACE_KEY, makeRequest } from '../src/services/OpenPlace.js';
 
 test.use({ outside: 'block' });
@@ -42,20 +42,16 @@ const storedPlan = (page) => page.evaluate(([k, id]) => JSON.parse(sessionStorag
 const noSideways = async (page) => { const w = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, win: window.innerWidth })); expect(w.doc, 'no sideways scroll').toBeLessThanOrEqual(w.win + 1); };
 
 async function openPlanner(page, place) {
-  await page.goto(PROD + V7_PATH + '#/');
-  await expect(page.locator('#app [data-screen]')).toBeVisible();
   const request = makeRequest({ planId: ID, place, back: '#/plans', at: FIXED_NOW });
   expect(request).not.toBeNull();
-  await page.evaluate(([rk, req]) => { sessionStorage.setItem(rk, req); }, [OPEN_PLACE_KEY, request]);
+  await plant(page, { session: { [OPEN_PLACE_KEY]: request } });
   await page.goto(PROD + CLASSIC_PATH);
   await expect(page.locator('#mainApp')).toBeVisible({ timeout: 45_000 });
   await plannerDrawn(page);
 }
 async function plantAndLock(page) {
   await page.clock.setFixedTime(new Date(FIXED_NOW));
-  await page.goto(PROD + V7_PATH + '#/');
-  await expect(page.locator('#app [data-screen]')).toBeVisible();
-  await page.evaluate(([k, text]) => { sessionStorage.setItem(k, text); }, [GUEST_KEY, JSON.stringify([jo()])]);
+  await plant(page, { session: { [GUEST_KEY]: JSON.stringify([jo()]) } });
   await openPlanner(page, 'about');
   await expect(page.locator('#ssLockBtn')).toBeVisible({ timeout: 45_000 });
   await page.locator('#ssLockBtn').click();
@@ -147,10 +143,13 @@ test.describe('7.27.0: a gilt ladder plan can say what it holds, without an acco
     });
 
     await test.step('unlocked, then locked again on Pots & Valves: the lock starts from the recorded figures', async () => {
-      await page.goto(PROD + V7_PATH + '#/plan/' + ID + '/plan');
-      await page.getByTestId('plan.plan.unlock').click();
-      await page.getByTestId('plan.plan.unlockConfirm.yes').click();
-      await expect(page.getByTestId('plan.plan.toast')).toContainText('Unlocked.', { timeout: 30_000 });
+      // unlocked from Stress tester → Settings ("Unlock to edit…", confirmed)
+      await openPlanner(page, 'about');
+      await page.locator('#ssTimingBlock').scrollIntoViewIfNeeded();
+      await page.getByRole('button', { name: 'Unlock to edit…' }).first().click();
+      await page.getByRole('button', { name: 'Unlock — I understand' }).click();
+      await expect(page.locator('body')).toContainText('Plan unlocked.', { timeout: 30_000 });
+      expect((await storedPlan(page)).decisionTool.settings.locked).toBe(false);
       // the way of drawing changed in the stored plan, as the way's own page saves it on an unlocked plan
       await page.evaluate(([k, id]) => {
         const all = JSON.parse(sessionStorage.getItem(k));

@@ -9,7 +9,7 @@
  * test-results/scenarios/answers.md (reporter.mjs), which also keeps the 13-minute budget.
  */
 import { defineConfig, devices } from '@playwright/test';
-import { V7_PATH } from './e2e/helpers/paths.js';
+import { CLASSIC_PATH } from './e2e/helpers/paths.js';
 
 const PORT = Number(process.env.E2E_PORT_PROD || 4173);
 const DIST = process.env.E2E_DIST || 'dist';
@@ -41,7 +41,7 @@ export default defineConfig({
     trace: 'retain-on-failure'
   },
   webServer: [
-    { command: `node e2e/helpers/serve.mjs ${DIST}/emu ${PORT} --emulators`, url: `http://127.0.0.1:${PORT}${V7_PATH}`, reuseExistingServer: process.env.E2E_REUSE_SERVER === '1', timeout: 20_000 }
+    { command: `node e2e/helpers/serve.mjs ${DIST}/emu ${PORT} --emulators`, url: `http://127.0.0.1:${PORT}${CLASSIC_PATH}`, reuseExistingServer: process.env.E2E_REUSE_SERVER === '1', timeout: 20_000 }
   ],
   projects: [
     { name: 'scenarios-desktop-1440', use: chromium(1440, 900) },

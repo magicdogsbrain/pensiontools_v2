@@ -18,7 +18,7 @@
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, PROD, REPO, V7_PATH, CLASSIC_PATH, plannerDrawn, CI_FACTOR } from './helpers/app.js';
+import { test, expect, PROD, REPO, CLASSIC_PATH, plannerDrawn, CI_FACTOR, plant } from './helpers/app.js';
 import { OPEN_PLACE_KEY, makeRequest } from '../src/services/OpenPlace.js';
 import { fromHereCannotWords } from '../src/ui/fromHereUi.js';
 
@@ -40,19 +40,15 @@ async function save(page, name, locator) {
   writeFileSync(join(OUT, name + '-' + page.viewportSize().width + '.txt'), text);
 }
 async function open(page, id, place) {
-  await page.goto(PROD + V7_PATH + '#/');
-  await expect(page.locator('#app [data-screen]')).toBeVisible();
   const request = makeRequest({ planId: id, place, back: '#/plans', at: NOW });
   expect(request).not.toBeNull();
-  await page.evaluate(([rk, req]) => { sessionStorage.setItem(rk, req); }, [OPEN_PLACE_KEY, request]);
+  await plant(page, { session: { [OPEN_PLACE_KEY]: request } });
   await page.goto(PROD + CLASSIC_PATH);
   await expect(page.locator('#mainApp')).toBeVisible({ timeout: 45_000 });
   await plannerDrawn(page);
 }
-async function plant(page, plan, place) {
-  await page.goto(PROD + V7_PATH + '#/');
-  await expect(page.locator('#app [data-screen]')).toBeVisible();
-  await page.evaluate(([k, text]) => { sessionStorage.setItem(k, text); }, [GUEST_KEY, JSON.stringify([plan])]);
+async function plantPlan(page, plan, place) {
+  await plant(page, { session: { [GUEST_KEY]: JSON.stringify([plan]) } });
   await open(page, plan.id, place);
 }
 const toReview = async (page) => {
@@ -70,7 +66,7 @@ test.describe('A lock priced from the day it is made; what you hold said on a lo
     const kim = { ...read('lock-kim-december'), isActive: true };
 
     await test.step('the lock from Settings: not refused; the document says what it priced', async () => {
-      await plant(page, kim, 'about');
+      await plantPlan(page, kim, 'about');
       await expect(page.locator('#ssLockBtn')).toBeVisible({ timeout: 45_000 });
       await page.locator('#ssLockBtn').click();
       await page.getByRole('button', { name: 'Lock the plan', exact: true }).click();
@@ -156,7 +152,7 @@ test.describe('A lock priced from the day it is made; what you hold said on a lo
     test.setTimeout(300_000);
     await page.clock.setFixedTime(new Date(NOW));
     const short = { ...read('lock-kim-december-short'), isActive: true };
-    await plant(page, short, 'about');
+    await plantPlan(page, short, 'about');
     const before = await stored(page, short.id);
     await expect(page.locator('#ssLockBtn')).toBeVisible({ timeout: 45_000 });
     await page.locator('#ssLockBtn').click();

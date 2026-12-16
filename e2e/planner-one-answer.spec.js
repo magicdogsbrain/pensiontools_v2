@@ -18,7 +18,7 @@
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, PROD, REPO, V7_PATH, CLASSIC_PATH, plannerDrawn, CI_FACTOR } from './helpers/app.js';
+import { test, expect, PROD, REPO, CLASSIC_PATH, plannerDrawn, CI_FACTOR, plant } from './helpers/app.js';
 import { OPEN_PLACE_KEY, makeRequest } from '../src/services/OpenPlace.js';
 
 test.use({ outside: 'block' });
@@ -37,18 +37,14 @@ const LONG = 180_000 * CI_FACTOR;
 
 const stored = (page) => page.evaluate((k) => sessionStorage.getItem(k), GUEST_KEY);
 const noSideways = async (page) => { const w = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, win: window.innerWidth })); expect(w.doc, 'no sideways scroll').toBeLessThanOrEqual(w.win + 1); };
-async function plant(page, plans) {
+async function plantPlan(page, plans) {
   await page.clock.setFixedTime(new Date(NOW));
-  await page.goto(PROD + V7_PATH + '#/');
-  await expect(page.locator('#app [data-screen]')).toBeVisible();
-  await page.evaluate(([k, text]) => { sessionStorage.setItem(k, text); }, [GUEST_KEY, JSON.stringify(plans)]);
+  await plant(page, { session: { [GUEST_KEY]: JSON.stringify(plans) } });
 }
 async function openPlanner(page, place, planId = JO.id) {
-  await page.goto(PROD + V7_PATH + '#/');
-  await expect(page.locator('#app [data-screen]')).toBeVisible();
   const request = makeRequest({ planId, place, back: '#/plans', at: NOW });
   expect(request).not.toBeNull();
-  await page.evaluate(([rk, req]) => { sessionStorage.setItem(rk, req); }, [OPEN_PLACE_KEY, request]);
+  await plant(page, { session: { [OPEN_PLACE_KEY]: request } });
   await page.goto(PROD + CLASSIC_PATH);
   await expect(page.locator('#mainApp')).toBeVisible({ timeout: 45_000 });
   await plannerDrawn(page);
@@ -89,8 +85,9 @@ async function readReview(page) {
 /** The walk of every page for one plan: the same count, percentage, years and age on each, on what is held. */
 async function walkPages(page, plan, way) {
     WHO = (plan === LEE ? 'lee' : 'jo') + '-';
-    await plant(page, [{ ...plan, isActive: true }]);
-    const before = await stored(page);
+    const plans = [{ ...plan, isActive: true }];
+    await plantPlan(page, plans);
+    const before = JSON.stringify(plans);   // what is planted in the window, before any page has opened
     await openPlanner(page, 'test', plan.id);
 
     const R = await readReview(page);
@@ -217,8 +214,8 @@ test.describe('7.29.0: one answer from today\'s figures, on every page', () => {
   test('Jo linked to a partner\'s plan: nothing outside the Household tab mentions the partner; Household shows both', async ({ page }) => {
     test.setTimeout(600_000);
     const jo = { ...JO, isActive: true, household: { partnerScenarioId: SAM.id } };
-    await plant(page, [jo, SAM]);
-    const before = await stored(page);
+    await plantPlan(page, [jo, SAM]);
+    const before = JSON.stringify([jo, SAM]);   // what is planted in the window, before any page has opened
     await openPlanner(page, 'test');
     const R = await readReview(page);
     expect(R.all).not.toMatch(/\bSam\b|partner/);

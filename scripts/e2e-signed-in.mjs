@@ -8,7 +8,7 @@
  * (playwright.scenarios.config.js: e2e/scenarios/, four at a time, each on its own account; `npm run e2e:scenarios`).
  * `--all` runs the journeys, then the scenarios, in one emulator session (Playwright arguments go to both).
  *
- * 1. Builds the emulator build into dist/emu (SITE_OUT=dist/emu VITE_EMULATORS=1, both apps, the published layout): its
+ * 1. Builds the emulator build into dist/emu (SITE_OUT=dist/emu VITE_EMULATORS=1, the planner, the published layout): its
  *    Firebase is the demo- project's, connected to the emulators (src/firebase/projectConfig.js). `--no-build` reuses it.
  * 2. Runs `firebase emulators:exec --only auth,firestore --project demo-pensiontools` (firebase.json's emulators block:
  *    Auth on 9099, Firestore on 8080, the real firestore.rules, no UI) around Playwright with playwright.signed-in.config.js,
@@ -42,7 +42,6 @@ function run(cmd, cmdArgs, env = {}) {
 if (build) {
   const env = { SITE_OUT: EMU_OUT, VITE_EMULATORS: '1' };
   run('npx', ['vite', 'build'], env);
-  run('npx', ['vite', 'build', '--config', 'vite.v7.config.js'], env);
 }
 
 const quote = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;

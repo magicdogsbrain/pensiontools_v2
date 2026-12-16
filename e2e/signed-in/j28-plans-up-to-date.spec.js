@@ -4,20 +4,17 @@
  * open plan, a locked plan with recorded months, two linked plans, a closed plan and the plan that followed it, and one plan
  * built so it cannot be brought up to date (its State Pension date stored as a number).
  *
- *   full view:   signed in, the page is shown before anything else; it names each plan, what will be written into it and
- *                the plan it cannot bring up to date; "Download these plans as they are" saves one file with each plan
- *                exactly as stored, and nothing is written; a second tab presses too, harmlessly; the press writes each
- *                plan whole, exactly as the chain makes it on that day, its settings and recorded months byte for byte, and
- *                leaves the odd plan exactly as stored; "Carry on" opens the planner; signed in again, no page.
- *   simple view: the same page whatever the address (no way round it), the same press, and what the plan's home shows is
- *                what it showed in a window before (where nobody is signed in the plan is read up to date in memory).
+ * Signed in, the planner shows the page before anything else; it names each plan, what will be written into it and the
+ * plan it cannot bring up to date; "Download these plans as they are" saves one file with each plan exactly as stored, and
+ * nothing is written; a second tab presses too, harmlessly; the press writes each plan whole, exactly as the chain makes it
+ * on that day, its settings and recorded months byte for byte, and leaves the odd plan exactly as stored; "Carry on" opens
+ * the planner; signed in again, no page. (Until 7.32.0 a second test showed the same page in the retired question pages.)
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, REPO, PROD, V7_PATH, CLASSIC_PATH, CI_FACTOR } from '../helpers/app.js';
+import { test, expect, REPO, PROD, CLASSIC_PATH, CI_FACTOR } from '../helpers/app.js';
 import { clearEmulators, makeAccount, putPlan, putSettings, plansOf, toValue, fromValue, ALEX } from './emulator.js';
-import { signIn, openSimple } from '../scenarios/routes.js';
-import { collectMarks } from '../parity/collect.js';
+import { signIn } from './journeys.js';
 import { VERSION } from '../../src/constants.js';
 import { upToDateWhole } from '../../src/storage/upToDate.js';
 import { UP_TO_DATE } from '../../src/v7/copy/upToDate.js';
@@ -25,7 +22,6 @@ import { UP_TO_DATE } from '../../src/v7/copy/upToDate.js';
 const NOW = '2026-12-15T09:00:00.000Z';
 const read = (name) => JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'stored', 'v3', name + '.json'), 'utf8'));
 const ODD = 'StoredOddKim0011';
-const LOCKED = 'StoredLockedJo003';
 const OPEN = 'StoredOpenSam0002';
 function plans() {
   const list = ['open-pots-and-valves', 'locked-with-months', 'linked-a', 'linked-b', 'closed', 'successor'].map(read);
@@ -43,7 +39,7 @@ async function seed() {
   const put = plans();
   const { uid } = await makeAccount(ALEX);
   for (const p of put) await putPlan(uid, p, { asStored: true });
-  await putSettings(uid, { lastSeenVersion: VERSION, view: 'full' });
+  await putSettings(uid, { lastSeenVersion: VERSION });
   const before = await storedById(uid);
   for (const p of put) expect(before[p.id], `${p.id} is stored as given`).toEqual(asStored(p));
   return { uid, put, before };
@@ -73,14 +69,14 @@ async function expectBroughtUpToDate(uid, put, before) {
 
 test.beforeEach(async () => { await clearEmulators(); });
 
-test('full view: the page before anything else, one file downloaded, the press writes each plan whole, the odd one is left; signed in again, no page', async ({ page, browser }) => {
+test('the page before anything else, one file downloaded, the press writes each plan whole, the odd one is left; signed in again, no page', async ({ page, browser }) => {
   test.setTimeout(300_000 * CI_FACTOR);
   const { uid, put, before } = await seed();
   await page.clock.setFixedTime(new Date(NOW));
   await signIn(page, ALEX);
 
   const box = page.locator('#upToDatePage');
-  await test.step('the full view opens on the page; the planner is hidden', async () => {
+  await test.step('the planner opens on the page; its tabs are hidden', async () => {
     await page.goto(PROD + CLASSIC_PATH);
     await expect(box).toBeVisible({ timeout: 60_000 * CI_FACTOR });
     await expect(page.locator('#mainApp')).toBeHidden();
@@ -132,7 +128,7 @@ test('full view: the page before anything else, one file downloaded, the press w
     await other.close();
   });
 
-  await test.step('signed in again in a new window: the planner opens, no page; the simple view shows none either', async () => {
+  await test.step('signed in again in a new window: the planner opens, no page', async () => {
     const ctx = await browser.newContext();
     const again = await ctx.newPage();
     await again.clock.setFixedTime(new Date(NOW));
@@ -140,62 +136,7 @@ test('full view: the page before anything else, one file downloaded, the press w
     await again.goto(PROD + CLASSIC_PATH);
     await expect.poll(async () => (await again.locator('.tab[data-tab="stress"]').isVisible()) || (await again.locator('#mobileTabBar [data-mtab="stress"]').isVisible()), { timeout: 60_000 * CI_FACTOR }).toBe(true);
     await expect(again.locator('#upToDatePage')).toBeHidden();
-    await openSimple(again, `#/plan/${LOCKED}`);
-    await expect(again.locator('#app [data-screen]')).toHaveAttribute('data-screen', /^plan/, { timeout: 30_000 });
-    await expect(again.getByTestId('upToDate')).toHaveCount(0);
     expect(await storedById(uid), 'opening writes nothing').toEqual(after);
     await ctx.close();
-  });
-});
-
-test('simple view: the same page whatever the address, no way round it; after the press the plan\'s home shows what it showed before', async ({ page }) => {
-  test.setTimeout(300_000 * CI_FACTOR);
-  await page.clock.setFixedTime(new Date(NOW));
-  // before: the locked plan in a window where nobody is signed in (read up to date in memory, never asked)
-  await openSimple(page, '#/');
-  await page.evaluate(([k, text]) => { sessionStorage.setItem(k, text); }, ['pt_guest_scenarios', JSON.stringify([{ ...read('locked-with-months'), isActive: true }])]);
-  await openSimple(page, `#/plan/${LOCKED}`);
-  await expect(page.getByTestId('plan.home')).toBeVisible({ timeout: 60_000 * CI_FACTOR });
-  await expect(page.getByTestId('upToDate')).toHaveCount(0);
-  await expect(page.locator('html:not([data-busy])')).toHaveCount(1, { timeout: 60_000 * CI_FACTOR });
-  const shownBefore = await page.evaluate(collectMarks);
-  await page.evaluate(() => sessionStorage.clear());
-
-  const { uid, put, before } = await seed();
-  await signIn(page, ALEX);
-  const box = page.getByTestId('upToDate');
-  await test.step('every address shows the page; nothing opens a plan', async () => {
-    for (const hash of [`#/plan/${LOCKED}`, `#/plan/${OPEN}/review`, '#/plans', '#/']) {
-      await openSimple(page, hash);
-      await expect(box).toBeVisible({ timeout: 60_000 * CI_FACTOR });
-      await expect(page.getByTestId('plan.home')).toHaveCount(0);
-    }
-    await expect(box.locator('h1')).toHaveText(UP_TO_DATE.title);
-    await expect(page.getByTestId('upToDate.plan')).toHaveCount(6);
-    await expect(page.getByTestId('upToDate.failed')).toHaveText(UP_TO_DATE.cannot('Kim — an odd one', UP_TO_DATE.whyRead));
-    expect(await storedById(uid), 'nothing written').toEqual(before);
-  });
-
-  await test.step('download, then the press; "Carry on" opens the plans', async () => {
-    const download = page.waitForEvent('download');
-    await page.getByTestId('upToDate.download').click();
-    expect((await download).suggestedFilename()).toBe('pensiontools-plans-as-saved-2026-12-15.json');
-    await expect(page.getByTestId('upToDate.downloaded')).toBeVisible();
-    expect(await storedById(uid), 'downloading writes nothing').toEqual(before);
-    await page.getByTestId('upToDate.press').click();
-    await expect(page.getByTestId('upToDate.done')).toHaveText(UP_TO_DATE.partDone, { timeout: 60_000 * CI_FACTOR });
-    await expectBroughtUpToDate(uid, put, before);
-    await page.getByTestId('upToDate.carryOn').click();
-    await expect(box).toHaveCount(0, { timeout: 30_000 });
-  });
-
-  await test.step('the locked plan\'s home shows exactly what it showed before', async () => {
-    await openSimple(page, `#/plan/${LOCKED}`);
-    await expect(page.getByTestId('plan.home')).toBeVisible({ timeout: 60_000 * CI_FACTOR });
-    await expect(page.locator('html:not([data-busy])')).toHaveCount(1, { timeout: 60_000 * CI_FACTOR });
-    const shownAfter = await page.evaluate(collectMarks);
-    expect(shownAfter.places.length, 'the home shows its figures').toBeGreaterThan(0);
-    expect(shownAfter.places).toEqual(shownBefore.places);
-    expect(shownAfter.cells).toEqual(shownBefore.cells);
   });
 });

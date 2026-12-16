@@ -8,7 +8,7 @@
 import { test, expect } from '../helpers/app.js';
 import { clearEmulators, makeAccount, putPlan, putSettings, plansOf, ALEX } from './emulator.js';
 import { PARITY_TODAY, fixtureNamed } from '../parity/fixtures/plans.js';
-import { waitQuiet } from '../parity/collect.js';
+import { waitQuiet } from './journeys.js';
 import { openFull, closeNews, signIn } from '../scenarios/routes.js';
 import { VERSION } from '../../src/constants.js';
 
@@ -19,7 +19,7 @@ async function seeded(page, activeId) {
   const seen = new Map();
   for (const k of ['couple', 'retired-draft']) for (const p of fixtureNamed(k).plans()) seen.set(p.id, p);
   for (const p of seen.values()) await putPlan(uid, { ...p, isActive: p.id === activeId }, { now: PARITY_TODAY });
-  await putSettings(uid, { lastSeenVersion: VERSION, view: 'full' });
+  await putSettings(uid, { lastSeenVersion: VERSION });
   await page.clock.setFixedTime(new Date(PARITY_TODAY));
   await signIn(page, ALEX);   // waits until signed in
   await openFull(page);

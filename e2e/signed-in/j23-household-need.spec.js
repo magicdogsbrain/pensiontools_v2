@@ -1,20 +1,20 @@
 /**
  * J23: what the two of you need (7.20.0), signed in, against the local emulators with the real firestore.rules. Two linked
- * plans made up from the corpus's couple fixtures (09 and 10, "Alex" and "Sam").
- *   - the simple view's Your household: the need starts from what the two plans as written pay; a figure typed writes nothing;
- *     "Keep … as what you need" writes household.need on this plan and nothing else; neither plan's figures move
+ * plans made up from the corpus's couple fixtures (09 and 10, "Alex" and "Sam"), on the planner's Household tab.
+ *   - the need starts from what the two plans as written pay; a figure typed writes nothing; "Keep … as what you need"
+ *     writes household.need on this plan and nothing else; neither plan's figures move
  *   - the check runs at the need: both columns pay it, and the year table's total is the headline's
- *   - read again (a reload) the page shows the figure kept and the same check; the full view's Household tab reads the same
- *     figure; "Clear the figure kept" clears it, and still nothing else moves
+ *   - read again (a reload) the tab shows the figure kept and the same check; "Clear the figure kept" clears it, and still
+ *     nothing else moves
+ * (Until 7.32.0 the need was kept on the retired question pages' Your household and read from the partner's page there.)
  */
 import { readFileSync } from 'node:fs';
 import { test, expect } from '../helpers/app.js';
 import { clearEmulators, makeAccount, putPlan, putSettings, plansOf, ALEX } from './emulator.js';
-import { openFull, closeNews, signIn, planPage } from '../scenarios/routes.js';
+import { openFull, closeNews, signIn } from '../scenarios/routes.js';
 import { VERSION } from '../../src/constants.js';
 
 const NOW = '2026-11-04T08:00:00.000Z';
-const T = 'plan.household';
 const A_ID = 'HhNeedAlex01', B_ID = 'HhNeedSam02';
 function couple() {
   const read = (f) => JSON.parse(readFileSync(new URL(`../../tests/fixtures/plans/${f}.json`, import.meta.url), 'utf8'));
@@ -39,62 +39,63 @@ const byId = async (uid) => Object.fromEntries((await plansOf(uid)).map((p) => [
 
 test.beforeEach(async () => { await clearEmulators(); });
 
-test('the need kept once for the two of you: one write of household.need, the check at it, the same after a reload and in the full view; neither plan moves', async ({ page }) => {
+/** The planner's Household tab. */
+async function householdTab(page) {
+  await openFull(page);
+  await closeNews(page);
+  await page.evaluate(() => window.switchToTab('household'));
+  await expect(page.locator('#hhNeedSection')).toBeVisible({ timeout: 60_000 });
+}
+/** The household check run; its headline and the year table's total. */
+async function check(page) {
+  await page.getByRole('button', { name: 'Run the household check' }).click();
+  await expect(page.locator('#hhSplitHeadline')).toBeVisible({ timeout: 400_000 });
+  const headline = (await page.locator('#hhSplitHeadline strong').textContent()).trim();
+  const total = (await page.locator('#hhSplitYears tr[data-year="total"] td:last-child').textContent()).trim();
+  return { headline, total };
+}
+
+// a plan saved before the schema it is read with is brought up to date by its first save from the planner
+// (FirestoreService.saveScenario writes it whole then, for any save): it gains its schema version and the two defaults it
+// is read with anyway; no figure of either plan changes
+const UPGRADE = ['schemaVersion', 'stressTool.settings.chargesPct', 'stressTool.settings.isaGrowth'];
+
+test('the need kept once for the two of you: one write of household.need, the check at it, the same after a reload; neither plan moves', async ({ page }) => {
   test.setTimeout(900_000);
   const { uid } = await makeAccount(ALEX);
   const { a, b } = couple();
   await putPlan(uid, a, { now: NOW }); await putPlan(uid, b, { now: NOW });
-  await putSettings(uid, { lastSeenVersion: VERSION, view: 'simple' });
+  await putSettings(uid, { lastSeenVersion: VERSION });
   await page.clock.setFixedTime(new Date(NOW));
   await signIn(page, ALEX);
   const before = await byId(uid);
 
-  await planPage(page, A_ID, 'household');
-  await expect(page.getByTestId(`${T}.need.start`)).toContainText('To start with it is what the two plans as written pay between them', { timeout: 60_000 });
-  const box = page.getByTestId(`${T}.need.amount`);
-  await box.fill('64,000');
-  await expect(page.getByTestId(`${T}.need.typed`)).toContainText('£64,000');
+  await householdTab(page);
+  await expect(page.locator('#hhNeedStart')).toContainText('To start with it is what the two plans as written pay between them', { timeout: 60_000 });
+  await page.locator('#hhNeedAmount').fill('64,000');
+  await expect(page.locator('#hhNeedTyped')).toContainText('£64,000');
   const typed = await byId(uid);
   expect(rest(typed[A_ID]) + JSON.stringify(typed[A_ID].household.need ?? null), 'typing writes nothing').toBe(rest(before[A_ID]) + 'null');
-  await page.getByTestId(`${T}.need.keep`).click();
-  await expect(page.getByTestId(`${T}.need.kept`)).toHaveText('Kept for the two of you: £64,000 a year after tax.', { timeout: 60_000 });
+  await page.locator('#hhNeedKeep').click();
+  await expect(page.locator('#hhNeedKept')).toHaveText('Kept for the two of you: £64,000 a year after tax.', { timeout: 60_000 });
   await expect.poll(async () => JSON.stringify(((await byId(uid))[A_ID].household || {}).need ?? null), { timeout: 30_000 }).toBe(JSON.stringify({ amount: 64000, partnerScenarioId: B_ID }));
   const kept = await byId(uid);
-  expect(movedPaths(strip(kept[A_ID]), strip(before[A_ID])), 'this plan: only the need').toEqual([]);
+  for (const path of movedPaths(strip(kept[A_ID]), strip(before[A_ID]))) expect(UPGRADE, 'this plan: only the need, ' + path).toContain(path);
   expect(movedPaths(strip(kept[B_ID]), strip(before[B_ID])), 'the partner\'s plan untouched').toEqual([]);
 
   // the check at the need
-  await page.getByTestId(`${T}.check`).click();
-  await expect(page.getByTestId(`${T}.result`)).toBeVisible({ timeout: 400_000 });
-  await expect(page.getByTestId(`${T}.counts`)).toContainText('It is for £64,000 a year after tax between you');
-  const headline = await page.getByTestId(`${T}.split.headline`).textContent();
-  const total = await page.locator(`[data-testid="${T}.split.years"] tr[data-year="total"] td[data-col="saving"]`).textContent();
-  expect(headline).toContain('Drawing together saves ' + total + ' in tax');
-  await expect(page.getByTestId(`${T}.split.baseline`)).toContainText('£64,000 a year, both ways');
+  const first = await check(page);
+  expect(first.headline).toContain('Drawing together saves ' + first.total + ' in tax');
+  await expect(page.locator('#hhSplitBaseline')).toContainText('£64,000 a year, both ways');
 
   // read again: the figure kept, the same check
   await page.reload();
-  await expect(page.getByTestId(`${T}.need.kept`)).toHaveText('Kept for the two of you: £64,000 a year after tax.', { timeout: 60_000 });
-  await expect(page.getByTestId(`${T}.need.amount`)).toHaveValue('64000');
-  await page.getByTestId(`${T}.check`).click();
-  await expect(page.getByTestId(`${T}.result`)).toBeVisible({ timeout: 400_000 });
-  await expect(page.getByTestId(`${T}.split.headline`)).toHaveText(headline);
-
-  // the partner's page reads the same figure, kept on Alex's plan
-  await planPage(page, B_ID, 'household');
-  await expect(page.getByTestId(`${T}.need.kept`)).toHaveText('Kept for the two of you: £64,000 a year after tax.', { timeout: 60_000 });
-
-  // the full view's Household tab reads it too
-  await openFull(page);
-  await closeNews(page);
-  await page.evaluate(() => window.switchToTab('household'));
+  await householdTab(page);
   await expect(page.locator('#hhNeedKept')).toHaveText('Kept for the two of you: £64,000 a year after tax.', { timeout: 60_000 });
   await expect(page.locator('#hhNeedAmount')).toHaveValue('64000');
+  expect((await check(page)).headline).toBe(first.headline);
 
-  // cleared from the full view: nothing of the plan's own moves. (A plan saved before the schema it is read with is brought up
-  // to date by its first save from the full view — FirestoreService.saveScenario writes it whole then, for any save — so this
-  // fixture gains its schema version and the two defaults it is read with anyway; no figure of either plan changes.)
-  const UPGRADE = ['schemaVersion', 'stressTool.settings.chargesPct', 'stressTool.settings.isaGrowth'];
+  // cleared: nothing of the plan's own moves
   await page.locator('#hhNeedClear').click();
   await expect(page.locator('#hhNeedKept')).toHaveCount(0, { timeout: 60_000 });
   await expect.poll(async () => JSON.stringify(((await byId(uid))[A_ID].household || {}).need ?? null), { timeout: 30_000 }).toBe('null');

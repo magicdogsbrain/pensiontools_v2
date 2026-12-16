@@ -33,7 +33,7 @@ test('the mix table, another path and the grid on the Saving tab write nothing',
   test.setTimeout(1_200_000);
   const { uid } = await makeAccount(ALEX);
   await putPlan(uid, saver(), { now: NOW });
-  await putSettings(uid, { lastSeenVersion: VERSION, view: 'full' });
+  await putSettings(uid, { lastSeenVersion: VERSION });
   await page.clock.setFixedTime(new Date(NOW));
   await signIn(page, ALEX);
   const before = await storedOf(uid);

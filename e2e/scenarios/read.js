@@ -70,9 +70,9 @@ export function parse(kind, raw) {
 }
 
 const isCss = (r) => /^[#.[]|^[a-z]+(\[|$|\s)/.test(r);
-/** The locator of a region: a CSS selector, or a data-testid. With none, the page itself (#app in the simple view). */
+/** The locator of a region: a CSS selector, or a data-testid. With none, the page itself. */
 export async function regionOf(page, region) {
-  if (!region) return (await page.locator('#app').count()) ? page.locator('#app') : page.locator('body');
+  if (!region) return page.locator('body');
   return isCss(region) ? page.locator(region).first() : page.getByTestId(region).first();
 }
 
@@ -93,8 +93,7 @@ export async function readPlaceOnce(page, id, place) {
     if (raw === '') return null;
     return { value: parse(kind, raw), raw, how: place.input };
   }
-  // the place is where the register says: its words on the page (lead4.md G1 put marks on many more figures than the
-  // register's places; a mark elsewhere on the page is the parity gate's to compare, e2e/parity/, not this reader's)
+  // the place is where the register says: its words on the page (a mark elsewhere on the page is not this reader's)
   const text = await visibleText(page, place.region);
   const m = place.find ? new RegExp(place.find, 'm').exec(text) : null;
   if (place.find && !m) return null;
@@ -119,7 +118,7 @@ export const placesOf = (f, view) => (f && Array.isArray(f[view]) ? f[view] : []
  * A fact read on the page that is open, by the register's place for `pageName` in `view`. Pages work their figures out
  * after they are drawn, so this waits (up to `timeout`) for the fact to be stated; null when it never is.
  */
-export async function fact(page, id, { view = 'simple', page: pageName, timeout = 20_000 } = {}) {
+export async function fact(page, id, { view = 'full', page: pageName, timeout = 20_000 } = {}) {
   const f = FACTS[id];
   if (!f) throw new Error(`read.fact: no fact "${id}" in the register`);
   const places = placesOf(f, view).filter((p) => p.page === pageName);
@@ -134,29 +133,24 @@ export async function fact(page, id, { view = 'simple', page: pageName, timeout 
   return got;
 }
 
-/**
- * The NEVER list the brief puts on every page a scenario opens (2.6), on top of the simple view's own list
- * (e2e/helpers/app.js NEVER_ON_SCREEN, copied here and kept in step by tests/scenarioRules.test.js).
- */
+/** The NEVER list the brief puts on every page a scenario opens (2.6). */
 export const NEVER_ANY_PAGE = Object.freeze([
   'you should', 'we recommend', 'recommendation', 'maximise tax efficiency', 'what should I', '(from this window)', 'still the defaults',
   'undefined', 'NaN',
   // 7.12.0 (lead decision 9): never an invitation to pay in less
   'could stop paying in', 'as little as'
 ]);
-export const NEVER_ON_SCREEN = Object.freeze(['bridge', 'FIRE', 'years to go', 'countdown', 'contribution', 'on track', 'run-up', 'run up', 'before your plan starts', 'before the plan starts', 'before the plan’s income starts', "before the plan's income starts", 'before your plan’s income starts', 'next 6 April', 'Next April']);
 
 /** Two chance measures in one sentence: "N in 20" beside "N in 10" or "N out of 10". */
 const TWO_MEASURES = /\d+ (times )?in 20\b.*\d+ (of|in|out of) (10|20)\b/;
 const sentences = (text) => String(text).split(/(?<=[.!?])\s+|\n+/);
 
-/** What the page says that it never may. `view`: 'simple' adds the simple view's own list. Returns the words found. */
-export function neverIn(text, { view = 'simple' } = {}) {
+/** What the page says that it never may. Returns the words found. */
+export function neverIn(text) {
   const t = String(text);
   const low = t.toLowerCase();
   const found = [];
   for (const w of NEVER_ANY_PAGE) if (w === 'NaN' ? /\bNaN\b/.test(t) : low.includes(w.toLowerCase())) found.push(w);
-  if (view === 'simple') for (const w of NEVER_ON_SCREEN) if (w === w.toUpperCase() ? new RegExp(`\\b${w}\\b`).test(t) : low.includes(w.toLowerCase())) found.push(w);
   const iso = /\b\d{4}-\d{2}-\d{2}\b/.exec(t);
   if (iso) found.push(`an ISO date ("${t.slice(Math.max(0, iso.index - 40), iso.index + 20).replace(/\s+/g, ' ').trim()}")`);
   const until = /\bUntil (\d{1,2})\b(?![\d,])/.exec(t);
@@ -166,13 +160,13 @@ export function neverIn(text, { view = 'simple' } = {}) {
 }
 
 /** The NEVER list on the page that is open. */
-export async function neverOnAnyPage(page, { view = 'simple' } = {}) {
-  return neverIn(await visibleText(page, view === 'simple' ? '#app' : 'body'), { view });
+export async function neverOnAnyPage(page) {
+  return neverIn(await visibleText(page, 'body'));
 }
 
 /** Every sum a page shows: the £ figures in its text and the figures in its visible boxes (what a person sees in them). */
 export async function figuresOn(page) {
-  const text = await visibleText(page, (await page.locator('#app').count()) ? '#app' : 'body');
+  const text = await visibleText(page, 'body');
   const boxes = await page.$$eval('input:not([type=checkbox]):not([type=radio]):not([type=hidden])', (els) => els.filter((e) => e.offsetParent && e.value !== '').map((e) => e.value));
   return [...moneyAll(text), ...boxes.map((v) => money(v)).filter((v) => v !== null)];
 }

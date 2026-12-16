@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { ask, failureText } from './ask.js';
 import { accountFor, made, putPlan, idTokenOf, askAs, allAccounts } from './account.js';
-import { at, openSimple, signIn } from './routes.js';
+import { at, openFull, closeNews, signIn } from './routes.js';
 import { pence, shareOfPay, fromTakeHome } from './hand/money.js';
 
 const VERSION = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
@@ -27,7 +27,7 @@ test('a question that must fail reads as a person\'s sentence, in the brief\'s l
   expect(lines[0]).toBe('Pat, 52, asked what leaves Pat\'s pay and was not told what leaves Pat\'s take-home pay.');
   expect(lines[1]).toBe('');
   expect(lines[2]).toMatch(/^ {2}Question {3}H0 {2}"Does the harness say plainly what went wrong\?"$/);
-  expect(lines[3]).toMatch(/^ {2}Route {6}nowhere > a page that does not exist {3}\(simple view, guest, 16 Nov 2026\)$/);
+  expect(lines[3]).toMatch(/^ {2}Route {6}nowhere > a page that does not exist {3}\(full view, guest, 16 Nov 2026\)$/);
   expect(lines[4]).toBe('  Must read  what leaves Pat\'s take-home pay: 82.67');
   expect(lines[5]).toBe('  Did read   not stated on the page');
   expect(lines[6]).toBe('  By hand    4% × 31,000 ÷ 12 = 103.33 going in; × 0.8 = 82.67 from take-home pay');
@@ -46,17 +46,21 @@ test('a failed ask fails its test, with the person\'s sentence as the error', as
 
 for (const name of ['Alex', 'Sam']) {
   test(`${name}'s account sees only ${name}'s plan, on the page and under the rules, while another account is made beside it`, async ({ page }) => {
-    const me = await made(accountFor({ name }), { lastSeenVersion: VERSION, view: 'simple' });
+    const me = await made(accountFor({ name }), { lastSeenVersion: VERSION });
     const plan = JSON.parse(readFileSync(new URL('../../tests/fixtures/plans/01-fresh-default.json', import.meta.url), 'utf8'));
     const planName = `${name}'s harness plan`;
     await putPlan(me.uid, { ...plan, id: `Harness${name}`, planDetails: { ...plan.planDetails, name: planName } });
-    await ask({ name }, 'H0', { path: 'Your account > sign in > Your plans', who: 'signed in', asked: 'to see only their own plans' }, async (q) => {
+    await ask({ name }, 'H0', { path: 'sign in > the plan menu', who: 'signed in', asked: 'to see only their own plans' }, async (q) => {
       await q.step('sign in', async () => { await at(page); await signIn(page, me); });
-      await q.step('Your plans', async () => { await openSimple(page, '#/plans'); await expect(page.locator('#app')).toContainText(planName, { timeout: 30_000 }).catch(() => {}); });
-      const text = await page.locator('#app').innerText();
-      q.reach(`"${planName}" on Your plans`, text.includes(planName), { did: text.slice(0, 200) });
+      await q.step('the plan menu', async () => {
+        await openFull(page);
+        await closeNews(page);
+        await expect(page.locator('#scenarioDropdown')).toContainText(planName, { timeout: 30_000 }).catch(() => {});
+      });
+      const text = (await page.locator('#scenarioDropdown').textContent().catch(() => '')) + '\n' + (await page.locator('#scenarioSelector').textContent().catch(() => ''));
+      q.reach(`"${planName}" in the plan menu`, text.includes(planName), { did: text.slice(0, 200) });
       const other = name === 'Alex' ? 'Sam' : 'Alex';
-      q.never('Your plans', text.includes(`${other}'s harness plan`) ? [`${other}'s harness plan`] : []);
+      q.never('the plan menu', text.includes(`${other}'s harness plan`) ? [`${other}'s harness plan`] : []);
       // under the real rules: every other account's plans are refused to this one
       const token = await idTokenOf(me);
       const others = (await allAccounts()).filter((a) => a.uid !== me.uid);

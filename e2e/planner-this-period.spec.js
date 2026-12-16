@@ -1,6 +1,6 @@
 /**
  * Living on it (7.18.0), without an account: This period on Monthly Entry, the month card's notes put away, and Over the years
- * on History. The PUBLISHED build at /, opened straight onto Monthly Entry through the preview's own hand-over request
+ * on History. The PUBLISHED build at /, opened straight onto Monthly Entry through a hand-over request
  * (src/services/OpenPlace.js), on a made-up plan kept in this window: Sam, locked on Pots & Valves, drawing, with June to
  * November 2026 on record after shares fell, so the plan's slump cut is on and an ISA sits idle beside it.
  *
@@ -15,7 +15,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, PROD, REPO, V7_PATH, CLASSIC_PATH, plannerDrawn, CI_FACTOR } from './helpers/app.js';
+import { test, expect, PROD, REPO, CLASSIC_PATH, plannerDrawn, CI_FACTOR, plant } from './helpers/app.js';
 import { OPEN_PLACE_KEY, makeRequest } from '../src/services/OpenPlace.js';
 
 test.use({ outside: 'block' });
@@ -31,11 +31,9 @@ test.describe('Living on it, without an account', () => {
   test('This period reads and saves nothing; a note on the month card is put away and stored; Over the years on History', async ({ page }) => {
     test.setTimeout(300_000);
     await page.clock.setFixedTime(new Date(NOW));
-    await page.goto(PROD + V7_PATH + '#/');
-    await expect(page.locator('#app [data-screen]')).toBeVisible();
     const request = makeRequest({ planId: PLAN_ID, place: 'month', back: '#/plans', at: NOW });
     expect(request).not.toBeNull();
-    await page.evaluate(([k, text, rk, req]) => { sessionStorage.setItem(k, text); sessionStorage.setItem(rk, req); }, [GUEST_KEY, JSON.stringify([plan()]), OPEN_PLACE_KEY, request]);
+    await plant(page, { session: { [GUEST_KEY]: JSON.stringify([plan()]), [OPEN_PLACE_KEY]: request } });
     await page.goto(PROD + CLASSIC_PATH);
     await expect(page.locator('#mainApp')).toBeVisible({ timeout: 45_000 });
     await expect(page.locator('#decision-entry')).toBeVisible({ timeout: 45_000 });

@@ -1,20 +1,4 @@
 {
   "note": "Questions an area chose not to answer in this release: each scenario listed runs under test.fail(). The list may only shrink from one release to the next (tests/scenarioRules.test.js compares it with the copy at the last tag).",
-  "unanswered": [
-    {
-      "scenario": "s02",
-      "owner": "VIEWS",
-      "reason": "its route keeps a plan from the retired question pages and reads their pages; not yet rewritten as a quick question, Open my plan and the Saving tab"
-    },
-    {
-      "scenario": "s10",
-      "owner": "HOLD",
-      "reason": "its route pastes named gilts and reads an order sheet, both gone in 7.15.0; not yet rewritten for the Moving tab (7.17.0: the life timeline, the bridge years and the path of the mix by class)"
-    },
-    {
-      "scenario": "s11",
-      "owner": "HOLD",
-      "reason": "its route pastes named holdings and reads an order sheet, both gone in 7.15.0; not yet rewritten for the Moving tab (7.17.0: the life timeline, the bridge years and the path of the mix by class)"
-    }
-  ]
+  "unanswered": []
 }

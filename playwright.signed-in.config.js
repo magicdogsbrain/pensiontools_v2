@@ -6,12 +6,12 @@
  *
  * One server: the emulator build, served by e2e/helpers/serve.mjs with the real security headers and the two emulator
  * addresses let through connect-src (`--emulators`), at the PROD address (E2E_PORT_PROD), so the specs' helpers
- * (e2e/helpers/app.js: `v7(page, 'prod')`, PROD, V7_PATH, CLASSIC_PATH) open it as they open the published build.
+ * (e2e/helpers/app.js: PROD, CLASSIC_PATH) open the planner as they open the published build.
  * Two projects, desktop-1440 and phone-390, each running e2e/signed-in/*.spec.js. One test at a time: they share the
  * emulators, and every test clears them first (e2e/signed-in/emulator.js).
  */
 import { defineConfig, devices } from '@playwright/test';
-import { V7_PATH } from './e2e/helpers/paths.js';
+import { CLASSIC_PATH } from './e2e/helpers/paths.js';
 
 const PORT = Number(process.env.E2E_PORT_PROD || 4173);
 const DIST = process.env.E2E_DIST || 'dist';
@@ -40,7 +40,7 @@ export default defineConfig({
     trace: 'retain-on-failure'
   },
   webServer: [
-    { command: `node e2e/helpers/serve.mjs ${DIST}/emu ${PORT} --emulators`, url: `http://127.0.0.1:${PORT}${V7_PATH}`, reuseExistingServer: false, timeout: 20_000 }
+    { command: `node e2e/helpers/serve.mjs ${DIST}/emu ${PORT} --emulators`, url: `http://127.0.0.1:${PORT}${CLASSIC_PATH}`, reuseExistingServer: false, timeout: 20_000 }
   ],
   projects: [
     { name: 'signed-in-desktop-1440', use: chromium(1440, 900) },

@@ -9,12 +9,11 @@
  *   - the Stress tester: its starting words say the same pot; its run gives one count
  *   - the Review: the drawing years on their own give the same count, and the futures whose pots cannot buy the way are said
  *     apart from those that fell short later
- *   - Saving: "Are you paying in enough?" answers (it said "could not be worked out"), in the same futures out of 10
  * Before 7.26.2 the way was bought from £70,206,356. No sideways scroll. Firebase is never reached (`outside: 'block'`).
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, PROD, REPO, V7_PATH, CLASSIC_PATH, plannerDrawn, CI_FACTOR } from './helpers/app.js';
+import { test, expect, PROD, REPO, CLASSIC_PATH, plannerDrawn, CI_FACTOR, plant } from './helpers/app.js';
 import { OPEN_PLACE_KEY, makeRequest } from '../src/services/OpenPlace.js';
 
 test.use({ outside: 'block' });
@@ -27,23 +26,19 @@ const num = (s) => +String(s).replace(/,/g, '');
 const noSideways = async (page) => { const w = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, win: window.innerWidth })); expect(w.doc, 'no sideways scroll').toBeLessThanOrEqual(w.win); };
 
 async function openPlanner(page, place) {
-  await page.goto(PROD + V7_PATH + '#/');
-  await expect(page.locator('#app [data-screen]')).toBeVisible();
   const request = makeRequest({ planId: ID, place, back: '#/plans', at: NOW });
   expect(request).not.toBeNull();
-  await page.evaluate(([rk, req]) => { sessionStorage.setItem(rk, req); }, [OPEN_PLACE_KEY, request]);
+  await plant(page, { session: { [OPEN_PLACE_KEY]: request } });
   await page.goto(PROD + CLASSIC_PATH);
   await expect(page.locator('#mainApp')).toBeVisible({ timeout: 45_000 });
   await plannerDrawn(page);
 }
 
 test.describe('7.26.2: a gilt ladder chosen while still saving, without an account', () => {
-  test('Settings, Moving and the Stress tester buy it from the one pot at the stop; the Stress tester, the Review and Saving give one count', async ({ page }) => {
+  test('Settings, Moving and the Stress tester buy it from the one pot at the stop; the Stress tester and the Review give one count', async ({ page }) => {
     test.setTimeout(480_000);
     await page.clock.setFixedTime(new Date(NOW));
-    await page.goto(PROD + V7_PATH + '#/');
-    await expect(page.locator('#app [data-screen]')).toBeVisible();
-    await page.evaluate(([k, text]) => { sessionStorage.setItem(k, text); }, [GUEST_KEY, JSON.stringify([jo()])]);
+    await plant(page, { session: { [GUEST_KEY]: JSON.stringify([jo()]) } });
 
     await test.step('Settings: the pots when work stops, from the pension today', async () => {
       await openPlanner(page, 'way');
@@ -90,18 +85,6 @@ test.describe('7.26.2: a gilt ladder chosen while still saving, without an accou
       await expect(body).toContainText('the pots when work stops are not enough to buy this way of drawing, so nothing is bought and they count as short from the start, at 58.');
       await expect(body).not.toContainText('the test above is');
       await expect(body).not.toContainText('lasted 0 years on average');
-      await noSideways(page);
-    });
-
-    await test.step('Saving: "Are you paying in enough?" answers, in the same futures out of 10', async () => {
-      await page.goto(PROD + V7_PATH + '#/plan/' + ID + '/saving');
-      await expect(page.locator('#app [data-screen]')).toHaveAttribute('data-screen', 'plan.saving', { timeout: 45_000 });
-      const app = page.locator('#app');
-      await expect(app).toContainText(/your money lasted until you are 95 in (only )?\d+ futures out of 10\./, { timeout: 240_000 * CI_FACTOR });
-      const m = /Paying in £[\d,]+ a month as now[^.]*?, your money lasted until you are 95 in (?:only )?(\d+) futures out of 10\./.exec(await app.innerText());
-      expect(m, 'the answer as you pay in now').not.toBeNull();
-      expect(+m[1]).toBe(Math.round(chance / 10));
-      await expect(app).not.toContainText('could not be worked out');
       await noSideways(page);
     });
   });

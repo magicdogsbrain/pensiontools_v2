@@ -10,7 +10,7 @@
  */
 import { test, expect, CLASSIC_PATH, PROD } from '../helpers/app.js';
 import { clearEmulators, makeAccount, putPlan, putSettings, ALEX } from './emulator.js';
-import { openAt, signIn } from './journeys.js';
+import { signIn } from './journeys.js';
 import { getDefaultStressSettings } from '../../src/storage/stressDefaults.js';
 import { VERSION } from '../../src/constants.js';
 
@@ -38,11 +38,9 @@ test('a locked plan with no plan document and three months recorded: the Review 
   const { uid } = await makeAccount(ALEX);
   const stored = await putPlan(uid, kim(), { now: NOW });
   expect(stored.planDocument).toBeUndefined();
-  await putSettings(uid, { lastSeenVersion: VERSION, view: 'full' });
+  await putSettings(uid, { lastSeenVersion: VERSION });
   await page.clock.setFixedTime(new Date(NOW));
-  await openAt(page, '#/account');
   await signIn(page, ALEX);
-  await expect(page.getByTestId('account.signIn')).toHaveCount(0, { timeout: 30_000 });
   await page.goto(PROD + CLASSIC_PATH);
   await expect(page.locator('#mainApp:not(.hidden)')).toBeVisible({ timeout: 45_000 });
 

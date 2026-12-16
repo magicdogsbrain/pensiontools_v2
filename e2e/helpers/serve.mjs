@@ -14,6 +14,11 @@
  * there is one; otherwise the site's own index.html with a 200 (Pages treats a site without a 404.html as a
  * single-page app — checked against the live site, 30 Sep 2026). Such an answer carries `X-E2E-Fallback: 1`,
  * which Cloudflare does not send, so a test can still tell that a file was missing.
+ *
+ * The built site's own _redirects file (the old addresses /classic/ and /v7/: vite.layout.js) is read too, for a path that
+ * is NOT a file in the folder: a rule that matches it answers with its redirect, as Cloudflare Pages does. A path that is a
+ * file (the forward pages at /classic/ and /v7/, which the GitHub Pages mirror serves with no redirect file) is served as
+ * the file, so both hosts' ways of forwarding an old address are walked.
  */
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
@@ -50,6 +55,23 @@ export function parseHeaders(text) {
   return rules;
 }
 
+/** Cloudflare's _redirects format, the simple form the site uses: "<from> <to> [status]" per line, `#` a comment, a trailing `*` in <from> any rest. */
+export function parseRedirects(text) {
+  const out = [];
+  for (const raw of String(text).split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const [from, to, status] = line.split(/\s+/);
+    if (from && to) out.push({ from, to, status: Number(status) || 302 });
+  }
+  return out;
+}
+
+/** The first redirect whose <from> matches the path, or null. */
+export function redirectFor(redirects, path) {
+  return redirects.find((r) => (r.from.endsWith('*') ? path.startsWith(r.from.slice(0, -1)) : path === r.from)) || null;
+}
+
 function matches(pattern, path) {
   const re = new RegExp('^' + pattern.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$');
   return re.test(path);
@@ -82,6 +104,8 @@ export function startServer(folder, port, { headersFile = join(REPO, 'public', '
   if (!existsSync(root)) throw new Error(`serve.mjs: no such folder ${root} — run "npm run e2e:build" first`);
   const parsed = parseHeaders(readFileSync(headersFile, 'utf8'));
   const rules = emulators ? withEmulators(parsed) : parsed;
+  const redirectsFile = join(root, '_redirects');
+  const redirects = existsSync(redirectsFile) ? parseRedirects(readFileSync(redirectsFile, 'utf8')) : [];
 
   const server = createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
@@ -103,6 +127,8 @@ export function startServer(folder, port, { headersFile = join(REPO, 'public', '
       target = join(target, 'index.html');
     }
     if (!existsSync(target) || !statSync(target).isFile()) {
+      const moved = redirectFor(redirects, path);
+      if (moved) return send(moved.status, '', { Location: moved.to });
       const notFound = join(root, '404.html');
       const home = join(root, 'index.html');
       if (existsSync(notFound)) return send(404, readFileSync(notFound), { 'Content-Type': TYPES['.html'], 'X-E2E-Fallback': '1' });

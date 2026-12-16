@@ -10,16 +10,16 @@
  *      the kill switch; the browser looks for an update, as it does on any visit;
  *   3. the window reloads by itself and gets the page from the network; the old caches are gone and no worker is left.
  * Two old shapes: the older cache-first worker with a cached page at the site's root, and today's network-first worker
- * with a cached data file, seen from V7's page. And today's worker when the visit after the deploy is a plain one: to the
- * classic page, in two tabs, and to V7's page, the site's front page at 7.0. Each page's start-up asks an old worker to
- * update (index.html; src/v7/main.jsx), as the browser does on a visit, so the kill switch clears it, in every tab.
+ * with a cached data file. And today's worker when the visit after the deploy is a plain one: to the planner, in two tabs,
+ * and to the old question pages' address /v7/, now a forward to the planner. The planner's start-up asks an old worker to
+ * update (index.html), as the browser does on a visit, so the kill switch clears it, in every tab.
  *
  * The one spec that lets service workers run (serviceWorkers: 'allow'; every other spec blocks them: tests/v7/e2eRules.test.js).
  * Firebase is never reached: every request outside the local server is stopped.
  */
 import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, DIST, REPO, V7_PATH, CLASSIC_PATH, CLASSIC_TITLE } from './helpers/app.js';
+import { test, expect, DIST, REPO, OLD_V7_PATH, CLASSIC_PATH, CLASSIC_TITLE } from './helpers/app.js';
 import { startServer } from './helpers/serve.mjs';
 
 test.use({ outside: 'block', serviceWorkers: 'allow' });
@@ -28,9 +28,9 @@ const FIXTURE = join(REPO, 'e2e', 'fixtures', 'old-worker');
 const OLD_CACHE = 'pension-planner-v17';
 const STALE_PAGE = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Old cached page</title></head><body><p id="stalePage">An old page from the cache.</p></body></html>';
 
-/** The old site in a folder of this test's own: its page at /, at V7's address and at the classic page's, the register script, the worker as /sw.js and the files it precaches. */
+/** The old site in a folder of this test's own: its page at / and at the old question pages' address /v7/, the register script, the worker as /sw.js and the files it precaches. */
 function oldSite(folder, worker) {
-  for (const at of new Set(['/', V7_PATH, CLASSIC_PATH])) {
+  for (const at of new Set(['/', OLD_V7_PATH, CLASSIC_PATH])) {
     mkdirSync(join(folder, at), { recursive: true });
     copyFileSync(join(FIXTURE, 'index.html'), join(folder, at, 'index.html'));
   }
@@ -64,15 +64,14 @@ const held = (page) => page.evaluate(async () => ({
   controlled: !!navigator.serviceWorker.controller
 }));
 
-/** What the published build serves at the site's root: V7's page at 7.0; the classic page in the rollback layout (src/appLayout.js). */
-const ROOT_TITLE = CLASSIC_PATH === '/' ? CLASSIC_TITLE : /^PensionTools: plan your pension, from saving to living on it$/;
+/** What the published build serves at the site's root: the planner. */
+const ROOT_TITLE = CLASSIC_TITLE;
 
 /** The visit after the deploy: the browser asks for /sw.js again (here at once; a real browser does it on its own visit). Not awaited in the page: the kill switch reloads it. */
 const lookForUpdate = (page) => page.evaluate(() => { navigator.serviceWorker.getRegistration().then((r) => r && r.update()); });
 
 test.describe('an old service worker, after the kill switch is published', () => {
   test('the older cache-first worker with the site\'s root page cached: the window reloads from the network, the cache is gone, no worker is left', async ({ page, watch }, testInfo) => {
-    // as on the live site today: the classic page's engine worker asks for the market files from its own address (full-view-unchanged.spec.js)
     const folder = oldSite(testInfo.outputPath('old-site'), 'sw-cache-first.js');
     await serveOldThenNew(folder, async (base, deploy) => {
       // the old site: its worker installs and takes the page
@@ -80,7 +79,7 @@ test.describe('an old service worker, after the kill switch is published', () =>
       await expect(page.locator('#oldSite')).toBeVisible();
       await page.waitForFunction(() => !!navigator.serviceWorker.controller);
       // a page marked as old, planted in the old worker's cache at '/': the address that worker cached, whatever the
-      // layout (it precached './' and './index.html'), and where V7 lives at 7.0; the old worker serves it
+      // layout (it precached './' and './index.html'); the old worker serves it
       await page.evaluate(async ([name, html]) => {
         const cache = await caches.open(name);
         await cache.put('/', new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
@@ -103,10 +102,10 @@ test.describe('an old service worker, after the kill switch is published', () =>
     });
   });
 
-  test('today\'s network-first worker with a data file cached, seen from V7\'s page: the kill switch alone clears it, and the data comes from the network', async ({ page }, testInfo) => {
+  test('today\'s network-first worker with a data file cached: the kill switch alone clears it, and the data comes from the network', async ({ page }, testInfo) => {
     const folder = oldSite(testInfo.outputPath('old-site'), 'sw-network-first.js');
     await serveOldThenNew(folder, async (base, deploy) => {
-      await page.goto(base + V7_PATH);
+      await page.goto(base + CLASSIC_PATH);
       await expect(page.locator('#oldSite')).toBeVisible();
       await page.waitForFunction(() => !!navigator.serviceWorker.controller);
       // a market file marked as old, planted in the old worker's cache; the old worker answers it from the cache (cache-first for data)
@@ -118,8 +117,8 @@ test.describe('an old service worker, after the kill switch is published', () =>
 
       await deploy();
       await lookForUpdate(page);
-      // the window reloads by itself: V7's front door from the network, the kill switch's doing (V7's own start-up only asks for an update)
-      await expect(page.locator('#app [data-screen]')).toHaveAttribute('data-screen', 'front', { timeout: 30_000 });
+      // the window reloads by itself: the planner from the network, the kill switch's doing
+      await expect(page).toHaveTitle(ROOT_TITLE, { timeout: 30_000 });
       await expect.poll(() => held(page), { timeout: 15_000 }).toEqual({ caches: [], workers: 0, controlled: false });
       const data = await page.evaluate(() => fetch('/data/equity.json').then((r) => r.json()));
       expect(data.stale).toBeUndefined();
@@ -128,14 +127,14 @@ test.describe('an old service worker, after the kill switch is published', () =>
     });
   });
 
-  test('today\'s worker in two tabs, and a plain visit to the classic page after the deploy: its start-up updates the old worker, so the kill switch clears it in both tabs, each reloaded once', async ({ page, context, watch }, testInfo) => {
+  test('today\'s worker in two tabs, and a plain visit to the planner after the deploy: its start-up updates the old worker, so the kill switch clears it in both tabs, each reloaded once', async ({ page, context, watch }, testInfo) => {
     const folder = oldSite(testInfo.outputPath('old-site'), 'sw-network-first.js');
     await serveOldThenNew(folder, async (base, deploy) => {
-      // two tabs on the old site, both served by the old worker: the classic page's address and V7's
+      // two tabs on the old site, both served by the old worker
       await page.goto(base + CLASSIC_PATH);
       await page.waitForFunction(() => !!navigator.serviceWorker.controller);
       const other = await context.newPage();
-      await other.goto(base + V7_PATH);
+      await other.goto(base + CLASSIC_PATH);
       await other.waitForFunction(() => !!navigator.serviceWorker.controller);
       // a market file marked as old in the old worker's cache, which it answers from the cache
       await page.evaluate(async ([name]) => {
@@ -149,13 +148,13 @@ test.describe('an old service worker, after the kill switch is published', () =>
       page.on('framenavigated', (f) => { if (f === page.mainFrame()) loads.page += 1; });
       other.on('framenavigated', (f) => { if (f === other.mainFrame()) loads.other += 1; });
       // a plain visit, as a person makes one: nothing here asks the browser to look for an update. The old worker hands
-      // the classic page over from the network; before this change its start-up unregistered the worker at once, which
+      // the planner over from the network; before this change its start-up unregistered the worker at once, which
       // left the old caches and left the other tab served by the old worker
       await page.goto(base + CLASSIC_PATH);
       await expect(page).toHaveTitle(CLASSIC_TITLE);
       // the kill switch reloads both tabs once: this one after the visit, the other one by itself
       await expect.poll(() => loads, { timeout: 30_000 }).toEqual({ page: 2, other: 1 });
-      await expect(other.locator('#app [data-screen]')).toHaveAttribute('data-screen', 'front', { timeout: 30_000 });
+      await expect(other).toHaveTitle(CLASSIC_TITLE, { timeout: 30_000 });
       await expect(page).toHaveTitle(CLASSIC_TITLE);
       await expect.poll(() => held(page), { timeout: 15_000 }).toEqual({ caches: [], workers: 0, controlled: false });
       expect(await held(other)).toEqual({ caches: [], workers: 0, controlled: false });
@@ -167,10 +166,10 @@ test.describe('an old service worker, after the kill switch is published', () =>
     });
   });
 
-  test('today\'s worker, and a plain visit to V7\'s page after the deploy (the front page at 7.0): the old worker is updated, the kill switch clears it, the page is reloaded once and reads the data from the network', async ({ page }, testInfo) => {
+  test('today\'s worker, and a plain visit to the old /v7/ address after the deploy: its forward lands on the planner, whose start-up updates the old worker; the kill switch clears it and the data comes from the network', async ({ page }, testInfo) => {
     const folder = oldSite(testInfo.outputPath('old-site'), 'sw-network-first.js');
     await serveOldThenNew(folder, async (base, deploy) => {
-      await page.goto(base + V7_PATH);
+      await page.goto(base + OLD_V7_PATH);
       await expect(page.locator('#oldSite')).toBeVisible();
       await page.waitForFunction(() => !!navigator.serviceWorker.controller);
       await page.evaluate(async ([name]) => {
@@ -180,17 +179,15 @@ test.describe('an old service worker, after the kill switch is published', () =>
       expect(await page.evaluate(() => fetch('/data/equity.json').then((r) => r.json()))).toEqual({ stale: true });
 
       await deploy();
-      let loads = 0;
-      page.on('framenavigated', (f) => { if (f === page.mainFrame()) loads += 1; });
-      // a plain visit: the old worker hands V7's page over from the network, and nothing in this test asks for an update
-      await page.goto(base + V7_PATH);
-      await expect(page.locator('#app [data-screen]')).toHaveAttribute('data-screen', 'front', { timeout: 30_000 });
-      await expect.poll(() => loads, { timeout: 30_000 }).toBe(2);
-      await expect(page.locator('#app [data-screen]')).toHaveAttribute('data-screen', 'front', { timeout: 30_000 });
-      await expect.poll(() => held(page), { timeout: 15_000 }).toEqual({ caches: [], workers: 0, controlled: false });
+      // a plain visit: the old worker hands the forward page over from the network, which sends the tab on to the planner
+      await page.goto(base + OLD_V7_PATH);
+      await expect.poll(() => new URL(page.url()).pathname, { timeout: 30_000 }).toBe(CLASSIC_PATH);
+      await expect(page).toHaveTitle(CLASSIC_TITLE, { timeout: 30_000 });
+      // the kill switch reloads the tab once more while this looks: a look cut short by that reload is looked at again
+      await expect.poll(() => held(page).catch(() => null), { timeout: 30_000 }).toEqual({ caches: [], workers: 0, controlled: false });
+      await expect(page).toHaveTitle(CLASSIC_TITLE, { timeout: 30_000 });
       const data = await page.evaluate(() => fetch('/data/equity.json').then((r) => r.json()));
       expect(data.stale).toBeUndefined();
-      expect(loads).toBe(2);
     });
   });
 });

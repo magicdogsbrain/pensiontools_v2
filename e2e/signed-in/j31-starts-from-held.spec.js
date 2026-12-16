@@ -14,7 +14,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, CLASSIC_PATH, PROD, REPO } from '../helpers/app.js';
 import { clearEmulators, makeAccount, putPlan, putSettings, plansOf, ALEX } from './emulator.js';
-import { openAt, signIn } from './journeys.js';
+import { signIn } from './journeys.js';
 import { VERSION } from '../../src/constants.js';
 
 const NOW = '2026-12-12T10:00:00.000Z';
@@ -29,11 +29,9 @@ test('a plan that has stopped and is not locked: the Review, the Stress tester a
   page.on('pageerror', (e) => errors.push(String(e)));
   const { uid } = await makeAccount(ALEX);
   await putPlan(uid, alex(), { now: NOW });
-  await putSettings(uid, { lastSeenVersion: VERSION, view: 'full' });
+  await putSettings(uid, { lastSeenVersion: VERSION });
   await page.clock.setFixedTime(new Date(NOW));
-  await openAt(page, '#/account');
   await signIn(page, ALEX);
-  await expect(page.getByTestId('account.signIn')).toHaveCount(0, { timeout: 30_000 });
   await page.goto(PROD + CLASSIC_PATH);
   await expect(page.locator('#mainApp:not(.hidden)')).toBeVisible({ timeout: 45_000 });
   const wide = page.viewportSize().width >= 900;

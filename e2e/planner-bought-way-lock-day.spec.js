@@ -3,9 +3,10 @@
  *
  *  1. Sam, 45, still saving, on a gilt ladder (e2e/fixtures/bought-way-saver/sam.json, kept from a quick answer and moved to
  *     the full index-linked gilt ladder). In the middle case Sam's pots when work stops cannot buy the ladder, though in many
- *     futures they can. "Does it last?" gives a count, and says once that in the middle case the pots at the stop do not buy
- *     this way and in how many futures they do; the Stress tester's result says the same count and the same line.
- *  2. Alex, stopped, drawing, a record for November (e2e/fixtures/starts-from-held/alex.json), locked on 12 December, part-way
+ *     futures they can. The Stress tester's result gives a count, and says once that in the middle case the pots at the stop
+ *     do not buy this way and in how many futures they do.
+ *  2. Alex, stopped, drawing, a record for November (e2e/fixtures/starts-from-held/alex.json), locked on 12 December from the
+ *     Stress tester's Settings, part-way
  *     through the tax year. The same day: the plan document has no "earlier test" note and its first step is the Review's;
  *     the Review gives one income step before tax before the lock and after; (7.29.0) Alex is in the drawing years, so the
  *     plan document's "Where you are" starts with the answer from today's figures, and the Stress tester's starting balances
@@ -15,7 +16,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, PROD, REPO, V7_PATH, CLASSIC_PATH, plannerDrawn, CI_FACTOR } from './helpers/app.js';
+import { test, expect, PROD, REPO, CLASSIC_PATH, plannerDrawn, CI_FACTOR, plant } from './helpers/app.js';
 import { OPEN_PLACE_KEY, makeRequest } from '../src/services/OpenPlace.js';
 
 test.use({ outside: 'block' });
@@ -26,18 +27,14 @@ const storedPlan = (page, id) => page.evaluate(([k, i]) => JSON.parse(sessionSto
 const noSideways = async (page) => { const w = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, win: window.innerWidth })); expect(w.doc, 'no sideways scroll').toBeLessThanOrEqual(w.win); };
 const MIDDLE = /^In the middle case your pots when work stops are not enough to buy this way of drawing; in ([\d,]+) of ([\d,]+) futures they are\.$/;
 
-async function plant(page, now, plan) {
+async function plantPlan(page, now, plan) {
   await page.clock.setFixedTime(new Date(now));
-  await page.goto(PROD + V7_PATH + '#/');
-  await expect(page.locator('#app [data-screen]')).toBeVisible();
-  await page.evaluate(([k, text]) => { sessionStorage.setItem(k, text); }, [GUEST_KEY, JSON.stringify([plan])]);
+  await plant(page, { session: { [GUEST_KEY]: JSON.stringify([plan]) } });
 }
 async function openPlanner(page, id, place, now) {
-  await page.goto(PROD + V7_PATH + '#/');
-  await expect(page.locator('#app [data-screen]')).toBeVisible();
   const request = makeRequest({ planId: id, place, back: '#/plans', at: now });
   expect(request).not.toBeNull();
-  await page.evaluate(([rk, req]) => { sessionStorage.setItem(rk, req); }, [OPEN_PLACE_KEY, request]);
+  await plant(page, { session: { [OPEN_PLACE_KEY]: request } });
   await page.goto(PROD + CLASSIC_PATH);
   await expect(page.locator('#mainApp')).toBeVisible({ timeout: 45_000 });
   await plannerDrawn(page);
@@ -48,42 +45,13 @@ const toReview = async (page) => {
 };
 
 test.describe('7.26.1, without an account', () => {
-  test('a saver on a gilt ladder whose middle pot cannot buy it: "Does it last?" and the Stress tester give one count and say it once', async ({ page }) => {
+  test('a saver on a gilt ladder whose middle pot cannot buy it: the Stress tester gives a count and says it once', async ({ page }) => {
     test.setTimeout(300_000);
     const NOW = '2026-09-30T10:00:00.000Z';
     const sam = fixture('bought-way-saver', 'sam.json');
-    await plant(page, NOW, sam);
+    await plantPlan(page, NOW, sam);
 
-    let count = null;
-    await test.step('"Does it last?": a count, and the line once', async () => {
-      await page.goto(PROD + V7_PATH + '#/plan/' + sam.id + '/lasts');
-      await expect(page.locator('#app [data-screen]')).toHaveAttribute('data-screen', 'plan.lasts', { timeout: 45_000 });
-      await expect(page.locator('[data-region="plan-lasts-answer"]')).toHaveAttribute('data-status', 'done', { timeout: 120_000 * CI_FACTOR });
-      const band = page.getByTestId('plan.lasts.result');
-      await expect(band).toHaveAttribute('data-ok', '1');
-      const line = page.locator('[data-line="lasts.middleNoBuy"]');
-      await expect(line).toHaveCount(1);
-      const m = MIDDLE.exec((await line.innerText()).trim());
-      expect(m, 'the line says how many futures buy it').not.toBeNull();
-      count = { buys: +m[1].replace(/,/g, ''), n: +m[2].replace(/,/g, '') };
-      expect(count.buys).toBeGreaterThan(0);
-      expect(count.buys).toBeLessThan(count.n);
-      expect(await page.locator('#app').innerText()).not.toMatch(/you should|run-up/i);
-      await noSideways(page);
-    });
-
-    await test.step('"Are you paying in enough?", on the home and the Saving page: the same line once', async () => {
-      for (const [hash, region] of [['', 'plan'], ['/saving', 'plan.saving']]) {
-        await page.goto(PROD + V7_PATH + '#/plan/' + sam.id + hash);
-        await expect(page.locator('#app [data-screen]')).toHaveAttribute('data-screen', region, { timeout: 45_000 });
-        const line = page.locator('[data-line="middleNoBuy"]');
-        await expect(line).toHaveCount(1, { timeout: 180_000 * CI_FACTOR });
-        await expect(line).toHaveText(`In the middle case your pots when work stops are not enough to buy this way of drawing; in ${count.buys.toLocaleString('en-GB')} of ${count.n.toLocaleString('en-GB')} futures they are.`);
-        await noSideways(page);
-      }
-    });
-
-    await test.step('the Stress tester: the same count, and the same line once', async () => {
+    await test.step('the Stress tester: a count, and the line once', async () => {
       await openPlanner(page, sam.id, 'test', NOW);
       await page.locator('#stress-content button[data-on-click="runMonteCarloUI()"]').click();
       const card = page.locator('#stress-content .card').filter({ has: page.locator('[data-result-heroes]') }).first();
@@ -91,8 +59,9 @@ test.describe('7.26.1, without an account', () => {
       await expect(card.locator('[data-line="middleNoBuy"]')).toHaveCount(1);
       await expect(card.locator('[data-line="middleNoBuy"]')).toHaveText(MIDDLE);
       const m = MIDDLE.exec((await card.locator('[data-line="middleNoBuy"]').innerText()).trim());
-      expect(+m[1].replace(/,/g, '')).toBe(count.buys);
-      expect(+m[2].replace(/,/g, '')).toBe(count.n);
+      const count = { buys: +m[1].replace(/,/g, ''), n: +m[2].replace(/,/g, '') };
+      expect(count.buys, 'some futures buy it').toBeGreaterThan(0);
+      expect(count.buys, 'not every future buys it').toBeLessThan(count.n);
       expect(await card.innerText()).not.toMatch(/undefined|NaN/);
       await noSideways(page);
     });
@@ -102,7 +71,7 @@ test.describe('7.26.1, without an account', () => {
     test.setTimeout(300_000);
     const NOW = '2026-12-12T10:00:00.000Z';
     const alex = fixture('starts-from-held', 'alex.json');
-    await plant(page, NOW, alex);
+    await plantPlan(page, NOW, alex);
 
     let stepBefore = null;
     await test.step('the Review before the lock: the income step before tax', async () => {
@@ -114,12 +83,11 @@ test.describe('7.26.1, without an account', () => {
       expect(stepBefore).not.toBeNull();
     });
 
-    await test.step('the lock', async () => {
-      await page.goto(PROD + V7_PATH + '#/plan/' + alex.id + '/lock');
-      await expect(page.locator('#app [data-screen]')).toHaveAttribute('data-screen', 'plan.lock', { timeout: 45_000 });
-      await page.getByTestId('plan.lock.lock').click();
-      await page.getByTestId('plan.lock.confirm').click();
-      await page.waitForURL((u) => new URL(u).hash === '#/plan/' + alex.id + '/plan', { timeout: 120_000 * CI_FACTOR });
+    await test.step('the lock, from Stress tester → Settings', async () => {
+      await openPlanner(page, alex.id, 'about', NOW);
+      await page.locator('#ssLockBtn').click();
+      await page.getByRole('button', { name: 'Lock the plan', exact: true }).click();
+      await expect(page.locator('.pd-where')).toBeVisible({ timeout: 120_000 * CI_FACTOR });
       const s = await storedPlan(page, alex.id);
       expect(s.decisionTool.settings.locked).toBe(true);
       expect(s.stressTool.settings.accessMethod).toBe('ufpls');   // how the tax-free part is taken, as the plan was tested

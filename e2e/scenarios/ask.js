@@ -5,7 +5,7 @@
  *   Jo, 33, asked what to pay in for £2,000 a month at 60 and was not told what leaves Jo's pay.
  *
  *     Question   S1  "If I want £2,000 a month from 60, what do I need to pay in?"
- *     Route      front page > Am I saving enough? > Show what I need   (simple view, guest, 16 Nov 2026)
+ *     Route      front page > How much should I be paying in? > Work it out   (full view, guest, 16 Nov 2026)
  *     Must read  what leaves Jo's take-home pay: £861 a month
  *     Did read   "37% of your pay in all (you 34%, £1,172 a month)"; no take-home figure on the page
  *     By hand    34% × 38,000 ÷ 12 = 1,076.67 going in from Jo; × 0.8 = 861.33 from take-home pay
@@ -55,7 +55,7 @@ class Asking {
   constructor(person, question, route) {
     this.person = person;
     this.question = questionOf(question);
-    this.route = { path: '', view: 'simple', who: 'guest', today: '16 Nov 2026', ...route };
+    this.route = { path: '', view: 'full', who: 'guest', today: '16 Nov 2026', ...route };
     this.failures = [];
     this.checks = 0;
     this.at = [];

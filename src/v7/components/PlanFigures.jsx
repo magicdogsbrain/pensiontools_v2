@@ -84,6 +84,7 @@ function sourceWords(source) {
   let text;
   if (source.kind === 'record') text = at ? fill(w.record, { date: at }) : w.recordUndated;
   else if (source.kind === 'hold') text = at ? fill(w.hold, { date: at }) : w.holdUndated;
+  else if (source.kind === 'said') text = at ? fill(w.said, { date: at }) : w.saidUndated;
   else if (source.kind === 'locked') text = at ? fillMarked(w.locked, { date: at }, LOCK_DATE) : w.lockedUndated;   // the day it was locked, the one lock.date (step F3)
   else if (source.kind === 'budget') text = w.budget;
   else text = at ? fill(w.savedOn, { date: at }) : w.saved;

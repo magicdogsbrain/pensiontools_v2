@@ -243,6 +243,8 @@ export const PLAN = {
       recordUndated: 'From your record',
       hold: 'From What you hold, {date}',
       holdUndated: 'From What you hold',
+      said: 'From what you said you hold on {date}',
+      saidUndated: 'From what you said you hold',
       locked: 'From your plan as locked, {date}',
       lockedUndated: 'From your plan as locked',
       saved: 'As saved in the plan',

@@ -28,7 +28,8 @@ import { upToDateWhole } from '../src/storage/upToDate.js';
 import { HELD_SAY_LINK } from '../src/ui/reviewView.js';
 import { HELD_SAY_WORDS, heldSayCardHtml, heldReadingLine } from '../src/ui/heldSayView.js';
 import { installHeldSay } from '../src/ui/heldSayUi.js';
-import { effectiveStressSettings } from '../src/services/PlanReading.js';
+import { effectiveStressSettings, whereAmIFor } from '../src/services/PlanReading.js';
+import { whereAmIHtml } from '../src/ui/components/PlanDocumentView.js';
 import { SCHEMA_VERSION } from '../src/storage/schema.js';
 import { ENGINE_VERSION } from '../src/strategies/version.js';
 
@@ -79,6 +80,20 @@ describe('a lock priced on a statement keeps the statement\'s classes', () => {
     expect(heldTodayOf(moved, { settings: effectiveStressSettings(moved) }).pension.byClass).toBe(undefined);
     const otherDay = JSON.parse(JSON.stringify(after)); otherDay.heldNow.asOf = '2026-12-01';
     expect(heldTodayOf(otherDay, { settings: effectiveStressSettings(otherDay) }).pension.byClass).toBe(undefined);
+  });
+});
+
+describe('the plan document\'s strip says a statement is what she said, never "your record"', () => {
+  it('"From what you said you hold on 14 December 2026" after the lock priced on it; a month recorded later reads as a record', () => {
+    const after = lockKim(kimBeforeLock()).plan;
+    const strip = (plan, now) => at(now, () => whereAmIHtml(whereAmIFor(plan, { now })).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '));
+    const said = strip(after, KIM_LOCK);
+    expect(said).toContain('From what you said you hold on 14 December 2026.');
+    expect(said).not.toContain('From your record');
+    const M = kimMonth(after, { total: 538000, cash: 20000, isa: 0 }, { now: new Date(2027, 0, 20, 12), month: '2027-01' });
+    const later = strip(M.plan, new Date(2027, 0, 20, 12));
+    expect(later).toContain('From your record, ');
+    expect(later).not.toContain('what you said you hold');
   });
 });
 

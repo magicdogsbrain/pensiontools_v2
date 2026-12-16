@@ -484,7 +484,10 @@ export function whereAmIPotText(pot) {
 function potSourceText(src) {
   const W = PLAN.page.source;
   const at = src && src.at ? (String(src.at).length > 7 ? dayWords(src.at) : monthYearWords(src.at)) : '';
-  const t = src && src.kind === 'hold' ? (at ? fillSlots(W.hold, { date: at }) : W.holdUndated) : (at ? fillSlots(W.record, { date: at }) : W.recordUndated);
+  // (7.32.0) a figure said as held (typed, on Settings or on a locked plan's card) is not a record: said as what it is
+  const t = src && src.kind === 'hold' ? (at ? fillSlots(W.hold, { date: at }) : W.holdUndated)
+    : src && src.kind === 'said' ? (at ? fillSlots(W.said, { date: at }) : W.saidUndated)
+      : (at ? fillSlots(W.record, { date: at }) : W.recordUndated);
   return ' ' + esc(t) + '.';
 }
 

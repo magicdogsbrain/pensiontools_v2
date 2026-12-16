@@ -16,7 +16,7 @@
  *                                figure as recorded in brackets when prices have moved and its parts named when there is
  *                                more than one: { pot: 'where.pot' sentence (no full stop: the full view goes on with the
  *                                band), parts: 'where.potParts' sentence (each part with its date, when they are more
- *                                than a month apart) | null, source: { kind: 'record' | 'hold', at } (the record's date,
+ *                                than a month apart) | null, source: { kind: 'record' | 'hold' | 'said', at } (the record's date,
  *                                R4) }. null with no pot to set against the band.
  *   WHERE_KEYS                   { sentenceId: { figureKey: factId } }: which figure of a sentence is which fact, the
  *                                full view's marks (the simple view's are src/v7/components/facts.js, the same ids)
@@ -117,7 +117,7 @@ export function potSentence(w) {
     const words = parts.map((x) => [(x.key === 'isa' ? 'ISA ' : 'Pension '), money(partKey(x)), ', ' + whence(x) + '.']);
     partsSaid = { id: 'where.potParts', parts: words.reduce((a, b, i) => a.concat(i ? [' '] : [], b), []), figures };
   }
-  return { pot: { id: 'where.pot', parts: said, figures }, parts: partsSaid, source: { kind: P.source === 'holdings' ? 'hold' : 'record', at: P.asOf || null } };
+  return { pot: { id: 'where.pot', parts: said, figures }, parts: partsSaid, source: { kind: P.source === 'holdings' ? 'hold' : P.source === 'typed' ? 'said' : 'record', at: P.asOf || null } };
 }
 
 export const WHERE_KEYS = Object.freeze({

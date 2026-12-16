@@ -1,0 +1,259 @@
+{
+ "schemaVersion": 4,
+ "planDetails": {
+  "name": "Jo",
+  "description": ""
+ },
+ "enabledTools": [
+  "stress",
+  "decision"
+ ],
+ "isActive": false,
+ "strategy": {
+  "id": "gilt-rotation",
+  "params": {
+   "cashYears": 2,
+   "rotateCutAge": 75,
+   "sippTotal": 684526,
+   "isaTotal": 0
+  },
+  "lockedAt": "2057-12-10T10:00:00.000Z",
+  "engineVersion": "6.42.0"
+ },
+ "decisionTool": {
+  "settings": {
+   "equityMin": 250000,
+   "bondMin": 200000,
+   "cashTarget": 50000,
+   "duration": 37,
+   "baseSalary": 40358,
+   "protectionFactor": 20,
+   "recoveryBuffer": 15000,
+   "consecutiveLimit": 3,
+   "spStartDate": null,
+   "spWeeklyAmount": 0,
+   "statePension": 0,
+   "statePensionYear": 0,
+   "isaBalance": 0,
+   "isaReturn": 0.03,
+   "isaMin": 0,
+   "isaDrawdownStrategy": "minimiseEarlyTax",
+   "taxableStart": 0,
+   "taxableMix": "equity",
+   "giaTaxBand": "basic",
+   "bedAndIsa": true,
+   "relevantEarnings": 0,
+   "firstTaxYear": 2060,
+   "targetSchedule": [
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358
+   ]
+  },
+  "history": [],
+  "taxYears": {}
+ },
+ "stressTool": {
+  "settings": {
+   "chargesPct": 0.5,
+   "isaGrowth": "cash",
+   "duration": 37,
+   "currentAge": 25,
+   "currentAgeAsOf": "2027-07-10",
+   "retired": false,
+   "retireAge": 58,
+   "firstTaxYear": 2060,
+   "shapeAgeNow": 58,
+   "incomeSteps": [
+    {
+     "fromAge": 58,
+     "amount": 40358
+    }
+   ],
+   "targetSchedule": [
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358,
+    40358
+   ],
+   "baseSalary": 40358,
+   "equityMin": 5600,
+   "bondMin": 2000,
+   "cashTarget": 400,
+   "dbAmount": 8000,
+   "spWeeklyAmount": 241.3,
+   "statePension": 12547.6,
+   "diversifierStart": 0,
+   "incomeShape": "phases",
+   "configured": true,
+   "ladderYieldFrom": "assumption",
+   "strategyId": "gilt-rotation",
+   "strategyParams": {
+    "cashYears": 2,
+    "rotateCutAge": 75,
+    "sippTotal": 684526,
+    "isaTotal": 0
+   },
+   "strategyState": {
+    "pots-and-valves": {
+     "strategyParams": {},
+     "allocMode": "risk",
+     "taggedFunds": [],
+     "savedAt": "2057-12-10"
+    }
+   }
+  }
+ },
+ "budgetTool": {
+  "settings": {
+   "version": 1,
+   "currentAge": 25,
+   "retirementAge": 58,
+   "endAge": 95,
+   "sharedWithPartner": false,
+   "mySharePct": 50,
+   "plsaTier": "moderate",
+   "lines": [],
+   "oneOffs": [],
+   "agesSetByUser": true,
+   "retired": false,
+   "derived": {
+    "partnerAllInAnnual": 0,
+    "partnerAllInMonthly": 0,
+    "essentialAnnualNet": 0,
+    "comfortableAnnualNet": 0,
+    "essentialMonthlyNet": 0,
+    "comfortableMonthlyNet": 0,
+    "periodicAnnualAverage": 0,
+    "periodicMonthlyAverage": 0,
+    "allInComfortableAnnual": 0,
+    "allInComfortableMonthly": 0,
+    "householdComfortableAnnual": 0,
+    "householdComfortableMonthly": 0,
+    "sharedWithPartner": false,
+    "suggestedGrossAnnual": 0
+   }
+  }
+ },
+ "id": "jo-ladder-saver",
+ "createdAt": "2027-07-10T10:00:00.000Z",
+ "lastModified": "2057-12-10T10:00:00.000Z",
+ "accumulationTool": {
+  "settings": {
+   "currentAge": 25,
+   "retirementAge": 58,
+   "salary": 60000,
+   "potNow": 8000,
+   "netMonthly": 550,
+   "schemeType": "ras",
+   "employerMonthly": 380,
+   "escalationPct": 0,
+   "isaMonthly": 0
+  },
+  "history": [
+   {
+    "date": "2057-10",
+    "sipp": 671314,
+    "isa": null,
+    "gia": 0,
+    "total": 671314,
+    "recordedAt": "2057-10-10T10:00:00.000Z"
+   },
+   {
+    "date": "2057-11",
+    "sipp": 677892,
+    "isa": null,
+    "gia": 0,
+    "total": 677892,
+    "recordedAt": "2057-11-10T10:00:00.000Z"
+   },
+   {
+    "date": "2057-12",
+    "sipp": 684526,
+    "isa": null,
+    "gia": 0,
+    "total": 684526,
+    "recordedAt": "2057-12-10T10:00:00.000Z"
+   }
+  ]
+ },
+ "transition": {
+  "done": {},
+  "mixToday": {
+   "shares": 456306,
+   "bonds": 162982,
+   "cash": 32609,
+   "other": 0,
+   "asOf": "2057-07-10"
+  }
+ }
+}

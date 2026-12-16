@@ -6,6 +6,7 @@
  * (its line of ages, "Where you are now", "Coming up", "In short"), the timeline's marks, "Coming up" as read, the income
  * page's saved figures and the State Pension as every page reads it, the plan document's where-am-I, and the list of facts
  * put right under the plan document. Stripped before the digest: the quiet links "Not right? You can put it right." (the
+ * (7.32.0) the link "Not right? You can say what you hold." to the card on Settings is taken out the same way (tests/heldSay.test.js).
  * only new words on a page a plan with nothing put right can show besides the Settings card, which no reader here draws).
  * tests/fixtures/factsUnderLock-before.json holds what 7.28.1's code (646d2018) gave for each, as a digest of each reading
  * (written by this file with UPDATE_FACTS_BEFORE=1 on that tree). Each plan that moves is named in MOVED with why.
@@ -36,7 +37,7 @@ const asRead = (raw) => upgradeScenario(upToDateSeed(raw, NOW), { now: NOW }).sc
 const safe = (fn) => { try { return fn(); } catch (e) { return { threw: String(e && e.message) }; } };
 const plain = (x) => JSON.parse(JSON.stringify(x === undefined ? null : x));
 /** The page's words, the quiet links taken out (an anchor carrying data-fact-link; a paragraph left holding only one). */
-const unlinked = (html) => String(html || '').replace(/\s*<a [^>]*data-fact-link[^>]*>[^<]*<\/a>/g, '').replace(/<p class="rv-noprint rv-fact-link">\s*<\/p>/g, '');
+const unlinked = (html) => String(html || '').replace(/\s*<a [^>]*data-(?:fact|held)-link[^>]*>[^<]*<\/a>/g, '').replace(/<p class="rv-noprint rv-fact-link"[^>]*>\s*<\/p>/g, '');
 const text = (html) => unlinked(html).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
 function corpus() {

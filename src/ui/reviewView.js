@@ -163,7 +163,7 @@ export function heldSection(rv) {
   h += table(['', 'Your plan holds today', 'You hold'], rows, ' data-rv-held-table="1"');
   h += '<p class="hint">' + esc(planHoldsWords(V.plan)) + '</p>';
   // (7.32.0) a locked plan that is not closed: the card "What you hold today" on Stress tester → Settings (src/ui/heldSayUi.js)
-  if (rv.facts && rv.facts.canPutRight) h += '<p class="rv-noprint" style="margin:4px 0 0;"><a href="#" class="rv-fact-link" data-held-link="1" data-on-click="openHeldCard(); return false;">' + esc(HELD_SAY_LINK) + '</a></p>';
+  if (rv.facts && rv.facts.canPutRight) h += '<p class="rv-noprint rv-fact-link" style="margin:4px 0 0;"><a href="#" class="rv-fact-link" data-held-link="1" data-on-click="openHeldCard(); return false;">' + esc(HELD_SAY_LINK) + '</a></p>';
   // (7.28.0) on a gilt ladder plan, the test run a second time on what is held, beside the plan's own (src/ui/heldTest.js)
   const T = rv.heldTest;
   if (T && T.state === 'done' && T.plan && T.held) return h + heldTestHtml(T, rv.tryFall ? tryFormHtml(rv) : '');

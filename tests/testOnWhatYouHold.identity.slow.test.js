@@ -36,7 +36,13 @@ function cases() {
 async function pageOf(c) {
   try {
     const P = await reviewPage(c.plan, { now: c.now, mcRuns: 20, stride: 120 });
-    return { text: P.text, heldJobs: P.jobs.filter((j) => j.held).length };
+    // 7.30.0's two quiet lines ("What you take from your pension", "Try a sale after a fall") are taken out: they are new
+    // text on a gilt ladder plan, pinned by tests/whatYouTake.identity.slow.test.js; the rest of the page is held to 7.27.0 here
+    const { JSDOM } = await import('jsdom');
+    const d = new JSDOM('<div id="b">' + P.html + '</div>').window.document;
+    d.querySelectorAll('[data-rv-take], [data-rv-try]').forEach((x) => x.remove());
+    const text = d.querySelectorAll('[data-rv-take], [data-rv-try]').length === 0 && (P.html.includes('data-rv-take') || P.html.includes('data-rv-try')) ? d.getElementById('b').textContent.replace(/\s+/g, ' ') : P.text;
+    return { text, heldJobs: P.jobs.filter((j) => j.held).length };
   } catch (e) { return { threw: String(e && e.message) }; }
 }
 

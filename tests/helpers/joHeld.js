@@ -106,14 +106,15 @@ export async function reviewPage(plan, { now = JO_NOW, mcRuns = null, stride = n
   const win = dom.window, doc = win.document;
   const jobs = [];
   const runInWorker = async (type, payload) => {
-    jobs.push({ type, held: payload && payload.held ? payload.held : null, settings: payload && payload.settings ? JSON.stringify(payload.settings) : null });
+    jobs.push({ type, held: payload && payload.held ? payload.held : null, pensionDraw: payload && payload.pensionDraw ? payload.pensionDraw : null, settings: payload && payload.settings ? JSON.stringify(payload.settings) : null });
     if (type === 'stressRow') return { na: true };
     if (type !== 'strategy') throw new Error('not in this test: ' + type);
-    if (failHeld && payload.held) throw new Error('the worker could not run it');
+    if (failHeld && (payload.held || payload.pensionDraw)) throw new Error('the worker could not run it');
     const p = enginePlanOf({ settings: payload.settings, now: (payload.now || now.toISOString()) });
     if (mcRuns) p.mcRuns = mcRuns;
     if (stride) p.stride = stride;
-    const q = payload.held ? { ...p, held: payload.held } : p;
+    // as engineWorker's 'strategy' job: `held` and (7.30.0) `pensionDraw` laid on the engine's plan
+    const q = payload.held || payload.pensionDraw ? { ...p, ...(payload.held ? { held: payload.held } : {}), ...(payload.pensionDraw ? { pensionDraw: payload.pensionDraw } : {}) } : p;
     return JSON.parse(JSON.stringify({ p, r: stressTestStrategy(payload.strategyId, q) }, (k, v) => (typeof v === 'function' ? undefined : v)));
   };
   const deps = {

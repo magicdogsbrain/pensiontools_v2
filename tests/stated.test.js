@@ -89,7 +89,7 @@ describe('step 4 over the plan corpus', () => {
       expect(after.schemaVersion).toBe(SCHEMA_VERSION);
       expect(bytes(after.stressTool && after.stressTool.settings)).toBe(bytes(before.stressTool && before.stressTool.settings));
       expect(bytes(after.decisionTool && after.decisionTool.settings)).toBe(bytes(before.decisionTool && before.decisionTool.settings));
-      for (const k of ['planDocument', 'planDocumentArchive', 'planAmendments', 'phases', 'tasks', 'holdings', 'strategy', 'strategyLog', 'household', 'budgetTool', 'accumulationTool', 'transition', 'journey']) expect(bytes(after[k]), k).toBe(bytes(before[k]));
+      for (const k of ['planDocument', 'planDocumentArchive', 'planAmendments', 'phases', 'tasks', 'holdings', 'strategy', 'strategyLog', 'factLog', 'household', 'budgetTool', 'accumulationTool', 'transition', 'journey']) expect(bytes(after[k]), k).toBe(bytes(before[k]));
       for (const k of ['history', 'taxYears', 'planOfRecord', 'planOfRecordArchive']) expect(bytes(after.decisionTool && after.decisionTool[k]), k).toBe(bytes(before.decisionTool && before.decisionTool[k]));
       // the checksum every recorded month and the plan of record are stamped with: unchanged, so each still ties as it did
       const sum = decisionSettingsChecksum(after.decisionTool.settings);

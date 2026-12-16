@@ -1,0 +1,115 @@
+/**
+ * Facts put right under the lock (services/FactChange.js, FactReview.js): a plan with nothing put right reads as before.
+ *
+ * Every made-up plan under tests/ (the plan corpus, the stored shapes, the walks' households, and the three plans made for the
+ * facts: Jo, Sam, Pat) read on one day through every reader this work touches: the Review's sections with its life timeline
+ * (its line of ages, "Where you are now", "Coming up", "In short"), the timeline's marks, "Coming up" as read, the income
+ * page's saved figures and the State Pension as every page reads it, the plan document's where-am-I, and the list of facts
+ * put right under the plan document. Stripped before the digest: the quiet links "Not right? You can put it right." (the
+ * only new words on a page a plan with nothing put right can show besides the Settings card, which no reader here draws).
+ * tests/fixtures/factsUnderLock-before.json holds what 7.28.1's code (646d2018) gave for each, as a digest of each reading
+ * (written by this file with UPDATE_FACTS_BEFORE=1 on that tree). Each plan that moves is named in MOVED with why.
+ * Every person and figure is made up.
+ */
+import { describe, it, expect } from 'vitest';
+import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { upgradeScenario } from '../src/firebase/scenarioMigration.js';
+import { upToDateSeed } from './helpers/upToDateSeed.js';
+import { effectiveStressSettings, whereAmIFor } from '../src/services/PlanReading.js';
+import { reviewBaseOf } from '../src/services/Review.js';
+import { sectionsOf } from '../src/ui/reviewView.js';
+import { contextFor } from '../src/reading/context.js';
+import { lifeTimelineOf } from '../src/services/LifeTimeline.js';
+import { savedIncome } from '../src/answers/plan/income.js';
+import { statePensionOf } from '../src/reading/statePension.js';
+
+// this work's list under the plan document; absent on 7.28.1
+const LIST = '../src/ui/factChangeView.js';
+const listMod = existsSync('src/ui/factChangeView.js') ? await import(/* @vite-ignore */ LIST) : null;
+
+const NOW = new Date(2026, 11, 14, 12, 0, 0);
+const TODAY = '2026-12-14';
+const read = (f) => JSON.parse(readFileSync(f, 'utf8'));
+const asRead = (raw) => upgradeScenario(upToDateSeed(raw, NOW), { now: NOW }).scenario;
+const safe = (fn) => { try { return fn(); } catch (e) { return { threw: String(e && e.message) }; } };
+const plain = (x) => JSON.parse(JSON.stringify(x === undefined ? null : x));
+/** The page's words, the quiet links taken out (an anchor carrying data-fact-link; a paragraph left holding only one). */
+const unlinked = (html) => String(html || '').replace(/\s*<a [^>]*data-fact-link[^>]*>[^<]*<\/a>/g, '').replace(/<p class="rv-noprint rv-fact-link">\s*<\/p>/g, '');
+const text = (html) => unlinked(html).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+
+function corpus() {
+  const out = [];
+  const plans = 'tests/fixtures/plans';
+  for (const f of readdirSync(plans).filter((x) => /^(\d\d|facts)-.*\.json$/.test(x))) out.push({ name: 'corpus ' + f, raw: read(join(plans, f)) });
+  const v4 = 'tests/fixtures/stored/v4';
+  for (const f of readdirSync(v4)) out.push({ name: 'stored ' + f, raw: { id: f.replace(/\.json$/, ''), ...read(join(v4, f)) } });
+  const walk = 'tests/fixtures/stored/walk';
+  for (const f of readdirSync(walk)) {
+    for (const [k, list] of Object.entries(read(join(walk, f)))) (Array.isArray(list) ? list : []).forEach((p, i) => { if (p && p.stressTool) out.push({ name: 'walk ' + f + ' ' + k + ' ' + i, raw: p }); });
+  }
+  return out.map((x) => ({ ...x, plan: asRead(x.raw) }));
+}
+
+function readingsOf(plan) {
+  const settings = effectiveStressSettings(plan, { now: NOW });
+  const out = {};
+  const ctx = safe(() => contextFor(plan, { now: NOW, plans: [plan] }));
+  out.timeline = safe(() => lifeTimelineOf(plan, { now: NOW, settings }));
+  out.review = safe(() => {
+    const base = reviewBaseOf(plan, ctx, { settings });
+    return sectionsOf({ ...base, timeline: out.timeline && !out.timeline.threw ? out.timeline : null }).map((x) => ({ id: x.id, text: text(x.html) }));
+  });
+  out.comingUp = safe(() => reviewBaseOf(plan, ctx, { settings }).comingUp);
+  out.income = safe(() => savedIncome(plan, { today: TODAY }));
+  out.statePension = safe(() => statePensionOf(plan, { now: NOW }));
+  out.where = safe(() => whereAmIFor(plan, { now: NOW }));
+  out.list = safe(() => (listMod ? text(listMod.factChangesListHtml(plan, { now: NOW })) : ''));
+  return plain(out);
+}
+
+const FIXTURE = 'tests/fixtures/factsUnderLock-before.json';
+const CASES = corpus();
+const sha = (x) => createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 16);
+const digestsOf = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, sha(v)]));
+
+if (process.env.UPDATE_FACTS_BEFORE === '1') {
+  const out = {};
+  for (const c of CASES) out[c.name] = digestsOf(readingsOf(c.plan));
+  writeFileSync(process.env.UPDATE_FACTS_OUT || FIXTURE, JSON.stringify(out, null, 1) + '\n');
+}
+
+const BEFORE = read(FIXTURE);
+
+/**
+ * The plans whose readings move, with the readings and why. Every other reading of every plan is identical to 7.28.1's.
+ */
+const NOTICE = 'its months count other income in a tax year the plan counts none: "Where you are now" says so (the notice)';
+export const MOVED = Object.freeze({
+  'corpus facts-jo-final-salary.json': { review: NOTICE }
+});
+
+describe('the corpus', () => {
+  it('every plan here was read on 7.28.1 too', () => { expect(Object.keys(BEFORE).sort()).toEqual(CASES.map((c) => c.name).sort()); });
+  it('the corpus holds locked plans with months recorded, and plans not locked', () => {
+    const locked = CASES.filter((c) => c.plan.decisionTool && c.plan.decisionTool.settings && c.plan.decisionTool.settings.locked);
+    expect(locked.length).toBeGreaterThan(3);
+    expect(locked.some((c) => (c.plan.decisionTool.history || []).length > 0)).toBe(true);
+    expect(CASES.length - locked.length).toBeGreaterThan(3);
+  });
+});
+
+describe('a plan with nothing put right reads as 7.28.1 read it, the quiet links aside, except the moves named', () => {
+  for (const c of CASES) {
+    const named = MOVED[c.name] || {};
+    it(c.name + (Object.keys(named).length ? ' (moves: ' + Object.entries(named).map(([k, v]) => k + ', ' + v).join('; ') + ')' : ''), () => {
+      const now = digestsOf(readingsOf(c.plan));
+      const was = BEFORE[c.name];
+      for (const k of Object.keys(was)) {
+        if (named[k]) { expect(now[k], k + ' was named as moving').not.toBe(was[k]); continue; }
+        expect(now[k], k).toBe(was[k]);
+      }
+    });
+  }
+});

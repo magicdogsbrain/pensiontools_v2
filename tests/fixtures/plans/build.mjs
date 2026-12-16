@@ -729,6 +729,77 @@ for (const name of FROZEN) out[name] = JSON.parse(readFileSync(join(HERE, name +
   out['19-back-to-work-saving'] = docs.find((d) => d.id === 'Bw9AlexS6fH1pN8vYc4T');
 }
 
+// ---- The facts a locked plan can put right (FactChange.js) -------------------------------------------------------------
+// Three made-up plans, named without the corpus's two figures so the corpus's own checks and its identity tests never read
+// them (build with --only=<name>). Every person and figure is invented.
+
+// facts-jo-final-salary — Jo stopped work in May 2026, 63 in this tax year, and locked an index-linked gilt ladder with rotation in June. Her
+//      final-salary pension is stored as starting at 64 (next tax year, 2027/28), but it is paid already: the tax year set up
+//      in July counts it as other income, so every month recorded since counts it. A lump sum from a flat sale is expected.
+{
+  startGuestStore(); at('2026-06-08T10:00:00.000Z');
+  const id = await newPlan('Jo’s rotation', 'Index-linked gilts with rotation');
+  await saveStressForm({
+    currentAge: 62, firstTaxYear: 2026, spStartDate: '21 August 2029', spWeeklyAmount: 218.4, duration: 27,
+    equityMin: 150000, bondMin: 330000, cashTarget: 50000, isaBalance: 30000, isaDrawdownStrategy: 'minimiseEarlyTax',
+    baseSalary: 30000, incomeShape: 'flat', dbAmount: 4080, dbStartYear: 1, dbIndexation: 'lpi5',
+    windfalls: [{ label: 'Flat sale', amount: 55000, year: 2, wrapper: 'cash' }],
+    strategyId: 'gilt-rotation', strategyParams: { sippTotal: 530000, isaTotal: 30000, cashYears: 2, rotateCutAge: 80, rotateTrigger: 30, rotateDisarmYears: 5 }
+  });
+  await Str.saveStressSettings({ stoppedWork: '2026-05', dbStartAge: 64 });   // the Timing block's month box; the start as asked (dbStartSetting.js)
+  await stageTick();
+  at('2026-06-20T09:00:00.000Z');
+  await lockFromStress();
+  at('2026-07-03T19:00:00.000Z');
+  await setUpTaxYear('2026-07', { other: 4080, grossIncomeToDate: 9200, taxPaidToDate: 1180 });   // the pension as she receives it
+  const months = [['2026-07', 150400, 327600, 47500, 30100], ['2026-08', 151800, 325900, 45000, 30300], ['2026-09', 149900, 324400, 42500, 30200],
+    ['2026-10', 152600, 322800, 40000, 30500], ['2026-11', 153900, 321300, 37500, 30600]];
+  for (const [ym, equity, bond, cash, isa] of months) { at(ym + '-05T19:00:00.000Z'); await recordMonth(ym, { equity, bond, cash, isa }); }
+  await stageTick();
+  [out['facts-jo-final-salary']] = exportDocs({ [id]: 'Fj01JoRotation4Kq8Ws' });
+}
+
+// facts-sam-state-pension — Sam, 62, retired in April 2026 and locked Pots & Valves in May with last year's State Pension
+//      forecast; two months recorded.
+{
+  startGuestStore(); at('2026-04-15T10:00:00.000Z');
+  const id = await newPlan('Sam’s pots', 'Pots & Valves from April 2026');
+  await saveStressForm({
+    currentAge: 62, firstTaxYear: 2026, spStartDate: '9 October 2030', spWeeklyAmount: 205.5, duration: 30,
+    equityMin: 310000, bondMin: 115000, cashTarget: 44000, isaBalance: 21000, isaDrawdownStrategy: 'minimiseEarlyTax',
+    baseSalary: 27000, incomeShape: 'flat', strategyId: 'pots-and-valves'
+  });
+  await stageTick();
+  at('2026-05-02T09:00:00.000Z');
+  await lockFromStress();
+  at('2026-05-04T19:00:00.000Z');
+  await setUpTaxYear('2026-05', { isaSavingsAllocation: 0 });
+  for (const [ym, equity, bond, cash] of [['2026-05', 312600, 114700, 42300], ['2026-06', 308100, 115200, 40500]]) { at(ym + '-06T19:00:00.000Z'); await recordMonth(ym, { equity, bond, cash, isa: 21000 }); }
+  await stageTick();
+  [out['facts-sam-state-pension']] = exportDocs({ [id]: 'Fs02SamPots7Hd3Lq9Zx' });
+}
+
+// facts-pat-lump-sum — Pat, 66, locked Buckets in order in April 2026 expecting an inheritance in 2027/28; three months recorded.
+{
+  startGuestStore(); at('2026-03-28T10:00:00.000Z');
+  const id = await newPlan('Pat’s buckets', 'Cash first, then bonds, shares last');
+  await saveStressForm({
+    currentAge: 66, firstTaxYear: 2026, spStartDate: '2 March 2026', spWeeklyAmount: 212.3, duration: 26,
+    equityMin: 260000, bondMin: 110000, cashTarget: 40000, isaBalance: 15000, isaDrawdownStrategy: 'minimiseEarlyTax',
+    baseSalary: 29000, incomeShape: 'flat', windfalls: [{ label: 'Inheritance', amount: 36000, year: 1, wrapper: 'cash' }],
+    strategyId: 'buckets-in-order', strategyParams: { bucketBand: 10 }
+  });
+  await stageTick();
+  at('2026-04-10T09:00:00.000Z');
+  await lockFromStress();
+  await stageTick();
+  at('2026-04-12T19:00:00.000Z');
+  await setUpTaxYear('2026-04', { isaSavingsAllocation: 0 });
+  for (const [ym, equity, bond, cash] of [['2026-04', 261200, 110300, 38800], ['2026-05', 264800, 110100, 37600], ['2026-06', 259700, 110600, 36400]]) { at(ym + '-08T19:00:00.000Z'); await recordMonth(ym, { equity, bond, cash, isa: 15000 }); }
+  await stageTick();
+  [out['facts-pat-lump-sum']] = exportDocs({ [id]: 'Fp03PatBuckets2Rv6Tn' });
+}
+
 // ---- Write the fixtures, then the snapshot of what each one answers at the corpus clock ---------------------
 // --snapshot-only keeps the committed fixtures: they are saved plans as earlier versions wrote them, and rebuilding them
 // with today's code would quietly turn every one into today's shape. --only=<name>[,<name>…] writes just the fixtures

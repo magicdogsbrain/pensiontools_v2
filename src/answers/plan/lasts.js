@@ -616,7 +616,9 @@ export function tryPotFromRecord(plan, { today }) {
   const pension = parts.find((x) => x && x.key === 'pension' && Number.isFinite(+x.value) && x.asOf);
   if (!pension) return null;
   const isa = parts.find((x) => x && x.key === 'isa' && Number.isFinite(+x.value) && x.asOf) || null;
-  const whence = (x) => ({ source: x.source === 'holdings' ? 'hold' : 'record', month: monthWordsOf(x.asOf) });
+  // (7.32.0) a figure said or typed as held (`typed`: a statement, or what a lock was priced on when it was one) is what you hold,
+  // never "your record": only a month recorded on the Decision tool is a record
+  const whence = (x) => ({ source: x.source === 'holdings' || x.source === 'typed' ? 'hold' : 'record', month: monthWordsOf(x.asOf) });
   return { pension: { value: r0(+pension.value), ...whence(pension) }, isa: isa ? { value: r0(+isa.value), ...whence(isa) } : null };
 }
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];

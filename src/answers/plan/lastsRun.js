@@ -54,6 +54,7 @@
  * full view prices it; the result says which. Pure but for the engine's own deterministic futures; the date arrives as `today`.
  */
 import { effectiveStressSettings } from '../../services/PlanReading.js';
+import { lockRunSettingsOf } from '../../reading/lockFromToday.js';
 import { stressTestStrategy, requiredPotForStrategy } from '../../strategies/stressTest.js';
 import { marketStamp } from '../../reading/market.js';
 import { contextFor } from '../../reading/context.js';
@@ -281,7 +282,9 @@ export function savingPathFor({ settings, accumulation = null, holdings = null, 
 export function runForDocument(plan, { today, essentials = 0, onProgress = null, weighted = undefined } = {}) {
   const now = contextFor(plan, { today }).now;
   const tell = (done, total) => { if (typeof onProgress === 'function') onProgress(done, total); };
-  const settings = effectiveStressSettings(plan, { now });
+  // (7.32.0) a plan not locked, in its drawing years: the lock is priced from the day it is made, on the copy every page tests it
+  // on that day (src/reading/lockFromToday.js); every other plan on its own settings, as before
+  const { settings, fromToday } = lockRunSettingsOf(plan, { now });
   const strategyId = settings.strategyId || 'pots-and-valves';
   const ess = +essentials > 0 ? +essentials : undefined;
   tell(0, 2);
@@ -294,7 +297,7 @@ export function runForDocument(plan, { today, essentials = 0, onProgress = null,
   // what the planner hands in (index.html buildPlanDocumentNow): the Accumulation tool's settings ({} for none) and the
   // holdings record normalised (ScenarioRepository.getActiveAccumulation, getActiveHoldings)
   const savingPath = savingPathFor({ settings, accumulation: documentAccumulationOf(plan), holdings: documentHoldingsOf(plan), now, phases: (plan && plan.phases) || null, plan });
-  return plain({ p: trimPlan(p), r: trimResult(r), savingPath, ...(success ? { success } : {}), basis: { today, engine: 'one-test', essentials: ess || 0 } });
+  return plain({ p: trimPlan(p), r: trimResult(r), savingPath, ...(success ? { success } : {}), basis: { today, engine: 'one-test', essentials: ess || 0, ...(fromToday ? { fromToday: true } : {}) } });
 }
 
 /**

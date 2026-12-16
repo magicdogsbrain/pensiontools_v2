@@ -26,6 +26,8 @@ import { applyPatch } from '../src/answers/plan/about.js';
 import { successorOf, closeWrite } from '../src/services/PlanClose.js';
 import { upToDateWhole } from '../src/storage/upToDate.js';
 import { takingPatchOf, takingRemovePatch } from '../src/services/TakingNow.js';
+import { statedHeldPatch } from '../src/services/HeldToday.js';
+import { effectiveStressSettings } from '../src/services/PlanReading.js';
 
 const STORED = join(process.cwd(), 'tests', 'fixtures', 'stored');
 const SHAPE_FILE = join(STORED, 'shape-v' + SCHEMA_VERSION + '.json');
@@ -78,6 +80,19 @@ function canonicalPlans() {
   expect(kept.ok, 'what you take, kept').toBe(true);
   out.takingKept = applyPatch(running, kept.patch);
   out.takingStopped = applyPatch(out.takingKept, takingRemovePatch());
+  // (7.32.0) what you hold today, said on a locked plan (HeldToday.statedHeldPatch, the patch ScenarioRepository.saveActiveHeldStated
+  // writes): the statement's optional `lastRecord`; and a plan in its drawing years locked again from the day, its document's
+  // optional `priced` (src/reading/lockFromToday.js), with what its records show was taken. Optional keys, absent = nothing said
+  const said = statedHeldPatch(running, { shares: '200000', bonds: '150000', cash: '30000', isa: '20000' }, { now: DAY, settings: effectiveStressSettings(running, { now: DAY }) });
+  expect(said.ok, 'what you hold, said on a locked plan').toBe(true);
+  out.heldSaid = applyPatch(running, said.patch);
+  // (a plan unlocked keeps its records; its unlock's own archive paths are not this release's, so the lock is taken off by hand)
+  const ds = { ...running.decisionTool.settings, locked: false };
+  delete ds.lockedAt; delete ds.lockedBy;
+  const open = { ...running, decisionTool: { ...running.decisionTool, settings: ds } };
+  const relock = lockPatch(open, { now: DAY, run: runForDocument(open, { today: TODAY }) });
+  expect(relock.ok, 'locked again from the day').toBe(true);
+  out.lockedFromTheDay = applyPatch(open, relock.patch);
   return out;
 }
 

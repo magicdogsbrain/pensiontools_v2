@@ -749,6 +749,9 @@
   "heldNow.ladderYears": [
    "null"
   ],
+  "heldNow.lastRecord": [
+   "string"
+  ],
   "heldNow.lines": [
    "number"
   ],
@@ -989,6 +992,7 @@
    "number"
   ],
   "planDocument.assumptions.isaGrowth": [
+   "null",
    "string"
   ],
   "planDocument.assumptions.pa": [
@@ -1225,6 +1229,9 @@
   "planDocument.pots.allocation.taggedFunds": [
    "array"
   ],
+  "planDocument.pots.asOf": [
+   "string"
+  ],
   "planDocument.pots.asOfPlanYear": [
    "number"
   ],
@@ -1258,6 +1265,36 @@
   ],
   "planDocument.pots.taxableMix": [
    "string"
+  ],
+  "planDocument.priced": [
+   "object"
+  ],
+  "planDocument.priced.cadence": [
+   "string"
+  ],
+  "planDocument.priced.from": [
+   "string"
+  ],
+  "planDocument.priced.months": [
+   "number"
+  ],
+  "planDocument.priced.on": [
+   "string"
+  ],
+  "planDocument.priced.taken": [
+   "object"
+  ],
+  "planDocument.priced.taken.amount": [
+   "number"
+  ],
+  "planDocument.priced.taken.months": [
+   "number"
+  ],
+  "planDocument.priced.taxYear": [
+   "number"
+  ],
+  "planDocument.priced.yearsAfter": [
+   "number"
   ],
   "planDocument.steps": [
    "array"

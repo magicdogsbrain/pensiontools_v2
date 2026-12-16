@@ -17,6 +17,18 @@ import { lockFitOf } from '../services/PlanCommit.js';
 import { lockFitWords, lockFromStressQuestion } from './plannerWords.js';
 import { LOCK } from '../v7/copy/lock.js';
 import { esc } from './components/ReleaseNotesView.js';
+import { fromHereCannotWords } from './fromHereUi.js';
+
+/**
+ * (7.32.0) The words of a refused lock. A plan in its drawing years is priced from the day (src/reading/lockFromToday.js), so a
+ * way that cannot be bought says so in the one sentence every page says it in (fromHereCannotWords), after the plain fact that the
+ * plan was not locked; any other plan as before (plannerWords.lockFitWords).
+ */
+export const LOCK_NOT_LOCKED = 'Your plan was not locked.';
+export function lockRefusalWords(run, fit) {
+  if (run && run.basis && run.basis.fromToday) return LOCK_NOT_LOCKED + ' ' + fromHereCannotWords({ reason: run.r && run.r.reason });
+  return lockFitWords(fit);
+}
 
 /** What a waiting change came to (settingsAutosave.js flush): these let the lock go on. */
 const SETTLED = new Set(['saved', 'nothing', undefined, null]);
@@ -49,7 +61,7 @@ export function installLockFromStress(w, d) {
       const fit = lockFitOf(run);
       if (fit) {
         const U = LOCK.unaffordable;
-        const go = await d.appConfirm({ html: '<p style="font-size:14px;margin:0;">' + esc(lockFitWords(fit)) + '</p>' }, { okLabel: U.income, cancelLabel: U.close, danger: false });
+        const go = await d.appConfirm({ html: '<p style="font-size:14px;margin:0;">' + esc(lockRefusalWords(run, fit)) + '</p>' }, { okLabel: U.income, cancelLabel: U.close, danger: false });
         if (go && d.showIncome) d.showIncome();
         return;
       }

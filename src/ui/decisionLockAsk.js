@@ -15,6 +15,7 @@
  */
 import { decisionLockQuestion } from '../services/LifeStage.js';
 import { getActiveScenarioId } from '../storage/ScenarioRepository.js';
+import { noteLockRefused, clearLockRefusal } from '../services/LockRefusal.js';
 
 const said = new Set();   // plans locked through this question during this visit
 
@@ -47,10 +48,16 @@ export async function askBeforeMonthLocks(stage, opts = {}) {
   try {
     await lock(LOCKED_FROM_DECISION);
   } catch (e) {
+    const why = e && e.message ? e.message : String(e);
+    // (7.32.0) kept for this plan, so the page says plainly where months are recorded why none can be (src/ui/draftPlanLine.js)
+    noteLockRefused(planId, why);
     const say = opts.say || window.showToast;
-    if (typeof say === 'function') say('The plan could not be locked, so this month was not recorded: ' + (e && e.message ? e.message : e), 'error', 8000);
+    if (typeof say === 'function') say('The plan could not be locked, so this month was not recorded: ' + why, 'error', 8000);
+    const paint = 'repaint' in opts ? opts.repaint : (typeof window !== 'undefined' ? window.updateDecisionDraftLines : null);
+    if (typeof paint === 'function') { try { await paint(); } catch { /* the line is words; the refusal stands */ } }
     return false;
   }
+  clearLockRefusal(planId);
   if (planId != null) said.add(planId);
   return true;
 }

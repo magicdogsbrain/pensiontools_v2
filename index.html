@@ -2461,6 +2461,8 @@
                 </div>
                 <!-- Why Save is off, or what was just saved (3 Nov 2026): the words are MonthFill.saveStateWords. -->
                 <p class="hint" id="saveStateNote" role="status" style="margin:8px 0 0;"></p>
+                <!-- (7.32.0) a lock refused from this page: why no month can be recorded, and what to do (src/ui/draftPlanLine.js) -->
+                <p class="notice" id="entryLockRefused" role="alert" hidden style="margin:8px 0 0;"></p>
               </form>
             </div>
 
@@ -4705,6 +4707,7 @@
     };
 
     const updateDraftLines = () => refreshDraftLines(window, document, { getActiveScenarioAsync, getStressSettingsAsync });
+    window.updateDecisionDraftLines = updateDraftLines;   // (7.32.0) a lock refused from the month: the line says so at once
 
     // The entry card's shape for the open plan (7.27.0): the full view asks what a gilt-ladder plan holds by kind (shares, and
     // other holdings), and pre-fills from a statement of what is held when it is newer than the last record

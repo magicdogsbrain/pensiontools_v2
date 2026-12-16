@@ -25,6 +25,7 @@ import { SAVER_STAGE_KEYS } from '../services/LifeStage.js';
 import { nextStepAction } from '../services/NextStep.js';
 import { planStage } from '../services/PlanReading.js';
 import { potsFromWords } from '../reading/potsFrom.js';
+import { lockRefusalOf } from '../services/LockRefusal.js';
 
 const gbp = (v) => '£' + Math.round(+v || 0).toLocaleString('en-GB');
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -33,6 +34,8 @@ export const DRAFT_WORDS = Object.freeze({
   figures: 'This plan is not locked yet. Recording its first month locks it, and you are asked first. It runs on your plan\'s figures: {figures}.',
   // (7.26.0) a plan that has stopped, read from what is held: where from, in the words every page uses (src/reading/potsFrom.js)
   held: 'This plan is not locked yet. Recording its first month locks it, and you are asked first. It runs on what you hold, {from}: {figures}.',
+  // (7.32.0) a lock asked for from the Decision tool and refused: said where months are recorded, with the lock's own reason
+  refused: 'This plan is not locked, so no month can be recorded yet: months are recorded against a locked plan, and it could not be locked when you tried. {reason}',
   none: 'This plan has no figures yet. Add your pot and what you want to spend on Stress tester → Settings.',
   settings: 'These are your plan\'s settings. Change them on Stress tester → Settings; this page follows.',
   openStress: 'Open the Stress tester',
@@ -57,6 +60,8 @@ export function draftLineOf(plan, { stress = null, stage = null } = {}) {
   if (!plan || planLocked(plan)) return null;
   if (stage && SAVER_STAGE_KEYS.includes(stage.key)) return null;   // still working: the Decision tool's own gate line speaks
   if (!planHasFigures(plan)) return { kind: 'none', text: (stress && missingWords(stress)) || DRAFT_WORDS.none, btn: DRAFT_WORDS.openSettings };   // what is missing, by name (7.12.0)
+  const no = lockRefusalOf(plan.id);
+  if (no) return { kind: 'refused', text: DRAFT_WORDS.refused.replace('{reason}', no.reason).trim(), btn: DRAFT_WORDS.openSettings };
   const st = stress || (plan.stressTool && plan.stressTool.settings);
   const held = isObj(st) && isObj(st.potsFrom) && st.potsFrom.from ? potsFromWords(st.potsFrom).said : null;
   return { kind: 'figures', text: (held ? DRAFT_WORDS.held.replace('{from}', held) : DRAFT_WORDS.figures).replace('{figures}', figuresWords(st)), btn: DRAFT_WORDS.openStress };
@@ -81,6 +86,9 @@ function paintBox(win, box, line, action) {
 export function paintDraftLines(win, doc, { plan, stress = null, stage = null } = {}) {
   const line = draftLineOf(plan, { stress, stage });
   paintBox(win, doc.getElementById('dsSetupBanner'), line, line && line.kind === 'figures' ? { kind: 'tab', tab: 'stress' } : { kind: 'stress-settings' });
+  // (7.32.0) a refused lock: the same words by the month's Save, where the month would have been recorded
+  const by = doc.getElementById('entryLockRefused');
+  if (by) { const r = line && line.kind === 'refused'; by.textContent = r ? line.text : ''; by.hidden = !r; }
   const none = plan && !planLocked(plan) && !planHasFigures(plan) ? { kind: 'none', text: (stress && missingWords(stress)) || DRAFT_WORDS.none, btn: DRAFT_WORDS.openSettings } : null;
   paintBox(win, doc.getElementById('ssSetupBanner'), none, { kind: 'stress-settings' });
   return line;

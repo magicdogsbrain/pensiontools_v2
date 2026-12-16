@@ -225,3 +225,36 @@ describe('6. an amount that cannot be bought: This period, the Review and From h
     for (const r of rows) expect(periodRowWords(r, tp).chance).not.toMatch(/^0(\.0)?%/);
   });
 });
+
+describe('5. a plan that is not locked: the page says in plain words whether a month can be recorded', () => {
+  it('not locked: recording locks it, asked first; after a refused lock: why no month can be recorded, on the page, with the lock’s reason', async () => {
+    const { askBeforeMonthLocks } = await import('../src/ui/decisionLockAsk.js');
+    const { draftLineOf, paintDraftLines } = await import('../src/ui/draftPlanLine.js');
+    const { deriveStage } = await import('../src/services/LifeStage.js');
+    const jo = joPlan();
+    const sam = { ...jo, id: 'SamRefused', decisionTool: { ...jo.decisionTool, settings: { ...jo.decisionTool.settings, locked: false }, history: [], taxYears: {} } };
+    delete sam.planDocument;
+    const stage = deriveStage(sam, DEC);
+    const plain = draftLineOf(sam, { stage });
+    expect(plain.text).toMatch(/^This plan is not locked yet\. Recording its first month locks it, and you are asked first\./);
+    const reason = 'This plan cannot be locked as it is. Its gilt ladder costs £480,000. Your pension comes to £430,000: £50,000 short. You can lower the income, or choose another way of drawing, and lock it then.';
+    const toasts = [];
+    let painted = 0;
+    const go = await askBeforeMonthLocks(stage, { planId: sam.id, confirm: async () => true, lock: async () => { throw new Error(reason); }, say: (m) => toasts.push(m), repaint: async () => { painted += 1; } });
+    expect(go).toBe(false);
+    expect(toasts).toHaveLength(1);   // the passing message is still said …
+    expect(painted).toBe(1);          // … and the page is drawn again at once
+    const line = draftLineOf(sam, { stage });
+    expect(line.kind).toBe('refused');
+    expect(line.text).toBe('This plan is not locked, so no month can be recorded yet: months are recorded against a locked plan, and it could not be locked when you tried. ' + reason);
+    // on the page: above the entry and beside its Save
+    document.body.innerHTML = '<div id="dsSetupBanner"></div><p id="entryLockRefused" hidden></p>';
+    paintDraftLines(window, document, { plan: sam, stage });
+    expect(document.getElementById('dsSetupBanner').textContent).toContain('no month can be recorded yet');
+    expect(document.getElementById('entryLockRefused').hidden).toBe(false);
+    expect(document.getElementById('entryLockRefused').textContent).toBe(line.text);
+    // a lock that goes through puts it away
+    await askBeforeMonthLocks(stage, { planId: sam.id, confirm: async () => true, lock: async () => {}, say: () => {}, repaint: null });
+    expect(draftLineOf(sam, { stage }).kind).toBe('figures');
+  });
+});

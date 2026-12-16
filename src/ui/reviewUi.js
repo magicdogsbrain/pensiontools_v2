@@ -155,7 +155,10 @@ export function installReview(win, doc, deps) {
     let heldT = null;
     if (differs) {
       try {
-        const res = await runHeldTest(d.runInWorker, H.c, input);
+        // (7.30.0) run once per input while the take row or the try is asked (they need it beside them); a choice of how
+        // other holdings are counted runs again, as 7.28.0
+        const hk = 'held:' + JSON.stringify(input.held);
+        const res = await (take || sale ? (sideRuns.get(hk) || (sideRuns.set(hk, runHeldTest(d.runInWorker, H.c, input).catch((e) => { sideRuns.delete(hk); throw e; })), sideRuns.get(hk))) : runHeldTest(d.runInWorker, H.c, input).then((r) => { sideRuns.set(hk, Promise.resolve(r)); return r; }));
         if (my !== heldAsk || heldCtx !== H) return;
         const heldLasts = heldLastsOf(res);
         if (!heldLasts) throw new Error('the test on what you hold gave no result');

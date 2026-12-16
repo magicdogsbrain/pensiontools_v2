@@ -18,6 +18,7 @@
 import { monthsWords } from './MonthFill.js';
 import { stoppedWorkOf } from './PlanTiming.js';
 import { beforeOf, BEFORE_KINDS } from './PlanClosed.js';
+import { TAKEN_LABELS } from '../reading/takenThisYear.js';
 
 const num = (v) => (v == null || v === '' || !Number.isFinite(+v) ? null : +v);
 const pence = (v) => Math.round((num(v) || 0) * 100);
@@ -182,7 +183,7 @@ export function monthToRecord(plan, mon) {
  * 'count' } into `figures`; `id` is 'where.retired' and `compare` the id of the difference said (where.compareSame,
  * where.compareLess, where.compareLessCut, where.compareMore), or null.
  */
-export function takenSentence(inc, { year, compare = true, setUpNote = false } = {}) {
+export function takenSentence(inc, { year, compare = true, setUpNote = false, split = false } = {}) {
   const n = inc && Number.isFinite(+inc.recorded) ? +inc.recorded : 0;
   const figures = {};
   if (!n) return { id: 'where.retired', compare: null, parts: ['No month recorded in ' + year + ' yet.'], figures };
@@ -191,7 +192,11 @@ export function takenSentence(inc, { year, compare = true, setUpNote = false } =
   figures.cutMonths = Math.round(+inc.cut || 0);   // the months recorded with the cut on, counted whether or not the sentence names them
   const setUp = setUpNote && Array.isArray(inc.setUpMonths) && inc.setUpMonths.length ? inc.setUpMonths : [];
   const note = setUp.length ? ' (' + monthsWords(setUp) + (setUp.length === 1 ? ' is' : ' are') + ' filled in from your tax-year set-up)' : '';
-  const parts = [{ key: 'months', kind: 'count' }, ' month' + (n === 1 ? '' : 's') + ' recorded in ' + year + note + ': ', money('drawn'), ' taken before tax'];
+  // (7.32.0) `split` (the full view): the figure under its one label, "Income this tax year before tax" (src/reading/
+  // takenThisYear.js), with what came from the pots and what was other income; the simple view keeps its words
+  const parts = split
+    ? [{ key: 'months', kind: 'count' }, ' month' + (n === 1 ? '' : 's') + ' recorded in ' + year + note + '. ' + TAKEN_LABELS.income + ': ', money('drawn'), ...splitParts(inc, figures, money)]
+    : [{ key: 'months', kind: 'count' }, ' month' + (n === 1 ? '' : 's') + ' recorded in ' + year + note + ': ', money('drawn'), ' taken before tax'];
   let id = null;
   const diff = Math.round(+inc.diff || 0);
   if (!compare || !Number.isFinite(+inc.said)) parts.push('.');
@@ -209,6 +214,16 @@ export function takenSentence(inc, { year, compare = true, setUpNote = false } =
   }
   if (inc.net != null && Number.isFinite(+inc.net)) { figures.net = Math.round(+inc.net); parts.push(' ', money('net'), ' reached your bank.'); }
   return { id: 'where.retired', compare: id, parts, figures };
+}
+
+/** (7.32.0) The income's two parts, from the pots and other income, when the reading gives them (whereAmI's incomeThisYear). */
+function splitParts(inc, figures, money) {
+  const pots = Number.isFinite(+inc.pots) ? Math.round(+inc.pots) : null, other = Number.isFinite(+inc.other) ? Math.round(+inc.other) : null;
+  if (pots == null || other == null) return [];
+  if (!(other > 0)) return [', all from your pots'];
+  if (!(pots > 0)) return [', all of it other income'];
+  figures.pots = pots; figures.other = other;
+  return [' (', money('pots'), ' from your pots and ', money('other'), ' of other income)'];
 }
 
 /** A sentence's parts as plain text (the full view): money as £1,234, counts as figures. */

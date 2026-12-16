@@ -32,6 +32,7 @@ import { ENGINE_VERSION } from '../strategies/version.js';
 import { VERSION } from '../constants.js';
 import { toAgeAsWritten, planToAgeOf } from './AgeConvention.js';
 import { takenAgainstPlan } from './YearPlan.js';
+import { takenThisYearOf } from '../reading/takenThisYear.js';
 import { wrapperFigure, monthOf, monthsBetween, heldCandidate, newestPart, heldCandidatesOf, heldTiesOf } from './DrawingPot.js';
 
 // 2 (6.13.0): `holdingsAtLock` — what the person held when the plan was locked, from the holdings record —
@@ -681,6 +682,11 @@ export function whereAmI(doc, { today = new Date(), history = [], potsToday = nu
   const key = String(taxYearStartOf(today) % 100).padStart(2, '0') + '/' + String((taxYearStartOf(today) + 1) % 100).padStart(2, '0');
   const recs = (history || []).filter((h) => h && h.taxYear === key);
   const tp = takenAgainstPlan(recs);
+  // (7.32.0) what was taken, by the one reader every page says it with (src/reading/takenThisYear.js): `drawn` is the income
+  // this tax year before tax — from the pots (pension, ISAs, ordinary account) and other income — and `said` moves with it,
+  // so the difference from what the months said is the pension's alone, as before
+  const tt = takenThisYearOf(history, { key });
+  const sayExtra = tt.income - tp.taken;
   // The pot against the band (6.20.1): the same accounts, read at the same point in the plan — see potReading.
   const wc = doc.strategy?.r?.cones?.wealth || null;
   const pot = wc ? potReading(doc, wc, { today, history, potsToday, holdings, held, taxYears }) : null;
@@ -694,8 +700,9 @@ export function whereAmI(doc, { today = new Date(), history = [], potsToday = nu
     // date order, `setUpMonths` those filled in from the tax year's set-up figures, `cut` those the plan's protection cut.
     // The document's year row is no longer read for this: it is frozen at the lock and in the lock's prices.
     incomeThisYear: {
-      recorded: tp.n, drawn: tp.taken, said: tp.said, diff: tp.diff, net: tp.net,
-      months: tp.months, setUpMonths: tp.setUpMonths, cut: tp.cut, taxYear
+      recorded: tp.n, drawn: tt.income, said: tp.said + sayExtra, diff: tp.diff, net: tp.net,
+      months: tp.months, setUpMonths: tp.setUpMonths, cut: tp.cut, taxYear,
+      pension: tt.pension, isa: tt.isa, gia: tt.gia, recycled: tt.recycled, pots: tt.pots, other: tt.other, income: tt.income
     },
     pot,
     // not paying yet, the instruction says when it starts and what a month will be (year 0 pays for the months it has)

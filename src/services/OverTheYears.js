@@ -29,6 +29,7 @@
  *     its last, with no end figure and no split
  */
 import { potEntriesOf, betweenOf, potMoveOf } from './WhatsChanged.js';
+import { takenThisYearOf } from '../reading/takenThisYear.js';
 
 const num = (v) => (v == null || v === '' || !Number.isFinite(+v) ? null : +v);
 const pad = (n) => String(n).padStart(2, '0');
@@ -96,8 +97,11 @@ export function overTheYearsOf(history, { log = [] } = {}) {
       const keys = ['pension', ...['isa', 'gia'].filter((k) => start[k] != null)];
       const n = monthsFrom(start.month, lastMonth) + 1;
       const b = betweenOf(recs, start.month, addMonths(lastMonth, 1), keys);
+      // (7.32.0) what left the pots this tax year by the one reader every page says it with (src/reading/takenThisYear.js): every
+      // pot drawn on, so the figure is the one the plan document and the Review say ("From your pots this tax year")
+      const tt = takenThisYearOf(recs, { year: y });
       rows.push({ taxYear: y, label: taxYearLabelOf(y), from: start.month, to: null, months: n, keys, start: Math.round(totalOf(start, keys)), end: null,
-        taken: b.taken, income: incomeOver(byMonth, start.month, n), investments: null, gaps: b.gaps, open: true, recordedTo: lastMonth });
+        taken: tt.pots, income: incomeOver(byMonth, start.month, n), investments: null, gaps: b.gaps, open: true, recordedTo: lastMonth });
     }
   }
   return { entries, changes, logged, rows, first: entries[0], latest: entries[entries.length - 1] };

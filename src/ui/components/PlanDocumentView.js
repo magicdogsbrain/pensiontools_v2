@@ -534,7 +534,7 @@ export function saverReadingText(s) {
  */
 export function incomeThisYearText(inc, { compare = true } = {}) {
   if (!inc || !inc.taxYear) return '';
-  const said = takenSentence(inc, { year: inc.taxYear, compare, setUpNote: true });
+  const said = takenSentence(inc, { year: inc.taxYear, compare, setUpNote: true, split: true });
   // what was taken marked as the simple view marks it (lead4.md G1; the same sentence, the same figure)
   return Array.isArray(said.parts) ? sentenceHtml(said, said.figures, { keys: TAKEN_FACTS }, esc) : esc(sentenceText(said));
 }

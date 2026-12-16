@@ -11,6 +11,7 @@
  *     (7.12.0: the need "Your plan's mix" reads; a gilt matured for a later year is cash held, not "parked")
  *   - the next maturity, what it is for, and how long it sits before it is needed
  */
+import { takenThisYearOf } from '../reading/takenThisYear.js';
 
 /** UK tax year containing `d`: 6 Apr Y – 5 Apr Y+1 returns Y. */
 export function taxYearOf(d) {
@@ -43,8 +44,8 @@ export function recordedMonthsBefore(records, Y, month) {
  * `sipp`, summed in pence and rounded once. The month itself and later months are not counted.
  */
 export function drawnFromRecords(records, Y, month) {
-  const p = (Array.isArray(records) ? records : []).filter(inYear(Y, month)).reduce((t, h) => t + Math.round((Number.isFinite(+h.sipp) ? +h.sipp : 0) * 100), 0);
-  return Math.round(p / 100);
+  // (7.32.0) the one reader of what was taken this tax year (src/reading/takenThisYear.js): the pension, before this month
+  return takenThisYearOf(records, { year: Y, before: month }).pension;
 }
 
 /**

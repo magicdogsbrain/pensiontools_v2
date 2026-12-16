@@ -72,7 +72,12 @@ describe('prefillFromHistory — last month\'s figures, ready to change', () => 
     expect(p).toMatchObject({ total: 250000, cash: 30000, bonds: 220000 });
   });
   it('the note names the month the figures come from', () => {
-    expect(prefillNote({ from: '2026-09' })).toBe('Last month\'s figures (September 2026) are filled in — change them to this month\'s.');
+    // (7.32.0) the month the figures are from, by name; never "last month" for the month being worked out
+    expect(prefillNote({ from: '2026-09' })).toBe('Filled in from September 2026, the last month recorded: change them to this month’s figures.');
+    expect(prefillNote({ from: '2026-11' }, '2026-12')).toBe('Filled in from November 2026, the last month recorded: change them to this month’s figures.');
+    const same = prefillNote({ from: '2026-12' }, '2026-12');
+    expect(same).toBe('Filled in from what you recorded for December 2026: change them if your platform shows different figures today.');
+    expect(same).not.toMatch(/last month/i);
     expect(prefillNote(null)).toBe('');
   });
 });

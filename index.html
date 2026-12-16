@@ -4249,6 +4249,7 @@
     // State Pension date validation (guards against entering a date of birth)
     import { validateStatePensionDate, spSimConfigFromSettings } from './src/utils/StatePensionUtils.js';
     import { ladderPosition, taxYearOf, borrowedFloorStatus, documentLadder, ladderForDisplay, firstRungOf, ladderMonthAdvice, ladderCheckWords, startsOnOf } from './src/services/LadderPosition.js';
+    import { TAKEN_LABELS, takenThisYearOf, potsWords } from './src/reading/takenThisYear.js';
     import { deriveTiming, migrateTiming, describeTiming, taxYearLabel, planYearOf, taxYearStartOf, decisionAnchorYear, staleDraft, staleDraftMessage, startYearChoices, stoppedWorkOf, taxYearOfMonth } from './src/services/PlanTiming.js';
     import { recordMovesOf, RECORD_MOVE_WORDS } from './src/services/PlanRuleWords.js';   // History: what the plan's rule did, as the live month reads it (step F5)
     import { installStopMonth, stopMonthFromForm, paintStopMonth, wizardSettingsOf, partnerPlanSettingsOf, WIZARD_END_AGE, recordBeforeStart, recordYearLabel as recordYearLabelFor, recordSourceWords, yearRowHtml, firstSetUpPlanYear, potsDayOf, planVsActualWords } from './src/ui/planStartUi.js';   // when the plan's income starts (6.51.0)
@@ -7883,7 +7884,7 @@
           + (lp.next.sitsMonths > 1 ? '. It arrives ' + lp.next.sitsMonths + ' months before the tax year it is for.' : '.') + '</p>';
       }
       h += '<div class="row-flex" style="gap:12px;margin-top:10px;align-items:flex-end;">'
-        + '<label class="hint" style="display:flex;flex-direction:column;gap:2px;">Already drawn this tax year (£)<input type="number" id="ladDrawn" value="' + Math.round(lp.drawnThisYear) + '" style="width:140px;"></label>'
+        + '<label class="hint" style="display:flex;flex-direction:column;gap:2px;">' + budEsc(TAKEN_LABELS.pensionBefore) + ' (£)<input type="number" id="ladDrawn" value="' + Math.round(lp.drawnThisYear) + '" style="width:140px;"></label>'
         + '<label class="hint" style="display:flex;flex-direction:column;gap:2px;">Your pension’s cash today (£)<input type="number" id="ladCash" style="width:140px;"></label>'
         + '<button type="button" class="risk-btn" data-on-click="recheckLadderMonth()">Check</button></div>'
         + '<div id="ladCheckResult" style="margin-top:8px;"></div>'

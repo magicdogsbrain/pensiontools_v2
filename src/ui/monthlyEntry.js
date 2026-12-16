@@ -177,7 +177,7 @@ export function prefillMonthlyEntry(history, opts) {
   const p = prefillOf(history, month);
   const held = lastOpts.contract && lastOpts.byKind;
   lastPrefillFrom = p ? p.from : null;
-  const note = el('entryPrefillNote'); if (note) note.textContent = prefillNote(p);
+  const note = el('entryPrefillNote'); if (note) note.textContent = prefillNote(p, month || val('entryMonth') || null);
   showProblem(null);
   // the ISA as last typed, less that month's ISA draw (7.12.0); blank when no record carries one
   setVal('entryIsa', isaPrefillOf(history, month));

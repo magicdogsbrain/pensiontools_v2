@@ -21,6 +21,7 @@ import { OWN_PRESETS, OWN_PRESETS_AS_OF } from '../services/OwnHolding.js';
 import { OTHER_AS } from '../services/HeldForTest.js';
 import { factWhereHtml, comingFactLink, shortFactLink, timelineFactLink } from './factReviewView.js';
 import { levelBuysOf } from '../services/TakingNow.js';
+import { TAKEN_LABELS, incomeFigureWords } from '../reading/takenThisYear.js';
 
 /** 'YYYY-MM-DD' → a local Date at noon (the review's own day), or null. */
 const dateOfDay = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3], 12) : null; };
@@ -97,7 +98,8 @@ function whereSection(rv) {
   if (bw) h += '<p data-rv-band="' + esc(rv.band.where || rv.band.verdict) + '">' + esc(bw) + '</p>';
   if (rv.taken) {
     const t = rv.taken;
-    let s = 'This tax year (' + t.taxYear + ') you have recorded ' + t.recorded + (t.recorded === 1 ? ' month' : ' months') + ': ' + pounds(t.drawn) + ' taken before tax';
+    // (7.32.0) the figure under its one label (src/reading/takenThisYear.js), with what came from the pots and other income
+    let s = 'This tax year (' + t.taxYear + ') you have recorded ' + t.recorded + (t.recorded === 1 ? ' month' : ' months') + '. ' + TAKEN_LABELS.income + ': ' + (t.pots != null && t.other != null ? incomeFigureWords({ income: t.drawn, pots: t.pots, other: t.other }) : pounds(t.drawn));
     if (t.said != null) s += Math.abs((+t.drawn || 0) - (+t.said || 0)) < 1 ? ', the same as the months set out' : ', ' + pounds((+t.drawn || 0) - (+t.said || 0)) + ((+t.drawn || 0) > (+t.said || 0) ? ' more' : ' less') + ' than the ' + pounds(t.said) + ' the months set out';
     h += '<p data-rv-taken="1">' + esc(s + '.') + '</p>';
   }

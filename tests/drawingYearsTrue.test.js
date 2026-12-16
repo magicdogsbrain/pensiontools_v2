@@ -13,6 +13,8 @@
  *      in that month is in it; and the start of a tax year, a day, is said with the age on that day.
  *   6. The final-salary pension's line: always with its age (the plan's own for it); "starts" only before the plan's year it
  *      starts in, "has been paid since" from then.
+ *   7. From here opens with the answer for a plan in its drawing years: the boxes as filled run the one test today, with the
+ *      same count as the plan's other pages and the same sentence of where its figures come from.
  */
 import { describe, it, expect } from 'vitest';
 import { joPlan, at } from './helpers/joHeld.js';
@@ -32,6 +34,15 @@ import { yearPlanHtml } from '../src/ui/thisYearHtml.js';
 import { stretchesOf, lifeTimelineOf } from '../src/services/LifeTimeline.js';
 import { joDraft, asRead } from './helpers/joOneAnswer.js';
 import { compileSteps } from '../src/services/IncomeSchedule.js';
+import { installFromHere } from '../src/ui/fromHereUi.js';
+import { testTodayOf, runWithHeld } from '../src/reading/testToday.js';
+import { lastsInputOf, enginePlanOf } from '../src/reading/gather.js';
+import { tryStartOf } from '../src/reading/tryStart.js';
+import { potAtStop } from '../src/reading/atStop.js';
+import { tryIncomeStartOf, tryIncomeYearOf } from '../src/reading/tryIncome.js';
+import { dayKeyOf } from '../src/reading/clock.js';
+import { stressTestStrategy, STRATEGY_NAMES } from '../src/strategies/stressTest.js';
+import { fromHereOf } from '../src/services/FromHere.js';
 import { stretchWords } from '../src/ui/lifeTimelineView.js';
 
 const DEC = new Date(2026, 11, 16, 12, 0, 0);
@@ -228,5 +239,51 @@ describe('6. the final-salary pension’s line', () => {
     const T = lineOf(patPlan(saving), SEPT);
     expect(markOf(T, 'stop').words).toBe('You stop work at 66, in March 2029.');
     expect(markOf(T, 'finalSalary').words).toBe('Your final-salary pension starts when you stop work, at 66: £5,400 a year before tax, as entered.');
+  });
+});
+
+describe('7. From here opens with the answer', () => {
+  const MC = 120, STRIDE = 24;
+  const plainRun = (x) => JSON.parse(JSON.stringify(x, (k, v) => (typeof v === 'function' ? undefined : v)));
+  const build = (s) => { const p = enginePlanOf({ settings: s, now: DEC.toISOString() }); p.mcRuns = MC; p.stride = STRIDE; return p; };
+  const run = (s, held = null) => { const p = build(s); return plainRun({ p, r: stressTestStrategy(s.strategyId, held ? { ...p, held } : p) }); };
+
+  /** From here installed on one made-up page and opened as the sub-tab opens it (the boxes filled, no button pressed). */
+  async function opened(plan) {
+    const { JSDOM } = await import('jsdom');
+    const dom = new JSDOM('<p id="fhStartNote"></p><select id="fhStrategy"></select><input id="fhPot"><input id="fhIsa"><input id="fhYears"><input id="fhAmount">'
+      + '<select id="fhIncomeMode"><option value="flat">flat</option><option value="steps">steps</option></select><div id="fhAmountWrap"></div><div id="fromHereResults"></div><div id="fromHereLadder"></div>');
+    const win = dom.window, doc = win.document;
+    let runs = 0;
+    installFromHere(win, doc, {
+      flushSettings: async () => {}, getActiveScenarioAsync: async () => plan, listScenariosAsync: async () => [plan], contextFor, todayOf: () => DEC, dayKeyOf, lastsInputOf,
+      strategyPlanFor: build, tryStartOf, potAtStop, tryIncomeStartOf, tryIncomeYearOf, stressTestStrategy, names: STRATEGY_NAMES,
+      runInWorker: async (type, payload) => { runs++; return run(payload.settings, payload.held || null); },
+      refreshNumberOverlays: () => {}, asWhatIf: (h) => h, switchToTab: () => {}
+    });
+    await win.resetFromHereUI();
+    const q = (sel) => { const x = doc.querySelector(sel); return x ? x.textContent.replace(/\s+/g, ' ').trim() : ''; };
+    return { text: text(doc.getElementById('fromHereResults').innerHTML), source: q('[data-fh-source]'), runs, win, doc, q };
+  }
+
+  it('a plan drawing opens on the count the plan’s own test gives, with where its figures come from', async () => {
+    const plan = joPlan();
+    const T = testTodayOf(plan, contextFor(plan, { now: DEC }), { planOf: build });
+    expect(T.drawing).toBe(true);
+    const one = run(T.settings, runWithHeld(T).held || null);
+    const lasts = fromHereOf(one.r, one.p);
+    const F = await opened(plan);
+    expect(F.runs).toBeGreaterThan(0);
+    expect(F.text).toContain('Of ' + MC + ' futures, ');
+    // the same count the Review, the Stress tester and the plan document read (one test, one answer)
+    expect(F.text).toContain('Of ' + lasts.futures + ' futures, ' + (lasts.short ? (lasts.full ? lasts.full + ' pay in full' : 'none pays in full') : 'every one pays in full'));
+    expect(F.source).toBe(T.words);
+  });
+
+  it('boxes changed from the plan’s are a what-if: no sentence says they are the plan’s figures', async () => {
+    const F = await opened(joPlan());
+    F.doc.getElementById('fhPot').value = String(Math.round(+F.doc.getElementById('fhPot').value / 2));
+    await F.win.runFromHereUI();
+    expect(F.q('[data-fh-source]')).toBe('');
   });
 });

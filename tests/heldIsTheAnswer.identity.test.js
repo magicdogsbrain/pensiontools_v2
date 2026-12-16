@@ -80,7 +80,12 @@ async function fromHereOpened(plan) {
   const v = (id) => doc.getElementById(id).value;
   const boxes = { pot: v('fhPot'), isa: v('fhIsa'), years: v('fhYears'), amount: v('fhAmount'), mode: v('fhIncomeMode'), note: doc.getElementById('fhStartNote').textContent };
   await win.runFromHereUI();
-  return { boxes, result: textOf(doc.getElementById('fromHereResults').innerHTML) };
+  // (F7) a plan drawing now opens on its answer, with the one sentence of where its figures come from after it: that sentence
+  // is read apart (held to the test today's own words in tests/drawingYearsTrue.test.js), so the answer itself is compared
+  const out = doc.getElementById('fromHereResults');
+  const src = out.querySelector('[data-fh-source]');
+  if (src) src.remove();
+  return { boxes, result: textOf(out.innerHTML) };
 }
 
 /** Every reading of one plan, read alone, on NOW. */

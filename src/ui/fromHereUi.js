@@ -68,7 +68,10 @@ export function installFromHere(win, doc, deps) {
     return { sc, ctx, s: T.base, start: T.tried, today: T.box.today, lived: T.box.lived, yearsLeft: T.box.years, startAge: T.start.startAge, T };
   }
   win.fromHereModeChanged = (v) => { const w = $('fhAmountWrap'); if (w) w.style.display = v === 'steps' ? 'none' : ''; };
-  win.resetFromHereUI = async function () {
+  // (F7) a plan in its drawing years opens with the answer: the boxes as filled are the test today every page runs, so the page
+  // runs it as it opens (and on "Reset to my plan"), with the sentence every page says of where its figures come from.
+  // `{ run: false }`: the caller runs it itself (openFromHere).
+  win.resetFromHereUI = async function (o = {}) {
     const note = $('fhStartNote');
     let b; try { b = await base(); } catch (e) { if (note) note.textContent = e.message; return; }
     win._fhBase = b; win._fhFilled = true;
@@ -89,6 +92,7 @@ export function installFromHere(win, doc, deps) {
     if (note) note.textContent = fromHereStartWords({ rec: start && start.rec, atStop, startAge: b.startAge, yearsLeft: b.yearsLeft }) + (b.T && b.T.held && b.T.words ? ' ' + FROM_HERE_HELD_NOTE : '');
     $('fromHereResults').innerHTML = '';
     if (typeof d.refreshNumberOverlays === 'function') d.refreshNumberOverlays();
+    if (b.T && b.T.drawing && !(o && o.run === false)) await win.runFromHereUI();
   };
   // (7.14.0) `{ mode: 'steps' }`: the Review's link — the boxes from the plan, "the plan's own steps", and the test run, so the
   // page opens on the figure the Review read
@@ -99,7 +103,7 @@ export function installFromHere(win, doc, deps) {
     win.setTimeout(async () => {
       const t = doc.querySelector('.sub-tab[data-stresstab="fromhere"]'); if (t && !t.classList.contains('active')) t.click(); win.scrollTo({ top: 0 });
       if (!steps) return;
-      await win.resetFromHereUI();
+      await win.resetFromHereUI({ run: false });
       const m = $('fhIncomeMode'); if (m) m.value = 'steps';
       win.fromHereModeChanged('steps');
       await win.runFromHereUI();
@@ -130,6 +134,9 @@ export function installFromHere(win, doc, deps) {
     const onHeld = !!(T && T.held && T.box && box.way === (b.s.strategyId || 'pots-and-valves') && Math.abs(box.pot - (+T.box.pot || 0)) < 0.5 && Math.abs(box.isa - (+T.box.isa || 0)) < 0.5);
     const held = onHeld ? T.held.held : null;
     const whatIfNote = T && T.held && !onHeld ? '<p class="hint" data-fh-from-pots="1">' + esc(FROM_HERE_POTS_NOTE) + '</p>' : '';
+    // (F7) the boxes as filled run the test today: said with the one sentence every page gives of what it tests and from where
+    const asFilled = !!(T && T.drawing && T.box && T.words && mode === 'steps' && box.way === (b.s.strategyId || 'pots-and-valves') && Math.abs(box.pot - (+T.box.pot || 0)) < 0.5 && Math.abs(box.isa - (+T.box.isa || 0)) < 0.5 && box.years === Math.round(+T.box.years || 0));
+    const sourceNote = asFilled ? '<p class="hint" data-fh-source="1">' + esc(T.words) + '</p>' : '';
     const token = {}; win._fhRun = token;
     out.style.minHeight = (out.offsetHeight || 0) + 'px';
     out.innerHTML = '<div class="loading"><div class="spinner"></div>Running the test from here…</div>';
@@ -140,7 +147,7 @@ export function installFromHere(win, doc, deps) {
       const data = fromHereOf(r, p);
       out.style.minHeight = '';
       if (!data) { out.innerHTML = whatIfNote + '<div class="alert alert-warning" data-fh-cannot="1">' + esc(fromHereCannotWords({ reason: r && r.reason, wayName: (d.names || {})[box.way] || '' })) + '</div>'; return; }
-      out.innerHTML = whatIfNote + d.asWhatIf(fromHereHtml(data));   // a what-if is never marked as the plan's figure
+      out.innerHTML = whatIfNote + d.asWhatIf(fromHereHtml(data)) + sourceNote;   // a what-if is never marked as the plan's figure
       const rows = ladderStepsOf(mode === 'flat' ? amount : 100).map((x) => ({ ...x, chance: x.pc === 0 ? data.chance : null }));
       const words = mode === 'flat' ? (row) => money(row.amount) + ' a year after tax' : () => 'Your plan’s own steps';
       const paint = (done) => { const lad = $('fromHereLadder'); if (lad) lad.innerHTML = fromHereLadderHtml(rows, { done, total: rows.length, amountWords: words, one: data.futures === 1 }); };

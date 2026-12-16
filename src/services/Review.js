@@ -26,7 +26,7 @@ import { LUMP_SUM_ALLOWANCE } from './FlexibleAccess.js';
 import { incomeStepsOf } from '../reading/income.js';
 import { statePensionOf } from '../reading/statePension.js';
 import { ageToday, planEndAge, stopMonth } from '../reading/timing.js';
-import { thisTaxYearOf, thisYearSentences } from '../reading/thisYear.js';
+import { thisTaxYearOf, thisYearSentences, yearAgainstPlanOf } from '../reading/thisYear.js';
 import { pensionToday, isaToday } from '../reading/money.js';
 import { tryStartOf } from '../reading/tryStart.js';
 import { saverReading } from './SaverReading.js';
@@ -215,8 +215,24 @@ function paysOf(plan, ctx, { steps, ageNow, planAge, history, phase, firstTaxYea
     started, fromAge: num(cur.fromAge), stored: num(cur.stored), monthAfterTax: num(cur.monthAfterTax), yearBeforeTax: num(cur.beforeTax),
     taxYear: ty ? ty.year : null, setUp: ty && ty.setUp ? { perMonth: Math.round(ty.setUp.perMonth), from: ty.setUp.from, payments: ty.setUp.payments, ...(ty.setUp.pension != null ? { pension: Math.round(ty.setUp.pension) } : {}) } : null,
     record, bands: steps.bands || null,
-    year: started && phase === 'drawing' ? safe(() => yearMoneyOf(plan, ty, { stored: num(cur.stored), bands: steps.bands || null, firstTaxYear }), null) : null
+    year: started && phase === 'drawing' ? safe(() => yearMoneyOf(plan, ty, { stored: num(cur.stored), bands: steps.bands || null, firstTaxYear }), null) : null,
+    // (F1) this tax year set up on the person's own figure: what they take and what the plan sets out, never one called the other
+    own: started && phase === 'drawing' ? safe(() => ownYearOf(ty, { bands: steps.bands || null, plan }), null) : null
   };
+}
+
+/**
+ * (F1) This tax year set up on the person's own figure (src/reading/thisYear.js yearAgainstPlanOf): `take` and `plan` a month
+ * before tax (pension, other income, State Pension), `planAfter` the plan's month after tax on the bands the year was set up
+ * with, `gap` take − plan; `onTake` set up on what the person said they take. Null when the year is the plan's own.
+ */
+function ownYearOf(ty, { bands, plan }) {
+  const own = yearAgainstPlanOf(ty);
+  if (!own) return null;
+  const cfg = plan && plan.decisionTool && isObj(plan.decisionTool.taxYears) ? plan.decisionTool.taxYears[ty.key] : null;
+  const b = cfg && num(cfg.pa) != null ? { pa: +cfg.pa, brl: num(cfg.brl) != null ? +cfg.brl : bands && bands.brl, hrl: num(cfg.hrl) != null ? +cfg.hrl : bands && bands.hrl } : bands;
+  const planAfter = b && ty.planSays && num(ty.planSays.stored) > 0 ? monthlyNet(+ty.planSays.stored, b) : null;
+  return { ...own, planAfter };
 }
 
 /**
@@ -231,6 +247,8 @@ function yearMoneyOf(plan, ty, { stored, bands, firstTaxYear }) {
   const cfg = plan && plan.decisionTool && isObj(plan.decisionTool.taxYears) ? plan.decisionTool.taxYears[ty.key] : null;
   if (ty.setUp && num(ty.setUp.stored) > 0) {
     const b = cfg && num(cfg.pa) != null ? { pa: +cfg.pa, brl: num(cfg.brl) != null ? +cfg.brl : bands && bands.brl, hrl: num(cfg.hrl) != null ? +cfg.hrl : bands && bands.hrl } : bands;
+    // (F1) a year set up on the person's own figure: the plan's step is the plan's own figure for the year, never what they take
+    if (yearAgainstPlanOf(ty)) return { label: ty.year, perMonth: +ty.planSays.perMonth, stored: +ty.planSays.stored, bands: b, setUp: true, payments: ty.setUp.payments, from: ty.setUp.from, own: true };
     return { label: ty.year, perMonth: +ty.setUp.perMonth, stored: +ty.setUp.stored, bands: b, setUp: true, payments: ty.setUp.payments, from: ty.setUp.from };
   }
   if (stored == null || !bands || firstTaxYear == null) return null;
@@ -545,6 +563,18 @@ export function saverSentenceOf(t) {
   return 'Saving as you are, the test of your saving and drawing years together gives ' + aim + ' a ' + pctText(+t.chance, 1, CHANCE_BARS) + ' chance, counted by how long people live' + (SAVER_BAND_WORDS[t.band] ? ': ' + SAVER_BAND_WORDS[t.band] : '') + '.';
 }
 
+/**
+ * (F1) This year's month as last recorded, In short and the Review's take section alike: what the plan pays when the year is
+ * the plan's own; "you take" when it was set up on the person's own figure, with what the plan sets out beside it.
+ */
+export function paysRecordWords(P) {
+  const R = P && P.record;
+  if (!R || !(R.net > 0)) return '';
+  const O = P.own;
+  if (!O) return 'This year the plan pays ' + pounds(R.net) + ' a month after tax, as you last recorded it.';
+  return 'This year you take ' + pounds(R.net) + ' a month after tax, as you last recorded it. Your plan sets out ' + (O.planAfter != null ? pounds(O.planAfter) + ' a month after tax (' + pounds(O.plan) + ' before tax)' : pounds(O.plan) + ' a month before tax') + '.';
+}
+
 /** "higher by £14,000" / "lower by £3,000" / "the same". */
 const moveWords = (m) => (Math.abs(m) < 0.5 ? 'the same as' : pounds(m) + (m > 0 ? ' higher than' : ' lower than'));
 
@@ -569,7 +599,7 @@ export function inShortOf(rv) {
     out.push({ id: 'lasts', text: saving ? T.row + ', from ' + L.startAge + ': ' + what + ' to ' + L.endAge + ' in ' + n0(L.full) + ' of ' + n0(L.futures) + ' futures.' : T.row + ' ' + what + ' to ' + L.endAge + ' in ' + n0(L.full) + ' of ' + n0(L.futures) + ' futures.' });
   }
   const P = rv.pays;
-  if (P && P.record && P.record.net > 0) out.push({ id: 'pays', text: 'This year the plan pays ' + pounds(P.record.net) + ' a month after tax, as you last recorded it.' });
+  if (P && P.record && P.record.net > 0) out.push({ id: 'pays', text: paysRecordWords(P) });
   else if (P && P.monthAfterTax != null) {
     if (P.started) out.push({ id: 'pays', text: 'This year the plan pays ' + pounds(P.monthAfterTax) + ' a month after tax.' });
     else if (P.fromAge != null) out.push({ id: 'pays', text: 'From age ' + P.fromAge + ' the plan pays ' + pounds(P.monthAfterTax) + ' a month after tax, in today\'s money.' });

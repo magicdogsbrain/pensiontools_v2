@@ -661,7 +661,8 @@ export function buildTaxYearConfig(wizardData) {
     statePension,
     monthlyBreakdown,
     setUpOn,
-    planSaid
+    planSaid,
+    fromTaking
   } = wizardData;
 
   return {
@@ -705,6 +706,8 @@ export function buildTaxYearConfig(wizardData) {
     // dated record, and a later change to the plan is read against what the plan said when it was set up
     ...(setUpOn ? { setUpOn } : {}),
     ...(Number.isFinite(+planSaid) && +planSaid > 0 ? { planSaid: Math.round(+planSaid) } : {}),
+    // (F1) set up on what the person said they take ("Set this year up on what I take"): the year is theirs, not the plan's
+    ...(fromTaking === true ? { fromTaking: true } : {}),
 
     // Monthly breakdown (expected values from wizard)
     expectedMonthly: monthlyBreakdown ? {
@@ -865,7 +868,8 @@ export function setUpConfigOf(ctx, inputs) {
     monthlyBreakdown: breakdownFor(ctx, inputs),
     setUpOn: ctx.setUpOn || null,
     // the plan's figure for the year, by the very call the reading makes later (src/reading/thisYear.js)
-    planSaid: suggestedIncomeFor(ctx, Number.isFinite(+inputs.cpi) ? +inputs.cpi : null)
+    planSaid: suggestedIncomeFor(ctx, Number.isFinite(+inputs.cpi) ? +inputs.cpi : null),
+    fromTaking: inputs.fromTaking === true
   });
 }
 

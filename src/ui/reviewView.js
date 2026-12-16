@@ -9,7 +9,7 @@
  *   ladderRowWords(row, rv)   the words of one row of "Other amounts"
  *   levelWords(lv, rv)        the words of one level of sureness
  */
-import { inShortOf, monthWords, dayWords, monthsAt, LEVELS, testWordsOf, saverSentenceOf, roundMoney } from '../services/Review.js';
+import { inShortOf, monthWords, dayWords, monthsAt, LEVELS, testWordsOf, saverSentenceOf, roundMoney, paysRecordWords } from '../services/Review.js';
 import { countSentenceOf, yearsPaidWords, closedShortWords, shortTimingWords, cannotRowWords, howShortWords } from './fromHereView.js';
 import { pctText, CHANCE_BARS, leftText } from '../services/OneAnswer.js';
 import { barChartSvg, lineChartSvg, linesChartSvg } from './lineChart.js';
@@ -100,7 +100,10 @@ function whereSection(rv) {
     const t = rv.taken;
     // (7.32.0) the figure under its one label (src/reading/takenThisYear.js), with what came from the pots and other income
     let s = 'This tax year (' + t.taxYear + ') you have recorded ' + t.recorded + (t.recorded === 1 ? ' month' : ' months') + '. ' + TAKEN_LABELS.income + ': ' + (t.pots != null && t.other != null ? incomeFigureWords({ income: t.drawn, pots: t.pots, other: t.other }) : pounds(t.drawn));
-    if (t.said != null) s += Math.abs((+t.drawn || 0) - (+t.said || 0)) < 1 ? ', the same as the months set out' : ', ' + pounds((+t.drawn || 0) - (+t.said || 0)) + ((+t.drawn || 0) > (+t.said || 0) ? ' more' : ' less') + ' than the ' + pounds(t.said) + ' the months set out';
+    // (F1) a year set up on the person's own figure: the months set out what they set the year up to take, not the plan
+    const O = t.own && Number.isFinite(+t.own.gap) ? t.own : null;
+    if (t.said != null) s += Math.abs((+t.drawn || 0) - (+t.said || 0)) < 1 ? (O ? ', as you set this year up to take' : ', the same as the months set out') : ', ' + pounds((+t.drawn || 0) - (+t.said || 0)) + ((+t.drawn || 0) > (+t.said || 0) ? ' more' : ' less') + ' than the ' + pounds(t.said) + (O ? ' you set this year up to take' : ' the months set out');
+    if (O) s += '. That is ' + pounds(Math.abs(O.gap)) + ' a month ' + (O.gap > 0 ? 'more' : 'less') + ' than your plan sets out (' + pounds(O.plan) + ' a month before tax)';
     h += '<p data-rv-taken="1">' + esc(s + '.') + '</p>';
   }
   // (7.30.0) what you take from your pension: a quiet line that opens a small form; and, while no block shows the rows, the try
@@ -741,10 +744,10 @@ function takeSection(rv) {
   if (!P || P.monthAfterTax == null) return '';
   const R0 = P.record && P.record.net > 0 ? P.record : null;
   const Y = P.year ? monthsAt(P, 1) : null;
-  let h = lead(R0 ? 'This year the plan pays ' + pounds(R0.net) + ' a month after tax, as you last recorded it.' : Y ? 'In ' + Y.year + ' the plan pays ' + pounds(Y.after) + ' a month after tax.' : P.started ? 'This year the plan pays ' + pounds(P.monthAfterTax) + ' a month after tax.' : 'From age ' + P.fromAge + ' the plan pays ' + pounds(P.monthAfterTax) + ' a month after tax, in today\'s money.', ' data-rv-pays="1"');
+  let h = lead(R0 ? paysRecordWords(P) : Y ? 'In ' + Y.year + ' the plan pays ' + pounds(Y.after) + ' a month after tax.' : P.started ? 'This year the plan pays ' + pounds(P.monthAfterTax) + ' a month after tax.' : 'From age ' + P.fromAge + ' the plan pays ' + pounds(P.monthAfterTax) + ' a month after tax, in today\'s money.', ' data-rv-pays="1"');
   if (Y) h += '<p data-rv-year-money="1">' + esc('In this tax year\'s money (' + Y.year + '), this year\'s income step is ' + pounds(Y.before) + ' a month before tax and ' + pounds(Y.after) + ' a month after tax, on ' + (P.year.setUp ? 'the tax bands this tax year was set up with' : 'the plan\'s own tax bands') + '. The figures below are in the same money.') + '</p>';
   if (P.yearBeforeTax) h += '<p>' + esc((P.started ? 'This year\'s income step' : 'The first income step') + ' is ' + pounds(P.yearBeforeTax) + ' a year before tax, ' + pounds(P.monthAfterTax) + ' a month after tax, ' + (P.started ? 'in the prices of the plan\'s first year' + (rv.firstTaxYearLabel ? ' (' + rv.firstTaxYearLabel + ')' : '') + (Y ? ', as the plan holds it' : '') : 'in today\'s money') + '.') + '</p>';
-  if (P.setUp) h += '<p>' + esc('This tax year (' + P.taxYear + ') was set up at ' + pounds(P.setUp.perMonth) + ' a month before tax, ' + P.setUp.payments + (P.setUp.payments === 1 ? ' payment' : ' payments') + ' from ' + monthWords(P.setUp.from) + '.') + '</p>';
+  if (P.setUp) h += '<p>' + esc('This tax year (' + P.taxYear + ') was set up ' + (P.own ? (P.own.onTake ? 'on what you take, ' : 'on a figure of your own, ') : '') + 'at ' + pounds(P.setUp.perMonth) + ' a month before tax, ' + P.setUp.payments + (P.setUp.payments === 1 ? ' payment' : ' payments') + ' from ' + monthWords(P.setUp.from) + (P.own ? ': ' + pounds(Math.abs(P.own.gap)) + ' a month ' + (P.own.gap > 0 ? 'more' : 'less') + ' than your plan sets out' : '') + '.') + '</p>';
   if (P.record) {
     const R = P.record;
     const from = [['the pension', R.pension], ['the ISA', R.isa], ['the taxable account', R.gia]].filter((x) => x[1] > 0).map((x) => pounds(x[1]) + ' from ' + x[0]);

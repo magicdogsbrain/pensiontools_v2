@@ -67,6 +67,13 @@ function planStoredFor(plan, key, cfg, I, now) {
   return Number.isFinite(v) && v > 0 ? v : null;
 }
 
+/** (F1) A tax year's set-up made on the person's own figure, not the plan's: the one rule every page reads. */
+export function setUpIsOwn(cfg) {
+  if (!isObj(cfg)) return false;
+  const stored = num(cfg.confirmedSalary), said = num(cfg.planSaid);
+  return cfg.fromTaking === true || (said != null && said > 0 && stored != null && Math.abs(stored - said) >= 1);
+}
+
 export function thisTaxYearOf(plan, ctx = {}, { key: k = null } = {}) {
   const now = nowOf(ctx);
   const key = k || getTaxYearFromDate(monthOf(now));
@@ -77,10 +84,15 @@ export function thisTaxYearOf(plan, ctx = {}, { key: k = null } = {}) {
   if (!yp || !cfg) return out;
   let I = null; try { I = monthInputsOf(plan, { now }); } catch { I = null; }
   const stored = num(cfg.confirmedSalary);
+  // (F1) the year set up on a figure of the person's own, not the plan's: "Set this year up on what I take" (`fromTaking`),
+  // or a figure typed that differs from the plan's own that day (`planSaid`, kept with the set-up). What the person set the
+  // year up to take is theirs; it is never called what the plan pays. An older set-up that kept neither reads as the plan's.
+  const own = setUpIsOwn(cfg);
   out.setUp = {
     on: typeof cfg.setUpOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(cfg.setUpOn) ? cfg.setUpOn : null,
     from: yp.from, payments: yp.payments, perMonth: yp.perMonth, total: yp.total, ...(yp.pension != null ? { pension: yp.pension } : {}),
-    perYear: I && stored != null ? asTaken(stored, cfg, I) : null, stored
+    perYear: I && stored != null ? asTaken(stored, cfg, I) : null, stored,
+    own, onTake: cfg.fromTaking === true
   };
   // the payments still to come: from this month (or the year's first, if later) to March, each with no record
   const hist = Array.isArray(dt.history) ? dt.history : [];
@@ -92,7 +104,8 @@ export function thisTaxYearOf(plan, ctx = {}, { key: k = null } = {}) {
   if (I) {
     let planStored = null; try { planStored = planStoredFor(plan, key, cfg, I, now); } catch { planStored = null; }
     if (planStored != null) {
-      out.planSays = { perYear: asTaken(planStored, cfg, I), stored: planStored };
+      const perYear = asTaken(planStored, cfg, I);
+      out.planSays = { perYear, stored: planStored, perMonth: perYear != null ? perYear / 12 : null };
       if (num(cfg.planSaid) != null) out.differs = Math.abs(planStored - +cfg.planSaid) >= 1;
       else if (stored != null) {
         // an older set-up, made before it kept what the plan said: the year as set up, or that figure grown by the year's
@@ -112,18 +125,48 @@ export function setUpAgainConfig(cfg) {
 
 const money = (key) => ({ key, kind: 'money' });
 
+/**
+ * (F1) What your plan sets out and what you take, this tax year: two things with two names, one reader each. Null unless the
+ * year was set up on a figure of the person's own (setUp.own) and the plan's own figure for it is known; then
+ *   { take, plan, gap, onTake }   `take` what the year was set up to take a month before tax (pension, other income, State
+ *                                 Pension), `plan` what the plan sets out a month before tax in the same measure (its own
+ *                                 figure for this tax year, raised with prices as the set-up raises it), `gap` take − plan,
+ *                                 whole pounds a month; `onTake` set up on what the person said they take.
+ * Where they are equal there is nothing to say apart: the plan's figure is what is taken.
+ */
+export function yearAgainstPlanOf(t) {
+  const S = t && t.setUp;
+  const P = t && t.planSays;
+  if (!S || !S.own || !P || !(P.perMonth > 0) || !(S.perMonth > 0)) return null;
+  const take = Math.round(S.perMonth), plan = Math.round(P.perMonth);
+  if (Math.abs(take - plan) < 1) return null;
+  return { take, plan, gap: take - plan, onTake: !!S.onTake };
+}
+
+/** "£952 a month more than your plan sets out (£2,198 a month before tax)" (F1): how far what is taken is from the plan. */
+export function gapWords(own, pounds) {
+  return pounds(Math.abs(own.gap)) + ' a month ' + (own.gap > 0 ? 'more' : 'less') + ' than your plan sets out (' + pounds(own.plan) + ' a month before tax)';
+}
+
 /** The words both views say for this tax year: the year as set up and, when the plan has changed since, both figures. */
 export function thisYearSentences(t) {
   if (!t || !t.setUp) return [];
   const S = t.setUp;
   const figures = { yearMonthly: Math.round(S.perMonth), yearTotal: S.total };
   const april = S.from && S.from.slice(5) === '04' && S.payments === 12;
+  // (F1) a year set up on the person's own figure: what they set it up to take, then what the plan sets out and how far apart
+  const own = yearAgainstPlanOf(t);
+  const head = own ? ['In ' + t.year + ' you set this year up to take ', money('yearMonthly')] : ['In ' + t.year + ' your plan takes ', money('yearMonthly')];
   const out = [{
     id: 'where.yearPlan', figures,
     parts: april
-      ? ['In ' + t.year + ' your plan takes ', money('yearMonthly'), ' a month before tax.']
-      : ['In ' + t.year + ' your plan takes ', money('yearMonthly'), ' a month before tax, from ' + monthWords(S.from) + ': ' + S.payments + ' payment' + (S.payments === 1 ? '' : 's') + ', ', money('yearTotal'), '.']
+      ? [...head, ' a month before tax.']
+      : [...head, ' a month before tax, from ' + monthWords(S.from) + ': ' + S.payments + ' payment' + (S.payments === 1 ? '' : 's') + ', ', money('yearTotal'), '.']
   }];
+  if (own) {
+    figures.planMonthly = own.plan; figures.gapMonthly = Math.abs(own.gap);
+    out[0].parts = [...out[0].parts, ' Your plan sets out ', money('planMonthly'), ' a month before tax: you take ', money('gapMonthly'), ' a month ' + (own.gap > 0 ? 'more' : 'less') + '.'];
+  }
   // the set-up is a dated record (lead4.md R4; step F5): its day said wherever the year is shown, in both views, and
   // marked as one fact (income.thisYear.setUpOn); the line said when the plan differs carries the day itself
   if (S.on && !(t.differs && t.planSays && t.planSays.perYear != null && S.perYear != null)) out[0].parts = [...out[0].parts, ' This tax year was set up on ' + dayWords(S.on) + '.'];
@@ -131,7 +174,7 @@ export function thisYearSentences(t) {
     const f = { planYear: t.planSays.perYear, setUpYear: S.perYear, yearMonthly: Math.round(S.perMonth) };
     out.push({
       id: 'where.yearChanged', figures: f,
-      parts: ['Your plan takes ', money('planYear'), ' a year before tax. This tax year was set up' + (S.on ? ' on ' + dayWords(S.on) : '') + ' at ', money('setUpYear'), ', so each month still takes ', money('yearMonthly'), ' before tax until you set this year up again.']
+      parts: ['Your plan sets out ', money('planYear'), ' a year before tax. This tax year was set up' + (S.on ? ' on ' + dayWords(S.on) : '') + ' at ', money('setUpYear'), ', so each month still takes ', money('yearMonthly'), ' before tax until you set this year up again.']
     });
   }
   return out;

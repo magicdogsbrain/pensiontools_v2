@@ -589,7 +589,7 @@ function saveCurrentInputs() {
     const shown = parseFloat(salary.value) || 30000;
     // as taken, back to the income the engines read; the figure as shown, untouched, is the one it was made from
     const typed = salary.dataset.target && Math.round(takenOf(+salary.dataset.target)) === Math.round(shown) ? +salary.dataset.target : targetOfTaken(shown, beforeTaxOpts());
-    if (typed !== wizardInputs.confirmedSalary) wizardInputs.isaSavingsAllocation = null;   // a new income: the top-up is suggested afresh
+    if (typed !== wizardInputs.confirmedSalary) { wizardInputs.isaSavingsAllocation = null; wizardInputs.fromTaking = false; }   // a new income: the top-up is suggested afresh, and it is no longer what you said you take
     wizardInputs.confirmedSalary = typed;
     wizardInputs._salaryBeforeChoice = typed;
   }

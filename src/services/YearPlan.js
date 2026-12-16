@@ -199,17 +199,27 @@ export function takenSentence(inc, { year, compare = true, setUpNote = false, sp
     : [{ key: 'months', kind: 'count' }, ' month' + (n === 1 ? '' : 's') + ' recorded in ' + year + note + ': ', money('drawn'), ' taken before tax'];
   let id = null;
   const diff = Math.round(+inc.diff || 0);
+  // (F1) `inc.own` (services/PlanReading.js whereAmIFor, src/reading/thisYear.js yearAgainstPlanOf): the year was set up on the
+  // person's own figure, so what the months said is what they set the year up to take, never "your plan said"; how far that
+  // is from the plan is said in pounds a month
+  const own = inc.own && Number.isFinite(+inc.own.gap) && Number.isFinite(+inc.own.plan) ? inc.own : null;
+  const said = own ? 'you set this year up to take' : 'your plan said';
+  const ownTail = () => {
+    if (!own) return [];
+    figures.planGap = Math.abs(Math.round(+own.gap)); figures.planMonthly = Math.round(+own.plan);
+    return [' That is ', money('planGap'), ' a month ' + (own.gap > 0 ? 'more' : 'less') + ' than your plan sets out (', money('planMonthly'), ' a month before tax).'];
+  };
   if (!compare || !Number.isFinite(+inc.said)) parts.push('.');
-  else if (diff === 0) { id = 'where.compareSame'; parts.push(', as your plan said.'); }
+  else if (diff === 0) { id = own ? 'where.compareSetUp' : 'where.compareSame'; parts.push(own ? ', as you set this year up to take.' : ', as your plan said.', ...ownTail()); }
   else {
     figures.said = Math.round(+inc.said); figures.diff = Math.abs(diff);
     const cut = +inc.cut || 0;
     if (diff < 0 && cut > 0) {
       id = 'where.compareLessCut';
-      parts.push('. That is ', money('diff'), ' less than your plan said, because income was cut in ' + (cut >= n ? (n === 1 ? 'that month' : 'all of them') : cut + ' of them') + '.');
+      parts.push('. That is ', money('diff'), ' less than ' + said + ', because income was cut in ' + (cut >= n ? (n === 1 ? 'that month' : 'all of them') : cut + ' of them') + '.', ...ownTail());
     } else {
       id = diff < 0 ? 'where.compareLess' : 'where.compareMore';
-      parts.push('. That is ', money('diff'), (diff < 0 ? ' less' : ' more') + ' than your plan said.');
+      parts.push('. That is ', money('diff'), (diff < 0 ? ' less' : ' more') + ' than ' + said + '.', ...ownTail());
     }
   }
   if (inc.net != null && Number.isFinite(+inc.net)) { figures.net = Math.round(+inc.net); parts.push(' ', money('net'), ' reached your bank.'); }

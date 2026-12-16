@@ -36,7 +36,60 @@ export const TOOL_LABELS = {
 const pctText = (v) => String(Math.round((+v || 0) * 100) / 100);
 const gbp = (v) => '£' + Math.round(+v || 0).toLocaleString('en-GB');
 
+/**
+ * (7.26.2) A plan still saving whose way keeps its own pension total (a gilt ladder, the schedule bought up front, …) saved apart
+ * from the pots typed in Settings: before 7.26.2 every page scaled that total by the pots at the stop over the typed pots, so it
+ * was bought from the wrong pot. `locked`: the plan was locked so (its document has the pots at the stop it was worked out on).
+ */
+function ownTotalApart(sc) {
+  const ss = sc.stressTool && sc.stressTool.settings && typeof sc.stressTool.settings === 'object' ? sc.stressTool.settings : {};
+  const sp = ss.strategyParams && typeof ss.strategyParams === 'object' ? ss.strategyParams : {};
+  if (ss.retired !== false || ['pots-and-valves', 'buckets-in-order'].includes(ss.strategyId || 'pots-and-valves') || !(+sp.sippTotal > 0)) return false;
+  const typed = (+ss.equityMin || 0) + (+ss.bondMin || 0) + (+ss.cashTarget || 0) + (+ss.diversifierStart || 0);
+  return Math.round(+sp.sippTotal) !== Math.round(typed);
+}
+
 export const RELEASES = [
+  {
+    version: '7.26.2', date: '2026-12-16', engineVersion: ENGINE_VERSION,
+    title: 'A gilt ladder chosen while still saving is bought from the pots you will have',
+    summary: 'On a plan still saving, a way of drawing that buys its income when work stops (a gilt ladder, or the whole schedule bought up front) saves your pension total on the day you choose it. When that total differed from the pots typed in Settings, as it does when you keep a saving record, the pages grew it as if it were the typed pots, so the way could be bought from a pot far too large or too small: the test could say every future lasts, and “Are you paying in enough?” could not be worked out. The saved total now follows your pension today, and every page buys the way from the same pots when work stops that Settings and Saving show. The Review no longer says futures that fell short lasted “0 years on average” when their pots could not buy the way, and the lock’s refusal reads correctly.',
+    changes: [
+      'Where some futures’ pots when work stops cannot buy the way, the Review, the Stress tester and From here say so apart: those count as short from the start, and the rest are said as before, from when they fell short.'
+    ],
+    corrections: [
+      'A plan still saving, not locked, on a way that buys its income was bought from its saved pension total grown as if it were the pots typed in Settings. It is now bought from the pots when work stops worked out from your pension today, the same figure on the Stress tester, Strategies, Moving, the Review, “Does it last?”, “Are you paying in enough?” and the household check, and in the lock and its plan document.',
+      '“Are you paying in enough?” said “Sorry, this could not be worked out” on such a plan. It now gives an answer.',
+      'The Review mixed futures whose pots could not buy the way (short from the first year) with those that fell short decades later, so it could say the futures that fell short “lasted 0 years on average”, and the Stress tester blamed a fall in markets in the early years. They are now said apart.',
+      'The Review said the count of drawing years on their own was “not weighted by how long people live; the test above is” when no test was shown above it. It now says that only when the test is there.',
+      'The lock’s refusal on a gilt ladder said “Your pension when you stop come to”. It now says “comes to”, and on a plan that is already drawing it no longer says “when you stop”.'
+    ],
+    effects: {
+      budget: [],
+      stress: ['A plan still saving on a way that buys its income, whose saved pension total differed from its Settings pots, now buys the way from the pots when work stops that Settings shows: its chance and what is left can be very different from before, and are now right. Every other plan reads as before. Pots & Valves and Buckets are unchanged.'],
+      strategies: ['Such a way, on such a plan, is compared and priced on the same pots when work stops.'],
+      decision: ['A plan locked from now on is priced on the pots when work stops that every page shows, and the lock writes them down. A plan locked before keeps the figures it was locked with.'],
+      accumulation: ['“Are you paying in enough?” answers such a plan, on the same pots when work stops.'],
+      household: ['The household check reads such a plan on the same pots when work stops.']
+    },
+    actions: [],
+    notes: [
+      'The arithmetic of each way of drawing is unchanged, so the engine version a plan is locked with stays the same.',
+      '“Are you paying in enough?” counts what goes in as rising with prices; on a plan whose pay-in does not rise, its count can differ from the Stress tester’s by a future or two in a thousand.'
+    ],
+    affects(scenario) {
+      const sc = scenario && typeof scenario === 'object' ? scenario : {};
+      if (!ownTotalApart(sc)) return [];
+      const ds = sc.decisionTool && sc.decisionTool.settings && typeof sc.decisionTool.settings === 'object' ? sc.decisionTool.settings : {};
+      const doc = sc.planDocument && typeof sc.planDocument === 'object' ? sc.planDocument : null;
+      if (ds.locked) {
+        return doc && doc.pots && doc.pots.potAtRetirement
+          ? ['This plan was locked while still saving, and its way of drawing was priced on the wrong pots when work stops. It keeps the figures it was locked with; unlocking it and locking it again prices it on the pots every page shows.']
+          : [];
+      }
+      return ['This plan’s way of drawing is now bought from the pots when work stops that Settings and Saving show, so its chance and what is left can differ a lot from before.'];
+    }
+  },
   {
     version: '7.26.1', date: '2026-12-15', engineVersion: ENGINE_VERSION,
     title: 'A gilt ladder on a plan still saving gets a figure, and a plan locked part-way through a year reads true',

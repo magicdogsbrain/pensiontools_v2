@@ -52,7 +52,9 @@ test('a plan that has stopped and is not locked: the Review, the Stress tester a
   // the Stress tester: the same pots, where they came from
   await page.evaluate(() => window.switchToTab('stress'));
   await page.locator('.sub-tab[data-stresstab="montecarlo"]').click();
-  await expect(page.locator('#mcStartSummary')).toContainText('Starting balances are what you hold, from your record for November 2026: Equity £288,400 · Bond £82,400 · Cash £41,200.', { timeout: 60_000 });
+  // (7.29.0) a plan drawing is tested from today: what is held, from the November record, in the shared words
+  await expect(page.locator('#mcStartSummary')).toContainText('Tested from today’s figures: the pension from what you hold, from your record for November 2026', { timeout: 60_000 });
+  await expect(page.locator('#mcStartSummary')).toContainText('Starting balances are from what you hold, from your record for November 2026, split as your Settings are: Equity £288,400 · Bond £82,400 · Cash £41,200.');
 
   // the lock: priced on the figure, written into the plan
   await page.locator('.sub-tab[data-stresstab="stresssettings"]').click();

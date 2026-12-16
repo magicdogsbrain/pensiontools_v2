@@ -578,7 +578,7 @@ const fullOrShort = (c) => (c >= 99.95 ? 'Paid in full' : 'Falls short');
 /** A chance as the page says it: a percentage, or for a test with one future, paid in full or not. */
 export const chanceText = (rv, c) => (oneFuture(rv) ? fullOrShort(c) : pc(c));
 /** The change a row makes: points, or for a test with one future, whether that changes. */
-const changeText = (rv, c, base) => {
+export const changeText = (rv, c, base) => {
   if (!oneFuture(rv)) return points(c - base);
   const a = c >= 99.95, b = base >= 99.95;
   return a === b ? 'no change' : a ? 'now paid in full' : 'now falls short';

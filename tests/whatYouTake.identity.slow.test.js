@@ -19,6 +19,7 @@ import { createHash } from 'node:crypto';
 import { JSDOM } from 'jsdom';
 import { variants, CORPUS_NOW } from './helpers/heldCorpus.js';
 import { joPlan, withMonth, samPlan, patPlan, reviewPage, JO_NOW } from './helpers/joHeld.js';
+import { cannotRowsAsBefore } from './helpers/cannotRows.js';
 
 const FIXTURE = 'tests/fixtures/whatYouTake-before.json';
 const sha = (x) => createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 16);
@@ -45,6 +46,7 @@ async function pageOf(c) {
     // with the same release and are pinned by tests/factsUnderLock.identity.test.js: taken out here, with the space before each
     d.querySelectorAll('a[data-fact-link]').forEach((a) => { const b = a.previousSibling; if (b && b.nodeType === 3) b.textContent = b.textContent.replace(/\s+$/, ''); a.remove(); });
     d.querySelectorAll('p.rv-fact-link').forEach((x) => { if (!x.textContent.trim()) x.remove(); });
+    cannotRowsAsBefore(d, P.rv);   // (7.29.0) a row that cannot be bought says so in words: as 7.28.0 printed it, for the digest
     return { text: d.getElementById('b').textContent.replace(/\s+/g, ' '), heldJobs: P.jobs.filter((j) => j.held).length, drawJobs: P.jobs.filter((j) => j.pensionDraw).length, take, tryLine, rv: P.rv };
   } catch (e) { return { threw: String(e && e.message) }; }
 }

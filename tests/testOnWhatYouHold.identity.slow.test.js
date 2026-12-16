@@ -17,6 +17,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { variants, CORPUS_NOW } from './helpers/heldCorpus.js';
 import { joPlan, withMonth, samPlan, patPlan, reviewPage, JO_NOW } from './helpers/joHeld.js';
+import { cannotRowsAsBefore } from './helpers/cannotRows.js';
 
 const FIXTURE = 'tests/fixtures/testOnWhatYouHold-before.json';
 const sha = (x) => createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 16);
@@ -52,6 +53,7 @@ async function pageOf(c) {
     const { JSDOM } = await import('jsdom');
     const d = new JSDOM('<div id="b">' + P.html + '</div>').window.document;
     d.querySelectorAll('[data-rv-take], [data-rv-try]').forEach((x) => x.remove());
+    cannotRowsAsBefore(d, P.rv);   // (7.29.0) a row that cannot be bought says so in words: as 7.27.0 printed it, for the digest
     return { text: unlinkedText(d.getElementById('b').innerHTML), heldJobs: P.jobs.filter((j) => j.held).length };
   } catch (e) { return { threw: String(e && e.message) }; }
 }

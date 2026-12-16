@@ -146,7 +146,9 @@ test.describe('7.29.0: one answer from today\'s figures, on every page', () => {
       const count = /Of ([\d,]+) futures, (every one|([\d,]+))/.exec((await res.innerText()).trim());
       const pct = /That is ([^ ]+) of the futures, from age (\d+) to (\d+)/.exec(t);
       expect({ futures: count[1], full: count[3] || count[2], pct: pct[1], from: pct[2], to: pct[3], age: pct[3] }).toEqual({ futures: F0.futures, full: F0.full, pct: F0.pct, from: F0.from, to: F0.to, age: F0.age });
-      expect(t).not.toMatch(/cannot be bought|not affordable/i);
+      // the plan's own answer never says it cannot be bought; a row of "Other amounts" for a higher income may (in words, never 0%)
+      expect(t.split('Other amounts')[0]).not.toMatch(/cannot be bought|not affordable/i);
+      expect(t).not.toMatch(/not affordable/i);
       await noSideways(page);
       await save(page, 'stress-from-here', '#stress-content');
     });

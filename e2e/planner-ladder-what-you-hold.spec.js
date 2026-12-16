@@ -200,15 +200,19 @@ test.describe('7.27.0: a gilt ladder plan can say what it holds, without an acco
     await plantAndLock(page);
     await toEntry(page);
     await expect(page.locator('#entryPlatCash')).toBeVisible();
-    const seen = await page.evaluate(async () => {
-      let moves = 0; const count = () => { moves++; };
+    // watched over the page's next frames (no wait for a length of time): it stops at once if the cursor moves a third time
+    const seen = await page.evaluate(() => new Promise((done) => {
+      let moves = 0, frames = 0; const count = () => { moves++; };
       const a = document.getElementById('entryPlatTotal'), b = document.getElementById('entryPlatCash');
       a.addEventListener('focus', count); b.addEventListener('focus', count);
       a.focus(); b.focus();   // both in one step, before the page has done anything about the first
-      await new Promise((r) => setTimeout(r, 300));
-      a.removeEventListener('focus', count); b.removeEventListener('focus', count);
-      return { moves, cursorIn: document.activeElement.id };
-    });
+      const look = () => {
+        if (++frames < 20 && moves <= 2) { requestAnimationFrame(look); return; }
+        a.removeEventListener('focus', count); b.removeEventListener('focus', count);
+        done({ moves, cursorIn: document.activeElement.id });
+      };
+      requestAnimationFrame(look);
+    }));
     expect(seen).toEqual({ moves: 2, cursorIn: 'entryPlatCash' });
   });
 });

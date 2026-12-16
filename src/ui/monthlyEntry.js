@@ -65,8 +65,8 @@ export function paintEntryMode(mode, opts) {
     for (const [id, v] of Object.entries(keep)) if (v !== '') setVal(id, v);
     const n = el('entryPrefillNote'); if (n) n.textContent = note;
   }
-  // (7.27.0) entry by type on a gilt-ladder plan: the other box where the plan or its last record or statement has some
-  if (lastOpts.contract && lastOpts.byKind) { const g = el('entryDiversifierGroup'); if (g) g.style.display = lastOpts.hasOther ? '' : 'none'; }
+  // (7.27.0) entry by type on a gilt-ladder plan in the full view: the other box too, as the platform view has it
+  if (lastOpts.contract && lastOpts.byKind) { const g = el('entryDiversifierGroup'); if (g) g.style.display = ''; }
   if (plat) plat.style.display = m === 'platform' ? '' : 'none';
   if (byType) byType.style.display = m === 'type' ? '' : 'none';
   const sw = el('entryModeNote');
@@ -79,20 +79,15 @@ export function configureMonthlyEntry(opts) { return paintEntryMode(currentEntry
 
 /**
  * The entry card's shape for a plan: whether its way pays by contract, and whether it has a gold-and-trend sleeve. The full
- * view (7.27.0, `o.byKind`): on a gilt-ladder plan the shares box, the other box where the plan has that sleeve or the last
- * record (`o.history`) or the statement of what is held (`o.held`, HeldToday.heldTodayOf) holds some, and that statement for
- * the pre-fill.
+ * view (7.27.0, `o.byKind`): on a gilt-ladder plan the shares box and the other box, and the statement of what is held
+ * (`o.held`, HeldToday.heldTodayOf) for the pre-fill.
  */
 export function entryOptionsOf(strategyId, decisionSettings, o = {}) {
   const d = decisionSettings || {};
   const out = { contract: CONTRACT_IDS.includes(strategyId || ''), hasDiversifiers: d.diversifierStart > 0 || !!d.diversifiers };
   if (!o.byKind) return out;
-  const list = (Array.isArray(o.history) ? o.history : []).filter((h) => h && h.date);
-  const last = list.length ? list.reduce((a, b) => (String(b.date) > String(a.date) ? b : a)) : null;
-  const lastOther = last ? (last.entered && last.entered.split ? +last.entered.split.diversifier || 0 : last.byClass ? +last.byClass.other || 0 : 0) : 0;
   const held = o.held && o.held.dated && o.held.pension && o.held.pension.byClass ? o.held : null;
-  const heldOther = held ? +held.pension.byClass.other || 0 : 0;
-  return { ...out, byKind: true, hasOther: out.hasDiversifiers || lastOther > 0 || heldOther > 0, held };
+  return { ...out, byKind: true, held };
 }
 
 /**
@@ -100,7 +95,7 @@ export function entryOptionsOf(strategyId, decisionSettings, o = {}) {
  * shape would leave the bonds box empty and Calculate reading every pound as shares).
  */
 export function resetMonthlyEntry(opts) {
-  lastOpts = { contract: false, hasDiversifiers: false, byKind: false, hasOther: false, held: null, ...(opts || {}) };
+  lastOpts = { contract: false, hasDiversifiers: false, byKind: false, held: null, ...(opts || {}) };
   return paintEntryMode(currentEntryMode(), lastOpts);
 }
 

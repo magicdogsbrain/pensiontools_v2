@@ -4699,8 +4699,8 @@
     const updateDraftLines = () => refreshDraftLines(window, document, { getActiveScenarioAsync, getStressSettingsAsync });
 
     // The entry card's shape for the open plan (7.27.0): the full view asks what a gilt-ladder plan holds by kind (shares, and
-    // other where the plan or its last record or statement has some), and pre-fills from a statement of what is held when it
-    // is newer than the last record (HeldToday.heldTodayOf: a read; it writes nothing)
+    // other holdings), and pre-fills from a statement of what is held when it is newer than the last record
+    // (HeldToday.heldTodayOf: a read; it writes nothing)
     async function entryShapeNow(sid, decisionSettings, history) {
       let held = null;
       try { const sc = await getActiveScenarioAsync(); held = sc ? heldTodayOf(sc, { settings: (sc.stressTool && sc.stressTool.settings) || null }) : null; } catch (e) { held = null; }
@@ -7986,10 +7986,14 @@
       for (const id of ['dsAllocSection', 'dsProtectionSection', 'dsSpendingProfileRow']) {
         const el = document.getElementById(id); if (el) el.style.display = contract ? 'none' : '';
       }
-      // (7.27.0) entry by type asks the shares on every way; a gilt-ladder plan asks the other box only where the plan or its last
-      // record or statement has some (src/ui/monthlyEntry.js paintEntryMode shows it then)
+      // (7.27.0) entry by type asks the shares on every way, and on a gilt-ladder plan the pension's other holdings (the group is
+      // shown by src/ui/monthlyEntry.js paintEntryMode, below). There the box is not a sleeve sold first: its own label and help.
       { const el = document.getElementById('entryEquityGroup'); if (el) el.style.display = ''; }
-      { const el = document.getElementById('entryDiversifierGroup'); if (el) el.style.display = contract ? 'none' : ''; }
+      { const el = document.getElementById('entryDiversifierGroup'); if (el) el.style.display = contract ? 'none' : '';
+        const lab = el && el.querySelector('label'), tip = lab && lab.querySelector('.hlp');
+        if (tip && !tip.dataset.sleeveTip) tip.dataset.sleeveTip = tip.getAttribute('data-tip') || '';
+        if (lab && lab.firstChild && lab.firstChild.nodeType === 3) lab.firstChild.textContent = contract ? 'Other (gold, trend and the like) ' : 'Gold and trend ';
+        if (tip) tip.setAttribute('data-tip', contract ? 'Anything else inside this pension that is not gilts, cash or shares. Leave 0 if you hold none.' : tip.dataset.sleeveTip); }
       const dv = document.getElementById('entryDiversifier');
       if (contract) { if (dv && dv.value === '') dv.value = 0; }
       const bl = document.getElementById('entryBondLabel'); if (bl) bl.textContent = contract ? 'Gilts (what the rungs still held are worth)' : 'Bond funds';

@@ -52,9 +52,8 @@ function month(plan, typed, { byKind = true } = {}) {
 const withRecord = (plan, record) => ({ ...plan, decisionTool: { ...plan.decisionTool, history: [...(plan.decisionTool.history || []).filter((r) => r.date !== record.date), record] } });
 
 describe('1. the entry: what is held by kind on a gilt-ladder plan', () => {
-  it('the boxes: total, cash, shares; other only where there is some; the simple view (no byKind) as before', () => {
-    expect(platformBoxes({ contract: true, byKind: true }).map((b) => b.key)).toEqual(['total', 'cash', 'shares']);
-    expect(platformBoxes({ contract: true, byKind: true, hasOther: true }).map((b) => b.key)).toEqual(['total', 'cash', 'shares', 'other']);
+  it('the boxes: total, cash, shares and other, whatever the plan or its records hold; the simple view (no byKind) as before', () => {
+    expect(platformBoxes({ contract: true, byKind: true }).map((b) => b.key)).toEqual(['total', 'cash', 'shares', 'other']);
     expect(platformBoxes({ contract: true }).map((b) => b.key)).toEqual(['total', 'cash']);
     expect(platformBoxes({ contract: false, byKind: true }).map((b) => b.key)).toEqual(['total', 'cash', 'bonds']);   // not a gilt ladder: as before
   });
@@ -71,19 +70,20 @@ describe('1. the entry: what is held by kind on a gilt-ladder plan', () => {
     expect(s.problem).toBe(HELD_OVER_TOTAL);
     expect(HELD_OVER_TOTAL).not.toMatch(/should/i);
   });
-  it('the platform view draws the shares box, the line under the boxes and the refusal line; every handler parses', () => {
-    const html = platformEntryHtml({ contract: true, byKind: true, hasOther: false });
+  it('the platform view draws the shares and other boxes, the line under the boxes and the refusal line; every handler parses', () => {
+    const html = platformEntryHtml({ contract: true, byKind: true });
     expect(html).toContain('id="entryPlatShares"');
-    expect(html).not.toContain('id="entryPlatOther"');
+    expect(html).toContain('id="entryPlatOther"');
+    expect(platformEntryHtml({ contract: true })).not.toContain('id="entryPlatOther"');   // the simple view: as before
     expect(html).toContain('id="entryPlatProblem"');
     expect(html).toContain(HELD_LINE);
     expect([...handlersOf(html)]).toEqual(['setEntryMode']);
-    expect(platformEntryHtml({ contract: true, byKind: true, hasOther: true })).toContain('id="entryPlatOther"');
   });
   it('the form refuses beside the boxes and keeps the shares in the split the record keeps (no new key)', () => {
     document.body.innerHTML = '<div id="entryPlatform"></div><div id="entryByType"><input id="entryEquity"><input id="entryBond"><input id="entryCash"><div id="entryDiversifierGroup"><input id="entryDiversifier"></div></div><p id="entryModeNote"></p>';
     localStorage.clear();
-    resetMonthlyEntry({ contract: true, byKind: true, hasOther: true });
+    document.getElementById('entryDiversifierGroup').style.display = 'none';   // as the page hides it on a gilt ladder before the entry is drawn
+    resetMonthlyEntry({ contract: true, byKind: true });
     const set = (id, v) => { document.getElementById(id).value = String(v); };
     set('entryPlatTotal', 100000); set('entryPlatCash', 30000); set('entryPlatShares', 60000); set('entryPlatOther', 20000);
     const bad = readMonthlyEntry();
@@ -97,9 +97,7 @@ describe('1. the entry: what is held by kind on a gilt-ladder plan', () => {
     expect(ok).toMatchObject({ equity: 40000, bond: 25000, cash: 30000, diversifier: 5000 });
     expect(Object.keys(ok.entered.typed).sort()).toEqual(['bonds', 'cash', 'diversifiers', 'total']);
     expect(ok.entered.split).toEqual({ equity: 40000, bond: 25000, cash: 30000, diversifier: 5000 });
-    expect(document.getElementById('entryDiversifierGroup').style.display).toBe('');
-    resetMonthlyEntry({ contract: true, byKind: true, hasOther: false });
-    expect(document.getElementById('entryDiversifierGroup').style.display).toBe('none');
+    expect(document.getElementById('entryDiversifierGroup').style.display).toBe('');   // entry by type has the other box too
   });
   it('the pre-fill: the last record\'s own kinds; a newer statement\'s kinds, said with its day', () => {
     const rec = { date: '2026-11', equity: 150000, bond: 220000, cash: 20000, entered: { mode: 'platform', typed: { total: 400000, cash: 20000, bonds: 0, diversifiers: 10000 }, split: { equity: 150000, bond: 220000, cash: 20000, diversifier: 10000 } } };
@@ -113,11 +111,11 @@ describe('1. the entry: what is held by kind on a gilt-ladder plan', () => {
     expect(prefillFromHeld(held, '2026-12')).toBeNull();   // the record of the same month is newer or as new: it wins
     expect(prefillFromHeld({ dated: true, pension: { ...held.pension, from: 'record' } }, null)).toBeNull();
   });
-  it('the other box shows where the plan has a sleeve, the last record holds some, or the statement does', () => {
-    expect(entryOptionsOf('full-il-gilt', {}, { byKind: true, history: [] }).hasOther).toBe(false);
-    expect(entryOptionsOf('full-il-gilt', { diversifierStart: 5000 }, { byKind: true }).hasOther).toBe(true);
-    expect(entryOptionsOf('full-il-gilt', {}, { byKind: true, history: [{ date: '2026-11', byClass: { other: 4000 } }] }).hasOther).toBe(true);
-    expect(entryOptionsOf('gilt-rotation', {}, { byKind: true, held: { dated: true, pension: { byClass: { other: 1 } } } }).hasOther).toBe(true);
+  it('the entry\'s shape: by kind on the three ways, with the statement of what is held for the pre-fill', () => {
+    expect(entryOptionsOf('full-il-gilt', {}, { byKind: true, history: [] })).toMatchObject({ contract: true, byKind: true, held: null });
+    const held = { dated: true, pension: { byClass: { other: 1 } } };
+    expect(entryOptionsOf('gilt-rotation', {}, { byKind: true, held }).held).toBe(held);
+    expect(entryOptionsOf('full-il-gilt', {})).toEqual({ contract: true, hasDiversifiers: false });   // the simple view: as before
     expect(entryOptionsOf('pots-and-valves', {}, { byKind: true }).contract).toBe(false);
   });
   it('prefillMonthlyEntry fills the shares box from the last record', () => {

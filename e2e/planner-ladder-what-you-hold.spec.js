@@ -91,7 +91,8 @@ test.describe('7.27.0: a gilt ladder plan can say what it holds, without an acco
       await toEntry(page);
       await expect(page.locator('#entryPlatShares')).toBeVisible();
       await expect(page.locator('#entryPlatShares')).toHaveValue('');
-      await expect(page.locator('#entryPlatOther')).toHaveCount(0);
+      await expect(page.locator('#entryPlatOther')).toBeVisible();
+      await expect(page.locator('#entryPlatOther')).toHaveValue('');
       await expect(page.locator('#entryPlatform')).toContainText('The gilts are the rest');
       await page.locator('#entryPlatTotal').fill('430000');
       await page.locator('#entryPlatCash').fill('300000');

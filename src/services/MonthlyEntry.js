@@ -7,7 +7,7 @@
  *   shares = total − cash − bonds (− gold and trend, when the plan has that sleeve);
  *   a gilt-ladder plan: gilts = total − cash (nobody adds up 22 rungs), no shares.
  * 7.27.0, the full view (`byKind`): a gilt-ladder plan asks two more boxes, both optional and empty by default — shares, and
- * other (gold, trend and the like; only where the plan has that sleeve or the last record or statement holds some). The
+ * other (gold, trend and the like). The
  * gilts are then the total less the cash, the shares and the other. Left empty, the split is the one it always was. The
  * simple view does not pass `byKind`, so its boxes and split are as before.
  * The record keeps exactly what was typed plus the derived split (`entered`). Pure: no DOM, no storage.
@@ -25,13 +25,13 @@ export const HELD_BOXES = Object.freeze({
 });
 
 /** The boxes the platform view asks for, in order, with their words. */
-export function platformBoxes({ contract = false, hasDiversifiers = false, byKind = false, hasOther = false } = {}) {
+export function platformBoxes({ contract = false, hasDiversifiers = false, byKind = false } = {}) {
   const held = contract && byKind;
   const boxes = [
     { key: 'total', id: 'entryPlatTotal', label: 'Pension total', hint: held ? 'What your platform shows for the whole pension: everything in it.' : contract ? 'What your platform shows for the whole pension — the gilts and the cash together.' : 'What your platform shows for the whole pension.' },
     { key: 'cash', id: 'entryPlatCash', label: 'of which cash', hint: 'Cash and money-market funds inside the pension.' }
   ];
-  if (held) { boxes.push({ ...HELD_BOXES.shares }); if (hasOther) boxes.push({ ...HELD_BOXES.other }); }
+  if (held) boxes.push({ ...HELD_BOXES.shares }, { ...HELD_BOXES.other });
   if (!contract) boxes.push({ key: 'bonds', id: 'entryPlatBonds', label: 'of which bond funds or gilts', hint: 'Bond funds and any gilts held directly. Shares are the rest.' });
   if (!contract && hasDiversifiers) boxes.push({ key: 'diversifiers', id: 'entryPlatDiversifiers', label: 'of which gold and trend', hint: 'The gold / trend sleeve your plan holds.' });
   return boxes;

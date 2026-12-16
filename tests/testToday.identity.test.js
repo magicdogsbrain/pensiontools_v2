@@ -135,9 +135,15 @@ if (process.env.UPDATE_TODAY_BEFORE === '1') {
    * the rotation's later years, and a ladder's table adds up to its price. Only the readings named may move.
    */
   const PRICE_ROW = 'its ladder was priced by an earlier version with a small sum in its price that no year carries: the table now shows it on a row of its own, so "Total today" is the price every sentence says';
+  // (7.32.0, the Decision tool's figures) what was taken this tax year said under its one label, "Income this tax year
+  // before tax", with what it is made of (src/reading/takenThisYear.js): the words of the Review and the plan document move, not their figures
+  const TAKEN = 'the Review and the plan document\'s "Where you are" say what was taken this tax year as "Income this tax year before tax", with what it is made of; the figures are the same';
   const DOC_MOVED = Object.freeze({
-    'corpus 20-locked-start-after-stop.json': { why: PRICE_ROW, readings: ['ladder'] },
-    'stored locked-ladder-before-kept-yield.json': { why: PRICE_ROW, readings: ['ladder'] }
+    'corpus 20-locked-start-after-stop.json': { why: PRICE_ROW + '; ' + TAKEN, readings: ['ladder', 'review', 'doc'] },
+    'stored locked-ladder-before-kept-yield.json': { why: PRICE_ROW + '; ' + TAKEN, readings: ['ladder', 'review', 'doc'] },
+    'corpus 18-moved-to-new-plan.json': { why: TAKEN, readings: ['review', 'doc'] },
+    'corpus 19-back-to-work.json': { why: TAKEN, readings: ['review', 'doc'] },
+    'stored closed.json': { why: TAKEN, readings: ['review', 'doc'] }
   });
 
   describe('the corpus', () => {

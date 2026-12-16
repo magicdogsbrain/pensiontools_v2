@@ -66,6 +66,22 @@ describe('1. the Review reads the statement, then a later record', () => {
   }, 120_000);
 });
 
+describe('a lock priced on a statement keeps the statement\'s classes', () => {
+  it('what she said by kind before the lock reads by kind after it: the lock\'s own figure is the statement\'s, to the pound and of the same day', () => {
+    const before = kimBeforeLock();
+    const after = lockKim(before).plan;
+    const B = heldTodayOf(before, { settings: effectiveStressSettings(before) }), A = heldTodayOf(after, { settings: effectiveStressSettings(after) });
+    expect(B.pension.byClass).toEqual({ shares: 0, bonds: 518000, cash: 22000, other: 0 });
+    expect(A.pension).toMatchObject({ value: B.pension.value, from: 'typed', asOf: B.pension.asOf });
+    expect(A.pension.byClass).toEqual(B.pension.byClass);
+    // a lock priced on another figure than the statement's (or another day's) is not the statement: no classes are lent to it
+    const moved = JSON.parse(JSON.stringify(after)); moved.planDocument.pots.sipp = moved.planDocument.pots.sipp - 5000;
+    expect(heldTodayOf(moved, { settings: effectiveStressSettings(moved) }).pension.byClass).toBe(undefined);
+    const otherDay = JSON.parse(JSON.stringify(after)); otherDay.heldNow.asOf = '2026-12-01';
+    expect(heldTodayOf(otherDay, { settings: effectiveStressSettings(otherDay) }).pension.byClass).toBe(undefined);
+  });
+});
+
 describe('2. carried or dropped exactly as on a plan that is not locked', () => {
   const DAY = new Date(2026, 11, 16, 12);
   const unlocked = (plan) => at(DAY, () => applyPatch(plan, unlockPatch(plan, { now: DAY }).patch));

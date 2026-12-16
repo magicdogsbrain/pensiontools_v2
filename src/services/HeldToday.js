@@ -82,6 +82,14 @@ export function heldTodayOf(plan, { settings = null } = {}) {
       const st = heldStatementOf(p.holdings, '');
       if (st && st.pension) byClass = { ...st.pension };
     }
+    // (7.32.0) a lock priced on what a statement said (typed, or the saved list's): the document keeps the figure and its day,
+    // never its classes, and is written later than the statement, so it is the newer of the two. The figure is the statement's
+    // own, to the pound and of the same day: the classes are the statement's, as they read before the lock
+    if (!byClass && heldNow && heldNow.from === pen.from && heldNow.parts && heldNow.parts.pension && isObj(heldNow.parts.pension.byClass)) {
+      const sp = heldNow.parts.pension;
+      const day = (x) => String(x || '').slice(0, 10);
+      if (Math.abs(num(sp.value) - num(pen.value)) < 1 && day(sp.asOf !== undefined ? sp.asOf : heldNow.asOf) === day(pen.asOf)) byClass = { ...sp.byClass };
+    }
     // (7.27.0) a contract way's record: its other holdings are inside the pension's value (`otherIn`), not a sleeve beside it
     out.pension = { value: pen.value, from: pen.from, asOf: pen.asOf, ...(byClass ? { byClass } : {}), ...(pen.part && pen.part.otherIn ? { otherIn: true } : {}) };
     // a month record keeps the pension without the sleeve (equity + bond + cash): on a plan holding one, the diversifiers What

@@ -82,8 +82,10 @@ describe('Kim locks in December, part-way through her first tax year', () => {
     expect(AFTER.a.sentence).toBe(BEFORE.a.sentence);
     // where the figures come from, said truly on both sides: what she said she holds that morning (never "your record")
     expect(BEFORE.a.hint).toContain('on what you hold, from what you said you hold on 14 December 2026');
-    expect(AFTER.a.hint).toContain('on what you hold (December 2026)');
-    expect(AFTER.a.hint.replace(/ on what you hold.*$/, '')).toBe(BEFORE.a.hint.replace(/ on what you hold.*$/, ''));
+    // the lock keeps her statement's classes (HeldToday: a lock priced on a statement reads its classes), so the plan is still
+    // tested on what she holds and says so in the same words
+    expect(AFTER.T.held && AFTER.T.held.V.held.amounts).toEqual(BEFORE.T.held.V.held.amounts);
+    expect(AFTER.a.hint).toBe(BEFORE.a.hint);
   });
   it('a month recorded after the lock agrees with the document: what the plan pays, the payments left, the cash years', () => {
     const M = kimMonth(L.plan, { total: 540000, cash: 22000, isa: 0 }, { now: new Date(2026, 11, 20, 12), month: '2026-12' });

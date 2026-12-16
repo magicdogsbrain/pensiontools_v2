@@ -52,6 +52,27 @@ export function closedShortWords(d) {
     + ' a year in ' + c.years + ': this count is of your pension not running out, so it does not count that unpaid income as falling short.';
 }
 
+/**
+ * (7.26.2) When the futures that fell short did so, said once for the Review and "From here" (`d`: FromHere.fromHereOf). On a
+ * plan still saving whose way is bought at the stop, the futures whose own pots when work stops cannot buy it are said apart
+ * (`timing.bought`, FutureTiming.boughtShortOf): they never draw from the way, so they are not said to have lasted 0 years,
+ * nor counted in "half of them" or in the average. `review`: the Review's own lead ("When they fall short: …").
+ */
+export function shortTimingWords(d, { review = false } = {}) {
+  const t = d.timing;
+  const b = t && t.bought;
+  if (!b) {
+    return (review ? 'When they fall short: the earliest at age ' + t.ages.earliest + '; ' : 'The earliest fell short at age ' + t.ages.earliest + '; ')
+      + 'half of them had fallen short by age ' + t.ages.middle + '. The futures that fell short lasted ' + d1(t.meanLasted) + ' years on average.';
+  }
+  const cannot = (review ? 'When they fall short: in ' + n0(b.cannot) + ' of them' : 'In ' + n0(b.cannot) + ' of the futures that fell short')
+    + ', the pots when work stops are not enough to buy this way of drawing, so nothing is bought and ' + (b.cannot === 1 ? 'it counts' : 'they count') + ' as short from the start, at ' + d.startAge + '.';
+  const later = b.short > 0
+    ? ' The other ' + n0(b.short) + ' bought it and fell short later: the earliest at age ' + b.ages.earliest + '; half of them had fallen short by age ' + b.ages.middle + '. They lasted ' + d1(b.meanLasted) + ' years on average.'
+    : ' Every future whose pots buy it pays in full.';
+  return cannot + later;
+}
+
 const section = (title, body) => '<div style="margin-top:14px;"><div class="section-title" style="font-size:13px;">' + esc(title) + '</div>' + body + '</div>';
 
 /**
@@ -86,7 +107,7 @@ export function fromHereHtml(d) {
       label: 'When the futures that fell short first did so, year by year'
     });
     h += section('When the ones that fell short did so',
-      '<p class="hint" style="margin:0 0 4px;">Each bar counts the futures that first ' + (d.cut ? 'cut the income' : 'ran out') + ' in that year. The earliest fell short at age ' + t.ages.earliest + '; half of them had fallen short by age ' + t.ages.middle + '. The futures that fell short lasted ' + d1(t.meanLasted) + ' years on average.</p>'
+      '<p class="hint" style="margin:0 0 4px;">Each bar counts the futures that first ' + (d.cut ? 'cut the income' : 'ran out') + ' in that year. ' + esc(shortTimingWords(d)) + '</p>'
       + '<div class="machine-scroll" data-fh-bars="1">' + svg + '</div>');
   }
   // 3: the years paid

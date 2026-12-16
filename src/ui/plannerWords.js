@@ -8,7 +8,7 @@
  * Pure: strings in, strings out. The dialogs are shown by index.html's appConfirm (never a browser dialog).
  */
 import { listStrategies } from '../strategies/registry.js';
-import { LOCK } from '../v7/copy/lock.js';
+import { LOCK, lockFitPotsWords } from '../v7/copy/lock.js';
 import { LABELS } from '../reading/labels.js';
 import { FACT } from '../reading/facts.js';
 import { money } from '../reading/format.js';
@@ -88,7 +88,7 @@ export function lockFitWords(fit) {
   if (!fit) return '';
   const U = LOCK.unaffordable;
   const gbp = (v) => '£' + Math.round(+v || 0).toLocaleString('en-GB');
-  if (fit.ladder) return U.ladder.replace('{cost}', gbp(fit.cost)).replace('{pots}', fit.isa ? U.potsIsa : U.potsPension).replace('{amount}', gbp(fit.pots)).replace('{short}', gbp(fit.short));
+  if (fit.ladder) return U.ladder.replace('{cost}', gbp(fit.cost)).replace('{pots}', lockFitPotsWords(fit)).replace('{amount}', gbp(fit.pots)).replace('{short}', gbp(fit.short));
   return U.other.replace('{reason}', fit.reason || (fit.short ? gbp(fit.short) + ' short' : 'it cannot be paid for'));
 }
 

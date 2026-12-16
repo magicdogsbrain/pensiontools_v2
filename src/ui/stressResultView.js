@@ -20,7 +20,7 @@ import { chanceWords } from '../answers/shared/format.js';
 import { planToAgeOf } from '../answers/shared/rules.js';
 import { markFact } from '../reading/mark.js';
 import { money, moneyK } from '../reading/format.js';
-import { headlineChanceOf, futureCountOf, stillGoingOf, worstFutureOf, shortfallTimingOf, shortAgesOf, terminalRangeOf } from '../services/FutureTiming.js';
+import { headlineChanceOf, futureCountOf, stillGoingOf, worstFutureOf, shortfallTimingOf, shortAgesOf, terminalRangeOf, boughtShortOf } from '../services/FutureTiming.js';
 import { lineChartSvg } from './lineChart.js';
 import { LASTS } from '../v7/copy/lasts.js';
 
@@ -137,13 +137,24 @@ export function whyShortHtml(r, p) {
   const cut = cutKind(r);
   const ages = shortAgesOf(r, t);
   const verb = flexKind(r) ? 'had a lean year' : cut ? 'were cut' : 'ran out of money';
-  // (7.26.1) a plan still saving whose middle pot at the stop cannot buy its way: the futures that fall short are the ones
-  // whose own pots when work stops cannot buy it (each counted short from the stop), never a fall in markets while drawing
-  const cannot = r.middleBuys === false && r.lives ? Math.round(+r.lives.cannotBuy || 0) : 0;
-  if (cannot > 0 && cannot === t.short) {
+  // (7.26.1) a plan still saving whose way is bought at the stop: the futures whose own pots when work stops cannot buy it are
+  // counted short from the stop, never a fall in markets while drawing. (7.26.2) Whether or not the middle pot buys it, and
+  // said apart from the futures that bought it and fell short later (FutureTiming.boughtShortOf)
+  const b = boughtShortOf(r, t, +p.startAge || 0);
+  if (b && b.short === 0) {
     const tries = ['paying in more, or for longer, so the pots when work stops are larger (Saving)', 'stopping work a year or two later', 'another way of drawing (Strategies)'];
     return '<div class="callout" data-why-short="1" data-why="cannotBuy"><div class="callout-title">Why it might fall short</div><p>'
       + esc(n0(t.short) + ' of ' + n0(t.n) + ' futures fell short because their pots when work stops are not enough to buy this way of drawing, so they count as short from the start. In every future whose pots buy it, it pays the plan as bought.') + '</p>'
+      + '<p class="lever"><strong>What you can try:</strong> you can test ' + tries.map(esc).join('; ') + '. Each changes the chance above; trying one never changes your plan until you save it.</p></div>';
+  }
+  if (b) {
+    const later = n0(t.short) + ' of ' + n0(t.n) + ' futures fell short. In ' + n0(b.cannot) + ' of them the pots when work stops are not enough to buy this way of drawing, so they count as short from the start. '
+      + 'The other ' + n0(b.short) + ' bought it and ' + verb + ' later: half of them before age ' + b.ages.middle + ', the earliest at ' + b.ages.earliest + ', after paying in full for '
+      + (Math.round(b.meanLasted * 10) / 10).toLocaleString('en-GB') + ' years on average, of ' + N + '. '
+      + (b.early ? 'Most of those fell short in the first half of the plan: a fall in markets in the early years did the damage before it had time to recover.'
+        : 'Most of those fell short in the second half of the plan: a long life on money that was slowly worn down, rather than one early fall.');
+    const tries = ['paying in more, or for longer, so the pots when work stops are larger (Saving)', 'stopping work a year or two later', (b.early ? 'a lower income for the first years' : 'an income that steps down with age') + ' (Settings)', 'another way of drawing (Strategies)'];
+    return '<div class="callout" data-why-short="1" data-why="cannotBuyAndLater"><div class="callout-title">Why it might fall short</div><p>' + esc(later) + '</p>'
       + '<p class="lever"><strong>What you can try:</strong> you can test ' + tries.map(esc).join('; ') + '. Each changes the chance above; trying one never changes your plan until you save it.</p></div>';
   }
   let why = n0(t.short) + ' of ' + n0(t.n) + ' futures ' + verb + ' before the plan ended. Half of them had done so before age ' + ages.middle + '; the earliest at ' + ages.earliest + '. '

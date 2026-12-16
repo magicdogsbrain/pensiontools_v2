@@ -13,13 +13,13 @@ import { fillMarked } from '../../components/PlanFigures.jsx';
 import { planLockView } from '../../state/select.js';
 import { href } from '../../router/routes.js';
 import { PLAN } from '../../copy/plan.js';
-import { LOCK } from '../../copy/lock.js';
+import { LOCK, lockFitPotsWords } from '../../copy/lock.js';
 
 const pounds = (v) => '£' + String(Math.round(+v || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 /** The lock refused (7.12.0, PlanCommit.lockFitOf): the one sentence, and the ways on. Nothing was written. */
 function Unaffordable({ fit, planId, dispatch }) {
   const U = LOCK.unaffordable;
-  const text = fit.ladder ? fill(U.ladder, { cost: pounds(fit.cost), pots: fit.isa ? U.potsIsa : U.potsPension, amount: pounds(fit.pots), short: pounds(fit.short) })
+  const text = fit.ladder ? fill(U.ladder, { cost: pounds(fit.cost), pots: lockFitPotsWords(fit), amount: pounds(fit.pots), short: pounds(fit.short) })
     : fill(U.other, { reason: fit.reason || (fit.short ? pounds(fit.short) + ' short' : '') });
   return (
     <div class="notice" role="alert" data-testid="plan.lock.problem" data-problem="unaffordable">

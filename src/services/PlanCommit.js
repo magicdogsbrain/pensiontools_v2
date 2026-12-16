@@ -46,15 +46,17 @@ export function lockFitOf(run) {
   if (!r || (r.affordable !== false && !middle)) return null;
   const p = (run && run.p) || {};
   const isa = !p.isaHold && (+p.isa || 0) > 0;
+  // (7.26.2) a plan whose work has stopped: its pots are what it has now, never "when you stop" (the words: plannerWords.js)
+  const stopped = typeof p.timingMode === 'string' && p.timingMode !== 'future' ? { stopped: true } : {};
   const plan = r.plan && typeof r.plan === 'object' ? r.plan : null;
   if (middle) {
     const short = Math.round(+r.middleShort);
-    if (plan) { const cost = Math.round(+plan.total || 0); return { ladder: true, cost, pots: cost - short, short, isa, reason: null }; }
+    if (plan) { const cost = Math.round(+plan.total || 0); return { ladder: true, cost, pots: cost - short, short, isa, reason: null, ...stopped }; }
     return { ladder: false, cost: null, pots: null, short, isa, reason: r.middleReason || null };
   }
   if (plan) {
     const cost = Math.round(+plan.total || 0), short = Math.round(-(+plan.spare || 0));
-    return { ladder: true, cost, pots: cost - short, short, isa, reason: null };
+    return { ladder: true, cost, pots: cost - short, short, isa, reason: null, ...stopped };
   }
   return { ladder: false, cost: null, pots: null, short: Number.isFinite(+r.shortfall) ? Math.round(+r.shortfall) : null, isa, reason: r.reason || null };
 }

@@ -15,7 +15,7 @@ import { trySettingsOf, closedOf } from '../answers/plan/lastsRun.js';
 import { POTS_TODAY } from './PlanFromToday.js';
 import { worstStarts } from './OneAnswer.js';
 import { dataMeta } from '../strategies/ladderEngine.js';
-import { futureCountOf, headlineChanceOf, shortfallTimingOf, shortAgesOf, stillGoingOf, terminalRangeOf } from './FutureTiming.js';
+import { futureCountOf, headlineChanceOf, shortfallTimingOf, shortAgesOf, stillGoingOf, terminalRangeOf, boughtShortOf } from './FutureTiming.js';
 
 const num = (v) => (Number.isFinite(+v) ? +v : 0);
 
@@ -97,9 +97,12 @@ export function fromHereOf(r, p, { meta = dataMeta() } = {}) {
   const histN = Math.round(num(r.n && r.n.hist));
   const histShort = Math.round(histN * num(r.ruin.hist) / 100);
   const worst = Array.isArray(r.histWindows) && r.histWindows.length ? worstStarts(r.histWindows, 5).filter((w) => w.failed).map((w) => w.year) : [];
+  // (7.26.2) a plan still saving whose way is bought at the stop: the futures whose own pots cannot buy it, apart from those that
+  // bought it and fell short later (FutureTiming.boughtShortOf), so the words never say the first "lasted" 0 years
+  const bought = t.short ? boughtShortOf(r, t, startAge) : null;
   return {
     years: N, startAge, endAge: startAge + N, futures, full, short, chance,
-    timing: { byYear: t.byYear, earliest: t.earliest, middle: t.middle, meanLasted: t.meanLasted, ages: t.short ? shortAgesOf(r, t) : t.ages, early: t.early },
+    timing: { byYear: t.byYear, earliest: t.earliest, middle: t.middle, meanLasted: t.meanLasted, ages: t.short ? shortAgesOf(r, t) : t.ages, early: t.early, ...(bought ? { bought } : {}) },
     yearsPaid: Math.round(coverage * N / 10) / 10, yearsPaidExact: coverage * N / 100, coverage,   // "19.4 of the 20 years paid in full": the share funded, in years
     stillGoing: stillGoingOf(r, N),
     left: range ? { low: range.p10, middle: range.p50, high: range.p90 } : null,

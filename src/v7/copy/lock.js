@@ -122,9 +122,13 @@ export const LOCK = {
    * view says the same sentence (src/ui/plannerWords.js lockFitWords).
    */
   unaffordable: {
-    ladder: 'This plan cannot be locked as it is. Its gilt ladder costs {cost}. Your {pots} when you stop come to {amount}: {short} short. You can lower the income, or choose another way of drawing, and lock it then.',
-    potsIsa: 'pension and ISA',
-    potsPension: 'pension',
+    ladder: 'This plan cannot be locked as it is. Its gilt ladder costs {cost}. {pots} {amount}: {short} short. You can lower the income, or choose another way of drawing, and lock it then.',
+    // (7.26.2) the pots said in a sentence that agrees with them, and "when you stop" only while work has not stopped
+    // (PlanCommit.lockFitOf `stopped`)
+    potsIsa: 'Your pension and ISA when you stop come to',
+    potsPension: 'Your pension when you stop comes to',
+    potsIsaNow: 'Your pension and ISA come to',
+    potsPensionNow: 'Your pension comes to',
     other: 'This plan cannot be locked as it is: {reason}. You can lower the income, or choose another way of drawing, and lock it then.',
     income: 'Change the income',
     ways: 'The ways of drawing',
@@ -163,3 +167,12 @@ export const LOCK = {
     working: 'Running the plan’s test and writing the plan document…'
   }
 };
+
+/**
+ * (7.26.2) The pots in the refusal (LOCK.unaffordable.ladder's {pots}), for the fit PlanCommit.lockFitOf reads: "Your pension
+ * when you stop comes to", or once work has stopped (`fit.stopped`) "Your pension comes to"; with an ISA, "… and ISA … come to".
+ */
+export function lockFitPotsWords(fit) {
+  const U = LOCK.unaffordable;
+  return fit && fit.stopped ? (fit.isa ? U.potsIsaNow : U.potsPensionNow) : (fit && fit.isa ? U.potsIsa : U.potsPension);
+}

@@ -10,7 +10,7 @@
  *   levelWords(lv, rv)        the words of one level of sureness
  */
 import { inShortOf, monthWords, dayWords, monthsAt, LEVELS, testWordsOf, saverSentenceOf, roundMoney } from '../services/Review.js';
-import { countSentenceOf, yearsPaidWords, closedShortWords } from './fromHereView.js';
+import { countSentenceOf, yearsPaidWords, closedShortWords, shortTimingWords } from './fromHereView.js';
 import { pctText, CHANCE_BARS, leftText } from '../services/OneAnswer.js';
 import { barChartSvg, lineChartSvg, linesChartSvg } from './lineChart.js';
 import { incomeLayersSvg } from './incomeLayersGraphic.js';
@@ -240,7 +240,9 @@ function lastsSection(rv) {
   if (d.closedShort) h += '<p class="notice" data-rv-closed-short="1">' + esc(closedShortWords(d)) + '</p>';
   if (S0 && S0.total > 0) {
     h += '<p class="hint" data-rv-stop-pots="' + roundMoney(S0.total) + '">' + esc(S0.lives
-      ? 'Each future carries your pots to ' + d.startAge + ' on its own markets, so ' + rounded(S0.total) + ' is their middle. This count is not weighted by how long people live; the test above is.'
+      // (7.26.2) "the test above" only when there is one: the saver's test leads only when it gave a chance counted by how long
+      // people live (a way that buys its income gives none)
+      ? 'Each future carries your pots to ' + d.startAge + ' on its own markets, so ' + rounded(S0.total) + ' is their middle. This count is not weighted by how long people live' + (st ? '; the test above is.' : '.')
       : 'The saving years here are one middle path, not ' + n0(d.futures) + (d.futures === 1 ? ' future' : ' futures') + ': every future starts from ' + rounded(S0.total) + ' at ' + d.startAge + '.') + '</p>';
   }
   h += '<p class="hint">' + esc(lastsHintOf(rv)) + '</p>';
@@ -248,7 +250,7 @@ function lastsSection(rv) {
   h += directionTableOf(rv);
   if (d.short > 0) {
     const t = d.timing;
-    h += '<p>' + esc('When they fall short: the earliest at age ' + t.ages.earliest + '; half of them had fallen short by age ' + t.ages.middle + '. The futures that fell short lasted ' + d1(t.meanLasted) + ' years on average.') + '</p>';
+    h += '<p>' + esc(shortTimingWords(d, { review: true })) + '</p>';
     const marks = [{ at: t.earliest, word: 'earliest' }];
     if (t.middle !== t.earliest) marks.push({ at: t.middle, word: 'half by here' });
     h += '<div class="machine-scroll rv-chart">' + barChartSvg(t.byYear, { xLabel: (i) => 'Age ' + age(i), marks, tip: (v, i) => n0(v) + (v === 1 ? ' future' : ' futures') + ' first fell short in the year from age ' + age(i), label: 'When the futures that fell short first did so, year by year' }) + '</div>';

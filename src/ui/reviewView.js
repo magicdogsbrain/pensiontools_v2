@@ -359,6 +359,8 @@ export const TAKE_WORKING = 'Testing what you take…';
 export const TAKE_REST_SENTENCE = 'It takes the amounts your plan sets out, not what you take.';
 export const TAKE_BUTTONS = Object.freeze({ test: 'Test this', keep: 'Keep this as what I take', change: 'Change', stop: 'Stop using this' });
 export const TAKE_RISES = Object.freeze({ prices: 'rises with prices', none: 'stays the same in pounds' });
+/** (F9) the same, said of what you take in a sentence: "…from your pension, the same in pounds each year, until…". */
+const TAKE_RISES_SAID = Object.freeze({ prices: 'rising with prices each year', none: 'the same in pounds each year' });
 export const TAKE_PROBLEMS = Object.freeze({
   empty: 'Type how much you take a month, in pounds.',
   zero: 'Type an amount above £0.',
@@ -487,7 +489,7 @@ export function takeFormHtml(rv) {
   const kept = K.kept && K.mode !== 'form' ? K.kept : null;
   let inner = '';
   if (kept) {
-    inner += '<p data-rv-take-kept="1">' + esc('You take ' + pounds(kept.monthly) + ' a month before tax from your pension, ' + TAKE_RISES[kept.rises] + ', until the end of tax year ' + taxYearText(kept.untilTaxYear) + '.') + '</p>';
+    inner += '<p data-rv-take-kept="1">' + esc('You take ' + pounds(kept.monthly) + ' a month before tax from your pension, ' + (TAKE_RISES_SAID[kept.rises] || TAKE_RISES[kept.rises]) + ', until the end of tax year ' + taxYearText(kept.untilTaxYear) + '.') + '</p>';
     inner += '<p class="hint" data-rv-take-kept-on="1">' + esc(takeKeptNote(kept.saidOn)) + '</p>';
     inner += '<p class="rv-noprint">' + btn(TAKE_BUTTONS.change, 'reviewTakeChange()', ' data-rv-take-change="1"') + ' ' + btn(TAKE_BUTTONS.stop, 'reviewTakeStop()', ' data-rv-take-stop="1"') + '</p>';
   } else {
@@ -540,13 +542,26 @@ export function heldShortLine() { return null; }
 
 // ---- 3. What has changed -------------------------------------------------------------------------------------------------
 
+/** "March 2060" / "the 2 months from February to March 2060" / "… from December 2059 to January 2060": `n` months from `from`. */
+function takenMonthsWords(from, n) {
+  const m = /^(\d{4})-(\d{2})/.exec(String(from || ''));
+  if (!m) return n + (n === 1 ? ' month' : ' months');
+  const t = +m[1] * 12 + (+m[2] - 1) + n - 1;
+  const last = Math.floor(t / 12) + '-' + String((t % 12) + 1).padStart(2, '0');
+  if (n === 1) return monthWords(from);
+  const a = monthWords(from), b = monthWords(last);
+  return 'the ' + n + ' months from ' + (a.slice(-4) === b.slice(-4) ? a.slice(0, -5) : a) + ' to ' + b;
+}
+
 export function spanWords(sp, opening) {
   const m = sp.move;
   const what = sp.keys.length > 1 ? 'your pots' : 'your pension';
   const dir = Math.abs(m.moved) < 0.5 ? ' stayed the same' : (m.moved > 0 ? ' rose by ' : ' fell by ') + pounds(m.moved);
   const lines = [opening + ', ' + what + dir + ' (' + pounds(m.from) + ' to ' + pounds(m.to) + ').'];
   if (sp.gaps.length) lines.push(sp.gaps.length + (sp.gaps.length === 1 ? ' month' : ' months') + ' in between ' + (sp.gaps.length === 1 ? 'has' : 'have') + ' no record, so the move is not split into what was taken and what the investments did.');
-  else lines.push(pounds(m.taken) + ' was taken out before tax over ' + sp.months + (sp.months === 1 ? ' month' : ' months') + '; the investments ' + (m.investments >= 0 ? 'added ' : 'took away ') + pounds(m.investments) + ', after charges' + (m.paidIn > 0 ? ' and the ' + pounds(m.paidIn) + ' paid in.' : ' (your records do not keep money paid in, so any you added is counted in this).'));
+  // (F9) the months whose taking is counted (WhatsChanged.betweenOf: from the first figure's month up to the month before the
+  // second's), named, never "over 0 months"; both figures in one month, no month's taking falls between them
+  else lines.push((sp.months > 0 ? pounds(m.taken) + ' was taken out before tax in ' + takenMonthsWords(sp.from, sp.months) : 'Both figures are from ' + monthWords(sp.from) + ', so no month\'s taking falls between them') + '; the investments ' + (m.investments >= 0 ? 'added ' : 'took away ') + pounds(m.investments) + ', after charges' + (m.paidIn > 0 ? ' and the ' + pounds(m.paidIn) + ' paid in.' : ' (your records do not keep money paid in, so any you added is counted in this).'));
   if (sp.prices && sp.prices.months > 0) lines.push('Prices rose about ' + d1(sp.prices.pct) + '% over those months (' + (sp.prices.entered === sp.prices.months ? 'on the price rise you entered for each tax year' : sp.prices.entered > 0 ? 'partly on the price rise you entered, partly on the plan\'s assumption' : 'on the plan\'s assumption') + ').');
   return lines;
 }

@@ -34,7 +34,7 @@ export const REVIEW = {
   moving: {
     lead: 'You are in your move window: {left} left, to {stop}. This shows how far what you hold is from the mix your plan moves to, and what that does to the money. Nothing about your plan changes unless you say so.',
     leadNoStop: 'You are in your move window. This shows how far what you hold is from the mix your plan moves to, and what that does to the money. Nothing about your plan changes unless you say so.',
-    confirmStop: 'Did you stop work in {stop}? If you have, say so on About you and when; if not, change the month there.',
+    confirmStop: 'Did you stop work in {stop}? If you have, you can say so in Settings ("I have stopped work"); if not, you can change the month there.',
     noRecord: 'You have not recorded what you hold. You can record it when you like; until then this reads the plan as it stands.',
     holdLink: 'What you hold',
     title: 'What you hold, against the mix your plan moves to',

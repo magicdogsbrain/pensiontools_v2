@@ -14,6 +14,8 @@ import { money } from '../reading/format.js';
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const n0 = (v) => Math.round(+v || 0).toLocaleString('en-GB');
 const d1 = (v) => (Math.round((+v || 0) * 10) / 10).toLocaleString('en-GB', { maximumFractionDigits: 1 });
+/** "1 year" / "2.5 years" (F9: never "1 years"). */
+const yearsOf = (v) => { const t = d1(v); return t + (t === '1' ? ' year' : ' years'); };
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const ymWords = (ym) => { const m = /^(\d{4})-(\d{2})/.exec(String(ym || '')); return m ? MONTHS[+m[2] - 1] + ' ' + m[1] : ''; };
 const yrs = (n) => n0(n) + (Math.round(n) === 1 ? ' year' : ' years');
@@ -63,12 +65,12 @@ export function shortTimingWords(d, { review = false } = {}) {
   const b = t && t.bought;
   if (!b) {
     return (review ? 'When they fall short: the earliest at age ' + t.ages.earliest + '; ' : 'The earliest fell short at age ' + t.ages.earliest + '; ')
-      + 'half of them had fallen short by age ' + t.ages.middle + '. The futures that fell short lasted ' + d1(t.meanLasted) + ' years on average.';
+      + 'half of them had fallen short by age ' + t.ages.middle + '. The futures that fell short lasted ' + yearsOf(t.meanLasted) + ' on average.';
   }
   const cannot = (review ? 'When they fall short: in ' + n0(b.cannot) + ' of them' : 'In ' + n0(b.cannot) + ' of the futures that fell short')
     + ', the pots when work stops are not enough to buy this way of drawing, so nothing is bought and ' + (b.cannot === 1 ? 'it counts' : 'they count') + ' as short from the start, at ' + d.startAge + '.';
   const later = b.short > 0
-    ? ' The other ' + n0(b.short) + ' bought it and fell short later: the earliest at age ' + b.ages.earliest + '; half of them had fallen short by age ' + b.ages.middle + '. They lasted ' + d1(b.meanLasted) + ' years on average.'
+    ? ' The other ' + n0(b.short) + ' bought it and fell short later: the earliest at age ' + b.ages.earliest + '; half of them had fallen short by age ' + b.ages.middle + '. They lasted ' + yearsOf(b.meanLasted) + ' on average.'
     : ' Every future whose pots buy it pays in full.';
   return cannot + later;
 }

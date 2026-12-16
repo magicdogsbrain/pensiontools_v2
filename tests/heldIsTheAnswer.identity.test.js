@@ -154,6 +154,12 @@ if (process.env.UPDATE_HELD_BEFORE === '1') {
   nameMove('the life line says the stop at the age on the last day of the month work stopped', 'review', ['corpus 12-lumpy-db-gia.json', 'stored saved-list.json']);
   // (F6) the final-salary pension said with its age, and as paid since then once its year has begun
   nameMove('the life line says the final-salary pension with its age, and as paid since then once its year has begun', 'review', ['walk households-a.json finalsalary 0', 'walk households-a.json home 0']);
+  // (F9) what was taken said over the months it counts, named; what you take "the same in pounds each year"
+  nameMove('"What has changed" names the months a taking is counted over', 'review',
+    ['corpus 03-gilt-ladder-locked.json', 'corpus 04-buckets-running.json', 'corpus 06-pre-6.4-no-timing.json', 'corpus 08-dotted-keys.json',
+      'corpus 13-stopped-drawing-since.json', 'corpus 18-moved-to-new-plan.json', 'corpus 19-back-to-work.json', 'corpus 20-locked-start-after-stop.json',
+      'stored closed.json', 'stored locked-before-charges.json', 'stored locked-ladder-before-kept-yield.json', 'stored locked-with-months.json',
+      'walk households-a.json locked 0', 'walk households-b.json ladder 1']);
 
   describe('a plan whose test today is not on what is held reads exactly as 7.31.0 read it', () => {
     for (const c of CASES) {

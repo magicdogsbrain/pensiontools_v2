@@ -17,6 +17,8 @@
  *      same count as the plan's other pages and the same sentence of where its figures come from.
  *   8. The State Pension with no date saved: never a made-up day; the tax year and the plan's age for it, and in that year,
  *      that the whole year is counted and where the date can be added.
+ *   9. Smaller sentences put right: the months a taking is counted over, named (never "over 0 months"); "1 year", never
+ *      "1 years"; what you take "the same in pounds each year"; the stop's next step names the planner's own place.
  */
 import { describe, it, expect } from 'vitest';
 import { joPlan, at } from './helpers/joHeld.js';
@@ -25,7 +27,7 @@ import { thisTaxYearOf, thisYearSentences, yearAgainstPlanOf, yearMonthOf } from
 import { whereAmIFor, effectiveStressSettings, historyAscending } from '../src/services/PlanReading.js';
 import { whereAmIHtml } from '../src/ui/components/PlanDocumentView.js';
 import { reviewBaseOf, inShortOf, monthsAt } from '../src/services/Review.js';
-import { sectionsOf } from '../src/ui/reviewView.js';
+import { sectionsOf, spanWords, takeFormHtml } from '../src/ui/reviewView.js';
 import { contextFor } from '../src/reading/context.js';
 import { tookOf, setUpTakeOf, periodRowsOf } from '../src/services/ThisPeriod.js';
 import { periodRowWords } from '../src/ui/thisPeriodView.js';
@@ -49,6 +51,11 @@ import { planStatePensionInfo } from '../src/reading/setUpStatePension.js';
 import { statePensionLine, statePensionFact } from '../src/services/TaxYearSetUp.js';
 import { statePensionOf } from '../src/reading/statePension.js';
 import { RULES } from '../src/answers/shared/rules.js';
+import { yearsWords } from '../src/ui/stressResultView.js';
+import { PLAN } from '../src/v7/copy/plan.js';
+import { readFileSync } from 'node:fs';
+const HOME_COPY = (/'plan\.confirmStop':[^\n]*/.exec(readFileSync('src/v7/copy/home.js', 'utf8')) || [''])[0];
+const REVIEW_COPY = (/confirmStop: '[^\n]*/.exec(readFileSync('src/v7/copy/review.js', 'utf8')) || [''])[0];
 import { stretchWords } from '../src/ui/lifeTimelineView.js';
 
 const DEC = new Date(2026, 11, 16, 12, 0, 0);
@@ -331,5 +338,34 @@ describe('8. the State Pension with no date saved: no made-up day', () => {
     const info = planStatePensionInfo(joPlan(), {}, '30/31', { now: DEC });
     expect(info.noDate).toBeUndefined();
     expect(statePensionLine(info, '2030-04', 0, '30/31')).toMatch(/^State Pension: starts \d+ \w+ 2030, /);
+  });
+});
+
+describe('9. smaller sentences put right', () => {
+  const span = (from, months, taken = 2400, moved = -1000) => ({ from, to: null, keys: ['pension'], gaps: [], months, prices: null, move: { from: 500000, to: 500000 + moved, moved, taken, investments: moved + taken, paidIn: 0 } });
+  it('what was taken is said over the months it counts, named; both figures in one month take nothing between them', () => {
+    expect(spanWords(span('2060-02', 1), 'Since the plan was locked on 20 February 2060')[1]).toMatch(/^£2,400 was taken out before tax in February 2060; the investments added £1,400, after charges/);
+    expect(spanWords(span('2060-02', 2), 'X')[1]).toMatch(/^£2,400 was taken out before tax in the 2 months from February to March 2060;/);
+    expect(spanWords(span('2059-12', 2), 'X')[1]).toMatch(/^£2,400 was taken out before tax in the 2 months from December 2059 to January 2060;/);
+    const none = spanWords(span('2060-03', 0, 0), 'X')[1];
+    expect(none).toMatch(/^Both figures are from March 2060, so no month's taking falls between them; the investments took away £1,000/);
+    expect(none).not.toMatch(/over 0 months|£0 was taken/);
+  });
+  it('a year of years agrees with its noun', () => {
+    expect(yearsWords(1)).toBe('1 year');
+    expect(yearsWords(1.04)).toBe('1 year');
+    expect(yearsWords(2.5)).toBe('2.5 years');
+    expect(yearsWords(0)).toBe('0 years');
+  });
+  it('what you take is "the same in pounds each year", a phrase that reads in its sentence', () => {
+    const html = takeFormHtml({ take: { mode: 'kept', kept: { monthly: 2000, rises: 'none', untilTaxYear: 2040 } } });
+    expect(text(html)).toContain('You take £2,000 a month before tax from your pension, the same in pounds each year, until the end of tax year 2040/41.');
+    const up = takeFormHtml({ take: { mode: 'kept', kept: { monthly: 2000, rises: 'prices', untilTaxYear: 2040 } } });
+    expect(text(up)).toContain('You take £2,000 a month before tax from your pension, rising with prices each year, until the end of tax year 2040/41.');
+  });
+  it('the stop’s next step names the planner’s own place', () => {
+    const words = [PLAN.next['P.confirmStop'], HOME_COPY, REVIEW_COPY].join(' ');
+    expect(words).not.toMatch(/About you and when/);
+    expect(PLAN.next['P.confirmStop']).toBe('Your plan says you stop work in {stop}. Next: if you have, say so in Settings ("I have stopped work").');
   });
 });

@@ -157,11 +157,6 @@ export function yearMonthOf(t) {
   return { pension, all, after: S.after != null ? Math.round(S.after) : null, other: pension != null ? Math.max(0, all - pension) : null };
 }
 
-/** "£952 a month more than your plan sets out (£2,198 a month before tax)" (F1): how far what is taken is from the plan. */
-export function gapWords(own, pounds) {
-  return pounds(Math.abs(own.gap)) + ' a month ' + (own.gap > 0 ? 'more' : 'less') + ' than your plan sets out (' + pounds(own.plan) + ' a month before tax)';
-}
-
 /** The words both views say for this tax year: the year as set up and, when the plan has changed since, both figures. */
 export function thisYearSentences(t) {
   if (!t || !t.setUp) return [];

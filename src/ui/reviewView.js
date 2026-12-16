@@ -157,6 +157,8 @@ export const HELD_CANNOT = 'This way of drawing cannot be tested on what you hol
 export const HELD_REST_SENTENCE = 'The rest of this page is worked out on what your plan holds.';
 export const HELD_ROWS = Object.freeze({ plan: 'As your plan holds it', held: 'As you hold it today' });
 export const HELD_COUNTED_HEAD = 'How what you hold was counted';
+/** Where the gilts are counted from their worth against the ladder's cost: a platform's price moves with interest rates, so the person can say what each rung pays instead. */
+export const HELD_TYPE_RUNGS = ' If only their price has moved, you can type what each rung will pay on Moving, and they are counted from that.';
 /** The choice of how other holdings are counted: its words and its order (services/HeldForTest.js OTHER_AS). */
 export const OTHER_AS_WORDS = Object.freeze({ gold: 'like gold', singleCompany: 'like one company’s shares', veryVolatile: 'very volatile' });
 
@@ -216,9 +218,9 @@ export function heldCountedLines(T) {
   if (said.has('giltsAsPlanLadder')) out.push({ k: 'giltsAsPlanLadder', text: 'Your gilts are counted as your plan’s ladder: they pay the years it pays.' });
   if (said.has('giltsShareOfLadder')) {
     const p = Math.round((+T.ladderShare || 0) * 100);
-    out.push({ k: 'giltsShareOfLadder', text: 'Your gilts come to ' + p + '% of what your plan’s ladder costs today, so each of its years is counted as paying ' + p + '%.' });
+    out.push({ k: 'giltsShareOfLadder', text: 'Your gilts come to ' + p + '% of what your plan’s ladder costs today, so each of its years is counted as paying ' + p + '%.' + HELD_TYPE_RUNGS });
   }
-  if (said.has('giltsOverLadder')) out.push({ k: 'giltsOverLadder', text: 'Your gilts are counted as your plan’s ladder, and what they come to above its cost today as bonds outside it.' });
+  if (said.has('giltsOverLadder')) out.push({ k: 'giltsOverLadder', text: 'Your gilts are counted as your plan’s ladder, and what they come to above its cost today as bonds outside it.' + HELD_TYPE_RUNGS });
   if (T.cashYears) out.push({ k: 'cashYears', text: 'The years your plan pays from its cash are paid from your money outside the ladder, as any year your gilts do not pay.' });
   if (as.has('ladderYearsOutsidePlan')) out.push({ k: 'ladderYearsOutsidePlan', text: 'Rungs for years before this tax year or after your plan ends are left out.' });
   if (as.has('rungSurplusToCash')) out.push({ k: 'rungSurplusToCash', text: 'A year your gilts pay more than it needs puts the rest in cash.' });
@@ -234,7 +236,7 @@ export function heldCountedLines(T) {
 
 /** The three ways other holdings can be counted, each with its figures, as a list in a <details> (stated nowhere else). */
 function otherAsDetails() {
-  const f = (k) => { const P = OWN_PRESETS[k]; return esc(OTHER_AS_WORDS[k].replace(/^./, (c) => c.toUpperCase())) + ': grows ' + pctFig(P.growth) + ' a year after prices on average, its value swings by about ' + pctFig(P.swings) + ' in a typical year, ' + (P.link >= 0.4 ? 'and it moves with shares about half the time' : P.link >= 0.2 ? 'and it moves a little with shares' : 'and it hardly moves with shares') + '.'; };
+  const f = (k) => { const P = OWN_PRESETS[k]; return esc(OTHER_AS_WORDS[k].replace(/^./, (c) => c.toUpperCase())) + ': grows ' + pctFig(P.growth) + ' a year after prices on average, its value swings by about ' + pctFig(P.swings) + ' in a typical year, ' + (P.link >= 0.4 ? 'and it tends to move with shares' : P.link >= 0.2 ? 'and it moves a little with shares' : 'and it hardly moves with shares') + '.'; };
   return '<details class="rv-otheras" data-rv-held-presets="1"><summary>What each choice assumes</summary><ul class="rv-list">' + OTHER_AS.map((k) => '<li>' + f(k) + '</li>').join('') + '</ul><p class="hint">' + esc('These are our assumptions, set on ' + dayWords(OWN_PRESETS_AS_OF) + ', for kinds of holding, not any one of them. None is given more growth than shares in the world as a whole.') + '</p></details>';
 }
 

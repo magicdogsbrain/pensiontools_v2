@@ -95,6 +95,15 @@ describe('the plan document\'s strip says a statement is what she said, never "y
     expect(later).toContain('From your record, ');
     expect(later).not.toContain('what you said you hold');
   });
+  it('the Review\'s "Where you are now" says the same: what she holds, from what she said, with its day', async () => {
+    const after = lockKim(kimBeforeLock()).plan;
+    const R = await reviewPage(after, { now: KIM_LOCK, mcRuns: 40, stride: 48 });
+    expect(R.text).toContain('Your figures are what you hold, from what you said you hold on 14 December 2026: £540,000 in all.');
+    expect(R.text).not.toContain('Your figures are from your record for December 2026');
+    const M = kimMonth(after, { total: 538000, cash: 20000, isa: 0 }, { now: new Date(2027, 0, 20, 12), month: '2027-01' });
+    const later = await reviewPage(M.plan, { now: new Date(2027, 0, 20, 12), mcRuns: 40, stride: 48 });
+    expect(later.text).toContain('Your figures are from your record for January 2027: £538,000 in all.');
+  }, 300_000);
 });
 
 describe('2. carried or dropped exactly as on a plan that is not locked', () => {

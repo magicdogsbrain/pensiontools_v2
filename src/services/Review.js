@@ -135,6 +135,12 @@ function figuresOf(plan, ctx, { w, saving, locked = false, hasRecords = false, s
       const st = safe(() => tryStartOf(plan, { today: dayKeyOf(ctx.now) }), null);
       if (st && +st.isa > 0) pots.splice(1, 0, { key: 'isa', value: Math.round(+st.isa), source: 'plan', month: null });
     }
+    // (7.32.0) a figure said as held (typed on Settings, or on a locked plan's card) is not a record: said as what is held, with
+    // its day, in the words every page says it (src/reading/potsFrom.js)
+    if (pen.source === 'typed') {
+      const said = parts.find((x) => x.key === 'pension');
+      return { from: 'held', held: { from: 'typed', asOf: (said && said.asOf) || null }, month: pen.month, pots, total: pots.reduce((t, x) => t + x.value, 0) };
+    }
     return { from: pen.source === 'holdings' ? 'holdings' : 'record', month: pen.month, pots, total: pots.reduce((t, x) => t + x.value, 0) };
   }
   if (saving) {

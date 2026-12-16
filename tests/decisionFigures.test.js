@@ -185,3 +185,24 @@ describe('3. the set-up counts the State Pension the plan’s test counts, from 
     expect(statePensionLine(info, '2031-04', 0, '31/32')).toBe('State Pension: not in your plan. You can add your forecast under Settings.');
   });
 });
+
+describe('4. ISA and savings of £0: the set-up proposes nothing from an ISA', () => {
+  it('the box starts at £0, the top-up is not a choice, and the year as stored takes nothing from an ISA', async () => {
+    const { isaCalcFor, topUpStart, settleTopUp, noTopUpPot } = await import('../src/services/TaxYearSetUp.js');
+    const { topUpHeldOf } = await import('../src/services/TaxYearWizardService.js');
+    const ctx = { statePension: { amount: 0 }, selectedMonth: '2027-04', remainingMonths: 12 };
+    const inputs = { confirmedSalary: 70000, brl: 50270, pa: 12570, hrl: 125140, other: 0, grossIncomeToDate: 0, isaSavingsAllocation: 0 };
+    const calc = isaCalcFor(ctx, inputs);
+    expect(calc.isaNeeded).toBeGreaterThan(0);
+    expect(topUpStart(calc)).toBe(Math.round(calc.isaNeeded));   // an ISA not known: as before
+    expect(noTopUpPot(0)).toBe(true);
+    expect(noTopUpPot(null)).toBe(false);
+    expect(topUpStart(calc, 0)).toBe(0);
+    expect(settleTopUp(inputs, calc, 'increase', { held: 0 })).toBeNull();
+    expect(settleTopUp(inputs, calc, 'inefficient', { held: 0 })).toMatchObject({ isaSavingsAllocation: 0, isTaxEfficient: false });
+    // what is known: the latest record that says, else the plan's own figures
+    expect(topUpHeldOf([{ date: '2026-10', isaBalance: 0, isa: 0 }], { isaBalance: 5000 })).toBe(0);
+    expect(topUpHeldOf([], { isaBalance: 0 })).toBe(0);
+    expect(topUpHeldOf([], {})).toBeNull();
+  });
+});

@@ -5597,7 +5597,9 @@
               }
             }
             // If cancelled, just return without calculating
-          }, { beforeSave: async () => askBeforeMonthLocks(window._lifeStage || await refreshLifeStage()) });   // the set-up locks a plan not yet locked: asked on its Confirm, never on Calculate (step F5, D17)
+          }, { beforeSave: async () => askBeforeMonthLocks(window._lifeStage || await refreshLifeStage()),
+            // (7.32.0) the ISA and ordinary investment account as typed on the month: £0 proposes no top-up (blank: not known)
+            topUpHeld: (() => { const a = document.getElementById('entryIsa')?.value ?? '', g = document.getElementById('entryGia')?.value ?? ''; return a === '' && g === '' ? null : (parseFloat(a) || 0) + (parseFloat(g) || 0); })() });   // the set-up locks a plan not yet locked: asked on its Confirm, never on Calculate (step F5, D17)
           return;
         }
 

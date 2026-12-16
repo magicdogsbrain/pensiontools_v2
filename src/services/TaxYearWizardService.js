@@ -96,5 +96,17 @@ export async function getWizardData(selectedMonth) {
   const sp = spSettingsOfPlan(await getActiveScenarioAsync().catch(() => null));
   const w = sp ? sp.spWeeklyAmount : sp === null ? 0 : +(stressSettings && stressSettings.spWeeklyAmount) || +(settings && settings.spWeeklyAmount) || 0;
   ctx.planSpYearly = sp !== undefined ? (w > 0 ? Math.round(w * 52) : 0) : +(settings && settings.statePension) > 0 ? +settings.statePension : w > 0 ? Math.round(w * 52) : 0;
+  // (7.32.0) the ISA and ordinary investment account as last known (the latest record that says, else the plan's own
+  // figures): £0 proposes no top-up from them; null when nothing says
+  ctx.topUpPlanHeld = topUpHeldOf(history, stressSettings);
   return ctx;
+}
+
+/** The ISA and ordinary account as last known: the latest record carrying an ISA balance, else the plan's own; null when neither says. */
+export function topUpHeldOf(history, stressSettings) {
+  const recs = (Array.isArray(history) ? history : []).filter((h) => h && h.date && h.isaBalance != null && Number.isFinite(+h.isaBalance)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  if (recs.length) { const r = recs[recs.length - 1]; return Math.max(0, +r.isaBalance - (+r.isa || 0)) + Math.max(0, +r.giaBalanceAfter || 0); }
+  const ss = stressSettings || {};
+  if (ss.isaBalance == null && ss.taxableStart == null) return null;
+  return (+ss.isaBalance || 0) + (+ss.taxableStart || 0);
 }

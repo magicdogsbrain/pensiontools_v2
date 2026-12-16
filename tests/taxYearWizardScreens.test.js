@@ -124,6 +124,23 @@ describe('the wizard on screen (jsdom)', () => {
     expect(box.innerHTML).toContain('Choose one of the three');
     expect(box.querySelector('#wizISA')).not.toBeNull();
   });
+  it('(7.32.0) ISA and savings of £0: the need is said, nothing is proposed from an ISA, and the choice is between two', async () => {
+    await initTaxYearWizard(box, '2027-04', () => {}, { topUpHeld: 0 });
+    box.querySelector('#wizSalary').value = '70000';
+    click('next');
+    expect(box.innerHTML).not.toMatch(/you need about £[\d,]+ from your ISA or savings/);
+    expect(box.textContent).toMatch(/would have to come from an ISA or savings this tax year\. The month you are working out says your ISA and savings hold £0, so nothing is proposed from them: choose below\./);
+    expect(box.querySelector('#wizISA').value).toBe('0');
+    expect([...box.querySelectorAll('input[name="taxChoice"]')].map((x) => x.value)).toEqual(['reduced', 'inefficient']);
+    expect(box.innerHTML).not.toMatch(/Top up £/);
+    click('next');
+    expect(box.innerHTML).toContain('Choose one of the two');
+    box.querySelector('input[name="taxChoice"][value="inefficient"]').checked = true;
+    click('next');
+    expect(box.innerHTML).toContain('Confirm');
+    expect(box.textContent).toMatch(/Tax-free top-up this year£0/);
+    expect(box.innerHTML).not.toContain('ISA or savings <span');
+  });
   it('Back from confirm returns to the top-up, and from there to the first screen with the answers kept', async () => {
     await initTaxYearWizard(box, '2026-09', () => {});
     box.querySelector('#wizIncomeToDate').value = '18000';

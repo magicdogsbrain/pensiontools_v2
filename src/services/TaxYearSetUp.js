@@ -755,9 +755,30 @@ export function isaCalcFor(ctx, inputs) {
   });
 }
 
-/** What the top-up box starts at (the wizard's top-up screen): none when the band is used up or not needed, else the need. */
-export function topUpStart(isaCalc) {
-  if (isaCalc.brlExhausted || isaCalc.targetAchievableAtBrl) return 0;
+/**
+ * (7.32.0) Whether the person holds nothing a top-up could come from: `held` the ISA and ordinary investment account as typed
+ * on the month (or as last recorded), null when not known. Known to be £0: nothing is proposed from an ISA or savings.
+ */
+export const noTopUpPot = (held) => held != null && held !== '' && Number.isFinite(+held) && +held <= 0;
+
+/**
+ * (7.32.0) The top-up screen's words when the ISA and savings hold £0: the need, said once, and that nothing is proposed from
+ * them. "To keep the pension income within the 20% band (£50,270) for the 5 payments to come and reach £56,000 before tax,
+ * about £1,200 would have to come from an ISA or savings this tax year. The month you are working out says your ISA and
+ * savings hold £0, so nothing is proposed from them: choose below."
+ */
+export function noTopUpWords(isaCalc, inputs, months) {
+  const taken = Math.round(+inputs.takenSalary || +inputs.confirmedSalary || 0);
+  return 'To keep the pension income within the 20% band (' + gbp(inputs.brl) + ') for the ' + months + ' payment' + (months === 1 ? '' : 's') + ' to come and reach '
+    + gbp(taken) + ' before tax, about ' + gbp(isaCalc.isaNeeded) + ' would have to come from an ISA or savings this tax year. The month you are working out says your ISA and savings hold £0, so nothing is proposed from them: choose below.';
+}
+
+/**
+ * What the top-up box starts at (the wizard's top-up screen): none when the band is used up or not needed, or (7.32.0) when
+ * the person holds no ISA or savings to take it from (`held`); else the need.
+ */
+export function topUpStart(isaCalc, held = null) {
+  if (isaCalc.brlExhausted || isaCalc.targetAchievableAtBrl || noTopUpPot(held)) return 0;
   return Math.round(isaCalc.isaNeeded);
 }
 
@@ -767,7 +788,7 @@ export function topUpStart(isaCalc) {
  * the higher rate). Null when a choice is needed and none was made.
  * @returns {{ isaSavingsAllocation, isTaxEfficient, taxEfficiencyChoice, confirmedSalary }|null}
  */
-export function settleTopUp(inputs, isaCalc, choice = null) {
+export function settleTopUp(inputs, isaCalc, choice = null, { held = null } = {}) {
   // a closed year (7.4.1): what is set aside from the savings is the year's income; there is no pension to choose between
   if (isaCalc.pensionClosed) return { isaSavingsAllocation: inputs.isaSavingsAllocation, isTaxEfficient: true, taxEfficiencyChoice: 'efficient', confirmedSalary: inputs.confirmedSalary };
   const typed = isaCalc.brlExhausted ? 0 : (inputs.isaSavingsAllocation || 0);
@@ -775,6 +796,8 @@ export function settleTopUp(inputs, isaCalc, choice = null) {
   const out = { isaSavingsAllocation: isaCalc.brlExhausted ? 0 : inputs.isaSavingsAllocation, isTaxEfficient: inputs.isTaxEfficient, taxEfficiencyChoice: inputs.taxEfficiencyChoice, confirmedSalary: inputs.confirmedSalary };
   if (validation.sufficient && !validation.isBrlExhausted) return { ...out, isTaxEfficient: true, taxEfficiencyChoice: 'efficient' };
   if (!choice) return null;
+  // (7.32.0) nothing to top up from (an ISA and savings of £0): the top-up is not one of the choices
+  if (choice === 'increase' && noTopUpPot(held)) return null;
   if (choice === 'increase') return { ...out, taxEfficiencyChoice: choice, isaSavingsAllocation: isaCalc.isaNeeded, isTaxEfficient: true };
   if (choice === 'reduced') return { ...out, taxEfficiencyChoice: choice, confirmedSalary: inputs.brl, isaSavingsAllocation: 0, isTaxEfficient: true };
   if (choice === 'inefficient') return { ...out, taxEfficiencyChoice: choice, isaSavingsAllocation: 0, isTaxEfficient: false };

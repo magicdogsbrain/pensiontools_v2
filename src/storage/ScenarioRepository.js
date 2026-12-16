@@ -58,6 +58,7 @@ import { isaBoxOf } from '../reading/money.js';
 import { partnerOf } from '../services/HouseholdLink.js';
 import { withV7Keys } from '../services/SaverPayIn.js';
 import { LOG_ROOT, logOf } from '../services/WayChange.js';
+import { FACT_LOG } from '../services/FactChange.js';
 import { heldStatementOf } from '../services/MovingByClass.js';
 import { typedHeldPatch } from '../services/HeldToday.js';
 import { todayOf, dayKeyOf } from '../reading/clock.js';
@@ -928,6 +929,26 @@ export async function saveActiveWayChange(patch) {
   const asLoaded = await getActiveScenarioAsStored();
   const before = logOf(asLoaded).length;
   if (!(patch && Array.isArray(patch[LOG_ROOT]) && patch[LOG_ROOT].length === before + 1) || !isLockedSettings(storedOf(scenario).decision)) throw new PlanLockedError([LOG_ROOT]);
+  const keys = lockedPlanWriteRefusal(asLoaded, patch, getDefaultStressSettings());
+  if (keys) throw new PlanLockedError(keys);
+  await saveGuardedWrite(scenario.id, patch);
+  invalidateScenarioCache();
+  dropStalePlanCopies();
+}
+
+/**
+ * A fact put right on a locked plan (services/FactChange.js): `patch` is the write FactChange.factChangePatch builds (the Stress
+ * settings and the fact log with one entry more), checked here against the plan as this tab loaded it and again by the store,
+ * exactly as the way of drawing's change is (saveActiveWayChange, the same function with its own log).
+ * @returns {Promise<void>} throws PlanLockedError (nothing written) when refused
+ */
+export async function saveActiveFactChange(patch) { await saveLoggedChange(patch, FACT_LOG); }
+async function saveLoggedChange(patch, root) {
+  const scenario = await getActiveScenarioAsync();
+  if (!scenario) throw new Error('No active scenario');
+  if (isClosedPlan(scenario) || (scenario && scenario.closedAt != null)) throw new PlanLockedError([root], { closed: true });
+  const asLoaded = await getActiveScenarioAsStored();
+  if (!(patch && Array.isArray(patch[root]) && patch[root].length === logOf(asLoaded, root).length + 1) || !isLockedSettings(storedOf(scenario).decision)) throw new PlanLockedError([root]);
   const keys = lockedPlanWriteRefusal(asLoaded, patch, getDefaultStressSettings());
   if (keys) throw new PlanLockedError(keys);
   await saveGuardedWrite(scenario.id, patch);

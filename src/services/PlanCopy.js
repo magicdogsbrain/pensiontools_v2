@@ -88,7 +88,7 @@ export function copyOf(source, name, { carryHistory = true, now } = {}) {
   }
   // the log of changes to the way of drawing and the mix (7.19.0, WayChange.js) belongs to the records it was made against:
   // a copy locked anew with them keeps it (their months read it, WayChange.countsUnderLock); a draft copy has none
-  if (!isLocked(data)) delete data.strategyLog;
+  if (!isLocked(data)) { delete data.strategyLog; delete data.factLog; }   // (the facts put right under the lock, FactChange.js: the same)
   const copySt = isObj(data.stressTool) && isObj(data.stressTool.settings) ? data.stressTool.settings : null;
   if (copySt && !isLocked(data)) {
     const patch = { ...(isChargesPct(copySt.chargesPct) ? {} : { chargesPct: chargesPctOf(copySt) }), ...(isIsaGrowth(copySt.isaGrowth) ? {} : { isaGrowth: DEFAULT_ISA_GROWTH }) };

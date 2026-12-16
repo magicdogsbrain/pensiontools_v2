@@ -173,6 +173,7 @@ const WHERE = 'where-am-I carries the parts of what was taken this tax year besi
 const PARTS = { 'own.now.where': WHERE };
 const CAPPED = 'the month\'s line of what comes from the pension is the withdrawal, never more than is taken (7.32.0): here the plan\'s figure for the month is above what the month withdraws';
 const AFTER = { 'own.after.review': TAKEN, 'own.after.where': WHERE };
+const SETUP = 'the month this tax year was set up at says which figure is from the pension before tax and which after tax';
 const TAKEN_ALL = { 'own.now.review': TAKEN, ...PARTS, ...AFTER };
 export const MOVED = Object.freeze({
   // on a gilt ladder: the Review reads the pension by class from the newer statement and sets it beside what the plan holds;
@@ -200,6 +201,11 @@ export const MOVED = Object.freeze({
   'stored closed.json': TAKEN_ALL,
   'stored locked-ladder-before-kept-yield.json': TAKEN_ALL,
   'stored locked-with-months.json': TAKEN_ALL,
+  // (F2) the Review's line for the month this tax year was set up at says which figure is from the pension before tax and
+  // which after tax; the figures are the same
+  'corpus 06-pre-6.4-no-timing.json': { 'own.now.review': SETUP, 'own.after.review': SETUP },
+  'corpus 08-dotted-keys.json': { 'own.now.review': SETUP, 'own.after.review': SETUP, 'ladder.now.review': SETUP, 'ladder.after.review': SETUP },
+  'stored locked-before-charges.json': { 'own.now.review': SETUP, 'own.after.review': SETUP },
   'corpus 05-saver-committed.json': { ...PARTS, ...AFTER },
   'stored saver-from-answer.json': { ...PARTS, ...AFTER }
 });

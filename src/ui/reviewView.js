@@ -122,6 +122,9 @@ function whereSection(rv) {
 /** Whether what is held differs from what the plan holds today (src/services/HeldAgainstPlan.js), on a way that pays by contract. */
 const heldDiffersOf = (rv) => !!(rv && rv.heldVsPlan && rv.heldVsPlan.differs);
 
+/** (7.32.0) The link from the block to the card where a locked plan says what it holds today. */
+export const HELD_SAY_LINK = 'Not right? You can say what you hold.';
+
 /** The one sentence under the two columns: the page's figures are the plan's. */
 export const HELD_PLAN_SENTENCE = 'The chance and the figures on this page are worked out on what your plan holds, not on what you hold.';
 
@@ -159,6 +162,8 @@ export function heldSection(rv) {
   let h = lead('What you hold differs from what your plan holds today' + (when ? ' (what you hold is ' + when + ')' : '') + '.', ' data-rv-held="1"');
   h += table(['', 'Your plan holds today', 'You hold'], rows, ' data-rv-held-table="1"');
   h += '<p class="hint">' + esc(planHoldsWords(V.plan)) + '</p>';
+  // (7.32.0) a locked plan that is not closed: the card "What you hold today" on Stress tester → Settings (src/ui/heldSayUi.js)
+  if (rv.facts && rv.facts.canPutRight) h += '<p class="rv-noprint" style="margin:4px 0 0;"><a href="#" class="rv-fact-link" data-held-link="1" data-on-click="openHeldCard(); return false;">' + esc(HELD_SAY_LINK) + '</a></p>';
   // (7.28.0) on a gilt ladder plan, the test run a second time on what is held, beside the plan's own (src/ui/heldTest.js)
   const T = rv.heldTest;
   if (T && T.state === 'done' && T.plan && T.held) return h + heldTestHtml(T, rv.tryFall ? tryFormHtml(rv) : '');

@@ -95,6 +95,12 @@
  *      its one path (ScenarioRepository.saveActiveTakingNow / removeActiveTakingNow, the Review's Keep and Stop). Writable on
  *      a locked plan; never with anything else in the same write, tab and store alike (takingWriteRefusal); frozen once the
  *      plan is closed (PlanClosed.FROZEN_WHEN_CLOSED);
+ *    - what you hold today, said on a locked plan (7.32.0, `heldNow` with `from: 'typed'`, HeldToday.statedHeldPatch): a dated
+ *      statement of what the pension holds by kind (and the ISA and the taxable account), written whole by its one path
+ *      (ScenarioRepository.saveActiveHeldStated, the card "What you hold today" on Stress tester → Settings). Writable on a locked
+ *      plan; never with anything else in the same write, tab and store alike (heldWriteRefusal); frozen once the plan is closed
+ *      (PlanClosed.FROZEN_WHEN_CLOSED). The saved list's own statement (`from: 'saved-list'`, written with `holdings`) goes as it
+ *      always did. What each ladder year will pay stays on Moving (`transition.funded`), which the lock never froze;
  *    - the saved-plan migrations (storage/migrations.js). They write through FirestoreService directly (not through
  *      saveScenario) and keep their own rules: no key of a locked plan's Decision settings, and from step 2 no key of
  *      its Stress settings.
@@ -229,6 +235,35 @@ export function takingTabRefusal(plan, data) {
   return bad.length ? [...new Set(bad)].sort() : null;
 }
 
+/**
+ * What you hold today, said on a locked plan (7.32.0, HeldToday.statedHeldPatch): its one key. On a locked plan a write that
+ * carries a typed statement (`heldNow` with `from: 'typed'`), or reaches into the statement by a dotted path, carries nothing
+ * else but the stamp (lastModified), tab and store alike: the keys beyond, or null. A plan not locked keeps its writers as they
+ * were (the Settings pots, the saved list with its statement); the saved list's own statement goes with the list on any plan.
+ * A closed plan refuses any change of it (PlanClosed.closedPlanRefusal).
+ */
+export const HELD_KEYS = Object.freeze(['heldNow']);
+export const writeTouchesHeld = (data) => !!data && typeof data === 'object' && Object.keys(data).some((k) => k === 'heldNow' || k.startsWith('heldNow.'));
+export function heldWriteRefusal(plan, data) {
+  if (!writeTouchesHeld(data) || !isLockedSettings(plan && plan.decisionTool && plan.decisionTool.settings)) return null;
+  const keys = Object.keys(data);
+  const dotted = keys.filter((k) => k.startsWith('heldNow.'));
+  const typed = isObj(data.heldNow) && data.heldNow.from === 'typed';
+  if (!typed && !dotted.length) return null;
+  const bad = [...dotted, ...keys.filter((k) => k !== 'lastModified' && !HELD_KEYS.includes(k) && !k.startsWith('heldNow.'))];
+  return bad.length ? [...new Set(bad)].sort() : null;
+}
+
+/**
+ * The tab's own check before it writes what you hold (ScenarioRepository.saveActiveHeldStated), against its copy of the plan: the
+ * statement and nothing with it, and nothing on a closed plan — the writes the store refuses (lockedPlanWriteRefusal). Or null.
+ */
+export function heldTabRefusal(plan, data) {
+  const bad = [...(heldWriteRefusal(plan, data) || [])];
+  if (isClosedPlan(plan) || (!!plan && plan.closedAt != null)) bad.push(...(closedPlanRefusal(plan, data) || ['heldNow']));
+  return bad.length ? [...new Set(bad)].sort() : null;
+}
+
 /** The keys of the Decision copy's "Declining with age" rewrite (allowed only as that exact rewrite). */
 export const DECLINING_BAKE_KEYS = Object.freeze(['targetSchedule', 'spendingProfile', 'spendingMigratedFrom']);
 
@@ -336,7 +371,7 @@ export function writeTouchesLockedParts(data) {
  * plan is open) goes as it always did, with no read of the stored plan's rules.
  */
 export function writeNeedsGuard(storedPlan, data) {
-  return writeTouchesLockedParts(data) || writeTouchesLog(data) || writeTouchesLog(data, FACT_LOG) || writeTouchesClosure(data) || writeTouchesTaking(data) || (!!storedPlan && storedPlan.closedAt != null && writeTouchesClosedParts(data))
+  return writeTouchesLockedParts(data) || writeTouchesLog(data) || writeTouchesLog(data, FACT_LOG) || writeTouchesClosure(data) || writeTouchesTaking(data) || writeTouchesHeld(data) || (!!storedPlan && storedPlan.closedAt != null && writeTouchesClosedParts(data))
     || (!!storedPlan && storedPlan.before != null && (writeTouchesMonths(data) || writeTouchesSaverMonths(data)));
 }
 
@@ -373,7 +408,7 @@ export function lockedPlanWriteRefusal(plan, data, stressDefaults, { now = null 
   const before = { stress: plan?.stressTool?.settings, decision: plan?.decisionTool?.settings, strategy: plan?.strategy };
   // The close (PlanClosed.js): its two keys once, on any plan; on a closed plan, nothing it froze.
   const closed = isClosedPlan(plan) || (!!plan && plan.closedAt != null);
-  const closure = [...(closureRefusal(plan, data) || []), ...(closed ? closedPlanRefusal(plan, data) || [] : []), ...(successorRefusal(plan, data) || []), ...(takingWriteRefusal(data) || [])];
+  const closure = [...(closureRefusal(plan, data) || []), ...(closed ? closedPlanRefusal(plan, data) || [] : []), ...(successorRefusal(plan, data) || []), ...(takingWriteRefusal(data) || []), ...(heldWriteRefusal(plan, data) || [])];
   // The log of changes (7.19.0, WayChange.js): never edited or removed; one entry more only on a locked plan, not closed.
   const locked = isLockedSettings(before.decision);
   const log = logWriteOf(plan, data, { locked, closed });

@@ -19,9 +19,22 @@ import { createHash } from 'node:crypto';
 import { JSDOM } from 'jsdom';
 import { variants, CORPUS_NOW } from './helpers/heldCorpus.js';
 import { joPlan, withMonth, samPlan, patPlan, reviewPage, JO_NOW } from './helpers/joHeld.js';
+import { testTodayOf } from '../src/reading/testToday.js';
+import { contextFor } from '../src/reading/context.js';
+import { enginePlanOf } from '../src/reading/gather.js';
 
 const FIXTURE = 'tests/fixtures/whatYouTake-before.json';
 const sha = (x) => createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 16);
+
+/**
+ * (7.32.0) A plan whose test today is on what is held (a gilt ladder way, drawing, with a dated reading of the pension by
+ * kind): the Review's answer is that test, said so, and every run on the page carries `held`
+ * (tests/heldIsTheAnswer.test.js, tests/heldIsTheAnswer.identity.test.js). Its page moves.
+ */
+const HELD_732 = 'the test today is on what is held (7.32.0): a gilt ladder way, drawing, with a reading of the pension by kind; the Review says so and runs every test on it';
+const onHeld = (c) => { try { return !!testTodayOf(c.plan, contextFor(c.plan, { now: c.now }), { planOf: (s) => enginePlanOf({ settings: s, now: c.now.toISOString() }) }).held; } catch { return false; } };
+/** (7.32.0) How short the futures that fall short are: a new sentence wherever they are counted, taken out here. */
+const HOW_SHORT = '[data-rv-how-short], [data-fh-how-short], [data-test-today-how-short]';
 
 function cases() {
   const out = variants().map((v) => ({ ...v, now: CORPUS_NOW }));
@@ -41,6 +54,7 @@ async function pageOf(c) {
     const d = new JSDOM('<div id="b">' + P.html + '</div>').window.document;
     const take = d.querySelectorAll('[data-rv-take]').length, tryLine = d.querySelectorAll('[data-rv-try]').length;
     d.querySelectorAll('[data-rv-take], [data-rv-try]').forEach((x) => x.remove());
+    d.querySelectorAll(HOW_SHORT).forEach((x) => x.remove());
     // the quiet links to the facts card on a locked plan ("Not right? You can put it right.", src/ui/factReviewView.js) came
     // with the same release and are pinned by tests/factsUnderLock.identity.test.js: taken out here, with the space before each
     d.querySelectorAll('a[data-fact-link]').forEach((a) => { const b = a.previousSibling; if (b && b.nodeType === 3) b.textContent = b.textContent.replace(/\s+$/, ''); a.remove(); });
@@ -68,13 +82,17 @@ const CANNOT = ['walk households-a.json home 1 (full-il-gilt)', 'walk households
 if (process.env.UPDATE_7300_BEFORE !== '1') describe('7.30.0: every page 7.28.0 drew, on every plan, but for the two quiet lines', () => {
   it('every case here was read on 7.28.0 too', () => { expect(Object.keys(BEFORE).sort()).toEqual(CASES.map((c) => c.name).sort()); });
   for (const c of CASES) {
-    it(c.name, async () => {
+    const held = onHeld(c);
+    it(c.name + (held ? ' (moves: ' + HELD_732 + ')' : ''), async () => {
       const P = await pageOf(c);
       expect(P.threw, P.threw).toBeUndefined();
       const was = BEFORE[c.name];
-      if (CANNOT.includes(c.name)) { expect(P.text).toContain('So it cannot be bought, and there is no chance to show.'); expect(P.rv.lastsState).toBe('failed'); }
-      else expect(sha(P.text)).toBe(was.page);
-      expect(P.heldJobs).toBe(was.heldJobs);
+      if (held) { expect(sha(P.text), 'moves').not.toBe(was.page); expect(P.heldJobs).toBeGreaterThan(0); }
+      else {
+        if (CANNOT.includes(c.name)) { expect(P.text).toContain('So it cannot be bought, and there is no chance to show.'); expect(P.rv.lastsState).toBe('failed'); }
+        else expect(sha(P.text)).toBe(was.page);
+        expect(P.heldJobs).toBe(was.heldJobs);
+      }
       expect(P.drawJobs).toBe(0);
       // the quiet lines: on a gilt ladder way in its drawing years only, once each at most; nothing is in force or tried
       const rv = P.rv || {};

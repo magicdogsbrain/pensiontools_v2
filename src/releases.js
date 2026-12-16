@@ -49,7 +49,49 @@ function ownTotalApart(sc) {
   return Math.round(+sp.sippTotal) !== Math.round(typed);
 }
 
+/** (7.27.0) A plan on a way that pays by contract (a gilt ladder, the ladder with rotation, the whole schedule bought up front) with months recorded. */
+const CONTRACT_WAYS = ['full-il-gilt', 'gilt-rotation', 'floor-the-schedule'];
+function contractWithMonths(sc) {
+  const ss = sc.stressTool && sc.stressTool.settings && typeof sc.stressTool.settings === 'object' ? sc.stressTool.settings : {};
+  const h = sc.decisionTool && Array.isArray(sc.decisionTool.history) ? sc.decisionTool.history : [];
+  return CONTRACT_WAYS.includes(ss.strategyId) && h.some((r) => r && typeof r === 'object' && r.date);
+}
+
 export const RELEASES = [
+  {
+    version: '7.27.0', date: '2026-12-16', engineVersion: ENGINE_VERSION,
+    title: 'On a gilt ladder plan, your month’s record can say what you hold',
+    summary: 'A way of drawing is a plan; what you hold is a fact, and the two can differ. On a gilt ladder plan the month’s record asked only the total and the cash, and counted everything else as gilts, so shares were written down as gilts and every page read them so. The record now has two more boxes, both optional: shares, and other holdings such as gold. The gilts are the rest. Your saved month, the Review, Moving and a later lock all read the same figures. When what you hold differs from what your plan holds today, the Review shows the two side by side and says that its figures are worked out on what your plan holds.',
+    changes: [
+      'Decision Tool, Monthly Entry: on the Full index-linked gilt ladder, Gilt ladder + rotation and Floor the schedule, you can now give your shares, and where you have some, your other holdings. Left empty, the month is recorded exactly as before. Entering by type shows the shares box too.',
+      'The boxes are filled from your last record, or from what you last said you hold when that is newer, and the note under them says which.',
+      'The month’s result: when your cash is less than what your plan sets aside for its cash years and you hold shares or other holdings, it says both figures, for example “Your plan pays the next 18 months from cash it sets aside: £54,000. You hold £20,000 in cash and £150,000 in shares.” It does not say what to sell.',
+      'The Review: a short block after “Where you are now”, shown only when what you hold differs from what your plan holds today by more than a twentieth of your pension, with the two side by side in pounds and one sentence saying the page’s figures are worked out on what your plan holds.',
+      'Where your record says you hold something other than the plan’s gilts and cash, the month’s result, the Review, Moving and the plan document speak of your plan’s gilts and cash (“your plan’s gilt”, “the cash your plan sets aside”), not of yours.'
+    ],
+    corrections: [
+      'On a gilt ladder plan, shares in the pension were recorded as gilts, so the Review could say “bonds” where Moving said “shares” on the same day, and a later lock on another way started from “Equity £0”. A month recorded with your shares now gives the same figures on every page and in the lock.'
+    ],
+    effects: {
+      budget: [],
+      stress: ['A lock made from a month recorded with shares or other holdings starts from those figures. Every other plan reads as before.'],
+      strategies: [],
+      decision: ['On a gilt ladder plan, months recorded before kept everything that was not cash as gilts; they stay as they were. From your next month you can say what else you hold. What the plan pays each month is worked out as before.'],
+      accumulation: [],
+      household: []
+    },
+    actions: ['On a gilt ladder plan, if your pension holds shares or other holdings, you can give them in your next month’s record.'],
+    notes: [
+      'The arithmetic of each way of drawing is unchanged, so the engine version a plan is locked with stays the same.',
+      'The chance and the futures are still worked out on what your plan holds. A test run on what you hold is not part of this release.',
+      'A platform shows gilts at the day’s price and the plan counts them at its yield, so the two can differ a little even when you hold the plan’s gilts.'
+    ],
+    affects(scenario) {
+      const sc = scenario && typeof scenario === 'object' ? scenario : {};
+      if (!contractWithMonths(sc)) return [];
+      return ['This plan’s months so far recorded everything in the pension that was not cash as gilts. Your next month can say what else you hold: shares, and other holdings.'];
+    }
+  },
   {
     version: '7.26.2', date: '2026-12-16', engineVersion: ENGINE_VERSION,
     title: 'A gilt ladder chosen while still saving is bought from the pots you will have',

@@ -82,6 +82,67 @@ function inDrawingYears(sc) {
 
 export const RELEASES = [
   {
+    version: '7.32.0', date: '2026-12-16', engineVersion: ENGINE_VERSION,
+    title: 'Your plan is tested on what you hold, and the Decision tool’s figures agree',
+    summary: 'On a gilt ladder plan you are living on, every page now tests what you actually hold, from your latest record or statement. Gilts you already hold are no longer priced as if bought again that day, so a move in gilt prices alone does not change the answer, and where futures fall short the page says how short. A locked plan can be told what its pension holds today without unlocking it. In the Decision tool, what you have taken this tax year has one meaning and one label wherever it shows.',
+    changes: [
+      'On a gilt ladder plan you are drawing on, with a dated record or statement of what your pension holds by kind, these all give one answer, the test on what you hold, and each says so: the Review; the Stress tester (Will it last?, History, Scenarios, Try the bad years, the year-by-year table); From here as it opens; the Strategies row and page for your own way; Try a strategy as it opens; and the plan document’s “Where you are”.',
+      'The gilts you hold are set against your plan’s ladder at one set of gilt prices (the real-yield curve built into the site, with its date), in the test and in the Review’s table of what you hold beside what your plan holds.',
+      'The Review’s block leads with “As you hold it”, with “If you held what your plan holds” beside it. There is no block when what you hold matches the plan.',
+      'Where futures of a gilt ladder plan fall short, the page says how short: the tax years and, for the middle future, the shortfall in pounds a year and as a share of that year’s income from the pension. Futures that are short for some years and then paid again are said apart from those that stay short.',
+      'Trying another way of drawing, or other pots, tests moving to them today, and says so. Changing only the income or the years keeps the test on what you hold.',
+      'Stress tester → Settings on a locked plan has a new card, “What you hold today”. It shows what every page reads as held and where that comes from, and lets you say what your pension, ISAs and taxable account hold today, by kind. Your plan is unchanged, and a month recorded later replaces it.',
+      'A plan locked part-way through a tax year is priced from that day: the payments left in the tax year and the years after. Its plan document says so, and the first row of its year-by-year table is the part year, with what your records show was taken before.',
+      'A lock that is refused because the way of drawing cannot be bought on today’s figures says so in the words every other page uses.',
+      'What you have taken this tax year has one label a figure: “From your pension this tax year”, “From your pots this tax year”, and “Income this tax year before tax” with what it is made of. Monthly Entry, History, the plan document and the Review show the same figures.',
+      'When the tax-year set-up takes a different monthly amount from your pension than your plan pays, it says why in one sentence: other income you gave, prices since the plan began, or an income you typed.',
+      'The tax-year set-up offers what you said you take from your pension beside your plan’s figure. It is used only if you choose it.',
+      'A month’s withdrawal from your pension is one line under “Where it comes from”, with what your plan sets against it said apart.',
+      'The figures filled in for a new month name the month they came from. After a lock that was refused, Monthly Entry says why no month can be recorded.'
+    ],
+    corrections: [
+      'A gilt ladder plan could read “cannot be bought”, or show a lower chance, only because gilt prices had moved since the plan was locked: gilts already held were priced as if bought again that day. They are now tested as held.',
+      'The Stress tester’s result card on a gilt ladder plan said every year was bought today with no uncertainty, whatever the plan held.',
+      'An income step typed in its box before locking was saved only in part, so a plan document could show one figure in its income steps and another in its years.',
+      'The tax-year set-up used the Decision tool’s own copy of the State Pension, not the one the plan is tested on, so a State Pension put right on a locked plan did not reach it.',
+      'With £0 in ISAs and savings, the tax-year set-up could still propose a top-up from them.',
+      'This period showed “0%” for an amount that cannot be bought. It now says so in words.',
+      'A month’s “Where it comes from” could show more from the pension than was withdrawn, when other income paid part of the month.',
+      'A figure typed as what you hold was called “your record” in the Review and in the plan document’s “Where you are”.',
+      'After a plan was locked on what you said you hold, its split by kind was no longer read until a month was recorded.',
+      'The pension by kind could name a month not yet lived when several months were recorded at once.'
+    ],
+    effects: {
+      budget: [],
+      stress: [
+        'Gilt ladder plans (full, or with rotation) that are being drawn on and have a dated record or statement by kind: the chance shown may change, because it is now worked out on what you hold. Other gilt ladder plans show the same chance, and say how short the futures that fall short are.',
+        'Locked plans gain the card “What you hold today” in Settings. Nothing changes until you use it.',
+        'A plan locked from now on part-way through a tax year is priced from that day. Plans already locked, and their documents, are not rewritten.',
+        'A plan not yet locked whose income step was saved in part is put right the next time its Settings are saved.'
+      ],
+      strategies: ['On a gilt ladder plan, the row and page for your own way read the test on what you hold. Other ways stay “if you moved to this today”.'],
+      decision: [
+        'No recorded month changes, and no locked setting changes. The labels and sentences around what you have taken are new; the figures are the same.',
+        'A tax year not yet set up counts the State Pension your plan counts, from the date it starts.'
+      ],
+      accumulation: [],
+      household: []
+    },
+    actions: ['If you live on a gilt ladder plan and your last recorded month does not say what your pension holds by kind, you can say it on the new card in Stress tester → Settings, so that every page tests what you hold.'],
+    notes: [
+      'The arithmetic of each way of drawing is unchanged, so the engine version a plan is locked with stays the same.',
+      'Not yet done: Pots & Valves and Buckets are still tested from their pots as a whole, not from what is held by kind. A plan that is unlocked and locked again is still priced as if its gilts were bought that day.'
+    ],
+    affects(scenario) {
+      const sc = scenario && typeof scenario === 'object' ? scenario : {};
+      const ss = sc.stressTool && sc.stressTool.settings && typeof sc.stressTool.settings === 'object' ? sc.stressTool.settings : {};
+      const out = [];
+      if (['full-il-gilt', 'gilt-rotation'].includes(ss.strategyId) && inDrawingYears(sc)) out.push('This plan is on a gilt ladder and in its drawing years, so every page now tests it on what you hold, from your latest record or statement by kind.');
+      if (sc.decisionTool && sc.decisionTool.settings && sc.decisionTool.settings.locked && sc.closedAt == null) out.push('This plan is locked, so Stress tester → Settings now has a card for saying what you hold today without unlocking it.');
+      return out;
+    }
+  },
+  {
     version: '7.31.0', date: '2026-12-16', engineVersion: ENGINE_VERSION,
     title: 'Put a fact right on a locked plan without unlocking it',
     summary: 'A locked plan keeps your income, your start and your way of drawing as you set them. The facts it is tested on can still be wrong, or change: a final-salary pension that is already being paid, a new State Pension forecast, money you expect later, other income. You can now put those right on a locked plan without unlocking it. Each change is dated and listed under your plan document, which is kept as it was, and your recorded months are untouched.',

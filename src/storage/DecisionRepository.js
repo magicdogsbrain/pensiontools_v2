@@ -638,7 +638,10 @@ export async function wipeAllDecisionData() {
 export async function getStatePensionForTaxYear(taxYear) {
   const settings = await getDecisionSettingsAsync();
   const allTaxYears = await getAllTaxYearsAsync();
-  // The reading itself is pure since 7.2.0 (the new app's Month by month reads a saved plan with it too).
-  const { statePensionInfoFor } = await import('../utils/StatePensionUtils.js');
-  return statePensionInfoFor(settings, allTaxYears, taxYear);
+  // (7.32.0) the State Pension the plan's test counts, read from the plan open (src/reading/setUpStatePension.js): never the
+  // Decision settings' copy alone, which a locked plan keeps as locked and "the full amount" never filled in. Nothing is
+  // written; with no plan to read, the settings as before.
+  const sc = await getActiveScenarioAsync().catch(() => null);
+  const { planStatePensionInfo } = await import('../reading/setUpStatePension.js');
+  return planStatePensionInfo(sc, allTaxYears, taxYear, { now: todayOf() }, settings);
 }

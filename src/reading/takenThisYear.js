@@ -13,7 +13,8 @@
  *   takenThisYearOf(records, { key | year, before? }) → { key, year, label, months, n, pension, isa, gia, recycled, pots,
  *       statePension, otherIncome, other, income }
  *     the records of one tax year ('26/27', or the year it begins), each month once (the first record of a month, as History
- *     reads them); `before` ('YYYY-MM'): only the months before it ("before this month"). Summed in pence, rounded once.
+ *     reads them); `before` ('YYYY-MM'): only the months before it ("before this month"). Each month in whole pounds, as
+ *     the pages show a month, so the pension before this month and this month's add up to the year's.
  *   incomeWords(t)   "Income this tax year before tax: £22,560 (£21,600 from your pots and £960 of other income)."
  *   potsWords(t)     "From your pots this tax year: £21,600 (£20,000 from your pension and £1,600 from your ISAs)."
  *
@@ -21,7 +22,8 @@
  */
 
 const num = (v) => (v == null || v === '' || !Number.isFinite(+v) ? 0 : +v);
-const pence = (v) => Math.round(num(v) * 100);
+/** Each month in whole pounds, as every page shows a month: so the months a page shows add up to the year it shows. */
+const pence = (v) => Math.round(num(v)) * 100;
 const YM = /^(\d{4})-(\d{2})/;
 const pad = (n) => String(n).padStart(2, '0');
 

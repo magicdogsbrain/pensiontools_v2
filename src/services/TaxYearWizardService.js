@@ -16,7 +16,8 @@ import {
   isYearSetupComplete,
   getHistoryAsync
 } from '../storage/DecisionRepository.js';
-import { getActiveStressSettings } from '../storage/ScenarioRepository.js';
+import { getActiveStressSettings, getActiveScenarioAsync } from '../storage/ScenarioRepository.js';
+import { spSettingsOfPlan } from '../reading/setUpStatePension.js';
 import { wizardDataFrom } from './TaxYearSetUp.js';
 
 export * from './TaxYearSetUp.js';
@@ -90,8 +91,10 @@ export async function getWizardData(selectedMonth) {
   // the records, for the share of each payment that is tax-free (7.12.0: the month's own rule, FlexibleAccess.taxFreeFractionOf)
   let history = []; try { history = await getHistoryAsync({ limit: 1000 }); } catch (e) { history = []; }
   const ctx = wizardDataFrom(selectedMonth, { settings, stressSettings, existingConfig: await getTaxYearConfigAsync(taxYear), allTaxYears: await getAllTaxYearsAsync(), statePensionInfo: await getStatePensionForTaxYear(taxYear), history });
-  // the plan's own State Pension a year, so the line says "no amount" only when the plan holds none
-  const w = +(stressSettings && stressSettings.spWeeklyAmount) || +(settings && settings.spWeeklyAmount) || 0;
-  ctx.planSpYearly = +(settings && settings.statePension) > 0 ? +settings.statePension : w > 0 ? Math.round(w * 52) : 0;
+  // the plan's own State Pension a year, so the line says "no amount" only when the plan holds none: (7.32.0) the one the plan's
+  // test counts (src/reading/setUpStatePension.js), else the settings' figures as before
+  const sp = spSettingsOfPlan(await getActiveScenarioAsync().catch(() => null));
+  const w = sp ? sp.spWeeklyAmount : sp === null ? 0 : +(stressSettings && stressSettings.spWeeklyAmount) || +(settings && settings.spWeeklyAmount) || 0;
+  ctx.planSpYearly = sp !== undefined ? (w > 0 ? Math.round(w * 52) : 0) : +(settings && settings.statePension) > 0 ? +settings.statePension : w > 0 ? Math.round(w * 52) : 0;
   return ctx;
 }

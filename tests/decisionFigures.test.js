@@ -1,0 +1,187 @@
+/**
+ * The Decision tool's figures agree with each other and say what they are (7.32.0). Every person and figure is made up.
+ *
+ * Jo (tests/helpers/joHeld.js): 63, a gilt ladder with rotation, locked; here with £120 a month of other income in 2026/27 and
+ * September, October and November 2026 recorded; December 2026 is the month being worked out.
+ *
+ *   1. One meaning a figure, one label a figure: the pension before this month + this month's pension = the pension this tax
+ *      year; the pots = pension + ISA + savings taken; income before tax = pots + other income — Monthly Entry, History, the
+ *      plan document and the Review agree, and each label appears with one figure only.
+ *   3. The set-up counts the State Pension the plan's test counts, from the date it starts: "my forecast", "the full amount",
+ *      a State Pension put right under the lock; a plan with none says none. The Decision settings and their checksum stay.
+ *   7. The pre-fill names the month its figures are from, never "last month" for the month being worked out.
+ */
+import { describe, it, expect } from 'vitest';
+import { joPlan, at, lockOn } from './helpers/joHeld.js';
+import { monthInputsOf, decideMonth, recordOf } from '../src/services/MonthDecision.js';
+import { defaultTaxYearConfig } from '../src/models/TaxYear.js';
+import { takenThisYearOf, TAKEN_LABELS, incomeWords, potsWords } from '../src/reading/takenThisYear.js';
+import { drawnFromRecords, ladderPosition } from '../src/services/LadderPosition.js';
+import { overTheYearsOf } from '../src/services/OverTheYears.js';
+import { overTheYearsHtml } from '../src/ui/overTheYearsView.js';
+import { whereAmIFor, effectiveStressSettings } from '../src/services/PlanReading.js';
+import { whereAmIHtml } from '../src/ui/components/PlanDocumentView.js';
+import { reviewBaseOf } from '../src/services/Review.js';
+import { sectionsOf } from '../src/ui/reviewView.js';
+import { contextFor } from '../src/reading/context.js';
+import { spSettingsOfPlan, planStatePensionInfo } from '../src/reading/setUpStatePension.js';
+import { statePensionLine } from '../src/services/TaxYearSetUp.js';
+import { factChangePatch } from '../src/services/FactChange.js';
+import { applyPatch } from '../src/answers/plan/lock.js';
+import { decisionSettingsChecksum } from '../src/services/PlanCommit.js';
+import { RULES } from '../src/answers/shared/rules.js';
+
+const DEC = new Date(2026, 11, 16, 12, 0, 0);
+const text = (html) => String(html || '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+const pounds = (v) => '£' + Math.round(v).toLocaleString('en-GB');
+
+/** One month recorded as the Decision tool's Calculate and Save keep it (gilts and cash only), on that month's own day. */
+function record(plan, month, { total, cash }) {
+  const [y, m] = month.split('-').map(Number);
+  const now = new Date(y, m - 1, 28, 12, 0, 0);
+  return at(now, () => {
+    const I = monthInputsOf(plan, { now });
+    const d = decideMonth(I, month, { equity: 0, bond: total - cash, cash, isa: 0, diversifier: 0, gia: 0 }, { taxYears: I.taxYears });
+    const rec = recordOf(d, I.settings);
+    const h = Array.isArray(plan.decisionTool.history) ? plan.decisionTool.history : [];
+    return { ...plan, decisionTool: { ...plan.decisionTool, history: [...h.filter((r) => r.date !== rec.date), rec].sort((a, b) => a.date.localeCompare(b.date)) } };
+  });
+}
+
+/** Jo with £1,440 a year of other income in 2026/27 and three months recorded. */
+function joWithMonths() {
+  let p = joPlan();
+  const ty = { ...p.decisionTool.taxYears };
+  ty['26/27'] = { ...(ty['26/27'] || defaultTaxYearConfig()), other: 1440 };
+  p = { ...p, decisionTool: { ...p.decisionTool, taxYears: ty } };
+  p = record(p, '2026-09', { total: 430000, cash: 30000 });
+  p = record(p, '2026-10', { total: 428000, cash: 27500 });
+  p = record(p, '2026-11', { total: 426000, cash: 25000 });
+  return p;
+}
+
+describe('1. one meaning a figure, one label a figure', () => {
+  const jo = joWithMonths();
+  const H = jo.decisionTool.history;
+  const t = takenThisYearOf(H, { key: '26/27' });
+
+  it('the reader: pots = pension + ISA + savings taken; income = pots + other income', () => {
+    expect(t.n).toBe(3);
+    expect(t.pension).toBeGreaterThan(0);
+    expect(t.other).toBe(360);   // £120 a month, three months
+    expect(t.pots).toBe(t.pension + t.isa + t.gia - t.recycled);
+    expect(t.income).toBe(t.pots + t.other);
+    // made-up records with an ISA draw and a recycle: the sums hold
+    const r = takenThisYearOf([{ date: '2026-05', sipp: 2000, isa: 300, giaDraw: 100, recycleNet: 50, other: 120, state: 0 }, { date: '2026-06', sipp: 2000, isa: 300, other: 120, state: 200 }], { year: 2026 });
+    expect(r).toMatchObject({ pension: 4000, isa: 600, gia: 100, recycled: 50, pots: 4650, other: 440, income: 5090 });
+    expect(potsWords(r)).toBe('From your pots this tax year: £4,650 (£4,000 from your pension, £600 from your ISAs and £100 from your ordinary investment account, less £50 paid back into your ISA).');
+    expect(incomeWords(r)).toBe('Income this tax year before tax: £5,090 (£4,650 from your pots and £440 of other income).');
+  });
+
+  it('Monthly Entry: the pension before this month + this month’s pension = the pension this tax year', () => {
+    const before = drawnFromRecords(H, 2026, '2026-12');
+    expect(before).toBe(t.pension);
+    const withDec = record(jo, '2026-12', { total: 424000, cash: 22500 });
+    const dec = withDec.decisionTool.history.find((h) => h.date.startsWith('2026-12'));
+    expect(takenThisYearOf(withDec.decisionTool.history, { key: '26/27' }).pension).toBe(before + Math.round(dec.sipp));
+    // the ladder card's box is that figure, under its one label
+    const lp = ladderPosition({ years: [{ Y: 2026, need: 30000, gross: 30000, from: 'cash', age: 63 }], orders: [] }, { today: DEC, records: H });
+    expect(lp.drawnThisYear).toBe(before);
+    expect(TAKEN_LABELS.pensionBefore).toBe('From your pension this tax year, before this month');
+  });
+
+  it('History, the plan document and the Review say the same figures, each under its one label', () => {
+    const o = overTheYearsOf(H);
+    const row = o.rows.find((r) => r.label === '2026/27');
+    expect(row.open).toBe(true);
+    expect(row.taken).toBe(t.pots);
+    const hist = text(overTheYearsHtml(o));
+    expect(hist).toContain(TAKEN_LABELS.potsColumn);
+    expect(hist).not.toMatch(/\bTaken\b/);
+
+    const w = at(DEC, () => whereAmIFor(jo, { now: DEC }));
+    expect(w.incomeThisYear).toMatchObject({ recorded: 3, drawn: t.income, pots: t.pots, other: t.other, pension: t.pension });
+    const strip = text(whereAmIHtml(w));
+    expect(strip).toContain(TAKEN_LABELS.income + ': ' + pounds(t.income) + ' (' + pounds(t.pots) + ' from your pots and ' + pounds(t.other) + ' of other income)');
+    expect(strip).not.toContain('taken before tax');
+
+    const ctx = contextFor(jo, { now: DEC, plans: [jo] });
+    const base = at(DEC, () => reviewBaseOf(jo, ctx, { settings: effectiveStressSettings(jo, { now: DEC }) }));
+    const where = text((sectionsOf(base).find((x) => x.id === 'where') || {}).html);
+    expect(where).toContain(TAKEN_LABELS.income + ': ' + pounds(t.income) + ' (' + pounds(t.pots) + ' from your pots and ' + pounds(t.other) + ' of other income)');
+    expect(where).not.toContain('taken before tax');
+
+    // each label with one figure only, across the four places
+    const all = [hist, strip, where].join(' ');
+    for (const label of [TAKEN_LABELS.income, TAKEN_LABELS.pensionBefore, TAKEN_LABELS.pots]) {
+      const figs = new Set([...all.matchAll(new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ':? (£[\\d,]+)', 'g'))].map((m) => m[1]));
+      expect(figs.size).toBeLessThanOrEqual(1);
+    }
+  });
+});
+
+describe('3. the set-up counts the State Pension the plan’s test counts, from the date it starts', () => {
+  it('my forecast: from its own date (May 2030), paid in full the year after, none the year before', () => {
+    const jo = joPlan();
+    expect(spSettingsOfPlan(jo, { now: DEC })).toEqual({ spStartDate: '2030-05-11', spWeeklyAmount: 216.85 });
+    const y0 = planStatePensionInfo(jo, {}, '29/30', { now: DEC });
+    const y1 = planStatePensionInfo(jo, {}, '30/31', { now: DEC });
+    const y2 = planStatePensionInfo(jo, {}, '31/32', { now: DEC });
+    expect(y0.amount).toBe(0);
+    expect(y1.startYm).toBe('2030-05');
+    expect(y1.amount).toBeGreaterThan(0);
+    expect(y1.amount).toBeLessThan(y2.amount);
+    expect(y2.monthlyFull).toBe(Math.round(216.85 * 52 / 12 * 100) / 100);
+    expect(statePensionLine(y1, '2030-04', 0, '30/31')).toMatch(/^State Pension: starts 11 May 2030, £940 a month \(£[\d,]+ this tax year\)\.$/);
+  });
+
+  it('the full amount with no date, and the Decision settings with no copy: counted from the tax year the runs start it', () => {
+    const jo = joPlan();
+    const checksum = decisionSettingsChecksum(jo.decisionTool.settings);
+    const ss = { ...jo.stressTool.settings, spWeeklyAmount: RULES.fullStatePensionWeekly, spStartDate: null };
+    const ds = { ...jo.decisionTool.settings }; delete ds.spStartDate; delete ds.spWeeklyAmount;
+    const kim = { ...jo, stressTool: { ...jo.stressTool, settings: ss }, decisionTool: { ...jo.decisionTool, settings: ds }, planDocument: { ...jo.planDocument, assumptions: { ...jo.planDocument.assumptions, spStartDate: null, spWeeklyAmount: RULES.fullStatePensionWeekly } } };
+    const sp = spSettingsOfPlan(kim, { now: DEC });
+    expect(sp).not.toBeNull();
+    expect(sp.spWeeklyAmount).toBe(RULES.fullStatePensionWeekly);
+    const Y = +sp.spStartDate.slice(0, 4);
+    expect(sp.spStartDate).toBe(Y + '-04-06');
+    const key = String(Y % 100).padStart(2, '0') + '/' + String((Y + 1) % 100).padStart(2, '0');
+    const info = planStatePensionInfo(kim, {}, key, { now: DEC });
+    expect(info.amount).toBeGreaterThanOrEqual(Math.round(RULES.fullStatePensionWeekly * 52) - 1);
+    expect(info.startYm).toBe(Y + '-04');
+    expect(statePensionLine(info, Y + '-04', 0, key)).not.toMatch(/not in your plan/);
+    expect(decisionSettingsChecksum(jo.decisionTool.settings)).toBe(checksum);
+  });
+
+  it('a State Pension put right under the lock: the set-up and the month read it; the Decision settings and checksum stay', () => {
+    const jo = joPlan();
+    const before = JSON.stringify(jo.decisionTool.settings);
+    const checksum = decisionSettingsChecksum(jo.decisionTool.settings);
+    const w = factChangePatch(jo, { kind: 'statePension', values: { spWeeklyAmount: 180, spStartDate: '2028-07-06' }, at: '2026-12-15T10:00:00.000Z' });
+    expect(w.ok).toBe(true);
+    const jo2 = applyPatch(jo, w.patch);
+    expect(JSON.stringify(jo2.decisionTool.settings)).toBe(before);
+    expect(decisionSettingsChecksum(jo2.decisionTool.settings)).toBe(checksum);
+    const info = planStatePensionInfo(jo2, {}, '28/29', { now: DEC });
+    expect(info.startYm).toBe('2028-07');
+    expect(info.monthlyFull).toBe(780);
+    expect(planStatePensionInfo(jo2, {}, '30/31', { now: DEC }).amount).toBeGreaterThanOrEqual(180 * 52);
+    expect(planStatePensionInfo(jo2, {}, '27/28', { now: DEC }).amount).toBe(0);
+    // the month the Decision tool works out reads the same: State Pension in the month from July 2028
+    const I = monthInputsOf(jo2, { now: new Date(2028, 6, 20, 12) });
+    const ty = { ...I.taxYears, '28/29': { ...defaultTaxYearConfig(), yearSetupComplete: true, startMonth: 4, confirmedSalary: 30000 } };
+    const d = at(new Date(2028, 6, 20, 12), () => decideMonth(I, '2028-07', { equity: 0, bond: 380000, cash: 20000, isa: 0, diversifier: 0, gia: 0 }, { taxYears: ty }));
+    expect(d.statePension).toBe(780);
+  });
+
+  it('a plan with none says none', () => {
+    const jo = joPlan();
+    const ss = { ...jo.stressTool.settings, spWeeklyAmount: 0, statePension: 0, spStartDate: null };
+    const pat = { ...jo, stressTool: { ...jo.stressTool, settings: ss }, planDocument: { ...jo.planDocument, assumptions: { ...jo.planDocument.assumptions, spWeeklyAmount: 0, spStartDate: null } } };
+    expect(spSettingsOfPlan(pat, { now: DEC })).toBeNull();
+    const info = planStatePensionInfo(pat, {}, '31/32', { now: DEC }, jo.decisionTool.settings);
+    expect(info.amount).toBe(0);
+    expect(statePensionLine(info, '2031-04', 0, '31/32')).toBe('State Pension: not in your plan. You can add your forecast under Settings.');
+  });
+});

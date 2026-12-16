@@ -30,7 +30,7 @@ import { decisionSettingsChecksum } from './PlanCommit.js';
 import { tentGlideForSettings } from './GlidepathService.js';
 import { deriveTiming, decisionAnchorYear, stoppedWorkOf } from './PlanTiming.js';
 import { runPositionOf } from './PlanFromToday.js';
-import { statePensionInfoFor } from '../utils/StatePensionUtils.js';
+import { planStatePensionInfo } from '../reading/setUpStatePension.js';
 import { strategyOf } from './PlanFromSeed.js';
 import { spendingSmileFactor } from './SpendingModel.js';
 import { effectiveStressSettings } from './PlanReading.js';
@@ -190,7 +190,9 @@ export function decideMonth(I, ym, pots, { history = I.history, taxYears = I.tax
   // after a logged change of the way or the mix (7.19.0, WayChange.monthDecisionSettings): the month reads them on a copy; the
   // record keeps the checksum of the Decision settings as stored (recordOf below), so no record reads as made under others
   const setup = engineSetup({ decisionSettings: I.settings, stressSettings: I.stressSettings, strategy: I.strategy, ...(I.now ? { now: I.now } : {}), plan: I.plan });
-  const spInfo = statePensionInfoFor(I.settings, taxYears, getTaxYearFromDate(ym), I.now);
+  // (7.32.0) the State Pension the plan's test counts (src/reading/setUpStatePension.js), never the Decision settings' copy,
+  // which a locked plan keeps as locked and "the full amount" never filled in; read, not written
+  const spInfo = planStatePensionInfo(I.plan, taxYears, getTaxYearFromDate(ym), { now: I.now || new Date() }, I.settings);
   // (7.27.0) the full view's entry by kind (`byKind`) on a way that pays by contract: the month is the plan's sum, whatever is
   // held. The engine runs on what it ran on before shares and other could be typed (everything not cash as the gilts), so its
   // figures are the same; the record then keeps what is held by kind (below). With shares and other empty, or from a caller

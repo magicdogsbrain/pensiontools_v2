@@ -1857,6 +1857,10 @@
     .rv-basis summary { cursor: pointer; font-weight: 600; margin-bottom: 6px; }
     .rv-tablewrap { overflow-x: auto; }
     .rv-chart { overflow-x: auto; }
+    /* 7.30.0: what you take from your pension, and a sale after a fall: quiet lines that open a form; the boxes wrap on a phone */
+    .rv-take, .rv-try { margin: 8px 0; } .rv-take > summary, .rv-try > summary { cursor: pointer; color: var(--text-muted); }
+    .rv-take-form { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 8px 0; } .rv-take-field { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .rv-take select, .rv-take input, .rv-try select { max-width: 100%; }
     /* 7.18.0: This period (Decision Tool entry) and Over the years (Decision Tool history) */
     .decision-side { min-width: 0; }
     .decision-side > * + * { margin-top: 12px; }
@@ -2221,7 +2225,7 @@
     .assump .assump-kv .note { color: var(--text-muted); font-size: 12px; grid-column: 2; }
     @media (max-width: 700px) { .assump .assump-kv > div { grid-template-columns: 1fr; } .assump .assump-kv .note { grid-column: 1; } }
     </style>
-  <script type="module" crossorigin src="./assets/main-DyBPhJtm.js"></script>
+  <script type="module" crossorigin src="./assets/main-Bx7yBRLw.js"></script>
 </head>
 <body>
   <!-- Global Loading Overlay -->
@@ -2871,8 +2875,8 @@
               <div class="form-group"><label for="fhPot">Pension today (£)</label><input type="number" id="fhPot" step="10000" min="0"></div>
               <div class="form-group"><label for="fhIsa">ISAs and savings today (£)</label><input type="number" id="fhIsa" step="5000" min="0"></div>
               <div class="form-group"><label for="fhYears">Years to cover from here</label><input type="number" id="fhYears" min="1" max="45"></div>
-              <div class="form-group"><label for="fhIncomeMode">Income</label><select id="fhIncomeMode" data-on-change="fromHereModeChanged(this.value)"><option value="flat">One amount a year</option><option value="steps">The plan's own steps for the years left</option></select></div>
-              <div class="form-group" id="fhAmountWrap"><label for="fhAmount">Amount a year after tax (£, today's money)</label><input type="number" id="fhAmount" step="500" min="0"></div>
+              <div class="form-group"><label for="fhIncomeMode">Income</label><select id="fhIncomeMode" data-on-change="fromHereModeChanged(this.value)"><option value="steps">The plan's own steps for the years left</option><option value="flat">One amount a year</option></select></div>
+              <div class="form-group" id="fhAmountWrap" style="display:none;"><label for="fhAmount">Amount a year after tax (£, today's money)</label><input type="number" id="fhAmount" step="500" min="0"></div>
             </div>
             <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
               <button type="button" data-on-click="runFromHereUI()">Test from here</button>
@@ -3007,6 +3011,7 @@
             <div id="ssLockBanner" class="lock-banner" style="display:none;"></div>
             <div id="ssPlanClose" class="lock-banner" style="display:none;" data-testid="planClose.line"></div>
             <div id="ssStaleDraftBanner" class="lock-banner amending stale-draft-banner" style="display:none;"></div>
+            <div id="ssFactCard" class="settings-section" style="display:none;" data-testid="factCard"></div>
 
             <!-- Legacy net-first target box: superseded by "Your income shape" (step 1 = this figure). Kept hidden so the save/load + net⇄gross plumbing (ssNetSpend/ssBaseSalary) keeps working. -->
             <div class="settings-section" style="display:none;">

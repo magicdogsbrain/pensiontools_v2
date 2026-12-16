@@ -27,6 +27,9 @@ import { ENGINE_VERSION } from './strategies/version.js';
 import { deriveTiming, earlyPensionDrawOf } from './services/PlanTiming.js';
 import { laterStartEffects } from './services/PlanMove.js';
 import { heldTodayOf } from './services/HeldToday.js';
+import { drawingToday } from './reading/drawingToday.js';
+import { effectiveStressSettings } from './services/PlanReading.js';
+import { todayOf } from './reading/clock.js';
 
 export const TOOL_IDS = ['budget', 'stress', 'strategies', 'decision', 'accumulation', 'household'];
 export const TOOL_LABELS = {
@@ -69,28 +72,48 @@ function ladderHoldingMore(sc) {
   } catch { return false; }
 }
 
+/** (7.29.0) A plan in its drawing years today (src/reading/drawingToday.js): tested from today on every page. */
+function inDrawingYears(sc) {
+  try {
+    const now = todayOf();
+    return drawingToday(sc, { now }, effectiveStressSettings(sc, { now }));
+  } catch { return false; }
+}
+
 export const RELEASES = [
   {
-    version: '7.28.1', date: '2026-12-16', engineVersion: ENGINE_VERSION,
-    title: 'From here starts from your plan’s own income',
-    summary: 'The Stress tester’s From here page opened set to one amount for every year left: this year’s. On a plan whose income steps down later, that tests far more than the plan pays, and on a gilt ladder it could not be bought at all, so the page said only what it cost and how much more than the pot that was, while the Review, testing the plan’s own steps, gave a chance. From here now opens on your plan’s own income, year by year, so its first answer is the Review’s. One amount for every year is still there to choose.',
+    version: '7.29.0', date: '2026-12-16', engineVersion: ENGINE_VERSION,
+    title: 'One answer from today’s figures, on every page',
+    summary: 'For a plan you are living on, the Review, the Stress tester, From here, Strategies and the plan document now all test it the same way: from the pension as last recorded, for the years left, on your plan’s own income, so they give the same chance. Before, the Stress tester and the plan document tested the plan from its first day, against pots read part-way through its first tax year, so the months already drawn were counted twice; on a gilt ladder that could call a plan that lasts unaffordable and tell you to unlock it and lower the income. Pages other than Household no longer show a linked partner’s dates or plans.',
     changes: [
-      'Stress tester, From here: “Income” starts on “The plan’s own steps for the years left”. Choose “One amount a year” to try a single amount; the box for it shows only then.',
-      'When a way of drawing that buys its income at the start cannot buy the income in the boxes, the page now says so whole: what was asked, what it costs against the pension in the boxes, and that you can try a lower amount, fewer years or another way.'
+      'A plan in its drawing years is tested from today on every page: the Review’s “From today’s figures”, the Stress tester (Will it last?, History, Scenarios, Try the bad years, the year-by-year tables, How much risk for how long), From here as it opens, Strategies, Try a strategy, Tools and the plan document. Each says the same count, the same percentage, the same years and the same age, with one sentence saying what was tested.',
+      'The plan document’s “Where you are” now starts with that answer. The document itself is never rewritten: what it records is labelled with the day it was written.',
+      'When a way of drawing that buys its income at the start cannot be bought from today’s figures, every page says so in the same words and shows no chance.',
+      'From here starts on your plan’s own income, year by year; choose “One amount a year” to try a single amount.',
+      'Only the Household tab reads a linked partner’s plan. The Review, Moving, the Saving tab and the opening page’s next step now read your plan alone.'
     ],
     corrections: [
-      'From here opened on this year’s amount for every year left, so on a plan with lower steps later its first answer disagreed with the Review’s on the same figures, and on a gilt ladder it said only “it costs … more than the pot”.'
+      'The Stress tester and the plan document tested a plan you are living on from its first day, against pots read part-way through its first year, so they could disagree with the Review, and on a gilt ladder say a plan that lasts could not be afforded.',
+      'A plan document locked when its gilt ladder cost more than its pots told you to unlock it and lower the income even when today’s figures show it lasting. It now says that only when today’s figures cannot buy it either.',
+      'On the gilt ladder with rotation, the plan document’s year-by-year table showed the later years’ income with nothing under “By contract”: the rung bought for each of those years is now shown there, with the rotation rule said under the table.',
+      'On some ladders priced in earlier versions, the year-by-year table totalled a little less than the cost said above it: the difference is now shown on its own row, so the two agree.',
+      'From here opened on this year’s amount for every year left, so on a plan with lower steps later its first answer disagreed with the Review’s.'
     ],
     effects: {
       budget: [],
-      stress: ['From here opens on your plan’s own income. No saved figure changes: the page saves nothing.'],
-      strategies: [],
-      decision: [],
-      accumulation: [],
-      household: []
+      stress: ['Plans in their drawing years: every sub-tab now tests the plan from today’s figures, for the years left, so the chance and the ladder’s cost can differ from before. A locked gilt ladder shows today’s ladder for the years left; the ladder as locked is in the plan document. Plans not yet drawing read as before.'],
+      strategies: ['Plans in their drawing years: every way is ranked and compared from today’s figures, the same as the Stress tester. Plans not yet drawing read as before.'],
+      decision: ['The plan document’s “Where you are” starts with the answer from today’s figures. Nothing stored in the document changes.'],
+      accumulation: ['A plan linked to a partner’s no longer shows a line about the other plan here: Saving together is on the Household tab.'],
+      household: ['Unchanged: the Household tab still reads both plans.']
     },
     actions: [],
-    notes: ['The arithmetic of each way of drawing is unchanged, so the engine version a plan is locked with stays the same.']
+    notes: ['The arithmetic of each way of drawing is unchanged, so the engine version a plan is locked with stays the same. Nothing saved changes: reading a page saves nothing.'],
+    affects(scenario) {
+      const sc = scenario && typeof scenario === 'object' ? scenario : {};
+      if (!inDrawingYears(sc)) return [];
+      return ['This plan is in its drawing years, so its Stress tester, Strategies and plan document now test it from today’s figures, the same as its Review.'];
+    }
   },
   {
     version: '7.28.0', date: '2026-12-16', engineVersion: ENGINE_VERSION,

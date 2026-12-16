@@ -79,14 +79,15 @@ describe('1. one meaning a figure, one label a figure', () => {
   });
 
   it('Monthly Entry: the pension before this month + this month’s pension = the pension this tax year', () => {
-    const before = drawnFromRecords(H, 2026, '2026-12');
+    const before = takenThisYearOf(H, { key: '26/27', before: '2026-12' }).pension;
+    expect(drawnFromRecords(H, 2026, '2026-12')).toBe(Math.round(before));   // the box: the same figure, to the pound
     expect(before).toBe(t.pension);
     const withDec = record(jo, '2026-12', { total: 424000, cash: 22500 });
     const dec = withDec.decisionTool.history.find((h) => h.date.startsWith('2026-12'));
-    expect(takenThisYearOf(withDec.decisionTool.history, { key: '26/27' }).pension).toBe(before + Math.round(dec.sipp));
+    expect(takenThisYearOf(withDec.decisionTool.history, { key: '26/27' }).pension).toBeCloseTo(before + dec.sipp, 2);
     // the ladder card's box is that figure, under its one label
     const lp = ladderPosition({ years: [{ Y: 2026, need: 30000, gross: 30000, from: 'cash', age: 63 }], orders: [] }, { today: DEC, records: H });
-    expect(lp.drawnThisYear).toBe(before);
+    expect(lp.drawnThisYear).toBe(Math.round(before));
     expect(TAKEN_LABELS.pensionBefore).toBe('From your pension this tax year, before this month');
   });
 

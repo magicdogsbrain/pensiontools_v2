@@ -45,7 +45,7 @@ export function recordedMonthsBefore(records, Y, month) {
  */
 export function drawnFromRecords(records, Y, month) {
   // (7.32.0) the one reader of what was taken this tax year (src/reading/takenThisYear.js): the pension, before this month
-  return takenThisYearOf(records, { year: Y, before: month }).pension;
+  return Math.round(takenThisYearOf(records, { year: Y, before: month }).pension);   // summed in pence, rounded once
 }
 
 /**

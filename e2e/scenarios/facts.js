@@ -214,7 +214,7 @@ export const FACTS = Object.freeze({
       { page: 'month', find: `${M} taken before tax` }
     ],
     full: [
-      { page: 'plan document', find: `${M} taken before tax` }
+      { page: 'plan document', find: `Income this tax year before tax: ${M}` }   // (7.32.0) the figure under its one label
     ]
   },
   'statePension.amount': {

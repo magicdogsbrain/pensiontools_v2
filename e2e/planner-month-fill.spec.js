@@ -262,7 +262,7 @@ test.describe('Month by month, without an account', () => {
     const before = await headline();
     const where = page.locator('#whereAmILine');
     // 7.12.0: what was taken is set against what each record's own month said, the year's plan as set up (living-record step 1)
-    await expect(where).toContainText('1 month recorded in 2026/27: £2,600 taken before tax, as your plan said.');
+    await expect(where).toContainText('1 month recorded in 2026/27. Income this tax year before tax: £2,600, all from your pots, as your plan said.');   // (7.32.0) the figure under its one label
     // (7.18.0) where the pots sit against the plan's range, with the month they were recorded, is said once: in This period
     const figures = page.locator('#thisPeriod [data-tp-figures]');
     await expect(figures).toContainText('your record for September 2026', { timeout: 45_000 });
@@ -326,7 +326,8 @@ test.describe('Month by month, without an account', () => {
     // pots by design, so they are never read as a batch saved at once)
     // (7.12.0: £11,000 from the set-up for April to August, then £2,600 for September and for October: £16,200, each
     // month as the year's plan said it)
-    await expect(where).toContainText('7 months recorded in 2026/27 (April 2026 to August 2026 are filled in from your tax-year set-up): £16,200 taken before tax, as your plan said.');
+    await expect(where).toContainText('7 months recorded in 2026/27 (April 2026 to August 2026 are filled in from your tax-year set-up). Income this tax year before tax: £16,200');
+    await expect(where).toContainText('as your plan said.');
     await expect(where).not.toContainText('gross so far');
     await expect(figures).toContainText('your record for September 2026');
     await expect(figures).not.toContainText('April 2026');

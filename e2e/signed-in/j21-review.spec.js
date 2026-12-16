@@ -55,7 +55,8 @@ test('the Review of a locked plan with months recorded: its figures, the split o
   expect(where).toContain('£25,040');
   // (fix round) the line under the title names the strategy; what was taken this tax year is set against the months set out
   await expect(review.locator('.rv-head .hint')).toContainText('Buckets in order');
-  if (/taken before tax/.test(where)) expect(where).toMatch(/taken before tax, (the same as the months set out|£[\d,]+ (more|less) than the £[\d,]+ the months set out)\./);
+  // (7.32.0) the figure under its one label, "Income this tax year before tax", with what it is made of
+  if (/recorded \d+ months?\./.test(where)) expect(where).toMatch(/Income this tax year before tax: £[\d,]+(?: \([^)]*\)|, all from your pots|, all of it other income)?, (the same as the months set out|£[\d,]+ (more|less) than the £[\d,]+ the months set out)\./);
 
   const changed = await review.locator('section[data-rv="changed"]').innerText();
   const fell = /your pension fell by £([\d,]+) \(£([\d,]+) to £([\d,]+)\)/.exec(changed);

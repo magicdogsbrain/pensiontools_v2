@@ -13,8 +13,8 @@
  *   takenThisYearOf(records, { key | year, before? }) → { key, year, label, months, n, pension, isa, gia, recycled, pots,
  *       statePension, otherIncome, other, income }
  *     the records of one tax year ('26/27', or the year it begins), each month once (the first record of a month, as History
- *     reads them); `before` ('YYYY-MM'): only the months before it ("before this month"). Each month in whole pounds, as
- *     the pages show a month, so the pension before this month and this month's add up to the year's.
+ *     reads them); `before` ('YYYY-MM'): only the months before it ("before this month"). Summed to the penny and
+ *     rounded only where a page says it, so the pension before this month and this month's add up to the year's.
  *   incomeWords(t)   "Income this tax year before tax: £22,560 (£21,600 from your pots and £960 of other income)."
  *   potsWords(t)     "From your pots this tax year: £21,600 (£20,000 from your pension and £1,600 from your ISAs)."
  *
@@ -22,8 +22,7 @@
  */
 
 const num = (v) => (v == null || v === '' || !Number.isFinite(+v) ? 0 : +v);
-/** Each month in whole pounds, as every page shows a month: so the months a page shows add up to the year it shows. */
-const pence = (v) => Math.round(num(v)) * 100;
+const pence = (v) => Math.round(num(v) * 100);   // each month to the penny, as stored; the figures are rounded only where they are said
 const YM = /^(\d{4})-(\d{2})/;
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -74,7 +73,7 @@ export function takenThisYearOf(records, { key = null, year = null, before = nul
     sp += pence(h.state); oth += pence(h.other);
   }
   const pots = Math.max(0, pension + isa + gia - recycled);
-  const P = (v) => Math.round(v / 100);
+  const P = (v) => v / 100;   // to the penny, so before this month + this month = the year exactly
   return {
     key: Number.isFinite(Y) ? keyOfYear(Y) : null,
     year: Number.isFinite(Y) ? Y + '/' + pad((Y + 1) % 100) : null,

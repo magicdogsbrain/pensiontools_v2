@@ -5,6 +5,10 @@
 
 import { TAX_DEFAULTS } from '../constants.js';
 import { calculateTax } from '../services/TaxCalculator.js';
+import { CONTRACT_IDS } from '../services/ContractWays.js';
+
+/** A contract way's other holdings on the month (7.27.0): its gold-and-trend figure, part of the pension; 0 on every other way. */
+const contractOtherIn = (d) => (d && d.strategyOverlay && CONTRACT_IDS.includes(d.strategyOverlay.id) && +d.diversifier > 0 ? +d.diversifier : 0);
 
 /**
  * Creates a Decision result object
@@ -144,7 +148,8 @@ export function decisionToHistory(decision) {
     equity: decision.equity,
     bond: decision.bond,
     cash: decision.cash,
-    total: decision.equity + decision.bond + decision.cash,
+    // (7.27.0) a way that pays by contract keeps its other holdings inside the pension (no sleeve beside it): counted in the total
+    total: decision.equity + decision.bond + decision.cash + contractOtherIn(decision),
     // The amounts by class (7.15.0): the pension's shares, bonds, cash and other (the gold and trend pot, as typed), the way
     // of drawing and the plan's mix as shares of the whole. Absent on every record made before.
     ...(decision.planStrategyId !== undefined ? {

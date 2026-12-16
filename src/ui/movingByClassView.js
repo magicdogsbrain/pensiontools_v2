@@ -59,7 +59,10 @@ export function boughtWords(B) {
 
 /** A way that buys a ladder or floor, work stopped: one paragraph in place of the path, the step and keep-my-mix. */
 function ladderStoppedHtml(M) {
-  let t = 'Your plan pays from a ladder held to its end dates, so this page sets no mix to move to and works out nothing to sell.';
+  // (7.27.0) what is held differs from what the plan holds today (services/HeldAgainstPlan.js): the words speak of the plan
+  const differs = !!(M.heldVsPlan && M.heldVsPlan.differs);
+  let t = differs ? 'Your plan pays from a ladder it holds to its end dates, so this page sets no mix to move to and works out nothing to sell. The mix today above is what you hold, which differs from what your plan holds today: the Review sets the two side by side.'
+    : 'Your plan pays from a ladder held to its end dates, so this page sets no mix to move to and works out nothing to sell.';
   if (M.investsPart) t += ' The part your plan keeps invested is tested in shares, whatever the split in Settings.';
   return '<div class="settings-section" id="mvPath"><div class="section-title">Your plan’s mix</div><p>' + t + '</p></div>';
 }

@@ -112,7 +112,11 @@ export function ladderPosition(plan, o = {}) {
   // to come (the month's payment times the months left), and every later year the plan pays from cash. A gilt that has
   // matured for a later year is cash the person holds, not a need of its own.
   const dueThisYear = cur ? monthly * monthsLeft : 0;
-  const laterCashYears = years.filter((y) => y.Y > Y && y.from === 'cash').reduce((s, y) => s + (+y.need || 0), 0);
+  const laterCash = years.filter((y) => y.Y > Y && y.from === 'cash');
+  const laterCashYears = laterCash.reduce((s, y) => s + (+y.need || 0), 0);
+  // (7.27.0) the same need as a figure of its own, with the months it pays, whether or not a cash figure was given: what the
+  // plan sets aside in cash for its cash years (the month's result says it beside what a record says is held)
+  const cashYears = { dueThisYear, laterCashYears, need: dueThisYear + laterCashYears, months: (cur ? monthsLeft : 0) + laterCash.reduce((m, y) => m + monthsOf(y), 0) };
 
   // Next maturity ahead of us.
   const future = (plan.orders || []).filter((r) => new Date(r.matures) > today).sort((a, b) => a.matures.localeCompare(b.matures));
@@ -148,7 +152,7 @@ export function ladderPosition(plan, o = {}) {
     age: cur ? cur.age : null, gross, months: monthsOf(cur), statePension: sp, fromLadder: need,
     source: cur ? cur.from : null, sourceHeld: cur ? !!cur.held : false,
     monthsLeft, drawnThisYear: drawn, remaining, monthly,
-    next: nextInfo, cashCheck,
+    next: nextInfo, cashCheck, cashYears,
     yearsLeft: Math.max(0, last - Y),
     spread,
     instruction: phase === 'before' && startsLate
@@ -216,15 +220,19 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
  * @param {number} total  the month's SIPP draw
  * @param {number} planYearSigned  the month's plan year, for when there is no ladder to read
  */
-export function ladderMonthAdvice(lp, rung, total, planYearSigned) {
+export function ladderMonthAdvice(lp, rung, total, planYearSigned, { heldDiffers = false } = {}) {
+  // (7.27.0) `heldDiffers`: the month's record says the pension holds shares or other holdings, not only the plan's gilts and
+  // cash. The words then speak of the plan ("your plan pays…", "the plan sells nothing"), never of cash or gilts as held.
   if (lp ? lp.phase === 'before' : planYearSigned < 0) {
     return { floorMonthly: total, floorLabel: 'cash, until the first gilt pays',
-      note: 'Until the ladder\'s first gilt pays' + (lp && lp.upcoming ? ' (' + lp.upcoming.label + ')' : '') + ': this month comes from your cash. Nothing is sold' + (rung ? '; your ladder\'s first gilt pays from ' + rung.label + '.' : '.') };
+      note: heldDiffers
+        ? 'Until the ladder\'s first gilt pays' + (lp && lp.upcoming ? ' (' + lp.upcoming.label + ')' : '') + ': your plan pays this month from the cash it sets aside and sells nothing' + (rung ? '; your plan\'s first gilt pays from ' + rung.label + '.' : '.')
+        : 'Until the ladder\'s first gilt pays' + (lp && lp.upcoming ? ' (' + lp.upcoming.label + ')' : '') + ': this month comes from your cash. Nothing is sold' + (rung ? '; your ladder\'s first gilt pays from ' + rung.label + '.' : '.') };
   }
   // (7.12.0: the note never says the money is already in cash — only the month's own cash figure can say that, DecisionOverlay)
-  if (!lp) return { floorMonthly: total, floorLabel: 'this year\'s matured rung', note: 'Every year is bought by contract. Nothing is sold.' };
+  if (!lp) return { floorMonthly: total, floorLabel: 'this year\'s matured rung', note: heldDiffers ? 'Your plan buys every year by contract and sells nothing.' : 'Every year is bought by contract. Nothing is sold.' };
   return { floorMonthly: lp.monthly, floorLabel: lp.source === 'cash' ? 'the cash years bucket' : 'rung ' + lp.source + ' (already cash)',
-    note: 'Tax year ' + lp.taxYearLabel + ', age ' + lp.age + '. ' + lp.instruction + (lp.source === 'cash' && rung ? ' The plan\'s cash years pay until the ladder\'s first gilt, from ' + rung.label + '.' : '') + ' Nothing is sold.' };
+    note: 'Tax year ' + lp.taxYearLabel + ', age ' + lp.age + '. ' + lp.instruction + (lp.source === 'cash' && rung ? ' The plan\'s cash years pay until the ladder\'s first gilt, from ' + rung.label + '.' : '') + (heldDiffers ? ' The plan sells nothing to pay it.' : ' Nothing is sold.') };
 }
 
 /**

@@ -524,7 +524,11 @@ export function potsAsRecorded(of, { today, history, holdings, held = undefined,
     if (x) parts.push({ key, value: x.value, source: x.from, asOf: x.asOf });
     else missing.push(key);
   }
-  return { source, asOf, at, pension: Math.round(pen.value), parts, missing, measure };
+  // (7.27.0) a ladder held to pay whose newest figure says the pension holds shares or other holdings beside the gilts and the
+  // cash (a record or a statement by class): said by the pot's words, which then speak of the plan's gilts, not the figure's
+  const k = pen.part && pen.part.byClass && typeof pen.part.byClass === 'object' ? pen.part.byClass : null;
+  const beyondGilts = !!k && RUNGS_HELD_TO_PAY.includes(measure.strategyId) && ((+k.shares || 0) >= 0.5 || (+k.other || 0) >= 0.5);
+  return { source, asOf, at, pension: Math.round(pen.value), parts, missing, measure, ...(beyondGilts ? { beyondGilts: true } : {}) };
 }
 
 /**
@@ -616,7 +620,7 @@ function potReading(doc, wc, { today, history, potsToday, holdings, held, taxYea
     // first tax year, or the month a document locked in a later plan year was locked (pricesSinceStart counts from there)
     prices: { factor: prices.factor, assumed: prices.assumed, years: prices.years.length, entered: prices.years.filter((x) => x.entered).length, since: pricesMonthKeyOf(doc) },
     p10: r0(p10), p50: r0(p50), p90: r0(p90),
-    verdict, band, flat: flatAll, atCost, isaLeftOut: P.measure.isaLeftOut, stale
+    verdict, band, flat: flatAll, atCost, isaLeftOut: P.measure.isaLeftOut, stale, ...(heldToPay && P.beyondGilts ? { beyondGilts: true } : {})
   };
 }
 

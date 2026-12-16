@@ -30,6 +30,7 @@
 import { proportions as holdingsProportions } from './Holdings.js';
 import { holdingsLines, normaliseWrapper, numOrNull } from './HoldingsRecord.js';
 import { recordIsaOf } from './SaverReading.js';
+import { contractOtherOf } from './ContractWays.js';
 
 /** 'YYYY-MM' / 'YYYY-MM-DD' / a Date / { y, m } → { y, m } (m 1-based), or null. */
 export function monthOf(x) {
@@ -99,7 +100,7 @@ export function drawingPensionOf({ history = null, holdings = null, diversifiers
   const holdingsWhole = !!(sipp && sipp.value > 0) && (!found || (since != null && (diversifiers ? since >= 0 : since > 0)));
   if (found && !holdingsWhole) {
     const rec = found.rec;
-    return { source: 'record', pension: (+rec.equity || 0) + (+rec.bond || 0) + (+rec.cash || 0), asOf: String(rec.date).slice(0, 7), found };
+    return { source: 'record', pension: (+rec.equity || 0) + (+rec.bond || 0) + (+rec.cash || 0) + contractOtherOf(rec), asOf: String(rec.date).slice(0, 7), found };
   }
   if (sipp && sipp.value > 0) return { source: 'holdings', pension: sipp.value, asOf: sipp.asOf, found: null };
   return null;
@@ -119,7 +120,9 @@ export function monthRecordCandidates(history) {
   const found = decisionPotRecordOf(history);
   if (found) {
     const rec = found.rec;
-    const parts = { pension: { value: (+rec.equity || 0) + (+rec.bond || 0) + (+rec.cash || 0), ...(rec.byClass && typeof rec.byClass === 'object' ? { byClass: { ...rec.byClass } } : {}) } };
+    // (7.27.0) a contract way's record keeps its other holdings inside the pension (ContractWays.contractOtherOf): counted in it
+    const otherIn = contractOtherOf(rec);
+    const parts = { pension: { value: (+rec.equity || 0) + (+rec.bond || 0) + (+rec.cash || 0) + otherIn, ...(rec.byClass && typeof rec.byClass === 'object' ? { byClass: { ...rec.byClass } } : {}), ...(otherIn > 0 ? { otherIn: true } : {}) } };
     if (numOrNull(rec.gia) != null) parts.gia = { value: +rec.gia };
     else {
       const prev = found.recs.slice(0, found.idx).reverse().find((h) => numOrNull(h.gia) != null);

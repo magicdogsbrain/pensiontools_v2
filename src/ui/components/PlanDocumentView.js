@@ -426,7 +426,10 @@ export function whereAmIPotText(pot) {
     // value: no verdict (RUNGS_HELD_TO_PAY).
     // (step F2) a path bought by contract: the simple view says no middle line for it (read.js where.potMid), so the figure
     // here is not the marked fact — joining the two is the ladder's step (F6)
-    s = pt + ' against ' + gbp(P.p50) + ' the plan expects by then' + (P.flat ? '; the plan\'s path is bought by contract' : '') + '. The plan counts its gilts ' + (P.atCost ? 'at what they cost' : 'as held until they repay') + ', and your figure is at today\'s market prices, which move with interest rates, so the gap between the two is not read as ahead or behind: the rungs still pay what they were bought to pay.';
+    s = pt + ' against ' + gbp(P.p50) + ' the plan expects by then' + (P.flat ? '; the plan\'s path is bought by contract' : '') + '. The plan counts its gilts ' + (P.atCost ? 'at what they cost' : 'as held until they repay') + (P.beyondGilts
+      // (7.27.0) the figure says the pension holds more than the plan's gilts and cash: the words speak of the plan's gilts
+      ? '. Your figure is what you hold at today\'s prices, and it is not the plan\'s gilts and cash alone, so the gap between the two is not read as ahead or behind.'
+      : ', and your figure is at today\'s market prices, which move with interest rates, so the gap between the two is not read as ahead or behind: the rungs still pay what they were bought to pay.');
   } else if (verdict === 'start') {
     s = P.planYear < 0
       ? pt + ' against ' + mid + ' the plan starts from; the band opens once the plan has started.'

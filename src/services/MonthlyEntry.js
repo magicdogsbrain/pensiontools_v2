@@ -6,18 +6,32 @@
  * per-type figures the engine has always received:
  *   shares = total − cash − bonds (− gold and trend, when the plan has that sleeve);
  *   a gilt-ladder plan: gilts = total − cash (nobody adds up 22 rungs), no shares.
+ * 7.27.0, the full view (`byKind`): a gilt-ladder plan asks two more boxes, both optional and empty by default — shares, and
+ * other (gold, trend and the like; only where the plan has that sleeve or the last record or statement holds some). The
+ * gilts are then the total less the cash, the shares and the other. Left empty, the split is the one it always was. The
+ * simple view does not pass `byKind`, so its boxes and split are as before.
  * The record keeps exactly what was typed plus the derived split (`entered`). Pure: no DOM, no storage.
  */
+
+import { potsFromWords } from '../reading/potsFrom.js';
 
 const num = (v) => { if (v === '' || v == null) return null; const n = typeof v === 'number' ? v : +String(v).replace(/[£,\s]/g, ''); return Number.isFinite(n) ? n : null; };
 const whole = (v) => Math.round(num(v) || 0);
 
+/** The two boxes a gilt-ladder plan adds in the full view (7.27.0): what the pension holds that is not gilts or cash. */
+export const HELD_BOXES = Object.freeze({
+  shares: { key: 'shares', id: 'entryPlatShares', label: 'of which shares', hint: 'Share funds and shares inside this pension. Leave it empty if you hold none.' },
+  other: { key: 'other', id: 'entryPlatOther', label: 'of which other (gold, trend and the like)', hint: 'Anything else inside this pension that is not gilts, cash or shares. Leave it empty if you hold none.' }
+});
+
 /** The boxes the platform view asks for, in order, with their words. */
-export function platformBoxes({ contract = false, hasDiversifiers = false } = {}) {
+export function platformBoxes({ contract = false, hasDiversifiers = false, byKind = false, hasOther = false } = {}) {
+  const held = contract && byKind;
   const boxes = [
-    { key: 'total', id: 'entryPlatTotal', label: 'Pension total', hint: contract ? 'What your platform shows for the whole pension — the gilts and the cash together.' : 'What your platform shows for the whole pension.' },
+    { key: 'total', id: 'entryPlatTotal', label: 'Pension total', hint: held ? 'What your platform shows for the whole pension: everything in it.' : contract ? 'What your platform shows for the whole pension — the gilts and the cash together.' : 'What your platform shows for the whole pension.' },
     { key: 'cash', id: 'entryPlatCash', label: 'of which cash', hint: 'Cash and money-market funds inside the pension.' }
   ];
+  if (held) { boxes.push({ ...HELD_BOXES.shares }); if (hasOther) boxes.push({ ...HELD_BOXES.other }); }
   if (!contract) boxes.push({ key: 'bonds', id: 'entryPlatBonds', label: 'of which bond funds or gilts', hint: 'Bond funds and any gilts held directly. Shares are the rest.' });
   if (!contract && hasDiversifiers) boxes.push({ key: 'diversifiers', id: 'entryPlatDiversifiers', label: 'of which gold and trend', hint: 'The gold / trend sleeve your plan holds.' });
   return boxes;
@@ -27,11 +41,18 @@ export function platformBoxes({ contract = false, hasDiversifiers = false } = {}
  * The platform figures → the engine's per-type figures.
  * @returns {{ equity, bond, cash, diversifier, problem: string|null }}
  */
-export function splitFromPlatform(typed, { contract = false, hasDiversifiers = false } = {}) {
+export function splitFromPlatform(typed, { contract = false, hasDiversifiers = false, byKind = false } = {}) {
   const t = typed || {};
   const total = num(t.total);
   if (total == null) return { equity: 0, bond: 0, cash: 0, diversifier: 0, problem: 'Enter the pension total — the one figure your platform shows for the whole pension.' };
   const cash = whole(t.cash);
+  // (7.27.0) the full view on a gilt-ladder plan: shares and other as typed (empty is none), the gilts the rest
+  const shares = contract && byKind ? whole(t.shares) : 0, other = contract && byKind ? whole(t.other) : 0;
+  if (contract && (shares > 0 || other > 0)) {
+    const bond = Math.round(total) - cash - shares - other;
+    if (bond < 0) return { equity: shares, bond: 0, cash, diversifier: other, problem: HELD_OVER_TOTAL };
+    return { equity: shares, bond, cash, diversifier: other, problem: null };
+  }
   if (contract) {
     const bond = Math.round(total) - cash;
     if (bond < 0) return { equity: 0, bond: 0, cash, diversifier: 0, problem: 'The cash figure is more than the pension total — check the two figures.' };
@@ -43,6 +64,9 @@ export function splitFromPlatform(typed, { contract = false, hasDiversifiers = f
   if (equity < 0) return { equity: 0, bond, cash, diversifier, problem: 'The parts add up to more than the pension total — check the figures.' };
   return { equity, bond, cash, diversifier, problem: null };
 }
+
+/** The refusal when what is typed beside the gilts comes to more than the total (7.27.0): said beside the boxes; nothing is worked out or saved. */
+export const HELD_OVER_TOTAL = 'Your cash, shares and other holdings come to more than the pension total. Nothing is worked out or saved until the figures add up: check them.';
 
 /**
  * The figures to pre-fill from: the latest record's typed figures when it has them (6.23 on), else rebuilt from its
@@ -63,12 +87,33 @@ export function prefillFromHistory(history, { contract = false, month = null } =
     last = latestOf(before);
   }
   const e = last.entered;
+  // (7.27.0) a gilt-ladder plan: the record's own kinds too — its shares and other, which the platform view no longer folds into
+  // the gilts (the split the record keeps: `entered.split`, else its equity and the "other" it keeps by class)
+  const kinds = (o) => (contract ? { ...o, shares: whole(e && e.split ? e.split.equity : last.equity), other: whole(e && e.split ? e.split.diversifier : last.byClass && last.byClass.other) } : o);
   if (e && e.mode === 'platform' && e.typed) {
-    return { from: last.date, total: whole(e.typed.total), cash: whole(e.typed.cash), bonds: whole(e.typed.bonds), diversifiers: whole(e.typed.diversifiers) };
+    return kinds({ from: last.date, total: whole(e.typed.total), cash: whole(e.typed.cash), bonds: whole(e.typed.bonds), diversifiers: whole(e.typed.diversifiers) });
   }
   const equity = whole(last.equity), bond = whole(last.bond), cash = whole(last.cash);
   const diversifiers = e && e.split ? whole(e.split.diversifier) : 0;
-  return { from: last.date, total: equity + bond + cash + diversifiers, cash, bonds: bond, diversifiers };   // a gilt-ladder record's bond figure is its gilts
+  return kinds({ from: last.date, total: equity + bond + cash + diversifiers, cash, bonds: bond, diversifiers });   // a gilt-ladder record's bond figure is its gilts
+}
+
+/**
+ * (7.27.0) A gilt-ladder plan's pre-fill from a statement of what is held (HeldToday.heldTodayOf) when it is newer than the
+ * last record: its kinds — the total, the cash, the shares and the other, the gilts the rest. Null when the reading is a
+ * record (prefillFromHistory reads that), has no date or no kinds, or is not newer than `lastFrom` (the last record's month).
+ * @returns {{ from: string, fromHeld: string, asOf: string, total, cash, bonds, shares, other, diversifiers }|null}
+ */
+export function prefillFromHeld(held, lastFrom = null) {
+  const h = held && typeof held === 'object' ? held : null;
+  const pen = h && h.dated && h.pension ? h.pension : null;
+  const c = pen && pen.byClass && typeof pen.byClass === 'object' ? pen.byClass : null;
+  if (!c || !pen.asOf || pen.from === 'record') return null;
+  const m = String(pen.asOf).slice(0, 7);
+  if (!/^\d{4}-\d{2}$/.test(m)) return null;
+  if (lastFrom && String(lastFrom).slice(0, 7) >= m) return null;
+  const shares = whole(c.shares), bonds = whole(c.bonds), cash = whole(c.cash), other = whole(c.other);
+  return { from: m, fromHeld: pen.from, asOf: String(pen.asOf), total: shares + bonds + cash + other, cash, bonds, shares, other, diversifiers: other };
 }
 
 /**
@@ -88,6 +133,8 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 /** "Last month's figures (September 2026) are filled in — change them to this month's." */
 export function prefillNote(prefill) {
   if (!prefill || !prefill.from) return '';
+  // (7.27.0) a statement of what is held, newer than the last record: where it came from, with its day or month
+  if (prefill.fromHeld) return 'Filled in ' + potsFromWords({ from: prefill.fromHeld, asOf: prefill.asOf }).said + ' — change them to this month’s figures.';
   const [y, m] = String(prefill.from).split('-').map(Number);
   const when = MONTHS[m - 1] ? MONTHS[m - 1] + ' ' + y : prefill.from;
   return 'Last month\'s figures (' + when + ') are filled in — change them to this month\'s.';

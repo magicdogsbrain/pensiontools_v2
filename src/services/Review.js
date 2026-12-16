@@ -36,6 +36,8 @@ import { monthlyNet } from '../answers/plan/spend.js';
 import { dbStartAgeOf } from '../ui/dbStartSetting.js';
 import { pctText, CHANCE_BARS } from './OneAnswer.js';
 import { lockLogOf, mixChanged, mixWordsOf } from './WayChange.js';
+import { heldTodayOf } from './HeldToday.js';
+import { CONTRACT_IDS } from './ContractWays.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const num = (v) => (v == null || v === '' || !Number.isFinite(+v) ? null : +v);
@@ -80,6 +82,20 @@ function latestByClass(plan) {
   if (!r) return null;
   const n = (v) => (Number.isFinite(+v) ? Math.round(+v) : 0);
   return { month: String(r.date || '').slice(0, 7), shares: n(r.byClass.shares), bonds: n(r.byClass.bonds), cash: n(r.byClass.cash), other: n(r.byClass.other) };
+}
+
+/**
+ * (7.27.0) On a way that pays by contract: what is held by class as the one reading reads it (HeldToday.heldTodayOf, the newest
+ * of a record and a statement). A record is read as before (latestByClass); a statement newer than the last record gives its
+ * own classes, with its day. Null when nothing dated by class is held.
+ */
+function heldByClassOf(plan, settings) {
+  const h = heldTodayOf(plan, { settings });
+  if (!h || !h.dated || !h.pension || h.pension.from === 'record') return latestByClass(plan);
+  const c = h.pension.byClass;
+  if (!c || typeof c !== 'object') return latestByClass(plan);
+  const n = (v) => (Number.isFinite(+v) ? Math.round(+v) : 0);
+  return { month: String(h.pension.asOf || '').slice(0, 7), from: h.pension.from, asOf: h.pension.asOf, shares: n(c.shares), bonds: n(c.bonds), cash: n(c.cash), other: n(c.other) };
 }
 
 /**
@@ -418,7 +434,8 @@ export function reviewBaseOf(plan, ctx, { settings = null, saver = null, strateg
   const sp = safe(() => statePensionOf(plan, ctx), null);
   const figures = figuresOf(plan, ctx, { w, saving: phase === 'saving', locked, hasRecords: history.length > 0, settings: s });
   // the pension by class (7.15.0): the latest record that holds its amounts by class (models/Decision.js byClass)
-  if (figures) { const rec = safe(() => latestByClass(plan), null); if (rec) figures.byClass = rec; }
+  // (7.27.0) on a way that pays by contract, the one reading of what is held: a statement newer than the record gives its classes
+  if (figures) { const rec = safe(() => (CONTRACT_IDS.includes(s.strategyId) ? heldByClassOf(plan, s) : latestByClass(plan)), null); if (rec) figures.byClass = rec; }
   const band = phase === 'saving' ? null : bandOf(w);
   const taken = w && w.incomeThisYear && w.incomeThisYear.recorded > 0 ? { ...w.incomeThisYear } : null;
   let saverPath = null;

@@ -32,6 +32,7 @@ import { householdVerdictHtml } from './householdView.js';
 import { householdNamesOf } from '../answers/plan/householdRun.js';
 import { FALL_AT_START, LOWER_RETURNS_PCT, PRICES_FASTER } from '../answers/plan/stressPanel.js';
 import { lifeTimelineOf } from '../services/LifeTimeline.js';
+import { heldVsPlanFor } from './heldVsPlan.js';
 
 const pounds = (v) => '£' + Math.round(Math.abs(+v || 0)).toLocaleString('en-GB');
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -129,6 +130,10 @@ export function installReview(win, doc, deps) {
         timeline = lifeTimelineOf(sc, { now: ctx.now, settings: s, partner: pp ? { plan: pp, settings: effectiveStressSettings(pp, { now: ctx.now }) } : null });
       } catch (e) { console.warn('review: the timeline', e); timeline = null; }
       rv = { ...base, names, stepsWords, timeline, lastsState: 'working', lastsFrom: lastsFromWords(start, s), ladder, levels: levelsWorking(), hurts: [], choices: [], compare: null, saverWanted };
+      // (7.27.0) a way that pays by contract, drawing: what is held against what the plan holds today (no run of the test; a
+      // plan not locked reads the ladder its own settings would buy, as the Decision tool does). Shown only when they differ.
+      try { rv.heldVsPlan = heldVsPlanFor(sc, { now: ctx.now, settings: s, phase: base.phase, strategyPlanFor: d.strategyPlanFor, stressTestStrategy: d.stressTestStrategy }); } catch (e) { console.warn('review: held against the plan', e); rv.heldVsPlan = null; }
+      if (rv.heldVsPlan && rv.heldVsPlan.differs && rv.band) rv.band = { ...rv.band, heldDiffers: true };
       paint();
 
       // 4: the one test from today's figures, the plan's own steps for the years left
@@ -202,7 +207,7 @@ export function installReview(win, doc, deps) {
         rowOf('prices', 'Prices rising faster', 'Prices rise ' + Math.round(PRICES_FASTER * 100) + '% a year faster in every future; fixed sums and capped pensions fall behind.')
       ];
       const lockedOut = rv.hurts.some((x) => x.na === 'lockedLadder');
-      if (lockedOut) rv.hurtsNote = 'A locked ladder\'s gilts were bought at the day\'s prices and pay fixed sums, so the market rows are not tried on it.';
+      if (lockedOut) rv.hurtsNote = rv.heldVsPlan && rv.heldVsPlan.differs ? 'Your locked plan’s gilts were bought at the day’s prices and pay fixed sums, so the market rows are not tried on it. What you hold is not those gilts alone, and these rows do not try it.' : 'A locked ladder\'s gilts were bought at the day\'s prices and pay fixed sums, so the market rows are not tried on it.';
       const longerYears = box.lived + box.years + LONGER_YEARS;
       const longer = { id: 'longer', title: 'Living five years longer', what: 'The money has to last to age ' + (lasts.endAge + LONGER_YEARS) + ' instead of ' + lasts.endAge + '.', base: lasts.chance, chance: null };
       if (longerYears <= 45) rv.hurts.push(longer); else longer.na = 'tooLong';

@@ -4252,7 +4252,7 @@
     import { guardrailOf, potRecordOf, recordIsaOf, guaranteeSaid } from './src/services/PlanDocument.js';
     import { planDocumentHtml, whereAmIHtml, planDocumentHeaderHtml, strategyNameOf } from './src/ui/components/PlanDocumentView.js'; import { startOpenPlace, straightIn } from './src/ui/components/OpenPlace.js';   // the hand-over from the preview's plan pages (6.26); straight in without an account (2 Nov 2026)
     import { isPlanNewerThanApp } from './src/storage/ScenarioRepository.js'; import { saveActiveWayChange } from './src/storage/ScenarioRepository.js'; import { installWayChange } from './src/ui/wayChangeUi.js'; import { wayChangesListHtml } from './src/ui/wayChangeView.js'; import { changesOf } from './src/services/WayChange.js';
-    import { getActivePlanDocument, getActivePlanDocumentArchive, saveActivePlanDocument, getActiveJourney, saveActiveJourney, getActiveAccumulationHistory, saveActiveAccumulationHistory, getActiveTransition, saveActiveTransition, getActiveHoldings, saveActiveHoldings, getActiveDrawCadence, saveActiveDrawCadence, saveActivePlanAmendments, saveActivePlanTasks, saveActivePhases, saveActiveWant, saveActiveAccumulationTab, saveActivePensionToday, saveActiveIsaToday, saveActiveHeldTyped } from './src/storage/ScenarioRepository.js'; import { TYPED_POT_KEYS } from './src/services/HeldToday.js'; import { potsFromWords } from './src/reading/potsFrom.js';
+    import { getActivePlanDocument, getActivePlanDocumentArchive, saveActivePlanDocument, getActiveJourney, saveActiveJourney, getActiveAccumulationHistory, saveActiveAccumulationHistory, getActiveTransition, saveActiveTransition, getActiveHoldings, saveActiveHoldings, getActiveDrawCadence, saveActiveDrawCadence, saveActivePlanAmendments, saveActivePlanTasks, saveActivePhases, saveActiveWant, saveActiveAccumulationTab, saveActivePensionToday, saveActiveIsaToday, saveActiveHeldTyped } from './src/storage/ScenarioRepository.js'; import { TYPED_POT_KEYS, heldTodayOf } from './src/services/HeldToday.js'; import { contractOtherOf } from './src/services/ContractWays.js'; import { heldVsPlanFor } from './src/ui/heldVsPlan.js'; import { potsFromWords } from './src/reading/potsFrom.js';
     import { deriveStage, decisionEntryAllowed, arrivalCheck, journeyAppend } from './src/services/LifeStage.js';
     import { protectionBoxValues, protectionFromBoxes } from './src/ui/stressProtectionBoxes.js';   // the cuts and reserve boxes, read as the simple view reads them
     import { fillStrategyDials } from './src/ui/strategyDials.js';   // the ladder-and-ratchet and floor-and-flex dials filled from the plan open (lead4.md R2)
@@ -4698,6 +4698,15 @@
 
     const updateDraftLines = () => refreshDraftLines(window, document, { getActiveScenarioAsync, getStressSettingsAsync });
 
+    // The entry card's shape for the open plan (7.27.0): the full view asks what a gilt-ladder plan holds by kind (shares, and
+    // other where the plan or its last record or statement has some), and pre-fills from a statement of what is held when it
+    // is newer than the last record (HeldToday.heldTodayOf: a read; it writes nothing)
+    async function entryShapeNow(sid, decisionSettings, history) {
+      let held = null;
+      try { const sc = await getActiveScenarioAsync(); held = sc ? heldTodayOf(sc, { settings: (sc.stressTool && sc.stressTool.settings) || null }) : null; } catch (e) { held = null; }
+      return entryOptionsOf(sid, decisionSettings, { byKind: true, history, held });
+    }
+
     async function initializeAllInputsFromSettings() {
       try {
         // Load both settings sets
@@ -4707,7 +4716,7 @@
         try { const st = await getActiveStrategy(); window._activeStrategyId = (st && st.id) || stressSettings.strategyId || 'pots-and-valves'; } catch (e) { window._activeStrategyId = stressSettings.strategyId || 'pots-and-valves'; }
 
         // Monthly Entry captures THIS MONTH's values — never the plan's starting minimums: last month's record is pre-filled, to change (6.23).
-        resetMonthlyEntry(entryOptionsOf(window._activeStrategyId, decisionSettings)); openMonthlyEntry(await getHistoryAsync({ limit: 1000 }).catch(() => []));   // the whole shape of THIS plan, never merged onto the plan open before
+        { const hist = await getHistoryAsync({ limit: 1000 }).catch(() => []); resetMonthlyEntry(await entryShapeNow(window._activeStrategyId, decisionSettings, hist)); openMonthlyEntry(hist); }   // the whole shape of THIS plan, never merged onto the plan open before
         prefillGiaBasis();
         monthEntry.refreshOffer();   // the offer to fill in the missed months, against the records just read (3 Nov 2026)
 
@@ -5477,7 +5486,8 @@
         // taxable account with its cost (drawn before the ISA, net of CGT; the post-draw basis carried into the record), from the entry form
         pots: { equity, bond, cash, isa: isaNow, isaTyped: (document.getElementById('entryIsa')?.value ?? '') === '' ? null : isaNow, diversifier: parseFloat(document.getElementById('entryDiversifier')?.value) || 0, gia: giaNow, giaBasis: giaBasisRaw === '' || giaBasisRaw == null ? null : parseFloat(giaBasisRaw) },
         history: await getHistoryAsync(), taxYears: await getAllTaxYearsAsync(),
-        draftLadder: draft ? () => draft : null
+        draftLadder: draft ? () => draft : null,
+        byKind: true   // (7.27.0) the full view's entry: on a way that pays by contract, what is held by kind
       });
       if (+decision.planFirstTaxYear > 0) window._decisionAnchor = +decision.planFirstTaxYear;   // for the saved-record labels
       return decision;
@@ -5517,7 +5527,7 @@
           const doc = await getActivePlanDocument();
           const hist = await getHistoryAsync({ limit: 1 }).catch(() => []);
           if (doc && (!hist || hist.length === 0)) {
-            const a = arrivalCheck(stage, doc, { sipp: equity + bond + cash, isa: document.getElementById('entryIsa')?.value }, { at: dateStr });   // the reading's own measure; a blank ISA box is no figure (6.22.0)
+            const a = arrivalCheck(stage, doc, { sipp: equity + bond + cash + (CONTRACT_IDS.includes(window._activeStrategyId || '') ? (+entry.diversifier || 0) : 0), isa: document.getElementById('entryIsa')?.value }, { at: dateStr });   // the reading's own measure; a blank ISA box is no figure (6.22.0)
             if (a && !a.within) {
               const go = await appConfirm({ html: '<h3 style="margin:0 0 10px;">Your plan has started — arrival check</h3><p style="font-size:14px;">' + budEsc(a.message) + '</p>' }, { okLabel: 'Run the locked plan on what I have', cancelLabel: 'Stop — I will unlock and re-plan' });
               if (!go) return;
@@ -6615,12 +6625,14 @@
       // Contract strategies (gilt ladders): no pot targets and no rebalancing exist — the columns would be
       // the Pots & Valves defaults (6.10.1). Source is the cash bucket / matured rung.
       const contract = CONTRACT_IDS.includes(window._activeStrategyId || '');
+      // (7.27.0) a ladder plan whose records hold shares or other holdings: those columns too (none held: the columns as before)
+      const kinds = contract && rows.some((h) => (+h.equity || 0) > 0 || contractOtherOf(h) > 0);
       const cols = contract
-        ? ['Date', 'Paid from', 'SIPP draw', 'ISA draw', 'Gilt ladder value', 'Cash', 'Total pot', 'Tax (month)', 'Net (month)']
+        ? ['Date', 'Paid from', 'SIPP draw', 'ISA draw', 'Gilt ladder value', 'Cash', ...(kinds ? ['Shares', 'Other'] : []), 'Total pot', 'Tax (month)', 'Net (month)']
         : ['Date', 'Draw source', 'SIPP draw', 'ISA draw', 'From equity', 'From bond', 'From cash', 'Protection', 'Equity target', 'Bond target', 'Cash target', 'Total pot'];   // (step F5) the move words a record kept are never written out
       let csv = cols.map(esc).join(',') + '\n';
       for (const h of rows) csv += (contract
-        ? [h.date, recordSourceWords(h, window._decisionAnchor, 'cash', 'your pension'), r0(h.sipp), r0(h.isa), r0(h.bond), r0(h.cash), r0(h.total), r0(h.taxPaidMonthly || h.monthlyTax), r0(h.monthlyNet)]
+        ? [h.date, recordSourceWords(h, window._decisionAnchor, 'cash', 'your pension'), r0(h.sipp), r0(h.isa), r0(h.bond), r0(h.cash), ...(kinds ? [r0(h.equity), r0(contractOtherOf(h))] : []), r0(h.total), r0(h.taxPaidMonthly || h.monthlyTax), r0(h.monthlyNet)]
         : [h.date, h.source, r0(h.sipp), r0(h.isa), r0(h.dEquity), r0(h.dBond), r0(h.dCash), h.inProtection ? 'Yes' : 'No', r0(h.adjEquity), r0(h.adjBond), r0(h.adjCash), r0(h.total)]).map(esc).join(',') + '\n';
       if (!rows.length) csv += '(no monthly records saved for this tax year yet)\n';
       downloadFile('decision-plan-' + taxYear.replace('/', '-') + '.csv', csv, 'text/csv;charset=utf-8;');
@@ -7189,6 +7201,8 @@
         try { if (usesLadder(sid)) B = boughtForMoving(sid, strategyPlanFor(settings), { saving: deriveTiming(settings, now).mode === 'future' }); } catch (e) { console.error('transition bought', e); }
         try { planPayIn = planPayInOf(plan, settings, { now }); } catch (e) { planPayIn = null; }
         const M = movingOf(plan, { now, settings, ladder, yields, bought: B.bought, planPayIn, spareInvested: B.spareInvested });
+        // (7.27.0) a way that pays by contract, work stopped: what is held against what the plan holds today (the Review's one sum)
+        try { if (M.ladderWay && M.stopped) M.heldVsPlan = heldVsPlanFor(plan, { now, settings, ladder }); } catch (e) { M.heldVsPlan = null; }
         const locked = !!(plan.decisionTool && plan.decisionTool.settings && plan.decisionTool.settings.locked);
         window._mvFundingRows = M.funding ? M.funding.rows.map((r) => ({ Y: r.Y, need: r.need })) : [];
         box.innerHTML = movingPageHtml(plan, M, { now, settings, plans: await listScenariosAsync().catch(() => []), movingOpts: { listed: heldListByClass(plan.holdings), yields, ladderKind, locked } });   // 7.17.0: timeline, bridge, the path of your mix, before you stop (src/ui/movingPageUi.js)
@@ -7972,14 +7986,16 @@
       for (const id of ['dsAllocSection', 'dsProtectionSection', 'dsSpendingProfileRow']) {
         const el = document.getElementById(id); if (el) el.style.display = contract ? 'none' : '';
       }
-      { const el = document.getElementById('entryEquityGroup'); if (el) el.style.display = contract ? 'none' : ''; }
+      // (7.27.0) entry by type asks the shares on every way; a gilt-ladder plan asks the other box only where the plan or its last
+      // record or statement has some (src/ui/monthlyEntry.js paintEntryMode shows it then)
+      { const el = document.getElementById('entryEquityGroup'); if (el) el.style.display = ''; }
       { const el = document.getElementById('entryDiversifierGroup'); if (el) el.style.display = contract ? 'none' : ''; }
-      const eq = document.getElementById('entryEquity'), dv = document.getElementById('entryDiversifier');
-      if (contract) { if (eq && eq.value === '') eq.value = 0; if (dv && dv.value === '') dv.value = 0; }
+      const dv = document.getElementById('entryDiversifier');
+      if (contract) { if (dv && dv.value === '') dv.value = 0; }
       const bl = document.getElementById('entryBondLabel'); if (bl) bl.textContent = contract ? 'Gilts (what the rungs still held are worth)' : 'Bond funds';
       const bi = document.getElementById('entryBondItemise'); if (bi) bi.style.display = contract ? 'none' : '';
       const bin = document.getElementById('entryBond'); if (bin && contract) bin.title = 'What the remaining gilts are worth today (the holdings page total). Only tracked for the record — the ladder pays by contract whatever this shows.';
-      try { configureMonthlyEntry({ contract }); } catch (e) { /* form not on this tab */ }   // the platform view: a ladder asks total and cash only (6.23)
+      try { configureMonthlyEntry({ contract, byKind: true }); } catch (e) { /* form not on this tab */ }   // the platform view: a ladder asks the total, the cash and (7.27.0) what else the pension holds
       return contract;
     }
 
@@ -9683,7 +9699,7 @@
         fillDecisionForm(s);   // the same filler as the page's first fill: the tagged funds, the custom split and the mode restored too
 
         // Monthly Entry captures THIS MONTH's values — last month's record pre-filled, never the plan's starting minimums (6.23).
-        configureMonthlyEntry(entryOptionsOf(window._activeStrategyId, s)); openMonthlyEntry(await getHistoryAsync({ limit: 1000 }).catch(() => []));
+        { const hist = await getHistoryAsync({ limit: 1000 }).catch(() => []); configureMonthlyEntry(await entryShapeNow(window._activeStrategyId, s, hist)); openMonthlyEntry(hist); }
         prefillGiaBasis();
         monthEntry.refreshOffer();   // the offer to fill in the missed months, against the records just read (3 Nov 2026)
 
@@ -11670,6 +11686,10 @@
               <label>Cash</label>
               <span class="value">${fmt(h.cash)}</span>
             </div>
+            ${contractOtherOf(h) > 0 ? `<div class="history-field" id="historyOtherField">
+              <label>Other</label>
+              <span class="value">${fmt(contractOtherOf(h))}</span>
+            </div>` : ''}
             <div class="history-field">
               <label>Total</label>
               <span class="value" style="color:var(--primary);">${fmt(h.total)}</span>

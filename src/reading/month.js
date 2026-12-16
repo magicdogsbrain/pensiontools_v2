@@ -4,7 +4,8 @@
  * comes from. The simple view's Month by month and the full view's Monthly Entry both call these; neither gathers the
  * engine's inputs itself.
  *
- *   monthReadingOf(plan, ctx, { month, pots, history?, taxYears?, entered?, paidAhead?, draftLadder? }) → the month worked out
+ *   monthReadingOf(plan, ctx, { month, pots, history?, taxYears?, entered?, paidAhead?, draftLadder?, byKind? }) → the month worked out
+ *       (`byKind`, 7.27.0: the full view's entry, whose shares and other a way that pays by contract keeps by kind)
  *       Everything is read from the plan (monthInputsOf: the settings as read, the effective Stress settings, the strategy,
  *       the records, the tax years, the plan year the pots' floors start from), on ctx.now (the one clock). `history` and
  *       `taxYears` replace the plan's own when a caller holds a newer copy of the same records (the full view's fill, between
@@ -26,10 +27,10 @@ import { money } from './format.js';
 const nowOf = (ctx) => (ctx && ctx.now instanceof Date ? ctx.now : new Date());
 
 /** The month worked out on the plan (the header). Throws as the engine throws (a tax year not set up). */
-export function monthReadingOf(plan, ctx, { month, pots, history = null, taxYears = null, entered = null, paidAhead = false, draftLadder = null } = {}) {
+export function monthReadingOf(plan, ctx, { month, pots, history = null, taxYears = null, entered = null, paidAhead = false, draftLadder = null, byKind = false } = {}) {
   const I = monthInputsOf(plan, { now: nowOf(ctx) });
   const J = { ...I, ...(Array.isArray(history) ? { history } : {}), ...(taxYears && typeof taxYears === 'object' ? { taxYears } : {}) };
-  return decideMonth(J, month, pots || {}, { history: J.history, taxYears: J.taxYears, entered, paidAhead, draftLadder });
+  return decideMonth(J, month, pots || {}, { history: J.history, taxYears: J.taxYears, entered, paidAhead, draftLadder, byKind });
 }
 
 /** What reaches the bank this month after tax (the header). `fallbackTax(d, annualTaxable)`: a year's tax, for a decision with no tax figure. */
@@ -57,7 +58,9 @@ export function monthFromOf(d) {
             : label === 'the essentials rung' ? { id: 'essentials', slots: {} }
               : label === 'the engine' ? { id: 'invested', slots: {} }
                 : { id: 'thisYear', slots: {} };
-    if (ov.floorMonthly > 0) from.push({ ...where, amount: Math.round(+ov.floorMonthly) });
+    // (7.27.0) a month whose record holds shares or other holdings: the gilt and the cash are the plan's, said so
+    const planWhere = ov.heldDiffers && PLAN_FROM_IDS[where.id] ? { ...where, id: PLAN_FROM_IDS[where.id] } : where;
+    if (ov.floorMonthly > 0) from.push({ ...planWhere, amount: Math.round(+ov.floorMonthly) });
     if (ov.sleeveMonthly > 0) from.push({ id: 'investedRest', slots: {}, amount: Math.round(+ov.sleeveMonthly) });
   } else {
     if (d.drawFromCash > 0.5) from.push({ id: 'cash', slots: {}, amount: Math.round(+d.drawFromCash) });
@@ -68,10 +71,14 @@ export function monthFromOf(d) {
   return from;
 }
 
+/** (7.27.0) The parts a contract way's month names as held, and their words when the record says otherwise: the plan's. */
+const PLAN_FROM_IDS = Object.freeze({ rung: 'planRung', thisYear: 'planThisYear', cashBefore: 'planCashBefore' });
+export const PLAN_FROM = Object.freeze({ planRung: 'Your plan’s gilt {year}', planThisYear: 'Your plan’s gilt for this year', planCashBefore: 'The cash your plan sets aside, until its first gilt pays' });
+
 const fill = (t, slots) => String(t || '').replace(/\{(\w+)\}/g, (m, k) => (slots && slots[k] != null ? String(slots[k]) : m));
 
 /** The words of one part ("Shares", "Your gilt 2027"), as both views label it. */
-export const fromLabel = (x) => fill(MONTH.advice.from[x.id] || x.id, x.slots);
+export const fromLabel = (x) => fill(MONTH.advice.from[x.id] || PLAN_FROM[x.id] || x.id, x.slots);
 
 /** Where the month comes from, in the words both views say (the fact `month.take.from`); '' when nothing is drawn. */
 export function monthFromText(d) {

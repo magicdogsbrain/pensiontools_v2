@@ -10,7 +10,7 @@
  * Inline handlers are plain calls (the no-eval grammar in src/ui/inlineHandlers.js). The shell installs the window
  * functions through installMonthlyEntryHandlers.
  */
-import { platformBoxes, splitFromPlatform, prefillFromHistory, prefillNote, enteredBlock, isaPrefillOf } from '../services/MonthlyEntry.js';
+import { platformBoxes, splitFromPlatform, prefillFromHistory, prefillFromHeld, prefillNote, enteredBlock, isaPrefillOf } from '../services/MonthlyEntry.js';
 import { monthToRecord } from '../services/YearPlan.js';
 import { CONTRACT_IDS } from '../services/DecisionOverlay.js';   // the ways that pay by contract (a gilt ladder): total and cash only
 
@@ -20,6 +20,8 @@ const el = (id) => (typeof document === 'undefined' ? null : document.getElement
 const val = (id) => { const e = el(id); return e ? e.value : ''; };
 const setVal = (id, v) => { const e = el(id); if (e) e.value = v == null ? '' : String(v); };
 let lastOpts = { contract: false, hasDiversifiers: false };
+/** The platform boxes' ids, every one the view can draw (7.27.0: shares and other on a gilt-ladder plan). */
+const PLATFORM_IDS = ['entryPlatTotal', 'entryPlatCash', 'entryPlatBonds', 'entryPlatDiversifiers', 'entryPlatShares', 'entryPlatOther'];
 
 /** The view in use for this browser: the platform view unless the person chose "by type". */
 export function currentEntryMode() {
@@ -36,11 +38,16 @@ export function platformEntryHtml(opts = {}) {
       + '<div class="input-with-unit"><span class="unit">£</span><input type="number" id="' + b.id + '" min="0" step="1" inputmode="numeric"></div></div>';
   }
   h += '</div>';
+  // (7.27.0) a refusal of what is typed, said beside the boxes (the toast and the line under Calculate say it too)
+  h += '<p class="hint" id="entryPlatProblem" role="alert" style="margin:6px 0 0;color:var(--danger, #c0392b);"></p>';
   h += '<p class="hint" id="entryPrefillNote" style="margin:6px 0 0;"></p>';
-  h += '<p class="hint" style="margin:6px 0 0;">' + (opts.contract ? 'The gilts are the total less the cash — no need to add up the rungs.' : 'Shares are whatever is left after the cash' + (boxes.some((b) => b.key === 'bonds') ? ' and the bonds' : '') + (opts.hasDiversifiers ? ' and the gold and trend' : '') + '.')
+  h += '<p class="hint" style="margin:6px 0 0;">' + (opts.contract && opts.byKind ? HELD_LINE : opts.contract ? 'The gilts are the total less the cash — no need to add up the rungs.' : 'Shares are whatever is left after the cash' + (boxes.some((b) => b.key === 'bonds') ? ' and the bonds' : '') + (opts.hasDiversifiers ? ' and the gold and trend' : '') + '.')
     + ' <a href="#" class="itemise-link" data-on-click="setEntryMode(\'type\'); return false;">Enter by type instead</a></p>';
   return h;
 }
+
+/** The line under a gilt-ladder plan's boxes in the full view (7.27.0). */
+export const HELD_LINE = 'The gilts are the rest: the total less the cash, the shares and the other, so there is no need to add up the rungs. The shares and other boxes are for anything in this pension that is not gilts or cash; leave them empty if there is none.';
 
 /**
  * Show one view, hide the other, remember the choice. `opts` ({ contract, hasDiversifiers }) redraws the platform
@@ -52,12 +59,14 @@ export function paintEntryMode(mode, opts) {
   try { localStorage.setItem(ENTRY_MODE_KEY, m); } catch (e) { /* storage blocked: the view still paints */ }
   const plat = el('entryPlatform'), byType = el('entryByType');
   if (plat && (opts || !plat.innerHTML)) {
-    const keep = {}; for (const b of platformBoxes(lastOpts)) keep[b.id] = val(b.id);
+    const keep = {}; for (const id of PLATFORM_IDS) keep[id] = val(id);
     const note = (el('entryPrefillNote') || {}).textContent || '';
     plat.innerHTML = platformEntryHtml(lastOpts);
     for (const [id, v] of Object.entries(keep)) if (v !== '') setVal(id, v);
     const n = el('entryPrefillNote'); if (n) n.textContent = note;
   }
+  // (7.27.0) entry by type on a gilt-ladder plan: the other box where the plan or its last record or statement has some
+  if (lastOpts.contract && lastOpts.byKind) { const g = el('entryDiversifierGroup'); if (g) g.style.display = lastOpts.hasOther ? '' : 'none'; }
   if (plat) plat.style.display = m === 'platform' ? '' : 'none';
   if (byType) byType.style.display = m === 'type' ? '' : 'none';
   const sw = el('entryModeNote');
@@ -68,10 +77,22 @@ export function paintEntryMode(mode, opts) {
 /** Re-describe the plan (a strategy switch, a sleeve appearing) without losing what is typed. */
 export function configureMonthlyEntry(opts) { return paintEntryMode(currentEntryMode(), opts || {}); }
 
-/** The entry card's shape for a plan: whether its way pays by contract, and whether it has a gold-and-trend sleeve. */
-export function entryOptionsOf(strategyId, decisionSettings) {
+/**
+ * The entry card's shape for a plan: whether its way pays by contract, and whether it has a gold-and-trend sleeve. The full
+ * view (7.27.0, `o.byKind`): on a gilt-ladder plan the shares box, the other box where the plan has that sleeve or the last
+ * record (`o.history`) or the statement of what is held (`o.held`, HeldToday.heldTodayOf) holds some, and that statement for
+ * the pre-fill.
+ */
+export function entryOptionsOf(strategyId, decisionSettings, o = {}) {
   const d = decisionSettings || {};
-  return { contract: CONTRACT_IDS.includes(strategyId || ''), hasDiversifiers: d.diversifierStart > 0 || !!d.diversifiers };
+  const out = { contract: CONTRACT_IDS.includes(strategyId || ''), hasDiversifiers: d.diversifierStart > 0 || !!d.diversifiers };
+  if (!o.byKind) return out;
+  const list = (Array.isArray(o.history) ? o.history : []).filter((h) => h && h.date);
+  const last = list.length ? list.reduce((a, b) => (String(b.date) > String(a.date) ? b : a)) : null;
+  const lastOther = last ? (last.entered && last.entered.split ? +last.entered.split.diversifier || 0 : last.byClass ? +last.byClass.other || 0 : 0) : 0;
+  const held = o.held && o.held.dated && o.held.pension && o.held.pension.byClass ? o.held : null;
+  const heldOther = held ? +held.pension.byClass.other || 0 : 0;
+  return { ...out, byKind: true, hasOther: out.hasDiversifiers || lastOther > 0 || heldOther > 0, held };
 }
 
 /**
@@ -79,7 +100,7 @@ export function entryOptionsOf(strategyId, decisionSettings) {
  * shape would leave the bonds box empty and Calculate reading every pound as shares).
  */
 export function resetMonthlyEntry(opts) {
-  lastOpts = { contract: false, hasDiversifiers: false, ...(opts || {}) };
+  lastOpts = { contract: false, hasDiversifiers: false, byKind: false, hasOther: false, held: null, ...(opts || {}) };
   return paintEntryMode(currentEntryMode(), lastOpts);
 }
 
@@ -94,12 +115,19 @@ export function readMonthlyEntry(opts) {
     const split = { equity: n('entryEquity'), bond: n('entryBond'), cash: n('entryCash'), diversifier: n('entryDiversifier') };
     return { ...split, problem: null, entered: enteredBlock('type', split, split), paidAhead };
   }
-  const typed = { total: val('entryPlatTotal'), cash: val('entryPlatCash'), bonds: val('entryPlatBonds'), diversifiers: val('entryPlatDiversifiers') };
-  const s = splitFromPlatform(typed, lastOpts);
+  // (7.27.0) a gilt-ladder plan in the full view: the shares and the other as typed (empty is none); the other is kept where a
+  // plan with a sleeve keeps it (`typed.diversifiers`), the shares in the split the record keeps — no new key on the record
+  const held = lastOpts.contract && lastOpts.byKind;
+  const typed = { total: val('entryPlatTotal'), cash: val('entryPlatCash'), bonds: val('entryPlatBonds'), diversifiers: held ? val('entryPlatOther') : val('entryPlatDiversifiers') };
+  const s = splitFromPlatform(held ? { ...typed, shares: val('entryPlatShares'), other: val('entryPlatOther') } : typed, lastOpts);
+  showProblem(s.problem);
   if (s.problem) return { ...s, entered: null, paidAhead };
   setVal('entryEquity', s.equity); setVal('entryBond', s.bond); setVal('entryCash', s.cash); setVal('entryDiversifier', s.diversifier);
   return { ...s, entered: enteredBlock('platform', typed, s), paidAhead };
 }
+
+/** The refusal beside the boxes (7.27.0): the words, or nothing. */
+function showProblem(problem) { const p = el('entryPlatProblem'); if (p) p.textContent = problem || ''; }
 
 /** Switch views, carrying the figures across (platform → type derives the split; type → platform adds up). */
 export function setEntryMode(mode) {
@@ -107,7 +135,10 @@ export function setEntryMode(mode) {
   else if (mode === 'platform' && currentEntryMode() === 'type') {
     const n = (id) => parseFloat(val(id)) || 0;
     const e = n('entryEquity'), b = n('entryBond'), c = n('entryCash'), d = n('entryDiversifier');
-    if (e + b + c + d > 0) { setVal('entryPlatTotal', e + b + c + d); setVal('entryPlatCash', c); setVal('entryPlatBonds', lastOpts.contract ? '' : b); setVal('entryPlatDiversifiers', d || ''); }
+    if (e + b + c + d > 0) {
+      setVal('entryPlatTotal', e + b + c + d); setVal('entryPlatCash', c); setVal('entryPlatBonds', lastOpts.contract ? '' : b); setVal('entryPlatDiversifiers', d || '');
+      if (lastOpts.contract && lastOpts.byKind) { setVal('entryPlatShares', e || ''); setVal('entryPlatOther', d || ''); }   // (7.27.0) the kinds carried across
+    }
   }
   return paintEntryMode(mode);
 }
@@ -130,6 +161,16 @@ const entryMonthOf = (opts) => {
 };
 
 /**
+ * What the boxes are filled from: the record the entry's month reads from (prefillFromHistory); (7.27.0) on a gilt-ladder plan
+ * in the full view, this month's entry, a statement of what is held newer than the last record instead (its kinds).
+ */
+function prefillOf(history, month) {
+  const p = prefillFromHistory(history, { ...lastOpts, month });
+  if (lastOpts.contract && lastOpts.byKind && !month) { const h = prefillFromHeld(lastOpts.held, p ? p.from : null); if (h) return h; }
+  return p;
+}
+
+/**
  * Fill both views from the record the entry's month reads from and say so; nothing recorded leaves them blank. A month
  * earlier than this calendar month in the month box (#entryMonth), or one `opts.month` gives, that is earlier than the
  * latest record — a month that was missed — is filled from the record before it, never a later month's
@@ -137,14 +178,18 @@ const entryMonthOf = (opts) => {
  */
 export function prefillMonthlyEntry(history, opts) {
   if (opts) { const { month, ...rest } = opts; lastOpts = { ...lastOpts, ...rest }; }
-  const p = prefillFromHistory(history, { ...lastOpts, month: entryMonthOf(opts) });
+  const month = entryMonthOf(opts);
+  const p = prefillOf(history, month);
+  const held = lastOpts.contract && lastOpts.byKind;
   lastPrefillFrom = p ? p.from : null;
   const note = el('entryPrefillNote'); if (note) note.textContent = prefillNote(p);
+  showProblem(null);
   // the ISA as last typed, less that month's ISA draw (7.12.0); blank when no record carries one
-  setVal('entryIsa', isaPrefillOf(history, entryMonthOf(opts)));
-  if (!p) { for (const id of ['entryPlatTotal', 'entryPlatCash', 'entryPlatBonds', 'entryPlatDiversifiers', 'entryEquity', 'entryBond', 'entryCash']) setVal(id, ''); return null; }
+  setVal('entryIsa', isaPrefillOf(history, month));
+  if (!p) { for (const id of ['entryPlatTotal', 'entryPlatCash', 'entryPlatBonds', 'entryPlatDiversifiers', 'entryPlatShares', 'entryPlatOther', 'entryEquity', 'entryBond', 'entryCash']) setVal(id, ''); return null; }
   setVal('entryPlatTotal', p.total); setVal('entryPlatCash', p.cash); setVal('entryPlatBonds', lastOpts.contract ? '' : p.bonds); setVal('entryPlatDiversifiers', p.diversifiers || '');
-  const s = splitFromPlatform(p, lastOpts);
+  if (held) { setVal('entryPlatShares', p.shares || ''); setVal('entryPlatOther', p.other || ''); }
+  const s = splitFromPlatform(held ? { ...p, shares: p.shares, other: p.other } : p, lastOpts);
   if (!s.problem) { setVal('entryEquity', s.equity); setVal('entryBond', s.bond); setVal('entryCash', s.cash); setVal('entryDiversifier', s.diversifier); }
   return p;
 }
@@ -173,7 +218,7 @@ export function openMonthlyEntry(history, opts) {
  * @returns the pre-fill made, or null when nothing moved
  */
 export function prefillForEntryMonth(history, opts) {
-  const p = prefillFromHistory(history, { ...lastOpts, month: entryMonthOf(opts) });
+  const p = prefillOf(history, entryMonthOf(opts));
   if ((p ? p.from : null) === lastPrefillFrom) return null;
   return prefillMonthlyEntry(history, opts);
 }

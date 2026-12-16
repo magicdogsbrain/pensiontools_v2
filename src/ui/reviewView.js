@@ -68,7 +68,7 @@ export function bandWords(b) {
   if (!b) return null;
   if (b.verdict === 'start') return 'The plan has only just begun, so there is no range to set today\'s figures against yet.';
   if (b.verdict === 'not-open') return 'The plan\'s range has not opened up yet: its bad and middle lines are still the same figure.';
-  if (b.verdict === 'gilts-held-to-pay') return 'A ladder held to pay is read against its schedule of payments, not a range of pots: the plan document shows where each rung stands.';
+  if (b.verdict === 'gilts-held-to-pay') return b.heldDiffers ? 'Your plan’s ladder is read against its schedule of payments, not a range of pots: the plan document shows where each of its rungs stands. What you hold is not that ladder alone (below).' : 'A ladder held to pay is read against its schedule of payments, not a range of pots: the plan document shows where each rung stands.';
   if (b.verdict !== 'band') return null;
   const since = b.pricesSince ? ' in the prices of ' + monthWords(b.pricesSince) : '';
   const range = rounded(b.p10) + ' to ' + rounded(b.p90) + since + ', middle ' + rounded(b.p50);
@@ -85,8 +85,8 @@ function whereSection(rv) {
   const F = rv.figures;
   h += table(['Pot', 'Value', 'As of'], [...F.pots.map((x) => '<tr><td>' + esc(POT_NAMES[x.key] || x.key) + '</td><td>' + pounds(x.value) + '</td><td>' + esc(x.month ? monthWords(x.month) : (F.from === 'plan' || x.source === 'plan' ? 'the plan\'s figure' : 'today')) + '</td></tr>'),
     F.pots.length > 1 ? '<tr class="rv-total"><td>Total</td><td>' + pounds(F.total) + '</td><td></td></tr>' : '']);
-  // the pension by class (7.15.0), where the latest record holds it
-  if (F.byClass) h += '<p data-rv-byclass="1">' + esc('Your pension by class in ' + monthWords(F.byClass.month) + ': ' + [['shares', 'shares'], ['bonds', 'bonds'], ['cash', 'cash'], ['other', 'other']].filter(([k]) => +F.byClass[k] > 0).map(([k, w]) => w + ' ' + pounds(F.byClass[k])).join(', ') + '.') + '</p>';
+  // the pension by class (7.15.0), where the latest record holds it; (7.27.0) a statement newer than it on a contract way
+  if (F.byClass) h += '<p data-rv-byclass="1">' + esc((F.byClass.from ? 'Your pension by class, ' + potsFromWords({ from: F.byClass.from, asOf: F.byClass.asOf }).said + ': ' : 'Your pension by class in ' + monthWords(F.byClass.month) + ': ') + [['shares', 'shares'], ['bonds', 'bonds'], ['cash', 'cash'], ['other', 'other']].filter(([k]) => +F.byClass[k] > 0).map(([k, w]) => w + ' ' + pounds(F.byClass[k])).join(', ') + '.') + '</p>';
   const bw = bandWords(rv.band);
   if (bw) h += '<p data-rv-band="' + esc(rv.band.where || rv.band.verdict) + '">' + esc(bw) + '</p>';
   if (rv.taken) {
@@ -106,6 +106,38 @@ function whereSection(rv) {
   }
   const link = rv.phase === 'saving' ? go('accumulation', '', 'Your saving on the Saving tab') : rv.hasRecords ? go('decision', 'history', 'Your records on the Decision Tool') : go('stress', 'stresssettings', 'The plan\'s figures in Settings');
   return h + link;
+}
+
+// ---- 2b. What you hold and what your plan holds (7.27.0) ---------------------------------------------------------------------
+
+/** Whether what is held differs from what the plan holds today (src/services/HeldAgainstPlan.js), on a way that pays by contract. */
+const heldDiffersOf = (rv) => !!(rv && rv.heldVsPlan && rv.heldVsPlan.differs);
+
+/** The one sentence under the two columns: the page's figures are the plan's. */
+export const HELD_PLAN_SENTENCE = 'The chance and the figures on this page are worked out on what your plan holds, not on what you hold.';
+
+/** Where the plan's column comes from, in words: its gilts, the cash for its cash years and the money left over, kept in shares or cash. */
+export function planHoldsWords(P) {
+  const parts = ['its gilts at its yield, ' + pounds(P.gilts)];
+  if (P.cash >= 0.5) parts.push('the cash for its cash years, ' + pounds(P.cash));
+  if (P.left >= 0.5) parts.push('the ' + pounds(P.left) + ' left over, kept in ' + (P.invested ? 'shares' : 'cash'));
+  const list = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0];
+  return 'Today your plan holds ' + list + '. A platform shows gilts at the day’s price, so the two can differ even when you hold the plan’s gilts.';
+}
+
+export function heldSection(rv) {
+  const V = rv && rv.heldVsPlan;
+  if (!V || !V.differs) return '';
+  const rows = [['bonds', 'Gilts and bonds'], ['cash', 'Cash'], ['shares', 'Shares'], ['other', 'Other']]
+    .filter(([k]) => V.plan.amounts[k] >= 0.5 || V.held.amounts[k] >= 0.5)
+    .map(([k, w]) => '<tr data-rv-held-row="' + k + '"><td>' + esc(w) + '</td><td>' + pounds(V.plan.amounts[k]) + '</td><td>' + pounds(V.held.amounts[k]) + '</td></tr>');
+  rows.push('<tr class="rv-total"><td>Total</td><td>' + pounds(V.plan.total) + '</td><td>' + pounds(V.held.total) + '</td></tr>');
+  const when = V.held.asOf ? potsFromWords({ from: V.held.from, asOf: V.held.asOf }).said : '';
+  let h = lead('What you hold differs from what your plan holds today' + (when ? ' (what you hold is ' + when + ')' : '') + '.', ' data-rv-held="1"');
+  h += table(['', 'Your plan holds today', 'You hold'], rows, ' data-rv-held-table="1"');
+  h += '<p class="hint">' + esc(planHoldsWords(V.plan)) + '</p>';
+  h += '<p data-rv-held-sentence="1">' + esc(HELD_PLAN_SENTENCE) + '</p>';
+  return h;
 }
 
 // ---- 3. What has changed -------------------------------------------------------------------------------------------------
@@ -143,7 +175,7 @@ function changedSection(rv) {
   }
   // a ladder held to pay, once its move is split: what its gilts are worth on a day is not what it pays
   const split = [C.record, C.lock].some((sp) => sp && sp.move && !sp.gaps.length);
-  if (split && heldLadder(rv)) blocks.push('<p data-rv-ladder-held="1">' + esc('A ladder held to its end dates pays the same whatever its gilts are worth on a given day.') + '</p>');
+  if (split && heldLadder(rv)) blocks.push('<p data-rv-ladder-held="1">' + esc(heldDiffersOf(rv) ? 'Your plan’s ladder, held to its end dates, pays the same whatever its gilts are worth on a given day; what you hold is not that ladder alone.' : 'A ladder held to its end dates pays the same whatever its gilts are worth on a given day.') + '</p>');
   if (C.saver) {
     const S = C.saver;
     const moved = S.toPot - S.fromPot;
@@ -451,6 +483,7 @@ export function sectionsOf(rv) {
   const short = inShortOf(rv);
   push('short', 'In short', short.length ? '<div data-rv-short="1">' + short.map((s) => '<p class="rv-lead" data-rv-s="' + esc(s.id) + '">' + esc(s.text) + '</p>').join('') + '</div>' : '');
   push('where', 'Where you are now', whereSection(rv));
+  push('held', 'What you hold and what your plan holds', heldSection(rv));
   push('life', 'Your life on one line', rv.timeline && rv.timeline.ok ? timelineHtml(rv.timeline, { id: 'rvlt', compact: true }) + go('transition', '', 'Each stretch, the years before your State Pension and your mix, on the Moving tab') : '');
   push('changed', 'What has changed', changedSection(rv));
   push('lasts', 'Will it last?', lastsSection(rv));

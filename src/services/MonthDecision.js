@@ -186,13 +186,20 @@ export function monthInputsOf(plan, { now = new Date() } = {}) {
  * @param {string} ym  'YYYY-MM'
  * @param {{ equity, bond, cash, isa?, diversifier?, gia?, giaBasis? }} pots
  */
-export function decideMonth(I, ym, pots, { history = I.history, taxYears = I.taxYears, entered = null, paidAhead = false, draftLadder = null } = {}) {
+export function decideMonth(I, ym, pots, { history = I.history, taxYears = I.taxYears, entered = null, paidAhead = false, draftLadder = null, byKind = false } = {}) {
   // after a logged change of the way or the mix (7.19.0, WayChange.monthDecisionSettings): the month reads them on a copy; the
   // record keeps the checksum of the Decision settings as stored (recordOf below), so no record reads as made under others
   const setup = engineSetup({ decisionSettings: I.settings, stressSettings: I.stressSettings, strategy: I.strategy, ...(I.now ? { now: I.now } : {}), plan: I.plan });
   const spInfo = statePensionInfoFor(I.settings, taxYears, getTaxYearFromDate(ym), I.now);
-  const deps = engineDeps(setup, { history, taxYears, spInfo, potsYear: I.potsYear, pots });
-  const d = calcDecision(ym, +pots.equity || 0, +pots.bond || 0, +pots.cash || 0, deps);
+  // (7.27.0) the full view's entry by kind (`byKind`) on a way that pays by contract: the month is the plan's sum, whatever is
+  // held. The engine runs on what it ran on before shares and other could be typed (everything not cash as the gilts), so its
+  // figures are the same; the record then keeps what is held by kind (below). With shares and other empty, or from a caller
+  // that does not pass `byKind` (the simple view), the pots are as they always were.
+  const heldKinds = !!byKind && I.contract && ((+pots.equity || 0) > 0 || (+pots.diversifier || 0) > 0);
+  const enginePots = heldKinds ? { ...pots, equity: 0, bond: (+pots.equity || 0) + (+pots.bond || 0) + (+pots.diversifier || 0), diversifier: 0 } : pots;
+  const deps = engineDeps(setup, { history, taxYears, spInfo, potsYear: I.potsYear, pots: enginePots });
+  const d = calcDecision(ym, +enginePots.equity || 0, +enginePots.bond || 0, +enginePots.cash || 0, deps);
+  if (heldKinds) { d.equity = +pots.equity || 0; d.bond = +pots.bond || 0; d.diversifier = +pots.diversifier || 0; }
   if (+setup.settings.firstTaxYear > 0) d.planFirstTaxYear = +setup.settings.firstTaxYear;   // the plan's year 0, for the records' labels
   try {
     // the one ladder overlay (step F5, lead4.md D17): the plan document's ladder; a ladder plan with no document yet, the
@@ -201,7 +208,7 @@ export function decideMonth(I, ym, pots, { history = I.history, taxYears = I.tax
     if (I.contract && !ladder && typeof draftLadder === 'function') ladder = ladderFromPlan(draftLadder(), I.stressSettings, ym, I.now, history, I.settings && I.settings.lockedAt);
     // the next money into the pension (7.12.0 round 3): from "Your plan's mix"'s one dated reading, as the full view reads it
     let nextIn = null; if (ladder && I.plan) { try { nextIn = nextMoneyIn(I.plan, { today: monthDayOf(ym, I.now) }); } catch { nextIn = null; } }
-    d.strategyOverlay = strategyOverlayOf(d, ym, { strategy: I.strategy, stressSettings: I.stressSettings, name: STRATEGY_NAME[I.strategy.id] || I.strategy.id, ladder, nextIn });
+    d.strategyOverlay = strategyOverlayOf(d, ym, { strategy: I.strategy, stressSettings: I.stressSettings, name: STRATEGY_NAME[I.strategy.id] || I.strategy.id, ladder, nextIn, byKind: heldKinds });
   } catch { /* the overlay is words; the month stands without it, as on the classic page */ }
   // how often the plan draws (decisionTool.cadence), in both views (step F5, lead4.md D17): a preference, not a setting
   d.cadenceMonths = cadenceMonths(cadenceOf(I.plan && I.plan.decisionTool));

@@ -74,7 +74,8 @@ export function heldTodayOf(plan, { settings = null } = {}) {
       const st = heldStatementOf(p.holdings, '');
       if (st && st.pension) byClass = { ...st.pension };
     }
-    out.pension = { value: pen.value, from: pen.from, asOf: pen.asOf, ...(byClass ? { byClass } : {}) };
+    // (7.27.0) a contract way's record: its other holdings are inside the pension's value (`otherIn`), not a sleeve beside it
+    out.pension = { value: pen.value, from: pen.from, asOf: pen.asOf, ...(byClass ? { byClass } : {}), ...(pen.part && pen.part.otherIn ? { otherIn: true } : {}) };
     // a month record keeps the pension without the sleeve (equity + bond + cash): on a plan holding one, the diversifiers What
     // you hold says sit beside it (as the band counts them, PlanDocument.potsAsRecorded); a statement holds them in its "other"
     if (sleeve && heldNow && heldNow.parts.diversifiers && (pen.from === 'record' || pen.from === 'saving' || pen.from === 'checkIn')) {
@@ -100,7 +101,9 @@ export function heldPotsOf(settings, held, { potsAs } = {}) {
   let out;
   const c = held.pension.byClass;
   if (isObj(c)) {
-    const isRecord = held.pension.from === 'record';
+    // (7.27.0) a record made on a way that pays by contract holds its other holdings inside the pension, as a statement does
+    const otherIn = held.pension.from === 'record' && held.pension.otherIn === true;
+    const isRecord = held.pension.from === 'record' && !otherIn;
     // a record's pension is its shares, bonds and cash (the value read); a statement's is all four classes
     const other = num(c.other);
     const shares = num(c.shares) + (!isRecord && !sleeve ? other : 0);

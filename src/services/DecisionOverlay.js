@@ -14,9 +14,10 @@ import { deriveTiming, planYearOf } from './PlanTiming.js';
 import { spSimConfigFromSettings } from '../utils/StatePensionUtils.js';
 import { ladderMonthAdvice, ladderPosition, documentLadder, firstRungOf, startsOnOf } from './LadderPosition.js';
 import { ladderYearsFromYear0, planYearsOf, potsDayOf } from './PlanFromToday.js';
+import { CONTRACT_IDS } from './ContractWays.js';
 
-/** The strategies that are bought by contract: a ladder of gilts held to pay (index.html CONTRACT_IDS). */
-export const CONTRACT_IDS = Object.freeze(['full-il-gilt', 'gilt-rotation', 'floor-the-schedule']);
+/** The strategies that are bought by contract: a ladder of gilts held to pay (index.html CONTRACT_IDS; the one list is ContractWays.js). */
+export { CONTRACT_IDS };
 
 /**
  * The month's overlay, or null for Pots & Valves and Buckets in order (their pot advice stands as it is).
@@ -26,7 +27,7 @@ export const CONTRACT_IDS = Object.freeze(['full-il-gilt', 'gilt-rotation', 'flo
  *   strategy: the plan's strategy block (ScenarioRepository.strategyOf); stressSettings: its effective Stress settings; name: the
  *   strategy's name (the registry's describe().name); ladder: for a contract strategy, where this month sits in the ladder
  */
-export function strategyOverlayOf(decision, dateStr, { strategy, stressSettings, name, ladder = null, nextIn = null }) {
+export function strategyOverlayOf(decision, dateStr, { strategy, stressSettings, name, ladder = null, nextIn = null, byKind = false }) {
   const st = strategy || {};
   if (!st.id || st.id === 'pots-and-valves') return null;
   const settings = stressSettings || {};
@@ -40,10 +41,18 @@ export function strategyOverlayOf(decision, dateStr, { strategy, stressSettings,
   const spAnnual = spOn ? (settings.spWeeklyAmount || 0) * 52 : 0;
   const total = (decision.sippDraw || 0);
   let floorMonthly = 0, floorLabel = '', note = '';
-  if (CONTRACT_IDS.includes(st.id)) {
+  // (7.27.0) what the month's record says is held beside the plan's gilts and cash, from the full view's entry by kind
+  // (`byKind`): shares and other holdings. Either above nothing: the words speak of the plan, and the cash the plan sets aside
+  // is said beside what is held (heldInsteadOf). Without `byKind` (the simple view) the words are as they were.
+  const contract = CONTRACT_IDS.includes(st.id);
+  const shares = contract && byKind ? Math.max(0, Math.round(+decision.equity || 0)) : 0, other = contract && byKind ? Math.max(0, Math.round(+decision.diversifier || 0)) : 0;
+  const heldDiffers = contract && (shares > 0 || other > 0);
+  let heldInstead = null;
+  if (contract) {
     // A contract: this tax year's rung over the months left, placed by the LADDER's own years (LadderPosition.ladderMonthAdvice, 6.51.0).
     const lp = ladder ? ladder.lp : null;
-    ({ floorMonthly, floorLabel, note } = ladderMonthAdvice(lp, lp && ladder ? ladder.firstRung : null, total, planYearSigned));
+    ({ floorMonthly, floorLabel, note } = ladderMonthAdvice(lp, lp && ladder ? ladder.firstRung : null, total, planYearSigned, { heldDiffers }));
+    heldInstead = heldDiffers ? heldInsteadOf(lp, { cash: decision.cash, shares, other }) : null;
   }
   else if (st.id === 'floor-to-age') { const A = (params.floorToAge || 80) - startAge; if (planYear < A) { floorMonthly = total; floorLabel = 'this year\'s matured rung'; note = 'Bought by contract to ' + (params.floorToAge || 80) + '; nothing to sell this year.'; } else { note = 'Past the floor age: the reserve now pays — this is a Pots & Valves-style draw on what is left.'; } }
   else if (st.id === 'bridge-and-engine') { const B = (params.bridgeAge || 67) - startAge; const cy = params.cashYears ?? 3; if (planYear < B) { floorMonthly = total; floorLabel = planYear < cy ? 'the cash years bucket' : 'this year\'s matured rung'; note = 'Before the State Pension: ' + (planYear < cy ? 'the cash pays' : 'the rung that matured before this April pays') + ' — the engine is untouched.'; } else { note = 'Past the gilts: the State Pension is in payment and the engine pays the rest by a standing withdrawal from the world-equity fund. Nothing to re-buy, nothing to trigger.'; floorLabel = 'the engine'; } }
@@ -57,7 +66,34 @@ export function strategyOverlayOf(decision, dateStr, { strategy, stressSettings,
   // 7.12.0 round 3 (decision 6): with less cash than the month, the month is not "from the cash years bucket" and nothing says
   // "Nothing is sold": the page says the cash there is, the next money in (when we know it), and what the person can do
   if (cashShort) { floorLabel = CASH_SHORT_LABEL; note = cashShortWords(cashShort); }
-  return { id: st.id, name, floorMonthly: Math.round(floorMonthly), sleeveMonthly: Math.round(Math.max(0, total - floorMonthly)), floorLabel, note, hidePots: (st.id !== 'floor-to-age' && st.id !== 'bridge-and-engine') || floorMonthly > 0, cashShort };
+  if (heldInstead) note = note + ' ' + heldInstead.words;
+  return { id: st.id, name, floorMonthly: Math.round(floorMonthly), sleeveMonthly: Math.round(Math.max(0, total - floorMonthly)), floorLabel, note, hidePots: (st.id !== 'floor-to-age' && st.id !== 'bridge-and-engine') || floorMonthly > 0, cashShort,
+    ...(heldDiffers ? { heldDiffers: true, heldInstead } : {}) };
+}
+
+/**
+ * (7.27.0) A contract way's month whose record holds shares or other holdings, and less cash than the plan's cash years still
+ * need: the plan's figure and what is held, as information (never what to sell). Null when the cash covers the need, or the
+ * ladder cannot be read.
+ * @param {object|null} lp  ladderPosition() (its `cashYears`: what the cash years still need, and the months they pay)
+ * @param {{ cash: number, shares: number, other: number }} held  the month's record
+ * @returns {{ months, need, cash, shares, other, words }|null}
+ */
+export function heldInsteadOf(lp, { cash = 0, shares = 0, other = 0 } = {}) {
+  const c = lp && lp.cashYears;
+  if (!c || !(c.need >= 0.5) || !(c.months > 0)) return null;
+  const need = Math.round(c.need), have = Math.max(0, Math.round(+cash || 0));
+  if (have >= need || !(shares > 0 || other > 0)) return null;
+  return { months: c.months, need, cash: have, shares: Math.round(shares), other: Math.round(other), words: heldInsteadWords({ months: c.months, need, cash: have, shares, other }) };
+}
+
+/** "Your plan pays the next 18 months from cash it sets aside: £54,000. You hold £20,000 in cash and £150,000 in shares." */
+export function heldInsteadWords({ months, need, cash, shares = 0, other = 0 }) {
+  const parts = [gbp(cash) + ' in cash'];
+  if (shares > 0) parts.push(gbp(shares) + ' in shares');
+  if (other > 0) parts.push(gbp(other) + ' in other holdings');
+  const list = parts.length > 2 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts.join(' and ');
+  return 'Your plan pays the next ' + (months === 1 ? 'month' : months + ' months') + ' from cash it sets aside: ' + gbp(need) + '. You hold ' + list + '.';
 }
 
 /** The day a month's figures are read on: today in today's month, else the month's first day ('YYYY-MM-DD'). */

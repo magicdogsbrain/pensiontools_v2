@@ -80,6 +80,26 @@ export function boughtMixAtStop({ strategyId, pot, cost, cash = 0, spareInvested
   return { amounts, shares: mixOfAmounts(amounts).shares, pot: num(pot), cost: num(cost), cash: c, left, invested };
 }
 
+/**
+ * (7.27.0) What a way that pays by contract holds today, by class, from its own ladder: the rungs still to come at their cost at
+ * the plan's yield as bonds (the years after this tax year, each its need discounted to today), the cash its cash years still
+ * need as cash (LadderPosition's `cashYears`: this year's payments to come and the later cash years), and what is left of the
+ * pension `total` over those two as shares when the way invests it (investsPart), else as cash. The same make-up as
+ * boughtMixAtStop, read on today. Null without a ladder, its place in it (`lp`) or a yield.
+ * @param {{ strategyId: string, ladder: object, lp: object, y: number, total: number, todayIso: string, spareInvested?: boolean }} o
+ * @returns {{ amounts, total, gilts, cash, left, invested }|null}
+ */
+export function planHoldsTodayOf({ strategyId, ladder, lp, y, total, todayIso, spareInvested = false }) {
+  if (!ladder || !lp || !lp.cashYears || !Number.isFinite(+y)) return null;
+  const Y = +lp.taxYear;
+  const gilts = ladderYearsOf(ladder, { todayIso }).filter((r) => r.Y > Y).reduce((t, r) => t + r.need * discount(+y, r.yearsAway), 0);
+  const cash = Math.max(0, num(lp.cashYears.need));
+  const left = Math.max(0, num(total) - gilts - cash);
+  const invested = investsPart(strategyId, { spareInvested });
+  const amounts = { shares: invested ? left : 0, bonds: gilts, cash: cash + (invested ? 0 : left), other: 0 };
+  return { amounts, total: CLASSES.reduce((t, k) => t + amounts[k], 0), gilts, cash, left, invested };
+}
+
 /** The latest record with pots in it, by date. */
 function latestRecord(plan) {
   const h = plan && plan.decisionTool && Array.isArray(plan.decisionTool.history) ? plan.decisionTool.history : [];

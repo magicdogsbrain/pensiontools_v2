@@ -9,6 +9,7 @@ import { monthAfterTaxOf, monthFromOf, fromLabel } from '../../reading/month.js'
 import { money } from '../../reading/format.js';
 import { moveOfAlert } from '../../services/PlanRuleWords.js';
 import { MONTH } from '../../v7/copy/month.js';
+import { CONTRACT_IDS } from '../../services/DecisionOverlay.js';
 import { AlertSeverity } from '../../models/Decision.js';
 import { TAX_DEFAULTS } from '../../constants.js';
 import { calculateTax } from '../../services/TaxCalculator.js';
@@ -29,7 +30,30 @@ function fallbackAnnualTax(d, annualTaxable) {
 export function monthFromHtml(d) {
   const from = monthFromOf(d);
   if (!from.length) return '';
+  // (7.32.0) a way that pays by contract (a gilt ladder): one withdrawal from the pension is one line, and what the plan sets
+  // against it is said apart, as the plan's (monthPlanSetsWords) — never two lines that read as two pots drawn
+  const ov = d && d.strategyOverlay;
+  if (ov && CONTRACT_IDS.includes(ov.id) && from.length === 2 && from[1].id === 'investedRest') {   // one part is already one line, in the plan's words
+    const total = from.reduce((t, x) => t + (+x.amount || 0), 0);
+    return '<ul class="plan-lines month-from"' + factAttr('month.take.from') + '><li class="plan-line" data-from="pension"><span class="plan-label">' + esc(FROM_PENSION) + '</span> ' + money(total) + '</li></ul>'
+      + '<p class="hint" data-from-plan="1">' + esc(monthPlanSetsWords(from)) + '</p>';
+  }
   return '<ul class="plan-lines month-from"' + factAttr('month.take.from') + '>' + from.map((x) => '<li class="plan-line" data-from="' + esc(x.id) + '"><span class="plan-label">' + esc(fromLabel(x)) + '</span> ' + money(x.amount) + '</li>').join('') + '</ul>';
+}
+
+/** (7.32.0) The one line of a contract way's month: the withdrawal from the pension. */
+export const FROM_PENSION = 'From your pension';
+
+/**
+ * (7.32.0) What the plan sets against the month's withdrawal when it comes in two parts, as the plan's: "Your plan pays £2,208
+ * of it from the plan’s cash years. The other £180 is above your plan’s figure for this month: it comes from what else your
+ * pension holds."
+ */
+export function monthPlanSetsWords(from) {
+  const lc = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+  const floor = from.find((x) => x.id !== 'investedRest') || null;
+  const rest = from.find((x) => x.id === 'investedRest') || null;
+  return 'Your plan pays ' + money(floor.amount) + ' of it from ' + lc(fromLabel(floor)) + '. The other ' + money(rest.amount) + ' is above your plan’s figure for this month: it comes from what else your pension holds.';
 }
 
 /**

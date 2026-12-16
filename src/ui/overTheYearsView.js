@@ -8,6 +8,7 @@
  */
 import { monthWords } from '../services/Review.js';
 import { changeLineOf } from './wayChangeView.js';
+import { TAKEN_LABELS } from '../reading/takenThisYear.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const pounds = (v) => (v == null ? '' : (v < 0 ? '−' : '') + '£' + Math.round(Math.abs(+v || 0)).toLocaleString('en-GB'));
@@ -126,12 +127,12 @@ function tableHtml(o) {
       + '<td>' + esc(pounds(r.start)) + '</td><td>' + esc(r.end == null ? '—' : pounds(r.end)) + '</td><td>' + esc(pounds(r.taken)) + '</td><td>' + esc(inv) + '</td><td>' + esc(pounds(r.income)) + '</td></tr>';
   }).join('');
   const notes = [];
-  notes.push('Each tax year runs from its first record to the first record after it ends, so every month is counted once. Pots are as you recorded them, not adjusted for prices. Taken is what left the pots before tax; income is what reached you after tax, as recorded.');
+  notes.push('Each tax year runs from its first record to the first record after it ends, so every month is counted once. Pots are as you recorded them, not adjusted for prices. From your pots is what left the pots before tax (your pension, and any ISA or ordinary investment account you drew on); income is what reached you after tax, as recorded.');
   notes.push('What the investments did is the change in the pots with what was taken put back, after charges. Your records keep what was taken out, not money paid in, so anything you paid in is counted in that figure.');
   const withGaps = rows.filter((r) => !r.open && r.gaps.length);
   if (withGaps.length) notes.push('A dash under what the investments did means a month between had no record, so what was taken that month is not known' + (withGaps.length === 1 ? ' (' + withGaps[0].label + ': ' + withGaps[0].gaps.map(monthWords).join(', ') + ').' : '.'));
-  if (rows.some((r) => r.open)) notes.push('The latest tax year has no record after it yet, so it has no end figure and no split: its taken and income are for the months recorded' + (rows.find((r) => r.open).gaps.length ? ', with ' + monthCount(rows.find((r) => r.open).gaps.length) + ' unrecorded.' : '.'));
-  return '<div class="rv-tablewrap"><table class="rv-table oty-table" data-oty-table="1"><thead><tr><th>Tax year</th><th>Pots at start</th><th>Pots at end</th><th>Taken</th><th>What the investments did</th><th>Income after tax</th></tr></thead><tbody>' + body + '</tbody></table></div>'
+  if (rows.some((r) => r.open)) notes.push('The latest tax year has no record after it yet, so it has no end figure and no split: what left your pots and its income are for the months recorded' + (rows.find((r) => r.open).gaps.length ? ', with ' + monthCount(rows.find((r) => r.open).gaps.length) + ' unrecorded.' : '.'));
+  return '<div class="rv-tablewrap"><table class="rv-table oty-table" data-oty-table="1"><thead><tr><th>Tax year</th><th>Pots at start</th><th>Pots at end</th><th>' + esc(TAKEN_LABELS.potsColumn) + '</th><th>What the investments did</th><th>Income after tax</th></tr></thead><tbody>' + body + '</tbody></table></div>'
     + notes.map((t) => p(t, ' class="hint"')).join('');
 }
 

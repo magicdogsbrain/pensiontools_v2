@@ -2,13 +2,14 @@
  * Before you stop drawn (7.17.0), from services/BeforeStop.js beforeStopOf: each fact with its tick box (saved on the plan)
  * and a way to dismiss it for good; the gov.uk page where there is one. Pure: HTML strings.
  */
-import { BEFORE_STOP_RULES_YEAR } from '../services/BeforeStop.js';
+import { rulesAsWords } from '../services/BeforeStop.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
-export function beforeStopHtml(items, { readOnly = false } = {}) {
+export function beforeStopHtml(items, { readOnly = false, now } = {}) {
+  const R = rulesAsWords(now);   // (7.32.0) said as they stood when read in a later tax year
   let h = '<div class="settings-section" id="mvBeforeStop" data-testid="beforeStop"><div class="section-title">Before you stop</div>'
-    + '<p class="hint">Facts worth knowing around the time you stop, as the rules stand in ' + esc(BEFORE_STOP_RULES_YEAR) + '. Ticking one is only for your own record; nothing here changes your plan.</p>';
+    + '<p class="hint">Facts worth knowing around the time you stop, ' + esc(R.charAt(0).toLowerCase() + R.slice(1)) + '. Ticking one is only for your own record; nothing here changes your plan.</p>';
   if (!items.length) return h + '<p class="hint">You have put every fact here away.</p></div>';
   h += '<ul style="list-style:none;margin:0;padding:0;">' + items.map((f) => '<li data-fact="' + esc(f.id) + '" style="margin:0 0 10px;">'
     + '<label style="display:flex;gap:8px;align-items:flex-start;"><input type="checkbox" data-testid="bsTick-' + esc(f.id) + '"' + (f.ticked !== null ? ' checked' : '') + (readOnly ? ' disabled' : '') + ' data-on-change="tickBeforeStop(\'' + esc(f.id) + '\', this.checked)" style="margin-top:3px;width:auto;">'

@@ -2461,6 +2461,8 @@
                 </div>
                 <!-- Why Save is off, or what was just saved (3 Nov 2026): the words are MonthFill.saveStateWords. -->
                 <p class="hint" id="saveStateNote" role="status" style="margin:8px 0 0;"></p>
+                <!-- (7.32.0) a lock refused from this page: why no month can be recorded, and what to do (src/ui/draftPlanLine.js) -->
+                <p class="notice" id="entryLockRefused" role="alert" hidden style="margin:8px 0 0;"></p>
               </form>
             </div>
 
@@ -4248,7 +4250,7 @@
 
     // State Pension date validation (guards against entering a date of birth)
     import { validateStatePensionDate, spSimConfigFromSettings } from './src/utils/StatePensionUtils.js';
-    import { ladderPosition, taxYearOf, borrowedFloorStatus, documentLadder, ladderForDisplay, firstRungOf, ladderMonthAdvice, ladderCheckWords, startsOnOf } from './src/services/LadderPosition.js';
+    import { ladderPosition, taxYearOf, borrowedFloorStatus, documentLadder, ladderForDisplay, firstRungOf, ladderMonthAdvice, ladderCheckWords, startsOnOf, setUpAgainstPlanWords } from './src/services/LadderPosition.js'; import { TAKEN_LABELS } from './src/reading/takenThisYear.js';
     import { deriveTiming, migrateTiming, describeTiming, taxYearLabel, planYearOf, taxYearStartOf, decisionAnchorYear, staleDraft, staleDraftMessage, startYearChoices, stoppedWorkOf, taxYearOfMonth } from './src/services/PlanTiming.js';
     import { recordMovesOf, RECORD_MOVE_WORDS } from './src/services/PlanRuleWords.js';   // History: what the plan's rule did, as the live month reads it (step F5)
     import { installStopMonth, stopMonthFromForm, paintStopMonth, wizardSettingsOf, partnerPlanSettingsOf, WIZARD_END_AGE, recordBeforeStart, recordYearLabel as recordYearLabelFor, recordSourceWords, yearRowHtml, firstSetUpPlanYear, potsDayOf, planVsActualWords } from './src/ui/planStartUi.js';   // when the plan's income starts (6.51.0)
@@ -4703,7 +4705,7 @@
       if (btn) btn.click();
     };
 
-    const updateDraftLines = () => refreshDraftLines(window, document, { getActiveScenarioAsync, getStressSettingsAsync });
+    const updateDraftLines = () => refreshDraftLines(window, document, { getActiveScenarioAsync, getStressSettingsAsync }); window.updateDecisionDraftLines = updateDraftLines;   // (7.32.0) a lock refused from the month: the line says so at once
 
     // The entry card's shape for the open plan (7.27.0): the full view asks what a gilt-ladder plan holds by kind (shares, and
     // other holdings), and pre-fills from a statement of what is held when it is newer than the last record
@@ -5596,7 +5598,7 @@
               }
             }
             // If cancelled, just return without calculating
-          }, { beforeSave: async () => askBeforeMonthLocks(window._lifeStage || await refreshLifeStage()) });   // the set-up locks a plan not yet locked: asked on its Confirm, never on Calculate (step F5, D17)
+          }, { beforeSave: async () => askBeforeMonthLocks(window._lifeStage || await refreshLifeStage()), topUpHeld: (() => { const a = document.getElementById('entryIsa')?.value ?? '', g = document.getElementById('entryGia')?.value ?? ''; return a === '' && g === '' ? null : (parseFloat(a) || 0) + (parseFloat(g) || 0); })() });   // the set-up locks a plan not yet locked: asked on its Confirm, never on Calculate (step F5, D17); (7.32.0) topUpHeld: the ISA and account as typed on the month, £0 proposes no top-up, blank is not known
           return;
         }
 
@@ -7844,7 +7846,7 @@
 
     // "What do I tell the broker this month" for a contract ladder. Everything here is contracted,
     // so there is no advice to give — only the figure, where it comes from, and what must not be spent.
-    function ladderDecisionCardHtml(lp, sid) {   // sid: the strategy the plan runs — only gilt-rotation agreed the rotation rule (sweep 18 Oct 2026)
+    function ladderDecisionCardHtml(lp, sid, why = '') {   // sid: the strategy the plan runs — only gilt-rotation agreed the rotation rule (sweep 18 Oct 2026); why (7.32.0): why the year's set-up takes another amount (LadderPosition.setUpAgainstPlanWords)
       if (!lp) return '';
       const g = (v) => gbp(Math.round(v));
       const dt = (iso) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -7878,14 +7880,14 @@
         + '<div class="hint">for the ' + lp.monthsLeft + ' month' + (lp.monthsLeft === 1 ? '' : 's') + ' to 5 April ' + (lp.taxYear + 1) + '</div></div>'
         + '<div><div class="hint">Paid by</div><div style="font-size:14px;">' + src + '</div></div>'
         + '</div>';
-      h += '<p class="hint" style="margin-top:8px;">Figures are in today\'s money' + (lp.source === 'cash' ? '.' : ' — scale by the RPI uplift the rung actually paid.') + '</p>';
+      h += '<p class="hint" style="margin-top:8px;">Figures are in today\'s money' + (lp.source === 'cash' ? '.' : ' — scale by the RPI uplift the rung actually paid.') + '</p>' + (why ? '<p class="hint" id="ladSetUpWhy" style="margin-top:4px;">' + budEsc(why) + '</p>' : '');
       if (lp.next) {
         h += '<p style="font-size:14px;margin-top:8px;"><strong>Next rung:</strong> an index-linked gilt maturing in ' + new Date(lp.next.matures).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
           + ' — about ' + g(lp.next.pays) + ' for ' + budEsc((lp.next.taxYears || []).map((Y) => Y + '/' + String(Y + 1).slice(2)).join(' + '))
           + (lp.next.sitsMonths > 1 ? '. It arrives ' + lp.next.sitsMonths + ' months before the tax year it is for.' : '.') + '</p>';
       }
       h += '<div class="row-flex" style="gap:12px;margin-top:10px;align-items:flex-end;">'
-        + '<label class="hint" style="display:flex;flex-direction:column;gap:2px;">Already drawn this tax year (£)<input type="number" id="ladDrawn" value="' + Math.round(lp.drawnThisYear) + '" style="width:140px;"></label>'
+        + '<label class="hint" style="display:flex;flex-direction:column;gap:2px;">' + budEsc(TAKEN_LABELS.pensionBefore) + ' (£)<input type="number" id="ladDrawn" value="' + Math.round(lp.drawnThisYear) + '" style="width:140px;"></label>'
         + '<label class="hint" style="display:flex;flex-direction:column;gap:2px;">Your pension’s cash today (£)<input type="number" id="ladCash" style="width:140px;"></label>'
         + '<button type="button" class="risk-btn" data-on-click="recheckLadderMonth()">Check</button></div>'
         + '<div id="ladCheckResult" style="margin-top:8px;"></div>'
@@ -8087,7 +8089,7 @@
         }
         if (st.id === 'full-il-gilt' || st.id === 'gilt-rotation' || st.id === 'floor-the-schedule') {
           const lp = await ladderPositionForPlan(settings, null);
-          html = ladderDecisionCardHtml(lp, st.id);
+          let why = ''; try { const tys = await getAllTaxYearsAsync(); const k = lp ? String(lp.taxYear % 100).padStart(2, '0') + '/' + String((lp.taxYear + 1) % 100).padStart(2, '0') : null; why = k ? setUpAgainstPlanWords(lp, tys && tys[k], { planFirstTaxYear: firstTY }) : ''; } catch (e) { why = ''; } html = ladderDecisionCardHtml(lp, st.id, why);   // (7.32.0) the year as set up, when it takes another amount a month than the plan pays: why, in one sentence
         }
         if (st.id === 'floor-and-flex') {
           const ess = params.essentialsAnnual || 0;

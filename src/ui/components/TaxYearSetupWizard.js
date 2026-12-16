@@ -15,6 +15,9 @@ import {
   validateIsaInput,
   isaCalcFor,
   settleTopUp as settleTopUpOf,
+  noTopUpPot,
+  noTopUpWords,
+  takingOfferOf,
   breakdownFor,
   setUpConfigOf,
   wizardScreens,
@@ -62,7 +65,7 @@ const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').
  * @param {{ beforeSave?: () => Promise<boolean> }} [o] - asked on Confirm before anything is written; false writes nothing
  *   (the full view passes the lock question: a set-up locks a plan not yet locked, so it is asked there, never on Calculate)
  */
-export async function initTaxYearWizard(container, selectedMonth, onComplete, { beforeSave = null } = {}) {
+export async function initTaxYearWizard(container, selectedMonth, onComplete, { beforeSave = null, topUpHeld = null } = {}) {
   wizardElement = container;
   onCompleteCallback = onComplete;
   beforeSaveHook = typeof beforeSave === 'function' ? beforeSave : null;
@@ -71,6 +74,8 @@ export async function initTaxYearWizard(container, selectedMonth, onComplete, { 
 
   // Load wizard context data
   wizardContext = await getWizardData(selectedMonth);
+  // (7.32.0) the ISA and ordinary investment account as typed on the month (null when not typed): £0 proposes no top-up
+  wizardContext.topUpHeld = topUpHeld != null && Number.isFinite(+topUpHeld) ? +topUpHeld : (wizardContext.topUpPlanHeld ?? null);
 
   // Pre-fill inputs with what the app already knows
   wizardInputs = {
@@ -206,6 +211,8 @@ function renderThisYear() {
         <span class="wizard-unit">a year</span>
       </div>
 
+      ${takingHtml()}
+
       <div class="wizard-step-desc" style="margin-top: 14px;">
         <strong>Other taxable income this year</strong> — a workplace or private pension in payment, rent, part-time work, dividends above the allowance. A year's worth.
       </div>
@@ -256,6 +263,19 @@ function renderThisYear() {
   `;
 }
 
+/**
+ * (7.32.0) What the person said they take (services/TakingNow.js), beside the plan's figure, said as theirs, with a button that
+ * puts it in the income box; nothing changes until it is pressed.
+ */
+function takingHtml() {
+  const o = takingOfferOf(wizardContext.takingNow, { sp: wizardContext.statePension, other: wizardInputs.other, taxYear: yearWords(wizardContext.taxYear) });
+  if (!o) return '';
+  return `<div class="wizard-info-box" id="wizTaking" style="margin-top: 12px;">
+        <p>${esc(o.words)}</p>
+        <button type="button" class="wizard-btn secondary" data-action="useTaking" data-taken="${o.yearTaken}">Set this year up on what I take</button>
+      </div>`;
+}
+
 /** The one place the top-up need is worked out from screen 1's answers. */
 function isaCalcNow() {
   const isaCalc = isaCalcFor(wizardContext, wizardInputs);   // services/TaxYearSetUp.js (7.2.0: the new app's set-up reads the same)
@@ -268,6 +288,7 @@ function choiceHtml(isaCalc, isaTyped) {
   if (isaCalc.pensionClosed) return '';   // a year the pension cannot be touched (7.4.1): the savings pay it, nothing to choose
   const validation = validateIsaInput(isaTyped || 0, isaCalc.isaNeeded || 0, !!isaCalc.brlExhausted);
   if (validation.sufficient && !validation.isBrlExhausted) return '';
+  const none = noTopUpPot(wizardContext.topUpHeld) && !(+isaTyped > 0);   // (7.32.0) nothing to top up from: two choices
   const brl = fmt(wizardInputs.brl), target = fmtTaken(wizardInputs.confirmedSalary);
   const radio = (v, strong, p) => `
         <label class="wizard-option">
@@ -278,10 +299,11 @@ function choiceHtml(isaCalc, isaTyped) {
       <div class="wizard-step-desc" style="margin-top: 12px;">
         ${validation.isBrlExhausted
           ? 'The 20% band is already used up this year, so any pension income is taxed at 40% or more. Which do you want?'
+          : none ? 'Which do you want?'
           : `That is ${fmt(validation.shortfall)} short of the ${fmt(isaCalc.isaNeeded)} needed. Which do you want?`}
       </div>
       <div class="wizard-options" id="wizChoice">
-        ${validation.isBrlExhausted ? '' : radio('increase', `Top up ${fmt(isaCalc.isaNeeded)} from the ISA or savings this year`, 'Keeps the pension income within the 20% band.')}
+        ${validation.isBrlExhausted || none ? '' : radio('increase', `Top up ${fmt(isaCalc.isaNeeded)} from the ISA or savings this year`, 'Keeps the pension income within the 20% band.')}
         ${radio('reduced', `Take less: ${brl} before tax this year`, 'Keeps the ISA and savings to grow; a lower income this year.')}
         ${radio('inefficient', `Take the full ${target} from the pension and pay 40% tax on the part above the band`, 'The ISA and savings are left untouched.')}
       </div>`;
@@ -319,6 +341,14 @@ function renderTopUp() {
     if (wizardInputs.isaSavingsAllocation == null) wizardInputs.isaSavingsAllocation = 0;
     isaBox = `<div class="wizard-step-desc" style="margin-top: 14px;">Still want some of this year's income to come tax-free from the ISA or savings? Optional.</div>
       <div class="wizard-input"><span class="wizard-unit">£</span><input type="number" id="wizISA" value="${Math.round(wizardInputs.isaSavingsAllocation || 0)}" min="0"><span class="wizard-unit">this year</span></div>`;
+  } else if (noTopUpPot(wizardContext.topUpHeld)) {
+    // (7.32.0) the month says the ISA and savings hold £0: the need is said, nothing is proposed from them
+    lead = `<div class="wizard-info-box" style="background: rgba(52, 152, 219, 0.2); border: 1px solid var(--primary);" id="wizNoTopUp">
+        <p>${esc(noTopUpWords(isaCalc, { ...wizardInputs, takenSalary: takenOf(wizardInputs.confirmedSalary) }, months))}</p>
+      </div>`;
+    if (wizardInputs.isaSavingsAllocation == null) wizardInputs.isaSavingsAllocation = 0;
+    isaBox = `<div class="wizard-step-desc" style="margin-top: 14px;">Savings you want to use this year that are not in the plan? Optional.</div>
+      <div class="wizard-input"><span class="wizard-unit">£</span><input type="number" id="wizISA" value="${Math.round(wizardInputs.isaSavingsAllocation || 0)}" min="0"><span class="wizard-unit">this year</span></div>`;
   } else {
     lead = `<div class="wizard-info-box" style="background: rgba(52, 152, 219, 0.2); border: 1px solid var(--primary);">
         <p>To keep the pension income within the 20% band (${brl}) for the remaining <strong>${months} payment${months === 1 ? '' : 's'}</strong> and still reach ${fmtTaken(wizardInputs.confirmedSalary)} before tax, <strong>you need about ${fmt(isaCalc.isaNeeded)} from your ISA or savings</strong> this tax year.</p>
@@ -334,7 +364,7 @@ function renderTopUp() {
       ${lead}
       ${isaBox}
       <div id="wizChoiceBox">${choiceHtml(isaCalc, isaCalc.brlExhausted ? 0 : wizardInputs.isaSavingsAllocation)}</div>
-      <p class="hint" id="wizChoiceAsk" style="color: var(--warning); margin: 8px 0 0; display:none;">Choose one of the ${isaCalc.brlExhausted ? 'two' : 'three'} before going on.</p>
+      <p class="hint" id="wizChoiceAsk" style="color: var(--warning); margin: 8px 0 0; display:none;">Choose one of the ${isaCalc.brlExhausted || noTopUpPot(wizardContext.topUpHeld) ? 'two' : 'three'} before going on.</p>
       <div class="wizard-buttons">
         <button class="wizard-btn secondary" data-action="back">Back</button>
         <button class="wizard-btn primary" data-action="next">Next</button>
@@ -346,7 +376,7 @@ function renderTopUp() {
 /** Settle the top-up screen's answer: enough typed → efficient; short → the choice picked. False when nothing is chosen yet. */
 function settleTopUp() {
   const isaCalc = wizardInputs._isaCalc || isaCalcNow();
-  const settled = settleTopUpOf(wizardInputs, isaCalc, wizardElement.querySelector('input[name="taxChoice"]:checked')?.value || null);   // services/TaxYearSetUp.js
+  const settled = settleTopUpOf(wizardInputs, isaCalc, wizardElement.querySelector('input[name="taxChoice"]:checked')?.value || null, { held: +wizardInputs.isaSavingsAllocation > 0 ? null : wizardContext.topUpHeld });   // services/TaxYearSetUp.js
   if (!settled) return false;
   Object.assign(wizardInputs, settled);
   return true;
@@ -499,6 +529,12 @@ function handleAction(action) {
   const onTopUp = currentStep === 2;
 
   switch (action) {
+    case 'useTaking': {
+      // (7.32.0) the person's own figure into the income box, on their press only
+      const o = takingOfferOf(wizardContext.takingNow, { sp: wizardContext.statePension, other: wizardInputs.other });
+      if (o) { wizardInputs.confirmedSalary = targetOfTaken(o.yearTaken, beforeTaxOpts()); wizardInputs.isaSavingsAllocation = null; wizardInputs.fromTaking = true; renderWizard(); }
+      break;
+    }
     case 'cancel':
       hideWizard();
       if (onCompleteCallback) onCompleteCallback({ completed: false, cancelled: true });

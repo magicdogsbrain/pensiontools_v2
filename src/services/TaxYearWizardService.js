@@ -16,7 +16,9 @@ import {
   isYearSetupComplete,
   getHistoryAsync
 } from '../storage/DecisionRepository.js';
-import { getActiveStressSettings } from '../storage/ScenarioRepository.js';
+import { getActiveStressSettings, getActiveScenarioAsync } from '../storage/ScenarioRepository.js';
+import { spSettingsOfPlan } from '../reading/setUpStatePension.js';
+import { takingNowOf } from './TakingNow.js';
 import { wizardDataFrom } from './TaxYearSetUp.js';
 
 export * from './TaxYearSetUp.js';
@@ -90,8 +92,25 @@ export async function getWizardData(selectedMonth) {
   // the records, for the share of each payment that is tax-free (7.12.0: the month's own rule, FlexibleAccess.taxFreeFractionOf)
   let history = []; try { history = await getHistoryAsync({ limit: 1000 }); } catch (e) { history = []; }
   const ctx = wizardDataFrom(selectedMonth, { settings, stressSettings, existingConfig: await getTaxYearConfigAsync(taxYear), allTaxYears: await getAllTaxYearsAsync(), statePensionInfo: await getStatePensionForTaxYear(taxYear), history });
-  // the plan's own State Pension a year, so the line says "no amount" only when the plan holds none
-  const w = +(stressSettings && stressSettings.spWeeklyAmount) || +(settings && settings.spWeeklyAmount) || 0;
-  ctx.planSpYearly = +(settings && settings.statePension) > 0 ? +settings.statePension : w > 0 ? Math.round(w * 52) : 0;
+  // the plan's own State Pension a year, so the line says "no amount" only when the plan holds none: (7.32.0) the one the plan's
+  // test counts (src/reading/setUpStatePension.js), else the settings' figures as before
+  const plan = await getActiveScenarioAsync().catch(() => null);
+  const sp = spSettingsOfPlan(plan);
+  // (7.32.0) what the person said they take (services/TakingNow.js), in force on the day: offered beside the plan's figure
+  try { ctx.takingNow = takingNowOf(plan, { today: ctx.setUpOn }); } catch { ctx.takingNow = null; }
+  const w = sp ? sp.spWeeklyAmount : sp === null ? 0 : +(stressSettings && stressSettings.spWeeklyAmount) || +(settings && settings.spWeeklyAmount) || 0;
+  ctx.planSpYearly = sp !== undefined ? (w > 0 ? Math.round(w * 52) : 0) : +(settings && settings.statePension) > 0 ? +settings.statePension : w > 0 ? Math.round(w * 52) : 0;
+  // (7.32.0) the ISA and ordinary investment account as last known (the latest record that says, else the plan's own
+  // figures): £0 proposes no top-up from them; null when nothing says
+  ctx.topUpPlanHeld = topUpHeldOf(history, stressSettings);
   return ctx;
+}
+
+/** The ISA and ordinary account as last known: the latest record carrying an ISA balance, else the plan's own; null when neither says. */
+export function topUpHeldOf(history, stressSettings) {
+  const recs = (Array.isArray(history) ? history : []).filter((h) => h && h.date && h.isaBalance != null && Number.isFinite(+h.isaBalance)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  if (recs.length) { const r = recs[recs.length - 1]; return Math.max(0, +r.isaBalance - (+r.isa || 0)) + Math.max(0, +r.giaBalanceAfter || 0); }
+  const ss = stressSettings || {};
+  if (ss.isaBalance == null && ss.taxableStart == null) return null;
+  return (+ss.isaBalance || 0) + (+ss.taxableStart || 0);
 }

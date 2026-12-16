@@ -11,6 +11,7 @@
  *     (7.12.0: the need "Your plan's mix" reads; a gilt matured for a later year is cash held, not "parked")
  *   - the next maturity, what it is for, and how long it sits before it is needed
  */
+import { takenThisYearOf } from '../reading/takenThisYear.js';
 
 /** UK tax year containing `d`: 6 Apr Y – 5 Apr Y+1 returns Y. */
 export function taxYearOf(d) {
@@ -43,8 +44,8 @@ export function recordedMonthsBefore(records, Y, month) {
  * `sipp`, summed in pence and rounded once. The month itself and later months are not counted.
  */
 export function drawnFromRecords(records, Y, month) {
-  const p = (Array.isArray(records) ? records : []).filter(inYear(Y, month)).reduce((t, h) => t + Math.round((Number.isFinite(+h.sipp) ? +h.sipp : 0) * 100), 0);
-  return Math.round(p / 100);
+  // (7.32.0) the one reader of what was taken this tax year (src/reading/takenThisYear.js): the pension, before this month
+  return Math.round(takenThisYearOf(records, { year: Y, before: month }).pension);   // summed in pence, rounded once
 }
 
 /**
@@ -168,6 +169,39 @@ export function ladderPosition(plan, o = {}) {
 }
 
 function fmt(v) { return '£' + Math.round(v).toLocaleString('en-GB'); }
+
+/**
+ * (7.32.0) Why this tax year's set-up takes a different amount a month from the pension than "the plan pays", in one sentence
+ * beside the plan's figure; '' when they agree (within £1) or the year is not set up. `cfg` the year as set up (the Decision
+ * tool's taxYears[key]): what it takes a month is its expected pension a month (`expectedMonthly.sipp.gross`). The reason:
+ *   - other income given in the set-up pays part of it: the pension and that income together make what the plan pays
+ *   - the set-up took the plan's own figure for the year (`planSaid`, kept with it) in a year after the plan's first: the set-up
+ *     raises the plan's income with prices since the plan began, and the ladder's figure is in its own prices
+ *   - the person set the year up on a figure of their own: said so, with that figure
+ *   - an older set-up that kept neither: the two figures, each with what it is
+ */
+export function setUpAgainstPlanWords(lp, cfg, { planFirstTaxYear = null } = {}) {
+  if (!lp || lp.phase !== 'running' || !cfg || !cfg.yearSetupComplete) return '';
+  const em = cfg.expectedMonthly && cfg.expectedMonthly.sipp ? +cfg.expectedMonthly.sipp.gross : NaN;
+  if (!Number.isFinite(em) || !(em > 0)) return '';
+  const plan = +lp.monthly || 0;
+  if (Math.abs(Math.round(em) - Math.round(plan)) < 1) return '';
+  // other income the person gave in the set-up pays part of the year's income, so the pension pays the rest
+  const om = cfg.expectedMonthly.other && +cfg.expectedMonthly.other.gross > 0 ? +cfg.expectedMonthly.other.gross : 0;
+  if (om > 0 && Math.abs(Math.round(em + om) - Math.round(plan)) < 1) {
+    return 'This tax year was set up to take ' + fmt(em) + ' a month from your pension: with the ' + fmt(om) + ' a month of other income you gave, that makes the ' + fmt(plan) + ' the plan pays.';
+  }
+  const head = 'This tax year was set up to take ' + fmt(em) + ' a month from your pension' + (om > 0 ? ' (and ' + fmt(om) + ' a month of other income)' : '');
+  const said = +cfg.planSaid, set = +cfg.confirmedSalary;
+  const later = Number.isFinite(+planFirstTaxYear) && lp.taxYear > +planFirstTaxYear;
+  if (Number.isFinite(said) && said > 0 && Number.isFinite(set) && Math.abs(said - set) < 1 && later) {
+    return head + ': your plan’s income for ' + lp.taxYearLabel + ', raised with prices since the plan began. The ' + fmt(plan) + ' here is in your plan’s own prices, as its gilts and cash years were bought.';
+  }
+  if (Number.isFinite(said) && said > 0 && Number.isFinite(set) && set > 0 && Math.abs(said - set) >= 1) {
+    return head + ', on the income you gave when you set it up (' + fmt(set) + ' a year before tax). The ' + fmt(plan) + ' here is your plan’s own figure.';
+  }
+  return head + '. The ' + fmt(plan) + ' here is your plan’s own figure, in its own prices.';
+}
 /**
  * The month a plan's first payment is due, from its timing (deriveTiming, or a plan document's copy of it): the month work
  * stops for a plan still to start (mode 'future'), else null (a plan already running: its year began as it always did).

@@ -130,14 +130,21 @@ export function isaPrefillOf(history, month = null) {
 }
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-/** "Last month's figures (September 2026) are filled in — change them to this month's." */
-export function prefillNote(prefill) {
+/**
+ * Where the boxes were filled from, naming the month of the record they came from (7.32.0): "Filled in from September 2026,
+ * the last month recorded: change them to this month’s figures." Never "last month" for the month being worked out
+ * (`month`, 'YYYY-MM', the entry's month): a record of that month or later (a month recorded already, or one recorded with
+ * "This month's payment has already been made") is said as what was recorded for it.
+ */
+export function prefillNote(prefill, month = null) {
   if (!prefill || !prefill.from) return '';
   // (7.27.0) a statement of what is held, newer than the last record: where it came from, with its day or month
   if (prefill.fromHeld) return 'Filled in ' + potsFromWords({ from: prefill.fromHeld, asOf: prefill.asOf }).said + ' — change them to this month’s figures.';
-  const [y, m] = String(prefill.from).split('-').map(Number);
+  const from = String(prefill.from).slice(0, 7);
+  const [y, m] = from.split('-').map(Number);
   const when = MONTHS[m - 1] ? MONTHS[m - 1] + ' ' + y : prefill.from;
-  return 'Last month\'s figures (' + when + ') are filled in — change them to this month\'s.';
+  if (typeof month === 'string' && /^\d{4}-\d{2}$/.test(month) && from >= month) return 'Filled in from what you recorded for ' + when + ': change them if your platform shows different figures today.';
+  return 'Filled in from ' + when + ', the last month recorded: change them to this month’s figures.';
 }
 
 /** What goes on the record: the mode, exactly what was typed, and the split the engine ran on. No undefined. */

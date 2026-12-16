@@ -11,7 +11,8 @@ const stress = {
   spStartDate: '12 July 2030', spWeeklyAmount: 230, baseSalary: 40000, duration: 30,
   targetSchedule: [40000, 40000, 40000], strategyId: 'pots-and-valves', strategyParams: {}
 };
-vi.mock('../src/storage/ScenarioRepository.js', async (orig) => ({ ...(await orig()), getActiveStressSettings: async () => stress }));
+let activePlan = null;   // (7.32.0) the plan open, for what the person said they take; none by default
+vi.mock('../src/storage/ScenarioRepository.js', async (orig) => ({ ...(await orig()), getActiveStressSettings: async () => stress, getActiveScenarioAsync: async () => activePlan }));
 import { statePensionLine, wizardScreens, bandsAssumptionText } from '../src/services/TaxYearWizardService.js';
 import { initTaxYearWizard } from '../src/ui/components/TaxYearSetupWizard.js';
 import { parse } from '../src/ui/inlineHandlers.js';
@@ -123,6 +124,38 @@ describe('the wizard on screen (jsdom)', () => {
     click('next');
     expect(box.innerHTML).toContain('Choose one of the three');
     expect(box.querySelector('#wizISA')).not.toBeNull();
+  });
+  it('(7.32.0) ISA and savings of £0: the need is said, nothing is proposed from an ISA, and the choice is between two', async () => {
+    await initTaxYearWizard(box, '2027-04', () => {}, { topUpHeld: 0 });
+    box.querySelector('#wizSalary').value = '70000';
+    click('next');
+    expect(box.innerHTML).not.toMatch(/you need about £[\d,]+ from your ISA or savings/);
+    expect(box.textContent).toMatch(/would have to come from an ISA or savings this tax year\. The month you are working out says your ISA and savings hold £0, so nothing is proposed from them: choose below\./);
+    expect(box.querySelector('#wizISA').value).toBe('0');
+    expect([...box.querySelectorAll('input[name="taxChoice"]')].map((x) => x.value)).toEqual(['reduced', 'inefficient']);
+    expect(box.innerHTML).not.toMatch(/Top up £/);
+    click('next');
+    expect(box.innerHTML).toContain('Choose one of the two');
+    box.querySelector('input[name="taxChoice"][value="inefficient"]').checked = true;
+    click('next');
+    expect(box.innerHTML).toContain('Confirm');
+    expect(box.textContent).toMatch(/Tax-free top-up this year£0/);
+    expect(box.innerHTML).not.toContain('ISA or savings <span');
+  });
+  it('(7.32.0) what you said you take: offered beside the plan’s figure, said as yours; the box changes only when you press', async () => {
+    const day = new Date(); const ty = day.getMonth() > 3 || (day.getMonth() === 3 && day.getDate() >= 6) ? day.getFullYear() : day.getFullYear() - 1;
+    activePlan = { id: 'KimTakes', takingNow: { monthly: 2400, rises: 'prices', untilTaxYear: ty + 3, saidOn: '2026-12-03' } };
+    try {
+      await initTaxYearWizard(box, '2027-04', () => {});
+      const before = box.querySelector('#wizSalary').value;
+      const t = box.querySelector('#wizTaking');
+      expect(t).not.toBeNull();
+      expect(t.textContent).toMatch(/What you said you take: £2,400 a month from your pension \(said on 3 December 2026, until \d{4}\/\d{2}\)\./);
+      expect(t.textContent).toContain('Your plan’s figure is the one above; you can set this year up on either.');
+      expect(box.querySelector('#wizSalary').value).toBe(before);   // never replaced on its own
+      click('useTaking');
+      expect(box.querySelector('#wizSalary').value).toBe('28800');
+    } finally { activePlan = null; }
   });
   it('Back from confirm returns to the top-up, and from there to the first screen with the answers kept', async () => {
     await initTaxYearWizard(box, '2026-09', () => {});

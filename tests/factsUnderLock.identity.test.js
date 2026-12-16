@@ -86,8 +86,28 @@ const BEFORE = read(FIXTURE);
  * The plans whose readings move, with the readings and why. Every other reading of every plan is identical to 7.28.1's.
  */
 const NOTICE = 'its months count other income in a tax year the plan counts none: "Where you are now" says so (the notice)';
+// (7.32.0, the Decision tool's figures) what was taken this tax year said under its one label, "Income this tax year before
+// tax", with what it is made of (src/reading/takenThisYear.js); where-am-I carries those parts beside the same figures
+const TAKEN = 'what was taken this tax year is said as "Income this tax year before tax", with what it is made of; the figures are the same';
+const PARTS = 'where-am-I carries the parts of what was taken this tax year (pension, ISA, account, pots, other income) beside the same figures';
+const both = { review: TAKEN, where: PARTS };
 export const MOVED = Object.freeze({
-  'corpus facts-jo-final-salary.json': { review: NOTICE }
+  'corpus facts-jo-final-salary.json': { review: NOTICE + '; and ' + TAKEN, where: PARTS },
+  'corpus 03-gilt-ladder-locked.json': both,
+  'corpus 04-buckets-running.json': both,
+  'corpus 05-saver-committed.json': { where: PARTS },
+  'corpus 13-stopped-drawing-since.json': both,
+  'corpus 18-moved-to-new-plan.json': both,
+  'corpus 19-back-to-work.json': both,
+  'corpus 20-locked-start-after-stop.json': both,
+  'corpus facts-pat-lump-sum.json': both,
+  'corpus facts-sam-state-pension.json': both,
+  'stored closed.json': both,
+  'stored locked-ladder-before-kept-yield.json': both,
+  'stored locked-with-months.json': both,
+  'stored saver-from-answer.json': { where: PARTS },
+  'walk households-a.json locked 0': both,
+  'walk households-b.json ladder 1': both
 });
 
 describe('the corpus', () => {

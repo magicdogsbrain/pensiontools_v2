@@ -22,7 +22,7 @@ import { getTaxYearFromDate } from '../../services/legacyDecision.js';
 import { fillOffer, addMonth, monthsWords, latestRecordedMonth, earliestFillMonth, fillWords, FILL_HELP, setUpWords, filledInLabel, recalcWords, yearWords, aprilOf } from '../../services/MonthFill.js';
 import { platformBoxes, splitFromPlatform, prefillFromHistory, enteredBlock, isaPrefillOf } from '../../services/MonthlyEntry.js';
 import { wizardDataFrom, isaCalcFor, topUpStart, settleTopUp, breakdownFor, setUpConfigOf, suggestedIncomeFor, validateIsaInput, bandsAssumptionText, statePensionFact, partYearReason } from '../../services/TaxYearSetUp.js';
-import { statePensionInfoFor } from '../../utils/StatePensionUtils.js';
+import { planStatePensionInfo } from '../../reading/setUpStatePension.js';
 import { defaultTaxYearConfig } from '../../models/TaxYear.js';
 import { storedStressSettings, planStage } from '../../services/PlanReading.js';
 import { arrivalCheck } from '../../services/LifeStage.js';
@@ -126,7 +126,7 @@ function setUpOf(I, plan, key, ym, typed, now) {
   const existing = I.taxYears[key] || defaultTaxYearConfig();
   const ctx = wizardDataFrom(ym, {
     settings: I.settings, stressSettings: storedStressSettings(plan), existingConfig: existing, allTaxYears: I.taxYears,
-    statePensionInfo: statePensionInfoFor(I.settings, I.taxYears, key, now), now, history: I.history
+    statePensionInfo: planStatePensionInfo(plan, I.taxYears, key, { now }, I.settings), now, history: I.history   // (7.32.0) the one the month counts
   });
   const errors = {};
   const read = (path, dflt) => { const e = boxError(path, typed[path]); if (e) { errors[path] = e; return dflt; } const v = money(typed[path]); return v === null ? dflt : v; };

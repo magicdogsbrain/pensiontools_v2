@@ -20,6 +20,7 @@ import { potsFromWords } from '../reading/potsFrom.js';
 import { OWN_PRESETS, OWN_PRESETS_AS_OF } from '../services/OwnHolding.js';
 import { OTHER_AS } from '../services/HeldForTest.js';
 import { factWhereHtml, comingFactLink, shortFactLink, timelineFactLink } from './factReviewView.js';
+import { levelBuysOf } from '../services/TakingNow.js';
 
 /** 'YYYY-MM-DD' → a local Date at noon (the review's own day), or null. */
 const dateOfDay = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3], 12) : null; };
@@ -100,6 +101,9 @@ function whereSection(rv) {
     if (t.said != null) s += Math.abs((+t.drawn || 0) - (+t.said || 0)) < 1 ? ', the same as the months set out' : ', ' + pounds((+t.drawn || 0) - (+t.said || 0)) + ((+t.drawn || 0) > (+t.said || 0) ? ' more' : ' less') + ' than the ' + pounds(t.said) + ' the months set out';
     h += '<p data-rv-taken="1">' + esc(s + '.') + '</p>';
   }
+  // (7.30.0) what you take from your pension: a quiet line that opens a small form; and, while no block shows the rows, the try
+  if (rv.take) h += takeFormHtml(rv);
+  if (rv.tryFall && !blockShows(rv)) h += tryFormHtml(rv);
   if (rv.saver) {
     if (rv.saver.monthly > 0) h += '<p data-rv-payin="1">' + esc('Each month ' + pounds(rv.saver.monthly) + ' goes into your pension' + (rv.saver.employer > 0 ? ', your employer\'s ' + pounds(rv.saver.employer) + ' included' : '') + ', as the plan says.') + '</p>';
     const P = rv.saver.path;
@@ -130,9 +134,23 @@ export function planHoldsWords(P) {
   return 'Today your plan holds ' + list + '. A platform shows gilts at the day’s price, so the two can differ even when you hold the plan’s gilts.';
 }
 
+/** (7.30.0) Whether the block of rows shows: what is held differs, or what is taken is tested, or a try is run. */
+export function blockShows(rv) {
+  if (heldDiffersOf(rv)) return true;
+  const T = rv && rv.heldTest;
+  return !!(T && (T.takeAsked || T.fallAsked || T.take || T.fall));
+}
+
+/** (7.30.0) The section's title: 7.28.0's where what is held differs, else what the rows test. */
+export function heldTitleOf(rv) {
+  if (heldDiffersOf(rv)) return 'What you hold and what your plan holds';
+  const T = rv && rv.heldTest;
+  return T && (T.take || T.takeAsked) ? TAKE_TITLE : FALL_TITLE;
+}
+
 export function heldSection(rv) {
   const V = rv && rv.heldVsPlan;
-  if (!V || !V.differs) return '';
+  if (!V || !V.differs) return saidSection(rv);
   const rows = [['bonds', 'Gilts and bonds'], ['cash', 'Cash'], ['shares', 'Shares'], ['other', 'Other']]
     .filter(([k]) => V.plan.amounts[k] >= 0.5 || V.held.amounts[k] >= 0.5)
     .map(([k, w]) => '<tr data-rv-held-row="' + k + '"><td>' + esc(w) + '</td><td>' + pounds(V.plan.amounts[k]) + '</td><td>' + pounds(V.held.amounts[k]) + '</td></tr>');
@@ -143,11 +161,23 @@ export function heldSection(rv) {
   h += '<p class="hint">' + esc(planHoldsWords(V.plan)) + '</p>';
   // (7.28.0) on a gilt ladder plan, the test run a second time on what is held, beside the plan's own (src/ui/heldTest.js)
   const T = rv.heldTest;
-  if (T && T.state === 'done' && T.plan && T.held) return h + heldTestHtml(T);
-  if (T && T.state === 'working') h += working(HELD_WORKING);
+  if (T && T.state === 'done' && T.plan && T.held) return h + heldTestHtml(T, rv.tryFall ? tryFormHtml(rv) : '');
+  if (T && T.state === 'working') h += working(T.workingText || HELD_WORKING);
   h += '<p data-rv-held-sentence="1">' + esc(HELD_PLAN_SENTENCE) + '</p>';
   if (T && T.state === 'no' && T.no === 'wayNotHeld') h += '<p data-rv-held-cannot="1">' + esc(HELD_CANNOT) + '</p>';
   return h;
+}
+
+/** (7.30.0) The block where what is held does not differ: what is taken, or a try, tested beside the plan's own row. */
+function saidSection(rv) {
+  if (!blockShows(rv)) return '';
+  const T = rv.heldTest;
+  const take = !!(T && (T.take || T.takeAsked));
+  let h = lead(take ? TAKE_LEAD : FALL_LEAD, ' data-rv-said="1"');
+  if (T && T.state === 'done' && T.plan && (T.take || T.fall)) return h + heldTestHtml(T, rv.tryFall ? tryFormHtml(rv) : '');
+  if (T && T.state === 'working') h += working(T.workingText || TAKE_WORKING);
+  if (T && T.state === 'failed') h += '<p class="hint">' + esc(ROW_FAILED) + '</p>';
+  return h + (rv.tryFall ? tryFormHtml(rv) : '');
 }
 
 // ---- 2c. The test on what you hold (7.28.0) ----------------------------------------------------------------------------------
@@ -246,25 +276,227 @@ function otherAsChoice(T) {
   return '<p class="rv-noprint" data-rv-held-otheras="1">' + esc('You can see it counted another way: ') + OTHER_AS.map((k) => '<button type="button" class="secondary" aria-pressed="' + (k === T.otherAs ? 'true' : 'false') + '" data-rv-otheras="' + k + '" data-on-click="reviewOtherAs(\'' + k + '\')">' + esc(OTHER_AS_WORDS[k]) + '</button>').join(' ') + '</p>';
 }
 
-/** The comparison: two rows, the sentence, when the futures fall short, what was counted and how, then the page's sentence. */
-export function heldTestHtml(T) {
-  const F = T.held.futures;
-  const age = T.held.endAge || T.plan.endAge;
+/**
+ * The comparison: the rows (as your plan holds it; as you hold it today, where it differs; what you take, where it is said; after
+ * a fall, where a try is run), the sentences, when the futures fall short, what was counted and how, then the page's sentence.
+ * `tryHtml` (7.30.0): the try's line, drawn under the rows.
+ */
+export function heldTestHtml(T, tryHtml = '') {
+  const K = T.take || null, Fa = T.fall || null;
+  const sides = [T.held, K && K.side, Fa && Fa.side].filter(Boolean);
+  const F = (sides.find((S) => !S.one) || sides[0] || T.plan).futures;
+  const age = (sides[0] && sides[0].endAge) || T.plan.endAge;
   const left = (S) => (S.left ? rounded(S.left.middle) : '—');
-  const rows = [['plan', T.plan], ['held', T.held]].map(([k, S]) => '<tr data-rv-held-test-row="' + k + '"><td>' + esc(HELD_ROWS[k]) + '</td><td>' + esc(countCell(S, F)) + '</td><td>' + esc(left(S)) + '</td></tr>');
+  const rowList = [['plan', T.plan, HELD_ROWS.plan], ...(T.held ? [['held', T.held, HELD_ROWS.held]] : []), ...(K ? [['take', K.side, takeRowLabel(K)]] : []), ...(Fa ? [['fall', Fa.side, fallRowLabel(Fa)]] : [])];
+  const rows = rowList.map(([k, S, label]) => '<tr data-rv-held-test-row="' + k + '"><td>' + esc(label) + '</td><td>' + esc(countCell(S, F)) + '</td><td>' + esc(left(S)) + '</td></tr>');
   let h = table(['', 'Paid in full to ' + age, 'Left at ' + age + ', middle future'], rows, ' data-rv-held-test="1"');
   if (T.plan.one) h += '<p class="hint">' + esc('As your plan holds it, nothing moves with markets, so every future is the same.') + '</p>';
-  h += '<p data-rv-held-count="1">' + esc(heldCountSentence(T)) + '</p>';
-  const when = heldWhenSentence(T);
-  if (when) h += '<p data-rv-held-when="1">' + esc(when) + '</p>';
-  const lines = heldCountedLines(T);
+  if (T.held) {
+    h += '<p data-rv-held-count="1">' + esc(heldCountSentence(T)) + '</p>';
+    const when = heldWhenSentence(T);
+    if (when) h += '<p data-rv-held-when="1">' + esc(when) + '</p>';
+  }
+  if (K) {
+    h += '<p data-rv-take-count="1">' + esc(takeCountSentence(T, F)) + '</p>';
+    const when = whenSentenceOf(K.side, K.differs ? 'as you hold it and take it' : 'taking it');
+    if (when) h += '<p data-rv-take-when="1">' + esc(when) + '</p>';
+    h += '<p data-rv-take-beside="1">' + esc(takeBesideSentence(K)) + '</p>';
+  }
+  if (Fa) {
+    h += '<p data-rv-fall-count="1">' + esc(fallCountSentence(T, F)) + '</p>';
+    h += '<p data-rv-fall-does="1">' + esc(fallDoesSentence(Fa, F)) + '</p>';
+    if (Fa.rotation) h += '<p data-rv-fall-rule="1">' + esc(FALL_RULE_LINE) + '</p>';
+  }
+  const lines = [...heldCountedLines(T), ...takeCountedLines(T)];
   if (lines.length) {
-    h += '<h3 class="rv-sub">' + esc(HELD_COUNTED_HEAD) + '</h3><ul class="rv-list" data-rv-held-counted="1">' + lines.map((l) => '<li data-rv-counted="' + esc(l.k) + '">' + esc(l.text) + '</li>').join('') + '</ul>';
+    h += '<h3 class="rv-sub">' + esc(K || Fa ? COUNTED_HEAD : HELD_COUNTED_HEAD) + '</h3><ul class="rv-list" data-rv-held-counted="1">' + lines.map((l) => '<li data-rv-counted="' + esc(l.k) + '">' + esc(l.text) + '</li>').join('') + '</ul>';
     if (T.hasOther) h += otherAsChoice(T) + otherAsDetails();
   }
-  if (T.rerunning) h += working(HELD_WORKING);
+  h += tryHtml;
+  if (T.rerunning) h += working(T.workingText || HELD_WORKING);
   h += '<p data-rv-held-sentence="1">' + esc(HELD_REST_SENTENCE) + '</p>';
+  if (K) h += '<p data-rv-take-sentence="1">' + esc(TAKE_REST_SENTENCE) + '</p>';
   return h;
+}
+
+// ---- 2d. What you take, and a sale after a fall (7.30.0) ----------------------------------------------------------------------
+
+/** Every line the take form, its rows and the try can show (the tests hold them). */
+export const TAKE_LINE = 'What you take from your pension';
+export const TAKE_INTRO = 'If you take a different amount from what your plan sets out, you can say what you take and see what it does beside your plan. Nothing in your plan changes.';
+export const TAKE_TITLE = 'What you take and what your plan sets out';
+export const TAKE_LEAD = 'What you take from your pension, tested beside your plan.';
+export const TAKE_WORKING = 'Testing what you take…';
+export const TAKE_REST_SENTENCE = 'It takes the amounts your plan sets out, not what you take.';
+export const TAKE_BUTTONS = Object.freeze({ test: 'Test this', keep: 'Keep this as what I take', change: 'Change', stop: 'Stop using this' });
+export const TAKE_RISES = Object.freeze({ prices: 'rises with prices', none: 'stays the same in pounds' });
+export const TAKE_PROBLEMS = Object.freeze({
+  empty: 'Type how much you take a month, in pounds.',
+  zero: 'Type an amount above £0.',
+  outside: 'Choose a tax year from this one to your plan’s last.'
+});
+export const TAKE_TESTED = 'Tested below, not kept. If you keep it, it is tested each time you open this page.';
+export const TAKE_STOPPED = 'No longer kept: this page tests your plan’s own amounts.';
+export const TAKE_SAVE_FAILED = 'It could not be saved just now. Nothing in your plan changed.';
+export const ROW_FAILED = 'This could not be tested just now.';
+export const COUNTED_HEAD = 'How it was counted';
+export const FALL_TITLE = 'A sale after a fall, as a try';
+export const FALL_LEAD = 'A sale after a fall, tried beside your plan.';
+export const FALL_LINE = 'Try a sale after a fall';
+export const FALL_WORKING = 'Trying a sale after a fall…';
+export const FALL_TRY_HINT = 'A try: nothing is kept and no rule is set. It is gone when you leave this page.';
+export const FALL_RULE_LINE = 'The other rows use your plan’s own rotation rule. The row after a fall uses the rule you chose above in its place.';
+export const FALL_FROM_WORDS = Object.freeze({ high: 'their high', start: 'today' });
+
+/** "Kept on 16 December 2026. It is tested each time you open this page." */
+export const takeKeptNote = (day) => 'Kept on ' + dayWords(day) + '. It is tested each time you open this page.';
+
+/** "£3,000 a month until 2029/30" (the same in pounds: "£3,000 a month, the same in pounds, until 2029/30"). */
+export function takeAmountWords(said) {
+  return pounds(said.monthly) + ' a month' + (said.rises === 'none' ? ', the same in pounds,' : '') + ' until ' + taxYearText(said.untilTaxYear);
+}
+
+/** The take row's label: as you hold it, or (what is held not differing) as the plan holds it. */
+export const takeRowLabel = (K) => (K.differs ? 'As you hold it and take it: ' : 'As your plan holds it, taking ') + takeAmountWords(K.said);
+
+/** The try's rule in words: "shares 30% below their high, the last 5 years sold". */
+export const fallRuleWords = (sale) => 'shares ' + sale.fall + '% below ' + (sale.from === 'start' ? 'today’s level' : 'their high') + ', the ladder’s last ' + sale.lastYears + ' years sold';
+export const fallRowLabel = (Fa) => '…and after a fall (' + fallRuleWords(Fa.sale) + ')';
+
+/** A side's count against another's: "11 more futures in 1,000 fall short than …" (or the same number pay in full). */
+function compareWords(S, base, F, lead, than) {
+  const d = shortOutOf(S, F) - shortOutOf(base, F);
+  if (d === 0) return lead + ', the same number of futures pay in full.';
+  const n = Math.abs(d);
+  return lead + ', ' + n0(n) + ' ' + (d > 0 ? 'more' : 'fewer') + (n === 1 ? ' future in ' : ' futures in ') + n0(F) + (n === 1 ? ' falls' : ' fall') + ' short than ' + than + '.';
+}
+
+/** The take row against the plan's: 7.28.0's sentence, extended. */
+export function takeCountSentence(T, F) {
+  const K = T.take;
+  return compareWords(K.side, T.plan, F, (K.differs ? 'Held as you hold it and taking ' : 'Taking ') + takeAmountWords(K.said), 'as your plan holds it');
+}
+
+/** The try's row against the row above it. */
+export function fallCountSentence(T, F) {
+  const Fa = T.fall;
+  const above = Fa.over === 'take' ? T.take.side : Fa.over === 'held' ? T.held : T.plan;
+  return compareWords(Fa.side, above, F, 'After a fall, with the sale', 'in the row above');
+}
+
+/** When a side's failing futures first fall short (7.28.0's sentence, for any row). '' when none. */
+export function whenSentenceOf(S, how) {
+  const list = Array.isArray(S.failYears) ? S.failYears : [];
+  const total = list.reduce((t, x) => t + x.n, 0);
+  if (!(total > 0)) return '';
+  const first = list[0].taxYear;
+  if (total === 1) return 'The one future that falls short ' + how + ' first falls short in ' + taxYearText(first) + '.';
+  let seen = 0, half = first;
+  for (const x of list) { seen += x.n; if (seen * 2 >= total) { half = x.taxYear; break; } }
+  const lead = 'Of the ' + n0(total) + ' futures that fall short ' + how + ', ';
+  return half === first ? lead + 'half or more first fall short in ' + taxYearText(first) + ', the earliest year any does.'
+    : lead + 'the earliest first falls short in ' + taxYearText(first) + ', and half have fallen short by ' + taxYearText(half) + '.';
+}
+
+/** The amounts side by side: the plan's (where its run gives it) and the row's. */
+export function takeBesideSentence(K) {
+  const row = 'this row takes ' + takeAmountWords(K.said) + ', then your plan’s amounts.';
+  return K.planMonthly > 0 ? 'Your plan sets out ' + pounds(K.planMonthly) + ' a month before tax from your pension this tax year; ' + row : row.replace(/^t/, 'T');
+}
+
+/** What the sale does, in one plain sentence (from the run: the years sold, how many futures sell). */
+export function fallDoesSentence(Fa, F) {
+  const Y = Fa.soldTaxYears || [];
+  if (!Y.length) return 'None of your ladder’s years can be sold this way: a rung that pays more than one tax year is sold only whole, so nothing is sold and nothing changes.';
+  const years = Y.length === 1 ? 'the rung that pays ' + taxYearText(Y[0]) + ' is' : 'the rungs that pay ' + taxYearText(Y[0]) + ' to ' + taxYearText(Y[Y.length - 1]) + ' are';
+  const fall = 'If shares fall ' + Fa.sale.fall + '% from ' + FALL_FROM_WORDS[Fa.sale.from === 'start' ? 'start' : 'high'];
+  const often = Fa.triggered != null && F > 1 ? ' In ' + n0(Math.round(Fa.triggered * F)) + ' of ' + n0(F) + ' futures shares fall that far.' : '';
+  return fall + ', ' + years + ' sold and the money put in shares: after the sale those years are paid from shares. The sale is never bought back.' + often;
+}
+
+/** The lines the draw and the sale add to "How it was counted": from their runs' own `assumes`, worded for a person. */
+export function takeCountedLines(T) {
+  const out = [];
+  const seen = new Set([...(T.assumes || [])]);
+  const K = T.take, Fa = T.fall;
+  const extra = (list) => (list || []).filter((k) => !seen.has(k) && (seen.add(k), true));
+  if (K) {
+    const as = new Set(K.assumes || []);
+    const more = extra(K.assumes);
+    if (as.has('drawInPounds')) {
+      out.push({ k: 'drawInPounds', text: 'For the tax years you name, your pension pays what you take, whatever your plan’s steps say; after ' + taxYearText(K.said.untilTaxYear) + ', your plan’s own amounts.' });
+      out.push({ k: 'drawOnTop', text: 'Your State Pension and any other income are counted on top of what you take from your pension, as your plan counts them.' });
+    }
+    if (as.has('drawLevelAt2_5') || as.has('drawLevelByFuture')) {
+      out.push({ k: 'drawLevel', text: as.has('drawLevelByFuture') ? 'Kept the same in pounds, it buys less each year, as prices rise in each future.' : 'Kept the same in pounds, it is counted as buying 2.5% less each year: by ' + taxYearText(K.said.untilTaxYear) + ', ' + pounds(K.said.monthly) + ' a month buys what ' + pounds(levelBuysOf(K.said.monthly, K.levelYears || 0)) + ' does today.' });
+    }
+    if (K.factor > 0 && Math.abs(K.factor - 1) > 0.0005 && K.firstTaxYear) out.push({ k: 'drawMoney', text: 'Your plan counts in the prices of its first tax year (' + taxYearText(K.firstTaxYear) + '), so ' + pounds(K.said.monthly) + ' a month in today’s money is counted as ' + pounds(K.said.monthly / K.factor) + ' a month in those prices.' });
+    if (more.includes('rungSurplusToCash')) out.push({ k: 'rungSurplusToCash', text: 'A year your gilts pay more than you take puts the rest in cash.' });
+    if (more.includes('drawnMonthly')) { const w = orderWords(T, T.outside); if (w) out.push({ k: 'drawnMonthly', text: w }); }
+  }
+  if (Fa) {
+    const more = extra(Fa.assumes);
+    if (more.includes('sharesOnShareSeries')) out.push({ k: 'sharesOnShareSeries', text: 'Shares follow the same futures as the rest of the test, after charges.' });
+    out.push({ k: 'saleOnFall', text: 'The sale after a fall is a try: it is counted with the rule you chose, and what is sold is never bought back.' });
+  }
+  return out;
+}
+
+/** The take form's tax years in a select, the one chosen marked. */
+const yearOptions = (years, chosen) => years.map((Y) => '<option value="' + Y + '"' + (String(Y) === String(chosen) ? ' selected' : '') + '>' + esc(taxYearText(Y)) + '</option>').join('');
+const options = (pairs, chosen) => pairs.map(([v, w]) => '<option value="' + esc(v) + '"' + (String(v) === String(chosen) ? ' selected' : '') + '>' + esc(w) + '</option>').join('');
+const btn = (words, call, attrs = '') => '<button type="button" class="secondary" data-on-click="' + call + '"' + attrs + '>' + esc(words) + '</button>';
+
+/** The quiet line and its form (rv.take, src/ui/reviewUi.js). */
+export function takeFormHtml(rv) {
+  const K = rv.take;
+  if (!K) return '';
+  const kept = K.kept && K.mode !== 'form' ? K.kept : null;
+  let inner = '';
+  if (kept) {
+    inner += '<p data-rv-take-kept="1">' + esc('You take ' + pounds(kept.monthly) + ' a month before tax from your pension, ' + TAKE_RISES[kept.rises] + ', until the end of tax year ' + taxYearText(kept.untilTaxYear) + '.') + '</p>';
+    inner += '<p class="hint" data-rv-take-kept-on="1">' + esc(takeKeptNote(kept.saidOn)) + '</p>';
+    inner += '<p class="rv-noprint">' + btn(TAKE_BUTTONS.change, 'reviewTakeChange()', ' data-rv-take-change="1"') + ' ' + btn(TAKE_BUTTONS.stop, 'reviewTakeStop()', ' data-rv-take-stop="1"') + '</p>';
+  } else {
+    const D = K.draft || {};
+    const P = K.problems || {};
+    inner += '<p class="hint">' + esc(TAKE_INTRO) + '</p>';
+    inner += '<div class="rv-take-form rv-noprint">'
+      + '<label class="rv-take-field">£ <input type="text" inputmode="decimal" id="rvTakeMonthly" data-rv-take-input="monthly" value="' + esc(D.monthly ?? '') + '" aria-label="How much you take a month before tax, in pounds"' + (P.monthly ? ' aria-invalid="true" aria-describedby="rvTakeMonthlyProblem"' : '') + ' size="8"> a month before tax</label> '
+      + '<select id="rvTakeRises" data-rv-take-input="rises" aria-label="Whether it rises with prices">' + options([['prices', TAKE_RISES.prices], ['none', TAKE_RISES.none]], D.rises || 'prices') + '</select> '
+      + '<label class="rv-take-field">until the end of tax year <select id="rvTakeUntil" data-rv-take-input="until"' + (P.until ? ' aria-invalid="true" aria-describedby="rvTakeUntilProblem"' : '') + '>' + yearOptions(K.years || [], D.until ?? (K.years || [])[0]) + '</select></label>'
+      + '</div>';
+    if (P.monthly) inner += '<p class="notice" id="rvTakeMonthlyProblem" data-rv-take-problem="monthly">' + esc(TAKE_PROBLEMS[P.monthly]) + '</p>';
+    if (P.until) inner += '<p class="notice" id="rvTakeUntilProblem" data-rv-take-problem="until">' + esc(TAKE_PROBLEMS[P.until]) + '</p>';
+    inner += '<p class="rv-noprint">' + btn(TAKE_BUTTONS.test, 'reviewTakeTest()', ' data-rv-take-test="1"') + ' ' + btn(TAKE_BUTTONS.keep, 'reviewTakeKeep()', ' data-rv-take-keep="1"') + '</p>';
+    if (K.testing) inner += '<p class="hint" data-rv-take-tested="1">' + esc(TAKE_TESTED) + '</p>';
+  }
+  if (K.note) inner += '<p data-rv-take-note="1" role="status">' + esc(K.note) + '</p>';
+  return '<details class="rv-take" id="rvTakeBox" data-rv-take="1"' + (K.open ? ' open' : '') + '><summary>' + esc(TAKE_LINE) + '</summary>' + inner + '</details>';
+}
+
+/** The try's line and its form (rv.tryFall): only the choices the plan can take. */
+export function tryFormHtml(rv) {
+  const Y = rv.tryFall;
+  if (!Y || !Array.isArray(Y.years) || !Y.years.length) return '';
+  const D = Y.draft || {};
+  const inner = '<p>' + 'If shares fall by <select id="rvTryFall" aria-label="How far shares fall">' + options(Y.falls.map((f) => [f, f + '%']), D.fall ?? 30) + '</select>'
+    + ' from <select id="rvTryFrom" aria-label="From where">' + options(Y.from.map((k) => [k, FALL_FROM_WORDS[k]]), D.from || 'high') + '</select>,'
+    + ' sell the ladder’s last <select id="rvTryYears" aria-label="How many of the ladder’s last years are sold">' + options(Y.years.map((n) => [n, String(n)]), D.years ?? (Y.years.includes(5) ? 5 : Y.years[0])) + '</select> years and put the money in shares. '
+    + btn('Try it', 'reviewTryFall()', ' data-rv-try-run="1"') + '</p>'
+    + '<p class="hint">' + esc(FALL_TRY_HINT) + '</p>';
+  return '<details class="rv-try rv-noprint" id="rvTryBox" data-rv-try="1"' + (Y.open ? ' open' : '') + '><summary>' + esc(FALL_LINE) + '</summary>' + inner + '</details>';
+}
+
+/** "In short", one more line when the take row counts differently from the plan's. */
+export function takeShortLine(T) {
+  if (!T || T.state !== 'done' || !T.plan || !T.take) return null;
+  const S = T.take.side;
+  const sides = [T.held, S, T.fall && T.fall.side].filter(Boolean);
+  const F = (sides.find((x) => !x.one) || S).futures;
+  const a = F - shortOutOf(S, F), b = F - shortOutOf(T.plan, F);
+  if (a === b) return null;
+  return (T.take.differs ? 'Held as you hold it and taking ' : 'Taking ') + takeAmountWords(T.take.said) + ', your plan pays in full in ' + n0(a) + ' of ' + n0(F) + ' futures; as your plan holds it, ' + n0(b) + '.';
 }
 
 /** "In short", one more line when the two counts differ. */
@@ -620,9 +852,12 @@ export function sectionsOf(rv) {
   // (7.28.0) one more line when the test on what is held counts differently from the plan's own, after the plan's count
   const held = heldShortLine(rv.heldTest);
   if (held) { const at = short.findIndex((x) => x.id === 'lasts'); short.splice(at >= 0 ? at + 1 : 0, 0, { id: 'held', text: held }); }
+  // (7.30.0) and when the take row counts differently, after it
+  const take = takeShortLine(rv.heldTest);
+  if (take) { const at = short.findIndex((x) => x.id === 'held' || x.id === 'lasts'); const k = short.findIndex((x) => x.id === 'held'); short.splice(k >= 0 ? k + 1 : at >= 0 ? at + 1 : 0, 0, { id: 'take', text: take }); }
   push('short', 'In short', short.length ? '<div data-rv-short="1">' + short.map((s) => '<p class="rv-lead" data-rv-s="' + esc(s.id) + '">' + esc(s.text) + shortFactLink(rv, s) + '</p>').join('') + '</div>' : '');
   push('where', 'Where you are now', whereSection(rv));
-  push('held', 'What you hold and what your plan holds', heldSection(rv));
+  push('held', heldTitleOf(rv), heldSection(rv));
   push('life', 'Your life on one line', rv.timeline && rv.timeline.ok ? timelineHtml(rv.timeline, { id: 'rvlt', compact: true }) + timelineFactLink(rv) + go('transition', '', 'Each stretch, the years before your State Pension and your mix, on the Moving tab') : '');
   push('changed', 'What has changed', changedSection(rv));
   push('lasts', 'Will it last?', lastsSection(rv));

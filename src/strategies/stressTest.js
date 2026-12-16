@@ -854,7 +854,9 @@ function heldLadderTest(strategyId, p, configs) {
   const trigger = (p.params?.rotateTrigger > 0 ? p.params.rotateTrigger : 30) / 100;
   const { ctx, assumes, deterministic } = heldLadderCtx(plan, p, H, { rotate, cutAge, trigger, pensionDraw: pd });
   const held = { ladderYears: H.ladder.length, ladderPays: H.ladder.reduce((a, r) => a + r.pays, 0), outside: ctx.held.outside0,
-    byKind: { cash: ctx.held.pots.cash, bonds: ctx.held.pots.bonds, shares: ctx.held.pots.shares, own: ctx.held.pots.own.reduce((a, v) => a + v, 0) }, order: H.order, ...(H.sale ? { sale: H.sale } : {}) };
+    byKind: { cash: ctx.held.pots.cash, bonds: ctx.held.pots.bonds, shares: ctx.held.pots.shares, own: ctx.held.pots.own.reduce((a, v) => a + v, 0) }, order: H.order, ...(H.sale ? { sale: H.sale } : {}),
+    // (7.30.0) the tax years a sale on a fall sells, as the walker splits them (no arithmetic: what the page says the sale does)
+    ...(rotate && H.sale ? { soldTaxYears: ctx.split.soldYears.map((y) => y.Y).sort((a, b) => a - b) } : {}) };
   if (rotate && ctx.split.soldOrders.length) {
     const r = rotationResultOf(p, plan, ctx.cutAge, ctx.trigger, ctx);
     const ds = drawShortOf(D, { shorts: r._shorts });

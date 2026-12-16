@@ -17,17 +17,13 @@
 import { rotationPathsCtx } from './GiltRotation.js';
 import { normaliseOwn, ownYearlyReturns, ownSeed } from '../services/OwnHolding.js';
 import { rungKeyOf } from '../services/LadderYield.js';
-import { normaliseHeld, normalisePensionDraw, drawYearsOf, LADDER_LEVEL_CPI } from '../services/AsHeldInput.js';
+import { normaliseHeld, normalisePensionDraw, drawYearsOf, LADDER_LEVEL_CPI, prescribedHeldOf } from '../services/AsHeldInput.js';
 
 const num = (v) => (Number.isFinite(+v) ? +v : 0);
 
-/** `held` exactly as the way prescribes (see the header). */
-export function prescribedHeldOf(plan, p) {
-  const ladder = (plan && Array.isArray(plan.years) ? plan.years : []).filter((yr) => yr.from !== 'none' && num(yr.need) > 0).map((yr) => ({ year: yr.Y, pays: yr.need }));
-  const spare = Math.max(0, num(plan && plan.spare));
-  const grows = !!(p && p.params && p.params.spareGrowth) && spare > 0;
-  return { ladder, outside: grows ? { shares: spare } : { cash: spare } };
-}
+/** `held` exactly as the way prescribes (see the header). Its one definition is beside the inputs (services/AsHeldInput.js),
+ * where a page can read it without importing the engine (7.30.0: a sale after a fall on the plan's own ladder). */
+export { prescribedHeldOf };
 
 /**
  * The way's ladder with the years held in place of the years bought: each plan year the person's ladder pays carries what it

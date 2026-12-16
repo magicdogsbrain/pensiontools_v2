@@ -31,6 +31,8 @@
  * planner's figures to start from — the ages, the pot today and this month's pot record (workingSettings); what goes in is
  * asked where a saver says it, on "What you pay in" (the saver's pages), as for any saver. When the person stops again, the
  * same plan is locked as any saver's is, and its "stopped work" month is the second stop.
+ * What the person takes from the pension (7.30.0, `takingNow`, services/TakingNow.js) goes with the copy when its last tax
+ * year is not before the new plan's first (either reason), and is dropped when it is.
  * Every close carries the person's own facts (CARRIED_FACTS): `flexibleAccess` (services/FlexibleAccess.js), written on the
  * new plan when the closed plan carries it or has any taxable draw recorded, never on a plan closed with no draw, and never
  * on the closed plan (the close writes only its two keys there). The phases (7.10.0, services/Phases.js) go as a copy keeps
@@ -53,6 +55,7 @@ import { shownPlanName } from './PlanName.js';
 import { carriedFlexibleAccess } from './FlexibleAccess.js';
 import { potRecordOf } from './SaverReading.js';
 import { phasesForSuccessor, lockedMonthOf } from './Phases.js';
+import { takingCarriedOf } from './TakingNow.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const num = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(+v) ? null : +v);
@@ -383,6 +386,9 @@ export function successorOf(plan, { month, name, now, pots = null, keepPartner =
   const fa = carriedFlexibleAccess(plan, plans);
   if (fa) data.flexibleAccess = fa;
   if (w) workingSettings(data, w, given, { month, now });
+  // (7.30.0) what the person takes from the pension (services/TakingNow.js): carried when its last tax year is not before the
+  // new plan's first, else dropped (it would say nothing on the new plan)
+  { const tk = takingCarriedOf(plan.takingNow, to); if (tk) data.takingNow = tk; else delete data.takingNow; }
   // (7.26.0) the pots the person gave at the move are what they hold that day (HeldToday.typedHeldOf): the new plan, once it has
   // stopped, starts from them rather than from an older figure the old plan carried (its saved list, its statement)
   if (data.stressTool.settings.retired !== false) data.heldNow = typedHeldOf(data.stressTool.settings, { now });

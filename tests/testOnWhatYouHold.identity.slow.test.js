@@ -46,7 +46,13 @@ function unlinkedText(html) {
 async function pageOf(c) {
   try {
     const P = await reviewPage(c.plan, { now: c.now, mcRuns: 20, stride: 120 });
-    return { text: unlinkedText(P.html), heldJobs: P.jobs.filter((j) => j.held).length };
+    // 7.30.0's two quiet lines ("What you take from your pension", "Try a sale after a fall") are taken out: they are new
+    // text on a gilt ladder plan, pinned by tests/whatYouTake.identity.slow.test.js; then the quiet links to the facts card
+    // (unlinkedText); the rest of the page is held to 7.27.0 here
+    const { JSDOM } = await import('jsdom');
+    const d = new JSDOM('<div id="b">' + P.html + '</div>').window.document;
+    d.querySelectorAll('[data-rv-take], [data-rv-try]').forEach((x) => x.remove());
+    return { text: unlinkedText(d.getElementById('b').innerHTML), heldJobs: P.jobs.filter((j) => j.held).length };
   } catch (e) { return { threw: String(e && e.message) }; }
 }
 

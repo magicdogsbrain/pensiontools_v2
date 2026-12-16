@@ -281,6 +281,9 @@ describe('2. monthly amounts: each said once, for what it is', () => {
     expect(setUpAgainstPlanWords(lp, cfg({ planSaid: 26500, confirmedSalary: 28800 }), { planFirstTaxYear: 2026 }))
       .toBe('This tax year was set up to take £2,389 a month from your pension, on the income you gave when you set it up (£28,800 a year before tax). The £2,208 here is your plan’s own figure.');
     expect(setUpAgainstPlanWords(lp, cfg({ expectedMonthly: { sipp: { gross: 2208.2 } } }), {})).toBe('');   // they agree: nothing said
+    // other income given in the set-up: the pension pays the rest (seen in the browser walk: never put down to prices)
+    expect(setUpAgainstPlanWords(lp, cfg({ planSaid: 26496, confirmedSalary: 26496, expectedMonthly: { sipp: { gross: 2108 }, other: { gross: 100 } } }), { planFirstTaxYear: 2026 }))
+      .toBe('This tax year was set up to take £2,108 a month from your pension: with the £100 a month of other income you gave, that makes the £2,208 the plan pays.');
     expect(setUpAgainstPlanWords(lp, { yearSetupComplete: false }, {})).toBe('');
   });
 });

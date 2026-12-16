@@ -11,7 +11,8 @@
  *                                           baseline: a form not yet filled from the plan (the page opening it, or a
  *                                           fill that failed) shows nothing of the plan, so nothing of it is written
  *   touches(patch, keys)                    does the patch change any of `keys`?
- *   settingsFromForm(o)                     the Settings form as the plan's settings keys (a key with no value left out)
+ *   settingsFromForm(o)                     the Settings form as the plan's settings keys (a key with no value left out),
+ *                                           each value its own copy, never the form's live objects (7.32.0)
  */
 const same = (a, b) => JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b);
 
@@ -38,8 +39,16 @@ export function stressSavePatch({ base = null, form = {}, hadFigures = true } = 
 
 export const touches = (patch, keys) => keys.some((k) => Object.prototype.hasOwnProperty.call(patch || {}, k));
 
+/**
+ * A copy of the form's own values (7.32.0): the form keeps its income steps, strategy state and the like as live objects that a
+ * box changes in place. A form taken as the baseline that shares them changed with them, so a step's new amount read as no
+ * change: the Save wrote the year by year worked from it but not the step itself (the steps table one figure, the years
+ * another). Arrays and plain objects are copied; every other value is kept as it is.
+ */
+const copyOf = (v) => (Array.isArray(v) ? v.map(copyOf) : v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, copyOf(x)])) : v);
+
 export function settingsFromForm(o) {
   const out = {};
-  for (const [k, v] of Object.entries(o || {})) if (v !== undefined) out[k] = v;
+  for (const [k, v] of Object.entries(o || {})) if (v !== undefined) out[k] = copyOf(v);
   return out;
 }

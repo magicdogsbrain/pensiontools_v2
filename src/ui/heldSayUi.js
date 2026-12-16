@@ -27,6 +27,21 @@ const lockedOf = (p) => !!(p && p.decisionTool && p.decisionTool.settings && p.d
 const closedOf = (p) => !!p && (isClosedPlan(p) || p.closedAt != null);
 const BOXES = ['cash', 'bonds', 'shares', 'other', 'isa', 'taxable'];
 
+/**
+ * The kinds the figure read today is made of, when the reading carries none: a plan locked on what was said held is read from its
+ * document's pots (DrawingPot.pricedCandidate: the same figure, without its kinds), so the statement it was priced on gives them
+ * when it is that figure on that day.
+ */
+export function withStatedClasses(plan, held) {
+  const H = held;
+  const st = plan && isObj(plan.heldNow) && plan.heldNow.from === 'typed' && isObj(plan.heldNow.pension) ? plan.heldNow : null;
+  if (!H || !H.pension || H.pension.byClass || !st || String(st.asOf || '') !== String(H.pension.asOf || '')) return H;
+  const c = st.pension;
+  const sum = ['shares', 'bonds', 'cash', 'other'].reduce((t, k) => t + (Number.isFinite(+c[k]) ? +c[k] : 0), 0);
+  if (Math.round(sum) !== Math.round(+H.pension.value)) return H;
+  return { ...H, pension: { ...H.pension, byClass: { shares: +c.shares || 0, bonds: +c.bonds || 0, cash: +c.cash || 0, other: +c.other || 0 } } };
+}
+
 export function installHeldSay(win, doc, deps) {
   const d = deps || {};
   const W = HELD_SAY_WORDS;
@@ -36,7 +51,7 @@ export function installHeldSay(win, doc, deps) {
   const now = () => (typeof d.todayOf === 'function' ? d.todayOf() : todayOf());
   const el = () => doc.getElementById('ssHeldCard');
   const shows = () => !!plan && lockedOf(plan) && !closedOf(plan) && !!settings && settings.retired !== false;
-  const heldOf = () => { try { return heldTodayOf(plan, { settings }); } catch (e) { return null; } };
+  const heldOf = () => { try { return withStatedClasses(plan, heldTodayOf(plan, { settings })); } catch (e) { return null; } };
 
   function paint() {
     const box = el();
@@ -87,7 +102,9 @@ export function installHeldSay(win, doc, deps) {
       st = { ...st, open: false, draft: null, problem: null, saving: false, saved: { day: dayKeyOf(now()) } };
       await read();
       paint();
-      if (typeof d.repaint === 'function') await d.repaint('held');   // every tab reads what is held as written
+      // every tab reads what is held as written; the same plan written from this page, so it stays on Settings (repaintPlan.js SAME_PLAN)
+      if (typeof d.repaint === 'function') await d.repaint('lock');
+      paint();
     } catch (e) {
       console.warn('held say', e);
       if (isPlanLockedError(e)) { await read(); return stop(e.closed ? W.closed : W.stale); }

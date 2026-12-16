@@ -68,7 +68,7 @@ export function kimMonth(plan, typed, { now, month }) {
     if (split.problem) throw new Error(split.problem);
     const entered = enteredBlock('platform', typed, split);
     const key = '26/27';
-    const taxYears = I.taxYears && I.taxYears[key] ? I.taxYears : { ...(I.taxYears || {}), [key]: { ...defaultTaxYearConfig(), startMonth: 4 } };
+    const taxYears = I.taxYears && I.taxYears[key] ? I.taxYears : { ...(I.taxYears || {}), [key]: { ...defaultTaxYearConfig(), startMonth: 4, yearSetupComplete: true, confirmedSalary: 24000 } }   // set up in April, as a person recording from April has;
     const d = decideMonth(I, month, { equity: split.equity, bond: split.bond, cash: split.cash, isa: typed.isa || 0, diversifier: split.diversifier, gia: 0 }, { entered, taxYears, byKind: true });
     const record = recordOf(d, I.settings);
     const h = Array.isArray(plan.decisionTool.history) ? plan.decisionTool.history : [];

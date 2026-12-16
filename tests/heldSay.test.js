@@ -141,6 +141,12 @@ describe('3. the card', () => {
     expect(P.cur().heldNow).toMatchObject({ from: 'typed', asOf: '2026-12-15', pension: { shares: 300000, bonds: 200000, cash: 40000, other: 0 } });
     expect(P.card.textContent).toContain('Kept: what you hold on 15 December 2026.');
   });
+  it('on a plan just locked on what was said: the kinds of the statement it was priced on', async () => {
+    const P = page(KIM);
+    await at(SAID, () => P.win.paintHeldCard());
+    expect(P.card.textContent).toContain('Your pension holds £540,000: cash £22,000, gilts and bonds £518,000, shares £0, other £0.');
+    expect(P.card.textContent).toContain('From what you said you hold on 14 December 2026.');
+  });
   it('what it reads, and from where', () => {
     const { plan } = said();
     const H = at(SAID, () => heldTodayOf(plan, { now: SAID }));

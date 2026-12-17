@@ -907,6 +907,9 @@ export function answerB(inputs, env) {
         who, sp: person.statePension.amount > 0, spAge: person.statePension.startAge, spDefault: (inp[who].statePension || {}).kind === 'full',
         // (F1c) a saved plan's own State Pension age (env.statePensionAge): where it comes from, said in the words
         spWhy: who === 'you' && env && env.statePensionAge && ['law', 'typed', 'date'].includes(env.statePensionAge.from) ? env.statePensionAge.from : null,
+        // (F1d) the plan's own age in years and months where it has months: the age Settings and the plan's test say, never
+        // the whole year after it the engine's yearly grid counts from
+        ...(who === 'you' && env && env.statePensionAge && env.statePensionAge.months > 0 && person.statePension.amount > 0 ? { spAgeWords: env.statePensionAge.years + ' and ' + env.statePensionAge.months + (env.statePensionAge.months === 1 ? ' month' : ' months') } : {}),
         spPaidAtStop: person.statePension.amount > 0 && person.statePension.startAge <= atStop,
         fs: fs.length > 0, fsAge: fs.length ? fs[0].startAge : null, fsPaidAtStop: fs.length > 0 && fs[0].startAge <= atStop,
         fsDefault: used.includes(who + '.finalSalary.has'), potDefault: used.includes(who + '.pot'),

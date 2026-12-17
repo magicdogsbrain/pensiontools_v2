@@ -35,7 +35,7 @@ import { LEVEL_FAILS20, levelOf, passes as passesLevel } from '../answers/shared
 import { planToAgeOf } from '../services/AgeConvention.js';   // the income cuts, counted from the same futures (6.24.0: one answer)
 import { pensionLockOf, pensionPotOf } from '../services/PensionLock.js';
 import { planNeedOf, lockOfNeed } from '../services/PlanNeed.js';
-import { spStartOf } from '../services/StatePensionStart.js';
+import { spStartOf, spPlanYearsOf } from '../services/StatePensionStart.js';
 import { stopPotsByLife } from '../services/SavingPath.js';
 import { withIncomeAnyway, worstTwelveOf, incomeAnywayWords, NO_INCOME_ANYWAY, notYetMonthsOf } from './incomeAnyway.js';
 // the closed years as a plan's run sees them, with no test run (services/PlanNeed.js): re-exported, as both apps read it here
@@ -192,7 +192,9 @@ export function planFromSettings(settings, cfg, { essentialsAnnual, startAge, no
     // A State Pension already being paid when the run starts (begun in an earlier tax year, or before `now`): the
     // guaranteed line says "being paid now", not an age (strategies/incomeAnyway.js). Only when true.
     ...(spAnnual > 0 && !(timing.yearsToStart > 0) && (spPaidBefore(settings, timing.firstTaxYear + lived)
-      || (now && settings.spStartDate && new Date(settings.spStartDate) <= now)) ? { spPaidNow: true } : {}),
+      || (now && settings.spStartDate && new Date(settings.spStartDate) <= now)
+      // (F1d) with no date saved, by its day (the day the plan's count of the person's age reaches it): the one reader's paidNow
+      || (now && !settings.spStartDate && spPaidNowOf(settings, now))) ? { spPaidNow: true } : {}),
     // No State Pension entered: the engine falls back to the legacy £12,000-from-67 default. Say so.
     spAssumed: !settings.spStartDate && !(+settings.spWeeklyAmount > 0) && spAnnual > 0,
     // Ladder rungs are per TAX year: the SP's first-year share is measured against April, in whole months (PlanNeed.js:
@@ -252,6 +254,11 @@ function takenForBought(p, cfg, lived) {
     return Math.max(0, t - other);
   });
   return { ...p, targetSchedule: taken, heldSchedule: sched, taxFreeShare: taxFreeFractionOf(cfg, [], lived) };
+}
+
+/** (F1d) A State Pension with no date saved already being paid on `now`, by its day (StatePensionStart.spPlanYearsOf). */
+function spPaidNowOf(settings, now) {
+  try { return spPlanYearsOf(settings, now instanceof Date ? now : new Date(now)).paidNow === true; } catch { return false; }
 }
 
 /**

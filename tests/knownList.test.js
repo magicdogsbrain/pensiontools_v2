@@ -106,3 +106,51 @@ describe('3. the Review says why the ladder pays more than the step wherever it 
     expect(reviewTakeOf(L)).not.toContain('as if every pound were taxed');
   });
 });
+
+// ---- 4: the State Pension's words, one age and one day on every page -------------------------------------------------------
+import { lifeTimelineOf } from '../src/services/LifeTimeline.js';
+import { spLineHtml } from '../src/reading/statePension.js';
+import { enginePlanOf } from '../src/reading/gather.js';
+import { incomeAnywayWords } from '../src/strategies/incomeAnyway.js';
+import { spYearlyBoxValue } from '../src/ui/stressFormSp.js';
+
+const personOn = (f) => { const d = joDraft(); f(d.stressTool.settings); return asRead(d, DEC); };
+const spMark = (plan) => at(DEC, () => ((lifeTimelineOf(plan, { now: DEC }).marks || []).find((m) => m.kind === 'statePension') || {}).words || null);
+const settingsLine = (plan) => at(DEC, () => words(spLineHtml(plan, { now: DEC })));
+const anyway = (plan) => at(DEC, () => incomeAnywayWords(enginePlanOf({ settings: effectiveStressSettings(plan, { now: DEC }), now: DEC.toISOString() })));
+// Kim: 70, State Pension paid since 20 May 2024 (date saved); Sam: 70, paid with no date saved; Ian: 65, the law's age has months
+const KIM = (s) => { s.currentAge = 70; s.currentAgeAsOf = '2026-09-10'; s.shapeAgeNow = 70; s.spStartDate = '20 May 2024'; s.spWeeklyAmount = 221.2; };
+const SAM = (s) => { s.currentAge = 70; s.currentAgeAsOf = '2026-09-10'; s.shapeAgeNow = 70; delete s.spStartDate; s.spWeeklyAmount = 0; s.statePension = 11000; delete s.statePensionYear; };
+const IAN = (s) => { s.currentAge = 65; s.currentAgeAsOf = '2026-01-10'; s.shapeAgeNow = 65; delete s.spStartDate; s.spWeeklyAmount = 0; s.statePension = 11000; delete s.statePensionYear; };
+const ALI = (s) => { delete s.spStartDate; s.spWeeklyAmount = 230; s.statePension = 11000; delete s.statePensionYear; };
+
+describe('4. the State Pension: one age and one day, said as what is true on the day', () => {
+  it('paid since a day gone: "has been paid since", at the age on that day (never "starts at 70")', () => {
+    const kim = personOn(KIM);
+    expect(spMark(kim)).toBe('Your State Pension has been paid since 68 (20 May 2024): £11,502 a year before tax.');
+    expect(anyway(kim)).toContain('State Pension (being paid now)');
+  });
+  it('paid with no date saved: the life line marks it, and the floor says "being paid now", never "from age 70"', () => {
+    const sam = personOn(SAM);
+    expect(spMark(sam)).toBe('Your State Pension has been paid since 66 (10 September 2022): £11,000 a year before tax, assumed as none was entered.');
+    expect(anyway(sam)).toContain('State Pension (being paid now, assumed — none entered)');
+    expect(anyway(sam)).not.toContain('from age 70');
+  });
+  it('an age with months: the life line says the age Settings says', () => {
+    const ian = personOn(IAN);
+    expect(spMark(ian)).toBe('Your State Pension starts at 66 and 10 months (10 November 2027): £11,000 a year before tax, in today\'s money, assumed as none was entered.');
+    expect(settingsLine(ian)).toContain('from age 66 and 10 months');
+  });
+  it('a date ahead: as before', () => {
+    expect(spMark(personOn(() => {}))).toBe('Your State Pension starts at 66 (9 June 2029): £11,502 a year before tax, in today\'s money.');
+  });
+  it('Settings\' yearly box opens on the yearly figure the plan counts when the weekly one does not make it', () => {
+    const ali = personOn(ALI);
+    const s = effectiveStressSettings(ali, { now: DEC });
+    expect(settingsLine(ali)).toContain('11,000');
+    expect(spYearlyBoxValue(230, s)).toBe(11000);
+    // a weekly figure with its date: weekly × 52, as before; nothing at all: empty
+    expect(spYearlyBoxValue(221.2, effectiveStressSettings(personOn(() => {}), { now: DEC }))).toBe(11502);
+    expect(spYearlyBoxValue('', null)).toBe('');
+  });
+});

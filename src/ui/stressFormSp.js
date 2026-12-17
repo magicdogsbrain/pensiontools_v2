@@ -14,7 +14,7 @@
  *                                               falls below it
  */
 import { spKindForSave } from './spKindBox.js';
-import { spPlanYearsOf, bridgeAgeDefaultOf } from '../services/StatePensionStart.js';
+import { spPlanYearsOf, bridgeAgeDefaultOf, spYearlyOf } from '../services/StatePensionStart.js';
 import { guaranteedAtYear } from '../answers/plan/spend.js';
 
 export function stressFormSpSettingsOf(doc, win) {
@@ -37,4 +37,16 @@ export function spBridgeAgeDefaultOf(doc, win, now) {
 export function formGuaranteedAtYear(doc, win, y, now) {
   const s = stressFormSpSettingsOf(doc, win);
   try { return guaranteedAtYear(s, { firstTaxYear: s.firstTaxYear }, s.shapeAgeNow, y, now); } catch (e) { return +s.other || 0; }
+}
+
+/**
+ * (known list 4) The yearly State Pension box as Settings opens it: the yearly figure the plan counts (spYearlyOf) when a yearly
+ * figure saved with no date is not the weekly one × 52 (the line under the boxes says that one is counted), else weekly × 52.
+ * '' when there is none.
+ */
+export function spYearlyBoxValue(weekly, settings = null) {
+  const one = settings ? spYearlyOf(settings) : null;
+  if (one && one.differs && one.yearly > 0) return Math.round(one.yearly);
+  const w = parseFloat(weekly) || 0;
+  return w > 0 ? Math.round(w * 52) : '';
 }

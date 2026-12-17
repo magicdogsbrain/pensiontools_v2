@@ -219,17 +219,28 @@ export function lifeTimelineOf(plan, { now = new Date(), settings = null, partne
   }
   const sp = (() => { try { return statePensionOf(plan, { now }); } catch { return null; } })();
   if (n.spAnnual > 0 && n.spStartYear < 99) {
-    const y = Math.round(n.spStartYear);
-    const age = startAge + y;
     const amount = r0(n.spAnnual);
-    // (F1c) with no date saved, the day the plan's count of the person's age reaches it (statePension.js dayWords)
-    const spDay = sp ? sp.startWords || sp.dayWords || '' : '';
-    // (F1d) the law's age with its months ("66 and 9 months"), where it has them; the mark stays on the plan year it falls in
-    const spAt = (a) => (sp && sp.startMonths > 0 && sp.startAgeWords ? sp.startAgeWords : a);
-    if (y > 0) add({ kind: 'statePension', Y: runY + y, age, who: 'you', amount, words: 'Your State Pension starts at ' + spAt(age) + (spDay ? ' (' + spDay + ')' : '') + ': £' + amount.toLocaleString('en-GB') + ' a year before tax, in today\'s money' + (sp && sp.assumed ? ', assumed as none was entered' : '') + '.' });
-    else if (sp && num(sp.startAge) > 0) {
-      const at = Math.round(sp.startAge), Y = yOfAge(at), ahead = Y >= thisY;
-      add({ kind: 'statePension', Y, age: at, who: 'you', amount, words: 'Your State Pension ' + (ahead ? 'starts' : 'started') + ' at ' + spAt(at) + (ahead && spDay ? ' (' + spDay + ')' : '') + ': £' + amount.toLocaleString('en-GB') + ' a year before tax' + (ahead ? ', in today\'s money' : '') + (sp.assumed ? ', assumed as none was entered' : '') + '.' });
+    const money = '£' + amount.toLocaleString('en-GB') + ' a year before tax';
+    const assumedWords = sp && sp.assumed ? ', assumed as none was entered' : '';
+    // (F1c, F1d) its day and its age from the one reader (StatePensionStart.spStartOf through reading/statePension.js): the
+    // saved date, else the day the plan's count of the person's age reaches it; the age the plan counts it from, in years and
+    // months where the law's age has months — the age Settings says. The mark sits on the tax year its day falls in.
+    const dayD = sp && sp.day ? new Date(sp.day + 'T12:00:00') : null;
+    if (dayD && Number.isFinite(dayD.getTime()) && num(sp.startAge) > 0) {
+      const Y = taxYearStartOf(dayD);
+      const words = sp.startWords || sp.dayWords;
+      if (dayD.getTime() <= now.getTime()) {
+        // already being paid: "has been paid since", at the age on its day (a saved date before the plan's first year is not
+        // the plan year's age), never "starts" for a day gone
+        const was = sp.startMonths > 0 && sp.startAgeWords ? sp.startAgeWords : ageOnDate(s, dayD, now);
+        add({ kind: 'statePension', Y: Math.max(Y, firstY), age: Math.floor(+was) || num(sp.startAge), who: 'you', amount, words: 'Your State Pension has been paid since ' + was + ' (' + words + '): ' + money + assumedWords + '.' });
+      } else {
+        add({ kind: 'statePension', Y, age: num(sp.startAge), who: 'you', amount, words: 'Your State Pension starts at ' + (sp.startAgeWords || sp.startAge) + ' (' + words + '): ' + money + ', in today\'s money' + assumedWords + '.' });
+      }
+    } else {
+      const y = Math.round(n.spStartYear);
+      const age = startAge + y;
+      if (y > 0) add({ kind: 'statePension', Y: runY + y, age, who: 'you', amount, words: 'Your State Pension starts at ' + age + ': ' + money + ', in today\'s money' + assumedWords + '.' });
     }
   }
   // lump sums due: each one the plan counts, in the year it counts it (the taxable account at the start is not one)

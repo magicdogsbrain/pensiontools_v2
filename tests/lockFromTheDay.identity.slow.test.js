@@ -15,7 +15,10 @@
  *   with that layer taken back out, the document and the whole write are as before.
  * Every person and figure is made up.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+// (7.36.0, one clock) the State Pension's first-year share as it was counted when these were written (whole months; the one
+// count, its weeks to 5 April over 52, moves every lock with a State Pension still to come: tests/oneClock.identity.test.js)
+vi.mock('../src/utils/StatePensionUtils.js', async (orig) => (await import('./helpers/spShareAsBefore.js')).spShareAsBefore(await orig()));
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -57,6 +60,13 @@ function corpus() {
   }
   return out;
 }
+
+/**
+ * (7.36.0, one clock) The plan whose plan of record (the lock's write, outside the document) moves: with no State Pension date
+ * saved, the record counts it from the day the plan's test counts it from (as tests/planFromToday.identity.test.js names it).
+ * Its document is the same, byte for byte.
+ */
+const ONE_CLOCK_RECORD = Object.freeze({ 'corpus 08-dotted-keys.json': 'the plan of record counts its State Pension (no date saved) from the day the plan\'s test counts it from' });
 
 /** (F1d, item 5) The plans whose document's floor now holds their State Pension (no day to count it from), and why. */
 const SP_FLOOR_MOVED = Object.freeze({
@@ -131,13 +141,14 @@ if (process.env.UPDATE_LOCK_BEFORE === '1') {
     for (const c of CASES) {
       // (F2) a saver whose months to the stop are not whole years: the document it locks holds the pot at the stop counted to the month
       const py = partYearOf(asRead(c.raw, LOCK), LOCK);
-      const why = [MOVED[c.name], SP_FLOOR_MOVED[c.name]].filter(Boolean).join('; ');
+      const why = [MOVED[c.name], SP_FLOOR_MOVED[c.name], ONE_CLOCK_RECORD[c.name]].filter(Boolean).join('; ');
       it(c.name + (why ? ' (moves: ' + why + ')' : py ? ' (the document moves: ' + PART_YEAR + ')' : ''), () => {
         const was = BEFORE[c.name];
         const now = lockedOnce(c.raw, { spLayerOut: !!SP_FLOOR_MOVED[c.name] });
         if (!was || was.drawing !== false) { expect(now.drawing, 'drawing as on the base commit').toBe(was ? was.drawing : undefined); return; }
         if (MOVED[c.name]) { expect(now.drawing).toBe(was.drawing); expect(now.doc).not.toBe(was.doc); expect(now.write).not.toBe(was.write); return; }
         if (py) { expect(now.drawing).toBe(was.drawing); onlyStopPotMoves(expect, now, was, ['doc', 'write', 'fit']); return; }
+        if (ONE_CLOCK_RECORD[c.name]) { const { write, ...same } = now; const { write: w0, ...same0 } = was; expect(same).toEqual(same0); expect(write).not.toBe(w0); return; }
         expect(now).toEqual(was);
       }, 120_000);
     }

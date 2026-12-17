@@ -81,7 +81,7 @@ const reviewOf = (L) => at(DEC, () => {
   const p = enginePlanOf({ settings: T.run, now: DEC.toISOString() });
   const r = stressTestStrategy(T.run.strategyId, { ...p, mcRuns: 20, stride: 24 });
   const B = takeBasisOf({ plan: L, settings: T.run, phase: 'drawing', today: '2026-12-11', runP: p, runR: r });
-  return { B, said: takeBesideSentence({ planMonthly: B.planMonthly, said: { monthly: 1500, rises: 'none', untilTaxYear: 2027 }, ...(B.apart ? { apart: B.apart } : {}) }) };
+  return { B, said: takeBesideSentence({ planMonthly: B.planMonthly, ...(B.planWords ? { planWords: B.planWords } : {}), said: { monthly: 1500, rises: 'none', untilTaxYear: 2027 }, ...(B.apart ? { apart: B.apart } : {}) }) };
 });
 const historyOf = (L) => at(DEC, () => ladderMonthsOf(L, { 0: [{ taxYear: '26/27' }] }));
 
@@ -122,9 +122,11 @@ describe('every page that says the plan’s month from the ladder says the one s
   });
   it('the Review: after “Your plan sets out”', () => {
     const { B, said } = reviewOf(oldLock());
-    // the Review's month is the locked plan's own: its document's ladder's, the figure every other page says, then the sentence
-    expect(Math.round(B.planMonthly)).toBe(1867);   // (7.34.0) the document's ladder's month, as the strip, This period and History say it
-    expect(said).toMatch(/^Your plan sets out £1,867 a month before tax from your pension this tax year; this row takes .*, then your plan’s amounts\. /);
+    // (the form and what you take) the Review's month is the one reader's (src/reading/takeFromPension.js planMonthOf): what the
+    // run its rows count takes from the pension this tax year, the figure its row "If you took what your plan sets out" runs on;
+    // the document's ladder's figure stays History's and This period's (said in the hand-back as a copy still to join)
+    expect(Math.round(B.planMonthly)).toBe(1757);
+    expect(said).toMatch(/^In this tax year, before tax, your plan sets out £1,757 a month from your pension.*; this row takes .*, then your plan’s amounts\. /);
     expect(said.endsWith(' ' + SAID)).toBe(true);
   });
   it('History’s Plan vs actual: the line over the table, the row’s month the ladder’s as before', () => {

@@ -177,7 +177,7 @@ describe('2. what the Review shows', () => {
     const lines = (T) => heldCountedLines(T).map((l) => l.text);
     expect(lines(T0({}, {}))).toEqual([
       'Your gilts come to 71% of what your plan’s ladder costs today, so each of its years is counted as paying 71%. If only their price has moved, you can type what each rung will pay on Moving, and they are counted from that.',
-      'The years your plan pays from its cash are paid from your money outside the ladder, as any year your gilts do not pay.',
+      'The years before your first gilt pays, which your plan set cash aside for, are paid from your money outside the ladder, as any year your gilts do not pay.',
       'Cash keeps its value against prices.',
       'Shares follow the same futures as the rest of the test, after charges.',
       'A year your gilts do not pay is paid from your cash first, then from your shares.',
@@ -187,7 +187,7 @@ describe('2. what the Review shows', () => {
     expect(lines(T0({}, {}, { said: ['rungsTyped'] }))[0]).toBe('A year you typed a rung for on Moving is paid by what you typed for it; every other year is counted as below.');
     expect(lines(T0({}, {}, { said: ['giltsOverLadder'], assumes: ['bondsHoldValue', 'drawnMonthly'], outside: { cash: 1, bonds: 2, shares: 3 } }))).toEqual([
       'Your gilts are counted as your plan’s ladder, and what they come to above its cost today as bonds outside it: money that can be spent now, from the years your plan pays from its cash, before any shares are sold. A gilt’s money comes in the years it pays; a list of your gilts, line by line, on Moving, lets each be counted in those years. If only their price has moved, you can type what each rung will pay on Moving, and they are counted from that.',
-      'The years your plan pays from its cash are paid from your money outside the ladder, as any year your gilts do not pay.',
+      'The years before your first gilt pays, which your plan set cash aside for, are paid from your money outside the ladder, as any year your gilts do not pay.',
       'Bonds outside the ladder keep their value against prices.',
       'A year your gilts do not pay is paid from your cash first, then from your bonds outside the ladder, then from your shares.'
     ]);

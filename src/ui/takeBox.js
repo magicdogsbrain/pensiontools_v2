@@ -1,0 +1,55 @@
+/**
+ * The box on the form a person records on (This period): "From your pension this period, before tax" (the form and what you
+ * take). It is filled from the one reader of what is taken (src/reading/takeFromPension.js takeOfYear: the kept take, else the
+ * tax year's set-up, else the plan's own figure); what is typed is what is recorded (MonthDecision.decideMonth `draw`: the
+ * month's draw and its tax). A sum other than the one filled in offers "from now on" (it becomes what is taken, kept beside the
+ * plan: ScenarioRepository.saveActiveTakingNow) or "this period only" (the record alone). Nothing new is stored for it.
+ *
+ *   takeBoxOf(lead)                 → { value, from, hint, thisTaxYear, lastTaxYear, kept } | null   what the box is filled with
+ *   drawOfBox(box, typed)           → the month's draw to hand the calculation (a number), or null: the box blank, or the sum
+ *                                     filled in from the set-up or the plan left as it was (the month is worked out as before)
+ *   takeChoiceOf(box, typed)        → null when there is nothing to choose, else { now, once }: the two choices' words
+ *   keepOfChoice(box, typed, choice) → the take to keep ({ monthly, rises, untilTaxYear }) for "from now on", else null
+ *
+ * `lead` is index.html takeLeadFor's answer: { taxYear, from, monthly, take, plan, lastTaxYear, kept }. Pure.
+ */
+const num = (v) => (Number.isFinite(+v) ? +v : 0);
+const pounds = (v) => '£' + Math.round(num(v)).toLocaleString('en-GB');
+const typedOf = (typed) => (typed === '' || typed == null || !Number.isFinite(+typed) || +typed < 0 ? null : Math.round(+typed));
+
+export function takeBoxOf(lead) {
+  if (!lead || !(num(lead.monthly) > 0) || !Number.isFinite(+lead.taxYear)) return null;
+  const value = Math.round(num(lead.monthly));
+  const hint = lead.from === 'kept' ? 'Filled in with what you take, as you said it: ' + pounds(value) + ' a month.'
+    : lead.from === 'setUp' ? 'Filled in with what this tax year is set up to take: ' + pounds(value) + ' a month.'
+      : 'Filled in with what your plan sets out: ' + pounds(value) + ' a month.';
+  return {
+    value, from: lead.from, hint: hint + (lead.from !== 'plan' && lead.plan ? ' ' + lead.plan + '.' : ''),
+    thisTaxYear: +lead.taxYear, lastTaxYear: Number.isFinite(+lead.lastTaxYear) ? +lead.lastTaxYear : null, kept: lead.kept || null
+  };
+}
+
+export function drawOfBox(box, typed) {
+  const t = typedOf(typed);
+  if (t == null || !box) return null;
+  if (t === box.value && box.from !== 'kept') return null;
+  return t;
+}
+
+const ends = (Y) => '5 April ' + (+Y + 1);
+export function takeChoiceOf(box, typed) {
+  const t = typedOf(typed);
+  if (!box || t == null || t === box.value) return null;
+  const until = box.kept && Number.isFinite(+box.kept.untilTaxYear) ? +box.kept.untilTaxYear : box.thisTaxYear;
+  return {
+    now: 'From now on: ' + pounds(t) + ' a month becomes what you take from your pension, until ' + ends(until) + '; after that, ' + (box.kept ? 'your plan’s amounts' : 'the next tax year’s set-up') + '. Every test from today counts it.',
+    once: 'This period only: the record says ' + pounds(t) + '; what you take stays ' + (box.from === 'kept' ? pounds(box.value) + ' a month' : 'as your plan and this tax year’s set-up say') + '.'
+  };
+}
+
+export function keepOfChoice(box, typed, choice) {
+  const t = typedOf(typed);
+  if (choice !== 'now' || !box || t == null || !(t > 0) || t === box.value) return null;
+  const k = box.kept || null;
+  return { monthly: t, rises: k && k.rises ? k.rises : 'prices', untilTaxYear: k && Number.isFinite(+k.untilTaxYear) ? +k.untilTaxYear : box.thisTaxYear };
+}

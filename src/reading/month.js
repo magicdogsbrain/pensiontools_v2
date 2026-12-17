@@ -27,10 +27,10 @@ import { money } from './format.js';
 const nowOf = (ctx) => (ctx && ctx.now instanceof Date ? ctx.now : new Date());
 
 /** The month worked out on the plan (the header). Throws as the engine throws (a tax year not set up). */
-export function monthReadingOf(plan, ctx, { month, pots, history = null, taxYears = null, entered = null, paidAhead = false, draftLadder = null, byKind = false } = {}) {
+export function monthReadingOf(plan, ctx, { month, pots, history = null, taxYears = null, entered = null, paidAhead = false, draftLadder = null, byKind = false, draw = null } = {}) {
   const I = monthInputsOf(plan, { now: nowOf(ctx) });
   const J = { ...I, ...(Array.isArray(history) ? { history } : {}), ...(taxYears && typeof taxYears === 'object' ? { taxYears } : {}) };
-  return decideMonth(J, month, pots || {}, { history: J.history, taxYears: J.taxYears, entered, paidAhead, draftLadder, byKind });
+  return decideMonth(J, month, pots || {}, { history: J.history, taxYears: J.taxYears, entered, paidAhead, draftLadder, byKind, draw });
 }
 
 /** What reaches the bank this month after tax (the header). `fallbackTax(d, annualTaxable)`: a year's tax, for a decision with no tax figure. */
@@ -52,7 +52,7 @@ export function monthFromOf(d) {
     const label = String(ov.floorLabel || '');
     const rung = /^rung (.+) \(already cash\)$/.exec(label);
     const where = rung ? { id: 'rung', slots: { year: rung[1] } }
-      : label === 'the cash years bucket' ? { id: 'cashYears', slots: {} }
+      : label === 'the cash years bucket' ? { id: ov.heldDiffers ? 'heldCash' : 'cashYears', slots: {} }   // (the form and what you take) a record that holds shares or other: what pays is what is held
         : label === CASH_SHORT_LABEL ? { id: 'cashShort', slots: {} }
           : /^cash, (before|until)/.test(label) ? { id: 'cashBefore', slots: {} }   // its label until 7.4.2, and since
             : label === 'the essentials rung' ? { id: 'essentials', slots: {} }
@@ -73,7 +73,7 @@ export function monthFromOf(d) {
 
 /** (7.27.0) The parts a contract way's month names as held, and their words when the record says otherwise: the plan's. */
 const PLAN_FROM_IDS = Object.freeze({ rung: 'planRung', thisYear: 'planThisYear', cashBefore: 'planCashBefore' });
-export const PLAN_FROM = Object.freeze({ planRung: 'Your plan’s gilt {year}', planThisYear: 'Your plan’s gilt for this year', planCashBefore: 'The cash your plan sets aside, until its first gilt pays' });
+export const PLAN_FROM = Object.freeze({ planRung: 'Your plan’s gilt {year}', planThisYear: 'Your plan’s gilt for this year', planCashBefore: 'The cash your plan sets aside, until its first gilt pays', heldCash: 'Your cash, before your first gilt pays' });
 
 const fill = (t, slots) => String(t || '').replace(/\{(\w+)\}/g, (m, k) => (slots && slots[k] != null ? String(slots[k]) : m));
 

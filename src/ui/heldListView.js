@@ -35,11 +35,11 @@ export function giltPaysWords(g) {
   if (g.status === 'ended') return 'ended ' + dayWords(g.ends) + ': counted at its value with your other bonds';
   if (g.status === 'unmatched') return 'not found on the public list of gilts: counted at its value with your other bonds';
   // counted with the cash for the cash years from the start of the test: the words say so, and what pays before it ends
-  if (g.status === 'cashYears') return 'a fixed-interest gilt ending before your plan’s first rung year: counted with your cash for the cash years; it ends on ' + dayWords(g.ends) + ', and payments before that day come from what else you hold';
+  if (g.status === 'cashYears') return 'a fixed-interest gilt ending before your plan’s first rung year: counted with your cash for the years before your first gilt pays; it ends on ' + dayWords(g.ends) + ', and payments before that day come from what else you hold';
   const red = [...new Set((g.from || []).filter((f) => f.kind === 'redeemed').map((f) => f.year))];
   const yrs = red.map(ty);
   const which = yrs.length <= 1 ? (yrs[0] || '') : yrs.slice(0, -1).join(', ') + ' and ' + yrs[yrs.length - 1];
-  const why = g.keptFor ? ' (the years you said)' : g.countsFor && g.countsFor.why === 'firstRung' ? ' (your plan’s first rung year: the years before are its cash years)' : '';
+  const why = g.keptFor ? ' (the years you said)' : g.countsFor && g.countsFor.why === 'firstRung' ? ' (your plan’s first rung year: your plan set cash aside for the years before it)' : '';
   return 'ends ' + dayWords(g.ends) + '; what it repays counts for ' + which + why + ', and above that year’s need is kept as cash for the years after; its interest, in the years it is paid';
 }
 
@@ -80,7 +80,7 @@ export function heldListHtml(rec, L, { locked = false } = {}) {
     h += '<p class="hint" data-held-list-none="1">' + esc(HELD_LIST_NONE) + '</p>';
   } else {
     h += '<p class="hint" style="margin:0 0 6px;">' + esc(HELD_LIST_LEAD) + (rec.updatedAt ? ' Recorded ' + esc(dayWords(rec.updatedAt)) + '.' : '') + '</p>';
-    if (L && L.gilts && L.gilts.length) h += '<p class="hint" style="margin:0 0 6px;">' + esc('A gilt pays its interest in the years it is paid. What it repays counts for the first tax year that starts after it ends, and never for a year your plan pays from its cash years; what it repays above that year’s need is kept as cash for the years after. Where you said which tax years a gilt is for, it pays those.') + '</p>';
+    if (L && L.gilts && L.gilts.length) h += '<p class="hint" style="margin:0 0 6px;">' + esc('A gilt pays its interest in the years it is paid. What it repays counts for the first tax year that starts after it ends, and never for a year before your plan’s first rung year, which your plan set cash aside for; what it repays above that year’s need is kept as cash for the years after. Where you said which tax years a gilt is for, it pays those.') + '</p>';
     h += listTableHtml(rec, L);
     if (L && L.accounts && L.accounts.length) h += '<p class="hint">' + esc('Every pension account here counts as your pension.') + '</p>';
   }

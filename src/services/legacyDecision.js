@@ -523,6 +523,12 @@ export function calcDecision(dateStr, equity, bond, cash, deps) {
         if (recycleGross > 0) sipp += recycleGross;
       }
 
+      // (the form and what you take) what the person typed in "From your pension this period, before tax" is what is taken:
+      // the month's draw is that sum, the pots pay it by the same rules and the tax below is worked out on it. Absent (null):
+      // the month worked out exactly as before.
+      const drawTyped = deps.drawTyped != null && Number.isFinite(+deps.drawTyped) && +deps.drawTyped >= 0 ? +deps.drawTyped : null;
+      if (drawTyped != null) { sipp = drawTyped; boostAmount = 0; recycleGross = 0; recycleNet = 0; note = 'What you take'; }
+
       // The pension cannot be touched this month (7.4.1, services/PensionLock.js): its holder is under their minimum pension
       // age in this tax year (deps.pensionOpensTaxYear, MonthDecision.engineSetup). Nothing is drawn from it; what its
       // standard draw would have left in the hand on top of the other income is paid from the taxable account first and the

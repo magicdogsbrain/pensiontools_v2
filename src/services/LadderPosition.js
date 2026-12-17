@@ -68,6 +68,10 @@ export function drawnFromRecords(records, Y, month) {
  *   months it has, at the year's monthly rate (its need ÷ 12, or ÷ the months a ladder built for a part year holds): nothing
  *   before that month (phase 'before', said with the month it starts), then a twelfth a month to March. Absent or April:
  *   as always.
+ * @param {object} [o.lead]  (the form and what you take) what is taken this tax year and the plan's own figure, as the one
+ *   reader says them (src/reading/takeFromPension.js takeLeadWords: { take, plan }, for the tax year `o.lead.taxYear`): the
+ *   month's sentence leads with what is taken, then the plan's figure from its run, in place of the ladder's own month (which
+ *   leaves out income that comes in anyway and a State Pension put right since the ladder was written). Absent: as before.
  * @returns {object|null} null when the plan has no years
  */
 export function ladderPosition(plan, o = {}) {
@@ -180,6 +184,8 @@ export function ladderPosition(plan, o = {}) {
   const apart = M && M.apart && +M.apart.taxYear === Y && typeof M.apart.words === 'string' ? M.apart.words : null;
   // (known list, item A) a year a lump sum pays part of the step (planPrices.ladderRestOfYear): where the rest comes from
   const rest = M && M.rest && +M.rest.taxYear === Y && typeof M.rest.words === 'string' ? M.rest.words : null;
+  // (the form and what you take) the one reader's words for this tax year, when the caller has them
+  const lead = o.lead && +o.lead.taxYear === Y && (o.lead.take || o.lead.plan) ? { take: o.lead.take || null, plan: o.lead.plan || null } : null;
   const pays = (v, year = null) => {
     const head = `The plan pays ${fmt(v)} a month before tax from your pension` + (year != null ? ` (${fmt(year)} a year)` : '');
     if (!M) return head;
@@ -201,7 +207,8 @@ export function ladderPosition(plan, o = {}) {
     monthsLeft, drawnThisYear: drawn, remaining, monthly, leftEach, ...(noRecord ? { noRecord } : {}),
     // (F1b) the month in this tax year's money, from the pension before tax, and its labels' figures (absent: the plan's prices)
     monthlyNow, prices: factor, ...(M ? { monthOther: otherMonthly, monthAll: monthlyNow + otherMonthly, monthAfter } : {}),
-    ...(cur && apart ? { apart } : {}),
+    ...(cur && apart && !(lead && lead.plan) ? { apart } : {}),
+    ...(cur && lead ? { lead } : {}),
     next: nextInfo, cashCheck, cashYears,
     yearsLeft: Math.max(0, last - Y),
     spread,
@@ -211,7 +218,8 @@ export function ladderPosition(plan, o = {}) {
       // what the plan's rule does this month, never an order to give (7.12.0 round 3, decision 6)
       // a first year paid for part of it (year 0 pays for the months it has; step F2, lead4.md D7, walk finding W7-M1): one
       // sentence, the year's payments counted to March as every other page counts them — never "over the twelve months from"
-      ? (partYear ? `${pays(monthlyNow, perYear(cur, need) * factor)}. In ${Y}/${String(Y + 1).slice(2)} that is ${paymentsOf(paidFrom)} payment${paymentsOf(paidFrom) === 1 ? '' : 's'}, ${paymentsOf(paidFrom) === 1 ? toMarch : MONTHS[paidFrom.getMonth()] + ' ' + paidFrom.getFullYear() + ' to ' + toMarch}: ${fmt(monthlyNow * paymentsOf(paidFrom))}.`
+      ? lead ? [lead.take, lead.plan].filter(Boolean).join('. ') + `, for the ${monthsLeft} month${monthsLeft === 1 ? '' : 's'} to 5 April ${Y + 1}.` + (rest ? ' ' + rest : '')
+      : (partYear ? `${pays(monthlyNow, perYear(cur, need) * factor)}. In ${Y}/${String(Y + 1).slice(2)} that is ${paymentsOf(paidFrom)} payment${paymentsOf(paidFrom) === 1 ? '' : 's'}, ${paymentsOf(paidFrom) === 1 ? toMarch : MONTHS[paidFrom.getMonth()] + ' ' + paidFrom.getFullYear() + ' to ' + toMarch}: ${fmt(monthlyNow * paymentsOf(paidFrom))}.`
         : `${pays(monthlyNow)}, for the ${monthsLeft} month${monthsLeft === 1 ? '' : 's'} to 5 April ${Y + 1}.`) + (apart ? ' ' + apart : '') + (rest ? ' ' + rest : '')
       : (phase === 'before' ? `The ladder starts in ${first}/${String(first + 1).slice(2)}.` : 'The ladder has paid its last year.')
   };

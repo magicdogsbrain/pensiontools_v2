@@ -196,7 +196,7 @@ export function installReview(win, doc, deps) {
     const keptRuns = !!(KT && take && +KT.monthly === +take.monthly && KT.rises === take.rises && +KT.untilTaxYear === +take.untilTaxYear);
     let K = null, Fa = null;
     if (draw) {
-      try { K = { run: await sideOf(H, keptRuns ? { held: noTake(base) } : { held: noTake(base), pensionDraw: draw }), said: take, planAmounts: keptRuns, ...(keptRuns && H.runR && H.runR.assumes ? { assumes: H.runR.assumes } : {}), planMonthly: B.planMonthly, factor: B.factor, planFirstTaxYear: H.planFirstTaxYear, pricesWords: B.pricesWords || null, ...(B.apart ? { apart: B.apart } : {}) }; }
+      try { K = { run: await sideOf(H, keptRuns ? { held: noTake(base) } : { held: noTake(base), pensionDraw: draw }), said: take, planAmounts: keptRuns, ...(keptRuns && H.runR && H.runR.assumes ? { assumes: H.runR.assumes } : {}), planMonthly: B.planMonthly, ...(B.planWords ? { planWords: B.planWords } : {}), factor: B.factor, planFirstTaxYear: H.planFirstTaxYear, pricesWords: B.pricesWords || null, ...(B.apart ? { apart: B.apart } : {}) }; }
       catch (e) { console.warn('review: the test of what you take', e); K = null; }
     }
     if (sale && B) {

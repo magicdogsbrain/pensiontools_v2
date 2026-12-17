@@ -111,12 +111,12 @@
     "ruinHist": 0,
     "ruinMc": 2.2,
     "coverage": 99.67,
-    "worst12Min": 23069,
+    "worst12Min": 23061,
     "worst12Median": 26173,
-    "terminalP10": 135976,
-    "terminalP50": 639580,
-    "terminalP90": 2805096,
-    "spentMedian": 1105302,
+    "terminalP10": 135754,
+    "terminalP50": 639145,
+    "terminalP90": 2803490,
+    "spentMedian": 1105300,
     "guaranteedToAge": "State Pension (from age 67)",
     "cone": {
      "years": [
@@ -129,23 +129,23 @@
      "wealthP10": [
       745000,
       504192,
-      423943,
-      303730,
-      138002
+      423768,
+      303438,
+      138102
      ],
      "wealthP50": [
       745000,
       687346,
-      653957,
-      605114,
-      669126
+      653654,
+      604692,
+      668539
      ],
      "wealthP90": [
       745000,
       911742,
-      1056412,
-      1478849,
-      2789901
+      1056046,
+      1477682,
+      2787664
      ],
      "incomeP50": [
       22167,
@@ -201,9 +201,9 @@
     "coverage": 100,
     "worst12Min": 22596,
     "worst12Median": 22596,
-    "terminalP10": 328521,
-    "terminalP50": 328521,
-    "terminalP90": 328521,
+    "terminalP10": 328244,
+    "terminalP50": 328244,
+    "terminalP90": 328244,
     "spentMedian": 618139,
     "guaranteedToAge": "86 by contract (every year bought today); plus State Pension (from age 67)",
     "cone": {
@@ -216,24 +216,24 @@
      ],
      "wealthP10": [
       675000,
-      552723,
-      467667,
-      339032,
-      328521
+      552452,
+      467393,
+      338755,
+      328244
      ],
      "wealthP50": [
       675000,
-      552723,
-      467667,
-      339032,
-      328521
+      552452,
+      467393,
+      338755,
+      328244
      ],
      "wealthP90": [
       675000,
-      552723,
-      467667,
-      339032,
-      328521
+      552452,
+      467393,
+      338755,
+      328244
      ],
      "incomeP50": [
       25500,
@@ -289,9 +289,9 @@
     "coverage": 99.78,
     "worst12Min": 24000,
     "worst12Median": 28250,
-    "terminalP10": 167022,
-    "terminalP50": 940760,
-    "terminalP90": 3925044,
+    "terminalP10": 167037,
+    "terminalP50": 940790,
+    "terminalP90": 3925141,
     "spentMedian": 916500,
     "guaranteedToAge": "State Pension (from age 67)",
     "cone": {
@@ -304,24 +304,24 @@
      ],
      "wealthP10": [
       615000,
-      421748,
-      380462,
-      283379,
-      167340
+      421756,
+      380471,
+      283391,
+      167349
      ],
      "wealthP50": [
       615000,
-      607367,
-      646002,
-      736827,
-      955683
+      607377,
+      646011,
+      736845,
+      955695
      ],
      "wealthP90": [
       615000,
-      842492,
-      1153228,
-      2100053,
-      4022731
+      842504,
+      1153239,
+      2100101,
+      4022842
      ],
      "incomeP50": [
       17500,
@@ -370,14 +370,14 @@
    },
    "headline": {
     "affordable": true,
-    "ruinHist": 0,
-    "ruinMc": 4.2,
-    "coverage": 99.32,
-    "worst12Min": 25199,
+    "ruinHist": 0.14,
+    "ruinMc": 4.3,
+    "coverage": 99.31,
+    "worst12Min": 25076,
     "worst12Median": 28800,
-    "terminalP10": 84464,
-    "terminalP50": 771876,
-    "terminalP90": 3464307,
+    "terminalP10": 83756,
+    "terminalP50": 769509,
+    "terminalP90": 3458265,
     "spentMedian": 1119100,
     "guaranteedToAge": "State Pension (from age 68)",
     "cone": {
@@ -391,23 +391,23 @@
      "wealthP10": [
       658067,
       458890,
-      361899,
-      270343,
-      83626
+      361407,
+      269982,
+      82922
      ],
      "wealthP50": [
       658067,
       620818,
-      585251,
-      627312,
-      776609
+      584502,
+      626307,
+      774209
      ],
      "wealthP90": [
       658067,
       809809,
-      941737,
-      1497393,
-      3355505
+      940961,
+      1495315,
+      3351107
      ],
      "incomeP50": [
       6000,
@@ -529,9 +529,9 @@
     "coverage": 100,
     "worst12Min": 23000,
     "worst12Median": 23000,
-    "terminalP10": 174115,
-    "terminalP50": 285053,
-    "terminalP90": 934836,
+    "terminalP10": 173416,
+    "terminalP50": 284387,
+    "terminalP90": 934311,
     "spentMedian": 951083,
     "guaranteedToAge": "80 by contract whatever happens; above that, contract until the trigger fires (80% of futures rotate); plus State Pension (from age 67)",
     "cone": {
@@ -544,24 +544,24 @@
      ],
      "wealthP10": [
       720000,
-      602025,
-      470733,
-      329588,
-      174115
+      602059,
+      470052,
+      328900,
+      173416
      ],
      "wealthP50": [
       720000,
-      607149,
-      486473,
-      386715,
-      285053
+      607182,
+      485790,
+      386036,
+      284387
      ],
      "wealthP90": [
       720000,
-      627556,
-      558238,
-      579913,
-      934836
+      627594,
+      557573,
+      579274,
+      934311
      ],
      "incomeP50": [
       18083,
@@ -680,13 +680,13 @@
     "affordable": true,
     "ruinHist": 6.04,
     "ruinMc": 6.4,
-    "coverage": 99.23,
+    "coverage": 99.24,
     "worst12Min": 10317,
     "worst12Median": 21263,
-    "terminalP10": 20212,
-    "terminalP50": 207093,
-    "terminalP90": 1130230,
-    "spentMedian": 754733,
+    "terminalP10": 20325,
+    "terminalP50": 207272,
+    "terminalP90": 1130701,
+    "spentMedian": 754736,
     "guaranteedToAge": "State Pension (from age 67)",
     "cone": {
      "years": [
@@ -698,24 +698,24 @@
      ],
      "wealthP10": [
       372000,
-      255111,
-      216363,
-      130526,
-      20900
+      255178,
+      216423,
+      130398,
+      21050
      ],
      "wealthP50": [
       372000,
-      345971,
-      333129,
-      281332,
-      206380
+      346070,
+      333258,
+      281333,
+      206482
      ],
      "wealthP90": [
       372000,
-      456754,
-      536571,
-      728811,
-      1117719
+      456879,
+      536756,
+      729277,
+      1118414
      ],
      "incomeP50": [
       14000,
@@ -756,13 +756,13 @@
     "affordable": true,
     "ruinHist": 0,
     "ruinMc": 1.9,
-    "coverage": 99.69,
+    "coverage": 99.68,
     "worst12Min": 14400,
     "worst12Median": 16050,
-    "terminalP10": 65735,
-    "terminalP50": 374531,
-    "terminalP90": 1484877,
-    "spentMedian": 577173,
+    "terminalP10": 65532,
+    "terminalP50": 373321,
+    "terminalP90": 1482139,
+    "spentMedian": 576241,
     "guaranteedToAge": "State Pension (from age 67)",
     "cone": {
      "years": [
@@ -775,23 +775,23 @@
      "wealthP10": [
       220758,
       159885,
-      142269,
-      117892,
-      67857
+      141913,
+      116890,
+      67582
      ],
      "wealthP50": [
       293976,
       259023,
-      265090,
-      294874,
-      378522
+      264549,
+      294373,
+      377175
      ],
      "wealthP90": [
       355452,
       396783,
-      469599,
-      813341,
-      1522040
+      468905,
+      811609,
+      1518969
      ],
      "incomeP50": [
       4500,
@@ -834,11 +834,11 @@
     "ruinMc": 4.6,
     "coverage": 99.14,
     "worst12Min": 30118,
-    "worst12Median": 33381,
-    "terminalP10": 85622,
-    "terminalP50": 1393184,
-    "terminalP90": 7840949,
-    "spentMedian": 1523242,
+    "worst12Median": 33296,
+    "terminalP10": 84490,
+    "terminalP50": 1394260,
+    "terminalP90": 7831939,
+    "spentMedian": 1523330,
     "guaranteedToAge": "State Pension (from age 67, assumed — none entered)",
     "cone": {
      "years": [
@@ -852,22 +852,22 @@
       1000000,
       705644,
       596601,
-      466792,
-      86989
+      466459,
+      85245
      ],
      "wealthP50": [
       1000000,
       1018676,
       1008997,
-      1063730,
-      1392468
+      1062027,
+      1389228
      ],
      "wealthP90": [
       1000000,
       1395004,
       1781843,
-      2926864,
-      7847877
+      2925206,
+      7844440
      ],
      "incomeP50": [
       21961,
@@ -911,9 +911,9 @@
     "coverage": 100,
     "worst12Min": 30694,
     "worst12Median": 34000,
-    "terminalP10": 233780,
-    "terminalP50": 714817,
-    "terminalP90": 2442720,
+    "terminalP10": 233117,
+    "terminalP50": 713829,
+    "terminalP90": 2438606,
     "spentMedian": 1404926,
     "guaranteedToAge": "State Pension (from age 67), final-salary pension £9,400 a year (from age 65), Rental flat £7,200 a year (from age 60 to age 74), Part-time consulting £12,000 a year (from age 60 to age 63) and other income £1,200 a year",
     "cone": {
@@ -927,23 +927,23 @@
      "wealthP10": [
       586850,
       503483,
-      441512,
-      378955,
-      235121
+      440966,
+      378523,
+      234872
      ],
      "wealthP50": [
       586850,
       636514,
-      615714,
-      662445,
-      724781
+      615139,
+      661537,
+      722435
      ],
      "wealthP90": [
       586850,
       787292,
-      895680,
-      1341710,
-      2360018
+      894932,
+      1339923,
+      2357149
      ],
      "incomeP50": [
       28000,
@@ -1001,9 +1001,9 @@
     "coverage": 100,
     "worst12Min": 22000,
     "worst12Median": 22000,
-    "terminalP10": 87611,
-    "terminalP50": 87611,
-    "terminalP90": 87611,
+    "terminalP10": 87470,
+    "terminalP50": 87470,
+    "terminalP90": 87470,
     "spentMedian": 707542,
     "guaranteedToAge": "90 by contract (every year bought today); plus State Pension (from age 67)",
     "cone": {
@@ -1016,24 +1016,24 @@
      ],
      "wealthP10": [
       465000,
-      362102,
-      287433,
-      178867,
-      87611
+      362107,
+      287295,
+      178727,
+      87470
      ],
      "wealthP50": [
       465000,
-      362102,
-      287433,
-      178867,
-      87611
+      362107,
+      287295,
+      178727,
+      87470
      ],
      "wealthP90": [
       465000,
-      362102,
-      287433,
-      178867,
-      87611
+      362107,
+      287295,
+      178727,
+      87470
      ],
      "incomeP50": [
       11042,
@@ -1090,9 +1090,9 @@
     "coverage": 99.98,
     "worst12Min": 19100,
     "worst12Median": 21000,
-    "terminalP10": 122310,
-    "terminalP50": 351259,
-    "terminalP90": 1133251,
+    "terminalP10": 122212,
+    "terminalP50": 351080,
+    "terminalP90": 1132621,
     "spentMedian": 699575,
     "guaranteedToAge": "State Pension (from age 67)",
     "cone": {
@@ -1106,23 +1106,23 @@
      "wealthP10": [
       445000,
       296426,
-      254243,
-      186101,
-      122068
+      254154,
+      185977,
+      122002
      ],
      "wealthP50": [
       445000,
       389673,
-      373937,
-      351215,
-      353684
+      373835,
+      351023,
+      353538
      ],
      "wealthP90": [
       445000,
       501137,
-      567070,
-      771382,
-      1147559
+      566924,
+      771038,
+      1146785
      ],
      "incomeP50": [
       17000,
@@ -1166,9 +1166,9 @@
     "coverage": 100,
     "worst12Min": 19100,
     "worst12Median": 21000,
-    "terminalP10": 191107,
-    "terminalP50": 491778,
-    "terminalP90": 1479344,
+    "terminalP10": 191087,
+    "terminalP50": 491555,
+    "terminalP90": 1478461,
     "spentMedian": 625388,
     "guaranteedToAge": "State Pension (from age 67)",
     "cone": {
@@ -1181,24 +1181,24 @@
      ],
      "wealthP10": [
       453400,
-      329118,
-      288063,
-      229313,
-      193787
+      329040,
+      288085,
+      229232,
+      193686
      ],
      "wealthP50": [
       453400,
-      435919,
-      433139,
-      451625,
-      495007
+      435802,
+      433025,
+      451400,
+      495009
      ],
      "wealthP90": [
       453400,
-      567126,
-      680679,
-      1037932,
-      1494407
+      566976,
+      680444,
+      1037438,
+      1493515
      ],
      "incomeP50": [
       14875,
@@ -1253,13 +1253,13 @@
     "affordable": true,
     "ruinHist": 0,
     "ruinMc": 1.9,
-    "coverage": 99.72,
-    "worst12Min": 14905,
-    "worst12Median": 15857,
-    "terminalP10": 61042,
-    "terminalP50": 219857,
-    "terminalP90": 796406,
-    "spentMedian": 609786,
+    "coverage": 99.71,
+    "worst12Min": 14823,
+    "worst12Median": 15802,
+    "terminalP10": 60747,
+    "terminalP50": 219040,
+    "terminalP90": 793367,
+    "spentMedian": 609678,
     "guaranteedToAge": "State Pension (from age 67)",
     "cone": {
      "years": [
@@ -1272,23 +1272,23 @@
      "wealthP10": [
       321000,
       200770,
-      131281,
-      106440,
-      61470
+      130984,
+      106266,
+      61057
      ],
      "wealthP50": [
       321000,
       268737,
-      216593,
-      216402,
-      219541
+      216224,
+      216211,
+      218835
      ],
      "wealthP90": [
       321000,
       347493,
-      331471,
-      451564,
-      794178
+      331074,
+      451132,
+      792078
      ],
      "incomeP50": [
       11100,
@@ -1330,11 +1330,11 @@
     "ruinHist": 0,
     "ruinMc": 0,
     "coverage": 100,
-    "worst12Min": 14905,
+    "worst12Min": 14823,
     "worst12Median": 17400,
-    "terminalP10": 222151,
-    "terminalP50": 574467,
-    "terminalP90": 1695973,
+    "terminalP10": 221630,
+    "terminalP50": 573724,
+    "terminalP90": 1692749,
     "spentMedian": 502834,
     "guaranteedToAge": "State Pension (from age 67)",
     "cone": {
@@ -1347,24 +1347,24 @@
      ],
      "wealthP10": [
       322258,
-      250262,
-      246530,
-      231671,
-      226843
+      249876,
+      246308,
+      231172,
+      226252
      ],
      "wealthP50": [
       404041,
-      374509,
-      405533,
-      479526,
-      582684
+      374108,
+      405123,
+      478951,
+      581844
      ],
      "wealthP90": [
       476481,
-      535727,
-      672153,
-      1100482,
-      1694126
+      535304,
+      671425,
+      1099250,
+      1691229
      ],
      "incomeP50": [
       1850,
@@ -1420,9 +1420,9 @@
     "coverage": 100,
     "worst12Min": 22596,
     "worst12Median": 22596,
-    "terminalP10": 354604,
-    "terminalP50": 354604,
-    "terminalP90": 354604,
+    "terminalP10": 354327,
+    "terminalP50": 354327,
+    "terminalP90": 354327,
     "spentMedian": 592639,
     "guaranteedToAge": "86 by contract (every year bought today); plus State Pension (from age 67)",
     "cone": {
@@ -1434,21 +1434,21 @@
      ],
      "wealthP10": [
       675000,
-      556881,
-      477226,
-      354604
+      556604,
+      476949,
+      354327
      ],
      "wealthP50": [
       675000,
-      556881,
-      477226,
-      354604
+      556604,
+      476949,
+      354327
      ],
      "wealthP90": [
       675000,
-      556881,
-      477226,
-      354604
+      556604,
+      476949,
+      354327
      ],
      "incomeP50": [
       34000,

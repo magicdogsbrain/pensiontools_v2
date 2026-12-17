@@ -9594,7 +9594,7 @@
         extraWithdrawals: (window._ssExtraWithdrawals || []).filter((r) => r.amount > 0 && r.year != null),
         // State Pension (new fields)
         spStartDate: document.getElementById('ssSpStartDate').value.trim() || null,
-        ...spKindForSave(document.getElementById('ssSpKind')?.value, document.getElementById('ssSpWeeklyAmount').value, _curSS),   // (step F2) the State Pension as the simple view writes it: none is none
+        ...spKindForSave(document.getElementById('ssSpKind')?.value, document.getElementById('ssSpWeeklyAmount').value, _curSS, (id) => document.getElementById(id)?.value),   // (step F2) the State Pension as the simple view writes it: none is none
         ...protectionFromBoxes((id) => document.getElementById(id)?.value),   // a box holding 0 is 0; an empty box is no value, never a default (src/ui/stressProtectionBoxes.js)
         disableProtection: document.getElementById('ssDisableProtection').checked,
         hodlEnabled: document.getElementById('ssHodlEnabled').checked,

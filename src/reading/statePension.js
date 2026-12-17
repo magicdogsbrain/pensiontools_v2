@@ -145,7 +145,8 @@ export const SP_CHANGE_IT = 'Change it: choose the full amount, your forecast, o
 /** The week the plan counts, after the line, in the full view (the simple plan page says the week as its own figure). */
 export const SP_WEEK_WORDS = 'That is {week} a week.';
 /** (F1d) With no date saved, a weekly figure held that does not make the yearly one the plan counts: said, never hidden. */
-export const SP_DIFFERS_WORDS = 'Your weekly figure, {week}, makes {weekYear} a year, but the plan counts the yearly figure saved with it, {year}. Save your State Pension again in Settings to count the weekly one.';
+// (7.36.0) a Save that changes nothing keeps the yearly figure the box shows, so the words say what changing a box does
+export const SP_DIFFERS_WORDS = 'Your weekly figure, {week}, makes {weekYear} a year, but the plan counts the yearly figure saved with it, {year}, the figure Settings’ yearly box shows. With {weekYear} in that box, the plan counts the weekly one.';
 
 /**
  * The State Pension the plan counts, as the full view says it under its State Pension boxes: the simple income page's own

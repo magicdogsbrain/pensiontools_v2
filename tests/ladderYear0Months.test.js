@@ -69,10 +69,15 @@ describe('a first tax year that starts in the month work stops', () => {
   });
 
   it('later years and a stop in April are as always', () => {
-    expect(ladderPosition(sam, { today: day(2028, 5), startsOn: '2027-10' }).monthly).toBeCloseTo(25000 / 11, 6);
+    // (7.36.0) a later year read in May with April unrecorded: the plan's month is the year over twelve, and what the 11
+    // months left would each take if April took nothing is said apart (leftEach, noRecord)
+    const may = ladderPosition(sam, { today: day(2028, 5), startsOn: '2027-10' });
+    expect(may.monthly).toBeCloseTo(25000 / 12, 6);
+    expect(may.leftEach).toBeCloseTo(25000 / 11, 6);
     const april = ladderPosition(sam, { today: day(2027, 6), startsOn: '2027-04' });
     expect(april.phase).toBe('running');
-    expect(april.monthly).toBeCloseTo(25000 / 10, 6);
+    expect(april.monthly).toBeCloseTo(25000 / 12, 6);     // (7.36.0) the year over twelve; April and May had no record
+    expect(april.leftEach).toBeCloseTo(25000 / 10, 6);
   });
 });
 

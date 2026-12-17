@@ -268,7 +268,9 @@ export function saverInputsOf(plan, { today, checkIn = null, plans = [] } = {}) 
   try { spRead = statePensionOfPlan(plan, { now }); } catch { spRead = null; }
   // (F1d) where the law's age has months, its years and months ("66 and 9 months"), never rounded to a whole age
   const spYM = spRead && spRead.startMonths > 0 && spRead.lawAge > 0 ? { years: spRead.lawAge, months: spRead.startMonths } : spRead ? { years: Math.round(spRead.startAge) } : null;
-  const spEnv = spRead && spRead.kind !== 'none' && spRead.startAge > 0 ? { statePensionAge: { ...spYM, from: spRead.ageFrom || null } } : {};
+  // (7.36.0) a saved date: the age on its day said in the words (`words`), the years the runs count left as they were
+  const spDayWords = spRead && spRead.startDate && spRead.startAgeWords && spRead.startAgeWords !== String(spYM && spYM.years) ? { words: spRead.startAgeWords } : {};
+  const spEnv = spRead && spRead.kind !== 'none' && spRead.startAge > 0 ? { statePensionAge: { ...spYM, from: spRead.ageFrom || null, ...spDayWords } } : {};
   const env = { ...(exactLevels ? {} : { mix: mixes.drawing, savingMix: mixes.saving }), ...(scheme ? { scheme } : {}), ...taxEnv, ...slideEnv, ...spEnv, fromPlan };
 
   // the answer's own level (7.8.0): the person's only when they chose it (the kept answer row's `levelChosen`); a level

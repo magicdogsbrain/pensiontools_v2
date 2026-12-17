@@ -447,6 +447,16 @@ const VERDICT = {
   'p50–p90': (P) => 'between the median (' + markFact('pot.planMiddle', money(P.p50)) + ') and the 1-in-10 good line (' + gbp(P.p90) + ')',
   'above p90': (P) => 'above the plan\'s 1-in-10 good line (' + gbp(P.p90) + ')'
 };
+/** (7.36.0) What a document with no range of pots records was held when it was locked: ' The plan was tested on …'; ''. */
+function heldTestedText(P) {
+  if (!P || !P.noBand || !P.held) return '';
+  const K = P.held.byKind || {};
+  const kinds = [['shares', 'in shares'], ['bonds', 'in bonds and gilts'], ['cash', 'in cash'], ['other', 'in other holdings']].filter(([k]) => K[k] >= 1).map(([k, w]) => gbp(K[k]) + ' ' + w);
+  const list = kinds.length > 1 ? kinds.slice(0, -1).join(', ') + ' and ' + kinds[kinds.length - 1] : kinds.join('');
+  const on = P.held.on ? ' on ' + esc(dayWords(P.held.on)) : '';
+  return ' The plan was tested on what you held when it was locked' + on + ': ' + gbp(P.held.total) + ' in your pension' + (list ? ' (' + list + ')' : '') + '.'
+    + (P.held.planAs === 'prescribed' ? ' Your plan’s ladder cost more than your pots that day, so the plan keeps no range of pots to set your figure against.' : ' The plan keeps no range of pots to set your figure against.');
+}
 /**
  * The pot sentence of the strip (6.20.1): the pot is made of what the plan's band counts, each part with where and
  * when it came from, put into the plan's prices; a figure the band needs that is missing → nothing compared, and what
@@ -465,8 +475,17 @@ export function whereAmIPotText(pot) {
     if (missing.includes('diversifiers')) return head + 'The plan\'s band counts your diversifiers as well, and your monthly record was made before records kept their value, so the pot is not set against the band. A month recorded now keeps them; or you can list what you hold, diversifiers included, under What you hold, to compare.';
     const names = missing.filter((k) => ADD_NAME[k]);
     // the ISA alone (7.12.0): the simple view's words, the box it can be typed in and the page it can be added on
-    if (names.length === 1 && names[0] === 'isa') return head + 'Your plan counts your ISA too, and we have no figure for it. You can type it in the ISA box when you next record a month, or add it under What you hold.';
+    if (names.length === 1 && names[0] === 'isa') return head + 'Your plan counts your ISA too, and we have no figure for it. You can type it in the ISA box when you next record a month, or add it under What you hold.' + heldTestedText(P);
     return head + 'The plan\'s band counts ' + names.map((k) => (k === 'isa' ? 'your ISA' : 'your taxable account')).join(' and ') + ' as well, and there is no figure on record for ' + (names.length > 1 ? 'either' : 'it') + ', so the pot is not set against the band. Add ' + names.map((k) => ADD_NAME[k]).join(' and ') + ' under What you hold, to compare.';
+  }
+  // (7.36.0) a document that records what was held when it was locked and keeps no range of pots (its ladder cost more than the
+  // pension): the pot held, and what the plan was tested on, with nothing set against a band
+  if (P.noBand && P.held && P.actual != null) {
+    const said0 = potSentence({ pot: P });
+    if (!said0) return '';
+    const head = 'Your pot: ' + sentenceHtml(said0.pot, said0.pot.figures, { keys: WHERE_KEYS['where.pot'] }, esc);
+    const dated0 = said0.parts ? ' ' + sentenceHtml(said0.parts, said0.parts.figures, { keys: WHERE_KEYS['where.potParts'] }, esc) : potSourceText(said0.source);
+    return head + '.' + dated0 + heldTestedText(P) + pricesText(P) + leftOut + staleText(P.stale);
   }
   if (P.actual == null || P.p50 == null) return '';
   // the pot sentence both views say (src/reading/where.js potSentence; step F5, D17): the figure the band is in first, at the

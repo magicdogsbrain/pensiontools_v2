@@ -40,6 +40,7 @@ import { takenBeforeTax, targetOfTaken } from '../../services/BeforeTax.js';
 import { monthFromOf, monthAfterTaxOf } from '../../reading/month.js';
 import { moveOfAlert } from '../../services/PlanRuleWords.js';
 import { monthsOf } from '../../services/PaidYear.js';
+import { planMonthOfYear } from '../../reading/planPrices.js';
 import { shownPlanNameOn } from '../../services/PlanName.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -115,6 +116,10 @@ export function planMonthOf(plan, key, month) {
   if (!row) return null;
   const year = (+row.market || 0) + (+row.contract || 0);
   if (!(year > 0)) return null;
+  // (7.36.0) the one month History and the Review say (reading/planPrices.planMonthOfYear): the row over the months it pays (a
+  // part first year its months), in the tax year's money by the price rises entered; the plan's own prices when not known
+  let M = null; try { M = planMonthOfYear(plan, +String(label).slice(0, 4)); } catch { M = null; }
+  if (M && M.monthly > 0) return { month: monthWords(month), amount: pounds(M.monthly) };
   // the row holds what the plan pays in that year's months: a part first year (the run's year 0, services/PaidYear.js) pays
   // for the months it has, so its month is the row over those months, never over twelve (a document from before has 12)
   const p = doc.strategy && doc.strategy.p;

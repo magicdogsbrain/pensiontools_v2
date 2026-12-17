@@ -121,6 +121,25 @@ export function lawSpDayOf(age, asOf) {
   return law.months > 0 ? addMonthsIso(at, law.months) : at;
 }
 
+/**
+ * (7.36.0) The age on a day by the plan's count of the person's age (the birthday falls on the day the age was recorded, as
+ * spStartOf and lawSpDayOf count it), in years and months: { years, months, words } ("65 and 8 months", "67"); null with no
+ * age recorded or no day. The age a saved State Pension date is said with, on every page: the age on that day, never the age
+ * reached in its tax year. Words only: no run reads it.
+ */
+export function spAgeOnDayOf(settings, day, now = new Date()) {
+  const s = settings || {};
+  const a = Math.floor(+s.currentAge || 0);
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(day || ''));
+  const asOf = a > 0 ? asOfOf(s, now) : null;
+  if (!m || !asOf) return null;
+  const born = bornFromAge(a, asOf);
+  const total = (+m[1] - born.year) * 12 + (+m[2] - born.month) - (+m[3] < born.day ? 1 : 0);
+  if (!(total > 0)) return null;
+  const years = Math.floor(total / 12), months = total - years * 12;
+  return { years, months, words: spAgeWords(years, months) };
+}
+
 export function spStartOf(settings, now = new Date()) {
   const s = settings || {};
   const ageRec = Math.floor(+s.currentAge || 0);

@@ -430,7 +430,7 @@ export function movingOf(plan, { now, settings = null, ladder = null, yields = n
   const typedRung = tr.rungMoney != null && Number.isFinite(+tr.rungMoney);
   const rungMoney = typedRung ? Math.max(0, num(tr.rungMoney)) : stepToBonds >= 1 ? Math.round(stepToBonds) : null;
   const rungMoneyFrom = typedRung ? 'typed' : rungMoney != null ? 'step' : null;
-  let funding = null;
+  let funding = null, rotatedOnly = null;
   const cashYears = ladder && Array.isArray(ladder.years) ? ladder.years.filter((r) => r && r.from === 'cash').map((r) => +r.Y).filter(Number.isFinite) : [];
   if (ladder && yields && Number.isFinite(+yields.real)) {
     const todayIso = monthOfDate(now) + '-' + String(now.getDate()).padStart(2, '0');
@@ -455,13 +455,13 @@ export function movingOf(plan, { now, settings = null, ladder = null, yields = n
       const f = ladderFunding(rows, pays, { y: +yields.real });
       const budget = rungMoney || 0;
       funding = { ...f, y: +yields.real, budget, orders: fundingOrders(f.rows.filter((r) => !r.funded), budget), cashYears, typed, ...(!typed && held ? { held } : {}), ...(rotated ? { rotated } : {}) };
-    }
+    } else if (rotated) rotatedOnly = { ...rotated, ...(cashYears.length ? { cashYears } : {}) };   // (7.36.0) every rung year after the cut age: no table, the later years said alone
   }
   return {
     strategyId, ladderWay, investsPart: ladderWay && investsPart(strategyId, { spareInvested: bought ? bought.spareInvested : spareInvested }),
     today, target, targetFrom, boughtAt, boughtCost: ladderWay && !stopped && bought && num(bought.cost) > 0 ? { cost: num(bought.cost), pot: num(bought.pot) } : null,
     from: fromMix, sameMix: !stopped && !!target && sameMixes(fromMix, target),
     window, windowChosen: windowChosenOf(plan), stop, yearsToStop, path, aim, drift, keep,
-    newMoney, newMoneyFrom, planPayIn: payInYear, payInMonths, ...(!stopped && payIn ? { payInNow: payIn } : {}), step, rungMoney, rungMoneyFrom, funding, stopped
+    newMoney, newMoneyFrom, planPayIn: payInYear, payInMonths, ...(!stopped && payIn ? { payInNow: payIn } : {}), step, rungMoney, rungMoneyFrom, funding, ...(rotatedOnly ? { rotatedOnly } : {}), stopped
   };
 }

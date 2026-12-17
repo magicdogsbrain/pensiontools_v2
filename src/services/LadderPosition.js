@@ -95,7 +95,8 @@ export function ladderPosition(plan, o = {}) {
   const typed = o.drawnThisYear != null && Number.isFinite(+o.drawnThisYear) ? +o.drawnThisYear : null;
   const drawn = typed != null ? typed : drawnFromRecords(o.records, Y, ymOf(today));
   const paidMonths = typed != null ? 0 : recordedMonthsBefore(o.records, Y, ymOf(today));
-  const remaining = typed != null ? Math.max(0, need - typed) : need * monthsLeft / Math.max(monthsLeft, Math.min(12, monthsLeft + paidMonths));
+  // (7.36.0) each recorded month a twelfth of the year (the plan's month), the months with no record counted as taking nothing
+  const remaining = typed != null ? Math.max(0, need - typed) : need * Math.max(monthsLeft, 12 - paidMonths) / 12;
   const potsDay = o.potsDay ? new Date(o.potsDay) : null;
   const spread = !!cur && Y === first && !!potsDay && Number.isFinite(potsDay.getTime()) && taxYearOf(potsDay) === Y;
   // Year 0 pays for the months it has (7.12.0): a first tax year that starts in the month work stops pays nothing before
@@ -105,7 +106,15 @@ export function ladderPosition(plan, o = {}) {
   const notYet = startsLate && Y === first && ymOf(today) < ymOf(startDay);
   const rateOf = (y) => (y ? (+y.need || 0) / (y.months > 0 ? y.months : 12) : 0);
   const partYear = !!cur && Y === first && (spread || startsLate) && !notYet;
-  const monthly = notYet ? 0 : partYear ? rateOf(cur) : monthsLeft > 0 ? remaining / monthsLeft : 0;
+  // (7.36.0) the plan's month: the year's amount over its payments (its twelve, or the months a first year built for part of
+  // the year holds), the figure History's Plan vs actual and the Review say (planPrices.ladderMonthOfYear). Never what is
+  // left of the year spread over the months left: that is `leftEach` below, said apart and labelled.
+  const monthly = notYet ? 0 : cur ? rateOf(cur) : 0;
+  // what each month still to come would take to pay what is left of the year: the year less what a typed figure says was
+  // drawn, else less the months recorded (each a month the plan paid), the months with no record counted as taking nothing
+  const leftEach = notYet ? 0 : partYear ? rateOf(cur) : monthsLeft > 0 ? remaining / monthsLeft : 0;
+  // the months of this tax year gone by with no record (none when a figure for what was drawn is typed)
+  const unrecorded = !cur || notYet || partYear || typed != null ? 0 : Math.max(0, monthsOf(cur) - monthsLeft - paidMonths);
   // the month this tax year's payments began (part year): the later of the stop month and the pots' month
   const paidFrom = partYear ? [startsLate ? startDay : null, spread ? new Date(potsDay.getFullYear(), potsDay.getMonth(), 15) : null].filter(Boolean).sort((a, b) => b - a)[0] : null;
   const paymentsOf = (d) => monthsLeftInTaxYear(first, new Date(d.getFullYear(), d.getMonth(), 15));
@@ -113,7 +122,7 @@ export function ladderPosition(plan, o = {}) {
   // What the cash years still need (7.12.0, as "Your plan's mix" reads it, answers/plan/held.js): this year's payments still
   // to come (the month's payment times the months left), and every later year the plan pays from cash. A gilt that has
   // matured for a later year is cash the person holds, not a need of its own.
-  const dueThisYear = cur ? monthly * monthsLeft : 0;
+  const dueThisYear = cur ? leftEach * monthsLeft : 0;
   const laterCash = years.filter((y) => y.Y > Y && y.from === 'cash');
   const laterCashYears = laterCash.reduce((s, y) => s + (+y.need || 0), 0);
   // (7.27.0) the same need as a figure of its own, with the months it pays, whether or not a cash figure was given: what the
@@ -171,11 +180,17 @@ export function ladderPosition(plan, o = {}) {
       : `${head}, ${fmt(afterTaxMonth(v, 0, M))} after tax`;
   };
 
+  // (7.36.0) months of the year gone by with no record: what each month left would take if nothing was taken in them, as a
+  // second sentence of its own (Monthly Entry), never in place of the plan's month
+  const noRecord = phase === 'running' && cur && unrecorded > 0 && monthsLeft > 0 && Math.round(leftEach * factor) !== Math.round(monthlyNow)
+    ? `${unrecorded} month${unrecorded === 1 ? '' : 's'} of ${Y}/${String(Y + 1).slice(2)} before ${MONTHS[today.getMonth()]} ${unrecorded === 1 ? 'has' : 'have'} no record: if nothing was taken from your pension in ${unrecorded === 1 ? 'it' : 'them'}, each of the ${monthsLeft} month${monthsLeft === 1 ? '' : 's'} to 5 April ${Y + 1} would take ${fmt(leftEach * factor)} before tax to pay ${paidMonths > 0 ? `what is left of the year’s ${fmt(need * factor)} after the ${paidMonths} month${paidMonths === 1 ? '' : 's'} recorded, ${fmt(remaining * factor)}` : `the year’s ${fmt(need * factor)}`}.`
+    : null;
+
   return {
     taxYear: Y, taxYearLabel: `${Y}/${String(Y + 1).slice(2)}`, phase, upcoming,
     age: cur ? cur.age : null, gross, months: monthsOf(cur), statePension: sp, fromLadder: need,
     source: cur ? cur.from : null, sourceHeld: cur ? !!cur.held : false,
-    monthsLeft, drawnThisYear: drawn, remaining, monthly,
+    monthsLeft, drawnThisYear: drawn, remaining, monthly, leftEach, ...(noRecord ? { noRecord } : {}),
     // (F1b) the month in this tax year's money, from the pension before tax, and its labels' figures (absent: the plan's prices)
     monthlyNow, prices: factor, ...(M ? { monthOther: otherMonthly, monthAll: monthlyNow + otherMonthly, monthAfter } : {}),
     ...(cur && apart ? { apart } : {}),
@@ -261,8 +276,9 @@ function monthStartOf(v) {
 export function ladderCheckWords(lp) {
   if (!lp) return [];
   const to = '5 April ' + (lp.taxYear + 1);
-  const due = lp.cashCheck ? lp.cashCheck.dueThisYear : lp.monthly * lp.monthsLeft;
-  const out = [fmt(lp.monthly) + ' a month for the ' + lp.monthsLeft + ' month' + (lp.monthsLeft === 1 ? '' : 's') + ' to ' + to + ': ' + fmt(due) + '.'];
+  const each = lp.leftEach != null ? lp.leftEach : lp.monthly;   // (7.36.0) what is left of the year over the months left
+  const due = lp.cashCheck ? lp.cashCheck.dueThisYear : each * lp.monthsLeft;
+  const out = [fmt(each) + ' a month for the ' + lp.monthsLeft + ' month' + (lp.monthsLeft === 1 ? '' : 's') + ' to ' + to + ': ' + fmt(due) + '.'];
   const c = lp.cashCheck;
   if (c) {
     const parts = fmt(c.dueThisYear) + ' to ' + to + (Math.round(c.laterCashYears) > 0 ? ' and ' + fmt(c.laterCashYears) + ' for later cash years' : '');
@@ -299,7 +315,7 @@ export function ladderMonthAdvice(lp, rung, total, planYearSigned, { heldDiffers
   // (7.12.0: the note never says the money is already in cash — only the month's own cash figure can say that, DecisionOverlay)
   if (!lp) return { floorMonthly: total, floorLabel: 'this year\'s matured rung', note: heldDiffers ? 'Your plan buys every year by contract and sells nothing.' : 'Every year is bought by contract. Nothing is sold.' };
   return { floorMonthly: lp.monthlyNow != null ? lp.monthlyNow : lp.monthly, floorLabel: lp.source === 'cash' ? 'the cash years bucket' : 'rung ' + lp.source + ' (already cash)',
-    note: 'Tax year ' + lp.taxYearLabel + ', age ' + lp.age + '. ' + lp.instruction + (lp.source === 'cash' && rung ? ' The plan\'s cash years pay until the ladder\'s first gilt, from ' + rung.label + '.' : '') + (heldDiffers ? ' The plan sells nothing to pay it.' : ' Nothing is sold.') };
+    note: 'Tax year ' + lp.taxYearLabel + ', age ' + lp.age + '. ' + lp.instruction + (lp.noRecord ? ' ' + lp.noRecord : '') + (lp.source === 'cash' && rung ? ' The plan\'s cash years pay until the ladder\'s first gilt, from ' + rung.label + '.' : '') + (heldDiffers ? ' The plan sells nothing to pay it.' : ' Nothing is sold.') };
 }
 
 /**

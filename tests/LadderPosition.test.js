@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ladderPosition, taxYearOf, monthsLeftInTaxYear } from '../src/services/LadderPosition.js';
+import { ladderPosition, taxYearOf, monthsLeftInTaxYear, ladderCheckWords } from '../src/services/LadderPosition.js';
 
 // A ladder plan (fictional): £50,000 a year from 61, £43,000 from 64, £36,000 from 71, State Pension £11,900.
 const plan = {
@@ -57,7 +57,10 @@ describe('ladderPosition', () => {
     const p = ladderPosition(plan, { today: new Date('2030-10-06'), drawnThisYear: 21300 });
     expect(p.remaining).toBe(21700);
     expect(p.monthsLeft).toBe(6);
-    expect(p.monthly).toBeCloseTo(21700 / 6, 0);
+    // (7.36.0) the plan's month stays the year over its twelve payments; what the months left would each take is said apart
+    expect(p.monthly).toBeCloseTo(43000 / 12, 0);
+    expect(p.leftEach).toBeCloseTo(21700 / 6, 0);
+    expect(ladderCheckWords(p)[0]).toBe('£3,617 a month for the 6 months to 5 April 2031: £21,700.');
   });
 
   // retaken in 7.12.0: a gilt matured for a later year is cash held, not "parked" money with a need of its own, and the check

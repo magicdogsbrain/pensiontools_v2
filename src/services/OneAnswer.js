@@ -266,7 +266,8 @@ export function weightedPartOf(r, p, a, { life, rW = null, wYears = null, level 
     const mid = ys[Math.floor((ys.length - 1) / 2)];
     const yearly = typeof floorAt === 'function' ? floorAt(mid) : null;
     const spAge = num(p && p.spAnnual) > 0 && isNum(p && p.spStartYear) && p.spStartYear > mid ? Math.round(startAge + p.spStartYear) : null;
-    floor = { age: Math.round(startAge + mid), yearly: isNum(yearly) ? Math.round(yearly) : null, spAge, ...(p && p.spAssumed && !spAge && num(p.spAnnual) > 0 ? { spAssumed: true } : {}) };
+    // (7.36.0) the age said with it: the run's words where they say it otherwise (a saved date's age on its day, the law's months)
+    floor = { age: Math.round(startAge + mid), yearly: isNum(yearly) ? Math.round(yearly) : null, spAge, ...(spAge && p && typeof p.spAgeWords === 'string' && p.spAgeWords ? { spAgeWords: p.spAgeWords } : {}), ...(p && p.spAssumed && !spAge && num(p.spAnnual) > 0 ? { spAssumed: true } : {}) };
   }
   const left = { age: planToAge, typical: Math.round(a.typicalLeft), best: Math.round(a.goodCaseLeft), mostNone: a.share < 0.5 };
   const weightToAge = Math.min(life.weightToAge, Math.round(startAge + (isNum(wYears) ? wYears : num(p && p.durationYears))));
@@ -410,7 +411,7 @@ export function weightedWordsOf(w, life, S) {
   if (w.floor && isNum(w.floor.yearly)) {
     const at = 'If ' + RUNS_OUT[kind] + ' at ' + w.floor.age;
     floor = w.floor.yearly > 0 ? at + ', you would still have ' + gbpW(w.floor.yearly) + ' a year after tax from the income you get anyway' + (w.floor.spAssumed ? ', with the State Pension we assumed (none is entered).' : '.')
-      : w.floor.spAge ? at + ', nothing would come in until your State Pension starts at ' + w.floor.spAge + '.'
+      : w.floor.spAge ? at + ', nothing would come in until your State Pension starts at ' + (w.floor.spAgeWords || w.floor.spAge) + '.'
       : at + ', nothing else would come in.';
   }
   // (to the nearest £1,000, as every answer rounds what is left: these are spreads of futures, not balances)

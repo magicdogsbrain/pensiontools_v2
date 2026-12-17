@@ -215,7 +215,8 @@ describe('B — a locked plan\'s gilt ladder is the one in its plan document, ne
     const pos = ladderPosition(shown.plan, { today: TWO_YEARS_ON });
     const row = doc.strategy.r.plan.years.find((y) => y.Y === 2028);
     expect(pos).toMatchObject({ phase: 'running', taxYear: 2028, age: row.age, fromLadder: row.need, source: row.from });
-    expect(pos.monthly).toBeCloseTo(row.need / pos.monthsLeft, 6);
+    expect(pos.monthly).toBeCloseTo(row.need / 12, 6);             // (7.36.0) the plan's month: the year over its twelve payments
+    expect(pos.leftEach).toBeCloseTo(row.need / pos.monthsLeft, 6); // what the months left would each take, nothing recorded
   });
 
   // 7.15.0: the comparison at today's gilt prices, and the matured-rung check that went with it, were taken out with the

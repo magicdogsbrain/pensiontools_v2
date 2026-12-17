@@ -14,6 +14,7 @@
  */
 import * as F1B from './helpers/oneFigureMoves.js';
 import { describe, it, expect } from 'vitest';
+import { spDayAgeAsBefore } from './helpers/spDayAgeAsBefore.js';
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -176,7 +177,8 @@ describe('a plan with nothing put right reads as 7.28.1 read it, the quiet links
   for (const c of CASES) {
     const named = MOVED[c.name] || {};
     it(c.name + (Object.keys(named).length ? ' (moves: ' + Object.entries(named).map(([k, v]) => k + ', ' + v).join('; ') + ')' : ''), () => {
-      const now = digestsOf(readingsOf(c.plan));
+      // (7.36.0, not-fixed item 3) a saved State Pension date's age said as the code before said it (tests/helpers/spDayAgeAsBefore.js)
+      const now = digestsOf(spDayAgeAsBefore(c.plan, NOW)(readingsOf(c.plan)));
       const was = BEFORE[c.name];
       // (F2) a saver whose months to the stop are not whole years: only what is built on the pot at the stop moves
       if (partYearOf(c.plan, NOW)) { const keep = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => !named[k])); onlyStopPotMoves(expect, keep(now), keep(was), PY_MOVES); }

@@ -24,6 +24,7 @@ import { spPlanYearsOf } from '../src/services/StatePensionStart.js';
 import { contextFor } from '../src/reading/context.js';
 import { reviewBaseOf } from '../src/services/Review.js';
 import { sectionsOf } from '../src/ui/reviewView.js';
+import { spDayAgeAsBefore } from './helpers/spDayAgeAsBefore.js';
 
 const NOW = new Date(2026, 11, 11, 12, 0, 0);
 const TODAY = '2026-12-11';
@@ -87,7 +88,9 @@ describe('the known list: every other reading of every made-up plan as before', 
     const before = JSON.parse(readFileSync(FILE, 'utf8'));
     const moved = [], wrong = [];
     for (const x of plans) {
-      const now = readingsOf(x.plan);
+      // (7.36.0, not-fixed item 3) a saved State Pension date's age on its day said as the code before said it
+      // (tests/helpers/spDayAgeAsBefore.js): words only, held apart in tests/spDayAge.test.js
+      const now = spDayAgeAsBefore(x.plan, NOW)(readingsOf(x.plan));
       const was = before[x.name];
       expect(was, x.name).toBeTruthy();
       let f = null;
@@ -133,12 +136,18 @@ function readings2Of(plan) {
 }
 /** Why a reading may move (A: a lump sum pays part of this tax year's step; B: Moving's years after a rotation's cut age). */
 const MOVES2 = {
-  strip: (plan) => !!safe(() => at(NOW, () => ladderRestOfYearOf(plan))),
-  history: (plan) => !!safe(() => at(NOW, () => ladderRestOfYearOf(plan))),
+  // (7.36.0, not-fixed item 1) also a ladder whose tax year has months gone by with no record: the plan's month is the year
+  // over its twelve payments, no longer what is left of it spread over the months left
+  strip: (plan) => !!safe(() => at(NOW, () => ladderRestOfYearOf(plan))) || !!safe(() => at(NOW, () => monthsUnrecorded(plan))),
+  // (7.36.0, not-fixed item 5) also any other locked way with a document row for the year: History says its month in the
+  // tax year's money, with the line that says so, where it said the plan of record's
+  history: (plan) => !!safe(() => at(NOW, () => ladderRestOfYearOf(plan))) || !!safe(() => at(NOW, () => { const m = planMonthOfYear(plan, thisTY); return m && !m.ladder; })),
   moving: (plan, now) => !!(now && now.rotated)
 };
-import { ladderRestOfYear } from '../src/reading/planPrices.js';
+import { ladderRestOfYear, planMonthOfYear } from '../src/reading/planPrices.js';
 const ladderRestOfYearOf = (plan) => ladderRestOfYear(plan, thisTY);
+import { whereAmIInputs } from '../src/services/PlanReading.js';
+const monthsUnrecorded = (plan) => { const lp = whereAmIInputs(plan, { now: NOW }).ladderPos; return !!lp && Math.round(lp.leftEach) !== Math.round(lp.monthly); };
 
 describe('the follow-up: every other reading of every made-up plan as before', () => {
   const plans = corpus();
@@ -163,7 +172,7 @@ describe('the follow-up: every other reading of every made-up plan as before', (
         (MOVES2[k](x.plan, now[k]) ? moved : wrong).push(x.name + ': ' + k);
       }
     }
-    if (process.env.SHOW_KNOWN_MOVES === '1') console.log('MOVED2\n' + moved.join('\n'));
+    if (process.env.SHOW_KNOWN_MOVES === '1') console.log('MOVED2\n' + moved.join('\n') + '\nWRONG2\n' + wrong.join('\n'));
     expect(wrong).toEqual([]);
   }, 1800000);
 });

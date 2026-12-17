@@ -270,7 +270,8 @@ describe('5. one amount: the words and the runs count the same State Pension', (
     expect([sp.year, sp.week, sp.differs, sp.weekYear]).toEqual([12000, WEEK, true, YEAR]);
     const line = text(spLineHtml(plan, { now: NOW })).replace(/ ([,.])/g, '$1');   // (a marked figure's tag leaves a space)
     expect(line).toContain('State Pension: £12,000 a year before tax');
-    expect(line).toContain('Your weekly figure, £230.25, makes £11,973 a year, but the plan counts the yearly figure saved with it, £12,000.');
+    // (7.36.0) a Save that changes nothing keeps the yearly figure the box shows: the words say what the box does, never "Save again"
+    expect(line).toContain('Your weekly figure, £230.25, makes £11,973 a year, but the plan counts the yearly figure saved with it, £12,000, the figure Settings’ yearly box shows. With £11,973 in that box, the plan counts the weekly one.');
     expect(line).not.toContain('That is £230.25 a week');
     expect(engineOf(plan).spAnnual).toBeCloseTo(12000, 6);
     expect(lifeLineOf(plan, s).words).toContain('£12,000 a year');

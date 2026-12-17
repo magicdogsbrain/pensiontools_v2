@@ -22,7 +22,7 @@ export function stressFormSpSettingsOf(doc, win) {
   const g = (id) => +box(id)?.value || 0;
   const base = (win._ssTiming && win._ssTiming.settings) || {};
   return {
-    ...base, ...spKindForSave(box('ssSpKind')?.value, box('ssSpWeeklyAmount')?.value, base), spStartDate: box('ssSpStartDate')?.value || null,
+    ...base, ...spKindForSave(box('ssSpKind')?.value, box('ssSpWeeklyAmount')?.value, base, (id) => box(id)?.value), spStartDate: box('ssSpStartDate')?.value || null,
     shapeAgeNow: g('shapeAgeNow') || 57, firstTaxYear: win._ssTiming?.firstTaxYear || base.firstTaxYear,
     other: g('ssOther'), dbAmount: g('ssDbAmount'), dbStartYear: g('ssDbStartYear'), extraIncomes: win._ssExtraIncomes || []
   };

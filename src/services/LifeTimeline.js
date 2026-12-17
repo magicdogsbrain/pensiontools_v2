@@ -232,7 +232,8 @@ export function lifeTimelineOf(plan, { now = new Date(), settings = null, partne
       if (dayD.getTime() <= now.getTime()) {
         // already being paid: "has been paid since", at the age on its day (a saved date before the plan's first year is not
         // the plan year's age), never "starts" for a day gone
-        const was = sp.startMonths > 0 && sp.startAgeWords ? sp.startAgeWords : ageOnDate(s, dayD, now);
+        // (7.36.0) a saved date: its age on the day as every page says it (reading/statePension.js startAgeWords)
+        const was = (sp.startMonths > 0 || sp.startDate) && sp.startAgeWords ? sp.startAgeWords : ageOnDate(s, dayD, now);
         add({ kind: 'statePension', Y: Math.max(Y, firstY), age: Math.floor(+was) || num(sp.startAge), who: 'you', amount, words: 'Your State Pension has been paid since ' + was + ' (' + words + '): ' + money + assumedWords + '.' });
       } else {
         add({ kind: 'statePension', Y, age: num(sp.startAge), who: 'you', amount, words: 'Your State Pension starts at ' + (sp.startAgeWords || sp.startAge) + ' (' + words + '): ' + money + ', in today\'s money' + assumedWords + '.' });

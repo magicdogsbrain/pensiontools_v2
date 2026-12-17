@@ -61,8 +61,9 @@ describe('the month\'s figure with the months recorded', () => {
     expect(ladderPosition(plan, { today: day('2026-05-29'), records }).monthly).toBe(2500);
     expect(ladderPosition(plan, { today: day('2026-04-30'), records: [] }).monthly).toBe(2500);
   });
-  it('a figure typed for what was drawn wins over the records', () => {
-    expect(ladderPosition(plan, { today: day('2026-06-20'), records, drawnThisYear: 10000 }).monthly).toBe(2000);
+  it('a figure typed for what was drawn wins over the records (7.36.0: in what the months left would each take; the plan\'s month stays the year\'s twelfth)', () => {
+    const lp = ladderPosition(plan, { today: day('2026-06-20'), records, drawnThisYear: 10000 });
+    expect([lp.leftEach, lp.monthly]).toEqual([2000, 2500]);
   });
   it('Month by month reads the same figure from the plan document and the records', () => {
     const doc = { lockedAt: '2026-04-10', strategy: { id: 'full-il-gilt', contract: true, r: { plan } } };

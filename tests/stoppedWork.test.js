@@ -330,7 +330,8 @@ describe('the ladder\'s month for someone who stopped this tax year or earlier: 
     expect(lp.monthly).toBeCloseTo(need / 5, 6);
     const plan = { years: [{ Y: 2026, need: 12000, gross: 12000, age: 64, from: 'cash' }, { Y: 2027, need: 12000, gross: 12000, age: 65, from: 'cash' }], orders: [] };
     const nextYear = ladderPosition(plan, { today: new Date(2027, 4, 15, 12), potsDay: DAY });
-    expect([nextYear.spread, nextYear.monthsLeft, nextYear.monthly]).toEqual([false, 11, 12000 / 11]);
+    // (7.36.0) the plan's month is the year over twelve; what the 11 months left would each take, April unrecorded, said apart
+    expect([nextYear.spread, nextYear.monthsLeft, nextYear.monthly, nextYear.leftEach]).toEqual([false, 11, 1000, 12000 / 11]);
   });
 });
 

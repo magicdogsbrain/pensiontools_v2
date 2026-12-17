@@ -133,12 +133,16 @@ function readings2Of(plan) {
 }
 /** Why a reading may move (A: a lump sum pays part of this tax year's step; B: Moving's years after a rotation's cut age). */
 const MOVES2 = {
-  strip: (plan) => !!safe(() => at(NOW, () => ladderRestOfYearOf(plan))),
+  // (7.36.0, not-fixed item 1) also a ladder whose tax year has months gone by with no record: the plan's month is the year
+  // over its twelve payments, no longer what is left of it spread over the months left
+  strip: (plan) => !!safe(() => at(NOW, () => ladderRestOfYearOf(plan))) || !!safe(() => at(NOW, () => monthsUnrecorded(plan))),
   history: (plan) => !!safe(() => at(NOW, () => ladderRestOfYearOf(plan))),
   moving: (plan, now) => !!(now && now.rotated)
 };
 import { ladderRestOfYear } from '../src/reading/planPrices.js';
 const ladderRestOfYearOf = (plan) => ladderRestOfYear(plan, thisTY);
+import { whereAmIInputs } from '../src/services/PlanReading.js';
+const monthsUnrecorded = (plan) => { const lp = whereAmIInputs(plan, { now: NOW }).ladderPos; return !!lp && Math.round(lp.leftEach) !== Math.round(lp.monthly); };
 
 describe('the follow-up: every other reading of every made-up plan as before', () => {
   const plans = corpus();

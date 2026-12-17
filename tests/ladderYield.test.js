@@ -2,7 +2,7 @@
  * A gilt ladder as income by year, priced from ONE yield (7.15.0): hand-worked costs, the yield that keeps a saved plan's
  * ladder cost, and a locked ladder plan's period figures unchanged. Made-up plans and a made-up price list only.
  */
-import { pricesForTaxYear } from '../src/reading/planPrices.js';
+import { pricesForTaxYear, ladderMonthOfYear } from '../src/reading/planPrices.js';
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -171,7 +171,13 @@ describe('a locked ladder plan with recorded months gives the same period figure
         expect(words(got)).toEqual(words(was0));
         if (was0.where && was0.where.ladder && was0.where.ladder.monthly > 0) {
           const Y = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
-          expect(got.where.ladder.monthly).toBeCloseTo(was0.where.ladder.monthly * pricesForTaxYear(sc, Y), 1);
+          // (7.36.0) the plan's month is the year over its twelve payments, the one figure History and the Review say
+          // (planPrices.ladderMonthOfYear); 7.14.0 spread what was left of the year over the months left when months of the
+          // year had no record (here 2027/28 read in May and February, with no month of it recorded)
+          const recorded = (sc.decisionTool.history || []).some((h) => { const m = String(h.date).slice(0, 7); return m >= Y + '-04' && m < iso.slice(0, 7); });
+          const unrecordedBefore = iso.slice(0, 7) > Y + '-04' && !recorded;
+          if (unrecordedBefore) expect(got.where.ladder.monthly).toBeCloseTo(ladderMonthOfYear(sc, Y).monthly, 1);
+          else expect(got.where.ladder.monthly).toBeCloseTo(was0.where.ladder.monthly * pricesForTaxYear(sc, Y), 1);
           expect(got.where.ladder.instruction).toMatch(/^The plan pays £[\d,]+ a month before tax from your pension/);
         }
       });

@@ -23,7 +23,8 @@ import { monthInputsOf, decideMonth } from '../src/services/MonthDecision.js';
 import { takenOfTarget } from '../src/services/BeforeTax.js';
 import { takeBasisOf } from '../src/ui/heldTest.js';
 import { reviewBaseOf } from '../src/services/Review.js';
-import { planPricesOf, pricesForTaxYear } from '../src/reading/planPrices.js';
+import { planPricesOf, pricesForTaxYear, ladderMonthOfYear } from '../src/reading/planPrices.js';
+import { yearRowHtml } from '../src/ui/planStartUi.js';
 import { stressTestStrategy } from '../src/strategies/stressTest.js';
 
 const LOCK = new Date(2026, 8, 14, 12, 0, 0);
@@ -118,6 +119,32 @@ describe('the plan’s month in a later tax year: one figure, raised with prices
       expect(d.strategyOverlay.floorMonthly).toBe(Math.min(want, Math.round(d.sippDraw)));
       expect(d.strategyOverlay.note).toContain('The plan pays ' + pounds(want) + ' a month before tax from your pension');
     });
+  });
+});
+
+describe('History’s Plan vs actual: the plan’s month from the same reader, with the same label', () => {
+  it('on the gilt ladder, 2026/27 and 2027/28 say the ladder’s month in each year’s money, as Monthly Entry and the Review do', () => {
+    const L = locked();
+    const por = L.decisionTool.planOfRecord;
+    const ladder = L.planDocument.strategy.r.plan;
+    const gbp = (v) => '£' + Math.round(v).toLocaleString('en-GB');
+    for (const [y, Y] of [[0, 2026], [1, 2027]]) {
+      const row = ladder.years.find((r) => r.Y === Y);
+      const want = Math.round(row.need / (row.months > 0 && row.months < 12 ? row.months : 12) * pricesForTaxYear(L, Y));
+      const lm = ladderMonthOfYear(L, Y);
+      expect(Math.round(lm.monthly)).toBe(want);
+      expect(lm.words).toBe(planPricesOf(L).words);
+      const recs = [{ date: Y + '-12', taxYear: String(Y % 100) + '/' + String((Y + 1) % 100), sipp: want, taxPaidMonthly: 0, isaBalance: 0 }];
+      const html = yearRowHtml(y, recs, por.drawdown[y], null, 0, gbp, lm);
+      expect(text(html)).toContain(gbp(want) + '/mo ' + gbp(want) + '/mo (+£0)');
+      // the yardstick's own model of the draw is another figure: History said it until now
+      expect(Math.round(por.drawdown[y].sippDraw / (por.drawdown[y].months || 12))).not.toBe(want);
+    }
+    expect(Math.round(ladderMonthOfYear(L, 2027).monthly)).toBe(1827);
+  });
+  it('a plan not on a ladder keeps the plan of record’s draw', () => {
+    const d = joDraft(); d.stressTool.settings.strategyId = 'pots-and-valves';
+    expect(ladderMonthOfYear(lockOn(asRead(d, LOCK), LOCK, '2026-09-14'), 2027)).toBe(null);
   });
 });
 

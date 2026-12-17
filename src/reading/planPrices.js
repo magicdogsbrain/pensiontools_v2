@@ -11,12 +11,14 @@
  *   planPricesOf(plan) → { since: 'YYYY-MM', words: 'at April 2059 prices' } | null
  *   pricesForTaxYear(plan, taxYear, { firstTaxYear }) → factor (1 in the plan's own first year; null when unknown)
  *   ladderMonthContextOf(plan, taxYear) → { prices, other, share, bands }: a ladder's month in that year's money (below)
+ *   ladderMonthOfYear(plan, taxYear) → { monthly, months, prices, words } | null: a locked ladder's month in that year's money
  *
  * Pure.
  */
 import { pricesSinceStart, pricesMonthKeyOf } from '../services/PlanDocument.js';
 import { monthWords } from '../answers/plan/dates.js';
 import { taxFreeFractionOf } from '../services/FlexibleAccess.js';
+import { documentLadder } from '../services/LadderPosition.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const isLocked = (plan) => !!(plan && plan.decisionTool && plan.decisionTool.settings && plan.decisionTool.settings.locked);
@@ -79,4 +81,24 @@ export function ladderMonthContextOf(plan, taxYear) {
   if (row) return { prices, otherInYear: ((+row.other || 0) + (+row.sp || 0)) * prices, share, bands };
   const other = cfg ? (+cfg.other || 0) + (+cfg.statePension || 0) : null;
   return { prices, other, share, bands };
+}
+
+/**
+ * (F1b) The plan's month from the pension before tax in tax year `taxYear`, in that year's money, on a locked plan whose way
+ * pays by contract (its plan document's ladder: LadderPosition.documentLadder): the ladder's year at its monthly rate (its
+ * need over the months it holds; a first year built for part of the year holds those months) raised by pricesForTaxYear. The
+ * figure the Decision tool's month says ("The plan pays £X a month before tax from your pension") and the Review's "Your plan
+ * sets out", for History's Plan vs actual. `words` names the prices the plan's figures are in. Null when the plan holds no
+ * such ladder or the year is not one of it.
+ */
+export function ladderMonthOfYear(plan, taxYear) {
+  if (!isLocked(plan) || !isObj(plan.planDocument) || !Number.isFinite(+taxYear)) return null;
+  const ss = plan.stressTool && isObj(plan.stressTool.settings) ? plan.stressTool.settings : {};
+  const L = documentLadder(plan.planDocument, ss.strategyId || null);
+  const y = L ? L.years.find((r) => r && +r.Y === +taxYear) : null;
+  const prices = pricesForTaxYear(plan, +taxYear);
+  if (!y || !(prices > 0)) return null;
+  const months = +y.months > 0 && +y.months < 12 ? +y.months : 12;
+  const pp = planPricesOf(plan);
+  return { monthly: ((+y.need || 0) / months) * prices, months, prices, words: pp ? pp.words : null };
 }

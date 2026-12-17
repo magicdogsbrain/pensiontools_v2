@@ -198,8 +198,10 @@ export function livedYearRowHtml(y, recs, plan, gbp) {
  * `remainingMonths`): it is measured on its own months, not annualised — the wizard's expected tax over the months left
  * against the tax paid so far. It is "a 9-month first year" only when it is the plan's year 0: a plan whose year 0 is an
  * earlier tax year (6.51.0, or a start moved back under its lock, 6.53.0) has its part year later, in its own tax year.
+ * `planMonth` (F1b, planPrices.ladderMonthOfYear): on a gilt ladder, the plan's month from the pension before tax in the year's
+ * money, said in place of the yardstick's draw.
  */
-export function yearRowHtml(y, recs, plan, tyCfg, firstSetUpYear, gbp) {
+export function yearRowHtml(y, recs, plan, tyCfg, firstSetUpYear, gbp, planMonth = null) {
   if (plan.lived) return livedYearRowHtml(y, recs, plan, gbp);
   const partialMonths = (y === firstSetUpYear && tyCfg && tyCfg.remainingMonths > 0 && tyCfg.remainingMonths < 12) ? tyCfg.remainingMonths : 0;
   const partialPlannedTax = partialMonths ? ((tyCfg.expectedMonthly?.sipp?.tax || 0) + (tyCfg.expectedMonthly?.other?.tax || 0) + (tyCfg.expectedMonthly?.statePension?.tax || 0)) * partialMonths : 0;
@@ -209,7 +211,9 @@ export function yearRowHtml(y, recs, plan, tyCfg, firstSetUpYear, gbp) {
   // a year of the record that pays for fewer than twelve months (its `months`, 7.12.0: the run's first year, PaidYear.js)
   // holds those months' draw and tax: a month of it is the draw over its months, as the month's own page asks
   const recMonths = plan.months > 0 && plan.months < 12 ? plan.months : 0;
-  const planMonthly = plan.sippDraw / (recMonths || 12);
+  // (F1b) on a gilt ladder the plan's month is its ladder's, in the tax year's money (src/reading/planPrices.js
+  // ladderMonthOfYear): the figure Monthly Entry and the Review say, never the yardstick's own model of the draw
+  const planMonthly = planMonth && Number.isFinite(+planMonth.monthly) ? +planMonth.monthly : plan.sippDraw / (recMonths || 12);
   const drawDelta = actAvgSipp - planMonthly;
   const fmtD = (d) => (d >= 0 || Math.round(Math.abs(d)) === 0 ? '+' : '−') + gbp(Math.round(Math.abs(d)));   // under half a pound: none
   const shownMonths = partialMonths || recMonths;

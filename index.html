@@ -4218,7 +4218,7 @@
 
     // Simulation access for optimisation — THROUGH the strategy registry (Phase B rule:
     // no tool reaches around the interface). The optimiser runs the plan's own strategy.
-    import { getStrategy } from './src/strategies/registry.js'; import { monthReadingOf } from './src/reading/month.js'; import { ladderMonthContextOf } from './src/reading/planPrices.js'; import { strategyOf as planStrategyOf } from './src/storage/ScenarioRepository.js';   // this month, the one gatherer both views use (step F5, lead4.md D17)
+    import { getStrategy } from './src/strategies/registry.js'; import { monthReadingOf } from './src/reading/month.js'; import { ladderMonthContextOf, ladderMonthOfYear } from './src/reading/planPrices.js'; import { strategyOf as planStrategyOf } from './src/storage/ScenarioRepository.js';   // this month, the one gatherer both views use (step F5, lead4.md D17)
     import { tagPortfolio, allocationFromTags, mixFromFunds } from './src/services/PortfolioTagger.js';   // the mix a funds list makes, lifted pure (6.41.0)
     import { searchFunds as searchFundsIn } from './src/services/FundCatalogue.js';   // the fuzzy fund search, lifted pure (6.41.0)
     import { documentRunOf, lockWrite, unlockWrite, documentWrite, lockReadingOf, LOCK_REFUSALS } from './src/ui/lockWrite.js'; import { momentOf } from './src/reading/clock.js';   // the one lock and unlock (step F5, lead4.md D18); stamped with the moment
@@ -11496,16 +11496,23 @@
           (byYear[y] = byYear[y] || []).push(h);
         }
         const firstSetUpYear = firstSetUpPlanYear(taxYears, anchor);   // the year that may be a part year (6.51.0: not always year 0)
-        let rows = '';
+        // (F1b) on a gilt ladder the plan's month is its ladder's, in each tax year's money: the one reader Monthly Entry and the
+        // Review say it from (src/reading/planPrices.js ladderMonthOfYear)
+        let sc = null; try { sc = await getActiveScenarioAsync(); } catch (e) { sc = null; }
+        let rows = '', ladderWords = null;
         for (const y of Object.keys(byYear).map(Number).sort((a, b) => a - b)) {
           const plan = por.drawdown[y];   // a year lived before the lock: the draw only (6.51.0); a part year on its own months (planStartUi.yearRowHtml)
-          if (plan) rows += yearRowHtml(y, byYear[y], plan, taxYears[byYear[y][0].taxYear] || null, firstSetUpYear, gbp);
+          const k = String(byYear[y][0].taxYear || ''), ty = /^\d{2}\/\d{2}$/.test(k) ? 2000 + parseInt(k.slice(0, 2), 10) : null;
+          let lm = null; try { lm = sc && ty != null ? ladderMonthOfYear(sc, ty) : null; } catch (e) { lm = null; }
+          if (lm) ladderWords = lm.words;
+          if (plan) rows += yearRowHtml(y, byYear[y], plan, taxYears[byYear[y][0].taxYear] || null, firstSetUpYear, gbp, lm);
         }
         if (!rows) { box.innerHTML = ''; return; }
         const pvaWords = planVsActualWords(por, lockedAt, ukDay);   // the lock's date, or when a move of the start wrote it again (6.53.0)
         box.innerHTML = '<div class="settings-section" style="margin-bottom:14px;">'
           + '<div class="section-title">Plan vs actual <span style="font-weight:normal;font-size:12px;color:var(--text-muted);">' + pvaWords.head + '</span></div>'
-          + '<div class="table-scroll-container"><table><thead><tr><th>Plan year</th><th>Planned draw</th><th>Actual draw</th><th>Planned tax/yr</th><th>Actual tax pace</th><th>Planned ISA left</th></tr></thead><tbody>'
+          + (ladderWords ? '<p class="hint" style="margin:0 0 6px;">The plan\'s month is its ladder\'s, from your pension before tax, in each tax year\'s money: the plan\'s figures are ' + ladderWords + ', raised with prices since.</p>' : '')
+          + '<div class="table-scroll-container"><table><thead><tr><th>Plan year</th><th>Planned from your pension (before tax)</th><th>Taken from your pension (before tax)</th><th>Planned tax/yr</th><th>Actual tax pace</th><th>Planned ISA left</th></tr></thead><tbody>'
           + rows + '</tbody></table></div>'
           + '<p class="hint" style="margin-top:6px;">' + pvaWords.foot + '</p></div>';
       } catch (e) { box.innerHTML = ''; }

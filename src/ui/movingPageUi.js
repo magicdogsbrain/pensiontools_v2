@@ -22,7 +22,7 @@ export function movingPageHtml(plan, M, { now, settings, plans = [], movingOpts 
   const { T, BR } = movingReadingOf(plan, { now, settings });   // (7.29.0) this plan only: no other plan is read here
   if (win) { win._bridgeReading = BR; win._pathYears = M.stopped || M.sameMix ? null : M.window; }
   // the facts before you stop: while work, or the years the pension is still closed, are ahead
-  const facts = T && T.ok && (T.saving || (T.lock && T.lock.years > 0)) ? beforeStopHtml(beforeStopOf(plan, T, { now }), { now }) : '';
+  const facts = T && T.ok && (T.saving || (T.lock && T.lock.years > 0)) ? beforeStopHtml(beforeStopOf(plan, T, { now }), { now, stopped: !T.saving }) : '';
   return '<h2 style="margin-top:0;">Moving</h2><p class="hint">' + INTRO + '</p>'
     + '<div class="settings-section" id="mvTimeline"><div class="section-title">Your life on one line</div>' + (T ? timelineHtml(T, { id: 'mvlt' }) : '<p class="hint">The timeline could not be drawn for this plan.</p>') + '</div>'
     + (BR ? bridgeHtml(BR, T, { now }) : '') + movingHtml(M, movingOpts) + facts;

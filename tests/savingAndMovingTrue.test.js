@@ -273,3 +273,22 @@ describe('4. Moving\'s ladder table agrees with the plan document', () => {
     expect(html).not.toMatch(/will pay" value="\d/);
   });
 });
+
+describe('5. Moving after the stop', () => {
+  it('no "before you stop" words once work has stopped; what applies now is said', async () => {
+    const { movingPageHtml } = await import('../src/ui/movingPageUi.js');
+    const plan = samSaving({ over: (p) => { p.stressTool.settings.retireAge = 60; p.accumulationTool.settings.retirementAge = 60; } });
+    const now = new Date(2027, 2, 20, 12);
+    const settings = effectiveStressSettings(plan, { now });
+    const M = movingOf(plan, { now, settings, ...movingReadsOf(plan, settings, { now }) });
+    expect(M.stopped).toBe(true);
+    const page = text(movingPageHtml(plan, M, { now, settings, win: null }));
+    expect(page).not.toMatch(/before you stop|to the stop|Before you stop/i);
+    expect(page).toContain('Work has stopped: your pension by class (shares, bonds, cash, other), what you hold against what your plan holds now');
+    // still saving, the words before the stop stay
+    const saving = samSaving();
+    const s2 = effectiveStressSettings(saving, { now: NOW });
+    const M2 = movingOf(saving, { now: NOW, settings: s2, ...movingReadsOf(saving, s2, { now: NOW }) });
+    expect(text(movingPageHtml(saving, M2, { now: NOW, settings: s2, win: null }))).toContain('the path between them before you stop');
+  });
+});

@@ -135,7 +135,7 @@ function stepHtml(M) {
     return h + '</div>';
   }
   h += '<div class="form-group" style="max-width:320px;"><label for="mvNewMoney">New money going in this year (£)</label><input type="number" min="0" step="100" id="mvNewMoney" value="' + (M.newMoneyFrom ? Math.round(M.newMoney) : '') + '" data-on-change="saveNewMoney(this.value)"></div>';
-  const forWhen = M.payInMonths < 12 ? 'for the ' + (M.payInMonths === 1 ? 'one month' : M.payInMonths + ' months') + ' left before you stop' : 'for a year';
+  const forWhen = !M.stopped && M.payInMonths < 12 ? 'for the ' + (M.payInMonths === 1 ? 'one month' : M.payInMonths + ' months') + ' left before you stop' : 'for a year';
   // (F2) the plan's pay-in as the Review and the Saving tab say it (src/reading/payInNow.js): this year's a month, where from, which money
   const P = M.payInNow;
   const said = P ? ': ' + gbp(P.monthly) + ' a month ' + payInFromWords(P) + ', ' + payInBasisWords(P) : '';
@@ -147,7 +147,8 @@ function stepHtml(M) {
   h += '</tbody></table></div>';
   h += '<p class="hint" style="margin-top:6px;">This takes the mix to where the path is at the end of this year. New money goes first to the classes below it; only what new money cannot cover is moved out of the classes above'
     + (s.sold >= 0.5 ? ' (' + gbp(s.sold) + ' this year)' : ' (nothing this year)') + '. Today’s money; costs and tax on a sale outside a pension are not counted here.</p>';
-  if (M.window === 0 && M.windowChosen) h += '<p class="hint">You chose to keep your saving mix to the stop (“Start moving” is none), so this year’s step only keeps it there. The move to your plan’s mix comes at the stop, all at once.</p>';
+  // (F2) the choice of when to move is a choice before the stop: once work has stopped neither line is said
+  if (M.stopped) { /* the step is to your plan's mix itself */ } else if (M.window === 0 && M.windowChosen) h += '<p class="hint">You chose to keep your saving mix to the stop (“Start moving” is none), so this year’s step only keeps it there. The move to your plan’s mix comes at the stop, all at once.</p>';
   else if (!M.locked) h += '<button type="button" class="risk-btn" data-on-click="setMoveWindow(0)">I’ll keep my mix to the stop</button> <span class="hint">(this sets “Start moving” to none; you can change it back above)</span>';
   return h + '</div>';
 }
@@ -222,6 +223,9 @@ function listedHtml(listed) {
     + '<button type="button" class="risk-btn" data-on-click="downloadHeldList()">Download my saved list (CSV)</button></div>';
 }
 
+/** (F2) Once work has stopped, what the tab is for now: never the path "before you stop". */
+export const MOVING_STOPPED_WORDS = 'Work has stopped: your pension by class (shares, bonds, cash, other), what you hold against what your plan holds now, and what it would take to bring the two together.';
+
 /**
  * The whole tab.
  * @param {object} M  MovingByClass.movingOf's reading
@@ -229,7 +233,7 @@ function listedHtml(listed) {
  */
 export function movingHtml(M, { listed = null, yields = null, ladderKind = null, locked = false } = {}) {
   let h = '<h2 style="margin-top:0;">Moving between mixes</h2>';
-  h += '<p class="hint">Your pension by class (shares, bonds, cash, other), your plan’s mix, and the path between them before you stop. No fund, share or gilt is named: which ones, if any, is your decision.</p>';
+  h += '<p class="hint">' + esc(M.stopped ? MOVING_STOPPED_WORDS : 'Your pension by class (shares, bonds, cash, other), your plan’s mix, and the path between them before you stop.') + ' No fund, share or gilt is named: which ones, if any, is your decision.</p>';
   M = { ...M, locked: !!locked };
   const middle = !M.ladderWay ? pathHtml(M) + stepHtml(M) : M.stopped ? ladderStoppedHtml(M) : M.target ? pathHtml(M) + stepHtml(M) : ladderNoTargetHtml(M);
   h += mixTodayHtml(M, { locked }) + middle + fundingHtml(M, { yields, ladderKind }) + listedHtml(listed);

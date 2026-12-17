@@ -34,6 +34,7 @@ import { movingHtml } from '../src/ui/movingByClassView.js';
 import { stressTestStrategy } from '../src/strategies/stressTest.js';
 import { enginePlanOf } from '../src/reading/gather.js';
 import { partYearOf, onlyStopPotMoves, PART_YEAR } from './helpers/partYearMoves.js';
+import { movingHtmlAsBefore } from './helpers/movingWordsBefore.js';
 
 // this release's reader of what is held against the plan; absent on 7.26.2 (where the Review and Moving have no such block)
 const HELD_VS_PLAN = '../src/ui/heldVsPlan.js';
@@ -118,7 +119,8 @@ function pagesOf(plan) {
   out.moving = safe(() => {
     const M = movingOf(plan, { now: NOW, settings });
     if (M.ladderWay && M.stopped) { const V = vs(null); if (V) M.heldVsPlan = V; }
-    return { M: { ...M, heldVsPlan: undefined }, page: text(movingHtml(M, {})) };
+    // (F2) the words put right once work has stopped are put back, so the rest of the page is checked as it was
+    return { M: { ...M, heldVsPlan: undefined }, page: text(movingHtmlAsBefore(movingHtml(M, {}), M)) };
   });
   out.where = safe(() => whereAmIFor(plan, { now: NOW }));
   out.pots = safe(() => potsAsRecordedFor(plan, { now: NOW }));

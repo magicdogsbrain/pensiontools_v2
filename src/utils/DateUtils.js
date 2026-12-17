@@ -45,6 +45,9 @@ export function taxKeyYear(key, near) {
   return lo + ((((+m[1] - lo) % 100) + 100) % 100);
 }
 
+/** (F1d) Two tax-year keys in the order of the years they are (taxKeyYear), never by their two digits: '99/00' before '00/01'. */
+export const compareTaxKeys = (a, b, near) => taxKeyYear(a, near) - taxKeyYear(b, near);
+
 /**
  * Gets the start date of a tax year
  * @param {string} taxYear - Tax year in 'YY/YY' format (or 'YYYY/YY')

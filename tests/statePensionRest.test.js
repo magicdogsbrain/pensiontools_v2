@@ -190,9 +190,10 @@ describe('2. the first State Pension year is its share, and one with no date is 
 
   it('the planner’s own floor and its State Pension layer read the one reader', () => {
     const html = readFileSync('index.html', 'utf8');
-    const g = html.slice(html.indexOf('window.guaranteedAtYear = function'), html.indexOf('window.shapeAmountAtYear'));
-    expect(g).toContain('guaranteedAtYearOf(');
-    expect(g).not.toContain('spSimConfigFromSettings');
+    expect(html).toContain('window.guaranteedAtYear = (y) => formGuaranteedAtYear(document, window, y, todayOf());');
+    const form = readFileSync('src/ui/stressFormSp.js', 'utf8');
+    expect(form).toContain("import { guaranteedAtYear } from '../answers/plan/spend.js';");
+    expect(form).not.toContain('spSimConfigFromSettings');
     expect(html).toContain('const spY = spPlanYearsOf(stressFormSpSettings(), todayOf());');
   });
 });

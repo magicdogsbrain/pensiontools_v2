@@ -4252,8 +4252,8 @@
     import { seededRng } from './src/utils/MathUtils.js';
 
     // State Pension date validation (guards against entering a date of birth)
-    import { validateStatePensionDate, spSimConfigFromSettings } from './src/utils/StatePensionUtils.js';
-    import { spPlanYearsOf, bridgeAgeDefaultOf, spYearlyOf } from './src/services/StatePensionStart.js'; import { taxKeyYear } from './src/utils/DateUtils.js'; import { guaranteedAtYear as guaranteedAtYearOf } from './src/answers/plan/spend.js';   // (F1d) the State Pension a plan year counts, from the one reader
+    import { validateStatePensionDate } from './src/utils/StatePensionUtils.js';
+    import { spPlanYearsOf, spYearlyOf } from './src/services/StatePensionStart.js'; import { taxKeyYear, compareTaxKeys } from './src/utils/DateUtils.js';   // (F1d) the State Pension's one reader; tax-year keys read by their year
     import { ladderPosition, taxYearOf, borrowedFloorStatus, documentLadder, ladderForDisplay, firstRungOf, ladderMonthAdvice, ladderCheckWords, startsOnOf, setUpAgainstPlanWords } from './src/services/LadderPosition.js'; import { TAKEN_LABELS } from './src/reading/takenThisYear.js';
     import { workStoppedOf, deriveTiming, migrateTiming, describeTiming, taxYearLabel, planYearOf, taxYearStartOf, decisionAnchorYear, staleDraft, staleDraftMessage, startYearChoices, stoppedWorkOf, taxYearOfMonth } from './src/services/PlanTiming.js';
     import { recordMovesOf, RECORD_MOVE_WORDS } from './src/services/PlanRuleWords.js';   // History: what the plan's rule did, as the live month reads it (step F5)
@@ -4373,7 +4373,7 @@
     import { isLoggedIn, logOut, getCurrentUser, deleteAccount, onAuthStateChange } from './src/firebase/index.js';
     import { hasCloudData, wipeAllUserData, loadUserProfile, saveUserProfile, guestSnapshot, loadAllScenarios, createScenario as createScenarioDoc, saveScenario as saveScenarioDoc, loadScenario as loadScenarioDoc, plansToBringUpToDate, bringPlansUpToDate } from './src/firebase/FirestoreService.js';
     import { startSeedEntry, planFromAnswer, planTargetGuide, budgetSummaryWords } from './src/ui/components/NewPlanFromSeed.js'; import { householdStartWords } from './src/services/PlanSeed.js';   // a plan from a V7 answer (V7 design: save-as-plan.md, C.2); the Household tab's line when one plan begins later (couples-different-years.md 7)
-    import { startSummaryHtml, potsAtRetirementLine } from './src/ui/startingPotsWords.js'; import { potAtStop } from './src/reading/atStop.js'; import { stepBoxValue, stepFromBox, firstStepNoteOfPlan, planBandsOf, documentStepsOf, documentShareOf, accessAssumedNoteOf, spLineOfPlan } from './src/ui/incomeStepBox.js'; import { statePensionOf } from './src/reading/statePension.js'; import { spKindOfSettings, spKindForSave, FULL_SP_WEEKLY } from './src/ui/spKindBox.js'; import { stageWordsHtml, whereYouAreHtml } from './src/ui/stageWords.js'; import { stage as readingStage, yearsToGo as readingYearsToGo, ageToday as readingAgeToday, planName as readingPlanName } from './src/reading/timing.js'; import { formatFact, money as fmtMoney } from './src/reading/format.js'; import { budgetLineOf } from './src/reading/budget.js'; import { isaToday as readingIsaToday, pensionBoxOf, isaBoxOf, settingsOf as readingSettingsOf } from './src/reading/money.js'; import { savingInputsOf } from './src/services/PotsAtStop.js'; import { shownPlanName } from './src/services/PlanName.js';
+    import { startSummaryHtml, potsAtRetirementLine } from './src/ui/startingPotsWords.js'; import { potAtStop } from './src/reading/atStop.js'; import { stepBoxValue, stepFromBox, firstStepNoteOfPlan, planBandsOf, documentStepsOf, documentShareOf, accessAssumedNoteOf, spLineOfPlan } from './src/ui/incomeStepBox.js'; import { statePensionOf } from './src/reading/statePension.js'; import { spKindOfSettings, spKindForSave, FULL_SP_WEEKLY } from './src/ui/spKindBox.js'; import { stressFormSpSettingsOf, spBridgeAgeDefaultOf, formGuaranteedAtYear } from './src/ui/stressFormSp.js'; import { stageWordsHtml, whereYouAreHtml } from './src/ui/stageWords.js'; import { stage as readingStage, yearsToGo as readingYearsToGo, ageToday as readingAgeToday, planName as readingPlanName } from './src/reading/timing.js'; import { formatFact, money as fmtMoney } from './src/reading/format.js'; import { budgetLineOf } from './src/reading/budget.js'; import { isaToday as readingIsaToday, pensionBoxOf, isaBoxOf, settingsOf as readingSettingsOf } from './src/reading/money.js'; import { savingInputsOf } from './src/services/PotsAtStop.js'; import { shownPlanName } from './src/services/PlanName.js';
     import { thisYearOfPlan, yearIncomeHtml, yearFromHtml, yearChangedHtml, yearPlanHtml } from './src/ui/thisYearHtml.js'; import { setUpAgainConfig } from './src/reading/thisYear.js'; import { incomeStepsOf as incomeStepsOfPlan, stepBeforeTaxFor } from './src/reading/income.js'; import { decisionPlanHeaderHtml } from './src/ui/decisionReportHeader.js';
     import { tick as guestTick, readMinutes as guestMinutes, pendingNag as guestPendingNag, markNagShown as guestMarkNag, isBlocked as guestBlocked, bannerText as guestBannerText, savedChipText, stashHandoff as guestStash, readHandoff as guestReadHandoff, clearHandoff as guestClearHandoff, GUEST_ALLOWANCE_MINUTES } from './src/services/GuestMeter.js';
     // Release notes: data + renderers (see RELEASING.md). The pop-up and the What's new page read the same entries.
@@ -7767,36 +7767,10 @@
     };
     window.rmIncomeStep = function (i) { window._ssIncomeSteps.splice(i, 1); renderIncomeSteps(); };
 
-    /**
-     * Guaranteed gross income in plan year y, read from the Stress form: State Pension from its start
-     * year, other income, the DB pension from its start year, and any income streams. The income shape
-     * is TOTAL income (these are layers inside it), so a step can never sensibly fall below this.
-     */
-    /**
-     * (F1d) The plan's settings as the Stress form holds them now, for the State Pension's one reader: the saved settings
-     * (the person's age, the day it was recorded, an age typed) with the form's State Pension (as Save writes it:
-     * spKindForSave), start age, first tax year, other income, final-salary pension and income streams.
-     */
-    window.stressFormSpSettings = function () {
-      const g = (id) => +document.getElementById(id)?.value || 0;
-      const base = (window._ssTiming && window._ssTiming.settings) || {};
-      const ageNow = g('shapeAgeNow') || 57;
-      const kind = document.getElementById('ssSpKind')?.value;
-      return { ...base, ...spKindForSave(kind, document.getElementById('ssSpWeeklyAmount')?.value, base), spStartDate: document.getElementById('ssSpStartDate')?.value || null,
-        shapeAgeNow: ageNow, firstTaxYear: window._ssTiming?.firstTaxYear || base.firstTaxYear, other: g('ssOther'), dbAmount: g('ssDbAmount'), dbStartYear: g('ssDbStartYear'), extraIncomes: window._ssExtraIncomes || [] };
-    };
-    /** (F1d) The age the gilts are bought to when none was chosen: the plan's own State Pension age, as the run reads it. */
-    window.spBridgeAgeDefault = function () {
-      const s = stressFormSpSettings();
-      let sp = null; try { sp = spPlanYearsOf(s, todayOf()); } catch (e) { sp = null; }
-      return bridgeAgeDefaultOf({ startAge: s.shapeAgeNow, spStartYear: sp && sp.annual > 0 && !sp.paidNow ? sp.startYear : null, durationYears: +document.getElementById('ssDuration')?.value || 35 });
-    };
-    window.guaranteedAtYear = function (y) {
-      // (F1d) the plan's own floor (answers/plan/spend.js guaranteedAtYear): the State Pension as the test counts it, one with no
-      // date saved from its day, its first tax year's share in the year it starts
-      const s = stressFormSpSettings();
-      try { return guaranteedAtYearOf(s, { firstTaxYear: s.firstTaxYear }, s.shapeAgeNow, y, todayOf()); } catch (e) { return +s.other || 0; }
-    };
+    /** (F1d, src/ui/stressFormSp.js) The form's settings for the State Pension's one reader; the age gilts are bought to when none was chosen; guaranteed gross income in plan year y. */
+    window.stressFormSpSettings = () => stressFormSpSettingsOf(document, window);
+    window.spBridgeAgeDefault = () => spBridgeAgeDefaultOf(document, window, todayOf());
+    window.guaranteedAtYear = (y) => formGuaranteedAtYear(document, window, y, todayOf());
     /** £/yr the shape wants at plan year y (age = ageNow + y): the steps with their slopes, never below the year's guaranteed income, never below 0. */
     window.shapeAmountAtYear = function (y, flatTarget) {
       if (window._ssIncomeShape !== 'phases' || !window._ssIncomeSteps.some((st) => +st.amount > 0)) return flatTarget;   // an empty step is no income (7.12.0)
@@ -12170,15 +12144,11 @@
 
       const taxYears = await getAllTaxYearsAsync();
       const decisionSettings = await getDecisionSettingsAsync();
-      // (F1d) the keys in the order of the years they are, read by today's year (DateUtils.taxKeyYear), never by their two
-      // digits ('99/00' comes before '00/01')
-      const keyNear = undefined;
-      const byYear = (a, b) => taxKeyYear(a, keyNear) - taxKeyYear(b, keyNear);
-      const sortedYears = Object.keys(taxYears).sort(byYear);
+      const sortedYears = Object.keys(taxYears).sort((a, b) => compareTaxKeys(a, b));   // (F1d) in the order of the years they are
 
       // Generate tabs for existing years plus future years (up to 40 total)
       const currentTaxYear = getCurrentTaxYear();
-      const allYears = await taxYearTabsFor(generateTaxYearRange(sortedYears, currentTaxYear, 40, keyNear), document);   // none after a closed plan's close (6.56.0)
+      const allYears = await taxYearTabsFor(generateTaxYearRange(sortedYears, currentTaxYear, 40), document);   // none after a closed plan's close (6.56.0)
 
       // Render year tabs
       let tabsHtml = '';
@@ -12242,11 +12212,10 @@
     }
 
     // Generate range of tax years
-    function generateTaxYearRange(existingYears, currentYear, maxYears, keyNear) {
+    function generateTaxYearRange(existingYears, currentYear, maxYears) {
       const years = new Set(existingYears);
 
-      // Parse current year: (F1d) today's key read by today's year, never a guessed century
-      const startFull = taxKeyYear(currentYear);
+      const startFull = taxKeyYear(currentYear);   // (F1d) today's key read by today's year, never a guessed century
 
       // Add current year and next few years
       for (let i = 0; i < maxYears && years.size < maxYears; i++) {
@@ -12255,7 +12224,7 @@
         years.add(`${String(y1).slice(-2)}/${String(y2).slice(-2)}`);
       }
 
-      return Array.from(years).sort((a, b) => taxKeyYear(a, keyNear) - taxKeyYear(b, keyNear));
+      return Array.from(years).sort((a, b) => compareTaxKeys(a, b));
     }
 
     // Render detail view for a specific tax year
@@ -12545,8 +12514,7 @@
 
     // Trigger wizard for a specific year
     window.triggerWizardForYear = async function(taxYear) {
-      // Parse tax year to get April of that year
-      // (F1d) the key read by today's year (DateUtils.taxKeyYear), never a guessed century
+      // Parse tax year to get April of that year: (F1d) read by today's year (DateUtils.taxKeyYear), never a guessed century
       const startYear = taxKeyYear(taxYear);
       const month = `${startYear}-04`; // April of that tax year
 

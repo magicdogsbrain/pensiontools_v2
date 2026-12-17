@@ -10,6 +10,9 @@
  *   - a plan not in its drawing years on the lock's day (still saving, its first day ahead or today): the document and the whole
  *     write byte for byte as before;
  *   - a plan in its drawing years: priced from the day, so its document may move (tests/lockFromTheDay.test.js holds what it says).
+ *   (F1d, item 5) a plan whose State Pension has no date saved and no age (or no first tax year) to count a day from: its
+ *   document's floor of income that comes anyway now holds it, from the plan year its runs count it from (SP_FLOOR_MOVED);
+ *   with that layer taken back out, the document and the whole write are as before.
  * Every person and figure is made up.
  */
 import { describe, it, expect } from 'vitest';
@@ -25,6 +28,7 @@ import { drawingToday } from '../src/reading/drawingToday.js';
 import { contextFor } from '../src/reading/context.js';
 import { effectiveStressSettings } from '../src/services/PlanReading.js';
 import { VERSION } from '../src/constants.js';
+import { ENGINE_VERSION } from '../src/strategies/version.js';
 import { partYearOf, onlyStopPotMoves, PART_YEAR } from './helpers/partYearMoves.js';
 
 const LOCK = new Date(2026, 11, 14, 12, 0, 0);
@@ -35,7 +39,10 @@ const read = (f) => JSON.parse(readFileSync(f, 'utf8'));
 const asRead = (raw, now) => upgradeScenario(upToDateSeed(raw, now), { now }).scenario;
 // the document carries the version it was written by: read as the base commit's, so that a release alone moves no digest
 const BASE_VERSION = '7.31.0';
-const asBase = (x) => JSON.stringify(x === undefined ? null : x).split('"appVersion":"' + VERSION + '"').join('"appVersion":"' + BASE_VERSION + '"');
+// the engine version a lock stamps is a stamp too (6.43.0 came with 7.34.0): read as the base's, like the app's
+const BASE_ENGINE = '6.42.0';
+const asBase = (x) => JSON.stringify(x === undefined ? null : x).split('"appVersion":"' + VERSION + '"').join('"appVersion":"' + BASE_VERSION + '"')
+  .split('"engineVersion":"' + ENGINE_VERSION + '"').join('"engineVersion":"' + BASE_ENGINE + '"');
 const sha = (x) => createHash('sha256').update(asBase(x)).digest('hex').slice(0, 16);
 
 function corpus() {
@@ -51,8 +58,24 @@ function corpus() {
   return out;
 }
 
+/** (F1d, item 5) The plans whose document's floor now holds their State Pension (no day to count it from), and why. */
+const SP_FLOOR_MOVED = Object.freeze({
+  'corpus 01-fresh-default.json': 'the assumed £12,000 from plan year 12 now in the document\'s floor',
+  'corpus 06-pre-6.4-no-timing.json': 'its £11,973 from plan year 9 now in the document\'s floor',
+  'corpus 08-dotted-keys.json': 'the assumed £12,000 from plan year 12 now in the document\'s floor',
+  'stored locked-before-charges.json': 'its £11,973 from plan year 9 now in the document\'s floor'
+});
+/** The document with its State Pension layer taken back out: the floor as it was before F1d. */
+function withoutSpLayer(doc) {
+  const L = doc && doc.layers;
+  if (!L || !L.sp) return doc;
+  const sp = L.sp;
+  const floorVals = L.floorVals.map((v, y) => { const age = L.ageNow + y; return age >= sp.fromAge ? Math.round(v - sp.annual * (age === sp.fromAge ? sp.firstYearRatio : 1)) : v; });
+  return { ...doc, layers: { ...L, sp: null, floorVals } };
+}
+
 /** The plan unlocked as a person would (when locked), then locked on LOCK: the digests of the document and the whole write. */
-function lockedOnce(raw) {
+function lockedOnce(raw, { spLayerOut = false } = {}) {
   try {
     let plan = asRead(raw, UNLOCK);
     if (plan.decisionTool && plan.decisionTool.settings && plan.decisionTool.settings.locked) {
@@ -66,6 +89,12 @@ function lockedOnce(raw) {
       const run = runForDocument(plan, { today: TODAY });
       const P = lockPatch(plan, { now: LOCK, run, entries: [] });
       if (!P.ok) return { drawing, refused: P.errors && P.errors.plan, fit: sha(P.fit || null) };
+      if (spLayerOut) {
+        const d = P.patch.planDocument;
+        if (!(d && d.layers && d.layers.sp && d.layers.sp.annual > 0)) return { drawing, noSpLayer: true };
+        const doc = withoutSpLayer(d);
+        return { drawing, doc: sha(doc), write: sha({ ...P.patch, planDocument: doc }) };
+      }
       return { drawing, doc: sha(P.patch.planDocument), write: sha(P.patch) };
     });
   } catch (e) { return { threw: String(e && e.message) }; }
@@ -102,9 +131,10 @@ if (process.env.UPDATE_LOCK_BEFORE === '1') {
     for (const c of CASES) {
       // (F2) a saver whose months to the stop are not whole years: the document it locks holds the pot at the stop counted to the month
       const py = partYearOf(asRead(c.raw, LOCK), LOCK);
-      it(c.name + (MOVED[c.name] ? ' (moves: ' + MOVED[c.name] + ')' : py ? ' (the document moves: ' + PART_YEAR + ')' : ''), () => {
+      const why = [MOVED[c.name], SP_FLOOR_MOVED[c.name]].filter(Boolean).join('; ');
+      it(c.name + (why ? ' (moves: ' + why + ')' : py ? ' (the document moves: ' + PART_YEAR + ')' : ''), () => {
         const was = BEFORE[c.name];
-        const now = lockedOnce(c.raw);
+        const now = lockedOnce(c.raw, { spLayerOut: !!SP_FLOOR_MOVED[c.name] });
         if (!was || was.drawing !== false) { expect(now.drawing, 'drawing as on the base commit').toBe(was ? was.drawing : undefined); return; }
         if (MOVED[c.name]) { expect(now.drawing).toBe(was.drawing); expect(now.doc).not.toBe(was.doc); expect(now.write).not.toBe(was.write); return; }
         if (py) { expect(now.drawing).toBe(was.drawing); onlyStopPotMoves(expect, now, was, ['doc', 'write', 'fit']); return; }

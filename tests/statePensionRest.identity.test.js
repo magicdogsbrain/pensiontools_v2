@@ -44,6 +44,7 @@ import { floorAt } from '../src/answers/plan/life.js';
 import { deriveTiming } from '../src/services/PlanTiming.js';
 import { spFor } from '../src/services/HouseholdService.js';
 import { spYearlyOf } from '../src/services/StatePensionStart.js';
+import { partYearOf, PART_YEAR } from './helpers/partYearMoves.js';
 
 const NOW = new Date(2026, 11, 16, 12);
 const FIXTURE = 'tests/fixtures/statePensionRest-before.json';
@@ -124,6 +125,15 @@ describe('1. the law’s months: nothing else moves', () => {
   for (const name of [...STILL, 'lateDated']) {
     it(name + ': every figure and word as before', () => {
       expect(BEFORE[name], 'written on the code before the change').toBeTruthy();
+      // (7.34.0) a saver whose months to the stop are not whole years (Sam, Pat): the pot at the stop now counts those months
+      // (tests/savingAndMovingTrue.test.js, item 3), so the run and the pots in the config and the plan move with it; the State
+      // Pension's own readings and every word are held as before
+      if (partYearOf(planOf(CASES[name]), NOW)) {
+        const { cfg, plan, run, ruinMc, coverage, medianLeft, ...sp } = counted(nowOf(name)); void cfg; void plan; void run; void ruinMc; void coverage; void medianLeft;
+        const { cfg: c0, plan: p0, run: r0, ruinMc: m0, coverage: v0, medianLeft: l0, ...sp0 } = counted(BEFORE[name]); void c0; void p0; void r0; void m0; void v0; void l0;
+        expect(sp, PART_YEAR).toEqual(sp0);
+        return;
+      }
       expect(counted(nowOf(name))).toEqual(counted(BEFORE[name]));
     }, 60000);
   }

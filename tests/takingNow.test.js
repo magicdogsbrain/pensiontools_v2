@@ -231,6 +231,26 @@ describe('4. the block\'s words', () => {
     expect(h).not.toContain(TAKE_REST_SENTENCE);
     expect(blockOf({ heldT: t, lasts: null, firstTaxYear: 2026 })).toEqual(t);
   });
+  it('an amount kept is the answer: every sentence says the two counts the right way round, and the try sits under the answer', () => {
+    // the page's own count is on the amount kept (932 short); the take row is the plan's own amounts (889 short)
+    const answer = side({ full: 68, short: 932, chance: 6.8, failYears: [{ taxYear: 2028, n: 500 }, { taxYear: 2029, n: 432 }] });
+    const setOut = side({ full: 111, short: 889, chance: 11.1, failYears: [{ taxYear: 2029, n: 889 }] });
+    const kept = K({ side: setOut, planAmounts: true, said: { monthly: 1900, rises: 'none', untilTaxYear: 2029 } });
+    const t = T({ plan: answer, onHeld: true, take: kept });
+    expect(takeShortLine(t)).toBe('Taking £1,900 a month, the same in pounds, until 2029/30, your plan pays in full in 68 of 1,000 futures; taking what it sets out, 111.');
+    expect(takeCountSentence(t, 1000)).toBe('If you took what your plan sets out, 43 fewer futures in 1,000 fall short than taking £1,900 a month, the same in pounds, until 2029/30.');
+    const h = heldTestHtml(t);
+    expect(h).toContain('Of the 889 futures that fall short taking what your plan sets out, half or more first fall short in 2029/30, the earliest year any does.');
+    expect(h).not.toContain('fall short taking it');
+    // the try was run on the amount kept: its sentence is against the answer, and its row is the answer's next row
+    const fall = side({ full: 60, short: 940, chance: 6 });
+    const tf = T({ plan: answer, onHeld: true, take: kept, fall: FA({ side: fall }) });
+    expect(fallCountSentence(tf, 1000)).toBe('After a fall, with the sale, 8 more futures in 1,000 fall short than without the sale.');
+    const rows = [...heldTestHtml(tf).matchAll(/data-rv-held-test-row="([a-z]+)"/g)].map((m) => m[1]);
+    expect(rows).toEqual(['plan', 'fall', 'take']);
+    // a typed amount, tested and not kept, reads as before
+    expect([...heldTestHtml(T({ fall: FA() })).matchAll(/data-rv-held-test-row="([a-z]+)"/g)].map((m) => m[1])).toEqual(['plan', 'take', 'fall']);
+  });
   it('In short gains the take row\'s count when it differs from the plan\'s; the section is titled by what it tests', () => {
     expect(takeShortLine(T())).toBe('Taking £3,000 a month until 2029/30, your plan pays in full in 976 of 1,000 futures; taking what it sets out, 1,000.');
     expect(takeShortLine(T({ take: K({ side: PLAN_SIDE }) }))).toBe(null);

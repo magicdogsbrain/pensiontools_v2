@@ -910,7 +910,9 @@ export function heldReplay(strategyId, p, startYear) {
   const rotate = strategyId === 'gilt-rotation' || !!H.sale;
   const cutAge = rotationCutAgeOf(p);
   const trigger = (p.params?.rotateTrigger > 0 ? p.params.rotateTrigger : 30) / 100;
-  const { ctx } = heldLadderCtx(base.plan, p, H, { rotate, cutAge, trigger, pensionDraw: normalisePensionDraw(p.pensionDraw) });
+  // an amount kept rides with what is held (`held.pensionDraw`), as stressTestStrategy and heldYearsWalk read it: a replay
+  // of the same plan takes the same amount
+  const { ctx } = heldLadderCtx(base.plan, p, H, { rotate, cutAge, trigger, pensionDraw: normalisePensionDraw(p.pensionDraw || (p.held && p.held.pensionDraw) || null) });
   const off = (startYear - 1871) * 12;
   const hist = getRtr();
   if (off < 0 || off + (ctx.N + 1) * 12 >= hist.length) return { tooShort: true };

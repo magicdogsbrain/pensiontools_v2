@@ -429,7 +429,10 @@ export function heldTestHtml(T, tryHtml = '', today = null) {
   const F = (sides.find((S) => !S.one) || sides[0] || T.plan).futures;
   const age = (sides[0] && sides[0].endAge) || T.plan.endAge;
   const left = (S) => (S.left ? rounded(S.left.middle) : '—');
-  const rowList = [...(T.held ? [['held', T.held, HELD_ROWS.held], ['plan', T.plan, HELD_ROWS.plan]] : [['plan', T.plan, T.onHeld ? HELD_ROWS.held : HELD_ROWS.own]]), ...(K ? [['take', K.side, takeRowLabel(K)]] : []), ...(Fa ? [['fall', Fa.side, fallRowLabel(Fa)]] : [])];
+  const rowList = [...(T.held ? [['held', T.held, HELD_ROWS.held], ['plan', T.plan, HELD_ROWS.plan]] : [['plan', T.plan, T.onHeld ? HELD_ROWS.held : HELD_ROWS.own]]), ...(K ? [['take', K.side, takeRowLabel(K)]] : [])];
+  // the try's row follows the row it was run over: with an amount kept that is the page's answer (the first row), not the
+  // plan's-amounts row
+  if (Fa) rowList.splice(K && K.planAmounts ? 1 : rowList.length, 0, ['fall', Fa.side, fallRowLabel(Fa)]);
   const rows = rowList.map(([k, S, label]) => '<tr data-rv-held-test-row="' + k + '"><td>' + esc(label) + '</td><td>' + esc(countCell(S, F)) + '</td><td>' + esc(left(S)) + '</td></tr>');
   let h = table(['', 'Paid in full to ' + age, 'Left at ' + age + ', middle future'], rows, ' data-rv-held-test="1"');
   if (T.held && T.plan.one) h += '<p class="hint">' + esc('If you held what your plan holds, nothing would move with markets, so every future would be the same.') + '</p>';
@@ -441,7 +444,7 @@ export function heldTestHtml(T, tryHtml = '', today = null) {
   }
   if (K) {
     h += '<p data-rv-take-count="1">' + esc(takeCountSentence(T, F)) + '</p>';
-    const when = whenSentenceOf(K.side, K.differs ? 'as you hold it and take it' : 'taking it');
+    const when = whenSentenceOf(K.side, K.planAmounts ? 'taking what your plan sets out' : K.differs ? 'as you hold it and take it' : 'taking it');
     if (when) h += '<p data-rv-take-when="1">' + esc(when) + '</p>';
     h += '<p data-rv-take-beside="1">' + esc(takeBesideSentence(K)) + '</p>';
   }
@@ -524,13 +527,15 @@ const answerWordsOf = (T) => (T.held || T.onHeld ? 'as you hold it' : 'as your p
 /** The take row against the page's answer: 7.28.0's sentence, extended. */
 export function takeCountSentence(T, F) {
   const K = T.take;
+  // an amount kept is the page's answer and this row is the plan's own amounts: said that way round
+  if (K.planAmounts) return compareWords(K.side, answerSideOf(T), F, TAKE_PLAN_ROW, 'taking ' + takeAmountWords(K.said));
   return compareWords(K.side, answerSideOf(T), F, 'Taking ' + takeAmountWords(K.said), answerWordsOf(T) + ', taking what your plan sets out');
 }
 
 /** The try's row against the row above it. */
 export function fallCountSentence(T, F) {
   const Fa = T.fall;
-  const above = Fa.over === 'take' ? T.take.side : Fa.over === 'held' ? T.held : T.plan;
+  const above = Fa.over === 'take' ? (T.take.planAmounts ? answerSideOf(T) : T.take.side) : Fa.over === 'held' ? T.held : T.plan;
   return compareWords(Fa.side, above, F, 'After a fall, with the sale', 'without the sale');
 }
 
@@ -654,7 +659,9 @@ export function takeShortLine(T) {
   const S = T.take.side;
   const sides = [T.held, S, T.fall && T.fall.side].filter(Boolean);
   const F = (sides.find((x) => !x.one) || S).futures;
-  const a = F - shortOutOf(S, F), b = F - shortOutOf(answerSideOf(T), F);
+  // with an amount kept the page's answer is the count on it, and the take row is the plan's own amounts
+  const said = T.take.planAmounts ? answerSideOf(T) : S, set = T.take.planAmounts ? S : answerSideOf(T);
+  const a = F - shortOutOf(said, F), b = F - shortOutOf(set, F);
   if (a === b) return null;
   return 'Taking ' + takeAmountWords(T.take.said) + ', your plan pays in full in ' + n0(a) + ' of ' + n0(F) + ' futures; taking what it sets out, ' + n0(b) + '.';
 }

@@ -15,7 +15,7 @@ import { kimPlan, KIM_OPEN } from './helpers/kimHeld.js';
 import { contextFor } from '../src/reading/context.js';
 import { enginePlanOf } from '../src/reading/gather.js';
 import { testTodayOf, runWithHeld } from '../src/reading/testToday.js';
-import { stressTestStrategy } from '../src/strategies/stressTest.js';
+import { stressTestStrategy, heldReplay } from '../src/strategies/stressTest.js';
 import { heldYearsOf } from '../src/reading/heldYears.js';
 import { heldYearsHtml as heldYearsHtmlOf, heldYearsLead, HELD_YEARS_LEAD } from '../src/ui/heldYearsView.js';
 import { ladderPosition } from '../src/services/LadderPosition.js';
@@ -265,6 +265,18 @@ describe('what you take: a kept take is what every test from today runs on (seco
     const words = (h) => String(h).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
     if (YT.near) expect(words(heldYearsHtmlOf(YT))).toMatch(YT.near.take === 'all' ? /repays, you take £/ : YT.near.take === 'some' ? /repays, you take, and then your plan takes, £/ : /repays, your plan takes £/);
     if (Y.near) expect(words(heldYearsHtmlOf(Y))).toMatch(/repays, your plan takes £/);
+  });
+  it('a past market replayed takes the same amount: kept with what is held, or handed in beside it, one walk', () => {
+    // (7.38.0) the replay of a named start read no amount kept with what is held, so its years were the plan's amounts under
+    // a count made on £1,900 a month
+    const p = build(TT.settings);
+    const { pensionDraw, ...heldOnly } = TT.held.held;
+    const kept = heldReplay(TT.settings.strategyId, { ...p, held: TT.held.held }, 1973);
+    const beside = heldReplay(TT.settings.strategyId, { ...p, held: heldOnly, pensionDraw }, 1973);
+    const none = heldReplay(TT.settings.strategyId, { ...p, held: heldOnly }, 1973);
+    expect(kept).toBeTruthy();
+    expect(JSON.stringify(kept)).toBe(JSON.stringify(beside));
+    expect(JSON.stringify(kept)).not.toBe(JSON.stringify(none));
   });
   it('a plan with no kept take carries none', () => {
     expect(T.take).toBeNull();

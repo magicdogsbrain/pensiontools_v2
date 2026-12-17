@@ -328,11 +328,17 @@ describe('the pension figure: the newer of the monthly record and What you hold,
 });
 
 describe('the sentence when the band has not opened', () => {
-  it('April of year 0: at the start of the plan, priced on the starting figure', () => {
+  it('April of year 0: at the start of the plan, tested on the starting figure (priced on, on a document that names no way)', () => {
     const w = whereAmI(makeDoc({ isa: 0, cones: pvCones }), { today: at(2026, 4, 20), history: [record('2026-04', 400000, 200000, 95000, { taxYear: '26/27' })] });
     expect(w.pot.verdict).toBe('start');
-    // retaken in 7.12.0: "Your pot:", as the simple view says it (prices have not moved, so one figure)
-    expect(strip(w)).toContain('Your pot: £695,000 at the start of the plan, priced on £700,000; the band opens as the year goes on. From your record, April 2026.');
+    // retaken in 7.12.0: "Your pot:", as the simple view says it (prices have not moved, so one figure); (7.35.0) "tested on" on
+    // a way that holds pots, as its document says its pots (PlanDocument.testedNotPriced)
+    expect(strip(w)).toContain('Your pot: £695,000 at the start of the plan, tested on £700,000; the band opens as the year goes on. From your record, April 2026.');
+    const b = whereAmI(makeDoc({ id: 'buckets-in-order', isa: 0, cones: pvCones }), { today: at(2026, 4, 20), history: [record('2026-04', 400000, 200000, 95000, { taxYear: '26/27' })] });
+    expect(strip(b)).toContain('at the start of the plan, tested on £700,000;');
+    const none = whereAmI(makeDoc({ id: '', isa: 0, cones: pvCones }), { today: at(2026, 4, 20), history: [record('2026-04', 400000, 200000, 95000, { taxYear: '26/27' })] });
+    expect(none.pot.verdict).toBe('start');
+    expect(strip(none)).toContain('Your pot: £695,000 at the start of the plan, priced on £700,000; the band opens as the year goes on.');
   });
   it('a plan whose year 0 is next April: the reading is "start", but the strip gives no verdict — the plan\'s to-do instead (7.3.3)', () => {
     const w = whereAmI(makeDoc({ isa: 0, cones: pvCones, firstTaxYear: 2027 }), { today: at(2026, 10, 20), history: [record('2026-10', 400000, 200000, 95000, { taxYear: '26/27' })] });

@@ -76,7 +76,9 @@ export function readingsOf(plan) {
     figures: base && !base.threw ? base.figures : base,
     lead: base && !base.threw ? safe(() => figuresLead(base)) : null,
     stressWords: ss && !ss.threw ? safe(() => text(startSummaryHtml(ss, { locked: isLocked(plan), now: NOW }))) : null,
-    docHeader: plan.planDocument ? safe(() => text(planDocumentHeaderHtml(plan.planDocument))) : null
+    // (7.35.0) a document of a way that holds pots, or one that records what was held, says its pots "Tested on"
+    // (PlanDocument.testedNotPriced): read as the tree these digests came from said it, "Priced on"
+    docHeader: plan.planDocument ? safe(() => text(planDocumentHeaderHtml(plan.planDocument)).replace(/Tested on(?=£)/g, 'Priced on')) : null
   });
 }
 

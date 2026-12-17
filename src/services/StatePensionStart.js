@@ -191,6 +191,26 @@ export function spAgeOnDayOf(settings, day, now = new Date()) {
   return { years, months, words: spAgeWords(years, months) };
 }
 
+/**
+ * (7.36.0, one clock) The age a plan's State Pension is said to start at, beside a line whose figure the plan's years count
+ * (the strategy card's "Guaranteed", the one answer's "until your State Pension starts at …"): with a date saved and not yet
+ * reached, the age on that day (spAgeOnDayOf, as Settings, the life line, the quick saving answer and the Review say it);
+ * with none saved, the law's age with its months (spStartOf) where it has months. null when it is being paid on `now` or no
+ * other words are due. Words only, made where they are said: never stored on a run's plan or in a plan document.
+ */
+export function spAgeSaidOf(settings, now = new Date()) {
+  const s = settings || {};
+  const at = now instanceof Date ? now : new Date(now);
+  const saved = savedDayOf(s);
+  if (saved) {
+    if (Number.isFinite(at.getTime()) && saved <= isoOf(at)) return null;
+    const a = spAgeOnDayOf(s, saved, at);
+    return a ? a.words : null;
+  }
+  const st = spStartOf(s, at);
+  return st && st.months > 0 && st.ageWords ? st.ageWords : null;
+}
+
 export function spStartOf(settings, now = new Date()) {
   const s = settings || {};
   const ageRec = Math.floor(+s.currentAge || 0);

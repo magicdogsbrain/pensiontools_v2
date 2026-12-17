@@ -34,7 +34,7 @@ describe('the age on a day by the plan’s count of the age', () => {
 });
 
 describe('Jo’s saved date, 9 June 2029: the age on the day on every page', () => {
-  it('Settings, the life line and the income that comes anyway say 65 and 8 months', () => at(JO_OPEN, () => {
+  it('Settings and the life line say 65 and 8 months; the run keeps no words of its own for it', () => at(JO_OPEN, () => {
     const L = joPlan();
     expect(text(spLineHtml(L, { now: JO_OPEN }))).toContain('from age 65 and 8 months (tax year 2029/30)');
     const marks = (lifeTimelineOf(L, { now: JO_OPEN }).marks || []).filter((m) => m.kind === 'statePension');
@@ -42,7 +42,11 @@ describe('Jo’s saved date, 9 June 2029: the age on the day on every page', () 
     const sp = statePensionOf(L, { now: JO_OPEN });
     expect([sp.startAge, sp.startAgeWords, sp.taxYear]).toEqual([66, '65 and 8 months', 2029]);   // the plan year's age, a figure, stays
     const s = effectiveStressSettings(L, { now: JO_OPEN });
-    expect(incomeAnywayWords(enginePlanOf({ settings: s, now: JO_OPEN.toISOString() }))).toContain('State Pension (from age 65 and 8 months)');
+    // the engine's plan stores no words for a saved date (a plan document holds what the run holds): its own line counts plan
+    // years, as before; the pages that say the date say the age on it
+    const p = enginePlanOf({ settings: s, now: JO_OPEN.toISOString() });
+    expect(p.spAgeWords).toBeUndefined();
+    expect(incomeAnywayWords(p)).toContain('State Pension (from age 66)');
   }));
 });
 

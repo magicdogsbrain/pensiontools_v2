@@ -100,12 +100,16 @@ export const RELEASES = [
       '“Are you paying in enough?” counts the months to the day you stop work, as your plan’s own test does, so the two give the same chance.',
       'A State Pension already being paid says so on the life line and in the income that comes in anyway (“has been paid since…”, “being paid now”), and the life line gives the same starting age as Settings.',
       'The Review says why a gilt ladder locked earlier pays more than the income step wherever it gives the plan’s month.',
+      'In a year when a lump sum pays part of your income, the pages say where the rest comes from (your pension, the lump sum, the State Pension and other income, in pounds) beside the month paid from your pension.',
+      'Moving, for a gilt ladder with rotation that is not locked yet, lists the years up to the rotation’s age as paid by their rungs. Later years are said separately, because the rotation may sell those rungs after a fall, and they are no longer counted in the page’s totals.',
+      'A chance of being paid in full is said the same way on every page, to one decimal place.',
       'Plans that hold pots say they were tested on them, not priced on them.'
     ],
     corrections: [
       'Gold and trend funds kept in a month’s record were left out of your pension’s total on the Review, in what has changed, in History’s surplus and in the test from today. The total, the change since your last record and the chance could all read short by them.',
       'On the day of a lock, a plan document could give a different count from the Review for the same plan, read as a list of gilts to buy when you already held them, and refuse the lock.',
       'This period could count a future or two differently from the Review.',
+      'On a plan still saving whose gilt ladder is bought when you stop, the Review gave two different counts of the futures that fall short. The futures whose pots cannot buy the ladder and those that bought it and fell short later now add up to the one count.',
       'A plan document read on a later day called its ladder’s cost “today’s”. It now names the day it was worked out.',
       'Settings’ yearly State Pension box could show the weekly figure times 52 while the plan counted another figure. It now shows the figure the plan counts.',
       'A yearly rise in what you pay in fell in different months depending on the day you looked. It now falls on your plan’s own years.',
@@ -139,7 +143,7 @@ export const RELEASES = [
     ],
     notes: [
       'The arithmetic of the saving years changed (“Are you paying in enough?” counts the months, and a yearly rise in what you pay in falls on your plan’s years), so the engine version is now 6.44.0. A plan document locked earlier keeps the version and the figures it was locked with.',
-      'Still being put right: “Are you paying in enough?” rounds a State Pension age given in years and months up to the next whole year, so it can still differ slightly from your plan’s own test. A saved State Pension date can be said with the age you reach in that tax year, not your age on the day. On Pots & Valves, History’s plan still raises its month by a set yearly rise, not by the price rises you entered. A plan document’s ladder is costed at your plan’s yield, while the gilts you hold are set against it at the latest gilt prices we hold: the document says which is which.'
+      'Still being put right: “Are you paying in enough?” rounds a State Pension age given in years and months up to the next whole year, so it can still differ slightly from your plan’s own test. A saved State Pension date can be said with the age you reach in that tax year, not your age on the day. On Pots & Valves, History’s plan still raises its month by a set yearly rise, not by the price rises you entered. A plan document’s ladder is costed at your plan’s yield, while the gilts you hold are set against it at the latest gilt prices we hold: the document says which is which. When a tax year is entered part-way with nothing recorded yet, Monthly Entry spreads the year’s income over the months left, while History and the Review say it over twelve.'
     ],
     affects(scenario) {
       const sc = scenario && typeof scenario === 'object' ? scenario : {};

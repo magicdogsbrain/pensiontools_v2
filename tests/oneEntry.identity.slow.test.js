@@ -10,14 +10,22 @@
  * Only what is named moves (MOVES): every other plan reads exactly as before.
  * Every person and figure is made up.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+// (the join with the one clock) the digests before were written on main at 7.36.0, before the one clock's moves: the State
+// Pension's first-year share by its weeks to 5 April and the State Pension in a tax year in that year's money, each put back
+// as it was counted (tests/helpers/spShareAsBefore.js, spMoneyAsBefore.js), so this test proves only the one entry's moves;
+// the one clock's are held to tests/oneClock.identity.test.js and tests/oneClock/spInYearMoney.test.js
+vi.mock('../src/utils/StatePensionUtils.js', async (orig) => (await import('./helpers/spMoneyAsBefore.js')).spMoneyAsBefore((await import('./helpers/spShareAsBefore.js')).spShareAsBefore(await orig())));
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { upgradeScenario } from '../src/firebase/scenarioMigration.js';
 import { upToDateSeed } from './helpers/upToDateSeed.js';
 import { alexPlan } from './helpers/alexPots.js';
-import { readingsOf } from './helpers/pageReadings.js';
+import { readingsOf as readingsNow } from './helpers/pageReadings.js';
+import { toldAsBefore } from './helpers/toldAsBefore.js';
+// (one clock) the sentences that now tell where they asked, and the Review's line on what its step counts, put back as they were
+const readingsOf = async (plan, now) => toldAsBefore(await readingsNow(plan, now));
 import { patPlan, patWithoutList, PAT_OPEN } from './helpers/patHeld.js';
 import { kimPlan, KIM_OPEN } from './helpers/kimHeld.js';
 

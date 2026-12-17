@@ -17,6 +17,7 @@
 
 import { monthsWords } from './MonthFill.js';
 import { stoppedWorkOf } from './PlanTiming.js';
+import { taxKeyYear } from '../utils/DateUtils.js';
 import { beforeOf, BEFORE_KINDS } from './PlanClosed.js';
 import { TAKEN_LABELS } from '../reading/takenThisYear.js';
 
@@ -59,8 +60,8 @@ export function addMonths(m, n) {
   return Math.floor(t / 12) + '-' + String((t % 12) + 1).padStart(2, '0');
 }
 
-/** '26/27' (or '2026/27') → 2026. */
-const yearOfKey = (key) => { const a = parseInt(String(key).split('/')[0], 10); return Number.isFinite(a) ? (a < 100 ? 2000 + a : a) : NaN; };
+/** '26/27' (or '2026/27') → 2026, read by today's year, or `near` (F1d, DateUtils.taxKeyYear: never 20xx guessed). */
+const yearOfKey = (key, near) => taxKeyYear(key, near);
 
 /**
  * A tax year as it was set up (the Decision tool's `taxYears[key]`, key '26/27'): `from` the month the set-up runs from
@@ -116,7 +117,7 @@ export function firstPaymentMonth(plan, { now = new Date(), settings = null } = 
   const rec = (Array.isArray(dt.history) ? dt.history : []).map((h) => (h && typeof h.date === 'string' ? h.date.slice(0, 7) : null)).filter((m) => m && YM.test(m)).sort()[0] || null;
   const tys = dt.taxYears && typeof dt.taxYears === 'object' ? dt.taxYears : {};
   const setUp = Object.keys(tys).filter((k) => tys[k] && tys[k].yearSetupComplete).map((k) => {
-    const Y = yearOfKey(k);
+    const Y = yearOfKey(k, now.getFullYear());
     if (!Number.isFinite(Y)) return null;
     const sm = Number(tys[k].startMonth);
     return addMonths(Y + '-04', Number.isFinite(sm) && sm >= 1 && sm <= 12 ? (sm + 8) % 12 : 0);

@@ -50,6 +50,7 @@ import { closedReading, beforeReading } from '../services/PlanClosedReading.js';
 import { normaliseHoldings } from '../services/HoldingsRecord.js';
 import { uniqueName } from '../services/PlanFromSeed.js';
 import { taxYearLabel, deriveTiming, taxYearOfMonth } from '../services/PlanTiming.js';
+import { taxKeyYear } from '../utils/DateUtils.js';
 import { laterDraftSentence } from '../services/PlanMove.js';
 import { laterDraftReading } from '../services/PlanReading.js';
 import { storedPlanName, shownPlanName } from '../services/PlanName.js';
@@ -211,7 +212,7 @@ export async function taxYearTabsFor(years, doc) {
   const add = doc && doc.querySelector('.tax-year-add-btn'); if (add) add.style.display = c ? 'none' : '';
   if (!c) return years;
   const last = taxYearOfMonth(c);
-  return (Array.isArray(years) ? years : []).filter((k) => { const a = parseInt(String(k), 10); return !Number.isFinite(a) || (a < 100 ? 2000 + a : a) <= last; });
+  return (Array.isArray(years) ? years : []).filter((k) => { const Y = taxKeyYear(k, last); return !Number.isFinite(Y) || Y <= last; });   // (F1d) read by its last year
 }
 
 /** The Household page's partner picker (index.html's hhPartnerSelect): on a closed plan it is read, not changed. */

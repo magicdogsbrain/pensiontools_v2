@@ -208,15 +208,18 @@ export function calculateStatePensionForTaxYear(params) {
   }
 
   const spStartTaxYear = getTaxYear(startDate);
-  const taxYearStart = getTaxYearStart(taxYear);
-  const taxYearEnd = getTaxYearEnd(taxYear);
+  // (F1d) every 'YY/YY' key read by the State Pension's own four-digit year (DateUtils.taxKeyYear), never a guessed century:
+  // a set-up from 2050/51 is 2050, not 1950
+  const near = startDate.getFullYear();
+  const taxYearStart = getTaxYearStart(taxYear, near);
+  const taxYearEnd = getTaxYearEnd(taxYear, near);
 
   // Compare tax years CHRONOLOGICALLY, not lexicographically.
   // Tax years are 'YY/YY' strings; a plain string sort places e.g. '70/71'
   // after '26/27', which would wrongly treat a 1970 date as the year 2070.
   // getTaxYearStart resolves the real calendar year, so sort by that.
   const sortedYears = [...new Set([spStartTaxYear, taxYear, ...Object.keys(taxYearConfigs)])]
-    .sort((a, b) => getTaxYearStart(a).getTime() - getTaxYearStart(b).getTime());
+    .sort((a, b) => getTaxYearStart(a, near).getTime() - getTaxYearStart(b, near).getTime());
   const spStartIndex = sortedYears.indexOf(spStartTaxYear);
   const currentIndex = sortedYears.indexOf(taxYear);
 

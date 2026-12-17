@@ -6,7 +6,7 @@
  * is re-exported here unchanged; this file keeps what reads the repositories.
  */
 
-import { getTaxYear, parseMonth } from '../utils/DateUtils.js';
+import { getTaxYear, parseMonth, taxKeyYear } from '../utils/DateUtils.js';
 import { DECISION_ASSUMED_CPI } from './InflationModel.js';
 import {
   getTaxYearConfigAsync,
@@ -65,7 +65,8 @@ export async function shouldShowWizard(selectedMonth) {
  */
 export async function getPreviousYearCpi(taxYear) {
   const allTaxYears = await getAllTaxYearsAsync();
-  const sortedTaxYears = Object.keys(allTaxYears).sort();
+  // (F1d) in the order of the years they are (DateUtils.taxKeyYear), never by their two digits
+  const sortedTaxYears = Object.keys(allTaxYears).sort((a, b) => taxKeyYear(a) - taxKeyYear(b));
 
   const currentIndex = sortedTaxYears.indexOf(taxYear);
 

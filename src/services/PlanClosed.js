@@ -29,6 +29,7 @@
  *
  * Pure: no storage, no DOM, no clock of its own.
  */
+import { taxKeyYear } from '../utils/DateUtils.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;
@@ -201,8 +202,7 @@ export function closedPlanRefusal(plan, data) {
     const ty0 = isObj(before.taxYears) ? before.taxYears : {}, ty1 = isObj(after.taxYears) ? after.taxYears : {};
     const lastTaxYear = taxYearOf(c);
     for (const key of new Set([...Object.keys(ty0), ...Object.keys(ty1)])) {
-      const a = parseInt(String(key).split('/')[0], 10);
-      const Y = Number.isFinite(a) ? (a < 100 ? 2000 + a : a) : NaN;
+      const Y = taxKeyYear(key, lastTaxYear);   // (F1d) read by the plan's own last tax year, never 20xx guessed
       if (Number.isFinite(Y) && Y > lastTaxYear && text(ty0[key]) !== text(ty1[key])) bad.push('decisionTool.taxYears.' + key);
     }
   }

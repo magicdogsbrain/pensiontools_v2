@@ -699,7 +699,7 @@ export function whereAmI(doc, { today = new Date(), history = [], potsToday = nu
   // (7.32.0) what was taken, by the one reader every page says it with (src/reading/takenThisYear.js): `drawn` is the income
   // this tax year before tax — from the pots (pension, ISAs, ordinary account) and other income — and `said` moves with it,
   // so the difference from what the months said is the pension's alone, as before
-  const tt = takenThisYearOf(history, { key });
+  const tt = takenThisYearOf(history, { year: taxYearStartOf(today) });   // (F1d) the year itself, never its key's two digits
   const drawn = Math.round(tt.income);   // to the pound, as `drawn` always was
   const sayExtra = drawn - tp.taken;
   // The pot against the band (6.20.1): the same accounts, read at the same point in the plan — see potReading.

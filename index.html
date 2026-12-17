@@ -4251,7 +4251,7 @@
 
     // State Pension date validation (guards against entering a date of birth)
     import { validateStatePensionDate, spSimConfigFromSettings } from './src/utils/StatePensionUtils.js';
-    import { spPlanYearsOf, bridgeAgeDefaultOf, spYearlyOf } from './src/services/StatePensionStart.js'; import { guaranteedAtYear as guaranteedAtYearOf } from './src/answers/plan/spend.js';   // (F1d) the State Pension a plan year counts, from the one reader
+    import { spPlanYearsOf, bridgeAgeDefaultOf, spYearlyOf } from './src/services/StatePensionStart.js'; import { taxKeyYear } from './src/utils/DateUtils.js'; import { guaranteedAtYear as guaranteedAtYearOf } from './src/answers/plan/spend.js';   // (F1d) the State Pension a plan year counts, from the one reader
     import { ladderPosition, taxYearOf, borrowedFloorStatus, documentLadder, ladderForDisplay, firstRungOf, ladderMonthAdvice, ladderCheckWords, startsOnOf, setUpAgainstPlanWords } from './src/services/LadderPosition.js'; import { TAKEN_LABELS } from './src/reading/takenThisYear.js';
     import { deriveTiming, migrateTiming, describeTiming, taxYearLabel, planYearOf, taxYearStartOf, decisionAnchorYear, staleDraft, staleDraftMessage, startYearChoices, stoppedWorkOf, taxYearOfMonth } from './src/services/PlanTiming.js';
     import { recordMovesOf, RECORD_MOVE_WORDS } from './src/services/PlanRuleWords.js';   // History: what the plan's rule did, as the live month reads it (step F5)
@@ -12167,11 +12167,15 @@
 
       const taxYears = await getAllTaxYearsAsync();
       const decisionSettings = await getDecisionSettingsAsync();
-      const sortedYears = Object.keys(taxYears).sort();
+      // (F1d) the keys in the order of the years they are, read by today's year (DateUtils.taxKeyYear), never by their two
+      // digits ('99/00' comes before '00/01')
+      const keyNear = undefined;
+      const byYear = (a, b) => taxKeyYear(a, keyNear) - taxKeyYear(b, keyNear);
+      const sortedYears = Object.keys(taxYears).sort(byYear);
 
       // Generate tabs for existing years plus future years (up to 40 total)
       const currentTaxYear = getCurrentTaxYear();
-      const allYears = await taxYearTabsFor(generateTaxYearRange(sortedYears, currentTaxYear, 40), document);   // none after a closed plan's close (6.56.0)
+      const allYears = await taxYearTabsFor(generateTaxYearRange(sortedYears, currentTaxYear, 40, keyNear), document);   // none after a closed plan's close (6.56.0)
 
       // Render year tabs
       let tabsHtml = '';
@@ -12235,12 +12239,11 @@
     }
 
     // Generate range of tax years
-    function generateTaxYearRange(existingYears, currentYear, maxYears) {
+    function generateTaxYearRange(existingYears, currentYear, maxYears, keyNear) {
       const years = new Set(existingYears);
 
-      // Parse current year
-      const [startShort] = currentYear.split('/').map(Number);
-      const startFull = startShort < 50 ? 2000 + startShort : 1900 + startShort;
+      // Parse current year: (F1d) today's key read by today's year, never a guessed century
+      const startFull = taxKeyYear(currentYear);
 
       // Add current year and next few years
       for (let i = 0; i < maxYears && years.size < maxYears; i++) {
@@ -12249,7 +12252,7 @@
         years.add(`${String(y1).slice(-2)}/${String(y2).slice(-2)}`);
       }
 
-      return Array.from(years).sort();
+      return Array.from(years).sort((a, b) => taxKeyYear(a, keyNear) - taxKeyYear(b, keyNear));
     }
 
     // Render detail view for a specific tax year
@@ -12540,8 +12543,8 @@
     // Trigger wizard for a specific year
     window.triggerWizardForYear = async function(taxYear) {
       // Parse tax year to get April of that year
-      const [startYearShort] = taxYear.split('/').map(Number);
-      const startYear = startYearShort < 50 ? 2000 + startYearShort : 1900 + startYearShort;
+      // (F1d) the key read by today's year (DateUtils.taxKeyYear), never a guessed century
+      const startYear = taxKeyYear(taxYear);
       const month = `${startYear}-04`; // April of that tax year
 
       // Set month selector and trigger decision (bug fix: the input is #entryMonth — the old

@@ -55,6 +55,7 @@
  * alone, and DecisionService.saveDecision carries the marks onto the record.
  */
 import { calculateTax } from './TaxCalculator.js';
+import { taxKeyYear } from '../utils/DateUtils.js';
 
 export const MONTH_NAMES = Object.freeze(['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']);
 
@@ -75,16 +76,27 @@ export function monthLabel(ym) {
   return (MONTH_NAMES[m - 1] || ym) + ' ' + y;
 }
 
-/** '2026/27' for the Decision tool's key '26/27'. */
-export function yearWords(key) {
+/**
+ * '2026/27' for the Decision tool's key '26/27'. (F1d) The key is read by `near` — a year or a 'YYYY-MM' month it belongs
+ * with, else today's year (DateUtils.taxKeyYear) — so '69/70' is 2069/70, '99/00' 2099/00 and '90/91' 1990/91 in a plan of
+ * the 1990s, never 20xx guessed.
+ */
+export function yearWords(key, near) {
   const k = KEY.exec(String(key || ''));
-  return k ? '20' + k[1] + '/' + k[2] : String(key || '');
+  return k ? taxKeyYear(key, nearYear(near)) + '/' + k[2] : String(key || '');
 }
 
-/** The April a tax year starts in, 'YYYY-MM', from its key ('26/27' → '2026-04'); null for anything else. */
-export function aprilOf(key) {
+/** The April a tax year starts in, 'YYYY-MM', from its key ('26/27' → '2026-04', read by `near`); null for anything else. */
+export function aprilOf(key, near) {
   const k = KEY.exec(String(key || ''));
-  return k ? '20' + k[1] + '-04' : null;
+  return k ? taxKeyYear(key, nearYear(near)) + '-04' : null;
+}
+
+/** A year, or the year of a 'YYYY-MM' month: what a key is read by; undefined (today's) otherwise. */
+function nearYear(near) {
+  if (typeof near === 'number' && near > 0) return near;
+  const m = /^(\d{4})-\d{2}/.exec(String(near || ''));
+  return m ? +m[1] : undefined;
 }
 
 const monthOf = (h) => (h && typeof h.date === 'string' && YM.test(h.date.slice(0, 7)) ? h.date.slice(0, 7) : null);
@@ -170,13 +182,14 @@ export function countWords(n) {
  * a set-up whose months left are twelve counts nothing received before it. Null for a year not set up, or set up from April.
  * @param {string} key  the tax year's key ('26/27')
  * @param {object} config  its settings
+ * @param {string|number} [near]  a month or year the key belongs with (F1d, aprilOf)
  * @returns {{ key, setUpMonth, months: string[], gross, tax, taxEntered: boolean,
  *   byMonth: Object<string, { gross: number, tax: number, taxToDate: number }> }|null}
  */
-export function setUpShares(key, config) {
+export function setUpShares(key, config, near) {
   if (!isSetUp(config)) return null;
   const start = Number(config.startMonth);
-  const april = aprilOf(key);
+  const april = aprilOf(key, near);   // (F1d) read by the month it is set up for, never 20xx guessed
   if (!april || !Number.isInteger(start) || start < 1 || start > 12) return null;
   const k = inYear(start);
   if (!k) return null;
@@ -248,8 +261,9 @@ export function historyForEngine(history, taxYears) {
  */
 export function earliestFillMonth(history, taxYears, planStart = null) {
   const first = (Array.isArray(history) ? history : []).map(monthOf).filter(Boolean).sort()[0] || null;
-  const aprils = Object.keys(taxYears || {}).filter((k) => isSetUp(taxYears[k])).map(aprilOf).filter(Boolean).sort();
   const start = typeof planStart === 'string' && YM.test(planStart) ? planStart : null;
+  // (F1d) each key read by the plan's own first month, else its first record's (aprilOf), never 20xx guessed
+  const aprils = Object.keys(taxYears || {}).filter((k) => isSetUp(taxYears[k])).map((k) => aprilOf(k, start || first)).filter(Boolean).sort();
   return [first, aprils[0], start].filter(Boolean).sort()[0] || null;
 }
 
@@ -271,7 +285,7 @@ export function planFillStart(firstTaxYear, stopMonth = null) {
  */
 function nothingBeforeSetUp(ym, key, config) {
   if (!beforeSetUp(ym, config)) return false;
-  const s = setUpShares(key, config);
+  const s = setUpShares(key, config, ym);
   return !s || (!(s.gross > 0) && !(s.tax > 0));
 }
 
@@ -332,7 +346,7 @@ export function fillOffer(history, chosen, o = {}) {
     months.push(m);
     if (!yearOf || !beforeSetUp(m, cfg)) continue;
     let s = setUp.find((x) => x.key === key);
-    if (!s) { const all12 = setUpShares(key, cfg); if (!all12) continue; s = { ...all12, filled: [] }; setUp.push(s); }
+    if (!s) { const all12 = setUpShares(key, cfg, m); if (!all12) continue; s = { ...all12, filled: [] }; setUp.push(s); }
     s.filled.push(m);
     shares[m] = s.byMonth[m];
   }
@@ -373,7 +387,7 @@ const pounds = (v) => '£' + Math.round(v).toLocaleString('en-GB');
  * @param {{ key, setUpMonth, months, gross, tax, taxEntered, byMonth, filled: string[] }} s  setUpShares, with the months filled
  */
 export function setUpWords(s) {
-  const year = yearWords(s.key), from = monthLabel(s.setUpMonth), filled = Array.isArray(s.filled) && s.filled.length ? s.filled : s.months;
+  const year = yearWords(s.key, s.setUpMonth), from = monthLabel(s.setUpMonth), filled = Array.isArray(s.filled) && s.filled.length ? s.filled : s.months;
   const taxed = Math.round(s.tax) > 0, one = filled.length === 1;
   const taxPart = s.taxEntered
     ? (taxed ? ', with ' + pounds(s.tax) + ' of tax on it' : ', with no tax on it')
@@ -395,7 +409,7 @@ export function setUpWords(s) {
  * Then how to set that year up.
  */
 export function notSetUpWords(key, month, boxMonth, planStart = null) {
-  const april = aprilOf(key), year = yearWords(key);
+  const april = aprilOf(key, month), year = yearWords(key, month);
   const stop = boxMonth
     ? ' is not set up, so the fill stops before ' + monthLabel(month) + ', and ' + monthLabel(boxMonth) + ' will not be recorded either until ' + year + ' is set up'
     : ' is not set up, so the months from ' + monthLabel(month) + ' cannot be filled in until it is';
@@ -432,9 +446,9 @@ export function refusedMonthWords(history, ym, taxYears, taxYearOf) {
   const key = typeof taxYearOf === 'function' && taxYears ? taxYearOf(ym) : null;
   const cfg = key ? taxYears[key] : null;
   if (!beforeSetUp(ym, cfg)) return '';
-  const s = setUpShares(key, cfg);
+  const s = setUpShares(key, cfg, ym);
   if (!s) return '';
-  const from = monthLabel(s.setUpMonth), year = yearWords(key);
+  const from = monthLabel(s.setUpMonth), year = yearWords(key, ym);
   if (!(s.gross > 0) && !(s.tax > 0)) {
     return month + ' comes before your ' + year + ' set-up: you set the year up from ' + from + ' with nothing received before then. If you did draw from your pension in '
       + month + ', set the year up again from an earlier month (Tax Years, Reconfigure via Wizard), then press Calculate with that month in the box.';
@@ -515,8 +529,8 @@ export function savingProgress(k, total) {
 export function fillStoppedWords(written, boxMonth, stopMonth, stopKey) {
   const head = written ? 'Recorded ' + countWords(written) + ' month' + (written === 1 ? '' : 's') : 'Nothing was recorded';
   if (stopMonth && stopKey) {
-    return head + '; the fill stopped before ' + monthLabel(stopMonth) + ' because ' + yearWords(stopKey) + ' is not set up. Set it up first: put '
-      + monthLabel(aprilOf(stopKey) || stopMonth) + ' in the month box and press Calculate. ' + monthLabel(boxMonth) + ' was not recorded.';
+    return head + '; the fill stopped before ' + monthLabel(stopMonth) + ' because ' + yearWords(stopKey, stopMonth) + ' is not set up. Set it up first: put '
+      + monthLabel(aprilOf(stopKey, stopMonth) || stopMonth) + ' in the month box and press Calculate. ' + monthLabel(boxMonth) + ' was not recorded.';
   }
   return head + ' — the next tax year needs setting up first (enter its first month). ' + monthLabel(boxMonth) + ' was not recorded.';
 }

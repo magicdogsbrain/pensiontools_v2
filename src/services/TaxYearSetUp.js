@@ -206,7 +206,7 @@ export function validateIsaInput(isaEntered, isaNeeded, brlExhausted) {
  * @param {string} currentTaxYear  the year being set up now (used when nothing is set up yet)
  */
 export function planYearBaseline(allTaxYears, currentTaxYear, now = new Date()) {
-  const yearOf = (k) => 2000 + parseInt(String(k).split('/')[0], 10);
+  const yearOf = (k) => yearOfTaxKey(k, now.getFullYear());   // (F1d) read by today's year, never 20xx guessed
   const keys = Object.keys(allTaxYears || {}).filter((k) => /^\d{2}\/\d{2}$/.test(k) && Number.isFinite(yearOf(k)));
   if (keys.length) return Math.min(...keys.map(yearOf));
   return currentTaxYear ? yearOf(currentTaxYear) : now.getFullYear();
@@ -220,8 +220,11 @@ export function hasOtherIncomePlan(ss) {
 
 export function otherIncomeFromStress(ss, taxYear, baseline) {
   if (!ss) return 0;
-  const base = baseline != null ? baseline : (2000 + parseInt(String(taxYear).split('/')[0], 10));
-  const y = Math.max(0, (2000 + parseInt(String(taxYear).split('/')[0], 10)) - base);
+  // (F1d) the key read by today's year (DateUtils.taxKeyYear), never 20xx guessed; never by the plan's first year, which for a
+  // saver is decades after the years it reads
+  const Y = yearOfTaxKey(taxYear);
+  const base = baseline != null ? baseline : Y;
+  const y = Math.max(0, Y - base);
   let t = +ss.other || 0;
   if ((ss.dbAmount || 0) > 0 && y >= (ss.dbStartYear || 0)) t += +ss.dbAmount;
   for (const inc of ss.extraIncomes || []) if (inc.annual > 0 && y >= (inc.startYear || 0) && (inc.endYear == null || y <= inc.endYear)) t += +inc.annual;
@@ -248,8 +251,12 @@ export function wizardDataFrom(selectedMonth, { settings, stressSettings = null,
   // allTaxYears yet, so indexOf(taxYear)-1 was -2 → null → the suggestion silently fell back to
   // the plan base salary (losing the year-on-year confirmed-salary chain). Take the latest
   // existing year strictly BEFORE this one instead.
-  const sortedTaxYears = Object.keys(allTaxYears).sort();
-  const prevKey = sortedTaxYears.filter((k) => k < taxYear).pop() || null;
+  // (F1d) in the order of the years they are, each key read by the month's own year (never by its two digits: '99/00' is
+  // before '00/01')
+  const nearY = dateObj.getFullYear();
+  const thisY = yearOfTaxKey(taxYear, nearY);
+  const sortedTaxYears = Object.keys(allTaxYears).filter((k) => Number.isFinite(yearOfTaxKey(k, nearY))).sort((a, b) => yearOfTaxKey(a, nearY) - yearOfTaxKey(b, nearY));
+  const prevKey = sortedTaxYears.filter((k) => yearOfTaxKey(k, nearY) < thisY).pop() || null;
   const prevYearConfig = prevKey ? allTaxYears[prevKey] : null;
 
 
@@ -260,7 +267,7 @@ export function wizardDataFrom(selectedMonth, { settings, stressSettings = null,
   // Plan year for this tax year — the plan's saved first tax year is year 0 (6.4.0, one anchor with
   // legacyDecision). Negative only on a plan stored the old way, with a later start: its tracks read as year 0.
   const planStartYear = decisionAnchorYear(settings, allTaxYears, taxYear, stressSettings);
-  const planYearSigned = yearOfTaxKey(taxYear) - planStartYear;
+  const planYearSigned = yearOfTaxKey(taxYear, nearY) - planStartYear;
   const planYear = Math.max(0, planYearSigned);
   const declineRate = spendingDeclineRateForYear(planYear, spendingProfile);
   const suggestionBase = (prevYearConfig && prevYearConfig.confirmedSalary) || settings.baseSalary;
@@ -303,7 +310,7 @@ export function wizardDataFrom(selectedMonth, { settings, stressSettings = null,
   // hold the age): the year is set up with nothing from the pension, and its income comes from the other savings.
   let pensionClosed = null;
   try {
-    const lock = stressSettings ? pensionLockOf(stressSettings, { now, fromTaxYear: yearOfTaxKey(taxYear) }) : null;
+    const lock = stressSettings ? pensionLockOf(stressSettings, { now, fromTaxYear: yearOfTaxKey(taxYear, nearY) }) : null;
     if (lock) pensionClosed = { accessAge: lock.accessAge, opensTaxYear: lock.opensTaxYear, words: closedYearsWords({ accessAge: lock.accessAge, opensTaxYear: lock.opensTaxYear }) };
   } catch { pensionClosed = null; }
 
@@ -446,7 +453,7 @@ const SP_WORDS = {
 export function statePensionLine(sp, selectedMonth, planYearly = 0, key = '') {
   const f = statePensionFact(sp, selectedMonth, planYearly);
   const m = /^(\d{4})-(\d{2})/.exec(String(selectedMonth || ''));
-  const Y = key ? yearOfTaxKey(key) : m ? (+m[2] >= 4 ? +m[1] : +m[1] - 1) : NaN;
+  const Y = key ? yearOfTaxKey(key, m ? +m[1] : undefined) : m ? (+m[2] >= 4 ? +m[1] : +m[1] - 1) : NaN;   // (F1d) by the month's year
   const year = Number.isFinite(Y) ? taxYearLabel(Y) : '';
   const words = SP_WORDS[f.id] + (f.ageDay && f.slots.age != null ? ' ' + AGE_DAY_WORDS : '');
   return words.replace(/\{(\w+)\}/g, (m, k) => (k === 'year' ? year : f.slots[k] != null ? String(f.slots[k]) : m));

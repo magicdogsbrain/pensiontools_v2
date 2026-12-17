@@ -42,14 +42,17 @@ import { taxFreeFractionOf } from '../services/FlexibleAccess.js';
 import { getTaxYearFromDate } from '../services/legacyDecision.js';
 import { DECISION_ASSUMED_CPI } from '../services/InflationModel.js';
 import { monthWords, dayWords } from '../answers/plan/dates.js';
+import { taxKeyYear } from '../utils/DateUtils.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const num = (v) => (v == null || v === '' || !Number.isFinite(+v) ? null : +v);
 const nowOf = (ctx) => (ctx && ctx.now instanceof Date ? ctx.now : new Date());
 const monthOf = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
-/** '26/27' → '2026/27'. */
-const yearLabel = (key) => { const a = parseInt(String(key).split('/')[0], 10); return Number.isFinite(a) ? (a < 100 ? 2000 + a : a) + '/' + String(key).split('/')[1] : String(key); };
-const aprilOf = (key) => { const a = parseInt(String(key).split('/')[0], 10); return (a < 100 ? 2000 + a : a) + '-04'; };
+/** '26/27' → '2026/27', the key read by the year it belongs with (F1d, DateUtils.taxKeyYear: never 20xx guessed). */
+const yearLabel = (key, near) => { const Y = taxKeyYear(key, near); return Number.isFinite(Y) ? Y + '/' + String((Y + 1) % 100).padStart(2, '0') : String(key); };
+const aprilOf = (key, near) => taxKeyYear(key, near) + '-04';
+/** The year a plan's keys are read by: today's, the day the page is read for (DateUtils.taxKeyYear). */
+const nearOf = (plan, now) => now.getFullYear();
 
 /** The year as the engines keep it, as it is taken before tax: the set-up's own bands and the plan's tax-free share. */
 function asTaken(stored, cfg, I) {
@@ -59,7 +62,7 @@ function asTaken(stored, cfg, I) {
 
 /** The plan's figure for the year now, as the set-up would suggest it (the same call the set-up kept as `planSaid`). */
 function planStoredFor(plan, key, cfg, I, now) {
-  const ctx = wizardDataFrom(aprilOf(key), {
+  const ctx = wizardDataFrom(aprilOf(key, nearOf(plan, now)), {
     settings: I.settings, stressSettings: storedStressSettings(plan), existingConfig: cfg, allTaxYears: I.taxYears,
     statePensionInfo: statePensionInfoFor(I.settings, I.taxYears, key, now), now, history: I.history
   });
@@ -77,7 +80,7 @@ export function setUpIsOwn(cfg) {
 export function thisTaxYearOf(plan, ctx = {}, { key: k = null } = {}) {
   const now = nowOf(ctx);
   const key = k || getTaxYearFromDate(monthOf(now));
-  const out = { key, year: yearLabel(key), setUp: null, planSays: null, paymentsLeft: null, differs: false };
+  const out = { key, year: yearLabel(key, nearOf(plan, now)), setUp: null, planSays: null, paymentsLeft: null, differs: false };
   const dt = plan && isObj(plan.decisionTool) ? plan.decisionTool : null;
   const cfg = dt && isObj(dt.taxYears) ? dt.taxYears[key] : null;
   let yp = null; try { yp = yearPlanOf(plan, key); } catch { yp = null; }
@@ -97,7 +100,7 @@ export function thisTaxYearOf(plan, ctx = {}, { key: k = null } = {}) {
   // the payments still to come: from this month (or the year's first, if later) to March, each with no record
   const hist = Array.isArray(dt.history) ? dt.history : [];
   const recorded = new Set(hist.filter((h) => h && h.taxYear === key && typeof h.date === 'string').map((h) => h.date.slice(0, 7)));
-  const end = addMonths(aprilOf(key), 11);
+  const end = addMonths(aprilOf(key, nearOf(plan, now)), 11);
   let left = 0;
   for (let m = yp.from > monthOf(now) ? yp.from : monthOf(now); m && m <= end; m = addMonths(m, 1)) if (!recorded.has(m)) left++;
   out.paymentsLeft = left;

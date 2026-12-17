@@ -24,6 +24,7 @@
  * Pure: `now` is injectable everywhere so results are date-stable in tests.
  */
 import { parseStatePensionDate } from '../utils/StatePensionUtils.js';
+import { taxKeyYear } from '../utils/DateUtils.js';
 import { spanText } from '../reading/format.js';
 import { projectAccumulation, contributionBreakdown } from './AccumulationEngine.js';
 import { chargesPctOf } from './Charges.js';
@@ -46,11 +47,12 @@ export function taxYearStartOf(d) {
 export function taxYearLabel(Y) { return Y + '/' + String(Y + 1).slice(2); }
 /** '27/28' — the Decision tool's key format. */
 export function taxYearKey(Y) { return String(Y % 100).padStart(2, '0') + '/' + String((Y + 1) % 100).padStart(2, '0'); }
-/** '27/28' → 2027 (also accepts '2027/28'). */
-export function yearOfTaxKey(key) {
-  const a = parseInt(String(key).split('/')[0], 10);
-  if (!Number.isFinite(a)) return NaN;
-  return a < 100 ? 2000 + a : a;
+/**
+ * '27/28' → 2027 (also accepts '2027/28'). (F1d) A two-digit key is read by `near`, the year of a date it belongs with
+ * (today's when none): DateUtils.taxKeyYear, every year from 1990/91 to 2120/21 read right, never 20xx guessed.
+ */
+export function yearOfTaxKey(key, near) {
+  return taxKeyYear(key, near);
 }
 
 /**
@@ -61,7 +63,7 @@ export function planYearOf(x, firstTaxYear) {
   let Y;
   if (typeof x === 'number') Y = x;
   else if (x instanceof Date) Y = taxYearStartOf(x);
-  else if (typeof x === 'string' && x.includes('/')) Y = yearOfTaxKey(x);
+  else if (typeof x === 'string' && x.includes('/')) Y = yearOfTaxKey(x);   // (F1d) by today's year, never the plan's first (a saver's is decades on)
   else if (typeof x === 'string') { const [y, m] = x.split('-').map(Number); Y = m >= 4 ? y : y - 1; }
   else return NaN;
   return Y - (+firstTaxYear);
@@ -463,9 +465,11 @@ export function decisionAnchorYear(decisionSettings, allTaxYears, currentTaxYear
   const d = decisionSettings || {};
   if (+d.firstTaxYear > 0) return +d.firstTaxYear;
   if (stressSettings && (+stressSettings.firstTaxYear > 0 || +stressSettings.currentAge > 0)) return deriveTiming(stressSettings, now).firstTaxYear;
+  // (F1d) no first tax year saved anywhere: the keys read by today's year (DateUtils.taxKeyYear)
+  const near = taxYearStartOf(now);
   const keys = Object.keys(allTaxYears || {}).filter((k) => /^\d{2}\/\d{2}$/.test(k));
-  if (keys.length) return Math.min(...keys.map(yearOfTaxKey));
-  if (currentTaxYearKey) { const y = yearOfTaxKey(currentTaxYearKey); if (Number.isFinite(y)) return y; }
+  if (keys.length) return Math.min(...keys.map((k) => yearOfTaxKey(k, near)));
+  if (currentTaxYearKey) { const y = yearOfTaxKey(currentTaxYearKey, near); if (Number.isFinite(y)) return y; }
   return taxYearStartOf(now);
 }
 

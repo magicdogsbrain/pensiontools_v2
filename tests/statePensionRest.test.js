@@ -13,6 +13,9 @@
  *   5. One amount for the words and the runs (StatePensionStart.spYearlyOf): a date saved counts the weekly figure × 52; with
  *      none, the yearly figure saved (what the runs have always counted), said beside a weekly figure that does not make
  *      it; a weekly figure with no yearly one is counted, never left out.
+ *   6. Tax-year keys ('69/70') are read by the year of a date they belong with (today's when none), every year from 1990/91
+ *      to 2120/21, never a guessed century: a State Pension set-up from 2050/51 has its amount, and one from 2054 is not paid
+ *      in 2026.
  *
  * Lee and Pat are Jo's plan (tests/helpers/joOneAnswer.js) with the person, the start and the State Pension put as each
  * case needs; the weekly figure and the yearly one agree (230.25 × 52 = 11,973), as the planner keeps them.
@@ -48,6 +51,16 @@ import { spInYear } from '../src/services/HouseholdService.js';
 import { personProfile } from '../src/services/HouseholdDraw.js';
 import { spYearlyOf } from '../src/services/StatePensionStart.js';
 import { saverInputsOf } from '../src/answers/plan/saverInputs.js';
+import * as DateUtils from '../src/utils/DateUtils.js';
+import { getTaxYearStart, getTaxYearEnd } from '../src/utils/DateUtils.js';
+import { calculateStatePensionForTaxYear, statePensionInfoFor } from '../src/utils/StatePensionUtils.js';
+import { yearOfTaxKey, planYearOf } from '../src/services/PlanTiming.js';
+import { yearWords, aprilOf, earliestFillMonth } from '../src/services/MonthFill.js';
+import { takenThisYearOf } from '../src/reading/takenThisYear.js';
+import { yearPlanOf } from '../src/services/YearPlan.js';
+import { closedPlanRefusal } from '../src/services/PlanClosed.js';
+import { otherIncomeFromStress } from '../src/services/TaxYearSetUp.js';
+import { planMonthOf } from '../src/answers/plan/month.js';
 
 const text = (html) => String(html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const key = (Y) => String(Y % 100).padStart(2, '0') + '/' + String((Y + 1) % 100).padStart(2, '0');
@@ -276,6 +289,84 @@ describe('5. one amount: the words and the runs count the same State Pension', (
       const L = shapeLayersFromSettings(s, deriveTiming(s, NOW), { now: NOW });
       expect(L.sp, String(o.statePension)).toMatchObject({ fromAge: 70, firstYearRatio: 1 });
       expect(L.sp.annual).toBeCloseTo(YEAR, 6);
+    }
+  });
+});
+
+describe('6. tax-year keys are read by the year they belong with, from 1990/91 to 2120/21', () => {
+  const YEARS = Array.from({ length: 2120 - 1990 + 1 }, (_, i) => 1990 + i);
+  // a key is read by the year of a date it belongs with (a month, a record, the State Pension's date; today's when none):
+  // keys from 30 years before it to 69 after it
+  const ANCHORS = (Y) => [Y - 69, Y - 40, Y - 5, Y, Y + 12, Y + 30];
+
+  it('every key, by every year near it: the year it is, its April 6 and the April 5 it ends on', () => {
+    for (const Y of YEARS) {
+      for (const F of ANCHORS(Y)) {
+        expect(DateUtils.taxKeyYear(key(Y), F), key(Y) + ' by ' + F).toBe(Y);
+        expect(yearOfTaxKey(key(Y), F), key(Y) + ' by ' + F).toBe(Y);
+        expect(getTaxYearStart(key(Y), F).getTime()).toBe(new Date(Y, 3, 6).getTime());
+        expect(getTaxYearEnd(key(Y), F).getTime()).toBe(new Date(Y + 1, 3, 5).getTime());
+      }
+      // with no year to hand, today's: on a day in that tax year, its own key is that year
+      expect(at(new Date(Y, 6, 1, 12), () => DateUtils.taxKeyYear(key(Y))), key(Y) + ' read in ' + Y).toBe(Y);
+      // a four-digit year stands as it is, whatever the plan's year
+      expect(DateUtils.taxKeyYear(Y + '/' + String((Y + 1) % 100).padStart(2, '0'), 1900)).toBe(Y);
+    }
+  });
+
+  it('a State Pension set-up from 2050/51 has its amount (one from 10 September 2048)', () => {
+    const settings = { spStartDate: '2048-09-10', spWeeklyAmount: WEEK };
+    expect(calculateStatePensionForTaxYear({ taxYear: '48/49', spStartDate: '2048-09-10', weeklyAmount: WEEK }).isFirstYear).toBe(true);
+    const later = statePensionInfoFor(settings, { '48/49': { cpi: 0.02 }, '49/50': { cpi: 0.02 } }, '50/51', NOW);
+    expect(later.isReceiving).toBe(true);
+    expect(later.amount).toBeGreaterThan(YEAR);
+    expect(statePensionLine(later, '2050-04', 0, '50/51')).not.toContain('no amount');
+    expect(statePensionInfoFor(settings, {}, '47/48', NOW).isReceiving).toBe(false);
+    // a saver's State Pension from December 2054 is not paid in 2026/27 (its key '54/55' was read as 1954)
+    expect(statePensionInfoFor({ spStartDate: '2054-12-14', spWeeklyAmount: WEEK }, {}, '26/27', NOW).isReceiving).toBe(false);
+    // and one paid since the 1990s reads as paid in 2026/27
+    expect(calculateStatePensionForTaxYear({ taxYear: '26/27', spStartDate: '1996-05-01', weeklyAmount: WEEK }).isReceiving).toBe(true);
+  });
+
+  it('every page’s key words and months read the year they belong with', () => {
+    expect(yearWords('69/70', 2060)).toBe('2069/70');
+    expect(yearWords('99/00', '2099-05')).toBe('2099/00');
+    expect(yearWords('00/01', '2100-05')).toBe('2100/01');
+    expect(yearWords('90/91', '1990-06')).toBe('1990/91');
+    expect(aprilOf('00/01', '2100-05')).toBe('2100-04');
+    expect(aprilOf('91/92', 1990)).toBe('1991-04');
+    expect(earliestFillMonth([], { '00/01': { yearSetupComplete: true, startMonth: 4 } }, '2100-04')).toBe('2100-04');
+    // what was taken in a tax year, by its key: the records' own years read it
+    const recs = [{ date: '2100-05-15', taxYear: '00/01', sipp: 1000 }, { date: '2100-06-15', taxYear: '00/01', sipp: 1000 }];
+    const tt = takenThisYearOf(recs, { key: '00/01' });
+    expect([tt.year, tt.n]).toEqual(['2100/01', 2]);
+    // a tax year set up, read on a day of 2100 (the Decision tool's keys are of months recorded as they happen)
+    const IN_2100 = new Date(2100, 5, 1, 12);
+    const plan = { decisionTool: { settings: { firstTaxYear: 2095 }, taxYears: { '00/01': { yearSetupComplete: true, startMonth: 4, remainingMonths: 12, expectedMonthly: { sipp: { gross: 2000 } } } }, history: [] } };
+    expect(at(IN_2100, () => yearPlanOf(plan, '00/01')).from).toBe('2100-04');
+    // the other income a plan year counts
+    expect(at(IN_2100, () => otherIncomeFromStress({ dbAmount: 5000, dbStartYear: 6 }, '00/01', 2095))).toBe(0);
+    expect(at(IN_2100, () => otherIncomeFromStress({ dbAmount: 5000, dbStartYear: 6 }, '01/02', 2095))).toBe(5000);
+    // a saver's plan starts decades after the months it records: its keys are never read by its first year
+    expect(planYearOf('26/27', 2062)).toBe(-36);
+    expect(otherIncomeFromStress({ dbAmount: 5000, dbStartYear: 1 }, '26/27', 2062)).toBe(0);
+    const saver = { decisionTool: { settings: { firstTaxYear: 2062 }, taxYears: { '26/27': { yearSetupComplete: true, startMonth: 4, remainingMonths: 12, expectedMonthly: { sipp: { gross: 0 } } } }, history: [] } };
+    expect(yearPlanOf(saver, '26/27').from).toBe('2026-04');
+    // a locked plan's month: its document's row for the year, by the month asked about
+    const doc = { timeline: [{ taxYear: '2100/01', market: 12000, contract: 0 }] };
+    expect(planMonthOf({ planDocument: doc }, '00/01', '2100-05')).not.toBe(null);
+  });
+
+  it('a closed plan refuses a change to a tax year after its close, read by its own last year', () => {
+    const plan = { closedAt: '2099-09', decisionTool: { taxYears: { '99/00': { a: 1 }, '00/01': { a: 1 } }, history: [] } };
+    const refused = closedPlanRefusal(plan, { 'decisionTool.taxYears': { '99/00': { a: 1 }, '00/01': { a: 2 } } });
+    expect(refused).toContain('decisionTool.taxYears.00/01');
+  });
+
+  it('no reader guesses a century from two digits', () => {
+    for (const f of ['src/utils/DateUtils.js', 'src/reading/thisYear.js', 'src/reading/takenThisYear.js', 'src/ui/planCloseUi.js', 'src/answers/plan/month.js', 'src/services/MonthFill.js', 'src/services/YearPlan.js', 'src/services/TaxYearSetUp.js', 'src/services/PlanClosed.js', 'src/services/PlanTiming.js', 'index.html']) {
+      const src = readFileSync(f, 'utf8');
+      expect(src, f).not.toMatch(/1900 \+ |2000 \+ (a|start|parseInt)|'20' \+ (k|String\(key)/);
     }
   });
 });

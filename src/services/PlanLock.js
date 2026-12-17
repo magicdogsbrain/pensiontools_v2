@@ -17,6 +17,7 @@ import { planOfRecordFor, PLAN_OF_RECORD_CPI } from './PlanCommit.js';
 import { forgetLockedPosition, getStressSettingsAsync, saveStressSettings } from '../storage/StressRepository.js';
 import { TYPED_POT_KEYS } from './HeldToday.js';
 import { planNeedOf } from './PlanNeed.js';
+import { taxKeyYear } from '../utils/DateUtils.js';
 import { simulationConfigFromSettings } from './SimulationConfig.js';
 import { partYearOf } from './PaidYear.js';
 import { lockPositionOf } from './PlanFromToday.js';
@@ -64,7 +65,8 @@ export async function planDependents() {
   const under = list.filter((h) => !isPrev(h));
   const previous = list.filter(isPrev);
   const dates = under.map((h) => h.date).sort();
-  const setupYears = Object.entries(taxYears || {}).filter(([, ty]) => ty && ty.yearSetupComplete).map(([k]) => k).sort();
+  // (F1d) in the order of the years they are (DateUtils.taxKeyYear, by today's year), not their two digits
+  const setupYears = Object.entries(taxYears || {}).filter(([, ty]) => ty && ty.yearSetupComplete).map(([k]) => k).sort((a, b) => taxKeyYear(a) - taxKeyYear(b));
   return {
     locked: !!settings.locked,
     entriesUnderCurrent: under.length, entriesUnderPrevious: previous.length,

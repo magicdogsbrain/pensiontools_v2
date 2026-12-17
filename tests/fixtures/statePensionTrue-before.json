@@ -1,0 +1,90 @@
+{
+ "paid": {
+  "cfg": "676b60870b413466",
+  "plan": "bd4019f761f9ccd8",
+  "run": "baed30c81034b1c8",
+  "spStartYear": 0,
+  "spFirstYearRatio": 1,
+  "spAge": 68,
+  "ruinMc": 1,
+  "coverage": 99.99425287356321,
+  "medianLeft": 67598
+ },
+ "paidDated": {
+  "cfg": "3ab31f9d18db2a0d",
+  "plan": "0f73f5cc4c7624da",
+  "run": "baed30c81034b1c8",
+  "spStartYear": 0,
+  "spFirstYearRatio": 1,
+  "spAge": 68,
+  "ruinMc": 1,
+  "coverage": 99.99425287356321,
+  "medianLeft": 67598
+ },
+ "aprilDated": {
+  "cfg": "ac8124dc0774ec55",
+  "plan": "42103ab4450658ca",
+  "run": "9f42824c06ff9876",
+  "spStartYear": 5,
+  "spFirstYearRatio": 1,
+  "spAge": 68,
+  "ruinMc": 8,
+  "coverage": 99.00431034482759,
+  "medianLeft": 33843
+ },
+ "typedApril": {
+  "cfg": "da05faa843ff0951",
+  "plan": "ac9fc3e3307fb3ff",
+  "run": "24801d7c8aa982c0",
+  "spStartYear": 9,
+  "spFirstYearRatio": 1,
+  "spAge": 67,
+  "ruinMc": 49,
+  "coverage": 86.97701149425285,
+  "medianLeft": 2015
+ },
+ "typed": {
+  "cfg": "da05faa843ff0951",
+  "plan": "52d06efa8120fcfc",
+  "run": "ac64f6a5e983b04d",
+  "spStartYear": 9,
+  "spFirstYearRatio": 1,
+  "spAge": 67,
+  "ruinMc": 43,
+  "coverage": 90.38649425287358,
+  "medianLeft": 6230
+ },
+ "typedAtDay": {
+  "cfg": "5e6f7dc2484efb71",
+  "plan": "e1d5ed2c65876110",
+  "run": "38701e0b51724a09",
+  "spStartYear": 9,
+  "spFirstYearRatio": 0.5,
+  "spAge": 67,
+  "ruinMc": 46,
+  "coverage": 88.40948275862068,
+  "medianLeft": 2769
+ },
+ "joNoDate": {
+  "cfg": "805b78c96d683389",
+  "plan": "5c8f6788cf08d638",
+  "run": "e1f77f0702ad18df",
+  "spStartYear": 4,
+  "spFirstYearRatio": 1,
+  "spAge": 67,
+  "ruinMc": 6,
+  "coverage": 99.46264367816092,
+  "medianLeft": 42588
+ },
+ "samLaw": {
+  "cfg": "9679fa2a71f33d77",
+  "plan": "57177a02abf8d34d",
+  "run": "298ad139bcb0f39f",
+  "spStartYear": 7,
+  "spFirstYearRatio": 1,
+  "spAge": 67,
+  "ruinMc": 14,
+  "coverage": 97.09482758620689,
+  "medianLeft": 53761
+ }
+}

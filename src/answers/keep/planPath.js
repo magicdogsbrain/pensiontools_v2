@@ -59,7 +59,7 @@ import { BANDS } from '../shared/toEngine.js';
 import { lumpyByYear } from '../../services/PlanNeed.js';
 import { dateOf } from '../plan/dates.js';
 import { createFastRunner, prepareFutureFrom } from '../shared/fastEngine.js';
-import { livesList, sliceReturns, bondStream } from '../shared/lives.js';
+import { livesList, sliceReturns, sliceReturnsAtMonth, bondStream } from '../shared/lives.js';
 import { STEP } from '../shared/band.js';
 import { householdLevelWords } from '../shared/lastsWords.js';
 import { verdictAt } from '../shared/stopAt.js';
@@ -418,7 +418,11 @@ export function planCaseOf(source, ins, env, { lives = null, dragPct = 0, fromAg
     // plan's years: without it a small pot beside a State Pension already paid capped every level at the pot's own share
     guaranteedCeilingAYear: Math.max(0, ...Array.from({ length: planYears }, (_, y) => (y >= (p0.spStartYear ?? Infinity) ? p0.spAnnual || 0 : 0) + ((p0.otherIncomeByYear && p0.otherIncomeByYear[y]) || 0)))
   };
-  const drawFutures = L.map((life1) => ({ id: life1.id, seed: life1.seed, returns: sliceReturns(life1, S0, years) }));
+  // (a stop part-way through a year, `saver.months`: the drawing years' market from the month it falls in, as the plan test
+  // reads a life on from it — stressTest.js stopLifeOf; whole years, as always)
+  const M0 = saver && Number.isInteger(saver.months) ? saver.months : null;
+  const drawReturns = (life1, D) => (M0 === null ? sliceReturns(life1, S0, D) : sliceReturnsAtMonth(life1, M0, D, S0, env));
+  const drawFutures = L.map((life1) => ({ id: life1.id, seed: life1.seed, returns: drawReturns(life1, years) }));
   const drivers = new Array(n).fill(null);
   // the drivers of life i's drawing years: from today, the life's own; from a stop S years on, the plan test's (stressTest.js
   // stopLifeOf): the life's market read on from the stop, the engine's own bond draws (seed i) and first year's cash rule
@@ -524,7 +528,7 @@ export function planCaseOf(source, ins, env, { lives = null, dragPct = 0, fromAg
         const q = atStop ? atStop.startOf(i) : null;
         const c = planConfigAt(H);
         const own = q ? { ...c, equityStart: q.equity, bondStart: q.bond, cashStart: q.cash, equityMin: q.equityMin ?? q.equity, bondMin: q.bondMin ?? q.bond, cashTarget: q.cashTarget ?? q.cash, isaBalance: q.isa } : c;
-        const s = simulate(own, sliceReturns(L[i], S0, planYears), L[i].seed);
+        const s = simulate(own, drawReturns(L[i], planYears), L[i].seed);
         terms[i] = s.failed ? 0 : s.finalReal + (s.finalIsa || 0) / (s.cumInflation || 1);
       }
     }

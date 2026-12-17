@@ -248,7 +248,11 @@ export function saverInputsOf(plan, { today, checkIn = null, plans = [] } = {}) 
   // the final-salary rule, the plan-to age, lump sums, a taxable account — and the charge is the plan's to the hundredth
   // — in the plan's own way of drawing (the lead's ruling 7): Pots & Valves, Buckets in order, or a way that buys its
   // income, whose verdict is whether each life's pot at the stop buys it, as the plan's own test reads its lives
-  const fromPlan = { plan, stopAge, monthly: aim.aimMonthly, charge };
+  // — and the months to the stop as the plan's own test counts them (the timing's, SavingPath.savingCoreFrom), so the pot at
+  // the stop B reads in each life is the one the plan's test draws, a stop part-way through a year included (saving.js); a stop
+  // the whole years of the ages away hands on nothing, so its reading is what it was, key for key
+  const months = t.mode === 'future' && Number.isInteger(t.monthsToStop) && t.monthsToStop >= 0 && t.monthsToStop !== 12 * (stopAge - age) ? { monthsToStop: t.monthsToStop } : {};
+  const fromPlan = { plan, stopAge, monthly: aim.aimMonthly, charge, ...months };
   // the plan's own mixes, exact — unless they are the levels named, exactly (a plan kept as an answer's levels): then the
   // levels say them, and B's boxes hold them as they are (saverDraftOf `exactMix`)
   const exactLevels = isPreset(mixes.drawing, inputs.risk) && isPreset(mixes.saving, inputs.savingRisk);

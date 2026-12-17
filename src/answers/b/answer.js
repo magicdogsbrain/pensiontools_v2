@@ -340,7 +340,7 @@ const spendMonthOf = (inp) => (inp.spend.kind === 'level' ? spendLevelAMonth(inp
 function keptSaverOf(sp, stopAge, inputs, env) {
   const people = inputs.household === 'couple' && inputs.partner ? ['you', 'partner'] : ['you'];
   return {
-    S: sp.S, stopAge, pensionOpens: Object.fromEntries(people.map((who) => [who, firstOpenAge(inputs[who].age, env.today)])),
+    S: sp.S, stopAge, ...(sp.saving.people.length === 1 && Number.isInteger(sp.saving.people[0].months) ? { months: sp.saving.people[0].months } : {}), pensionOpens: Object.fromEntries(people.map((who) => [who, firstOpenAge(inputs[who].age, env.today)])),
     ...(askedAbout(inputs) === 'partner' ? { askedAbout: 'partner' } : {}),
     saving: people.map((who, j) => {
       const p = payInOf(inputs[who]);

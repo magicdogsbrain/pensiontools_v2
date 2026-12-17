@@ -365,9 +365,9 @@ describe('Step 5: the pot on one basis, the ISA remembered', () => {
 });
 
 describe('Step 6: the full view before the lock', () => {
-  // Joined at integration with the two-views brief's line (one box on Monthly Entry, src/ui/draftPlanLine.js): the first
+  // Joined at integration with the two-views brief's line (one box on This period, src/ui/draftPlanLine.js): the first
   // recorded month still locks the plan, after asking, as it always has, so the form stays; the figures are the plan's own.
-  it('a kept plan not locked: the Monthly Entry tab says the plan\'s own figures, read as the simple view reads them', () => {
+  it('a kept plan not locked: This period tab says the plan\'s own figures, read as the simple view reads them', () => {
     const r = living([], { id: 'LivingPat03', name: 'Pat' });
     r.decisionTool.settings.locked = false; delete r.decisionTool.settings.lockedAt; delete r.planDocument; r.decisionTool.taxYears = {};
     Object.assign(r.stressTool.settings, { equityMin: 300000, bondMin: 160000, cashTarget: 60000, diversifierStart: 0, isaBalance: 60000, baseSalary: 32858, targetSchedule: null, incomeShape: 'flat', strategyParams: {} });
@@ -383,7 +383,7 @@ describe('Step 6: the full view before the lock', () => {
     expect(draftLineOf(t.plan, { stress: effectiveStressSettings(t.plan, { now: noonOf('2026-11-16') }) }).text).toBe('This plan is not locked yet. Recording its first month locks it, and you are asked first. It runs on your plan\'s figures: pension £520,000, ISAs and savings £60,000, £32,858 a year before tax.');
     expect(line.text).not.toMatch(/meaningless|defaults/);
   });
-  it('the old banner is gone from the Decision tool\'s Monthly Entry', () => {
+  it('the old banner is gone from the Decision tool\'s This period', () => {
     const html = readFileSync('index.html', 'utf8');
     const entry = html.slice(html.indexOf('<div id="decision-entry"'), html.indexOf('<div class="grid-2">', html.indexOf('<div id="decision-entry"')));
     expect(entry).not.toMatch(/meaningless|defaults/);

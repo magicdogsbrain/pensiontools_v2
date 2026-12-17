@@ -27,7 +27,7 @@ export async function lockFromStressSettings(page) {
 }
 
 /**
- * In the full view: Decision Tool > Monthly Entry for `month` ('2026-11') with the pension total and the ISA as the
+ * In the full view: Decision Tool > This period for `month` ('2026-11') with the pension total and the ISA as the
  * platform shows them, then Calculate. The tax-year set-up opens the first time in a tax year; `setUp(page)` fills it.
  * Returns what the person read on the way: each step of the set-up, then the page after the recommendation is drawn.
  */

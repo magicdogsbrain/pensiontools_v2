@@ -22,7 +22,7 @@ import { PAT63 } from './people.js';
 import { readFileSync } from 'node:fs';
 
 const VERSION = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
-const ROUTE = { path: 'the planner\'s set-up (already drawing) > Stress settings: £450,000, £30,000 and £24,000 a year > lock > Monthly Entry November and December > Review > its link to From here', who: 'signed in', view: 'full', asked: 'where the plan stands, read as one piece' };
+const ROUTE = { path: 'the planner\'s set-up (already drawing) > Stress settings: £450,000, £30,000 and £24,000 a year > lock > This period November and December > Review > its link to From here', who: 'signed in', view: 'full', asked: 'where the plan stands, read as one piece' };
 // "That is 83.6% of the futures" (From here and the Review say the chance in the same words)
 const pctOf = (t) => { const m = /That is ([\d.]+)% of the futures/.exec(String(t)); return m ? Number(m[1]) : null; };
 const yearsOf = (t) => { const m = /for all (\d+) years/.exec(String(t)) || /the next (\d+) years/.exec(String(t)); return m ? Number(m[1]) : null; };
@@ -38,9 +38,9 @@ test('s27 · Pat, 63, reads the Review of a locked plan with two months recorded
     await q.step('the set-up: Pat, 63, already drawing', () => fullViewDrawing(page, { name: 'Pat drawing', age: PAT63.age }));
     await q.step('Stress settings: £450,000, £30,000 and £24,000 a year, Save', () => stressTotals(page, { pension: PAT63.pot, isa: PAT63.isa, yearly: PAT63.yearly }));
     await q.step('lock from Stress settings', () => lockFromStressSettings(page));
-    await q.step('Monthly Entry, November 2026', () => monthlyEntry(page, { month: '2026-11', pension: PAT63.pot, isa: PAT63.isa }));
+    await q.step('This period, November 2026', () => monthlyEntry(page, { month: '2026-11', pension: PAT63.pot, isa: PAT63.isa }));
     await q.step('Save November', () => saveMonth(page));
-    await q.step('Monthly Entry, December 2026', () => monthlyEntry(page, { month: '2026-12', pension: PAT63.potDec, isa: PAT63.isa }));
+    await q.step('This period, December 2026', () => monthlyEntry(page, { month: '2026-12', pension: PAT63.potDec, isa: PAT63.isa }));
     await q.step('Save December', () => saveMonth(page));
     const before = stored((await plansOf(me.uid))[0]);
 

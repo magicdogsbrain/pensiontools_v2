@@ -6,7 +6,7 @@
  *   yearPlanOf(plan, key)     → { setUp, from, payments, perMonth, total, pension, after } | null: a tax year as it was set up
  *   firstPaymentMonth(plan, { now, settings }) → { month: 'YYYY-MM' | null, from: 'record' | 'setUp' | 'stop' | null }
  *   monthToRecord(plan, mon)  → { month: 'YYYY-MM' | null, latest: 'YYYY-MM' | null, gap: boolean }: the one month to record
- *   firstMonthNotRecorded(plan, mon) → 'YYYY-MM' | null: the month Monthly Entry opens on — the one month to record, or, where
+ *   firstMonthNotRecorded(plan, mon) → 'YYYY-MM' | null: the month This period opens on — the one month to record, or, where
  *                               this month and later are recorded already (paid ahead), the first month after them with no record
  *   takenSentence(inc, { year, compare, setUpNote }) → { id, compare, parts, figures }: the words both views say
  *

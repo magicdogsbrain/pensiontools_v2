@@ -218,7 +218,7 @@ describe('A. a year a lump sum pays part of the step: where the rest comes from,
     const R = at(new Date(2031, 5, 11, 12), () => ladderRestOfYear(L, 2031));
     expect(R).toMatchObject({ taxYear: 2031, pension: 5609, lump: 7650, sp: 13994, other: 6570, step: 33823 });
     expect(R.words).toBe(REST_2031);
-    // the plan's month is said as from the pension on Monthly Entry's card and the strip, and the rest is said after it
+    // the plan's month is said as from the pension on This period's card and the strip, and the rest is said after it
     expect(card).toContain('a month before tax from your pension');
     expect(card).toContain(REST_2031);
     expect(strip).toContain(REST_2031);

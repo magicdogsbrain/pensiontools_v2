@@ -126,7 +126,7 @@ function canDoPart(tp) {
 
 export function thisPeriodHtml(tp) {
   if (!tp || !tp.base) return '';
-  const head = '<div class="tp-head"><h2>This period</h2><p class="hint">' + esc('Read from ' + (tp.latest ? 'your record for ' + latestWords(tp) : 'your records') + ' and your plan on ' + dayWords(tp.base.today) + '. Nothing here is saved, and the month\'s own figures are not changed by it.') + '</p></div>';
+  const head = '<div class="tp-head"><h2>Where you stand</h2><p class="hint">' + esc('Read from ' + (tp.latest ? 'your record for ' + latestWords(tp) : 'your records') + ' and your plan on ' + dayWords(tp.base.today) + '. Nothing here is saved, and the month\'s own figures are not changed by it.') + '</p></div>';
   const link = '<p class="rv-go rv-noprint"><a href="#" data-on-click="reviewGo(\'review\',\'\'); return false;">The whole picture, on the Review &rarr;</a></p>';
   return '<div class="card tp-card" data-this-period="1">' + head + changedPart(tp) + standPart(tp) + canDoPart(tp) + link + '</div>';
 }

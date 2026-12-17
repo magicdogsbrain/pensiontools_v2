@@ -1,5 +1,5 @@
 /**
- * How often you draw (the Monthly Entry's "How often you draw" picker) — a PREFERENCE, not a plan setting (v6 usability
+ * How often you draw (This period's "How often you draw" picker) — a PREFERENCE, not a plan setting (v6 usability
  * audit, decision 4, 17 Oct 2026).
  *
  * Until now the picker wrote `decisionTool.settings.cadence`. That put it inside the Decision settings and so inside

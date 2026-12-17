@@ -6,7 +6,7 @@
  *   - the Review names the record's month: "Your figures are from your record for November 2026: £396,300 in all."
  *     (by hand: £268,000 + £80,100 + £17,400 = £365,500 in the pension, and the ISA as recorded, £30,800), its test runs
  *     "on your record for November 2026", and it never says "No pot has been recorded since the plan was locked";
- *   - This period on Monthly Entry says its test ran from those figures, in the same words.
+ *   - This period on This period says its test ran from those figures, in the same words.
  */
 import { test, expect, CLASSIC_PATH, PROD } from '../helpers/app.js';
 import { clearEmulators, makeAccount, putPlan, putSettings, ALEX } from './emulator.js';
@@ -57,7 +57,7 @@ test('a locked plan with no plan document and three months recorded: the Review 
   await expect(review.locator('section[data-rv="lasts"]')).toContainText('on your record for November 2026', { timeout: 180_000 });
   expect(await review.innerText()).not.toMatch(OLD);
 
-  // This period on Monthly Entry: the test ran from those figures
+  // This period on This period: the test ran from those figures
   await page.evaluate(() => window.switchToTab('decision'));
   const tp = page.locator('#thisPeriod');
   await expect(tp).toBeVisible({ timeout: 45_000 });

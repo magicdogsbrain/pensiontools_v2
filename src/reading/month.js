@@ -1,7 +1,7 @@
 /**
  * This month (lead4.md D17; step F5): ONE gatherer for the month's engine (legacyDecision.calcDecision through
  * services/MonthDecision.js), used by both views, and one builder each for the month's after-tax figure and for where it
- * comes from. The simple view's Month by month and the full view's Monthly Entry both call these; neither gathers the
+ * comes from. The simple view's Month by month and the full view's This period both call these; neither gathers the
  * engine's inputs itself.
  *
  *   monthReadingOf(plan, ctx, { month, pots, history?, taxYears?, entered?, paidAhead?, draftLadder?, byKind? }) → the month worked out

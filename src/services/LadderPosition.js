@@ -189,7 +189,7 @@ export function ladderPosition(plan, o = {}) {
   };
 
   // (7.36.0) months of the year gone by with no record: what each month left would take if nothing was taken in them, as a
-  // second sentence of its own (Monthly Entry), never in place of the plan's month
+  // second sentence of its own (This period), never in place of the plan's month
   const noRecord = phase === 'running' && cur && unrecorded > 0 && monthsLeft > 0 && Math.round(leftEach * factor) !== Math.round(monthlyNow)
     ? `${unrecorded} month${unrecorded === 1 ? '' : 's'} of ${Y}/${String(Y + 1).slice(2)} before ${MONTHS[(+String(fromMonth).slice(5, 7) || today.getMonth() + 1) - 1]} ${unrecorded === 1 ? 'has' : 'have'} no record: if nothing was taken from your pension in ${unrecorded === 1 ? 'it' : 'them'}, each of the ${monthsLeft} month${monthsLeft === 1 ? '' : 's'} to 5 April ${Y + 1} would take ${fmt(leftEach * factor)} before tax to pay ${paidMonths > 0 ? `what is left of the year’s ${fmt(need * factor)} after the ${paidMonths} month${paidMonths === 1 ? '' : 's'} recorded, ${fmt(remaining * factor)}` : `the year’s ${fmt(need * factor)}`}.`
     : null;

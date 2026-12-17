@@ -16,7 +16,7 @@
  *   whereAmIFor(scenario, { now })             whereAmI on the plan document, or null without one
  *   potsAsRecordedFor(scenario, { now })       the pots as last recorded, with or without a plan document (7.25.1)
  *   moveInputs(scenario, { now })              the Transition page's target, diff and progress
- *   thisMonth(now)                             'YYYY-MM': the month Monthly Entry opens on
+ *   thisMonth(now)                             'YYYY-MM': the month This period opens on
  *
  * Pure: no storage, no DOM, no clock of its own (`now` is handed in; it defaults to the clock only for the planner's
  * own callers, as the repositories always have).
@@ -448,7 +448,7 @@ export function planStage(scenario, { now = new Date() } = {}) {
   return deriveStage({ ...sc, stressTool: { ...(sc.stressTool || {}), settings: ss } }, now);
 }
 
-/** 'YYYY-MM' of `now`, local: the month Monthly Entry opens on. */
+/** 'YYYY-MM' of `now`, local: the month This period opens on. */
 export function thisMonth(now = new Date()) {
   return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
 }

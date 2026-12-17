@@ -1,9 +1,10 @@
 /**
- * One entry a month: a platform's export pasted on Monthly Entry, without an account, on the published build, on 17 December
+ * One entry a month: a platform's export pasted on This period, without an account, on the published build, on 17 December
  * 2026. Kim (made up from scratch: tests/helpers/kimHeld.js) has a locked plan on the gilt ladder with rotation, a saved list,
  * and records to January 2027 (that one made with "this month's payment has already been made"):
  *
- *   - Monthly Entry opens on February 2027, the first month with no record
+ *   - This period opens on February 2027, the first month with no record; the ISA kept aside is one line, the taxable
+ *     account a link until it is asked for
  *   - the paste of the pension's lines asks nothing: every share was answered on the saved list already
  *   - "This paste is everything in this account" is offered, off, naming the line the paste leaves out
  *   - Fill this month puts the list's totals in the boxes; Calculate, Save to History: the record keeps the list, the plan's
@@ -26,7 +27,7 @@ const SIPP = KIM.holdings.lines.filter((l) => String(l.wrapper || 'SIPP').toUppe
 const PASTED = SIPP.filter((l) => l.name !== KIM_TRACKER.name);   // the tracker sold: not in the paste
 const storedPlan = (page) => page.evaluate(([k, id]) => JSON.parse(sessionStorage.getItem(k)).find((p) => p.id === id), [GUEST_KEY, ID]);
 
-test.describe('One entry a month: a paste on Monthly Entry is the month', () => {
+test.describe('One entry a month: a paste on This period is the month', () => {
   test('pasted, filled, saved: the list and the record agree', async ({ page }) => {
     test.setTimeout(600_000);
     await page.clock.setFixedTime(new Date(NOW));
@@ -37,6 +38,16 @@ test.describe('One entry a month: a paste on Monthly Entry is the month', () => 
     await expect(page.locator('#decision-entry')).toBeVisible({ timeout: 45_000 });
     await plannerDrawn(page);
     await expect(page.locator('#entryMonth')).toHaveValue('2027-02');
+    // the form is "This period"; Kim keeps the ISA aside (one line, no box) and holds no taxable account (a link, no box)
+    await expect(page.locator('.sub-tab[data-decisiontab="entry"]')).toHaveText('This period');
+    await expect(page.locator('#entryIsaAside')).toBeVisible();
+    await expect(page.locator('#entryIsaAside')).toContainText('Your ISA is kept aside and not drawn');
+    await expect(page.locator('#entryIsaGroup')).toBeHidden();
+    await expect(page.locator('#entryGiaGroup')).toBeHidden();
+    await expect(page.locator('#entryGiaBasisGroup')).toBeHidden();
+    await page.getByRole('link', { name: 'I hold investments outside a pension or ISA' }).click();
+    await expect(page.locator('#entryGiaGroup')).toBeVisible();
+    await expect(page.locator('#entryGiaBasisGroup')).toBeVisible();
 
     await page.locator('#entryPasteBtn').click();
     await expect(page.locator('#pasteHoldingsOverlay')).toBeVisible();

@@ -99,7 +99,7 @@ describe('one figure for the step on every page, the same day', () => {
   });
 });
 
-describe('the plan’s month in a later tax year: one figure, raised with prices, on the Review and Monthly Entry', () => {
+describe('the plan’s month in a later tax year: one figure, raised with prices, on the Review and This period', () => {
   it('2027/28: the ladder’s £21,082 a year in the plan’s prices is £1,827 a month in 2027/28’s money on both', () => {
     const L = locked();
     const factor = pricesForTaxYear(L, 2027);
@@ -111,7 +111,7 @@ describe('the plan’s month in a later tax year: one figure, raised with prices
     // the Review's "Your plan sets out … a month before tax from your pension this tax year"
     const B = takeBasisOf({ plan: L, settings: { strategyId: 'gilt-rotation' }, phase: 'drawing', today: '2027-04-20', runP: { firstTaxYear: 2026, durationYears: 29 }, runR: { plan: ladder } });
     expect(Math.round(B.planMonthly)).toBe(want);
-    // Monthly Entry: "Your plan pays £X of it"
+    // This period: "Your plan pays £X of it"
     at(MAY, () => {
       const I = monthInputsOf(L, { now: MAY });
       const taxYears = { ...I.taxYears, '27/28': { ...I.taxYears['26/27'], startMonth: 4, remainingMonths: 12 } };
@@ -123,7 +123,7 @@ describe('the plan’s month in a later tax year: one figure, raised with prices
 });
 
 describe('History’s Plan vs actual: the plan’s month from the same reader, with the same label', () => {
-  it('on the gilt ladder, 2026/27 and 2027/28 say the ladder’s month in each year’s money, as Monthly Entry and the Review do', () => {
+  it('on the gilt ladder, 2026/27 and 2027/28 say the ladder’s month in each year’s money, as This period and the Review do', () => {
     const L = locked();
     const por = L.decisionTool.planOfRecord;
     const ladder = L.planDocument.strategy.r.plan;

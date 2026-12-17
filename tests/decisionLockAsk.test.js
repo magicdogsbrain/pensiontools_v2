@@ -63,7 +63,7 @@ describe('decisionLockQuestion: who is asked', () => {
   });
 });
 
-// step F5 (lead4.md D17): a saver whose plan is not locked is not led into Monthly Entry as if drawing
+// step F5 (lead4.md D17): a saver whose plan is not locked is not led into This period as if drawing
 describe('decisionEntryAllowed: an unlocked saver is not led into a month as if drawing', () => {
   it('a month before the stop is refused, with where a saver records their pot; nothing is asked or locked', () => {
     const st = stageOf(unlocked(saver));

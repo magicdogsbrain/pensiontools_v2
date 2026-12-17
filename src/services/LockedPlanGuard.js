@@ -4,7 +4,7 @@
  * A locked plan's Stress tester settings and Decision tool settings are frozen (PlanLock.js: one lock for both tools).
  * Until 6.20.2 only the two settings forms' own Save buttons checked. The Budget's "Use as the start of my income
  * shape", the budget walk-through's "Set as my plan's target", the optimiser's "Apply this split", "Copy from Decision",
- * the add-a-tool wizard, the Decision tool's "Reset" and the Monthly Entry's "how often" picker could still write them.
+ * the add-a-tool wizard, the Decision tool's "Reset" and This period's "how often" picker could still write them.
  * The check now sits in two places, so no button, old or new, can get past it:
  *   - the save functions (ScenarioRepository, StressRepository, DecisionRepository), against the plan as this tab
  *     loaded it;
@@ -63,7 +63,7 @@
  *   so on a plan unlocked before, changing it relabelled every recorded month "recorded under previous settings". It
  *   is never written again; it stays as stored and is refused like any other Decision setting.
  *   Outside the settings (not checked here, because they are not settings):
- *    - how often you draw (`decisionTool.cadence`, the Monthly Entry's picker; services/DrawCadence.js, v6 usability
+ *    - how often you draw (`decisionTool.cadence`, This period's picker; services/DrawCadence.js, v6 usability
  *      audit decision 4): a preference, changeable on a locked plan, outside the checksum;
  *    - the plan document, its refresh and its archive (planDocument, planDocumentArchive);
  *    - the plan of record and its archive (decisionTool.planOfRecord, decisionTool.planOfRecordArchive);

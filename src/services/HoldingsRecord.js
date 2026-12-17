@@ -14,7 +14,7 @@
  *   expected (7.6.0, present only when there is any): [{ id, label, wrapper, amount, by: 'YYYY-MM'|null }] — money expected
  *     later (a pension elsewhere to be transferred in, say), not certain.
  *
- * A month record saved from a paste on Monthly Entry keeps the list as it was saved with it (`record.list`, the same shape,
+ * A month record saved from a paste on This period keeps the list as it was saved with it (`record.list`, the same shape,
  * present only then): listAtRecord reads the list as it stood at a record — that record's own, else the plan's list where it
  * was saved no later than the record's month, else none (the record read from its totals alone).
  *

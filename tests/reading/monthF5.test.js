@@ -1,7 +1,7 @@
 /**
  * Step F5 (lead4.md D17): this month has ONE gatherer (src/reading/month.js monthReadingOf), used by both views; its cadence
  * is the plan's in both; the after-tax figure and where the month comes from have one builder each, drawn in the same
- * structure and words by Month by month and the full view's Monthly Entry (the fact `month.take.from`).
+ * structure and words by Month by month and the full view's This period (the fact `month.take.from`).
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';

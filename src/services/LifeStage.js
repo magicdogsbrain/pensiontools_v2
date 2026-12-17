@@ -250,7 +250,7 @@ export const SAVER_STAGE_KEYS = Object.freeze(['saving', 'approaching', 'committ
  *   inside the move window, locked, nothing held    Decision → Plan document (holdings are never required)
  *   saving (locked or not, before the window)       Accumulation
  *   retired, not locked                             Stress tester
- *   locked, living on it                            Decision → Monthly Entry
+ *   locked, living on it                            Decision → This period
  *   anything else (an old plan with no age)         Decision, as before
  * @returns {{ tab: string, sub: string|null }}
  */

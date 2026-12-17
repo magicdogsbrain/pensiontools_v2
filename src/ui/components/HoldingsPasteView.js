@@ -28,7 +28,7 @@ function readAs(m) {
 
 /**
  * @param {object} a { parsed, matched, merged, wrapper, target: 'hold'|'test'|'month', everything }
- *   target 'month' (the one-entry round): the paste fills Monthly Entry's boxes; the list's lines in the account that the paste
+ *   target 'month' (the one-entry round): the paste fills This period's boxes; the list's lines in the account that the paste
  *   does not name are offered for taking off ("This paste is everything in this account", off unless `everything`)
  */
 export function pastePreviewHtml({ parsed, matched = [], merged, wrapper = 'SIPP', target = 'hold', everything = false } = {}) {

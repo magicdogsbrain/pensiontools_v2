@@ -98,7 +98,8 @@ async function readingsOf(plan) {
   const s = (() => { try { return lastsInputOf(plan, ctx).settings; } catch { return null; } })();
   return {
     review: await safe(async () => textOf((await reviewPage(plan, { now: NOW, mcRuns: MC, stride: STRIDE })).html)),
-    thisPeriod: await safe(async () => (await thisPeriodPage(plan, { now: NOW, mcRuns: MC, stride: STRIDE })).text),
+    // (the one-entry round) the block's heading is "Where you stand" now the form is "This period": read as the name it had on the join
+    thisPeriod: await safe(async () => { const t = (await thisPeriodPage(plan, { now: NOW, mcRuns: MC, stride: STRIDE })).text; return typeof t === 'string' ? t.replace(/^Where you stand/, 'This period') : t; }),
     stress: answer && !answer.threw ? textOf(answer.html) : answer,
     opening: drawing ? await safe(() => textOf(startSummaryHtml(T.settings, { locked: isLocked(plan), atStop: potAtStop(plan, ctx), sp: statePensionOf(plan, ctx), now: NOW, lockedPots: isLocked(plan) && doc ? doc.pots : null, today: T }))) : null,
     lead: answer && !answer.threw ? textOf(testTodayLeadHtml(answer)) : null,

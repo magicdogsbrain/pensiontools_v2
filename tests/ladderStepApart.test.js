@@ -58,7 +58,7 @@ const monthNoteOf = (L) => at(DEC, () => {
   const d = decideMonth(monthInputsOf(L, { now: DEC }), '2026-12', { equity: 0, bond: 300000, cash: 20000, isa: 0, diversifier: 0, gia: 0 }, {});
   return d.strategyOverlay;
 });
-/** Monthly Entry's gilt ladder card (index.html ladderDecisionCardHtml), drawn from the page's own source. */
+/** This period's gilt ladder card (index.html ladderDecisionCardHtml), drawn from the page's own source. */
 function cardOf(lp) {
   const html = readFileSync(join(process.cwd(), 'index.html'), 'utf8');
   const i = html.indexOf('    function ladderDecisionCardHtml(lp, sid, why = ');
@@ -110,7 +110,7 @@ describe('every page that says the plan’s month from the ladder says the one s
     expect(strip).toContain(MONTH + ' ' + SAID);
     expect(strip).toContain('Income step 1 of 3: £26,482 a year before tax at April 2026 prices');
   });
-  it('Monthly Entry: the month’s note and the gilt ladder card', () => {
+  it('This period: the month’s note and the gilt ladder card', () => {
     const ov = monthNoteOf(oldLock());
     expect(ov.note).toContain(MONTH + ' ' + SAID);
     expect(ov.floorMonthly).toBe(1867);
@@ -123,7 +123,7 @@ describe('every page that says the plan’s month from the ladder says the one s
   it('the Review: after “Your plan sets out”', () => {
     const { B, said } = reviewOf(oldLock());
     // the Review's month is the locked plan's own: its document's ladder's, the figure every other page says, then the sentence
-    expect(Math.round(B.planMonthly)).toBe(1867);   // (7.34.0) the document's ladder's month, as the strip, Monthly Entry and History say it
+    expect(Math.round(B.planMonthly)).toBe(1867);   // (7.34.0) the document's ladder's month, as the strip, This period and History say it
     expect(said).toMatch(/^Your plan sets out £1,867 a month before tax from your pension this tax year; this row takes .*, then your plan’s amounts\. /);
     expect(said.endsWith(' ' + SAID)).toBe(true);
   });

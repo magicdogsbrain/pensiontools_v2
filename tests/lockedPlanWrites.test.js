@@ -13,7 +13,7 @@
  * record are byte-identical. The named bookkeeping writes still go through.
  *
  * The review of 6.20.2 added three cases: the same buttons in a tab that loaded the plan BEFORE it was locked
- * elsewhere (the first month recorded on a phone, a desktop tab left open), the Monthly Entry's "how often" picker
+ * elsewhere (the first month recorded on a phone, a desktop tab left open), This period's "how often" picker
  * (it is part of the settings checksum), and the Budget's age, which is folded into the Stress copy in memory and must
  * never reach the stored plan by riding along with an unrelated save or the sign-in hand-off.
  */

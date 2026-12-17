@@ -2,9 +2,9 @@
  * (7.36.0, not-fixed item 1) One plan's month on every page in a tax year entered part-way with nothing recorded.
  *
  * Made-up Jo (tests/fixtures/one-answer/jo-ladder-locked-before-the-step-fix.json), read on 11 June 2031 with no month of
- * 2031/32 recorded. On the base, Monthly Entry's ladder card, its month's note and the where-you-are strip said £561 a month
+ * 2031/32 recorded. On the base, This period's ladder card, its month's note and the where-you-are strip said £561 a month
  * (what is left of the year spread over the 10 months left) while History's Plan vs actual and the Review said £467 (the
- * year over its twelve payments). Now every page says £467; Monthly Entry adds, as a second labelled sentence, what each of
+ * year over its twelve payments). Now every page says £467; This period adds, as a second labelled sentence, what each of
  * the months left would take if nothing was taken in the months with no record. Every figure is invented.
  */
 import { describe, it, expect } from 'vitest';
@@ -57,14 +57,14 @@ describe('Jo in June 2031, nothing of 2031/32 recorded: one plan’s month', () 
     expect(strip).toContain(MONTH);
     expect(strip).not.toContain('£561');
   });
-  it('Monthly Entry’s month: £467 as the plan’s month, then the months-left sentence, labelled', () => {
+  it('This period’s month: £467 as the plan’s month, then the months-left sentence, labelled', () => {
     const L = jo();
     const d = at(JUN, () => decideMonth(monthInputsOf(L, { now: JUN }), '2031-06', { equity: 0, bond: 300000, cash: 20000, isa: 0, diversifier: 0, gia: 0 }, { taxYears: { '31/32': { ...defaultTaxYearConfig(), startMonth: 4 } } }));
     expect(d.strategyOverlay.floorMonthly).toBe(467);
     expect(d.strategyOverlay.note).toContain(MONTH);
     expect(d.strategyOverlay.note).toContain(NO_RECORD);
   });
-  it('Monthly Entry’s gilt ladder card: £467 / month, and the months-left sentence apart', () => {
+  it('This period’s gilt ladder card: £467 / month, and the months-left sentence apart', () => {
     const L = jo();
     const lp = at(JUN, () => ladderPosition(documentLadder(L.planDocument, 'gilt-rotation'), { today: JUN, month: ladderMonthContextOf(L, 2031), records: [] }));
     expect(Math.round(lp.monthlyNow)).toBe(467);

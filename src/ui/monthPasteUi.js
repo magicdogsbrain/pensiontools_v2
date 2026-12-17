@@ -1,5 +1,5 @@
 /**
- * One entry a month (the one-entry round): "Paste from my platform" on Monthly Entry. The overlay is the one Moving pastes in
+ * One entry a month (the one-entry round): "Paste from my platform" on This period. The overlay is the one Moving pastes in
  * (index.html openPasteHoldings, `p === 'month'`); this module is what differs:
  *
  *   remembered(ctx, read, wrapper, draft)  the rows read, with an answer already given for a line on the saved list taken again
@@ -15,6 +15,7 @@
  */
 import { applyPaste, rememberedAnswersOf, categorise } from '../services/HoldingsPaste.js';
 import { stampHoldings } from '../services/HoldingsRecord.js';
+import { todayOf } from '../reading/clock.js';
 import { monthBoxesOf, sameAsBoxes, pastedNote } from '../services/MonthPaste.js';
 
 const LIST_TARGETS = ['hold', 'month'];
@@ -32,7 +33,7 @@ export function installMonthPaste(win, doc, { paint, persist, toast, setEntryMod
   function fill(ctx) {
     const answers = {};
     for (const m of ctx.matched) if (m && m.category) answers[m.line] = m.category;
-    const merged = applyPaste(ctx.saved, ctx.parsed.rows, answers, ctx.wrapper, { today: new Date(), orders: ctx.orders, everything: !!ctx.everything });
+    const merged = applyPaste(ctx.saved, ctx.parsed.rows, answers, ctx.wrapper, { today: todayOf(), orders: ctx.orders, everything: !!ctx.everything });
     const boxes = monthBoxesOf(merged.record);
     el('pasteHoldingsOverlay')?.remove();
     if (!boxes) { toast('Nothing in the paste had a value to fill the month with.', 'error'); return; }
@@ -46,6 +47,7 @@ export function installMonthPaste(win, doc, { paint, persist, toast, setEntryMod
       if (el('entryPlatDiversifiers')) put('entryPlatDiversifiers', boxes.other);
       if (boxes.isa != null) put('entryIsa', boxes.isa);
     }
+    if (typeof win.paintPotBoxes === 'function') win.paintPotBoxes();
     pending = { list: merged.record, boxes, month: (el('entryMonth') && el('entryMonth').value) || null, wrapper: ctx.wrapper };
     const note = el('entryPasteNote'); if (note) note.textContent = pastedNote(boxes, { lines: (merged.record.lines || []).length });
   }
@@ -63,7 +65,7 @@ export function installMonthPaste(win, doc, { paint, persist, toast, setEntryMod
 
   async function save(decision, write) {
     const P = pendingFor(decision);
-    const list = P ? stampHoldings(P.list, new Date(), 'paste') : null;
+    const list = P ? stampHoldings(P.list, todayOf(), 'paste') : null;
     const r = await write(list ? { ...decision, list } : decision);
     if (list) {
       try { await persist(list, 'paste'); } catch (e) { toast('The month is saved; the list could not be: ' + e.message, 'error'); }

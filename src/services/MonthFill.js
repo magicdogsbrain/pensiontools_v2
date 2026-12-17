@@ -455,7 +455,7 @@ function firstFreeMonthFrom(history, ym) {
 
 export function refusedMonthWords(history, ym, taxYears, taxYearOf) {
   const month = monthLabel(ym);
-  // a month recorded already: said, with the first month after it with no record (where Monthly Entry opens); History keeps it
+  // a month recorded already: said, with the first month after it with no record (where This period opens); History keeps it
   if ((Array.isArray(history) ? history : []).some((h) => monthOf(h) === ym)) {
     const next = firstFreeMonthFrom(history, ym);
     return month + ' is recorded already: its figures are on History.' + (next ? ' The first month after it with no record is ' + monthLabel(next) + '.' : '');

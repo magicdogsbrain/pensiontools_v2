@@ -1,5 +1,5 @@
 /**
- * One entry a month (the one-entry round): a paste from a platform on Monthly Entry is the month. The paste is read and
+ * One entry a month (the one-entry round): a paste from a platform on This period is the month. The paste is read and
  * applied exactly as on Moving (HoldingsPaste.applyPaste: the same reader, the same "What is this?" answers, an answer
  * already given for a line on the saved list taken again), and the month's boxes are the list's own totals, summed the one
  * way the list is summed everywhere (MovingByClass.heldStatementOf):

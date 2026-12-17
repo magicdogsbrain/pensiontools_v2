@@ -1,5 +1,5 @@
 /**
- * What has been taken this tax year (7.32.0): ONE reader, from the records, for every page that says it — Monthly Entry,
+ * What has been taken this tax year (7.32.0): ONE reader, from the records, for every page that says it — This period,
  * History ("Over the years"), the plan document's "Where you are" and the Review's "Where you are now". Each figure has one
  * meaning and one label (TAKEN_LABELS), and no two figures share a label:
  *
@@ -27,7 +27,7 @@ const pence = (v) => Math.round(num(v) * 100);   // each month to the penny, as 
 const YM = /^(\d{4})-(\d{2})/;
 const pad = (n) => String(n).padStart(2, '0');
 
-/** The labels, one a figure (Monthly Entry, History, the plan document and the Review say these and no others for them). */
+/** The labels, one a figure (This period, History, the plan document and the Review say these and no others for them). */
 export const TAKEN_LABELS = Object.freeze({
   pensionBefore: 'From your pension this tax year, before this month',
   pots: 'From your pots this tax year',

@@ -196,7 +196,7 @@ const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 /**
  * (F1b) History's Plan vs actual on a gilt ladder: the plan's month for each plan year's records, its ladder's in that tax
- * year's money (src/reading/planPrices.js ladderMonthOfYear, the one reader Monthly Entry and the Review say it from), and the
+ * year's money (src/reading/planPrices.js ladderMonthOfYear, the one reader This period and the Review say it from), and the
  * line that says so. `byYear`: { planYear: records }. (7.36.0) Any other locked plan: its document's month in the tax year's
  * money (planPrices.planMonthOfYear), with the line that says so and any rise assumed; with no document, no month (the plan of
  * record's draw) and no line.
@@ -252,7 +252,7 @@ export function yearRowHtml(y, recs, plan, tyCfg, firstSetUpYear, gbp, planMonth
   // holds those months' draw and tax: a month of it is the draw over its months, as the month's own page asks
   const recMonths = plan.months > 0 && plan.months < 12 ? plan.months : 0;
   // (F1b) on a gilt ladder the plan's month is its ladder's, in the tax year's money (src/reading/planPrices.js
-  // ladderMonthOfYear): the figure Monthly Entry and the Review say, never the yardstick's own model of the draw
+  // ladderMonthOfYear): the figure This period and the Review say, never the yardstick's own model of the draw
   const planMonthly = planMonth && Number.isFinite(+planMonth.monthly) ? +planMonth.monthly : plan.sippDraw / (recMonths || 12);
   const drawDelta = actAvgSipp - planMonthly;
   const fmtD = (d) => (d >= 0 || Math.round(Math.abs(d)) === 0 ? '+' : '−') + gbp(Math.round(Math.abs(d)));   // under half a pound: none

@@ -5,11 +5,11 @@
  * payments left in that tax year, from the day the run is priced on. The first year's payments run from the later of the pots'
  * month and the first month the plan pays (the month work stops); a run priced on a day never counts a payment due before that
  * day's month; a plan with no record is priced from today, in today's tax year. The Stress tester, From here, the Review, the
- * plan document and Monthly Entry read the same run.
+ * plan document and This period read the same run.
  *
  *   Jo stops work in March 2027 (her plan's first tax year 2026/27). On 20 February she says what she holds; on 20 March she
  *   locks. Until now the lock priced "from February 2027: the 2 payments of 2026/27 from then" (the figure's month), while
- *   Monthly Entry said one payment, March 2027. Now: one payment, March 2027, on every page.
+ *   This period said one payment, March 2027. Now: one payment, March 2027, on every page.
  *
  *   Pat (Jo's plan with its first tax year 2025/26, work stopped March 2025) said what she held in May 2025 and has recorded
  *   nothing. Read on 14 December 2026 her run started in May 2025: "from May 2025: the 11 payments of 2025/26 from then", a year
@@ -72,7 +72,7 @@ describe('the first year runs from the later of the pots’ month and the first 
     expect(pricedWords({ priced: R.P })).toBe('Priced on 20 March 2027 for the one payment left in 2026/27 and the 28 years after.');
     expect(pricedTableWords({ priced: R.P })).toBe('The first row is part of 2026/27: the month of March 2027.');
   });
-  it('Jo locks on 20 March: the plan document and Monthly Entry say the same one payment', () => {
+  it('Jo locks on 20 March: the plan document and This period say the same one payment', () => {
     const plan = lockOn(jo(), MAR, '2027-03-20');
     const doc = plan.planDocument;
     expect(doc.priced).toMatchObject({ from: '2027-03', months: 1 });

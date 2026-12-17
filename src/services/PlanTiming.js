@@ -108,7 +108,7 @@ export function year0MonthsOf(timing, position = null) {
 }
 /**
  * (F1b) The payments the run's first tax year has: ONE reader for every run (the Stress tester, From here, the Review, the plan
- * document, the lock's pricing, and through them Monthly Entry). They run from the later of the month the pots belong to
+ * document, the lock's pricing, and through them This period). They run from the later of the month the pots belong to
  * (`fromPots`: the months of that tax year paid before the pots were counted, as year0MonthsOf or the run's position gives
  * them) and the first month the plan pays: the month work stops when the plan says one in that tax year (a person who stops
  * in March has one payment of that tax year, March). A plan that stops in a later tax year pays nothing in this one only

@@ -33,7 +33,7 @@ export const closedBatchWords = (ceiling) => 'this plan is closed after ' + mont
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** The ids on the entry form this module reads and writes (index.html's Monthly Entry card). */
+/** The ids on the entry form this module reads and writes (index.html's This period card). */
 export const IDS = Object.freeze({
   form: 'decisionForm', month: 'entryMonth', paid: 'entryPaidThisMonth', cadence: 'entryCadence',
   save: 'saveBtn', progress: 'saveBtnProgress', note: 'saveStateNote',

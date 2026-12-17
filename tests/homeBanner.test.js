@@ -44,7 +44,7 @@ describe('the classic banner is the new app\'s home, on the whole corpus list, a
         expect(banner.html, e.plan.id).toBe(esc(first.planId ? banner.html : fill(PLAN.next[first.pid], first.slots)));
         expect(banner.html, e.plan.id).not.toMatch(/\{\w+\}/);
         expect(banner.btn, e.plan.id).toBeTruthy();
-        // Moved on purpose (the walk): a month to record opens Monthly Entry on that month, not on this one
+        // Moved on purpose (the walk): a month to record opens This period on that month, not on this one
         if (first.id.startsWith('month.')) expect(banner.action, e.plan.id).toEqual(first.planId ? { kind: 'plan', planId: first.planId } : ['month.record', 'month.gap'].includes(first.id) ? { kind: 'tab', tab: 'decision', sub: 'entry', month: first.button.month } : { kind: 'tab', tab: 'decision' });
         else if (first.id === 'closed.next') expect(banner.action, e.plan.id).toEqual({ kind: 'plan', planId: first.button.href.replace('#/plan/', '') });
         else { expect(banner.action, e.plan.id).toEqual(plannerActionOf(first.button.href)); expect(banner.action.kind, e.plan.id).not.toBe('v7'); }   // 7.13.0: the planner's own page, never the question app
@@ -55,7 +55,7 @@ describe('the classic banner is the new app\'s home, on the whole corpus list, a
       expect(JSON.stringify(entries.map((e) => e.plan))).toBe(before);
     });
   }
-  it('"Record {month}" opens Monthly Entry on that month: its action carries the month the button names (the walk)', () => {
+  it('"Record {month}" opens This period on that month: its action carries the month the button names (the walk)', () => {
     let found = 0;
     for (const today of DATES) {
       const entries = entriesAt(today);

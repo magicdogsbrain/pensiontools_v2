@@ -6,7 +6,7 @@
  * engine runs (the platform view's figure problem); when September, worked out again with the filled-in months on
  * record, moves from what the panel showed at Calculate, the saved line says what moved.
  *
- * The PUBLISHED build at /, opened straight onto Monthly Entry through a hand-over request
+ * The PUBLISHED build at /, opened straight onto This period through a hand-over request
  * (src/services/OpenPlace.js), on a plan kept in this window: corpus 04 (Buckets, running) with its July–September
  * records taken out, so April to June are on record, July and August are the missed months, and September 2026 (the
  * test clock, 30 September 2026) is the month in the box.
@@ -57,7 +57,7 @@ test.describe('Month by month, without an account', () => {
     // a Calculate that fails is logged by the planner as it always was; this test makes one fail on purpose at the end
     watch.allow(/^console error: Decision error: /);
 
-    // plant: the plan in the window and the hand-over request for Monthly Entry, then the planner
+    // plant: the plan in the window and the hand-over request for This period, then the planner
     await page.clock.setFixedTime(new Date(FIXED_NOW));
     const request = makeRequest({ planId: PLAN_ID, place: 'month', back: '#/plans', at: FIXED_NOW });
     expect(request).not.toBeNull();
@@ -176,7 +176,7 @@ test.describe('Month by month, without an account', () => {
     // (held flat month after month, the pot falls behind its track), so that suffix is read past here
     expect((await mobile.locator('option').allTextContents()).map((s) => s.replace(' (Protection)', '').replace('(Protection, ', '('))).toEqual(['Apr 2026', 'May 2026', 'Jun 2026', 'Jul 2026 (filled in later)', 'Aug 2026 (filled in later)', 'Sep 2026']);
 
-    // a failed Calculate stays on the page: back on Monthly Entry, the next month (nothing to fill), a figure the engine refuses
+    // a failed Calculate stays on the page: back on This period, the next month (nothing to fill), a figure the engine refuses
     await page.locator('.sub-tab[data-decisiontab="entry"]').click();
     await plannerDrawn(page);
     await page.locator('#entryMonth').fill('2026-10');

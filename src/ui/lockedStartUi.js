@@ -9,7 +9,7 @@
  *
  *   installLockedStart(win, doc, deps)   the line's handlers, on `win` (the page's inline handlers call them by name):
  *                                        renderLockedStart, saveLockedStopMonth, leaveLockedStopMonth
- *   fillPlanStart()                      the plan's first month, for the Monthly Entry's fill (MonthFill.planFillStart): a
+ *   fillPlanStart()                      the plan's first month, for This period's fill (MonthFill.planFillStart): a
  *                                        plan whose start is behind what is recorded reaches its lived months
  *   decisionPotsYear()                   the plan year the Decision tool's pot floors start from
  *   startLaterOfActive()                 the open plan stored with its start later than it should be (PlanMove.startLaterOf):
@@ -77,7 +77,7 @@ export async function startDraftOfActive() {
 }
 
 /**
- * The plan's first month the Monthly Entry's fill may reach back to: its first tax year's April, or the month work stopped
+ * The plan's first month This period's fill may reach back to: its first tax year's April, or the month work stopped
  * when later — and, on the plan that carries a closed one on (6.56.0), never before its first month: those are the
  * previous plan's.
  */

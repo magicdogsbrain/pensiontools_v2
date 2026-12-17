@@ -2330,7 +2330,7 @@
       <div id="decision-content" class="tab-content active">
         <!-- Decision Tool Sub-tabs -->
         <div class="sub-tabs">
-          <button class="sub-tab active" data-decisiontab="entry">Monthly Entry</button>
+          <button class="sub-tab active" data-decisiontab="entry">This period</button>
           <button class="sub-tab" data-decisiontab="history">History</button>
           <button class="sub-tab" data-decisiontab="plandoc">Plan document</button>
           <button class="sub-tab" data-decisiontab="taxyears">Tax Years</button>
@@ -2344,7 +2344,7 @@
           <div class="grid-2">
             <!-- Input Panel -->
             <div class="card">
-              <h2>Monthly Entry</h2>
+              <h2>This period</h2>
               <form id="decisionForm" data-on-submit="handleDecisionSubmit(event)">
                 <div class="form-grid">
                   <div class="form-group">
@@ -2405,10 +2405,13 @@
                   </div>
                 </div>
                 </div>
+                <!-- The ISA and the taxable account (the one-entry round): a box only where the plan draws from that pot or one is held; an ISA kept aside is one line (src/ui/monthlyEntry.js paintPotBoxes) -->
+                <p class="hint" id="entryIsaAside" hidden></p>
+                <p class="hint" id="entryGiaOffer" hidden><a href="#" class="itemise-link" data-on-click="showGiaBoxes(); return false;">I hold investments outside a pension or ISA</a></p>
                 <div class="form-grid">
-                  <div class="form-group">
+                  <div class="form-group" id="entryIsaGroup">
                     <label>ISA Balance
-                      <span class="hlp" tabindex="0" data-tip="Tax-free pot. When set, the plan draws SIPP up to the basic-rate limit and tops up income from the ISA tax-free (band management). Leave 0 to use the per-tax-year ISA allocation instead.">?</span>
+                      <span class="hlp" tabindex="0" id="entryIsaTip" data-tip="What your ISA (a tax-free savings account) is worth today. Your plan draws from it as well as from your pension: the pension up to the basic-rate tax band, the rest from the ISA, which is not taxed.">?</span>
                     </label>
                     <div class="input-with-unit">
                       <span class="unit">£</span>
@@ -2416,8 +2419,8 @@
                     </div>
                   </div>
                   <div class="form-group" id="entryGiaGroup">
-                    <label>Taxable account (GIA)
-                      <span class="hlp" tabindex="0" data-tip="Investments held OUTSIDE a pension or ISA — where a lump sum has to sit once the £20,000 ISA and the pension limits are used. Drawn before the ISA (least tax-efficient money first), net of CGT; gilts held here are CGT-free. Leave 0 if you have none.">?</span>
+                    <label>Taxable account
+                      <span class="hlp" tabindex="0" data-tip="Investments held outside a pension or ISA (a general investment account): where money sits once the yearly ISA and pension limits are used. Your plan draws from it before the ISA. Tax on gains (capital gains tax) is charged on the rise above what you paid, with £3,000 a year free of it; gilts held there are free of it.">?</span>
                     </label>
                     <div class="input-with-unit">
                       <span class="unit">£</span>
@@ -2426,7 +2429,7 @@
                   </div>
                   <div class="form-group" id="entryGiaBasisGroup">
                     <label>…of which cost (what you paid)
-                      <span class="hlp" tabindex="0" data-tip="The cost of what the taxable account holds — CGT is charged on the gain above it (£3,000 a year exempt). Pre-filled from your last saved month; add to it when you put new money in. Leave blank to assume no gain.">?</span>
+                      <span class="hlp" tabindex="0" data-tip="What you paid for what the taxable account holds: tax on gains is worked out on the rise above it, with £3,000 a year free of it. Filled from your last saved month. Left blank, no gain is counted.">?</span>
                     </label>
                     <div class="input-with-unit">
                       <span class="unit">£</span>
@@ -2526,7 +2529,7 @@
                 </div>
                 <div class="form-group">
                   <label>What your taxable account (GIA) holds
-                    <span class="hlp" tabindex="0" data-tip="Money outside a pension or ISA — entered each month on the Monthly Entry form. It is drawn before the ISA, net of CGT; gilts held there are CGT-free.">?</span>
+                    <span class="hlp" tabindex="0" data-tip="Money outside a pension or ISA — entered on This period. It is drawn before the ISA, after tax on gains (capital gains tax); gilts held there are free of that tax.">?</span>
                   </label>
                   <select id="dsTaxableMix" style="max-width:260px;">
                     <option value="equity">Shares (dividends taxed; CGT on gains)</option>
@@ -4306,7 +4309,7 @@
     import { typedLineOf, ordersOf as holdOrdersOf } from './src/answers/plan/hold.js';   // "Add a line" and the paste's orders: the simple view's readers (step F6)
     import { installKeepHandlers, transitionHeld, nameTransitionTab, installKeepTestHandlers, transitionKeepTest, keepLineHtml } from './src/ui/keepHoldingsUi.js'; import { installStressPanel } from './src/ui/stressPanelUi.js'; import { markFact, markWithin, tableAttr, cellAttr, asWhatIf } from './src/reading/mark.js'; import { markFieldBoxes, fieldAttrOf } from './src/reading/fields.js'; import { trackBusy } from './src/reading/busy.js';   // "Try the bad years" on the Scenarios page (7.9.0)
     import { parsePaste, matchRows, mergeLedger, categorise, applyPaste } from './src/services/HoldingsPaste.js';
-    import { installMonthPaste } from './src/ui/monthPasteUi.js';   // one entry a month: a paste on Monthly Entry is the month
+    import { installMonthPaste } from './src/ui/monthPasteUi.js';   // one entry a month: a paste on This period is the month
     import { pastePreviewHtml } from './src/ui/components/HoldingsPasteView.js';   // every pasted line counts (6.23)
     import { CONTRACT_IDS } from './src/services/DecisionOverlay.js';   // the ways that pay by contract (one list)
     import { configureMonthlyEntry, resetMonthlyEntry, entryOptionsOf, readMonthlyEntry, openMonthlyEntry, confirmFundsIfLow, installMonthlyEntryHandlers } from './src/ui/monthlyEntry.js';   // the platform view of the monthly entry (6.23)
@@ -4415,7 +4418,7 @@
     }
 
     /**
-     * Reset decision sub-tabs to Monthly Entry (the default starting view)
+     * Reset decision sub-tabs to This period (the default starting view)
      */
     function resetDecisionSubTabs() {
       document.querySelectorAll('.sub-tab[data-decisiontab]').forEach(t => t.classList.remove('active'));
@@ -4723,9 +4726,9 @@
     // other holdings), and pre-fills from a statement of what is held when it is newer than the last record
     // (HeldToday.heldTodayOf: a read; it writes nothing)
     async function entryShapeNow(sid, decisionSettings, history) {
-      let held = null;
-      try { const sc = await getActiveScenarioAsync(); held = sc ? heldTodayOf(sc, { settings: (sc.stressTool && sc.stressTool.settings) || null }) : null; } catch (e) { held = null; }
-      return entryOptionsOf(sid, decisionSettings, { byKind: true, history, held });
+      let held = null, sc = null;   // (the one-entry round) the plan's settings and list too: which of the ISA and the taxable account the form asks for
+      try { sc = await getActiveScenarioAsync(); held = sc ? heldTodayOf(sc, { settings: (sc.stressTool && sc.stressTool.settings) || null }) : null; } catch (e) { held = null; }
+      return entryOptionsOf(sid, decisionSettings, { byKind: true, history, held, stress: sc && sc.stressTool && sc.stressTool.settings, holdings: sc && sc.holdings });
     }
 
     async function initializeAllInputsFromSettings() {
@@ -4736,7 +4739,7 @@
         updateDraftLines();
         try { const st = await getActiveStrategy(); window._activeStrategyId = (st && st.id) || stressSettings.strategyId || 'pots-and-valves'; } catch (e) { window._activeStrategyId = stressSettings.strategyId || 'pots-and-valves'; }
 
-        // Monthly Entry captures THIS MONTH's values — never the plan's starting minimums: last month's record is pre-filled, to change (6.23).
+        // This period captures THIS MONTH's values — never the plan's starting minimums: last month's record is pre-filled, to change (6.23).
         { const hist = await getHistoryAsync({ limit: 1000 }).catch(() => []); resetMonthlyEntry(await entryShapeNow(window._activeStrategyId, decisionSettings, hist)); openMonthlyEntry(hist); }   // the whole shape of THIS plan, never merged onto the plan open before
         prefillGiaBasis();
         monthEntry.refreshOffer();   // the offer to fill in the missed months, against the records just read (3 Nov 2026)
@@ -6623,7 +6626,7 @@
       return html;
     }
 
-    // --- Per-bucket "enter this month's fund values" popup (Decision Monthly Entry) ----------------
+    // --- Per-bucket "enter this month's fund values" popup (Decision This period) ----------------
     window._fundModal = { fieldId: null, subtotal: 0 };
     // The per-fund popup, the "record what you hold" nudge, the taxable account's cost pre-fill and the entry view switch (src/ui/monthlyEntry.js, 6.23)
     installMonthlyEntryHandlers({ holdingsLines: () => window._holdingsLines || [], effectiveSubClass, liveCatalogueEntry, SUB_ASSET_PROFILES, getHistoryAsync, getDecisionSettingsAsync });
@@ -9748,7 +9751,7 @@
         const s = await getDecisionSettingsAsync();
         fillDecisionForm(s);   // the same filler as the page's first fill: the tagged funds, the custom split and the mode restored too
 
-        // Monthly Entry captures THIS MONTH's values — last month's record pre-filled, never the plan's starting minimums (6.23).
+        // This period captures THIS MONTH's values — last month's record pre-filled, never the plan's starting minimums (6.23).
         { const hist = await getHistoryAsync({ limit: 1000 }).catch(() => []); configureMonthlyEntry(await entryShapeNow(window._activeStrategyId, s, hist)); openMonthlyEntry(hist); }
         prefillGiaBasis();
         monthEntry.refreshOffer();   // the offer to fill in the missed months, against the records just read (3 Nov 2026)
@@ -11528,7 +11531,7 @@
 
       allHistoryData = await getHistoryAsync({ sortDesc: false, limit: 500 }); historyTaxYears = await getAllTaxYearsAsync().catch(() => null);
       // The record view needs the plan's strategy (records saved before 6.4.2 carry no flag) — resolve it
-      // here rather than relying on the Monthly Entry panel having rendered first (6.5.3).
+      // here rather than relying on This period panel having rendered first (6.5.3).
       try { const st = await getActiveStrategy(); if (st && st.id) window._activeStrategyId = st.id; } catch (e) { /* keep whatever we had */ }
       // the labels' year 0 before any record is drawn (plan vs actual is not awaited; a start moved since the page opened, 6.53.0)
       try { window._decisionAnchor = decisionAnchorYear(await getDecisionSettingsAsync(), historyTaxYears || {}, null, await getStressSettingsAsync()) || null; } catch (e) { window._decisionAnchor = null; }   // this plan's year 0, or none: never the plan open before

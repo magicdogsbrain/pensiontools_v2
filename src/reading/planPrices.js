@@ -137,7 +137,7 @@ export function ladderMonthOfYear(plan, taxYear) {
  * that pays by contract, its ladder's (ladderMonthOfYear, as before); any other way, its plan document's row for the year (what
  * it takes from the pension's investments and what a ladder pays, over the months the row pays: a part first year its months)
  * raised by pricesForTaxYear, the price rises entered for each tax year and the plan's assumption for a year with none. The one
- * figure History's Plan vs actual, Monthly Entry and the Review say. `assumed`: the tax years whose rise was assumed, none
+ * figure History's Plan vs actual, This period and the Review say. `assumed`: the tax years whose rise was assumed, none
  * being entered ('2027/28'), with `cpi` the rise assumed. Null with no document row, nothing taken, or prices unknown.
  */
 export function planMonthOfYear(plan, taxYear) {

@@ -1,6 +1,6 @@
 /**
- * Living on it (7.18.0), without an account: This period on Monthly Entry, the month card's notes put away, and Over the years
- * on History. The PUBLISHED build at /, opened straight onto Monthly Entry through a hand-over request
+ * Living on it (7.18.0), without an account: This period on This period, the month card's notes put away, and Over the years
+ * on History. The PUBLISHED build at /, opened straight onto This period through a hand-over request
  * (src/services/OpenPlace.js), on a made-up plan kept in this window: Sam, locked on Pots & Valves, drawing, with June to
  * November 2026 on record after shares fell, so the plan's slump cut is on and an ISA sits idle beside it.
  *
@@ -43,7 +43,7 @@ test.describe('Living on it, without an account', () => {
     // This period: drawn at once, then its runs, with words while they work
     const tp = page.locator('#thisPeriod');
     await expect(tp).toBeVisible({ timeout: 45_000 * CI_FACTOR });
-    await expect(tp.locator('h2')).toHaveText('This period');
+    await expect(tp.locator('h2')).toHaveText('Where you stand');
     await expect(tp.locator('[data-tp="changed"]')).toContainText('Between your records for October 2026 and November 2026');
     // (7.35.0) This period reads the one test today: this plan's November record holds its pension by kind, so it is on what is held, as the Review's
     await expect(tp.locator('[data-tp-lasts]')).toContainText(/^On what you hold today, to age \d+: of 1,000 futures, [\d,]+ pay in full/, { timeout: 90_000 * CI_FACTOR });

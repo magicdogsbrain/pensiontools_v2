@@ -5,7 +5,7 @@
  * September, October and November 2026 recorded; December 2026 is the month being worked out.
  *
  *   1. One meaning a figure, one label a figure: the pension before this month + this month's pension = the pension this tax
- *      year; the pots = pension + ISA + savings taken; income before tax = pots + other income — Monthly Entry, History, the
+ *      year; the pots = pension + ISA + savings taken; income before tax = pots + other income — This period, History, the
  *      plan document and the Review agree, and each label appears with one figure only.
  *   3. The set-up counts the State Pension the plan's test counts, from the date it starts: "my forecast", "the full amount",
  *      a State Pension put right under the lock; a plan with none says none. The Decision settings and their checksum stay.
@@ -78,7 +78,7 @@ describe('1. one meaning a figure, one label a figure', () => {
     expect(incomeWords(r)).toBe('Income this tax year before tax: £5,090 (£4,650 from your pots and £440 of other income).');
   });
 
-  it('Monthly Entry: the pension before this month + this month’s pension = the pension this tax year', () => {
+  it('This period: the pension before this month + this month’s pension = the pension this tax year', () => {
     const before = takenThisYearOf(H, { key: '26/27', before: '2026-12' }).pension;
     expect(drawnFromRecords(H, 2026, '2026-12')).toBe(Math.round(before));   // the box: the same figure, to the pound
     expect(before).toBe(t.pension);

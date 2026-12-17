@@ -52,7 +52,7 @@ describe('confirmFundsIfLow: every caller hands in the dialog', () => {
       calls.push({ where: f + ':' + line, args: c.args });
     }
   }
-  it('finds the callers (Monthly Entry and Save Settings in the page)', () => {
+  it('finds the callers (This period and Save Settings in the page)', () => {
     expect(calls.filter((c) => c.where.startsWith('index.html')).length).toBeGreaterThanOrEqual(2);
   });
   it('each passes four arguments, the fourth the dialog', () => {

@@ -45,7 +45,7 @@ export const QUESTIONS = Object.freeze([
   { id: 'M13', stage: 'moving', text: 'What happens to a gilt I hold that matures in a cash year?', asked: 'what happens to a gilt that matures in a cash year', owner: 'HOLD', screen: 'Moving page; Keep this', sc: ['s21'], was: 'P' },
   // Living on it
   { id: 'L1', stage: 'living', text: 'Will it last, and could I spend more?', asked: 'whether it lasts and whether more could be spent', owner: 'MEASURE', screen: '"Will it last?" answer; Does it last?', sc: ['s18'], was: 'Y' },
-  { id: 'L2', stage: 'living', text: 'What do I take this month, and from which pot?', asked: 'what to take this month, and from which pot', owner: 'MONTH', screen: 'Month by month; Monthly Entry', sc: ['s08'], was: 'P' },
+  { id: 'L2', stage: 'living', text: 'What do I take this month, and from which pot?', asked: 'what to take this month, and from which pot', owner: 'MONTH', screen: 'Month by month; This period', sc: ['s08'], was: 'P' },
   { id: 'L3', stage: 'living', text: 'Why does less reach me than the plan\'s monthly figure?', asked: 'why less reaches the bank than the plan\'s monthly figure', owner: 'MONTH', screen: 'Month by month; tax-year set-up', sc: ['s07'], was: 'N' },
   { id: 'L4', stage: 'living', text: 'I recorded my first months. Am I on course?', asked: 'whether the first months recorded are on course', owner: 'MONTH', screen: 'Home "Where you are"; History', sc: ['s07'], was: 'N' },
   { id: 'L5', stage: 'living', text: 'I stopped part-way through a tax year. Which months count?', asked: 'which months count after stopping part-way through a tax year', owner: 'FACTS', screen: 'Home; Month by month', sc: ['s07'], was: 'N' },
@@ -55,7 +55,7 @@ export const QUESTIONS = Object.freeze([
   { id: 'L9', stage: 'living', text: 'Is my plan still fine? Do I hold what it needs?', asked: 'whether the plan is still fine and what is held is what it needs', owner: 'HOLD', screen: 'Plan home; Your plan\'s mix', sc: ['s10'], was: 'P' },
   { id: 'L10', stage: 'living', text: 'How does what I hold differ from the plan, and does that add risk?', asked: 'how what is held differs from the plan, and whether that adds risk', owner: 'HOLD', screen: 'Your plan\'s mix', sc: ['s10'], was: 'P' },
   { id: 'L11', stage: 'living', text: 'Are my next few years paid for?', asked: 'whether the next few years are paid for', owner: 'HOLD', screen: 'Your plan\'s mix; What you hold', sc: ['s10'], was: 'N' },
-  { id: 'L12', stage: 'living', text: 'Why are my own choices shown as mistakes?', asked: 'why their own choices are shown as mistakes', owner: 'HOLD', screen: 'What you hold; Monthly Entry', sc: ['s10'], was: 'N' },
+  { id: 'L12', stage: 'living', text: 'Why are my own choices shown as mistakes?', asked: 'why their own choices are shown as mistakes', owner: 'HOLD', screen: 'What you hold; This period', sc: ['s10'], was: 'N' },
   { id: 'L13', stage: 'living', text: 'Does money I expect count once?', asked: 'whether money expected counts once', owner: 'HOLD', screen: 'Your plan\'s mix', sc: [], why: 'needs a design from its owner before there is a reading to pin', was: 'P' },
   { id: 'L14', stage: 'living', text: 'A gilt I listed has matured. What does the site say?', asked: 'what the site says of a gilt that has matured', owner: 'HOLD', screen: 'What you hold', sc: [], why: 'needs a design from its owner before there is a reading to pin', was: 'N' },
   // Couples

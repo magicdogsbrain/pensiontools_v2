@@ -74,7 +74,7 @@ describe('(a) a button that would change a locked plan\'s settings: told plainly
       expect(f.indexOf('appConfirm('), name).toBeGreaterThan(check);
     }
   });
-  it('the Monthly Entry\'s "how often" picker is a preference (v6 usability audit, decision 4): it writes decisionTool.cadence, never the locked settings, and a failed save puts the picker back', () => {
+  it('This period\'s "how often" picker is a preference (v6 usability audit, decision 4): it writes decisionTool.cadence, never the locked settings, and a failed save puts the picker back', () => {
     const f = handler('setCadence', 400);
     const save = f.indexOf('await saveActiveDrawCadence(v)');
     expect(save).toBeGreaterThan(0);

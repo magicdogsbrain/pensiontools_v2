@@ -1,13 +1,13 @@
 /**
  * (7.36.0, not-fixed item 5) A locked plan's month from the pension in a tax year, on every way: its plan document's year in
  * that year's money, by the price rises entered for each tax year (the plan's assumption only for a year with none entered,
- * and said so). One reader (src/reading/planPrices.js planMonthOfYear) for History's Plan vs actual and Monthly Entry, the
+ * and said so). One reader (src/reading/planPrices.js planMonthOfYear) for History's Plan vs actual and This period, the
  * prices the Review raises the step by (pricesForTaxYear).
  *
  * On the base, Alex (Pots & Valves, locked September 2026) read in June 2028 with 3% entered for 2027/28: History's plan column
- * said £2,506 a month (its plan of record, raised by a set 4% a year on its own model of the draw), Monthly Entry £1,802 (the
+ * said £2,506 a month (its plan of record, raised by a set 4% a year on its own model of the draw), This period £1,802 (the
  * document's year in April 2026 prices, no rise at all), while the Review raised the step by the rises entered (1.04 × 1.03).
- * Now History and Monthly Entry both say £1,931: the document's £1,802 × 1.04 × 1.03. Every person and figure is made up.
+ * Now History and This period both say £1,931: the document's £1,802 × 1.04 × 1.03. Every person and figure is made up.
  */
 import { describe, it, expect } from 'vitest';
 import { alexPlan } from './helpers/alexPots.js';
@@ -40,7 +40,7 @@ describe('Alex on Pots & Valves, read in 2028/29 with a price rise entered for 2
     expect(M.assumed).toEqual([]);
   });
 
-  it('History and Monthly Entry say the same month', () => {
+  it('History and This period say the same month', () => {
     const L = ladderMonthsOf(plan, { 2: [{ taxYear: '28/29', sipp: 1931 }] });
     expect(Math.round(L.of(2).monthly)).toBe(1931);
     const html = yearRowHtml(2, [{ taxYear: '28/29', sipp: 1931 }], { sippDraw: 2506 * 12, tax: 0, isaBalance: 0 }, null, 0, gbp, L.of(2));
@@ -64,7 +64,7 @@ describe('Alex on Pots & Valves, read in 2028/29 with a price rise entered for 2
   });
 });
 
-describe('every made-up locked plan: Monthly Entry’s month moves only by the prices, or to the ladder’s on a ladder', () => {
+describe('every made-up locked plan: This period’s month moves only by the prices, or to the ladder’s on a ladder', () => {
   it('in its first tax year a Pots & Valves or Buckets plan says what it said', () => {
     for (const x of corpus()) {
       const plan = x.plan;

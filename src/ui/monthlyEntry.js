@@ -70,6 +70,7 @@ export function paintEntryMode(mode, opts) {
   if (plat) plat.style.display = m === 'platform' ? '' : 'none';
   if (byType) byType.style.display = m === 'type' ? '' : 'none';
   const sw = el('entryModeNote');
+  paintPotBoxes(lastOpts);
   if (sw) sw.innerHTML = m === 'type' ? 'Entering by type. <a href="#" class="itemise-link" data-on-click="setEntryMode(\'platform\'); return false;">Enter what my platform shows instead</a>' : '';
   return m;
 }
@@ -87,7 +88,43 @@ export function entryOptionsOf(strategyId, decisionSettings, o = {}) {
   const out = { contract: CONTRACT_IDS.includes(strategyId || ''), hasDiversifiers: d.diversifierStart > 0 || !!d.diversifiers };
   if (!o.byKind) return out;
   const held = o.held && o.held.dated && o.held.pension && o.held.pension.byClass ? o.held : null;
-  return { ...out, byKind: true, held };
+  return { ...out, byKind: true, held, ...potsShownOf(o) };
+}
+
+/**
+ * (the one-entry round) Which of the ISA and the taxable account the form asks for: the ISA as a box unless the plan keeps it
+ * aside and never draws it (`isaAside`: one line instead, with its last figure); the taxable account only where one is held
+ * (`giaHeld`: the plan's own figure, the last record's, or a line of the list), else one link.
+ * `o`: { stress (the plan's Stress settings), history, holdings }.
+ */
+export function potsShownOf(o = {}) {
+  const st = o.stress || {};
+  const hist = Array.isArray(o.history) ? o.history : [];
+  const last = hist.filter((h) => h && h.date).slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).pop() || null;
+  const lines = o.holdings && Array.isArray(o.holdings.lines) ? o.holdings.lines : [];
+  const giaHeld = (+st.taxableStart || 0) > 0 || (last && (+last.gia || +last.giaBalance || 0) > 0) || lines.some((l) => l && String(l.wrapper || '').toUpperCase() === 'GIA' && (+l.value || 0) > 0);
+  return { isaAside: st.isaDrawdownStrategy === 'hold', giaHeld: !!giaHeld };
+}
+
+const pounds = (v) => '£' + Math.round(+v || 0).toLocaleString('en-GB');
+/** The words of the ISA kept aside: one line, its figure as last given, and the way to change it. */
+export function isaAsideWords(isa) {
+  return 'Your ISA is kept aside and not drawn' + (isa !== '' && isa != null && Number.isFinite(+isa) ? ': ' + pounds(isa) + ', as you last gave it.' : '.');
+}
+
+/** Show the ISA box or its one line, and the taxable account's boxes or the link to them (potsShownOf). */
+export function paintPotBoxes(opts = lastOpts) {
+  const o = opts || {};
+  const isaGroup = el('entryIsaGroup'), aside = el('entryIsaAside');
+  const isaShown = !o.isaAside || o.isaOpen;
+  if (isaGroup) isaGroup.style.display = isaShown ? '' : 'none';
+  if (aside) {
+    aside.hidden = isaShown;
+    if (!isaShown) aside.innerHTML = esc(isaAsideWords(val('entryIsa'))) + ' <a href="#" class="itemise-link" data-on-click="showIsaBox(); return false;">Change it</a>';
+  }
+  const giaShown = !!o.giaHeld || !!o.giaOpen;
+  for (const id of ['entryGiaGroup', 'entryGiaBasisGroup']) { const g = el(id); if (g) g.style.display = giaShown ? '' : 'none'; }
+  const offer = el('entryGiaOffer'); if (offer) offer.hidden = giaShown;
 }
 
 /**
@@ -181,6 +218,7 @@ export function prefillMonthlyEntry(history, opts) {
   showProblem(null);
   // the ISA as last typed, less that month's ISA draw (7.12.0); blank when no record carries one
   setVal('entryIsa', isaPrefillOf(history, month));
+  paintPotBoxes(lastOpts);   // the ISA kept aside says its figure as last given
   if (!p) { for (const id of ['entryPlatTotal', 'entryPlatCash', 'entryPlatBonds', 'entryPlatDiversifiers', 'entryPlatShares', 'entryPlatOther', 'entryEquity', 'entryBond', 'entryCash']) setVal(id, ''); return null; }
   setVal('entryPlatTotal', p.total); setVal('entryPlatCash', p.cash); setVal('entryPlatBonds', lastOpts.contract ? '' : p.bonds); setVal('entryPlatDiversifiers', p.diversifiers || '');
   if (held) { setVal('entryPlatShares', p.shares || ''); setVal('entryPlatOther', p.other || ''); }
@@ -246,6 +284,9 @@ export function installMonthlyEntryHandlers(deps) {
   const w = typeof window === 'undefined' ? globalThis : window;
   let modal = { fieldId: null, subtotal: 0 };
   w.setEntryMode = setEntryMode;
+  w.showIsaBox = () => { lastOpts = { ...lastOpts, isaOpen: true }; paintPotBoxes(lastOpts); };
+  w.showGiaBoxes = () => { lastOpts = { ...lastOpts, giaOpen: true }; paintPotBoxes(lastOpts); };
+  w.paintPotBoxes = () => paintPotBoxes(lastOpts);   // after a paste fills the ISA, its line says the new figure
   // A month earlier than this calendar month set in the month box — a month that was missed (a report of 3 Nov
   // 2026: September and November recorded, October not) — reads its pre-fill from the record BEFORE it, not from the
   // latest (prefillForEntryMonth: the boxes are refilled only when the record to fill from changes, so moving the month on

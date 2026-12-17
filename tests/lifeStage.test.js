@@ -206,7 +206,7 @@ describe('a saver, placed and opened as a saver (release step R2)', () => {
     expect(accumulationAgesOf(acc(30, 67))).toEqual({ currentAge: 30, retirementAge: 67, years: 37 });
     expect(accumulationAgesOf({})).toBe(null);
   });
-  it('the planner opens a saver on their stage\'s first lead; a retired draft on the Stress tester; a plan being lived on on Monthly Entry', () => {
+  it('the planner opens a saver on their stage\'s first lead; a retired draft on the Stress tester; a plan being lived on on This period', () => {
     const at = (stress, decision = {}, extra = {}, now = NOW) => openingTab(deriveStage(sc(stress, decision, extra), now)).tab;
     expect(at({ currentAge: 45, currentAgeAsOf: '2026-09-10', retired: false, retireAge: 62 })).toBe('accumulation');                     // saving
     expect(at({ currentAge: 57, currentAgeAsOf: '2026-09-10', retired: false, retireAge: 60 })).toBe('stress');                           // approaching

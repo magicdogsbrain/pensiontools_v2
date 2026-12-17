@@ -418,7 +418,7 @@ describe('a plan opened after a gilt-ladder plan asks for its own figures (the e
     // (7.27.0) the shape is read through entryShapeNow, which hands back entryOptionsOf's whole shape for the plan
     expect(init).toMatch(/resetMonthlyEntry\(await entryShapeNow\(/);
     const helper = src.slice(src.indexOf('async function entryShapeNow'), src.indexOf('async function initializeAllInputsFromSettings'));
-    expect(helper).toMatch(/return entryOptionsOf\(sid, decisionSettings, \{ byKind: true, history, held \}\)/);
+    expect(helper).toMatch(/return entryOptionsOf\(sid, decisionSettings, \{ byKind: true, history, held, stress: sc && sc\.stressTool && sc\.stressTool\.settings, holdings: sc && sc\.holdings \}\)/);   // (the one-entry round) the plan's settings and list: which of the ISA and the taxable account the form asks for
     expect(init).not.toMatch(/configureMonthlyEntry\(\{ hasDiversifiers/);
   });
 });

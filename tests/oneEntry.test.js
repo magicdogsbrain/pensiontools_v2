@@ -2,14 +2,15 @@
  * One entry a month, and what a read of a plan on the live site found (Kim, made up: tests/helpers/kimHeld.js). In the order
  * the work was done:
  *   2. the months left in a tax year: one count, which knows a record made with "this month's payment has already been made"
- *   3. Monthly Entry opens on the first month with no record; a month recorded is never met with "delete it first"
+ *   3. This period opens on the first month with no record; a month recorded is never met with "delete it first"
  *   4. an earlier record is read as it was: with the list as it stood then, never today's list with that record's totals
- *   1. one entry a month: a paste on Monthly Entry is the month (the same reader and answers as Moving; the boxes the list's
+ *   1. one entry a month: a paste on This period is the month (the same reader and answers as Moving; the boxes the list's
  *      totals; the list saved with the record; "this paste is everything in this account"; a cash line is cash, no fund code)
  * Every person and figure here is made up.
  */
 import { describe, it, expect, vi } from 'vitest';
 import { JSDOM } from 'jsdom';
+import { readFileSync } from 'node:fs';
 import { kimPlan, KIM_OPEN } from './helpers/kimHeld.js';
 import { contextFor } from '../src/reading/context.js';
 import { enginePlanOf } from '../src/reading/gather.js';
@@ -19,7 +20,8 @@ import { heldYearsOf } from '../src/reading/heldYears.js';
 import { ladderPosition } from '../src/services/LadderPosition.js';
 import { monthsLeftInTaxYear } from '../src/services/TransitionPlanner.js';
 import { heldLadder } from '../src/answers/plan/held.js';
-import { openMonthlyEntry } from '../src/ui/monthlyEntry.js';
+import * as entryUi from '../src/ui/monthlyEntry.js';
+const { openMonthlyEntry } = entryUi;
 import { refusedMonthWords } from '../src/services/MonthFill.js';
 import { recordBeforeHeldOf } from '../src/ui/periodRuns.js';
 import { parsePaste, applyPaste } from '../src/services/HoldingsPaste.js';
@@ -48,7 +50,7 @@ describe('2. the months left in a tax year: one count', () => {
   it('the test counts January to March: three', () => {
     expect(theTest()).toBe(3);
   });
-  it('the gilt ladder card on Monthly Entry says the same three, and its cash years the same', () => {
+  it('the gilt ladder card on This period says the same three, and its cash years the same', () => {
     const lp = ladderPosition(KIM.planDocument.strategy.r.plan, { today: NOW, records: HIST });
     expect(lp.monthsLeft).toBe(3);
     expect(lp.instruction).toContain('for the 3 months to 5 April 2027');
@@ -69,7 +71,7 @@ describe('2. the months left in a tax year: one count', () => {
   });
 });
 
-describe('3. Monthly Entry opens on the first month with no record', () => {
+describe('3. This period opens on the first month with no record', () => {
   // December is paid (the January record was made with "this month's payment has already been made"), January is recorded
   it('in December it opens on February, the first month with no record', () => {
     const dom = new JSDOM('<input type="month" id="entryMonth" value="2026-12"><input type="checkbox" id="entryPaidThisMonth"><p id="entryPaidNote"></p><p id="entryPrefillNote"></p>');
@@ -105,7 +107,7 @@ describe('4. an earlier record is read as it was', () => {
   }, 300_000);
 });
 
-describe('1. one entry a month: a paste on Monthly Entry is the month', () => {
+describe('1. one entry a month: a paste on This period is the month', () => {
   const SIPP = KIM.holdings.lines.filter((l) => String(l.wrapper || 'SIPP').toUpperCase() === 'SIPP');
   const csv = (lines) => kimCsvOf(lines);
   const rows = (text) => parsePaste(text).rows;
@@ -178,5 +180,42 @@ describe('1. one entry a month: a paste on Monthly Entry is the month', () => {
     expect(kept.filter((r) => r.list)).toHaveLength(LISTS_KEPT);
     expect(kept[0].list).toBeUndefined();
     expect(kept[kept.length - 1].list).toBe(list);
+  });
+});
+
+describe('the form a person living on a plan records on: This period (the coordinator’s addition)', () => {
+  it('(a) the sub-tab and the form are "This period"; the block of results is "Where you stand"', () => {
+    const html = readFileSync('index.html', 'utf8');
+    expect(html).toContain('data-decisiontab="entry">This period</button>');
+    expect(html).toContain('<h2>This period</h2>');
+    expect(html).not.toMatch(/Monthly Entry/);
+    expect(readFileSync('src/ui/thisPeriodView.js', 'utf8')).toContain('<h2>Where you stand</h2>');
+  });
+  it('(e) Kim keeps the ISA aside: one line with its figure as last given, no box; no taxable account: a link, no box', () => {
+    expect(typeof entryUi.potsShownOf).toBe('function');
+    const shown = entryUi.potsShownOf({ stress: KIM.stressTool.settings, history: HIST, holdings: KIM.holdings });
+    expect(shown).toEqual({ isaAside: true, giaHeld: false });
+    const dom = new JSDOM('<p id="entryIsaAside" hidden></p><p id="entryGiaOffer" hidden></p><div id="entryIsaGroup"><input id="entryIsa" value="12400"></div><div id="entryGiaGroup"></div><div id="entryGiaBasisGroup"></div>');
+    const before = globalThis.document; globalThis.document = dom.window.document;
+    try {
+      entryUi.paintPotBoxes(shown);
+      const d = dom.window.document;
+      expect(d.getElementById('entryIsaGroup').style.display).toBe('none');
+      expect(d.getElementById('entryIsaAside').hidden).toBe(false);
+      expect(d.getElementById('entryIsaAside').textContent).toBe('Your ISA is kept aside and not drawn: £12,400, as you last gave it. Change it');
+      expect(d.getElementById('entryGiaGroup').style.display).toBe('none');
+      expect(d.getElementById('entryGiaBasisGroup').style.display).toBe('none');
+      expect(d.getElementById('entryGiaOffer').hidden).toBe(false);
+      entryUi.paintPotBoxes({ isaAside: false, giaHeld: true });
+      expect(d.getElementById('entryIsaGroup').style.display).toBe('');
+      expect(d.getElementById('entryGiaGroup').style.display).toBe('');
+      expect(d.getElementById('entryGiaOffer').hidden).toBe(true);
+    } finally { globalThis.document = before; }
+  });
+  it('(e) the help words say no "SIPP", "GIA", "CGT" or "band management" unexplained, and the taxable account’s cost sits with it', () => {
+    const html = readFileSync('index.html', 'utf8');
+    const form = html.slice(html.indexOf('id="entryIsaAside"'), html.indexOf('id="fundBucketModal"'));
+    expect(form).not.toMatch(/band management|\bSIPP\b|\(GIA\)|\bCGT\b/);
+    expect(form.indexOf('id="entryGiaBasisGroup"')).toBeGreaterThan(form.indexOf('id="entryGiaGroup"'));
   });
 });

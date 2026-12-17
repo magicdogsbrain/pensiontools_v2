@@ -1,10 +1,10 @@
 /**
  * The one reader of the payments still to come in a tax year, for a plan with records.
  *
- * A month is entered on Monthly Entry before its payment goes out, so this month's payment is one still to come. A record made
+ * A month is entered on This period before its payment goes out, so this month's payment is one still to come. A record made
  * with "This month's payment has already been made" is dated a month on (its `paidAhead` mark): the month before it is paid,
  * and the payments still to come start at that record's month. Every page that counts the months or payments left in a tax year
- * (the gilt ladder card on Monthly Entry, the cash years it and Moving read, the test from today's figures) reads them here.
+ * (the gilt ladder card on This period, the cash years it and Moving read, the test from today's figures) reads them here.
  *
  *   paidFromOf(records, today)        'YYYY-MM': the first month whose payment is still to come — today's month, or the month
  *                                     of the newest record marked paid ahead when it is dated after today's month

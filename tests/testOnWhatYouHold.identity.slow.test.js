@@ -13,6 +13,7 @@
  * Every person and figure is made up.
  */
 import { PUT_RIGHT } from './helpers/drawingYearsMoves.js';
+import { reviewMoveOf } from './helpers/oneFigureMoves.js';
 import { describe, it, expect } from 'vitest';
 import { takenWordsBefore } from './helpers/takenWordsBefore.js';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -118,13 +119,15 @@ if (process.env.UPDATE_7280_BEFORE !== '1') describe('7.28.0: every page 7.27.0 
   for (const c of CASES) {
     const held = onHeld(c);
     const why = held ? HELD_732 : MOVED[c.name];
-    it(c.name + (why ? ' (moves: ' + why + ')' : ''), async () => {
+    const f1b = why || PUT_RIGHT[c.name] ? null : reviewMoveOf(c.name);   // (F1b) one figure for the step, and the words named
+    it(c.name + (why ? ' (moves: ' + why + ')' : f1b ? ' (moves: ' + f1b + ')' : ''), async () => {
       const P = await pageOf(c);
       expect(P.threw, P.threw).toBeUndefined();
       const was = BEFORE[c.name];
       expect(was.heldJobs).toBe(0);
       if (why) expect(sha(P.text), 'moves').not.toBe(was.page);
       else if (PUT_RIGHT[c.name]) expect(sha(P.text), 'moves: ' + PUT_RIGHT[c.name]).not.toBe(was.page);
+      else if (f1b) expect(sha(P.text), 'moves: ' + f1b).not.toBe(was.page);
       else expect(sha(P.text)).toBe(was.page);
       if (held) expect(P.heldJobs).toBeGreaterThan(0);
       else expect(P.heldJobs).toBe(RUNS.includes(c.name) ? 1 : 0);

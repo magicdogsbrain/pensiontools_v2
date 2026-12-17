@@ -14,6 +14,7 @@
  * Every person and figure is made up.
  */
 import { PUT_RIGHT } from './helpers/drawingYearsMoves.js';
+import { reviewMoveOf } from './helpers/oneFigureMoves.js';
 import { describe, it, expect } from 'vitest';
 import { takenWordsBefore } from './helpers/takenWordsBefore.js';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -89,7 +90,8 @@ if (process.env.UPDATE_7300_BEFORE !== '1') describe('7.30.0: every page 7.28.0 
   it('every case here was read on 7.28.0 too', () => { expect(Object.keys(BEFORE).sort()).toEqual(CASES.map((c) => c.name).sort()); });
   for (const c of CASES) {
     const held = onHeld(c);
-    it(c.name + (held ? ' (moves: ' + HELD_732 + ')' : ''), async () => {
+    const f1b = held || CANNOT.includes(c.name) || PUT_RIGHT[c.name] ? null : reviewMoveOf(c.name);   // (F1b) one figure for the step, and the words named
+    it(c.name + (held ? ' (moves: ' + HELD_732 + ')' : f1b ? ' (moves: ' + f1b + ')' : ''), async () => {
       const P = await pageOf(c);
       expect(P.threw, P.threw).toBeUndefined();
       const was = BEFORE[c.name];
@@ -97,6 +99,7 @@ if (process.env.UPDATE_7300_BEFORE !== '1') describe('7.30.0: every page 7.28.0 
       else {
         if (CANNOT.includes(c.name)) { expect(P.text).toContain('So it cannot be bought, and there is no chance to show.'); expect(P.rv.lastsState).toBe('failed'); }
         else if (PUT_RIGHT[c.name]) expect(sha(P.text), 'moves: ' + PUT_RIGHT[c.name]).not.toBe(was.page);
+        else if (f1b) expect(sha(P.text), 'moves: ' + f1b).not.toBe(was.page);
         else expect(sha(P.text)).toBe(was.page);
         expect(P.heldJobs).toBe(was.heldJobs);
       }

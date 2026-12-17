@@ -55,6 +55,136 @@ export const STAGE_SAVERS = Object.freeze([
   'walk savers.json onCourse 0'
 ]);
 
+/**
+ * (items 1, 2, 4) The Review pages of the corpus that move, for the identity checks of the Review on every plan
+ * (tests/testOnWhatYouHold.identity.slow.test.js, tests/whatYouTake.identity.slow.test.js), each with its reasons. A page not
+ * named here, and not named by those files for an earlier release, reads exactly as before.
+ *   PRICES   the income step's prices said "at April <year> prices"; words only
+ *   STAGE    the header's stage said as the plan's chip says it ("saving", "moving"), not "still saving"; words only
+ *   TAX_FREE on a gilt ladder way, the income step before tax is the smaller withdrawal that gives the same income after tax
+ *            (e.g. a step of £20,000 a year before tax, £1,543 a month after tax, now reads £18,824 before tax, the same
+ *            £1,543 after): the ladder costs less, so its chances and what is left move with it
+ *   PAYMENTS a What you hold list dated before today: the first year counts the payments left in today's tax year
+ */
+export const REVIEW_REASONS = Object.freeze({ PRICES, STAGE, TAX_FREE, PAYMENTS });
+const REVIEW_MOVES = Object.freeze({
+  'corpus 02-pnv-draft.json (full-il-gilt)': ['PRICES'],
+  'corpus 02-pnv-draft.json (gilt-rotation)': ['PRICES'],
+  'corpus 02-pnv-draft.json (own)': ['PRICES'],
+  'corpus 05-saver-committed.json (own)': ['STAGE'],
+  'corpus 07-pre-6.13-flat-params.json (full-il-gilt)': ['PRICES'],
+  'corpus 07-pre-6.13-flat-params.json (gilt-rotation)': ['PRICES'],
+  'corpus 07-pre-6.13-flat-params.json (own)': ['PRICES'],
+  'corpus 09-couple-a.json (full-il-gilt)': ['PRICES'],
+  'corpus 09-couple-a.json (gilt-rotation)': ['PRICES'],
+  'corpus 09-couple-a.json (own)': ['PRICES'],
+  'corpus 10-couple-b.json (full-il-gilt)': ['STAGE'],
+  'corpus 10-couple-b.json (gilt-rotation)': ['STAGE'],
+  'corpus 10-couple-b.json (own)': ['STAGE'],
+  'corpus 11-guest-demo.json (full-il-gilt)': ['PRICES', 'TAX_FREE'],
+  'corpus 11-guest-demo.json (gilt-rotation)': ['PRICES', 'TAX_FREE'],
+  'corpus 11-guest-demo.json (own)': ['PRICES'],
+  'corpus 18-moved-to-new-plan-next.json (own)': ['PAYMENTS', 'PRICES'],
+  'corpus 19-back-to-work-saving.json (full-il-gilt)': ['STAGE'],
+  'corpus 19-back-to-work-saving.json (gilt-rotation)': ['STAGE'],
+  'corpus 19-back-to-work-saving.json (own)': ['STAGE'],
+  'stored linked-a.json (full-il-gilt)': ['PRICES'],
+  'stored linked-a.json (gilt-rotation)': ['PRICES'],
+  'stored linked-a.json (own)': ['PRICES'],
+  'stored linked-b.json (full-il-gilt)': ['STAGE'],
+  'stored linked-b.json (gilt-rotation)': ['STAGE'],
+  'stored linked-b.json (own)': ['STAGE'],
+  'stored open-pots-and-valves.json (full-il-gilt)': ['PRICES'],
+  'stored open-pots-and-valves.json (gilt-rotation)': ['PRICES'],
+  'stored open-pots-and-valves.json (own)': ['PRICES'],
+  'stored saver-from-answer.json (own)': ['STAGE'],
+  'stored successor.json (own)': ['PAYMENTS', 'PRICES'],
+  'walk households-a.json apart 0 (full-il-gilt)': ['PRICES', 'TAX_FREE'],
+  'walk households-a.json apart 0 (gilt-rotation)': ['PRICES', 'TAX_FREE'],
+  'walk households-a.json apart 0 (own)': ['PRICES'],
+  'walk households-a.json apart 1 (full-il-gilt)': ['STAGE', 'TAX_FREE'],
+  'walk households-a.json apart 1 (gilt-rotation)': ['STAGE', 'TAX_FREE'],
+  'walk households-a.json apart 1 (own)': ['STAGE'],
+  'walk households-a.json bigsmall 0 (full-il-gilt)': ['PRICES', 'TAX_FREE'],
+  'walk households-a.json bigsmall 0 (gilt-rotation)': ['PRICES', 'TAX_FREE'],
+  'walk households-a.json bigsmall 0 (own)': ['PRICES'],
+  'walk households-a.json bigsmall 1 (full-il-gilt)': ['PRICES'],
+  'walk households-a.json bigsmall 1 (gilt-rotation)': ['PRICES'],
+  'walk households-a.json bigsmall 1 (own)': ['PRICES'],
+  'walk households-a.json finalsalary 1 (full-il-gilt)': ['PRICES', 'TAX_FREE'],
+  'walk households-a.json finalsalary 1 (gilt-rotation)': ['PRICES', 'TAX_FREE'],
+  'walk households-a.json finalsalary 1 (own)': ['PRICES'],
+  'walk households-a.json home 1 (own)': ['PRICES'],
+  'walk households-a.json locked 1 (full-il-gilt)': ['STAGE'],
+  'walk households-a.json locked 1 (gilt-rotation)': ['STAGE'],
+  'walk households-a.json locked 1 (own)': ['STAGE'],
+  'walk households-a.json same 0 (full-il-gilt)': ['PRICES', 'TAX_FREE'],
+  'walk households-a.json same 0 (gilt-rotation)': ['PRICES', 'TAX_FREE'],
+  'walk households-a.json same 0 (own)': ['PRICES'],
+  'walk households-a.json same 1 (full-il-gilt)': ['PRICES', 'TAX_FREE'],
+  'walk households-a.json same 1 (gilt-rotation)': ['PRICES', 'TAX_FREE'],
+  'walk households-a.json same 1 (own)': ['PRICES'],
+  'walk households-a.json single 0 (full-il-gilt)': ['PRICES', 'TAX_FREE'],
+  'walk households-a.json single 0 (gilt-rotation)': ['PRICES', 'TAX_FREE'],
+  'walk households-a.json single 0 (own)': ['PRICES'],
+  'walk households-a.json unmarried 0 (full-il-gilt)': ['PRICES', 'TAX_FREE'],
+  'walk households-a.json unmarried 0 (gilt-rotation)': ['PRICES', 'TAX_FREE'],
+  'walk households-a.json unmarried 0 (own)': ['PRICES'],
+  'walk households-a.json unmarried 1 (full-il-gilt)': ['STAGE', 'TAX_FREE'],
+  'walk households-a.json unmarried 1 (gilt-rotation)': ['STAGE', 'TAX_FREE'],
+  'walk households-a.json unmarried 1 (own)': ['STAGE'],
+  'walk households-b.json apart 0 (full-il-gilt)': ['STAGE', 'TAX_FREE'],
+  'walk households-b.json apart 0 (gilt-rotation)': ['STAGE', 'TAX_FREE'],
+  'walk households-b.json apart 0 (own)': ['STAGE'],
+  'walk households-b.json apart 1 (full-il-gilt)': ['STAGE'],
+  'walk households-b.json apart 1 (gilt-rotation)': ['STAGE'],
+  'walk households-b.json apart 1 (own)': ['STAGE'],
+  'walk households-b.json ladder 0 (full-il-gilt)': ['STAGE'],
+  'walk households-b.json ladder 0 (gilt-rotation)': ['STAGE'],
+  'walk households-b.json ladder 0 (own)': ['STAGE'],
+  'walk households-b.json large 0 (full-il-gilt)': ['STAGE', 'TAX_FREE'],
+  'walk households-b.json large 0 (gilt-rotation)': ['STAGE', 'TAX_FREE'],
+  'walk households-b.json large 0 (own)': ['STAGE'],
+  'walk households-b.json large 1 (full-il-gilt)': ['STAGE', 'TAX_FREE'],
+  'walk households-b.json large 1 (gilt-rotation)': ['STAGE', 'TAX_FREE'],
+  'walk households-b.json large 1 (own)': ['STAGE'],
+  'walk households-b.json oneDrawing 0 (full-il-gilt)': ['STAGE', 'TAX_FREE'],
+  'walk households-b.json oneDrawing 0 (gilt-rotation)': ['STAGE', 'TAX_FREE'],
+  'walk households-b.json oneDrawing 0 (own)': ['STAGE'],
+  'walk households-b.json oneDrawing 1 (full-il-gilt)': ['PRICES', 'TAX_FREE'],
+  'walk households-b.json oneDrawing 1 (gilt-rotation)': ['PRICES', 'TAX_FREE'],
+  'walk households-b.json oneDrawing 1 (own)': ['PRICES'],
+  'walk households-b.json sameYear 0 (full-il-gilt)': ['STAGE', 'TAX_FREE'],
+  'walk households-b.json sameYear 0 (gilt-rotation)': ['STAGE', 'TAX_FREE'],
+  'walk households-b.json sameYear 0 (own)': ['STAGE'],
+  'walk households-b.json sameYear 1 (full-il-gilt)': ['STAGE', 'TAX_FREE'],
+  'walk households-b.json sameYear 1 (gilt-rotation)': ['STAGE', 'TAX_FREE'],
+  'walk households-b.json sameYear 1 (own)': ['STAGE'],
+  'walk households-b.json single 0 (full-il-gilt)': ['STAGE'],
+  'walk households-b.json single 0 (gilt-rotation)': ['STAGE'],
+  'walk households-b.json single 0 (own)': ['STAGE'],
+  'walk households-b.json small 0 (full-il-gilt)': ['STAGE'],
+  'walk households-b.json small 0 (gilt-rotation)': ['STAGE'],
+  'walk households-b.json small 0 (own)': ['STAGE'],
+  'walk households-b.json small 1 (full-il-gilt)': ['STAGE'],
+  'walk households-b.json small 1 (gilt-rotation)': ['STAGE'],
+  'walk households-b.json small 1 (own)': ['STAGE'],
+  'walk savers.json ahead 0 (full-il-gilt)': ['STAGE', 'TAX_FREE'],
+  'walk savers.json ahead 0 (gilt-rotation)': ['STAGE', 'TAX_FREE'],
+  'walk savers.json ahead 0 (own)': ['STAGE'],
+  'walk savers.json large3 0 (full-il-gilt)': ['STAGE', 'TAX_FREE'],
+  'walk savers.json large3 0 (gilt-rotation)': ['STAGE', 'TAX_FREE'],
+  'walk savers.json large3 0 (own)': ['STAGE'],
+  'walk savers.json onCourse 0 (full-il-gilt)': ['STAGE', 'TAX_FREE'],
+  'walk savers.json onCourse 0 (gilt-rotation)': ['STAGE', 'TAX_FREE'],
+  'walk savers.json onCourse 0 (own)': ['STAGE']
+});
+/** The reasons a Review page of the corpus moves, joined, or null when it reads as before. */
+export function reviewMoveOf(name) {
+  const r = REVIEW_MOVES[name];
+  return r ? r.map((k) => REVIEW_REASONS[k]).join('; ') : null;
+}
+
 /** Adds `why` to each plan's readings `keys` in `moved` ({ name: { key: why } }), joined to any reason already named. */
 export function nameMoves(moved, why, keys, names) {
   for (const n of names) {

@@ -7,6 +7,7 @@
  *   2. Every path that counts a plan year's State Pension outside the run reads the share of its first year from the one
  *      reader, and counts one with no date saved: the floor of income that comes anyway (Settings and the planner),
  *      what comes in anyway in a run year, and "how long" a future that ran out is paid.
+ *   3. "Gilts to State Pension, then shares" with no age chosen buys its gilts to the plan's own State Pension age, never 67.
  *
  * Lee and Pat are Jo's plan (tests/helpers/joOneAnswer.js) with the person, the start and the State Pension put as each
  * case needs; the weekly figure and the yearly one agree (230.25 × 52 = 11,973), as the planner keeps them.
@@ -36,6 +37,8 @@ import { floorAt } from '../src/answers/plan/life.js';
 import { planShortfallOf } from '../src/services/OneAnswer.js';
 import { grossToNet } from '../src/services/TaxCalculator.js';
 import { readFileSync } from 'node:fs';
+import { strategyOverlayOf } from '../src/services/DecisionOverlay.js';
+import { bridgeAgeDefaultOf } from '../src/services/StatePensionStart.js';
 
 const text = (html) => String(html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const key = (Y) => String(Y % 100).padStart(2, '0') + '/' + String((Y + 1) % 100).padStart(2, '0');
@@ -169,5 +172,25 @@ describe('2. the first State Pension year is its share, and one with no date is 
     expect(g).toContain('guaranteedAtYearOf(');
     expect(g).not.toContain('spSimConfigFromSettings');
     expect(html).toContain('const spY = spPlanYearsOf(stressFormSpSettings(), todayOf());');
+  });
+});
+
+describe('3. the age gilts are bought to, when none was chosen, is the plan’s own State Pension age', () => {
+  // Sam, 47 (born 1979): no date saved, the law's age 68; drawing from 60 (the tax year 2039/40)
+  const SAM = { ...NO_DATE, currentAge: 47, currentAgeAsOf: '2026-11-02', shapeAgeNow: 60, firstTaxYear: 2039, retired: false, retireAge: 60 };
+  it('the rule: the State Pension’s age as the run counts it; ten years on when it is already paid', () => {
+    expect(bridgeAgeDefaultOf({ startAge: 60, spStartYear: 8, durationYears: 35 })).toBe(68);
+    expect(bridgeAgeDefaultOf({ startAge: 68, spStartYear: 0, durationYears: 25 })).toBe(78);
+  });
+  it('the Decision tool: in Sam’s plan year 7 (aged 67) the gilts still pay; from 68 the State Pension and the engine', () => {
+    const s = settingsOf(planOf(SAM));
+    const o = (ym) => strategyOverlayOf({ sippDraw: 1500 }, ym, { strategy: { id: 'bridge-and-engine', params: {} }, stressSettings: { ...s, strategyParams: {} }, name: 'Gilts to State Pension, then shares' });
+    expect(o('2046-06').note).toMatch(/^Before the State Pension/);
+    expect(o('2047-06').note).toMatch(/^Past the gilts/);
+  });
+  it('the planner’s box, its saved value and its dial read the same rule, never 67', () => {
+    const html = readFileSync('index.html', 'utf8');
+    expect(html).toContain('ba.value = prm.bridgeAge || spBridgeAgeDefault();');
+    expect(html).not.toMatch(/bridgeAge[^\n]{0,80}\|\| 67\b/);
   });
 });

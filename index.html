@@ -4251,7 +4251,7 @@
 
     // State Pension date validation (guards against entering a date of birth)
     import { validateStatePensionDate, spSimConfigFromSettings } from './src/utils/StatePensionUtils.js';
-    import { spPlanYearsOf } from './src/services/StatePensionStart.js'; import { guaranteedAtYear as guaranteedAtYearOf } from './src/answers/plan/spend.js';   // (F1d) the State Pension a plan year counts, from the one reader
+    import { spPlanYearsOf, bridgeAgeDefaultOf } from './src/services/StatePensionStart.js'; import { guaranteedAtYear as guaranteedAtYearOf } from './src/answers/plan/spend.js';   // (F1d) the State Pension a plan year counts, from the one reader
     import { ladderPosition, taxYearOf, borrowedFloorStatus, documentLadder, ladderForDisplay, firstRungOf, ladderMonthAdvice, ladderCheckWords, startsOnOf, setUpAgainstPlanWords } from './src/services/LadderPosition.js'; import { TAKEN_LABELS } from './src/reading/takenThisYear.js';
     import { deriveTiming, migrateTiming, describeTiming, taxYearLabel, planYearOf, taxYearStartOf, decisionAnchorYear, staleDraft, staleDraftMessage, startYearChoices, stoppedWorkOf, taxYearOfMonth } from './src/services/PlanTiming.js';
     import { recordMovesOf, RECORD_MOVE_WORDS } from './src/services/PlanRuleWords.js';   // History: what the plan's rule did, as the live month reads it (step F5)
@@ -7783,6 +7783,12 @@
       return { ...base, ...spKindForSave(kind, document.getElementById('ssSpWeeklyAmount')?.value, base), spStartDate: document.getElementById('ssSpStartDate')?.value || null,
         shapeAgeNow: ageNow, firstTaxYear: window._ssTiming?.firstTaxYear || base.firstTaxYear, other: g('ssOther'), dbAmount: g('ssDbAmount'), dbStartYear: g('ssDbStartYear'), extraIncomes: window._ssExtraIncomes || [] };
     };
+    /** (F1d) The age the gilts are bought to when none was chosen: the plan's own State Pension age, as the run reads it. */
+    window.spBridgeAgeDefault = function () {
+      const s = stressFormSpSettings();
+      let sp = null; try { sp = spPlanYearsOf(s, todayOf()); } catch (e) { sp = null; }
+      return bridgeAgeDefaultOf({ startAge: s.shapeAgeNow, spStartYear: sp && sp.annual > 0 && !sp.paidNow ? sp.startYear : null, durationYears: +document.getElementById('ssDuration')?.value || 35 });
+    };
     window.guaranteedAtYear = function (y) {
       // (F1d) the plan's own floor (answers/plan/spend.js guaranteedAtYear): the State Pension as the test counts it, one with no
       // date saved from its day, its first tax year's share in the year it starts
@@ -8236,7 +8242,7 @@
         const on = id === 'bridge-and-engine';
         if (bw) bw.style.display = on ? 'flex' : 'none'; if (bcw) bcw.style.display = on ? 'flex' : 'none';
         if (on) {
-          if (ba && !ba.value) { let spAge = 67; try { const sp = spSimConfigFromSettings({ spStartDate: document.getElementById('ssSpStartDate')?.value, spWeeklyAmount: +document.getElementById('ssSpWeeklyAmount')?.value || 1, shapeAgeNow: +document.getElementById('shapeAgeNow')?.value, currentAge: +document.getElementById('shapeAgeNow')?.value }); if (sp && sp.spStartYear > 0) spAge = (+document.getElementById('shapeAgeNow')?.value || 57) + sp.spStartYear; } catch (e) {} ba.value = prm.bridgeAge || spAge; }
+          if (ba && !ba.value) ba.value = prm.bridgeAge || spBridgeAgeDefault();   // (F1d) none chosen: the plan's own State Pension age
           if (bc && bc.value === '') bc.value = prm.cashYears ?? 3;
         } }
       miniPotChanged(false);
@@ -8336,7 +8342,7 @@
         return spare({ ...saved, ...mini(), cashYears: +document.getElementById('giltCashYears').value || 0, rotateCutAge: +document.getElementById('giltRotateCut')?.value || saved.rotateCutAge || 75 });
       }
       if (window._ssStrategy === 'floor-the-schedule') return { ...saved, ...mini() };
-      if (window._ssStrategy === 'bridge-and-engine') return { ...saved, ...mini(), bridgeAge: +document.getElementById('miniBridgeAge')?.value || saved.bridgeAge || 67, cashYears: (document.getElementById('miniBridgeCash')?.value !== '' && document.getElementById('miniBridgeCash') != null) ? +document.getElementById('miniBridgeCash').value : (saved.cashYears ?? 3) };
+      if (window._ssStrategy === 'bridge-and-engine') return { ...saved, ...mini(), bridgeAge: +document.getElementById('miniBridgeAge')?.value || saved.bridgeAge || spBridgeAgeDefault(), cashYears: (document.getElementById('miniBridgeCash')?.value !== '' && document.getElementById('miniBridgeCash') != null) ? +document.getElementById('miniBridgeCash').value : (saved.cashYears ?? 3) };
       if (window._ssStrategy === 'buckets-in-order') return { ...saved, bucketBand: +document.getElementById('bucketBand')?.value || 10 };
       if (window._ssStrategy === 'floor-to-age') return { ...saved, ...mini(), floorToAge: +document.getElementById('miniFloorToAge')?.value || saved.floorToAge || 80 };
       if (window._ssStrategy === 'ladder-and-ratchet') {
@@ -8904,7 +8910,7 @@
         tag: 'the years to your State Pension bought, an engine for the rest', frames: BE_FRAMES,
         intro: 'Every year to the State Pension is bought today — the first years in cash, every later year as one index-linked gilt maturing before the April it pays for. What is left is the engine: one world-equity fund you do not touch until the gilts run out. From then the State Pension arrives and the engine pays the rest of the schedule by a standing monthly withdrawal. Nothing is re-bought, nothing triggers, nothing ratchets — and the engine can run out, late. That is the honest trade: certainty for the expensive early years, market risk moved to the far end.',
         machine: (r, p) => { window._beAge = r.signature.bridgeAge; return ({ fn: bridgeEngineSvg, d: { years: r.signature.amountsByAge, startAge: p.startAge, B: r.signature.B, bridgeAge: r.signature.bridgeAge, cashYears: r.signature.cashYears, engineCone: r.signature.engineCone, wealthCone: r.cones.wealth, restCostFull: r.signature.restCostFull, failAgeP10: r.signature.failAgeP10, ruinMc: r.ruin.mc, engineE0: r.signature.engineE0, bridgeCost: r.signature.bridgeCost, pot: r.signature.pot } }); },
-        dials: (prm, s) => dial('Gilts bought to age', 'bridgeAge', 'type="number" min="56" max="90"', prm.bridgeAge || window._beAge || 67) + dial('Years in cash first', 'cashYears', 'type="number" min="0" max="10"', prm.cashYears ?? 3),
+        dials: (prm, s) => dial('Gilts bought to age', 'bridgeAge', 'type="number" min="56" max="90"', prm.bridgeAge || window._beAge || spBridgeAgeDefault()) + dial('Years in cash first', 'cashYears', 'type="number" min="0" max="10"', prm.cashYears ?? 3),
         verdict: (r, p) => { const sg = r.signature; return '<strong>Gilts to ' + sg.bridgeAge + ': ' + gbp(Math.round(sg.bridgeCost)) + ' (' + Math.round(sg.shareOfPot * 100) + '% of the pot). Engine today: ' + gbp(Math.round(sg.engineE0)) + '.</strong> At ' + sg.bridgeAge + ' the engine is worth a median ' + gbp(Math.round(sg.engineAtB.p50)) + ' (1-in-10 bad ' + gbp(Math.round(sg.engineAtB.p10)) + ', 1-in-10 good ' + gbp(Math.round(sg.engineAtB.p90)) + ')' + (sg.restCostFull ? '; buying the remaining years by contract would cost ' + gbp(Math.round(sg.restCostFull)) + ' that day' : '') + '. Drawing the rest from the engine, the money ran out before the horizon in <strong>' + pctText(r.ruin.mc, 1, RUIN_BARS) + '</strong> of futures and ' + pctText(r.ruin.hist) + ' of real histories' + (sg.failAgeMedian ? ' — typically by ' + Math.round(sg.failAgeMedian) : '') + '. Nothing can go wrong before ' + sg.bridgeAge + '.'; },
         decades: (r, p) => { const E0 = r.signature.sleeveE0 ?? r.signature.engineE0; const B = r.signature.B; const rtr = getRtr(); const series = {}; for (const [lab, y] of realStarts(B)) { const s0 = shiller(y); if (s0 + 12 * B < rtr.length) series[lab] = Array.from({ length: B + 1 }, (_, i) => E0 * rtr[s0 + 12 * i] / rtr[s0]); } return '<p class="hint" style="margin:0 0 6px;">The engine\'s actual path to ' + r.signature.bridgeAge + ' had you started in January 1966 (the long bust), 1985 (the long boom) or 2000 (the lost decade), world-adjusted and after inflation. The dashed line is what buying the remaining years by contract would cost at ' + r.signature.bridgeAge + ' on today\'s curve: above it, you could still lock the rest in; below it, the engine has to earn its way.</p>' + decadeLinesSvg({ title: 'The engine from three real starts, against the price of the rest at ' + r.signature.bridgeAge, startAge: p.startAge, series, refLine: r.signature.restCostFull, refLabel: 'cost of the remaining years at ' + r.signature.bridgeAge }); },
         shines: ['The expensive early years — the ones a bad start would wreck — are certain, and there is nothing to do', 'Sequence risk in the years to the State Pension is gone; the engine compounds untouched for a decade', 'When the State Pension arrives the draw on the engine is small, so it usually lasts'],

@@ -184,3 +184,14 @@ export function spInPlanYear(sp, y) {
   if (y < sp.startYear) return 0;
   return y === sp.startYear ? sp.annual * (sp.firstRatio ?? 1) : sp.annual;
 }
+
+/**
+ * (F1d) The age "Gilts to State Pension, then shares" buys its gilts to when none was chosen: the State Pension's age as the run
+ * counts it (startAge + its plan year), or, with none to come (already paid, or none), ten years on — never past the plan's
+ * last year, never before its second (compareRunner's own rule; the planner's box and the Decision tool read this one).
+ */
+export function bridgeAgeDefaultOf({ startAge, spStartYear, durationYears }) {
+  const a = Math.round(+startAge || 0), n = Math.max(2, Math.round(+durationYears || 35));
+  const sp = Number.isFinite(+spStartYear) && spStartYear != null && +spStartYear > 0 ? a + Math.round(+spStartYear) : a + Math.min(10, n - 1);
+  return Math.max(a + 1, Math.min(sp, a + n - 1));
+}

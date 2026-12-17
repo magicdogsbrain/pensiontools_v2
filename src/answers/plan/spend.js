@@ -25,7 +25,7 @@
 import { stepFiguresOf } from '../../reading/income.js';
 import { taxYearLabel } from '../../services/PlanTiming.js';
 import { amountAtAge, cleanSteps, lumpIntoSteps } from '../../services/IncomeSchedule.js';
-import { spSimConfigFromSettings } from '../../utils/StatePensionUtils.js';
+import { spPlanYearsOf, spInPlanYear } from '../../services/StatePensionStart.js';
 import { get, applyPatch, safeSettings, safeTiming, bandsOf, netOf, grossOf } from './about.js';
 import { pounds } from './income.js';
 import { SPEND_FIELDS, SPEND_LISTS, SPEND_LIST_IDS, SPEND_WRITES, THENS, isCardId } from './schema.js';
@@ -70,17 +70,16 @@ function liftedGross(raw, monthly, bands) {
 const grossOfRow = (v, sv, bands) => (v.gross != null ? v.gross : sv && v.amount === sv.monthly ? sv.amount : yearlyGross(v.amount, bands));
 
 /**
- * The planner's "never below the income you get anyway" (index.html guaranteedAtYear, 8.1): the State Pension from its
- * plan year (weekly × 52), other income, the final-salary pension from its start year, every income stream in range.
+ * The planner's "never below the income you get anyway" (index.html guaranteedAtYear, 8.1): the State Pension as the plan's
+ * test counts it in plan year `y` (F1d: StatePensionStart.spPlanYearsOf, the one reader: one with no date saved from its
+ * day, its first tax year's share in the year it starts), other income, the final-salary pension from its start year, every
+ * income stream in range.
  */
 export function guaranteedAtYear(ss, timing, ageNow, y, now) {
   let total = num(ss.other) || 0;
-  const wk = num(ss.spWeeklyAmount) || 0;
-  if (wk > 0) {
-    let cfg = null;
-    try { cfg = spSimConfigFromSettings({ ...ss, spWeeklyAmount: wk, shapeAgeNow: ageNow, currentAge: num(ss.currentAge) || ageNow, firstTaxYear: timing.firstTaxYear }, now); } catch { cfg = null; }
-    if (cfg && y >= (cfg.spStartYear ?? 99)) total += wk * 52;
-  }
+  let sp = null;
+  try { sp = spPlanYearsOf({ ...ss, shapeAgeNow: ageNow, firstTaxYear: timing.firstTaxYear }, now instanceof Date ? now : undefined); } catch { sp = null; }
+  total += spInPlanYear(sp, y);
   const db = num(ss.dbAmount) || 0;
   if (db > 0 && y >= (num(ss.dbStartYear) || 0)) total += db;
   for (const r of (Array.isArray(ss.extraIncomes) ? ss.extraIncomes : [])) if (isObj(r) && +r.annual > 0 && y >= (+r.startYear || 0) && (r.endYear == null || y <= +r.endYear)) total += +r.annual;

@@ -21,6 +21,10 @@
  *     day         the day it is counted from: the saved date, else the day the plan's count of the person's age reaches
  *                 its age ('YYYY-MM-DD'), or null; dayWords the same in words; dayFrom 'saved' | 'age' | null
  *     paidBeforeStart  already being paid before the plan's first tax year
+ *     (F1d) startMonths  the months past its whole years where the law's age has them (66 and 9 months), else 0;
+ *     startAgeWords      the age in words: "66 and 9 months", else "67"; lawMonths, lawWords the law's age the same way
+ *     (F1d) differs      with no date saved, a weekly figure held that does not make the yearly one the plan counts
+ *                        (StatePensionStart.spYearlyOf: the yearly figure saved wins); weekYear the weekly figure's year
  *   }
  *   spAssumedHtml(sp) / spAssumedWords(sp)  "State Pension: we assumed £12,000 a year before tax from age 67, as none was
  *                                            entered." — the one sentence both views say beside the figure (the HTML with
@@ -67,7 +71,7 @@ const todayOfCtx = (ctx) => (ctx && typeof ctx.today === 'string' ? ctx.today : 
 export function statePensionOf(plan, ctx = {}) {
   let sp = null;
   try { sp = savedIncome(plan, { today: todayOfCtx(ctx) }).sp; } catch { sp = null; }
-  if (!sp) return { kind: 'none', week: null, year: 0, startDate: null, startWords: '', startAge: null, taxYear: null, assumed: false, ageFrom: null, lawAge: null, lower: false, day: null, dayWords: '', dayFrom: null };
+  if (!sp) return { kind: 'none', week: null, year: 0, startDate: null, startWords: '', startAge: null, taxYear: null, assumed: false, ageFrom: null, lawAge: null, lower: false, day: null, dayWords: '', dayFrom: null, startMonths: 0, startAgeWords: '', lawMonths: 0, lawWords: '', differs: false, weekYear: null };
   const kind = sp.kind;
   const startDate = kind === 'none' || kind === 'assumed' ? null : spDayOf(sp.date);
   const none = kind === 'none';
@@ -88,7 +92,15 @@ export function statePensionOf(plan, ctx = {}) {
     day,
     dayWords: spDayWords(day),
     dayFrom: startDate ? 'saved' : day ? 'age' : null,
-    paidBeforeStart: !none && sp.beforeStart === true
+    paidBeforeStart: !none && sp.beforeStart === true,
+    // (F1d) the law's months, where it has them: said, never rounded to a whole age
+    startMonths: !none && !startDate && sp.months > 0 ? sp.months : 0,
+    startAgeWords: none ? '' : !startDate && sp.months > 0 && sp.ageWords ? sp.ageWords : sp.fromAge != null ? String(sp.fromAge) : '',
+    lawMonths: none ? 0 : sp.lawMonths || 0,
+    lawWords: none ? '' : sp.lawWords || (sp.lawAge != null ? String(sp.lawAge) : ''),
+    // (F1d) a weekly figure that does not make the yearly one counted: said beside it, never counted instead
+    differs: !none && sp.differs === true,
+    weekYear: !none && sp.differs === true ? num(sp.weeklyYearly) : null
   };
 }
 
@@ -110,7 +122,9 @@ export function spAssumedHtml(sp) {
   const why = SP_AGE_WHY[sp.ageFrom] || null;
   const dayLine = sp.startAge != null && why && sp.dayFrom === 'age' && sp.dayWords && !sp.paidBeforeStart;
   const id = sp.startAge == null ? 'sp.assumedNoAge' : dayLine ? 'sp.assumedDay' : 'sp.assumed';
-  const slots = { yearly: formatFact('statePension.amount', sp.year), age: sp.startAge != null ? formatFact('statePension.age', sp.startAge) : null, ...(id === 'sp.assumedDay' ? { why, day: sp.dayWords, reach: String(sp.startAge) } : {}) };
+  // (F1d) the law's age with its months, in words ("66 and 9 months"), where it has them
+  const ageWords = sp.startMonths > 0 && sp.startAgeWords ? sp.startAgeWords : null;
+  const slots = { yearly: formatFact('statePension.amount', sp.year), age: sp.startAge != null ? ageWords || formatFact('statePension.age', sp.startAge) : null, ...(id === 'sp.assumedDay' ? { why, day: sp.dayWords, reach: ageWords || String(sp.startAge) } : {}) };
   return fillHtml(INCOME.derived[id], slots, spFactsOf(id, slots));
 }
 export function spAssumedWords(sp) {
@@ -122,12 +136,14 @@ export function spAssumedWords(sp) {
  */
 export function spLowerWords(sp) {
   if (!sp || !sp.lower || !(sp.startAge > 0) || !(sp.lawAge > 0)) return '';
-  return 'Your plan counts your State Pension from ' + sp.startAge + '. As the law stands, people your age get it from ' + sp.lawAge + '. You can change it in Settings.';
+  return 'Your plan counts your State Pension from ' + (sp.startAgeWords || sp.startAge) + '. As the law stands, people your age get it from ' + (sp.lawWords || sp.lawAge) + '. You can change it in Settings.';
 }
 
 export const SP_CHANGE_IT = 'Change it: choose the full amount, your forecast, or none.';
 /** The week the plan counts, after the line, in the full view (the simple plan page says the week as its own figure). */
 export const SP_WEEK_WORDS = 'That is {week} a week.';
+/** (F1d) With no date saved, a weekly figure held that does not make the yearly one the plan counts: said, never hidden. */
+export const SP_DIFFERS_WORDS = 'Your weekly figure, {week}, makes {weekYear} a year, but the plan counts the yearly figure saved with it, {year}. Save your State Pension again in Settings to count the weekly one.';
 
 /**
  * The State Pension the plan counts, as the full view says it under its State Pension boxes: the simple income page's own
@@ -143,6 +159,7 @@ export function spLineHtml(plan, ctx = {}) {
   let html = fillHtml(INCOME.derived[ln.id] || '', ln.slots, spFactsOf(ln.id, ln.slots));
   const sp = statePensionOf(plan, ctx);
   if (sp.assumed) html += ' ' + esc(SP_CHANGE_IT);
+  else if (sp.differs && sp.week > 0) html += ' ' + fillHtml(SP_DIFFERS_WORDS, { week: formatFact('statePension.week', sp.week), weekYear: formatFact('statePension.amount', sp.weekYear), year: formatFact('statePension.amount', sp.year) }, { week: 'statePension.week', year: 'statePension.amount' });
   else if (sp.kind !== 'none' && sp.week > 0) html += ' ' + fillHtml(SP_WEEK_WORDS, { week: formatFact('statePension.week', sp.week) }, { week: 'statePension.week' });
   const lower = spLowerWords(sp);
   if (lower) html += ' ' + esc(lower);

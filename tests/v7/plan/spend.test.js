@@ -307,7 +307,10 @@ describe('S1 — the planner\'s own rules, imported or matched function for func
     const layers = shapeLayersFromSettings(ss, t, { now: noon(TODAY) });
     // (the planner's floorVals are rounded for the picture; its guaranteedAtYear is not — the schedule rounds after the max)
     for (let y = 0; y < ss.duration; y++) if (t.shapeAgeNow + y !== layers.sp.fromAge) expect(Math.round(guaranteedAtYear(ss, t, t.shapeAgeNow, y, noon(TODAY))), 'year ' + y).toBe(layers.floorVals[y]);
-    expect(guaranteedAtYear(ss, t, t.shapeAgeNow, 8, noon(TODAY))).toBeCloseTo(1200 + 9400 + 7200 + 224.9 * 52, 6);   // 67: SP, DB, the flat; the consulting ended at 63 (7.4.0: plan year 8 from 59)
+    // 67: SP, DB, the flat; the consulting ended at 63 (7.4.0: plan year 8 from 59). (F1d) Plan year 8 is the State Pension's
+    // first tax year: the floor counts the share of it the plan pays (the plan document's own share), the whole year after
+    expect(layers.sp.firstYearRatio).toBeLessThan(1);
+    expect(guaranteedAtYear(ss, t, t.shapeAgeNow, 8, noon(TODAY))).toBeCloseTo(1200 + 9400 + 7200 + 224.9 * 52 * layers.sp.firstYearRatio, 6);
     const sched = compiledSchedule(ss.incomeSteps, 48000, ss, t, t.shapeAgeNow, ss.duration, noon(TODAY));
     expect(sched.length).toBe(ss.duration + 1);
     for (let y = 0; y <= ss.duration; y++) expect(sched[y]).toBe(Math.round(Math.max(0, amountAtAge(ss.incomeSteps, t.shapeAgeNow + y, 48000), guaranteedAtYear(ss, t, t.shapeAgeNow, y, noon(TODAY)))));

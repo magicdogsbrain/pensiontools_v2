@@ -35,6 +35,7 @@ import { grossToNet } from '../../services/TaxCalculator.js';
 import { RULES } from '../shared/rules.js';
 import { planLevelOf } from '../../services/Phases.js';
 import { guaranteedAtYear } from './spend.js';
+import { spRateIn } from '../../services/PaidYear.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -197,7 +198,8 @@ export function floorAt(settings, p, k, now) {
   // is (p.spAssumed), as a weekly amount or a yearly one — from its run year, and the other income it pays each run year
   // (a final-salary pension, income streams, other income; one-off sums left out). So the floor is what the run paid.
   if (p && (isNum(p.spAnnual) || Array.isArray(p.otherIncomeByYear))) {
-    const sp = isNum(p.spAnnual) && p.spAnnual > 0 && k >= (isNum(p.spStartYear) ? p.spStartYear : 99) ? p.spAnnual : 0;
+    // (F1d) its first tax year's share in the year it starts, as the run pays it (PaidYear.spRateIn)
+    const sp = isNum(p.spAnnual) && p.spAnnual > 0 ? spRateIn(p, k) : 0;
     const o = Array.isArray(p.otherIncomeByYear) && p.otherIncomeByYear.length ? p.otherIncomeByYear : null;
     const other = o ? +o[Math.max(0, Math.min(k, o.length - 1))] || 0 : 0;
     const g = sp + other;

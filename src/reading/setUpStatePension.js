@@ -53,7 +53,8 @@ export function planStatePensionInfo(plan, taxYears, key, ctx = {}, fallback = n
   const info = statePensionInfoFor(o === undefined ? (fallback || {}) : (o ? o.settings : {}), taxYears || {}, key, nowOf(ctx));
   if (!o || o.sp.startDate) return info;
   // (F1c) no date saved, an age recorded: counted from the day the plan's count of the person's age reaches it (said so)
-  if (o.sp.dayFrom === 'age' && o.sp.day) return { ...info, ageDay: { age: Number.isFinite(+o.sp.startAge) && +o.sp.startAge > 0 ? Math.round(+o.sp.startAge) : null } };
+  // (F1d) the age in words with the law's months where it has them ("66 and 9 months")
+  if (o.sp.dayFrom === 'age' && o.sp.day) return { ...info, ageDay: { age: Number.isFinite(+o.sp.startAge) && +o.sp.startAge > 0 ? (o.sp.startMonths > 0 && o.sp.startAgeWords ? o.sp.startAgeWords : Math.round(+o.sp.startAge)) : null } };
   if (!Number.isFinite(+o.sp.taxYear) || o.sp.taxYear == null) return info;
   const Y = +o.sp.taxYear, age = Number.isFinite(+o.sp.startAge) && +o.sp.startAge > 0 ? Math.round(+o.sp.startAge) : null;
   return { ...info, startDate: noDateWords(Y, age), noDate: { Y, age } };

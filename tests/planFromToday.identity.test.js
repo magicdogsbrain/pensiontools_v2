@@ -77,6 +77,25 @@ const ADDED_AFTER_THE_PINS = Object.freeze({
 const SP_DAY_MOVED = Object.freeze({
   '11-guest-demo': 'an age the plan was given (67) and no date saved: its State Pension is counted from the day the plan\'s count of the person\'s age reaches 67, not from 6 April'
 });
+/**
+ * (F1d, item 5) Fixtures whose plan document's floor of income that comes anyway now holds their State Pension: no date saved
+ * and no age (or no first tax year) to count a day from, so the document left it out; it is now there from the plan year the
+ * runs count it from, whole (PlanDocument.shapeLayersFromSettings). Only the document's State Pension layer moves: with it
+ * taken back out, the document is its pin, and every other output is its pin byte for byte.
+ */
+const SP_FLOOR_MOVED = Object.freeze({
+  '01-fresh-default': 'the assumed £12,000 from plan year 12 now in the document\'s floor',
+  '06-pre-6.4-no-timing': 'its £11,973 from plan year 9 now in the document\'s floor',
+  '08-dotted-keys': 'the assumed £12,000 from plan year 12 now in the document\'s floor'
+});
+/** The document with its State Pension layer taken back out (SP_FLOOR_MOVED): the floor as it was before F1d. */
+function withoutSpLayer(doc) {
+  const L = doc && doc.layers;
+  if (!L || !L.sp) return doc;
+  const sp = L.sp;
+  const floorVals = L.floorVals.map((v, y) => { const age = L.ageNow + y; return age >= sp.fromAge ? Math.round(v - sp.annual * (age === sp.fromAge ? sp.firstYearRatio : 1)) : v; });
+  return { ...doc, layers: { ...L, sp: null, floorVals } };
+}
 
 /**
  * Fixtures whose figures 7.4.0 moved on purpose, their pins retaken then on both Nodes (24 here, 20 in CI): a retiree's plan
@@ -384,7 +403,7 @@ describe('a plan in year 0 or before: every figure as it was (the plan as seen f
   });
   for (const name of names) {
     for (const clock of (pinned ? Object.keys(pinned.fixtures[name]) : Object.keys(CLOCKS))) {
-      it(name + ' at ' + clock + (SP_DAY_MOVED[name] ? ' (moves: ' + SP_DAY_MOVED[name] + ')' : ': no year lived yet, and every output the same'), () => {
+      it(name + ' at ' + clock + (SP_DAY_MOVED[name] ? ' (moves: ' + SP_DAY_MOVED[name] + ')' : SP_FLOOR_MOVED[name] ? ' (moves: ' + SP_FLOOR_MOVED[name] + ')' : ': no year lived yet, and every output the same'), () => {
         const { timing, outputs } = run(name, clock);
         if (WRITE) return;
         expect(pinned).not.toBeNull();
@@ -401,7 +420,10 @@ describe('a plan in year 0 or before: every figure as it was (the plan as seen f
           expect(cfg.spFirstYearRatio).toBeLessThanOrEqual(1);
           return;
         }
-        for (const [fn, v] of Object.entries(outputs)) {
+        for (const [fn, v0] of Object.entries(outputs)) {
+          const moved = SP_FLOOR_MOVED[name] && fn === 'buildPlanDocument';
+          if (moved) { expect(v0.layers.sp, name).toMatchObject({ firstYearRatio: 1 }); expect(v0.layers.sp.annual).toBeGreaterThan(0); }
+          const v = moved ? withoutSpLayer(v0) : v0;
           const got = digest(v);
           // (F1b) the plan of record reads the plan's own income schedule, seeded at the lock (PlanCommit.seedDecisionFromStress)
           if (fn === 'planOfRecordFor' && (F1B.SCHEDULE_OF_RECORD[name] || []).includes(clock)) { expect(fn + ' ' + got.sf6, 'moves: ' + F1B.SCHEDULE).not.toBe(fn + ' ' + want[fn].sf6); continue; }

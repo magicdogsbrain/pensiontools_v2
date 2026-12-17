@@ -14,6 +14,7 @@ import { getRemainingTaxYearMonths } from '../utils/DateUtils.js';
 import { cappedInflation as calculateCappedInflation, OTHER_INCOME_CAP } from './InflationModel.js';
 import { planDrawdown } from './DrawdownStrategy.js';
 import { spSimConfigFromSettings, spTaxYearConfigFromSettings } from '../utils/StatePensionUtils.js';
+import { spYearlyOf } from './StatePensionStart.js';
 import { spendingSmileFactor } from './SpendingModel.js';
 import { chargesPctOf, yearlyChargeFactor } from './Charges.js';
 import { isaTodayOrAtRetirement } from './PotsAtRetirement.js';
@@ -71,7 +72,7 @@ export function generateDrawdownSchedule(settings, duration, assumedInflation = 
   // Tax-year indexed: the Decision tool's plan years are tax years (see spTaxYearConfigFromSettings).
   const spCfg = spTaxYearConfigFromSettings(settings, now);
   const spStartYear = spCfg ? spCfg.spStartYear : (settings.statePensionYear ?? Infinity);
-  const spAnnualBase = spCfg ? spCfg.spWeeklyAmount * 52 : (settings.statePension || 0);
+  const spAnnualBase = spCfg ? spCfg.spWeeklyAmount * 52 : spYearlyOf(settings).yearly;   // (F1d) the one amount
   const spFirstYearRatio = spCfg ? spCfg.spFirstYearRatio : 1;
 
   // UFPLS/phased access — the same treatment as both live engines: 25% of each withdrawal

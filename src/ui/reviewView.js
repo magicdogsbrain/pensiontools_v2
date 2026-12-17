@@ -919,7 +919,7 @@ function basisSection(rv) {
   // (F1c) with no date saved: where its age comes from and the day it is counted from
   const spWhy = rv.sp && !rv.sp.startWords && SP_AGE_WHY[rv.sp.ageFrom] ? ', ' + SP_AGE_WHY[rv.sp.ageFrom] : '';
   const spDay = rv.sp && !rv.sp.startWords && rv.sp.dayWords && rv.sp.startAge ? ', counted from ' + rv.sp.dayWords : '';
-  if (rv.sp) rows.push(['State Pension', (rv.sp.year ? pounds(rv.sp.year) + ' a year before tax' : '') + (rv.sp.startWords ? ' from ' + rv.sp.startWords : rv.sp.startAge ? ' from age ' + rv.sp.startAge + spWhy + spDay : '') + (rv.sp.assumed ? ' (assumed: none was entered)' : '')]);
+  if (rv.sp) rows.push(['State Pension', (rv.sp.year ? pounds(rv.sp.year) + ' a year before tax' : '') + (rv.sp.startWords ? ' from ' + rv.sp.startWords : rv.sp.startAge ? ' from age ' + (rv.sp.ageWords || rv.sp.startAge) + spWhy + spDay : '') + (rv.sp.assumed ? ' (assumed: none was entered)' : '')]);
   if (B.chargesPct != null) rows.push(['Charges', d1(B.chargesPct) + '% a year']);
   if (rv.lasts && oneFuture(rv)) rows.push(['Futures', 'One future: this way of drawing pays fixed sums.']);
   else if (rv.lasts) rows.push(['Futures', n0(rv.lasts.futures) + ' simulated futures' + (rv.lasts.history ? ' and ' + n0(rv.lasts.history.stretches) + ' real stretches of market history (' + rv.lasts.history.from + ' to ' + rv.lasts.history.to + ')' : '')]);

@@ -18,6 +18,7 @@
 import { jointSurvivalOf } from './LongevityModel.js';
 import { RULES, WEIGHT_ONE, LEVEL_FAILS20, levelOf, verdictAtLevel } from '../answers/shared/rules.js';
 import { planToAgeOf } from './AgeConvention.js';
+import { spRateIn } from './PaidYear.js';
 import { chanceWords, fixedAgeWords, failTwentiethsWords } from '../answers/shared/format.js';
 
 const RULES_MAX_DRAW_YEARS = RULES.maxDrawYears;
@@ -318,7 +319,8 @@ export function planShortfallOf(r, p, a, { rW = null, wYears = null } = {}) {
   own.forEach((x, i) => { if (x === false) failed.push({ i, fy: ownHead && isNum(ownHead[i]) ? Math.max(0, Math.min(N - 1, ownHead[i])) : N - 1 }); });
   if (!failed.length) return { ...none, when };
   const needAt = (y) => num(Array.isArray(p.needByYear) ? p.needByYear[Math.min(y, p.needByYear.length - 1)] : p.targetAnnual);
-  const spAt = (y) => (num(p.spAnnual) > 0 && y >= (isNum(p.spStartYear) ? p.spStartYear : 99) ? num(p.spAnnual) : 0);
+  // (F1d) the State Pension the run pays in year y, its first tax year's share in the year it starts (PaidYear.spRateIn)
+  const spAt = (y) => spRateIn(p, y);
   const otherAt = (y) => num(Array.isArray(p.otherIncomeByYear) ? p.otherIncomeByYear[y] : 0);
   const short = (y) => Math.max(0, needAt(y) - spAt(y) - otherAt(y));
   let anyway = false;

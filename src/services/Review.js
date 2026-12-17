@@ -546,7 +546,9 @@ export function reviewBaseOf(plan, ctx, { settings = null, saver = null, strateg
     facts: factsOfReview(plan, { now, settings: s, locked }),   // a fact put right under the lock, and the notice (FactReview.js)
     sp: sp && sp.kind !== 'none' ? { kind: sp.kind, year: num(sp.year), startWords: sp.startWords, startAge: num(sp.startAge), assumed: !!sp.assumed,
       // (F1c) with no date saved: where its age comes from, the day it is counted from, and an age typed lower than the law's
-      ageFrom: sp.ageFrom || null, dayWords: sp.startDate ? '' : (sp.dayWords || ''), lower: spLowerWords(sp) } : null,
+      ageFrom: sp.ageFrom || null, dayWords: sp.startDate ? '' : (sp.dayWords || ''), lower: spLowerWords(sp),
+      // (F1d) the age with the law's months, in words ("66 and 9 months"), where it has them
+      ageWords: sp.startMonths > 0 ? sp.startAgeWords : null } : null,
     basis: {
       chargesPct: num(s.chargesPct), duration: num(s.duration), startAge: timing ? num(timing.shapeAgeNow) : null,
       lockedOn: locked && plan.planDocument ? String(plan.planDocument.lockedAt || '').slice(0, 10) : null,

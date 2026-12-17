@@ -25,6 +25,7 @@ import { stressTestAll, stressTestStrategy, STRATEGY_NAMES } from './stressTest.
 import { mixCells } from '../services/GlidepathService.js';
 import { withIncomeAnyway, worstTwelveOf, notYetMonthsOf } from './incomeAnyway.js';
 import { monthsOf, needAtK } from '../services/PaidYear.js';
+import { bridgeAgeDefaultOf } from '../services/StatePensionStart.js';
 export { mixCells };
 
 
@@ -197,7 +198,8 @@ export function deriveCompareConfigs(p) {
 
   // Bridge & engine: cash years + one rung per year to the bridge age (default: State Pension
   // age), priced on the curve (cash years at face); the engine is the rest, in equities, untouched.
-  const spAge = (p.spStartYear != null && p.spStartYear > 0) ? p.startAge + p.spStartYear : p.startAge + Math.min(10, p.durationYears - 1);
+  // (F1d) the default is the one rule the planner's box and the Decision tool read (StatePensionStart.bridgeAgeDefaultOf)
+  const spAge = bridgeAgeDefaultOf({ startAge: p.startAge, spStartYear: p.spStartYear, durationYears: p.durationYears });
   const bridgeAge = Math.max(p.startAge + 1, Math.min(prm.bridgeAge || spAge, p.startAge + p.durationYears - 1));
   const B = bridgeAge - p.startAge;
   const beCashYears = Math.max(0, Math.min(countLeftFromToday(prm.cashYears ?? 3, lived), B));   // from year 0: the years left (above)

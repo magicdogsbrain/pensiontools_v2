@@ -14,9 +14,9 @@
  */
 
 import { spendingSmileFactor } from './SpendingModel.js';
-import { spSimConfigFromSettings, currentAgeNow, parseStatePensionDate, spTaxYearFirstRatio } from '../utils/StatePensionUtils.js';
-import { defaultSpYear, scheduleFromSteps } from '../services/IncomeSchedule.js';
-import { withSpDay } from './StatePensionStart.js';
+import { currentAgeNow } from '../utils/StatePensionUtils.js';
+import { scheduleFromSteps } from '../services/IncomeSchedule.js';
+import { spPlanYearsOf, spInPlanYear } from './StatePensionStart.js';
 import { simulationConfigFromSettings } from './SimulationConfig.js';
 import { deriveTiming, taxYearStartOf } from './PlanTiming.js';
 import { runPositionOf } from './PlanFromToday.js';
@@ -57,27 +57,10 @@ export function targetForYear(settings, year) {
  * before today, so it is being paid this year whatever year the plan's own count gives it (7.12.0, walks3 W8-H4: a
  * retiree whose plan counts its years from a later birthday showed £0 for a State Pension already paid).
  */
-/** (7.20.0) A State Pension in a plan year: nothing before it starts, its first-year share in the year it starts, the whole after. */
-export function spInYear(sp, y) {
-  if (!sp || !(sp.annual > 0)) return 0;
-  if (sp.paidNow) return sp.annual;
-  if (y < sp.startYear) return 0;
-  return y === sp.startYear ? sp.annual * (sp.firstRatio ?? 1) : sp.annual;
-}
-export function spFor(settings0, now = new Date()) {
-  // (F1c) the plan's own State Pension as its test counts it: with no date saved, from its day (StatePensionStart.withSpDay)
-  const settings = settings0 ? withSpDay(settings0, now) : settings0;
-  const cfg = spSimConfigFromSettings(settings, now);
-  const d = settings && settings.spStartDate ? parseStatePensionDate(settings.spStartDate) : null;
-  const paidNow = !!d && d.getTime() <= now.getTime();
-  // (7.20.0) `firstRatio`: the share paid in the tax year it starts, in whole months, as each plan's own pages count it
-  if (cfg) { const r = paidNow ? 1 : spTaxYearFirstRatio(settings); return { startYear: cfg.spStartYear, annual: cfg.spWeeklyAmount * 52, paidNow, firstRatio: r == null ? 1 : r }; }
-  if (settings.statePension > 0) {
-    // Same fallback as the simulation config: no SP date => 67 − income-start age.
-    return { startYear: defaultSpYear(settings), annual: settings.statePension };
-  }
-  return { startYear: Infinity, annual: 0 };
-}
+/** (7.20.0) A State Pension in a plan year (F1d: StatePensionStart.spInPlanYear, the one reading). */
+export const spInYear = spInPlanYear;
+/** (F1d) StatePensionStart.spPlanYearsOf: the plan's State Pension as its test counts it, year by year. */
+export const spFor = spPlanYearsOf;
 
 /**
  * Deterministic household income timeline (today's money, before tax): what the household needs each year — each plan's

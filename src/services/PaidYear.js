@@ -34,6 +34,16 @@ export function spIn(p, y) {
   return a * Math.min(first, share);
 }
 
+/**
+ * (F1d) The State Pension as a yearly rate in plan year `y`: what arrives in the year's months (spIn), as a year's figure —
+ * nothing before its start, its first tax year's share in the year it starts, the whole after. For readers that set it
+ * beside a year's figure (the floor of income that comes anyway, "how long" a future pays).
+ */
+export function spRateIn(p, y) {
+  const m = monthsOf(p, y);
+  return m > 0 ? spIn(p, y) * 12 / m : 0;
+}
+
 /** The other income (final-salary pension, annuity, income streams, a lump sum's use) that arrives in plan year `y`. */
 export const otherIn = (p, y) => ((p && p.otherIncomeByYear && p.otherIncomeByYear[y]) || 0) * monthsOf(p, y) / 12;
 

@@ -4253,6 +4253,7 @@
 
     // State Pension date validation (guards against entering a date of birth)
     import { validateStatePensionDate, spSimConfigFromSettings } from './src/utils/StatePensionUtils.js';
+    import { spPlanYearsOf, bridgeAgeDefaultOf, spYearlyOf } from './src/services/StatePensionStart.js'; import { taxKeyYear } from './src/utils/DateUtils.js'; import { guaranteedAtYear as guaranteedAtYearOf } from './src/answers/plan/spend.js';   // (F1d) the State Pension a plan year counts, from the one reader
     import { ladderPosition, taxYearOf, borrowedFloorStatus, documentLadder, ladderForDisplay, firstRungOf, ladderMonthAdvice, ladderCheckWords, startsOnOf, setUpAgainstPlanWords } from './src/services/LadderPosition.js'; import { TAKEN_LABELS } from './src/reading/takenThisYear.js';
     import { workStoppedOf, deriveTiming, migrateTiming, describeTiming, taxYearLabel, planYearOf, taxYearStartOf, decisionAnchorYear, staleDraft, staleDraftMessage, startYearChoices, stoppedWorkOf, taxYearOfMonth } from './src/services/PlanTiming.js';
     import { recordMovesOf, RECORD_MOVE_WORDS } from './src/services/PlanRuleWords.js';   // History: what the plan's rule did, as the live month reads it (step F5)
@@ -6873,10 +6874,9 @@
       // Layers: State Pension (from its date) and other income / DB, read from the settings form above.
       let sp = null; const other = [];
       try {
-        const wk = +document.getElementById('ssSpWeeklyAmount')?.value || 0;
-        const cfgSp = spSimConfigFromSettings({ spStartDate: document.getElementById('ssSpStartDate')?.value, spWeeklyAmount: wk || 1, shapeAgeNow: ageNow, currentAge: +document.getElementById('shapeAgeNow')?.dataset.currentAge || ageNow, firstTaxYear: window._ssTiming?.firstTaxYear || undefined });
-        if (wk > 0 && cfgSp) sp = { annual: wk * 52, fromAge: ageNow + cfgSp.spStartYear };
-        else { const sa = +document.getElementById('ssSpAnnualAmount')?.value || 0; if (sa > 0 && cfgSp) sp = { annual: sa, fromAge: ageNow + cfgSp.spStartYear }; }
+        // (F1d) the State Pension as the test counts it (the one reader): one with no date saved from its day, never left out
+        const spY = spPlanYearsOf(stressFormSpSettings(), todayOf());
+        if (spY.annual > 0 && Number.isFinite(spY.startYear)) sp = { annual: spY.annual, fromAge: spY.paidNow ? ageNow : ageNow + spY.startYear };
         const oth = +document.getElementById('ssOther')?.value || 0; if (oth > 0) other.push({ annual: oth, fromAge: 0, label: 'other income' });
         const db = +document.getElementById('ssDbAmount')?.value || 0; if (db > 0) other.push({ annual: db, fromAge: ageNow + (+document.getElementById('ssDbStartYear')?.value || 0), label: 'DB pension' });
         // Income streams (rent, part-time work…) are guaranteed-income layers for their years.
@@ -7772,18 +7772,30 @@
      * year, other income, the DB pension from its start year, and any income streams. The income shape
      * is TOTAL income (these are layers inside it), so a step can never sensibly fall below this.
      */
-    window.guaranteedAtYear = function (y) {
+    /**
+     * (F1d) The plan's settings as the Stress form holds them now, for the State Pension's one reader: the saved settings
+     * (the person's age, the day it was recorded, an age typed) with the form's State Pension (as Save writes it:
+     * spKindForSave), start age, first tax year, other income, final-salary pension and income streams.
+     */
+    window.stressFormSpSettings = function () {
       const g = (id) => +document.getElementById(id)?.value || 0;
+      const base = (window._ssTiming && window._ssTiming.settings) || {};
       const ageNow = g('shapeAgeNow') || 57;
-      let total = g('ssOther');
-      try {
-        const wk = g('ssSpWeeklyAmount'), sa = g('ssSpAnnualAmount');
-        const annual = wk > 0 ? wk * 52 : sa;
-        if (annual > 0) { const cfgSp = spSimConfigFromSettings({ spStartDate: document.getElementById('ssSpStartDate')?.value, spWeeklyAmount: wk || 1, shapeAgeNow: ageNow, currentAge: +document.getElementById('shapeAgeNow')?.dataset.currentAge || ageNow, firstTaxYear: window._ssTiming?.firstTaxYear || undefined }); if (cfgSp && y >= (cfgSp.spStartYear ?? 99)) total += annual; }
-      } catch (e) { /* no SP date */ }
-      const db = g('ssDbAmount'); if (db > 0 && y >= g('ssDbStartYear')) total += db;
-      for (const r of (window._ssExtraIncomes || [])) if (r && r.annual > 0 && y >= (r.startYear || 0) && (r.endYear == null || y <= r.endYear)) total += +r.annual;
-      return total;
+      const kind = document.getElementById('ssSpKind')?.value;
+      return { ...base, ...spKindForSave(kind, document.getElementById('ssSpWeeklyAmount')?.value, base), spStartDate: document.getElementById('ssSpStartDate')?.value || null,
+        shapeAgeNow: ageNow, firstTaxYear: window._ssTiming?.firstTaxYear || base.firstTaxYear, other: g('ssOther'), dbAmount: g('ssDbAmount'), dbStartYear: g('ssDbStartYear'), extraIncomes: window._ssExtraIncomes || [] };
+    };
+    /** (F1d) The age the gilts are bought to when none was chosen: the plan's own State Pension age, as the run reads it. */
+    window.spBridgeAgeDefault = function () {
+      const s = stressFormSpSettings();
+      let sp = null; try { sp = spPlanYearsOf(s, todayOf()); } catch (e) { sp = null; }
+      return bridgeAgeDefaultOf({ startAge: s.shapeAgeNow, spStartYear: sp && sp.annual > 0 && !sp.paidNow ? sp.startYear : null, durationYears: +document.getElementById('ssDuration')?.value || 35 });
+    };
+    window.guaranteedAtYear = function (y) {
+      // (F1d) the plan's own floor (answers/plan/spend.js guaranteedAtYear): the State Pension as the test counts it, one with no
+      // date saved from its day, its first tax year's share in the year it starts
+      const s = stressFormSpSettings();
+      try { return guaranteedAtYearOf(s, { firstTaxYear: s.firstTaxYear }, s.shapeAgeNow, y, todayOf()); } catch (e) { return +s.other || 0; }
     };
     /** £/yr the shape wants at plan year y (age = ageNow + y): the steps with their slopes, never below the year's guaranteed income, never below 0. */
     window.shapeAmountAtYear = function (y, flatTarget) {
@@ -8074,7 +8086,7 @@
         const firstTY = deriveTiming(settings).firstTaxYear;   // 6.4.0: the plan's saved start, not 2026
         const planYear = Math.max(0, planYearOf(now, firstTY));
         const tMonths = Math.max(1, Math.round((now - new Date(firstTY, 3, 6)) / (30.44 * 24 * 3600 * 1000)));
-        const spAnnual = (settings.spWeeklyAmount ? settings.spWeeklyAmount * 52 : settings.statePension) || 0;
+        const spAnnual = spYearlyOf(settings).yearly;   // (F1d) the one amount the runs count
         let html = '';
         if (st.id === 'ladder-and-ratchet') {
           const draw = params.drawAnnual || settings.baseSalary || 0;
@@ -8232,7 +8244,7 @@
         const on = id === 'bridge-and-engine';
         if (bw) bw.style.display = on ? 'flex' : 'none'; if (bcw) bcw.style.display = on ? 'flex' : 'none';
         if (on) {
-          if (ba && !ba.value) { let spAge = 67; try { const sp = spSimConfigFromSettings({ spStartDate: document.getElementById('ssSpStartDate')?.value, spWeeklyAmount: +document.getElementById('ssSpWeeklyAmount')?.value || 1, shapeAgeNow: +document.getElementById('shapeAgeNow')?.value, currentAge: +document.getElementById('shapeAgeNow')?.value }); if (sp && sp.spStartYear > 0) spAge = (+document.getElementById('shapeAgeNow')?.value || 57) + sp.spStartYear; } catch (e) {} ba.value = prm.bridgeAge || spAge; }
+          if (ba && !ba.value) ba.value = prm.bridgeAge || spBridgeAgeDefault();   // (F1d) none chosen: the plan's own State Pension age
           if (bc && bc.value === '') bc.value = prm.cashYears ?? 3;
         } }
       miniPotChanged(false);
@@ -8332,7 +8344,7 @@
         return spare({ ...saved, ...mini(), cashYears: +document.getElementById('giltCashYears').value || 0, rotateCutAge: +document.getElementById('giltRotateCut')?.value || saved.rotateCutAge || 75 });
       }
       if (window._ssStrategy === 'floor-the-schedule') return { ...saved, ...mini() };
-      if (window._ssStrategy === 'bridge-and-engine') return { ...saved, ...mini(), bridgeAge: +document.getElementById('miniBridgeAge')?.value || saved.bridgeAge || 67, cashYears: (document.getElementById('miniBridgeCash')?.value !== '' && document.getElementById('miniBridgeCash') != null) ? +document.getElementById('miniBridgeCash').value : (saved.cashYears ?? 3) };
+      if (window._ssStrategy === 'bridge-and-engine') return { ...saved, ...mini(), bridgeAge: +document.getElementById('miniBridgeAge')?.value || saved.bridgeAge || spBridgeAgeDefault(), cashYears: (document.getElementById('miniBridgeCash')?.value !== '' && document.getElementById('miniBridgeCash') != null) ? +document.getElementById('miniBridgeCash').value : (saved.cashYears ?? 3) };
       if (window._ssStrategy === 'buckets-in-order') return { ...saved, bucketBand: +document.getElementById('bucketBand')?.value || 10 };
       if (window._ssStrategy === 'floor-to-age') return { ...saved, ...mini(), floorToAge: +document.getElementById('miniFloorToAge')?.value || saved.floorToAge || 80 };
       if (window._ssStrategy === 'ladder-and-ratchet') {
@@ -8900,7 +8912,7 @@
         tag: 'the years to your State Pension bought, an engine for the rest', frames: BE_FRAMES,
         intro: 'Every year to the State Pension is bought today — the first years in cash, every later year as one index-linked gilt maturing before the April it pays for. What is left is the engine: one world-equity fund you do not touch until the gilts run out. From then the State Pension arrives and the engine pays the rest of the schedule by a standing monthly withdrawal. Nothing is re-bought, nothing triggers, nothing ratchets — and the engine can run out, late. That is the honest trade: certainty for the expensive early years, market risk moved to the far end.',
         machine: (r, p) => { window._beAge = r.signature.bridgeAge; return ({ fn: bridgeEngineSvg, d: { years: r.signature.amountsByAge, startAge: p.startAge, B: r.signature.B, bridgeAge: r.signature.bridgeAge, cashYears: r.signature.cashYears, engineCone: r.signature.engineCone, wealthCone: r.cones.wealth, restCostFull: r.signature.restCostFull, failAgeP10: r.signature.failAgeP10, ruinMc: r.ruin.mc, engineE0: r.signature.engineE0, bridgeCost: r.signature.bridgeCost, pot: r.signature.pot } }); },
-        dials: (prm, s) => dial('Gilts bought to age', 'bridgeAge', 'type="number" min="56" max="90"', prm.bridgeAge || window._beAge || 67) + dial('Years in cash first', 'cashYears', 'type="number" min="0" max="10"', prm.cashYears ?? 3),
+        dials: (prm, s) => dial('Gilts bought to age', 'bridgeAge', 'type="number" min="56" max="90"', prm.bridgeAge || window._beAge || spBridgeAgeDefault()) + dial('Years in cash first', 'cashYears', 'type="number" min="0" max="10"', prm.cashYears ?? 3),
         verdict: (r, p) => { const sg = r.signature; return '<strong>Gilts to ' + sg.bridgeAge + ': ' + gbp(Math.round(sg.bridgeCost)) + ' (' + Math.round(sg.shareOfPot * 100) + '% of the pot). Engine today: ' + gbp(Math.round(sg.engineE0)) + '.</strong> At ' + sg.bridgeAge + ' the engine is worth a median ' + gbp(Math.round(sg.engineAtB.p50)) + ' (1-in-10 bad ' + gbp(Math.round(sg.engineAtB.p10)) + ', 1-in-10 good ' + gbp(Math.round(sg.engineAtB.p90)) + ')' + (sg.restCostFull ? '; buying the remaining years by contract would cost ' + gbp(Math.round(sg.restCostFull)) + ' that day' : '') + '. Drawing the rest from the engine, the money ran out before the horizon in <strong>' + pctText(r.ruin.mc, 1, RUIN_BARS) + '</strong> of futures and ' + pctText(r.ruin.hist) + ' of real histories' + (sg.failAgeMedian ? ' — typically by ' + Math.round(sg.failAgeMedian) : '') + '. Nothing can go wrong before ' + sg.bridgeAge + '.'; },
         decades: (r, p) => { const E0 = r.signature.sleeveE0 ?? r.signature.engineE0; const B = r.signature.B; const rtr = getRtr(); const series = {}; for (const [lab, y] of realStarts(B)) { const s0 = shiller(y); if (s0 + 12 * B < rtr.length) series[lab] = Array.from({ length: B + 1 }, (_, i) => E0 * rtr[s0 + 12 * i] / rtr[s0]); } return '<p class="hint" style="margin:0 0 6px;">The engine\'s actual path to ' + r.signature.bridgeAge + ' had you started in January 1966 (the long bust), 1985 (the long boom) or 2000 (the lost decade), world-adjusted and after inflation. The dashed line is what buying the remaining years by contract would cost at ' + r.signature.bridgeAge + ' on today\'s curve: above it, you could still lock the rest in; below it, the engine has to earn its way.</p>' + decadeLinesSvg({ title: 'The engine from three real starts, against the price of the rest at ' + r.signature.bridgeAge, startAge: p.startAge, series, refLine: r.signature.restCostFull, refLabel: 'cost of the remaining years at ' + r.signature.bridgeAge }); },
         shines: ['The expensive early years — the ones a bad start would wreck — are certain, and there is nothing to do', 'Sequence risk in the years to the State Pension is gone; the engine compounds untouched for a decade', 'When the State Pension arrives the draw on the engine is small, so it usually lasts'],
@@ -12158,11 +12170,15 @@
 
       const taxYears = await getAllTaxYearsAsync();
       const decisionSettings = await getDecisionSettingsAsync();
-      const sortedYears = Object.keys(taxYears).sort();
+      // (F1d) the keys in the order of the years they are, read by today's year (DateUtils.taxKeyYear), never by their two
+      // digits ('99/00' comes before '00/01')
+      const keyNear = undefined;
+      const byYear = (a, b) => taxKeyYear(a, keyNear) - taxKeyYear(b, keyNear);
+      const sortedYears = Object.keys(taxYears).sort(byYear);
 
       // Generate tabs for existing years plus future years (up to 40 total)
       const currentTaxYear = getCurrentTaxYear();
-      const allYears = await taxYearTabsFor(generateTaxYearRange(sortedYears, currentTaxYear, 40), document);   // none after a closed plan's close (6.56.0)
+      const allYears = await taxYearTabsFor(generateTaxYearRange(sortedYears, currentTaxYear, 40, keyNear), document);   // none after a closed plan's close (6.56.0)
 
       // Render year tabs
       let tabsHtml = '';
@@ -12226,12 +12242,11 @@
     }
 
     // Generate range of tax years
-    function generateTaxYearRange(existingYears, currentYear, maxYears) {
+    function generateTaxYearRange(existingYears, currentYear, maxYears, keyNear) {
       const years = new Set(existingYears);
 
-      // Parse current year
-      const [startShort] = currentYear.split('/').map(Number);
-      const startFull = startShort < 50 ? 2000 + startShort : 1900 + startShort;
+      // Parse current year: (F1d) today's key read by today's year, never a guessed century
+      const startFull = taxKeyYear(currentYear);
 
       // Add current year and next few years
       for (let i = 0; i < maxYears && years.size < maxYears; i++) {
@@ -12240,7 +12255,7 @@
         years.add(`${String(y1).slice(-2)}/${String(y2).slice(-2)}`);
       }
 
-      return Array.from(years).sort();
+      return Array.from(years).sort((a, b) => taxKeyYear(a, keyNear) - taxKeyYear(b, keyNear));
     }
 
     // Render detail view for a specific tax year
@@ -12531,8 +12546,8 @@
     // Trigger wizard for a specific year
     window.triggerWizardForYear = async function(taxYear) {
       // Parse tax year to get April of that year
-      const [startYearShort] = taxYear.split('/').map(Number);
-      const startYear = startYearShort < 50 ? 2000 + startYearShort : 1900 + startYearShort;
+      // (F1d) the key read by today's year (DateUtils.taxKeyYear), never a guessed century
+      const startYear = taxKeyYear(taxYear);
       const month = `${startYear}-04`; // April of that tax year
 
       // Set month selector and trigger decision (bug fix: the input is #entryMonth — the old

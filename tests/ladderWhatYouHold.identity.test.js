@@ -213,6 +213,10 @@ const MOVED_BEFORE_F1B = ({
   'stored locked-before-charges.json': { 'own.now.review': SETUP, 'own.after.review': SETUP },
   'corpus 05-saver-committed.json': { ...PARTS, ...AFTER },
   'stored saver-from-answer.json': { ...PARTS, ...AFTER },
+  // (F1d, item 6) a saver whose State Pension date is in December 2054: the month's set-up read its tax year's key, '54/55',
+  // as 1954 (two digits from '50' were read as the 1900s), so the month in 2026 counted the State Pension as already paid;
+  // it now reads 2054 and the month counts none, so its tax and the record stored move, and the Review after it
+  'walk savers.json onCourse 0': Object.fromEntries(['own.month.d', 'own.month.record', 'own.after.review', 'ladder.month.d', 'ladder.month.record', 'ladder.after.review'].map((k) => [k, 'its State Pension from 2054 is no longer counted as paid in 2026 (a key from \'50\' read as the 1900s)'])),
   // (F1c) an age the plan was given (67) and no date saved: its State Pension is counted from the day the plan's count of the person's age reaches 67, not from 6 April
   'corpus 11-guest-demo.json': Object.fromEntries(['ladder.after.lasts', 'ladder.after.review', 'ladder.now.lasts', 'ladder.now.review', 'own.after.lasts', 'own.after.review', 'own.now.lasts', 'own.now.review'].map((k) => [k, SP_DAY]))
 });

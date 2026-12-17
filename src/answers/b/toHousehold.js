@@ -25,7 +25,7 @@
  *                           the form makes says how its savings grow)
  *
  * `env.mix` (tests only) holds the drawing years in an exact mix, as C; `env.savingMix` is read by the saving years.
- * `env.statePensionAge` { years, from } (F1c): a saved plan's own State Pension age (answers/plan/saverInputs.js), taken as
+ * `env.statePensionAge` { years, months, from } (F1c; months F1d, the law's where it has them): a saved plan's own State Pension age (answers/plan/saverInputs.js), taken as
  * yours in place of the one worked out from your age alone; `from` ('law' | 'typed' | 'date') is said in the words.
  *
  * @param {object} inputs  checked inputs of SCHEMA_B
@@ -56,7 +56,7 @@ function person(who, p, stopWork, savingsIn, later = 0, spAge = null) {
     age: p.age,
     ...(typeof p.sex === 'string' ? { sex: p.sex } : {}),   // 7.8.0: which life tables (weigh.js), only when given
     pots: { pension: p.pot || 0 },
-    statePension: { ...(sp.kind === 'full' ? {} : { amountPerYear: sp.kind === 'none' ? 0 : sp.yearly }), ...(spAge ? { startAge: { years: spAge, months: 0 } } : {}), ...(later > 0 ? { laterYears: later } : {}) },
+    statePension: { ...(sp.kind === 'full' ? {} : { amountPerYear: sp.kind === 'none' ? 0 : sp.yearly }), ...(spAge ? { startAge: spAge } : {}), ...(later > 0 ? { laterYears: later } : {}) },
     finalSalary: fs.has ? [{ amountPerYear: fs.yearly, startAge: fs.fromAge, increases: 'pricesCapped5' }] : [],
     stopWork,
     saving: { payIn: payInOf(p), savingsIn, alreadyDrawing: Boolean(p.alreadyDrawing) },
@@ -76,7 +76,8 @@ export function toHousehold(inputs, env, stopAge) {
   // (7.16.0, "what matters most": env.statePensionLater) every State Pension that many whole years later; none when not asked
   const later = env && Number.isFinite(env.statePensionLater) ? env.statePensionLater : 0;
   // (F1c) a saved plan read as B (answers/plan/saverInputs.js): the plan's own State Pension age, never worked out again
-  const spAge = env && env.statePensionAge && Number.isFinite(env.statePensionAge.years) && env.statePensionAge.years > 0 ? Math.round(env.statePensionAge.years) : null;
+  const spAge = env && env.statePensionAge && Number.isFinite(env.statePensionAge.years) && env.statePensionAge.years > 0
+    ? { years: Math.round(env.statePensionAge.years), months: Number.isFinite(env.statePensionAge.months) && env.statePensionAge.months > 0 ? Math.round(env.statePensionAge.months) : 0 } : null;
   const people = [person('you', you, stopWork[0], shares[0], later, spAge)];
   if (couple) people.push(person('partner', inputs.partner, stopWork[1], shares[1], later));
   const spending = inputs.spend.kind === 'level'

@@ -28,24 +28,42 @@ export function getTaxYear(date) {
 }
 
 /**
+ * (F1d) The four-digit year a tax-year key starts in: '69/70' → 2069, '2069/70' → 2069, '90/91' → 1990 for a plan of the
+ * 1990s. A four-digit start stands as it is; a two-digit one is read as the year ending in those digits from 30 years
+ * before `near` to 69 years after it. `near` is the year of a date the key belongs with (a Date or a year: the month being
+ * set up or recorded, the records' own dates, the State Pension's date, a closed plan's last year); today's when nothing is
+ * to hand — the Decision tool's keys are of months recorded as they happen. Never a saver's first tax year, which can be
+ * decades after the months it records. NaN when the key is not one.
+ * (Before, every reader guessed a century: 20xx always, or 19xx from '50', so a set-up from 2050/51 read as 1950.)
+ */
+export function taxKeyYear(key, near) {
+  const m = /^\s*(\d{4}|\d{1,2})(?!\d)/.exec(String(key == null ? '' : key));
+  if (!m) return NaN;
+  if (m[1].length === 4) return +m[1];
+  const n = near instanceof Date ? near.getFullYear() : Number.isFinite(+near) && +near > 0 ? Math.trunc(+near) : new Date().getFullYear();
+  const lo = n - 30;
+  return lo + ((((+m[1] - lo) % 100) + 100) % 100);
+}
+
+/**
  * Gets the start date of a tax year
- * @param {string} taxYear - Tax year in 'YY/YY' format
+ * @param {string} taxYear - Tax year in 'YY/YY' format (or 'YYYY/YY')
+ * @param {Date|number} [near] - the plan's own year to read a two-digit key by (taxKeyYear)
  * @returns {Date} Start date (April 6)
  */
-export function getTaxYearStart(taxYear) {
-  const startYearShort = parseInt(taxYear.split('/')[0]);
-  const startYear = startYearShort < 50 ? 2000 + startYearShort : 1900 + startYearShort;
+export function getTaxYearStart(taxYear, near) {
+  const startYear = taxKeyYear(taxYear, near);
   return new Date(startYear, TAX_YEAR.START_MONTH - 1, TAX_YEAR.START_DAY);
 }
 
 /**
  * Gets the end date of a tax year
- * @param {string} taxYear - Tax year in 'YY/YY' format
+ * @param {string} taxYear - Tax year in 'YY/YY' format (or 'YYYY/YY')
+ * @param {Date|number} [near] - the plan's own year to read a two-digit key by (taxKeyYear)
  * @returns {Date} End date (April 5)
  */
-export function getTaxYearEnd(taxYear) {
-  const endYearShort = parseInt(taxYear.split('/')[1]);
-  const endYear = endYearShort < 50 ? 2000 + endYearShort : 1900 + endYearShort;
+export function getTaxYearEnd(taxYear, near) {
+  const endYear = taxKeyYear(taxYear, near) + 1;
   return new Date(endYear, TAX_YEAR.START_MONTH - 1, TAX_YEAR.START_DAY - 1);
 }
 

@@ -109,7 +109,8 @@ function monthChoices(I, mon, fp, wide = false, toRecord = null) {
 export function planMonthOf(plan, key, month) {
   const doc = plan && plan.planDocument;
   const rows = doc && Array.isArray(doc.timeline) ? doc.timeline : [];
-  const label = /^\d{2}\/\d{2}$/.test(String(key)) ? '20' + String(key) : String(key);
+  // (F1d) the key read by the month it is for (MonthFill.yearWords), never 20xx guessed
+  const label = /^\d{2}\/\d{2}$/.test(String(key)) ? yearWords(key, month) : String(key);
   const row = rows.find((r) => r && String(r.taxYear) === label && !r.lived);
   if (!row) return null;
   const year = (+row.market || 0) + (+row.contract || 0);

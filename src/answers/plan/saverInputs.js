@@ -73,6 +73,7 @@ import { saverFacts, payInOf } from '../../services/SaverFacts.js';
 import { bandsOf, netOf } from './about.js';
 import { flexibleAccessAlong } from '../../services/FlexibleAccess.js';
 import { dateOf } from './dates.js';
+import { spYearlyOf } from '../../services/StatePensionStart.js';
 
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -166,9 +167,8 @@ function paysIn(p) {
 
 /** The State Pension as B takes it: the full amount (as B assumes it), a forecast a year, or none. */
 function statePensionOf(ss) {
-  const weekly = num(ss.spWeeklyAmount) || 0;
-  const yearlyOld = num(ss.statePension) || 0;
-  const yearly = weekly > 0 ? (yearlyOld > 0 && Math.abs(yearlyOld / 52 - weekly) < 0.01 ? yearlyOld : round2(weekly * 52)) : yearlyOld;
+  // (F1d) the one amount every run of the plan counts (StatePensionStart.spYearlyOf)
+  const yearly = round2(spYearlyOf(ss).yearly);
   if (!(yearly > 0)) return { kind: 'none' };
   if (Math.abs(yearly - fullStatePensionYearly()) < 0.01) return { kind: 'full' };
   return { kind: 'forecast', yearly: Math.min(20_000, round2(yearly)) };
@@ -262,7 +262,9 @@ export function saverInputsOf(plan, { today, checkIn = null, plans = [] } = {}) 
   // age typed, or the law's for the person's age), never one B works out again from the age alone
   let spRead = null;
   try { spRead = statePensionOfPlan(plan, { now }); } catch { spRead = null; }
-  const spEnv = spRead && spRead.kind !== 'none' && spRead.startAge > 0 ? { statePensionAge: { years: Math.round(spRead.startAge), from: spRead.ageFrom || null } } : {};
+  // (F1d) where the law's age has months, its years and months ("66 and 9 months"), never rounded to a whole age
+  const spYM = spRead && spRead.startMonths > 0 && spRead.lawAge > 0 ? { years: spRead.lawAge, months: spRead.startMonths } : spRead ? { years: Math.round(spRead.startAge) } : null;
+  const spEnv = spRead && spRead.kind !== 'none' && spRead.startAge > 0 ? { statePensionAge: { ...spYM, from: spRead.ageFrom || null } } : {};
   const env = { ...(exactLevels ? {} : { mix: mixes.drawing, savingMix: mixes.saving }), ...(scheme ? { scheme } : {}), ...taxEnv, ...slideEnv, ...spEnv, fromPlan };
 
   // the answer's own level (7.8.0): the person's only when they chose it (the kept answer row's `levelChosen`); a level

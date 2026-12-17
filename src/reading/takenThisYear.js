@@ -20,6 +20,7 @@
  *
  * Pure: no storage, no clock (the month arrives as `before`). Nothing is written.
  */
+import { taxKeyYear } from '../utils/DateUtils.js';
 
 const num = (v) => (v == null || v === '' || !Number.isFinite(+v) ? 0 : +v);
 const pence = (v) => Math.round(num(v) * 100);   // each month to the penny, as stored; the figures are rounded only where they are said
@@ -41,8 +42,10 @@ export function taxYearOfMonth(ym) {
 }
 /** 2026 → '26/27' (the Decision tool's key). */
 export const keyOfYear = (y) => pad(y % 100) + '/' + pad((y + 1) % 100);
-/** '26/27' or '2026/27' → 2026. */
-const yearOfKey = (k) => { const a = parseInt(String(k).split('/')[0], 10); return Number.isFinite(a) ? (a < 100 ? 2000 + a : a) : null; };
+/** '26/27' or '2026/27' → 2026, read by `near` (F1d, DateUtils.taxKeyYear: never 20xx guessed); null when not a key. */
+const yearOfKey = (k, near) => { const Y = taxKeyYear(k, near); return Number.isFinite(Y) ? Y : null; };
+/** The newest record's year: the year a key of these records is read by (today's when there are none). */
+const newestYearOf = (records) => { let y; for (const h of Array.isArray(records) ? records : []) { const v = h && typeof h.date === 'string' ? +h.date.slice(0, 4) : NaN; if (v > 0 && !(v <= y)) y = v; } return y; };
 
 /**
  * The tax year's records, each month once, in date order. A record's tax year is its month's (never its stored `taxYear`
@@ -64,8 +67,8 @@ function recordsOfYear(records, Y, before) {
 }
 
 export function takenThisYearOf(records, { key = null, year = null, before = null } = {}) {
-  const Y = year != null ? +year : yearOfKey(key);
   const b = typeof before === 'string' && /^\d{4}-\d{2}$/.test(before) ? before : null;
+  const Y = year != null ? +year : yearOfKey(key, b ? +b.slice(0, 4) : newestYearOf(records));
   const recs = Number.isFinite(Y) ? recordsOfYear(records, Y, b) : [];
   let pension = 0, isa = 0, gia = 0, recycled = 0, sp = 0, oth = 0;
   for (const h of recs) {

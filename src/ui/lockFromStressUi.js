@@ -44,7 +44,7 @@ export async function settleBeforeLock({ autosave = null, flushAll = null, showT
 
 /**
  * @param {object} w   the window
- * @param {{ isLoggedIn, planIsLocked, appConfirm, settle, runPlan, commitPlanLock, showToast, openPlanDocument, showIncome? }} d
+ * @param {{ isLoggedIn, planIsLocked, appConfirm, settle, runPlan, commitPlanLock, showToast, openPlanDocument, showIncome?, workStopped? }} d
  *   settle() → true when nothing typed is left unsaved (settleBeforeLock)
  *   runPlan() → { p, r, savingPath, success }: the plan document's run (lastsRun.js runForDocument; step F5), the one the
  *   document is built from
@@ -58,7 +58,9 @@ export function installLockFromStress(w, d) {
     try {
       if (!(await d.settle())) return;   // a box with a problem, or a change that could not be saved: said, nothing locked
       const run = await d.runPlan();
-      const fit = lockFitOf(run);
+      // (F1b) "when you stop" only while work has not stopped, read on the day from the plan's settings (PlanTiming.workStoppedOf)
+      const stopped = typeof d.workStopped === 'function' ? await d.workStopped() : null;
+      const fit = lockFitOf(run, typeof stopped === 'boolean' ? { stopped } : {});
       if (fit) {
         const U = LOCK.unaffordable;
         const go = await d.appConfirm({ html: '<p style="font-size:14px;margin:0;">' + esc(lockRefusalWords(run, fit)) + '</p>' }, { okLabel: U.income, cancelLabel: U.close, danger: false });

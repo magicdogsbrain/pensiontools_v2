@@ -136,6 +136,16 @@ export function year0SpMonthsOf(spStartDate, firstTaxYear, months) {
   const at = (d.getFullYear() - +firstTaxYear) * 12 + d.getMonth() - 3;   // months from April of year 0 (April 0 … March 11)
   return Math.max(0, Math.min(months, 12 - Math.max(at, 12 - months)));
 }
+/**
+ * (F1b) Has work stopped by `now`, as the plan's timing reads it? A plan that has stopped (timing mode 'retired', or one with
+ * no age), and a plan still to start whose stop month is this month or behind it (a person at the stop who has not yet said
+ * so: `retired` still false). The lock's refusal says "when you stop" only while this is false (PlanCommit.lockFitOf).
+ */
+export function workStoppedOf(settings, now = new Date()) {
+  const t = deriveTiming(settings || {}, now);
+  return t.mode !== 'future' || !(+t.monthsToStop > 0);
+}
+
 /** 'YYYY-MM' of `now`'s local month. */
 export function monthKeyOf(now = new Date()) { return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0'); }
 /** Has work stopped by `now`? A stop in the current month has: the person is not saving any more. */

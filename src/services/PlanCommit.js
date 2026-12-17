@@ -38,7 +38,7 @@ import { tagPortfolio, allocationFromTags } from './PortfolioTagger.js';
  * it is held aside: stressTest.js availablePot) and how far short; any other way: its own shortfall and reason.
  * @returns {null | { ladder: boolean, cost: number|null, pots: number|null, short: number|null, isa: boolean, reason: string|null }}
  */
-export function lockFitOf(run) {
+export function lockFitOf(run, { stopped: stoppedNow = null } = {}) {
   const r = run && run.r;
   // a plan still saving whose middle pot at the stop cannot buy its way (7.26.1, stressTest middleBuys): its lives are counted,
   // each with its own pot, but the plan locks on the middle pot, so the lock refuses as it did, with what that pot is short
@@ -46,8 +46,10 @@ export function lockFitOf(run) {
   if (!r || (r.affordable !== false && !middle)) return null;
   const p = (run && run.p) || {};
   const isa = !p.isaHold && (+p.isa || 0) > 0;
-  // (7.26.2) a plan whose work has stopped: its pots are what it has now, never "when you stop" (the words: plannerWords.js)
-  const stopped = typeof p.timingMode === 'string' && p.timingMode !== 'future' ? { stopped: true } : {};
+  // (7.26.2) a plan whose work has stopped: its pots are what it has now, never "when you stop" (the words: plannerWords.js).
+  // (F1b) whether work has stopped is the caller's, read on the day from the plan's settings (PlanTiming.workStoppedOf): the run's
+  // timing mode alone called a person at the stop month, who has not yet said so, still working
+  const stopped = (typeof stoppedNow === 'boolean' ? stoppedNow : typeof p.timingMode === 'string' && p.timingMode !== 'future') ? { stopped: true } : {};
   const plan = r.plan && typeof r.plan === 'object' ? r.plan : null;
   if (middle) {
     const short = Math.round(+r.middleShort);

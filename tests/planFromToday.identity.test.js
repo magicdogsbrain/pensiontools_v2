@@ -304,9 +304,6 @@ function asPinned(outputs, stress, now) {
     // 7.12.0: `year0Months` (a first year that starts in the month work stops) is where the plan stands, added after the
     // pins; the figures it moves (the full ladder's first year) are retaken, the field itself is read as the pins had it
     if ('year0Months' in q) { const { year0Months, ...rest } = q; q = rest; }
-    // (7.36.0, not-fixed item 3) a saved State Pension date's age on its day, in words, is carried beside the figures for the
-    // run's sentences ("from age 65 and 8 months"): words, never a figure. The pins, taken before, are read without it
-    if (stress.spStartDate && 'spAgeWords' in q) { const { spAgeWords, ...rest } = q; q = rest; }
     // (check round 2) the pots' engine config carries it too (Pots & Valves and Buckets pay year 0 for its months): read the
     // same way; the run figures it moves are retaken
     if (isObj(q.pnvCfg) && 'year0Months' in q.pnvCfg) { const { year0Months, ...cfgRest } = q.pnvCfg; q = { ...q, pnvCfg: cfgRest }; }

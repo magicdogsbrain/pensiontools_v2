@@ -123,7 +123,7 @@ const SLOTS = Object.freeze({
   'pots.stop.locked': { sipp: 'pot.atStop' },
   'income.sp.assumed': { yearly: 'statePension.amount', age: 'statePension.age' },
   'income.sp.assumedNoAge': { yearly: 'statePension.amount' },
-  'income.sp.paid': { yearly: 'statePension.amount', age: 'statePension.age' },
+  'income.sp.paid': { yearly: 'statePension.amount', age: 'statePension.age', ageWords: 'statePension.age' },
   'income.sp.noDate': { yearly: 'statePension.amount', age: 'statePension.age' },
   'income.sp.noDateNoAge': { yearly: 'statePension.amount' },
   'income.sp.before': { yearly: 'statePension.amount', date: 'statePension.start' },

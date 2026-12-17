@@ -68,9 +68,7 @@ function figuresOf(name) {
     const p = enginePlanOf({ settings: s, now: NOW.toISOString() });
     const r = stressTestStrategy('pots-and-valves', { ...p, mcRuns: 200, stride: 12 });
     return {
-      // (7.36.0, not-fixed item 3) a saved date's age on its day, in words, rides on the plan for the run's sentences: words,
-      // never a figure; read without it, as the plan was before
-      cfg: sha(plain(cfg)), plan: sha(plain(s.spStartDate && 'spAgeWords' in p ? (({ spAgeWords, ...q }) => q)(p) : p)), run: sha(plain({ ruin: r.ruin, terminal: r.terminal, coverage: r.coverage })),
+      cfg: sha(plain(cfg)), plan: sha(plain(p)), run: sha(plain({ ruin: r.ruin, terminal: r.terminal, coverage: r.coverage })),
       spStartYear: p.spStartYear, spFirstYearRatio: p.spFirstYearRatio ?? null, spAge: p.startAge + p.spStartYear,
       ruinMc: r.ruin && r.ruin.mc, coverage: r.coverage, medianLeft: r.terminal && Math.round(r.terminal.p50)
     };

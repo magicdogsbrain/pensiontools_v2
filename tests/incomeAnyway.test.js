@@ -88,8 +88,7 @@ describe('the guaranteed line names every source that comes anyway', () => {
   it('a State Pension still to come keeps its age; a final-salary pension from a later year says its age', () => {
     const p = plan({ ...pat, spStartDate: '2030-06-06', dbStartYear: 2 });
     const g = stressTestStrategy('pots-and-valves', p).guaranteedToAge;
-    // first, so the full view's age mark still finds it; (7.36.0) a saved date says the age on its day, in years and months
-    expect(g).toMatch(/^State Pension \(from age \d+( and \d+ months?)?\)/);
+    expect(g).toMatch(/^State Pension \(from age \d+\)/);   // first, so the full view's age mark still finds it
     expect(g).toContain('final-salary pension £8,040 a year (from age ' + (p.startAge + 2) + ')');   // plan year 2
   });
 

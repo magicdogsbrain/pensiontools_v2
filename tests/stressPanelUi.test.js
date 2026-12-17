@@ -280,7 +280,7 @@ describe('the named stresses below the rows', () => {
   });
   it('without them: as before', () => {
     const t = plain(scenariosTabHtml({ strategyId: 'pots-and-valves', name: 'Pots & Valves', a, r: {}, p: {}, rows: [], scenarios: {}, startYears: {}, worst: [] }));
-    expect(t).toMatch(/behind your figure of 85%/);
+    expect(t).toMatch(/behind your figure of 85\.0%/);   // (7.35.0) a chance said one way on every page: OneAnswer.chancePct
     expect(t).toMatch(/Until 6\.24/);
   });
 });

@@ -28,7 +28,7 @@ import { CATEGORY_CHOICES } from '../../services/HoldingsPaste.js';
 import { readPasteText } from './paste.js';
 import { modelPortfolio } from '../../services/ModelPortfolios.js';
 import { stashStrategy } from '../../services/StrategyState.js';
-import { futuresOutOfTen, pctText, CHANCE_BARS, tenthsOutOfTen } from '../../services/OneAnswer.js';
+import { futuresOutOfTen, pctText, CHANCE_BARS, tenthsOutOfTen, chancePct } from '../../services/OneAnswer.js';
 import { get, applyPatch, safeSettings, safeTiming } from './about.js';
 import { pounds } from './income.js';
 import { isBought } from './pots.js';
@@ -395,7 +395,7 @@ export function derivedLines(S, saved, held) {
   return lines;
 }
 
-const chance = (a) => pctText(a.chancePct, 1, CHANCE_BARS).replace(/%$/, '');
+const chance = (a) => chancePct(a.chancePct).replace(/%$/, '');
 
 /** One try (the sleeve's or the tent's) in words: the line of 3.2b/d with the plan's own figure beside the tried one. */
 function tryView(kind, t, base, saved) {

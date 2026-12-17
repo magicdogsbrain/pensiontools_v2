@@ -17,7 +17,7 @@ import { trySettingsOf, closedOf } from '../answers/plan/lastsRun.js';
 import { POTS_TODAY } from './PlanFromToday.js';
 import { worstStarts } from './OneAnswer.js';
 import { dataMeta } from '../strategies/ladderEngine.js';
-import { futureCountOf, headlineChanceOf, shortfallTimingOf, shortAgesOf, stillGoingOf, terminalRangeOf, boughtShortOf } from './FutureTiming.js';
+import { futureCountOf, headlineChanceOf, shortfallTimingOf, shortAgesOf, stillGoingOf, terminalRangeOf, boughtShortOf, failureYearsOf } from './FutureTiming.js';
 
 const num = (v) => (Number.isFinite(+v) ? +v : 0);
 
@@ -113,8 +113,17 @@ export function fromHereOf(r, p, { meta = dataMeta() } = {}) {
     // the years the pension is still closed and the money outside it cannot pay in full (the plan home's reading:
     // PensionLock.closedYearsShort): their income is cut, never counted as running out, so the count says so beside it
     closedShort: closedShortOf(p),
-    howShort: t.short ? howShortOf(r, p) : null
+    // (7.35.0) said only when it counts the futures the count says fall short (those that bought it, on a way bought at the
+    // stop): never a second number for "the futures that fall short"
+    howShort: t.short ? agreeingHowShort(howShortOf(r, p), bought ? bought.short : short) : null
   };
+}
+
+/** How short, kept only when its futures are the count's (`n`): the futures short in some years and those that stay short. */
+function agreeingHowShort(H, n) {
+  if (!H) return null;
+  const S = (H.back ? H.back.n : 0) + (H.stay ? H.stay.n : 0);
+  return S === n ? H : null;
 }
 
 /**
@@ -130,9 +139,14 @@ export function howShortOf(r, p) {
   if (!f || !Array.isArray(f.shortBy) || !Array.isArray(f.asked)) return null;
   const first = Math.round(num(p && (p.runFirstTaxYear || p.firstTaxYear)));
   const asked = f.asked;
+  // (7.35.0) only the futures the count says fall short (FutureTiming.failureYearsOf, the headline's own rule): one count of
+  // the futures that fall short on every page
+  // (a run that does not say which futures fell short, as a report made by hand, is read as it is)
+  const says = Array.isArray(r.survivedMc) || Array.isArray(f.failYear);
+  const counted = says ? failureYearsOf(r, Math.max(1, Math.round(num(p && p.durationYears)))) : null;
   const back = [], stay = [];
-  f.shortBy.forEach((sb) => {
-    if (!Array.isArray(sb)) return;
+  f.shortBy.forEach((sb, i) => {
+    if (!Array.isArray(sb) || (counted && counted[i] == null)) return;
     const ys = [];
     sb.forEach((v, y) => { if (num(v) > 0) ys.push(y); });
     if (!ys.length) return;

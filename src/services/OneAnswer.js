@@ -60,6 +60,14 @@ export const CHANCE_BARS = [90, 75, 50];
 export const RUIN_BARS = [10, 25, 50];
 
 /**
+ * (7.35.0) A chance of being paid in full, as a share of the futures (percent), said one way on every page that says it (the
+ * Review, the Stress tester's headline, lead and ranking, From here, This period and the plan document): one decimal place,
+ * "81.0%", the rule most of them already said it by, never rounded across a verdict line (CHANCE_BARS), so the same count
+ * reads the same wherever it is said.
+ */
+export const chancePct = (v) => pctText(v, 1, CHANCE_BARS);
+
+/**
  * A percentage said honestly (6.33.0): rounding never turns a near miss into a clean 100% or a trace into 0%, and never
  * carries a figure across one of `bar` (a number or a list — the lines the words beside it change at), so 89.6% never
  * reads "90%" beside "not on course". 99.8% of the years paid read "100%" beside income cuts until now; a 0.3% chance

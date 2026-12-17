@@ -24,6 +24,7 @@ import { effectiveStressSettings } from '../src/services/PlanReading.js';
 import { enginePlanOf } from '../src/reading/gather.js';
 import { simulationConfigFromSettings } from '../src/services/SimulationConfig.js';
 import { stressTestStrategy } from '../src/strategies/stressTest.js';
+import { partYearOf, PART_YEAR } from './helpers/partYearMoves.js';
 
 const NOW = new Date(2026, 11, 16, 12);
 const FIXTURE = 'tests/fixtures/statePensionTrue-before.json';
@@ -49,6 +50,7 @@ const CASES = {
   typedApril: { ...PAT, currentAgeAsOf: '2026-04-06' },
   typed: { ...PAT, currentAgeAsOf: '2026-10-14' },
   typedAtDay: { ...PAT, currentAgeAsOf: '2026-10-14', spStartDate: '2038-10-14' },
+  typedAprilAtDay: { ...PAT, currentAgeAsOf: '2026-04-06', spStartDate: '2038-04-06' },   // typedApril with its day saved (not in the fixture)
   joNoDate: { spStartDate: undefined, spWeeklyAmount: WEEK, statePension: YEAR, statePensionYear: undefined },
   samLaw: { currentAge: 47, currentAgeAsOf: '2026-11-02', shapeAgeNow: 60, firstTaxYear: 2039, retired: false, retireAge: 60, spWeeklyAmount: WEEK, statePension: YEAR, spStartDate: undefined, statePensionYear: undefined }
 };
@@ -80,6 +82,13 @@ if (process.env.UPDATE_SP_BEFORE === '1') {
 }
 const BEFORE = existsSync(FIXTURE) ? JSON.parse(readFileSync(FIXTURE, 'utf8')) : {};
 
+// (7.34.0) Pat is still saving and her months to the stop are not whole years: her pot at the stop now counts those months
+// (tests/savingAndMovingTrue.test.js, item 3), so her run, and the pots in her config and plan, move with it. What is held
+// for such a plan is the State Pension's own readings (its age, its first year, that year's share), the same as before the
+// change, and that the plan with no date saved counts exactly as the same plan with its day saved, read on today's code.
+const partYear = (name) => partYearOf(planOf(CASES[name]), NOW);
+const spOnly = (f) => ({ spAge: f.spAge, spStartYear: f.spStartYear, share: f.spFirstYearRatio ?? 1 });
+
 describe('nothing else moves: the same figures as before the change', () => {
   // a plan with no date saved is now handed to the engine by its day (the route a saved date takes), so its config is
   // written differently; what it counts is held: the run, its chances and what is left, the age and the first year's share
@@ -88,12 +97,18 @@ describe('nothing else moves: the same figures as before the change', () => {
   for (const name of ['paid', 'typedApril']) {
     it(name + ' (no date saved): every figure counted the same', () => {
       expect(BEFORE[name], 'written on the code before the change').toBeTruthy();
+      if (partYear(name)) {
+        expect(spOnly(nowOf(name)), PART_YEAR).toEqual(spOnly(BEFORE[name]));
+        expect(counted(nowOf(name)), 'as the same plan with its day saved').toEqual(counted(nowOf(name + 'AtDay')));
+        return;
+      }
       expect(counted(nowOf(name))).toEqual(counted(BEFORE[name]));
     }, 60000);
   }
   for (const name of ['paidDated', 'aprilDated', 'typedAtDay']) {
     it(name + ' (a date saved): every figure the same, the engine\'s config and plan too', () => {
       expect(BEFORE[name], 'written on the code before the change').toBeTruthy();
+      if (partYear(name)) { expect(spOnly(nowOf(name)), PART_YEAR).toEqual(spOnly(BEFORE[name])); return; }
       expect(nowOf(name)).toEqual(BEFORE[name]);
     }, 60000);
   }
@@ -105,8 +120,10 @@ describe('what moves, on purpose', () => {
     expect(now.spAge).toBe(BEFORE.typed.spAge);
     expect(now.spStartYear).toBe(BEFORE.typed.spStartYear);
     expect(now.spFirstYearRatio).toBeLessThan(1);
-    // the figures are those of the same plan with that day saved, before the change
-    for (const k of ['plan', 'run', 'spFirstYearRatio', 'ruinMc', 'coverage', 'medianLeft']) expect(now[k], k).toEqual(BEFORE.typedAtDay[k]);
+    // the figures are those of the same plan with that day saved: before the change, or (Pat's pot at the stop having moved
+    // with her months to the stop) read on today's code
+    const atDay = partYear('typed') ? nowOf('typedAtDay') : BEFORE.typedAtDay;
+    for (const k of ['plan', 'run', 'spFirstYearRatio', 'ruinMc', 'coverage', 'medianLeft']) expect(now[k], k).toEqual(atDay[k]);
     expect(now.run).not.toBe(BEFORE.typed.run);
   }, 60000);
 

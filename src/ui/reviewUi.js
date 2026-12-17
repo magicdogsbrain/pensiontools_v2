@@ -188,7 +188,7 @@ export function installReview(win, doc, deps) {
     const draw = take && B ? takeDrawOf(take, B.factor) : null;
     let K = null, Fa = null;
     if (draw) {
-      try { K = { run: await sideOf(H, { held: base, pensionDraw: draw }), said: take, planMonthly: B.planMonthly, factor: B.factor, planFirstTaxYear: H.planFirstTaxYear, pricesWords: B.pricesWords || null }; }
+      try { K = { run: await sideOf(H, { held: base, pensionDraw: draw }), said: take, planMonthly: B.planMonthly, factor: B.factor, planFirstTaxYear: H.planFirstTaxYear, pricesWords: B.pricesWords || null, ...(B.apart ? { apart: B.apart } : {}) }; }
       catch (e) { console.warn('review: the test of what you take', e); K = null; }
     }
     if (sale && B) {

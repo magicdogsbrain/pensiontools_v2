@@ -18,7 +18,7 @@ import { heldForTestOf, OTHER_AS_DEFAULT } from '../services/HeldForTest.js';
 import { fromHereOf } from '../services/FromHere.js';
 import { AS_HELD_LADDER_WAYS, prescribedHeldOf } from '../services/AsHeldInput.js';
 import { pricesSinceFirstYearOf } from '../services/Review.js';
-import { planPricesOf } from '../reading/planPrices.js';
+import { planPricesOf, ladderStepApartOf } from '../reading/planPrices.js';
 import { takingNowOf, taxYearOfDay, takingYearsOf, pensionDrawOf } from '../services/TakingNow.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -113,7 +113,9 @@ export function takeBasisOf({ plan = null, settings = null, phase = null, today 
   const tryCount = tryYearsOf(runR, heldLadder, thisTaxYear);
   // (F1b) the words that name the prices the plan's figures are in (src/reading/planPrices.js), as every page says them
   let pricesWords = null; try { const pp = planPricesOf(plan, { firstTaxYear: Math.round(+runP.firstTaxYear || 0) || null }); pricesWords = pp ? pp.words : null; } catch { pricesWords = null; }
-  return { thisTaxYear, lastTaxYear, years, factor, planMonthly, pricesWords, kept: takingNowOf(plan, { today }), fill, tryYears: TRY_YEARS.filter((n) => n <= tryCount) };
+  // (F1b) a ladder locked to pay the year at a figure other than its income step takes: the sentence that says why (null: agree)
+  let apart = null; try { const A = planMonthly > 0 ? ladderStepApartOf(plan, thisTaxYear) : null; apart = A ? A.words : null; } catch { apart = null; }
+  return { thisTaxYear, lastTaxYear, years, factor, planMonthly, pricesWords, kept: takingNowOf(plan, { today }), fill, tryYears: TRY_YEARS.filter((n) => n <= tryCount), ...(apart ? { apart } : {}) };
 }
 
 /** What is taken, as the engine's `pensionDraw`: in the plan's money (today's money ÷ prices since its first year). */

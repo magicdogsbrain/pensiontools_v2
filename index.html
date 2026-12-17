@@ -4297,6 +4297,7 @@
     import { proportions as holdingsProportions } from './src/services/Holdings.js';
     import { tickMove, untickMove } from './src/services/TransitionPlanner.js';   // the move's target, diff and schedule are the one reading's (step F6: keepHoldingsUi.transitionHeld → moveOf)
     import { transitionHtml, heldMixLineHtml } from './src/ui/components/TransitionView.js';
+    import { heldYearsOf } from './src/reading/heldYears.js'; import { stressLadderHtml } from './src/ui/heldYearsView.js'; import { heldListOf } from './src/reading/heldGilts.js'; import { heldListHtml } from './src/ui/heldListView.js';
     import { movingOf, heldListByClass } from './src/services/MovingByClass.js'; import { heldListCsv } from './src/ui/movingByClassView.js'; import { movingPageHtml, installMovingPage } from './src/ui/movingPageUi.js'; import { installBridgeWays } from './src/ui/bridgeUi.js'; import { installMixPathCompare } from './src/ui/mixPathUi.js'; import { usesLadder } from './src/services/LadderYield.js'; import { boughtForMoving, planPayInOf, movingReadsOf } from './src/services/MovingInputs.js';
     import { typedLineOf, ordersOf as holdOrdersOf } from './src/answers/plan/hold.js';   // "Add a line" and the paste's orders: the simple view's readers (step F6)
     import { installKeepHandlers, transitionHeld, nameTransitionTab, installKeepTestHandlers, transitionKeepTest, keepLineHtml } from './src/ui/keepHoldingsUi.js'; import { installStressPanel } from './src/ui/stressPanelUi.js'; import { markFact, markWithin, tableAttr, cellAttr, asWhatIf } from './src/reading/mark.js'; import { markFieldBoxes, fieldAttrOf } from './src/reading/fields.js'; import { trackBusy } from './src/reading/busy.js';   // "Try the bad years" on the Scenarios page (7.9.0)
@@ -5789,7 +5790,7 @@
       if (r.strategyId === 'ladder-and-ratchet' && r.configs.lr) {
         extras += exampleLadderHtml(Array.from({ length: r.signature.ladderYears }, (_, i) => i + 1), r.configs.lr.drawNetOfSp || drawNetFromPlan(p), 'this shows only what the base ladder\'s rungs might cost, sized net of your State Pension.', p);
       }
-      if ((r.strategyId === 'full-il-gilt' || r.strategyId === 'gilt-rotation') && r.plan && !heldDoc) extras += giltOrderSheetHtml(r.plan, { p, locked: !!opts.docSheet, on: opts.on || '' });   // `on`: a plan document names the day its costs were worked out
+      if ((r.strategyId === 'full-il-gilt' || r.strategyId === 'gilt-rotation') && r.plan && !heldDoc) extras += r.asHeld && !opts.docSheet ? assumedStatePensionAlertHtml(p) + stressLadderHtml(r, { heldYears: opts.heldYears || null, yields: p ? { real: p.ladderYield, realFrom: p.ladderYieldFrom } : null }) : giltOrderSheetHtml(r.plan, { p, locked: !!opts.docSheet, on: opts.on || '' });   // `on`: a plan document names the day its costs were worked out; (holdings as held) on what is held: what pays each year as held, the plan's ladder under it as the plan's
       if (r.strategyId === 'floor-to-age' && r.configs.fa) {
         extras += exampleLadderHtml(Array.from({ length: r.configs.fa.A }, (_, i) => i + 1), r.configs.fa.floorDraw || drawNetFromPlan(p), 'this is the schedule to ' + r.configs.fa.floorToAge + ', one rung per year, net of your State Pension.', p);
       }
@@ -5838,7 +5839,8 @@
         // (7.29.0) a plan drawing: the test today's answer first (src/ui/testTodayView.js); a way it cannot buy: the one sentence
         const head = t.today ? testTodayHtml(t.today, t, { wayName: STRATEGY_NAMES[t.settings.strategyId || 'pots-and-valves'] || '' }) : '';
         if (t.today && !r.affordable) { target.innerHTML = head; return; }
-        target.innerHTML = head + lockedNote + strategyResultCard(r, p, { docSheet: !!lockedNote }) + (market ? '<p class="hint" data-line="ran.market">' + markFact('market.gilts', budEsc(marketLabel(market))) + '</p>' : '') + ownYearsCardHtml(t);
+        let heldYears = null; try { if (t.today && t.today.held && r.asHeld) heldYears = heldYearsOf({ plan: await getActiveScenarioAsync().catch(() => null), T: t.today, planOf: strategyPlanFor, r }); } catch (e) { console.warn('what you hold, year by year', e); }   // (holdings as held) the one table of what pays each year as held (src/reading/heldYears.js)
+        target.innerHTML = head + lockedNote + strategyResultCard(r, p, { docSheet: !!lockedNote, heldYears }) + (market ? '<p class="hint" data-line="ran.market">' + markFact('market.gilts', budEsc(marketLabel(market))) + '</p>' : '') + ownYearsCardHtml(t);
         withoutCutsTwin(t.settings, r, p, target, t.held);
       } catch (e) {
         if (e && e.noFigures) { target.innerHTML = '<div class="alert alert-info">' + budEsc(e.message) + ' <button type="button" class="risk-btn" data-on-click="openStressSettingsTab()">' + budEsc(DRAFT_WORDS.openSettings) + '</button></div>'; return; }
@@ -7225,7 +7227,7 @@
     };
 
     // ---- Transition tab (7.15.0): moving between mixes by class and by year (services/MovingByClass.js, ui/movingByClassView.js) ----
-    window.loadTransitionUI = async function () {
+    window.loadTransitionUI = async function (draft = null) {
       const box = document.getElementById('transitionPage'); if (!box || await drawClosedTransition(box)) return;   // a closed plan's, to read (6.56.0)
       try {
         const now = todayOf();
@@ -7249,7 +7251,11 @@
         try { if (M.ladderWay && M.funding && !M.funding.typed) { const h = heldTodayOf(plan, { settings }); const g = h && h.dated && h.pension && h.pension.byClass ? +h.pension.byClass.bonds || 0 : 0; if (g >= 0.5) M.funding.heldGilts = { amount: g, from: h.pension.from, asOf: h.pension.asOf }; } } catch (e) { /* the line is left out */ }
         const locked = !!(plan.decisionTool && plan.decisionTool.settings && plan.decisionTool.settings.locked);
         window._mvFundingRows = M.funding ? M.funding.rows.map((r) => ({ Y: r.Y, need: r.need })) : [];
-        box.innerHTML = movingPageHtml(plan, M, { now, settings, plans: await listScenariosAsync().catch(() => []), movingOpts: { listed: heldListByClass(plan.holdings), yields, ladderKind, locked } });   // 7.17.0: timeline, bridge, the path of your mix, before you stop (src/ui/movingPageUi.js)
+        // (holdings as held) the list, editable (the shell's holdings handlers read this draft); a ladder on what is held: its years as held, the Stress tester's one table (src/reading/heldYears.js)
+        window._holdingsDraft = draft && Array.isArray(draft.lines) ? draft : normaliseHoldings(plan.holdings); window._holdingsDraftFor = await getActiveScenarioId().catch(() => null);   // `draft`: a row added, not yet saved (addHoldingLine)
+        let heldYears = null, heldL = null; try { const one = M.ladderWay ? await oneTestFor(settings) : null; if (one && one.today && one.today.held && one.r && one.r.asHeld) { heldYears = heldYearsOf({ plan, T: one.today, planOf: strategyPlanFor, r: one.r }); heldL = one.today.held.list || null; } } catch (e) { heldYears = null; }
+        try { heldL = heldL || heldListOf(plan, { today: now }); } catch (e) { heldL = null; } const heldListSection = heldListHtml(window._holdingsDraft, heldL, { locked });
+        box.innerHTML = movingPageHtml(plan, M, { now, settings, plans: await listScenariosAsync().catch(() => []), movingOpts: { listed: heldListByClass(plan.holdings), yields, ladderKind, locked, heldYears, heldList: heldListSection, typed: plan.transition && plan.transition.funded ? plan.transition.funded : null } });   // 7.17.0: timeline, bridge, the path of your mix, before you stop (src/ui/movingPageUi.js)
       } catch (e) { console.error('transition', e); box.innerHTML = '<p class="hint">Could not build this page: ' + budEsc(e.message) + '</p>'; }
     };
     async function saveTransitionPart(change, words) {
@@ -7279,6 +7285,7 @@
       const n = Math.max(0, Math.round(+val || 0));
       return saveTransitionPart((tr) => { const f = tr.funded && typeof tr.funded === 'object' ? tr.funded : {}; if (n > 0) f[Y] = n; else delete f[Y]; tr.funded = f; });
     };
+    window.openHeldList = async function () { if (typeof window.switchToTab === 'function') window.switchToTab('transition'); setTimeout(() => document.getElementById('mvHeldList')?.scrollIntoView({ block: 'start' }), 300); };   // (holdings as held) the Review's way to the list
     window.downloadHeldList = async function () {
       const sc = await getActiveScenarioAsStored().catch(() => null);
       const blob = new Blob([heldListCsv(sc && sc.holdings)], { type: 'text/csv' });

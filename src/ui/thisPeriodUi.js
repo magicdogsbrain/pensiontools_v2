@@ -2,7 +2,8 @@
  * This period on the Decision Tool's entry page (7.18.0; index.html installs it as it installs the Review): drawn at once from
  * what needs no run (services/Review.js reviewBaseOf), then the runs one after another through the engine worker, each filling
  * its part as it finishes. The runs are the Review's own, in the Review's order up to the levels (src/ui/periodRuns.js), so
- * every figure is the figure the Review gives for the same plan on the same day. It reads only: nothing is saved, and the
+ * every figure is the figure the Review gives for the same plan on the same day: its test today is the one reader every page uses
+ * (src/reading/testToday.js, 7.35.0), on what is held where the Review's is, and so is the record before. It reads only: nothing is saved, and the
  * month's own figures are never touched. The runs stop when the page is left (another tab, another plan) or drawn again.
  *
  *   installThisPeriod(win, doc, deps)   window.loadThisPeriodUI, window._thisPeriodState (a test hook), window._thisPeriodBand
@@ -17,13 +18,13 @@ import { potEntriesOf } from '../services/WhatsChanged.js';
 import { historyAscending } from '../services/PlanReading.js';
 import { contextFor } from '../reading/context.js';
 import { lastsInputOf } from '../reading/gather.js';
-import { tryStartOf } from '../reading/tryStart.js';
-import { dayKeyOf } from '../reading/clock.js';
+import { testTodayOf } from '../reading/testToday.js';
 import { getTaxYearFromDate } from '../services/legacyDecision.js';
 import { missingWords } from './draftPlanLine.js';
 import { thisPeriodHtml } from './thisPeriodView.js';
 import { bandWords, levelsWorking } from './reviewView.js';
-import { reviewRunsOf, runnersOf, chanceAtOf, lockCompareOf, changeCompareOf, recordBeforeOf, levelsOf, AMOUNT_STEPS, lastsFromWords } from './periodRuns.js';
+import { runnersOf, chanceAtOf, lockCompareOf, changeCompareOf, recordBeforeOf, recordBeforeHeldOf, levelsOf, AMOUNT_STEPS, lastsFromWords } from './periodRuns.js';
+import { lastsFromOf } from './testTodayView.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -59,19 +60,24 @@ export function installThisPeriod(win, doc, deps) {
       // the where-you-are strip on this page leaves out what this block says of the pots against the plan's range
       win._thisPeriodBand = bandWords(base.band) ? { id: sc.id } : null;
       const entries = potEntriesOf(historyAscending(sc));
-      const start = tryStartOf(sc, { today: dayKeyOf(ctx.now) });
-      const { box, settings: c } = reviewRunsOf(s, start, d.strategyPlanFor);
+      // the test today: the Review's own reader (src/reading/testToday.js), so this block and the Review give one count, on what
+      // is held where the Review's is
+      const T = testTodayOf(sc, ctx, { planOf: d.strategyPlanFor });
+      const start = T.tried;
+      const { box, run: c } = T;
+      const Hd = T.held ? T.held.held : null;
+      const runT = (x, extra = {}) => run(x, { ...(Hd ? { held: Hd } : {}), ...extra });
       const locked = !!base.locked;
       tp = {
         base, phase: base.phase, entries: entries.length, latest: entries.length ? entries[entries.length - 1].month : null, latestMonths: entries.length ? entries[entries.length - 1].months : [],
-        lastsState: 'working', lastsFrom: lastsFromWords(start, s),
+        lastsState: 'working', lastsFrom: T.held ? lastsFromOf(T) : lastsFromWords(start, s), onHeld: !!T.held,
         noRise: noRiseOf(sc, today), cut: cutRuleOf(s), took: tookOf(historyAscending(sc), sc), setUp: setUpTakeOf(sc, getTaxYearFromDate(String(today).slice(0, 7))), points: [], levels: levelsWorking(),
         compare: { lock: null, record: null, recordState: locked && entries.length >= 2 ? 'working' : null }
       };
       paint();
 
       // the one test from today's figures, the plan's own steps for the years left (the Review's first run)
-      const one = await run(c);
+      const one = await runT(c);
       if (!alive()) return;
       const lasts = fromHereOf(one.r, one.p);
       if (!lasts) { tp.lastsState = 'failed'; tp.lastsWhy = (one.r && one.r.reason) || 'The test could not run on these figures.'; paint(); return; }
@@ -80,12 +86,12 @@ export function installThisPeriod(win, doc, deps) {
       tp.compare.change = changeCompareOf(sc);   // 7.19.0: the figure on the day of the latest change of the way or the mix
       const points = tp.points; points.push({ f: 1, chance: lasts.chance });
       paint();
-      const chanceAt = chanceAtOf(points, run, c);
+      const chanceAt = chanceAtOf(points, runT, c);
       // the shares the Review runs before its levels, in its order: −10%, +10%, −20%, +20%, then this year's rise skipped
       for (const pc of AMOUNT_STEPS) { await chanceAt(1 + pc / 100); if (!alive()) return; paint(); }
       await chanceAt(tp.noRise.f); if (!alive()) return; paint();
       // the same figure at the record before the latest
-      try { tp.compare.record = await recordBeforeOf(sc, plans, box, run); } catch (e) { console.warn('this period: the record before', e); }
+      try { tp.compare.record = T.held ? await recordBeforeHeldOf(sc, plans, run) : await recordBeforeOf(sc, plans, box, run); } catch (e) { console.warn('this period: the record before', e); }
       if (!alive()) return;
       tp.compare.recordState = 'done'; paint();
       // the most each level pays (the Review's search over the same points)

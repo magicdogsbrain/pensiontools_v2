@@ -23,7 +23,7 @@
  *                                      (`dismissed`: tasks.dismissed's keys); each item keeps its own words
  *   comingUpKeyOf(item)                the key an item is put away under (tasks.js taskKeyOf: 'review.<kind>@<date>')
  */
-import { contractOtherOf } from './ContractWays.js';
+import { recordPensionOf } from './DrawingPot.js';
 
 const num = (v) => (v == null || v === '' || !Number.isFinite(+v) ? null : +v);
 const pad = (n) => String(n).padStart(2, '0');
@@ -32,8 +32,8 @@ const ymKey = (p) => p.y + '-' + pad(p.m);
 const addMonths = (s, n) => { const p = ymOf(s); if (!p) return null; const t = p.y * 12 + (p.m - 1) + n; return Math.floor(t / 12) + '-' + pad((t % 12) + 1); };
 const monthsFrom = (a, b) => { const x = ymOf(a), y = ymOf(b); return x && y ? (y.y - x.y) * 12 + (y.m - x.m) : null; };
 
-/** The pension of a record (equity + bond + cash, and a contract way's other holdings: the one rule, DrawingPot.drawingPensionOf). */
-const pensionOf = (r) => (+r.equity || 0) + (+r.bond || 0) + (+r.cash || 0) + contractOtherOf(r);
+/** The pension of a record: the one rule (DrawingPot.recordPensionOf), a contract way's other holdings and a sleeve's gold and trend in it. */
+const pensionOf = (r) => recordPensionOf(r);
 const samePots = (a, b) => ['equity', 'bond', 'cash'].every((k) => Math.abs((+a[k] || 0) - (+b[k] || 0)) < 0.5);
 
 export function potEntriesOf(history) {

@@ -6,7 +6,7 @@
  * the same pension.
  *
  *   drawingPensionOf({ history, holdings, diversifiers }) → null | {
- *     source  'record' (the newest month record's equity + bond + cash) | 'holdings' (the SIPP lines under What you hold)
+ *     source  'record' (the newest month record's pension: recordPensionOf) | 'holdings' (the SIPP lines under What you hold)
  *     pension that figure
  *     asOf    the record's month ('YYYY-MM', dated from a batch's first month) or the holdings' date
  *     found   { rec, idx, recs } of the record read (null when What you hold is read)
@@ -15,6 +15,14 @@
  *   keep). Null when neither says a pension.
  *
  *   decisionPotRecordOf(history), wrapperFigure(holdings, wrapper), diversifierFigure(holdings), monthOf(x), monthsBetween(a, b)
+ *
+ *   recordPensionOf(rec)   THE pension of a month record: its shares, bonds and cash (equity + bond + cash), a contract way's
+ *                          other holdings (inside its pension: ContractWays.contractOtherOf) and the gold and trend a record
+ *                          keeps beside them on a way with a diversifier sleeve (recordSleeveOf). Every page and every test
+ *                          from today reads a record's pension through it, so a change over time is between two totals that
+ *                          both hold the sleeve.
+ *   recordSleeveOf(rec)    the gold and trend a record keeps (7.15.0 on: its `byClass.other`) on a way that is not paid by
+ *                          contract; 0 for a contract way's record and for a record that keeps none
  *
  *   The pots as last recorded (7.25.1; PlanDocument.potsAsRecorded) are read from DATED CANDIDATES by one rule:
  *   monthRecordCandidates(history), heldCandidate({ held, holdings }) → { from, asOf, parts }; newestPart(candidates, key, tieTo)
@@ -30,7 +38,7 @@
 import { proportions as holdingsProportions } from './Holdings.js';
 import { holdingsLines, normaliseWrapper, numOrNull } from './HoldingsRecord.js';
 import { recordIsaOf } from './SaverReading.js';
-import { contractOtherOf } from './ContractWays.js';
+import { contractOtherOf, contractRecord } from './ContractWays.js';
 
 /** 'YYYY-MM' / 'YYYY-MM-DD' / a Date / { y, m } → { y, m } (m 1-based), or null. */
 export function monthOf(x) {
@@ -90,6 +98,23 @@ export function drawingIsaOf({ history = null, holdings = null } = {}) {
   return null;
 }
 
+/**
+ * The gold and trend a month record keeps beside its shares, bonds and cash (7.15.0 on, models/Decision.js `byClass.other`): the
+ * diversifier sleeve as typed, part of the pension. A contract way's record counts its other holdings itself (contractOtherOf);
+ * a record made before 7.15.0, or one that keeps none, gives 0 (What you hold's figure beside it is then read, where there is one).
+ */
+export function recordSleeveOf(rec) {
+  if (!rec || typeof rec !== 'object' || contractRecord(rec)) return 0;
+  const v = rec.byClass && typeof rec.byClass === 'object' ? +rec.byClass.other : NaN;
+  return Number.isFinite(v) && v > 0 ? v : 0;
+}
+
+/** THE pension of a month record: equity + bond + cash, a contract way's other holdings, and the record's own gold and trend. */
+export function recordPensionOf(rec) {
+  if (!rec || typeof rec !== 'object') return 0;
+  return (+rec.equity || 0) + (+rec.bond || 0) + (+rec.cash || 0) + contractOtherOf(rec) + recordSleeveOf(rec);
+}
+
 export function drawingPensionOf({ history = null, holdings = null, diversifiers = false } = {}) {
   const found = decisionPotRecordOf(history);
   const sipp = wrapperFigure(holdings, 'SIPP');
@@ -100,7 +125,7 @@ export function drawingPensionOf({ history = null, holdings = null, diversifiers
   const holdingsWhole = !!(sipp && sipp.value > 0) && (!found || (since != null && (diversifiers ? since >= 0 : since > 0)));
   if (found && !holdingsWhole) {
     const rec = found.rec;
-    return { source: 'record', pension: (+rec.equity || 0) + (+rec.bond || 0) + (+rec.cash || 0) + contractOtherOf(rec), asOf: String(rec.date).slice(0, 7), found };
+    return { source: 'record', pension: recordPensionOf(rec), asOf: String(rec.date).slice(0, 7), found };
   }
   if (sipp && sipp.value > 0) return { source: 'holdings', pension: sipp.value, asOf: sipp.asOf, found: null };
   return null;
@@ -110,7 +135,7 @@ export function drawingPensionOf({ history = null, holdings = null, diversifiers
 
 /**
  * The month records as candidates for the pots as last recorded: the pot record (decisionPotRecordOf: the newest, dated from
- * a batch's first month) with its pension (equity + bond + cash, and its amounts by class where it holds them) and its taxable
+ * a batch's first month) with its pension (recordPensionOf, and its amounts by class where it holds them) and its taxable
  * account (its own start-of-month balance; else £0 when the record before said it was drawn to nothing, as the Decision tool
  * does not write a £0 balance); and the newest record that holds a typed ISA, with that ISA.
  * @returns {Array<{ from: 'record', asOf: 'YYYY-MM', parts: object }>}
@@ -120,9 +145,12 @@ export function monthRecordCandidates(history) {
   const found = decisionPotRecordOf(history);
   if (found) {
     const rec = found.rec;
-    // (7.27.0) a contract way's record keeps its other holdings inside the pension (ContractWays.contractOtherOf): counted in it
+    // (7.27.0) a contract way's record keeps its other holdings inside the pension (ContractWays.contractOtherOf): counted in it;
+    // a record on a way with a sleeve keeps its gold and trend beside its shares, bonds and cash (recordSleeveOf), counted in it
+    // too, as `sleeveIn` (the amount), so no reader adds What you hold's figure for them as well
     const otherIn = contractOtherOf(rec);
-    const parts = { pension: { value: (+rec.equity || 0) + (+rec.bond || 0) + (+rec.cash || 0) + otherIn, ...(rec.byClass && typeof rec.byClass === 'object' ? { byClass: { ...rec.byClass } } : {}), ...(otherIn > 0 ? { otherIn: true } : {}) } };
+    const sleeveIn = recordSleeveOf(rec);
+    const parts = { pension: { value: recordPensionOf(rec), ...(rec.byClass && typeof rec.byClass === 'object' ? { byClass: { ...rec.byClass } } : {}), ...(otherIn > 0 ? { otherIn: true } : {}), ...(sleeveIn > 0 ? { sleeveIn } : {}) } };
     if (numOrNull(rec.gia) != null) parts.gia = { value: +rec.gia };
     else {
       const prev = found.recs.slice(0, found.idx).reverse().find((h) => numOrNull(h.gia) != null);

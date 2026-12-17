@@ -4263,7 +4263,7 @@
     import { guardrailOf, potRecordOf, recordIsaOf, guaranteeSaid } from './src/services/PlanDocument.js';
     import { planDocumentHtml, whereAmIHtml, planDocumentHeaderHtml, strategyNameOf, testTodayLeadHtml } from './src/ui/components/PlanDocumentView.js'; import { startOpenPlace, straightIn } from './src/ui/components/OpenPlace.js';   // the hand-over from the preview's plan pages (6.26); straight in without an account (2 Nov 2026)
     import { isPlanNewerThanApp } from './src/storage/ScenarioRepository.js'; import { saveActiveWayChange } from './src/storage/ScenarioRepository.js'; import { installWayChange } from './src/ui/wayChangeUi.js'; import { wayChangesListHtml } from './src/ui/wayChangeView.js'; import { changesOf } from './src/services/WayChange.js'; import { saveActiveFactChange } from './src/storage/ScenarioRepository.js'; import { installFactChange } from './src/ui/factChangeUi.js'; import { saveActiveHeldStated } from './src/storage/ScenarioRepository.js'; import { installHeldSay } from './src/ui/heldSayUi.js'; import { factChangesListHtml } from './src/ui/factChangeView.js';
-    import { getActivePlanDocument, getActivePlanDocumentArchive, saveActivePlanDocument, getActiveJourney, saveActiveJourney, getActiveAccumulationHistory, saveActiveAccumulationHistory, getActiveTransition, saveActiveTransition, getActiveHoldings, saveActiveHoldings, getActiveDrawCadence, saveActiveDrawCadence, saveActivePlanAmendments, saveActivePlanTasks, saveActivePhases, saveActiveWant, saveActiveAccumulationTab, saveActivePensionToday, saveActiveIsaToday, saveActiveHeldTyped, saveActiveTakingNow, removeActiveTakingNow } from './src/storage/ScenarioRepository.js'; import { TYPED_POT_KEYS, heldTodayOf } from './src/services/HeldToday.js'; import { contractOtherOf } from './src/services/ContractWays.js'; import { heldVsPlanFor } from './src/ui/heldVsPlan.js'; import { potsFromWords } from './src/reading/potsFrom.js';
+    import { getActivePlanDocument, getActivePlanDocumentArchive, saveActivePlanDocument, getActiveJourney, saveActiveJourney, getActiveAccumulationHistory, saveActiveAccumulationHistory, getActiveTransition, saveActiveTransition, getActiveHoldings, saveActiveHoldings, getActiveDrawCadence, saveActiveDrawCadence, saveActivePlanAmendments, saveActivePlanTasks, saveActivePhases, saveActiveWant, saveActiveAccumulationTab, saveActivePensionToday, saveActiveIsaToday, saveActiveHeldTyped, saveActiveTakingNow, removeActiveTakingNow } from './src/storage/ScenarioRepository.js'; import { TYPED_POT_KEYS, heldTodayOf } from './src/services/HeldToday.js'; import { contractOtherOf } from './src/services/ContractWays.js'; import { recordPensionOf, recordSleeveOf } from './src/services/DrawingPot.js'; import { heldVsPlanFor } from './src/ui/heldVsPlan.js'; import { potsFromWords } from './src/reading/potsFrom.js';
     import { deriveStage, decisionEntryAllowed, arrivalCheck, journeyAppend } from './src/services/LifeStage.js';
     import { protectionBoxValues, protectionFromBoxes } from './src/ui/stressProtectionBoxes.js';   // the cuts and reserve boxes, read as the simple view reads them
     import { fillStrategyDials } from './src/ui/strategyDials.js';   // the ladder-and-ratchet and floor-and-flex dials filled from the plan open (lead4.md R2)
@@ -5540,7 +5540,7 @@
           const doc = await getActivePlanDocument();
           const hist = await getHistoryAsync({ limit: 1 }).catch(() => []);
           if (doc && (!hist || hist.length === 0)) {
-            const a = arrivalCheck(stage, doc, { sipp: equity + bond + cash + (CONTRACT_IDS.includes(window._activeStrategyId || '') ? (+entry.diversifier || 0) : 0), isa: document.getElementById('entryIsa')?.value }, { at: dateStr });   // the reading's own measure; a blank ISA box is no figure (6.22.0)
+            const a = arrivalCheck(stage, doc, { sipp: equity + bond + cash + (+entry.diversifier || 0), isa: document.getElementById('entryIsa')?.value }, { at: dateStr });   // the reading's own measure; a blank ISA box is no figure (6.22.0)
             if (a && !a.within) {
               const go = await appConfirm({ html: '<h3 style="margin:0 0 10px;">Your plan has started — arrival check</h3><p style="font-size:14px;">' + budEsc(a.message) + '</p>' }, { okLabel: 'Run the locked plan on what I have', cancelLabel: 'Stop — I will unlock and re-plan' });
               if (!go) return;
@@ -6671,7 +6671,7 @@
       let csv = cols.map(esc).join(',') + '\n';
       for (const h of rows) csv += (contract
         ? [h.date, recordSourceWords(h, window._decisionAnchor, 'cash', 'your pension'), r0(h.sipp), r0(h.isa), r0(h.bond), r0(h.cash), ...(kinds ? [r0(h.equity), r0(contractOtherOf(h))] : []), r0(h.total), r0(h.taxPaidMonthly || h.monthlyTax), r0(h.monthlyNet)]
-        : [h.date, h.source, r0(h.sipp), r0(h.isa), r0(h.dEquity), r0(h.dBond), r0(h.dCash), h.inProtection ? 'Yes' : 'No', r0(h.adjEquity), r0(h.adjBond), r0(h.adjCash), r0(h.total)]).map(esc).join(',') + '\n';
+        : [h.date, h.source, r0(h.sipp), r0(h.isa), r0(h.dEquity), r0(h.dBond), r0(h.dCash), h.inProtection ? 'Yes' : 'No', r0(h.adjEquity), r0(h.adjBond), r0(h.adjCash), r0(recordPensionOf(h))]).map(esc).join(',') + '\n';
       if (!rows.length) csv += '(no monthly records saved for this tax year yet)\n';
       downloadFile('decision-plan-' + taxYear.replace('/', '-') + '.csv', csv, 'text/csv;charset=utf-8;');
     };
@@ -11725,13 +11725,13 @@
               <label>Cash</label>
               <span class="value">${fmt(h.cash)}</span>
             </div>
-            ${contractOtherOf(h) > 0 ? `<div class="history-field" id="historyOtherField">
-              <label>Other</label>
-              <span class="value">${fmt(contractOtherOf(h))}</span>
+            ${contractOtherOf(h) + recordSleeveOf(h) > 0 ? `<div class="history-field" id="historyOtherField">
+              <label>${contractOtherOf(h) > 0 ? 'Other' : 'Gold and trend'}</label>
+              <span class="value">${fmt(contractOtherOf(h) + recordSleeveOf(h))}</span>
             </div>` : ''}
             <div class="history-field">
               <label>Total</label>
-              <span class="value" style="color:var(--primary);">${fmt(h.total)}</span>
+              <span class="value" style="color:var(--primary);">${fmt(recordPensionOf(h))}</span>
             </div>
           </div>
 

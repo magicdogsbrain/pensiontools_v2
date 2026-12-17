@@ -53,7 +53,9 @@ function corpus() {
     for (const [k, list] of Object.entries(read(join(walk, f)))) (Array.isArray(list) ? list : []).forEach((p, i) => { if (p && p.stressTool) out.push({ name: 'walk ' + f + ' ' + k + ' ' + i, raw: p }); });
   }
   const one = 'tests/fixtures/one-answer';
-  for (const f of readdirSync(one)) out.push({ name: 'one-answer ' + f, raw: read(join(one, f)) });
+  // Alex (Pots & Valves, Buckets in order) came in beside this test, not from main: not in the fixture main wrote; a lock on
+  // what Alex holds is tested in tests/sleeveInPension.test.js (unlocked and locked again the same day)
+  for (const f of readdirSync(one)) if (!f.startsWith('alex-')) out.push({ name: 'one-answer ' + f, raw: read(join(one, f)) });
   return out;
 }
 

@@ -534,10 +534,10 @@ function potLikeTheBand(doc, { today, history, potsToday, holdings, held }) {
  * The figures come from dated candidates (services/DrawingPot.js): the month records (the newest pot record's pension, by
  * class where it holds them, and taxable account; the newest typed ISA) and What you hold (the plan's statement `held`, else
  * its saved list). ONE rule for every account: the newest dated figure wins. A tie of months goes to the record for the
- * pension and the taxable account, and to What you hold for the ISA; on a Pots & Valves plan holding diversifiers (which a
- * record does not keep) What you hold wins a tie for the pension and the taxable account too, and when a record wins the
- * pension the diversifiers held are added beside it with their own date. A figure the plan counts and nobody has given is
- * listed in `missing`.
+ * pension and the taxable account, and to What you hold for the ISA; on a Pots & Valves plan holding diversifiers What you
+ * hold wins a tie for the pension and the taxable account too. A record that keeps its gold and trend has them in its pension
+ * (7.35.0: DrawingPot.recordPensionOf, `sleeveIn`); when a record that keeps none wins the pension, the diversifiers held are
+ * added beside it with their own date. A figure the plan counts and nobody has given is listed in `missing`.
  * @returns {{ source: 'record'|'holdings'|null, asOf, at, pension, parts: [{ key, value, source, asOf }], missing, measure }}
  */
 export function potsAsRecorded(of, { today, history, holdings, held = undefined, more = [], recordsWrittenBy = null }) {
@@ -549,7 +549,9 @@ export function potsAsRecorded(of, { today, history, holdings, held = undefined,
   const missing = [], extra = [];
   const pen = newestPart(candidates, 'pension', recordTie);
   const source = pen ? pen.from : null, asOf = pen ? pen.asOf : null;
-  if (pen && source === 'record' && diversifiers) {
+  // a record that keeps its gold and trend has them in its pension already (`sleeveIn`); one that keeps none takes What you
+  // hold's beside it
+  if (pen && source === 'record' && diversifiers && !(pen.part && pen.part.sleeveIn > 0)) {
     const div = heldNow && heldNow.parts.diversifiers;
     if (!div) missing.push('diversifiers');
     else if (div.value > 0) extra.push({ key: 'diversifiers', value: div.value, source: 'holdings', asOf: div.asOf !== undefined ? div.asOf : heldNow.asOf });

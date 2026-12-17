@@ -434,8 +434,8 @@ export function installReview(win, doc, deps) {
 
       // 4: the same figure at the record before the latest (today's figures are the latest), from that record's pots and day
       try {
-        // (pot ways) a record before whose holdings matched the plan's pots was tested on the plan's own figures: that figure
-        const rec = T.held ? (await recordBeforeHeldOf(sc, plans, run)) || (T.held.pots ? await recordBeforeOf(sc, plans, box, run) : null) : await recordBeforeOf(sc, plans, box, run);
+        // on what is held: the test today as it ran on that record's day (on what was held then, or the plan's own where it matched)
+        const rec = T.held ? await recordBeforeHeldOf(sc, plans, run) : await recordBeforeOf(sc, plans, box, run);
         if (!alive()) return;
         if (rec) { rv.compare.record = rec; paint(); }
       } catch (e) { console.warn('review: the record before', e); }

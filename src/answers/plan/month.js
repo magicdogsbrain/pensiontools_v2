@@ -382,7 +382,7 @@ export function readMonth(plan, typed0, { today, nowIso = null, entries = null }
   let arrival = null;
   try {
     if (stage.timingMode === 'future' && !stage.beforeStart && plan.planDocument && I.history.length === 0 && P.pots) {
-      const a = arrivalCheck(stage, plan.planDocument, { sipp: P.pots.equity + P.pots.bond + P.pots.cash, isa: blank(typed['mo.isa']) ? null : typed['mo.isa'] }, { at: month, now });
+      const a = arrivalCheck(stage, plan.planDocument, { sipp: P.pots.equity + P.pots.bond + P.pots.cash + (P.pots.diversifier || 0), isa: blank(typed['mo.isa']) ? null : typed['mo.isa'] }, { at: month, now });
       if (a) arrival = { within: !!a.within, message: a.message, expected: a.expected, actual: a.compared ?? a.actual };
     }
   } catch { arrival = null; }

@@ -13,6 +13,8 @@
  * Words with {slots} are filled by the screen from copy/plan.js; the ids here match that file. A sentence's figures
  * are `parts` ({ key, kind }) into the step's `figures`, so the screen draws each through Money (data-key, data-value).
  */
+import { recordSleeveOf } from '../../services/DrawingPot.js';
+import { contractOtherOf } from '../../services/ContractWays.js';
 import { LOCK_WORDS } from '../../reading/labels.js';
 import { READ_FAULT_WORDS } from '../../reading/readFault.js';
 import { drawingToday, pricedWholeFirstYear } from '../../reading/drawingToday.js';
@@ -944,7 +946,7 @@ function recordSplitOf(plan) {
   const hist = historyAscending(plan);
   const h = hist.length ? hist[hist.length - 1] : null;
   if (!h) return null;
-  const v = { shares: +h.equity || 0, bonds: +h.bond || 0, diversifiers: +h.diversifier || 0, cash: +h.cash || 0 };
+  const v = { shares: +h.equity || 0, bonds: +h.bond || 0, diversifiers: recordSleeveOf(h) + contractOtherOf(h), cash: +h.cash || 0 };   // the record's own gold and trend, or a contract way's other holdings
   const total = v.shares + v.bonds + v.diversifiers + v.cash;
   if (!(total > 0)) return null;
   return { month: String(h.date || '').slice(0, 7), pct: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, Math.round(x / total * 100)])) };

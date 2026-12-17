@@ -56,6 +56,8 @@ import { carriedFlexibleAccess } from './FlexibleAccess.js';
 import { potRecordOf } from './SaverReading.js';
 import { phasesForSuccessor, lockedMonthOf } from './Phases.js';
 import { takingCarriedOf } from './TakingNow.js';
+import { recordSleeveOf } from './DrawingPot.js';
+import { contractOtherOf } from './ContractWays.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const num = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(+v) ? null : +v);
@@ -156,7 +158,10 @@ export function heldPotsOf(plan) {
   return { from: 'holdings', asOf: rec.updatedAt || null, pension: s.equity + s.bond + s.cash + s.div, isa: r0(isa), gia: r0(gia), split: s, has };
 }
 
-/** The latest month recorded with its pension pots (Month by month's equity, bonds and cash), or null. */
+/**
+ * The latest month recorded with its pension pots (Month by month's equity, bonds and cash, and the gold and trend or other
+ * holdings it keeps in the pension: DrawingPot.recordPensionOf), or null.
+ */
 export function recordedPotsOf(plan) {
   const hist = plan && plan.decisionTool && Array.isArray(plan.decisionTool.history) ? plan.decisionTool.history : [];
   let best = null;
@@ -166,8 +171,8 @@ export function recordedPotsOf(plan) {
     if (!best || m > best.month) best = { month: m, h };
   }
   if (!best) return null;
-  const split = { equity: r0(best.h.equity), bond: r0(best.h.bond), cash: r0(best.h.cash), div: 0 };
-  return { month: best.month, pension: split.equity + split.bond + split.cash, split };
+  const split = { equity: r0(best.h.equity), bond: r0(best.h.bond), cash: r0(best.h.cash), div: r0(recordSleeveOf(best.h) + contractOtherOf(best.h)) };
+  return { month: best.month, pension: split.equity + split.bond + split.cash + split.div, split };
 }
 
 /**

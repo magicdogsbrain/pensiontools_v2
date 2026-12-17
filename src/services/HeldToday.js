@@ -36,8 +36,6 @@ const num = (v) => (Number.isFinite(+v) ? +v : 0);
 const POT_STRATEGIES = ['pots-and-valves', 'buckets-in-order'];
 const CLASS_KEYS = ['shares', 'bonds', 'cash', 'other'];
 
-/** The moment a record already there when a statement was said is read as written at: before any statement (an ISO moment sorts after it). */
-const SAID_BEFORE = '0000';
 
 /** Whether the plan holds a diversifier sleeve: its document's allocation when it has one, else its settings (measureDocOf). */
 function holdsSleeve(plan, settings) {
@@ -56,12 +54,9 @@ export function heldTodayOf(plan, { settings = null } = {}) {
   const more = [savingRecordCandidate(acc.history), checkInCandidate(acc.checkIns), pricedCandidate(p.planDocument)];
   const ds = p.decisionTool && isObj(p.decisionTool.settings) ? p.decisionTool.settings : {};
   const recordsWrittenBy = !lockedPlan(p) && typeof ds.unlockedAt === 'string' ? ds.unlockedAt : null;
-  // (7.32.0) a statement said on a locked plan keeps the newest month recorded when it was said (`lastRecord`): a record of that
-  // month or before was there already, so the statement, said after it, is the newer figure even in the same month; a record of a
-  // later month is newer than the statement and is read instead (DrawingPot.newestPart: the later `writtenAt` wins a tie)
-  const seen = held && held.from === 'typed' && typeof held.lastRecord === 'string' && /^\d{4}-\d{2}$/.test(held.lastRecord) ? held.lastRecord : null;
-  const candidates = heldCandidatesOf({ history, heldNow, more, recordsWrittenBy })
-    .map((c) => (seen && c && c.from === 'record' && String(c.asOf || '').slice(0, 7) <= seen ? { ...c, writtenAt: SAID_BEFORE } : c));
+  // (7.32.0) a statement said on a locked plan is newer than a record of its month already there: the one list's rule
+  // (DrawingPot.heldCandidatesOf), so every reader of what is held reads it the same
+  const candidates = heldCandidatesOf({ history, heldNow, more, recordsWrittenBy });
   const sleeve = holdsSleeve(p, settings);
   const { recordTie, isaTie } = heldTiesOf(sleeve);
   const pen = newestPart(candidates, 'pension', recordTie);

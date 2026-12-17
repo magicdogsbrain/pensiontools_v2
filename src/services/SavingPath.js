@@ -25,7 +25,7 @@
  */
 import { windowChosenOf, windowYearsOf } from './Phases.js';
 import { livesList } from '../answers/shared/lives.js';
-import { savingPlan, savingYearsByLife } from '../answers/shared/saving.js';
+import { savingPlan, savingYearsByLife, riseYearOf } from '../answers/shared/saving.js';
 import { bandIndexes } from '../answers/shared/band.js';
 import { contributionBreakdown } from './AccumulationEngine.js';
 import { proportions as holdingsProportions, pensionPotFromHoldings } from './Holdings.js';
@@ -216,8 +216,8 @@ function growLivesOnce(core, count, env = {}) {
     // (F2) the stop's months: the last year cut short at the stop when they are not whole years
     const M = core.months != null ? core.months : 12 * years;
     for (let y = 0; y < years; y++) {
-      const pay = isaMonthly * Math.pow(1 + core.isaEscalation, y);   // (the fixed rate's payments rise by the plan's yearly rise, as they always did)
-      for (let m = 12 * y; m < Math.min(12 * y + 12, M); m++) sav = (sav + pay) * q * chargeM;
+      // (the fixed rate's payments rise by the plan's yearly rise, on the plan's own years: riseYearOf)
+      for (let m = 12 * y; m < Math.min(12 * y + 12, M); m++) sav = (sav + isaMonthly * Math.pow(1 + core.isaEscalation, riseYearOf(m, years, M))) * q * chargeM;
       fixed[y + 1] = sav;
     }
     for (let i = 0; i < count; i++) for (let y = 0; y < W; y++) out.savings[i * W + y] = fixed[y];

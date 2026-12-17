@@ -154,3 +154,29 @@ describe('4. the State Pension: one age and one day, said as what is true on the
     expect(spYearlyBoxValue('', null)).toBe('');
   });
 });
+
+// ---- 6: smaller things ----------------------------------------------------------------------------------------------------
+import { riseYearOf } from '../src/answers/shared/saving.js';
+import { lockCannotWords } from '../src/ui/lockFromStressUi.js';
+import { homeBannerOf } from '../src/ui/homeBannerUi.js';
+
+describe('6. smaller things', () => {
+  it('a plan\'s own yearly rise in what goes in steps on the plan\'s years, not on the day it is read', () => {
+    // a stop 33 months away (read in March) and 31 months away (read in May): the rise falls in the same calendar months
+    const stepsOf = (M) => { const S = Math.ceil(M / 12); return Array.from({ length: M }, (_, m) => riseYearOf(m, S, M)); };
+    const march = stepsOf(33), may = stepsOf(31);
+    expect(march.slice(2)).toEqual(may);                  // May's months are March's from the third on
+    expect(march.indexOf(1)).toBe(9);                     // the first rise 9 months on: a year before the stop's last year
+    expect(stepsOf(36)).toEqual(Array.from({ length: 36 }, (_, m) => Math.floor(m / 12)));   // whole years: as before
+  });
+  it('the lock\'s words when the way cannot be bought tell what can be done, never instruct', () => {
+    const W = lockCannotWords({ reason: 'it costs £412,000, £12,000 more than the pension at the start' });
+    expect(W).not.toContain('Then lock the plan');
+    expect(W).toContain('the plan can be locked');
+  });
+  it('the home banner with no day given reads no to-do (the page always gives the day)', () => {
+    const html = readFileSync(join(process.cwd(), 'src', 'ui', 'homeBannerUi.js'), 'utf8');
+    expect(html).toMatch(/homeBannerOf\(entriesOf\(plans, now\), activeId, \{ today: dayOf\(now\)/);
+    expect(() => homeBannerOf([], 'x')).not.toThrow();
+  });
+});

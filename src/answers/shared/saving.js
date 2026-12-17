@@ -322,6 +322,15 @@ export function potsByPerson(plan, lives) {
 }
 
 /**
+ * (known list 6) The year of the plan's own rise in what goes in that month m (0 = this month) falls in: the plan's years end
+ * at the stop and at each year before it, so with M months to the stop (not whole years) the first year is the short one.
+ * Whole years: the year from today, as before.
+ */
+export function riseYearOf(m, S, M) {
+  return Math.floor((m + 12 * S - M) / 12);
+}
+
+/**
  * One person's saving years year by year in every life (6.22.0; research/saver-lock-and-savings-growth.md 4.2 — the
  * primitive a saver's locked path is drawn from): the same monthly factors as the kernels (the mix's for the pension, and
  * for the savings unless they are "Mostly cash", when they take the cash factors), run forward month by month — each
@@ -372,10 +381,12 @@ export function savingYearsByLife(plan, person, lives, opts = {}) {
     const at = i * W;
     out.pension[at] = pot; out.savings[at] = sav; out.price[at] = P[0]; out.paidIn[at] = 0;
     for (let y = 0; y < S; y++) {
-      const f = esc === null ? P[y] : Math.pow(1 + esc, y);
-      const payP = p.payIn.total * f, payS = p.payIn.savings * f;
       const end = Math.min(12 * y + 12, M);
       for (let m = 12 * y; m < end; m++) {
+        // a plan's own rise (`escalation`) steps on the plan's own years, counted back from the stop (riseYearOf): the same
+        // months get the same rise whichever day the plan is read; prices (no `escalation`) rise with each year of the life
+        const f = esc === null ? P[y] : Math.pow(1 + esc, riseYearOf(m, S, M));
+        const payP = p.payIn.total * f, payS = p.payIn.savings * f;
         pot = (pot + payP) * g[m] * plan.chargeM;
         sav = (sav + payS) * gs[m] * plan.chargeM;
         paid += payP + payS;

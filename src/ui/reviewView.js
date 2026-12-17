@@ -453,7 +453,8 @@ export function whenSentenceOf(S, how) {
 /** The amounts side by side: the plan's (where its run gives it) and the row's. */
 export function takeBesideSentence(K) {
   const row = 'this row takes ' + takeAmountWords(K.said) + ', then your plan’s amounts.';
-  return K.planMonthly > 0 ? 'Your plan sets out ' + pounds(K.planMonthly) + ' a month before tax from your pension this tax year; ' + row : row.replace(/^t/, 'T');
+  // (F1b) a ladder locked to pay the year at a figure other than its income step takes (planPrices.ladderStepApartOf): why
+  return K.planMonthly > 0 ? 'Your plan sets out ' + pounds(K.planMonthly) + ' a month before tax from your pension this tax year; ' + row + (K.apart ? ' ' + K.apart : '') : row.replace(/^t/, 'T');
 }
 
 /** What the sale does, in one plain sentence (from the run: the years sold, how many futures sell). */

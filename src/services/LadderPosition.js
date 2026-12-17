@@ -158,6 +158,9 @@ export function ladderPosition(plan, o = {}) {
   const otherMonthly = !M ? 0 : M.otherInYear != null && Number.isFinite(+M.otherInYear) ? +M.otherInYear / monthsOf(cur)
     : M.other != null && Number.isFinite(+M.other) ? +M.other / 12 : sp * factor / monthsOf(cur);
   const monthAfter = M ? afterTaxMonth(monthlyNow, otherMonthly, M) : null;
+  // (F1b) a ladder locked to pay the year at a figure other than its income step takes (planPrices.ladderStepApartOf): the
+  // one sentence after the plan's month that says why; absent when the two agree
+  const apart = M && M.apart && +M.apart.taxYear === Y && typeof M.apart.words === 'string' ? M.apart.words : null;
   const pays = (v, year = null) => {
     const head = `The plan pays ${fmt(v)} a month before tax from your pension` + (year != null ? ` (${fmt(year)} a year)` : '');
     if (!M) return head;
@@ -173,6 +176,7 @@ export function ladderPosition(plan, o = {}) {
     monthsLeft, drawnThisYear: drawn, remaining, monthly,
     // (F1b) the month in this tax year's money, from the pension before tax, and its labels' figures (absent: the plan's prices)
     monthlyNow, prices: factor, ...(M ? { monthOther: otherMonthly, monthAll: monthlyNow + otherMonthly, monthAfter } : {}),
+    ...(cur && apart ? { apart } : {}),
     next: nextInfo, cashCheck, cashYears,
     yearsLeft: Math.max(0, last - Y),
     spread,
@@ -183,7 +187,7 @@ export function ladderPosition(plan, o = {}) {
       // a first year paid for part of it (year 0 pays for the months it has; step F2, lead4.md D7, walk finding W7-M1): one
       // sentence, the year's payments counted to March as every other page counts them — never "over the twelve months from"
       ? (partYear ? `${pays(monthlyNow, perYear(cur, need) * factor)}. In ${Y}/${String(Y + 1).slice(2)} that is ${paymentsOf(paidFrom)} payment${paymentsOf(paidFrom) === 1 ? '' : 's'}, ${paymentsOf(paidFrom) === 1 ? toMarch : MONTHS[paidFrom.getMonth()] + ' ' + paidFrom.getFullYear() + ' to ' + toMarch}: ${fmt(monthlyNow * paymentsOf(paidFrom))}.`
-        : `${pays(monthlyNow)}, for the ${monthsLeft} month${monthsLeft === 1 ? '' : 's'} to 5 April ${Y + 1}.`)
+        : `${pays(monthlyNow)}, for the ${monthsLeft} month${monthsLeft === 1 ? '' : 's'} to 5 April ${Y + 1}.`) + (apart ? ' ' + apart : '')
       : (phase === 'before' ? `The ladder starts in ${first}/${String(first + 1).slice(2)}.` : 'The ladder has paid its last year.')
   };
 }
@@ -191,7 +195,7 @@ export function ladderPosition(plan, o = {}) {
 function fmt(v) { return '£' + Math.round(v).toLocaleString('en-GB'); }
 
 /** (F1b) A month after tax: the pension's payment with its tax-free share, the other income as it comes, taxed as a year. */
-function afterTaxMonth(pension, other, { share = 0, bands = {} } = {}) {
+export function afterTaxMonth(pension, other, { share = 0, bands = {} } = {}) {
   const f = Math.max(0, Math.min(1, +share || 0));
   const taxable = 12 * ((+other || 0) + (1 - f) * (+pension || 0));
   return (grossToNet(taxable, bands.pa ?? 12570, bands.brl ?? 50270, bands.hrl ?? 125140) + 12 * f * (+pension || 0)) / 12;

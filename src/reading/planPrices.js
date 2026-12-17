@@ -13,13 +13,19 @@
  *   ladderMonthContextOf(plan, taxYear) → { prices, other, share, bands }: a ladder's month in that year's money (below)
  *   ladderMonthOfYear(plan, taxYear) → { monthly, months, prices, other, words } | null: a locked ladder's month in that year's
  *                                       money, and the other income the plan counts in it a month (null when not known)
+ *   ladderStepApartOf(plan, taxYear, ctx) → { taxYear, ladder, step, year, month, share, words } | null: a locked ladder that
+ *                                       pays the year at a figure other than the plan's income step takes, and why (below);
+ *                                       ladderMonthContextOf carries it as `apart` when it is not null
  *
  * Pure.
  */
 import { pricesSinceStart, pricesMonthKeyOf } from '../services/PlanDocument.js';
 import { monthWords } from '../answers/plan/dates.js';
 import { taxFreeFractionOf } from '../services/FlexibleAccess.js';
-import { documentLadder } from '../services/LadderPosition.js';
+import { documentLadder, afterTaxMonth } from '../services/LadderPosition.js';
+import { incomeStepsOf } from './income.js';
+import { takenBeforeTax } from '../services/BeforeTax.js';
+import { todayOf } from './clock.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const isLocked = (plan) => !!(plan && plan.decisionTool && plan.decisionTool.settings && plan.decisionTool.settings.locked);
@@ -62,6 +68,14 @@ export function pricesForTaxYear(plan, taxYear, { firstTaxYear = null } = {}) {
  * Null when the prices are not known.
  */
 export function ladderMonthContextOf(plan, taxYear) {
+  const C = monthContextOf(plan, taxYear);
+  if (!C) return null;
+  // a ladder locked to pay a year at a figure other than its step takes: the one sentence that says why (below)
+  let apart = null; try { apart = ladderStepApartOf(plan, taxYear); } catch { apart = null; }
+  return apart ? { ...C, apart } : C;
+}
+
+function monthContextOf(plan, taxYear) {
   const prices = pricesForTaxYear(plan, taxYear);
   if (!(prices > 0)) return null;
   const key = String(+taxYear % 100).padStart(2, '0') + '/' + String((+taxYear + 1) % 100).padStart(2, '0');
@@ -108,4 +122,76 @@ export function ladderMonthOfYear(plan, taxYear) {
     other = C && C.otherInYear != null && Number.isFinite(+C.otherInYear) ? +C.otherInYear / months : C && C.other != null && Number.isFinite(+C.other) ? +C.other / 12 : null;
   } catch { other = null; }
   return { monthly: ((+y.need || 0) / months) * prices, months, prices, other, words: pp ? pp.words : null };
+}
+
+const gbp = (v) => '£' + Math.round(v).toLocaleString('en-GB');
+const shareWords = (f) => (Math.abs(f - 0.25) < 1e-9 ? 'a quarter' : Math.round(f * 100) + '%');
+
+/**
+ * (F1b) A locked plan whose way pays by contract, in tax year `taxYear`: what its document's ladder pays from the pension that
+ * year and what its income step takes from the pension that year, both in that year's money (pricesForTaxYear), and the one
+ * sentence every page says after the plan's month when they differ.
+ *
+ * A plan locked before the step was read as taken (F1b item 1) holds a ladder bought on the step as held: a year "before tax"
+ * counted as if every pound were taxed. With a share of each payment tax-free, the step takes less before tax for the same
+ * income (src/reading/income.js, the one step reader: the step in force that year, with the income that comes in anyway in
+ * it as the plan's document counts it), so that ladder pays more than the step takes. A plan locked since buys the year as
+ * taken: the two agree.
+ *
+ *   ladder  the ladder's year from the pension (its need at its monthly rate, for twelve months)
+ *   step    the step's year from the pension, as taken
+ *   year    ladder − step, whole pounds;  month  the same a month after tax (LadderPosition afterTaxMonth: the year's
+ *           tax-free share and bands, with the other income the plan counts in the year)
+ *
+ * Null when they agree to the pound, when either is unknown, when no share of the year's payments is tax-free, when the
+ * document kept the step as held beside the year as taken (locked since: bought as taken), and when the ladder pays the year
+ * at a figure other than the step as held (a rotation's year bought in part, a year with money the plan expects, a step
+ * that falls within itself): that difference is not this one, and this reader does not say it. The ladder never pays less
+ * than the step takes here: with a share tax-free a step takes no more before tax than it holds.
+ */
+export function ladderStepApartOf(plan, taxYear, ctx = {}) {
+  if (!isLocked(plan) || !isObj(plan.planDocument) || !Number.isFinite(+taxYear)) return null;
+  const Y = +taxYear;
+  const ss = plan.stressTool && isObj(plan.stressTool.settings) ? plan.stressTool.settings : {};
+  const L = documentLadder(plan.planDocument, ss.strategyId || null);
+  const y = L ? L.years.find((r) => r && +r.Y === Y) : null;
+  // a document whose run kept the step as held beside the year as taken (F1b: stressTest.takenForBought) bought its ladder as
+  // taken: the two agree, year by year, by how it was built
+  const P = isObj(plan.planDocument.strategy) && isObj(plan.planDocument.strategy.p) ? plan.planDocument.strategy.p : null;
+  if (P && Array.isArray(P.heldSchedule) && P.heldSchedule.length) return null;
+  const C = y && +y.need > 0 ? monthContextOf(plan, Y) : null;
+  if (!C || !(+C.prices > 0)) return null;
+  // the share of each payment that is tax-free that year (the plan's settings and records: FlexibleAccess, the one rule)
+  const share = +C.share || 0;
+  if (!(share > 0)) return null;
+  const months = +y.months > 0 && +y.months < 12 ? +y.months : 12;
+  const prices = +C.prices;
+  // the income that comes in anyway, a year, in the plan's prices (the document's row: the months the year pays)
+  const otherYear = C.otherInYear != null && Number.isFinite(+C.otherInYear) ? (+C.otherInYear / months) * 12 / prices
+    : C.other != null && Number.isFinite(+C.other) ? +C.other / prices : null;
+  if (otherYear == null) return null;
+  const R = incomeStepsOf(plan, { now: ctx && ctx.now instanceof Date ? ctx.now : todayOf(), ...(ctx && isObj(ctx.settings) ? { settings: ctx.settings } : {}) });
+  // the step in force in the year: the last whose first tax year is this one or before
+  const firstOf = (st) => (st && typeof st.taxYear === 'string' && /^\d{4}\//.test(st.taxYear) ? +st.taxYear.slice(0, 4) : null);
+  const inForce = (R.steps || []).filter((st) => firstOf(st) != null && firstOf(st) <= Y).pop() || null;
+  if (!inForce || !(+inForce.stored > 0)) return null;
+  const ladderYear = (+y.need / months) * 12;
+  const held = +inForce.stored - otherYear;
+  if (Math.abs(ladderYear - held) >= 1) return null;
+  // the step reader's rule (BeforeTax.takenOfTarget: the year's tax-free share, the plan's bands, the year's other income),
+  // before rounding, so a later year's money is the step's own figure raised, as the ladder's is
+  const taken = takenBeforeTax(+inForce.stored, { taxFreeFraction: share, fixed: otherYear, ...(R.bands || {}) }) - otherYear;
+  const ladder = Math.round(ladderYear * prices), step = Math.round(taken * prices);
+  // with a share tax-free the step takes no more than it holds (BeforeTax.takenBeforeTax), so the ladder never pays less here
+  const year = ladder - step;
+  if (!(year > 0)) return null;
+  const otherMonth = (otherYear * prices) / 12;
+  const after = (v) => afterTaxMonth(v / 12, otherMonth, { share, bands: C.bands });
+  const month = Math.round(after(ladderYear * prices) - after(taken * prices));
+  const label = Y + '/' + String((Y + 1) % 100).padStart(2, '0');
+  const inMoney = Math.abs(prices - 1) > 0.0005 ? ' in ' + label + '’s money' : '';
+  const words = 'Your plan’s ladder was locked to pay ' + gbp(ladder) + ' a year from your pension' + inMoney + ', as if every pound were taxed; with '
+    + shareWords(share) + ' of each payment tax-free, your income step takes ' + gbp(step) + ' of it, so the ladder pays ' + gbp(year)
+    + ' a year more than the step, ' + gbp(month) + ' a month more after tax.';
+  return { taxYear: Y, ladder, step, year, month, share, words };
 }

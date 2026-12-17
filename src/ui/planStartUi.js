@@ -30,7 +30,7 @@ import { timingSettingsOf } from '../services/PlanFromSeed.js';
 import { derivedSpDate } from '../answers/plan/income.js';
 import { RULES, fullStatePensionYearly } from '../answers/shared/rules.js';
 import { setUpIsOwn } from '../reading/thisYear.js';
-import { ladderMonthOfYear } from '../reading/planPrices.js';
+import { ladderMonthOfYear, ladderStepApartOf } from '../reading/planPrices.js';
 // The day of the run's pots, for the Decision tool's ladder month (index.html ladderPositionForPlan; LadderPosition potsDay).
 export { potsDayOf } from '../services/PlanFromToday.js';
 
@@ -192,6 +192,8 @@ export function livedYearRowHtml(y, recs, plan, gbp) {
   return '<tr><td>Year ' + y + ' <span class="hint">(' + recs.length + ' mo; lived before the plan was locked)</span></td><td>' + gbp(Math.round(pm)) + '/mo</td><td>' + gbp(Math.round(avg)) + '/mo <span class="hint">(' + (dd >= 0 ? '+' : '−') + gbp(Math.round(Math.abs(dd))) + ')</span></td><td>—</td><td>—</td><td>—</td></tr>';
 }
 
+const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
 /**
  * (F1b) History's Plan vs actual on a gilt ladder: the plan's month for each plan year's records, its ladder's in that tax
  * year's money (src/reading/planPrices.js ladderMonthOfYear, the one reader Monthly Entry and the Review say it from), and the
@@ -200,13 +202,19 @@ export function livedYearRowHtml(y, recs, plan, gbp) {
  */
 export function ladderMonthsOf(scenario, byYear) {
   const by = {};
+  const apart = [];
   let words = null;
   for (const [y, recs] of Object.entries(byYear || {})) {
     const k = String((recs && recs[0] && recs[0].taxYear) || ''), ty = /^\d{2}\/\d{2}$/.test(k) ? 2000 + parseInt(k.slice(0, 2), 10) : null;
     let lm = null; try { lm = scenario && ty != null ? ladderMonthOfYear(scenario, ty) : null; } catch (e) { lm = null; }
     if (lm) { by[y] = lm; words = lm.words; }
+    // (F1b) a ladder locked to pay the year at a figure other than its income step takes: the sentence that says why
+    let A = null; try { A = lm ? ladderStepApartOf(scenario, ty) : null; } catch (e) { A = null; }
+    if (A) apart.push({ label: k ? '20' + k : '', words: A.words });
   }
-  const hint = words ? '<p class="hint" style="margin:0 0 6px;">The plan\'s month is its ladder\'s, from your pension before tax, in each tax year\'s money: the plan\'s figures are ' + words + ', raised with prices since.</p>' : '';
+  const one = apart.length === 1;
+  const hint = words ? '<p class="hint" style="margin:0 0 6px;">The plan\'s month is its ladder\'s, from your pension before tax, in each tax year\'s money: the plan\'s figures are ' + words + ', raised with prices since.'
+    + apart.map((a) => ' ' + esc(one ? a.words : 'In ' + a.label + ', ' + a.words.charAt(0).toLowerCase() + a.words.slice(1))).join('') + '</p>' : '';
   return { of: (y) => by[y] || null, hint };
 }
 

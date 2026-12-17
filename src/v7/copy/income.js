@@ -93,7 +93,7 @@ export const INCOME = {
     'sp.none': 'No State Pension: the plan counts none.',
     'sp.assumed': 'State Pension: we assumed {yearly} a year before tax from age {age}, as none was entered.',
     'sp.assumedNoAge': 'State Pension: we assumed {yearly} a year before tax from your State Pension age, as none was entered.',
-    'sp.paid': 'State Pension: {yearly} a year before tax from age {age} (tax year {year}).',
+    'sp.paid': 'State Pension: {yearly} a year before tax from age {ageWords} (tax year {year}).',
     'sp.noDate': 'State Pension: {yearly} a year before tax from age {age} (tax year {year}), {why}. With no date saved, it is counted from {day}, the day your plan’s count of your age reaches {reach}. You can add the date on your forecast to count it from that day.',
     'sp.noDateUsual': 'State Pension: {yearly} a year before tax from age {age} (tax year {year}), the plan’s usual State Pension age — no date is saved.',
     'sp.assumedDay': 'State Pension: we assumed {yearly} a year before tax from age {age}, {why}, as none was entered. It is counted from {day}, the day your plan’s count of your age reaches {reach}.',

@@ -35,8 +35,7 @@ import { LEVEL_FAILS20, levelOf, passes as passesLevel } from '../answers/shared
 import { planToAgeOf } from '../services/AgeConvention.js';   // the income cuts, counted from the same futures (6.24.0: one answer)
 import { pensionLockOf, pensionPotOf } from '../services/PensionLock.js';
 import { planNeedOf, lockOfNeed } from '../services/PlanNeed.js';
-import { spStartOf, spPlanYearsOf, spAgeOnDayOf } from '../services/StatePensionStart.js';
-import { parseStatePensionDate } from '../utils/StatePensionUtils.js';
+import { spStartOf, spPlanYearsOf } from '../services/StatePensionStart.js';
 import { stopPotsByLife } from '../services/SavingPath.js';
 import { withIncomeAnyway, worstTwelveOf, incomeAnywayWords, NO_INCOME_ANYWAY, notYetMonthsOf } from './incomeAnyway.js';
 // the closed years as a plan's run sees them, with no test run (services/PlanNeed.js): re-exported, as both apps read it here
@@ -145,24 +144,9 @@ export { lumpyByYear, applyWindfallsToNeed } from '../services/PlanNeed.js';
  * `runFirstTaxYear` (the tax year the run starts in); `firstTaxYear` stays the plan's year 0. A plan in its year 0 or
  * before has none of the three and is the plan object it always was.
  */
-/**
- * (F1d) { spAgeWords } for a State Pension with no date saved whose law age has months ("66 and 9 months"); (7.36.0) with a
- * date saved, the age on that day by the plan's count of the person's age (StatePensionStart.spAgeOnDayOf), where it is not
- * the age the run's plan year reaches; {} otherwise. Words only.
- */
-function spAgeWordsOf(settings, now, spAnnual, { startAge = null, spStartYear = null } = {}) {
-  if (!(spAnnual > 0)) return {};
-  if (settings && settings.spStartDate) {
-    const d = parseStatePensionDate(String(settings.spStartDate));
-    if (!d || !Number.isFinite(d.getTime())) return {};
-    const at = now instanceof Date ? now : now ? new Date(now) : null;
-    if (at && Number.isFinite(at.getTime()) && d.getTime() <= at.getTime()) return {};   // being paid now: said so, no age
-    const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    let a = null; try { a = spAgeOnDayOf(settings, iso, now instanceof Date ? now : now ? new Date(now) : undefined); } catch { a = null; }
-    if (!a) return {};
-    const runAge = Number.isFinite(+startAge) && Number.isFinite(+spStartYear) ? +startAge + Math.max(0, +spStartYear) : null;
-    return a.months > 0 || runAge == null || a.years !== runAge ? { spAgeWords: a.words } : {};
-  }
+/** (F1d) { spAgeWords } for a State Pension with no date saved whose law age has months ("66 and 9 months"); {} otherwise. */
+function spAgeWordsOf(settings, now, spAnnual) {
+  if (!(spAnnual > 0) || (settings && settings.spStartDate)) return {};
   let st = null;
   try { st = spStartOf(settings, now instanceof Date ? now : now ? new Date(now) : undefined); } catch { st = null; }
   return st && st.months > 0 && st.ageWords ? { spAgeWords: st.ageWords } : {};
@@ -193,7 +177,7 @@ export function planFromSettings(settings, cfg, { essentialsAnnual, startAge, no
     durationYears, startAge, spAnnual, spStartYear,
     // (F1d) the law's State Pension age with its months, in words ("66 and 9 months"), where it has them and no date is saved:
     // the words of the run say it so (incomeAnyway.js, the plan document, the assumed State Pension's sentence)
-    ...spAgeWordsOf(settings, now, spAnnual, { startAge, spStartYear }),
+    ...spAgeWordsOf(settings, now, spAnnual),
     incomeShape: settings.incomeShape, incomeSteps: settings.incomeSteps, shapeAgeNow: settings.shapeAgeNow,
     targetSchedule,
     params: {

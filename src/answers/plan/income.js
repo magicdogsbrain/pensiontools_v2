@@ -464,8 +464,9 @@ export function spLineOf(sp) {
   if (sp.beforeStart && !sp.dated && why) return { id: 'sp.beforeNoDate', slots: { yearly: pounds(sp.yearly), age: sp.months > 0 && sp.ageWords ? sp.ageWords : sp.ageGiven != null ? sp.ageGiven : sp.fromAge, why } };
   if (sp.beforeStart) return { id: 'sp.before', slots: { yearly: pounds(sp.yearly), date: sp.dateWords } };
   if (sp.fromAge != null && day) return { id: 'sp.noDate', slots: { yearly: pounds(sp.yearly), age, year: taxYearLabel(sp.taxYear), ...day } };
-  // (7.36.0) a saved date: the age on its day (sp.ageWords), never the age reached in its tax year
-  if (sp.fromAge != null) return { id: sp.dated ? 'sp.paid' : 'sp.noDateUsual', slots: { yearly: pounds(sp.yearly), age: sp.dated && sp.ageWords ? sp.ageWords : sp.fromAge, year: taxYearLabel(sp.taxYear) } };
+  // (7.36.0) a saved date: said with the age on its day (`ageWords`, sp.ageWords), never the age reached in its tax year; `age`
+  // stays the number the plan's years count
+  if (sp.fromAge != null) return { id: sp.dated ? 'sp.paid' : 'sp.noDateUsual', slots: { yearly: pounds(sp.yearly), age: sp.fromAge, ageWords: sp.dated && sp.ageWords ? sp.ageWords : String(sp.fromAge), year: taxYearLabel(sp.taxYear) } };
   return { id: 'sp.noDateNoAge', slots: { yearly: pounds(sp.yearly) } };
 }
 

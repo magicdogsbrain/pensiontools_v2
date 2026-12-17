@@ -94,6 +94,8 @@ test('j31 · Lee, 64, on a gilt ladder: each figure of what was taken has one la
   expect(history).not.toMatch(/\bTaken\b/);
   await fullPage(p, 'plan document');
   await openAll(p);
+  // the document is drawn after the page opens (its where-am-I strip reads the months): read it once its income line is there
+  await expect.poll(() => p.locator('body').innerText(), { timeout: 60_000 }).toMatch(/Income this tax year before tax: £/);
   const plan = await p.locator('body').innerText();
   keep('plan-document', plan);
   await fullPage(p, 'review');

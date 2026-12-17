@@ -101,3 +101,69 @@ describe('the known list: every other reading of every made-up plan as before', 
     expect(wrong).toEqual([]);
   }, 1800000);
 });
+
+// ---- the follow-up (items A and B): the plan's month beside where the rest of the year comes from, and Moving's rotated years ----
+// tests/fixtures/knownList2-before.json holds what the code before (commit d94e7ba4) gave, written with UPDATE_KNOWN2_BEFORE=1
+import { whereAmIFor } from '../src/services/PlanReading.js';
+import { whereAmIHtml } from '../src/ui/components/PlanDocumentView.js';
+import { ladderMonthsOf } from '../src/ui/planStartUi.js';
+import { movingOf } from '../src/services/MovingByClass.js';
+import { movingReadsOf } from '../src/services/MovingInputs.js';
+import { stressTestStrategy } from '../src/strategies/stressTest.js';
+import { isLocked } from './helpers/heldCorpus.js';
+
+const FILE2 = 'tests/fixtures/knownList2-before.json';
+const thisTY = 2026, TY_KEY = '26/27';
+function readings2Of(plan) {
+  return at(NOW, () => {
+    const s = safe(() => effectiveStressSettings(plan, { now: NOW }));
+    const strip = safe(() => whereAmIHtml(whereAmIFor(plan, { now: NOW })));
+    const history = safe(() => ladderMonthsOf(plan, { 0: [{ taxYear: TY_KEY }] }).hint);
+    // Moving's ladder table on a plan not locked whose way is the ladder with rotation (its draft ladder, as the page builds it)
+    const moving = isLocked(plan) || !s || s.strategyId !== 'gilt-rotation' ? null : safe(() => {
+      const p = enginePlanOf({ settings: s, now: NOW.toISOString() });
+      const r = stressTestStrategy('full-il-gilt', { ...p, mcRuns: 4, stride: 1e9 });
+      const ladder = r && r.plan;
+      const reads = movingReadsOf(plan, s, { now: NOW, ladder });
+      const F = movingOf(plan, { now: NOW, settings: s, ladder, yields: { real: 0.015 }, ...reads }).funding;
+      return F ? { rows: F.rows.map((x) => x.Y), funded: F.fundedYears, gapCost: Math.round(F.gapCost), rotated: F.rotated || null } : null;
+    });
+    return { strip, history, moving };
+  });
+}
+/** Why a reading may move (A: a lump sum pays part of this tax year's step; B: Moving's years after a rotation's cut age). */
+const MOVES2 = {
+  strip: (plan) => !!safe(() => at(NOW, () => ladderRestOfYearOf(plan))),
+  history: (plan) => !!safe(() => at(NOW, () => ladderRestOfYearOf(plan))),
+  moving: (plan, now) => !!(now && now.rotated)
+};
+import { ladderRestOfYear } from '../src/reading/planPrices.js';
+const ladderRestOfYearOf = (plan) => ladderRestOfYear(plan, thisTY);
+
+describe('the follow-up: every other reading of every made-up plan as before', () => {
+  const plans = corpus();
+  if (process.env.UPDATE_KNOWN2_BEFORE === '1') {
+    it('writes the readings before', () => {
+      const out = {};
+      for (const x of plans) out[x.name] = Object.fromEntries(Object.entries(readings2Of(x.plan)).map(([k, v]) => [k, digest(v)]));
+      writeFileSync(FILE2, JSON.stringify(out, null, 1) + '\n');
+    }, 1800000);
+    return;
+  }
+  it('only the readings named move, each for its reason', () => {
+    expect(existsSync(FILE2)).toBe(true);
+    const before = JSON.parse(readFileSync(FILE2, 'utf8'));
+    const moved = [], wrong = [];
+    for (const x of plans) {
+      const now = readings2Of(x.plan);
+      const was = before[x.name];
+      expect(was, x.name).toBeTruthy();
+      for (const k of Object.keys(MOVES2)) {
+        if (digest(now[k]) === was[k]) continue;
+        (MOVES2[k](x.plan, now[k]) ? moved : wrong).push(x.name + ': ' + k);
+      }
+    }
+    if (process.env.SHOW_KNOWN_MOVES === '1') console.log('MOVED2\n' + moved.join('\n'));
+    expect(wrong).toEqual([]);
+  }, 1800000);
+});

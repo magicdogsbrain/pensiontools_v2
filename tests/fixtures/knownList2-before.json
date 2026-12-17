@@ -1,0 +1,297 @@
+{
+ "corpus 01-fresh-default.json": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "corpus 02-pnv-draft.json": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "corpus 03-gilt-ladder-locked.json": {
+  "strip": "c610b16eb5aea32d",
+  "history": "966e67ff9438b7a2",
+  "moving": "74234e98afe7498f"
+ },
+ "corpus 04-buckets-running.json": {
+  "strip": "198cbcfc724ae1db",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "corpus 05-saver-committed.json": {
+  "strip": "b4ce1791a8cb3c3f",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "corpus 06-pre-6.4-no-timing.json": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "corpus 07-pre-6.13-flat-params.json": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "7b2acb5b6ba73505"
+ },
+ "corpus 08-dotted-keys.json": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "corpus 09-couple-a.json": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "corpus 10-couple-b.json": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "corpus 11-guest-demo.json": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "corpus 12-lumpy-db-gia.json": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "corpus 13-stopped-drawing-since.json": {
+  "strip": "2288933a7786b3f4",
+  "history": "489031f2512226e8",
+  "moving": "74234e98afe7498f"
+ },
+ "corpus 18-moved-to-new-plan-next.json": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "corpus 18-moved-to-new-plan.json": {
+  "strip": "36bdb4be31e9544a",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "corpus 19-back-to-work-saving.json": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "corpus 19-back-to-work.json": {
+  "strip": "531b36f74bded073",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "corpus 20-locked-start-after-stop.json": {
+  "strip": "699ddaa43d388856",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "stored closed.json": {
+  "strip": "36bdb4be31e9544a",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "stored linked-a.json": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "stored linked-b.json": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "stored locked-before-charges.json": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "stored locked-ladder-before-kept-yield.json": {
+  "strip": "699ddaa43d388856",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "stored locked-with-months.json": {
+  "strip": "198cbcfc724ae1db",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "stored open-pots-and-valves.json": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "stored saved-list.json": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "stored saver-from-answer.json": {
+  "strip": "b4ce1791a8cb3c3f",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "stored successor.json": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "walk households-a.json same 0": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "walk households-a.json same 1": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "walk households-a.json apart 0": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "walk households-a.json apart 1": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "walk households-a.json finalsalary 0": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "walk households-a.json finalsalary 1": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "walk households-a.json bigsmall 0": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "walk households-a.json bigsmall 1": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "walk households-a.json locked 0": {
+  "strip": "2288933a7786b3f4",
+  "history": "489031f2512226e8",
+  "moving": "74234e98afe7498f"
+ },
+ "walk households-a.json locked 1": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "walk households-a.json unmarried 0": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "walk households-a.json unmarried 1": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "walk households-a.json home 0": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "walk households-a.json home 1": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "walk households-a.json single 0": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "walk households-b.json sameYear 0": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "walk households-b.json sameYear 1": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "walk households-b.json apart 0": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "walk households-b.json apart 1": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "walk households-b.json oneDrawing 0": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "walk households-b.json oneDrawing 1": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "walk households-b.json ladder 0": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "walk households-b.json ladder 1": {
+  "strip": "2288933a7786b3f4",
+  "history": "489031f2512226e8",
+  "moving": "74234e98afe7498f"
+ },
+ "walk households-b.json small 0": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "walk households-b.json small 1": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "walk households-b.json large 0": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "walk households-b.json large 1": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "walk households-b.json single 0": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "walk savers.json onCourse 0": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "walk savers.json ahead 0": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ },
+ "walk savers.json large3 0": {
+  "strip": "12ae32cb1ec02d01",
+  "history": "12ae32cb1ec02d01",
+  "moving": "74234e98afe7498f"
+ }
+}

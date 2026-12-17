@@ -50,6 +50,7 @@
 import { parseStatePensionDate } from '../utils/StatePensionUtils.js';
 import { taxYearStartOf, deriveTiming, stoppedWorkOf, monthKeyOf, taxYearMonthsGone } from './PlanTiming.js';
 import { beforeOf } from './PlanClosed.js';
+import { withSpDay } from './StatePensionStart.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const wholeMonths = (v) => Math.max(0, Math.min(11, Math.round(+v || 0)));
@@ -296,7 +297,7 @@ export function planAsSeenFromToday(cfg, settings, timing) {
   // this tax year. Counted from today (no saved first tax year), it is already as seen from today. The legacy year field
   // counts from year 0.
   if (cfg.spStartYear !== undefined) {
-    const ty = spTaxYearOf(s);
+    const ty = spTaxYearOf(withSpDay(s));   // (F1c) a State Pension with no date saved: its day, as the config counted it
     if (ty != null && +s.firstTaxYear > 0) {
       const raw = ty - (+s.firstTaxYear);
       out.spStartYear = Math.max(0, raw - e);

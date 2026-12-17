@@ -13,18 +13,29 @@
  *     startAge    the age the runs start paying it (from the date; for an assumed one, the age the runs put it at)
  *     taxYear     the tax year it starts in (the year it falls in), or null
  *     assumed     true for 'assumed'
+ *     (F1c, services/StatePensionStart.js, the one reader of its age and its first day)
+ *     ageFrom     'date' | 'typed' (an age the plan was given) | 'law' (the law's for the person's age) | 'usual' (no age
+ *                 recorded: 67) — null for none
+ *     lawAge      the State Pension age for the person's age as the law stands, or null with no age recorded
+ *     lower       an age typed that is lower than the law's (said on Settings and the Review, never changed)
+ *     day         the day it is counted from: the saved date, else the day the plan's count of the person's age reaches
+ *                 its age ('YYYY-MM-DD'), or null; dayWords the same in words; dayFrom 'saved' | 'age' | null
+ *     paidBeforeStart  already being paid before the plan's first tax year
  *   }
  *   spAssumedHtml(sp) / spAssumedWords(sp)  "State Pension: we assumed £12,000 a year before tax from age 67, as none was
  *                                            entered." — the one sentence both views say beside the figure (the HTML with
  *                                            its amount and age marked; the words), with a "Change it" that goes to the
  *                                            State Pension's boxes; '' when not assumed
- *   spLineHtml(plan, ctx)                   the State Pension the plan counts, in the simple income page's own line
+ *   spLowerWords(sp)                         an age typed lower than the law's, said once, plainly (F1c): "Your plan counts
+ *                                            your State Pension from 67. As the law stands, people your age get it from 68.
+ *                                            You can change it in Settings." — '' otherwise
+ *   spLineHtml(plan, ctx)                 the State Pension the plan counts, in the simple income page's own line
  *                                            (income.js spLineOf), marked, with the week by the fact's one rule: the full
  *                                            view's line under its State Pension boxes
  *
  * Pure (the plan's settings are read once, by the simple view's income reading, on ctx's day).
  */
-import { savedIncome, spLineOf } from '../answers/plan/income.js';
+import { savedIncome, spLineOf, SP_AGE_WHY } from '../answers/plan/income.js';
 import { parseStatePensionDate } from '../utils/StatePensionUtils.js';
 import { formatFact } from './format.js';
 import { dayKeyOf } from './clock.js';
@@ -56,18 +67,28 @@ const todayOfCtx = (ctx) => (ctx && typeof ctx.today === 'string' ? ctx.today : 
 export function statePensionOf(plan, ctx = {}) {
   let sp = null;
   try { sp = savedIncome(plan, { today: todayOfCtx(ctx) }).sp; } catch { sp = null; }
-  if (!sp) return { kind: 'none', week: null, year: 0, startDate: null, startWords: '', startAge: null, taxYear: null, assumed: false };
+  if (!sp) return { kind: 'none', week: null, year: 0, startDate: null, startWords: '', startAge: null, taxYear: null, assumed: false, ageFrom: null, lawAge: null, lower: false, day: null, dayWords: '', dayFrom: null };
   const kind = sp.kind;
   const startDate = kind === 'none' || kind === 'assumed' ? null : spDayOf(sp.date);
+  const none = kind === 'none';
+  // (F1c) the day it is counted from: the saved date, else the day the plan's count of the person's age reaches its age
+  const day = none ? null : startDate || (sp.day ? spDayOf(sp.day) : null);
   return {
     kind,
     week: num(sp.weekly),
-    year: kind === 'none' ? 0 : num(sp.yearly) || 0,
+    year: none ? 0 : num(sp.yearly) || 0,
     startDate,
     startWords: spDayWords(startDate),
-    startAge: kind === 'none' ? null : num(sp.fromAge),
-    taxYear: kind === 'none' ? null : num(sp.taxYear),
-    assumed: kind === 'assumed'
+    startAge: none ? null : num(sp.fromAge),
+    taxYear: none ? null : num(sp.taxYear),
+    assumed: kind === 'assumed',
+    ageFrom: none ? null : (sp.ageFrom || null),
+    lawAge: none ? null : num(sp.lawAge),
+    lower: !none && sp.lower === true,
+    day,
+    dayWords: spDayWords(day),
+    dayFrom: startDate ? 'saved' : day ? 'age' : null,
+    paidBeforeStart: !none && sp.beforeStart === true
   };
 }
 
@@ -79,15 +100,31 @@ function fillHtml(text, slots, marks) {
 }
 
 /** The assumed State Pension's sentence (the simple view's INCOME.derived 'sp.assumed'), its amount and age marked; ''. */
+/** (F1c) The lines that say where the age comes from and its day mark their amount and age as the lines they stand for do. */
+const SP_DAY_FACTS = Object.freeze({ yearly: 'statePension.amount', age: 'statePension.age' });
+const SP_DAY_LINES = new Set(['sp.assumedDay', 'sp.noDateUsual', 'sp.beforeNoDate']);
+const spFactsOf = (id, slots) => (SP_DAY_LINES.has(id) ? SP_DAY_FACTS : slotFactsOf('income.' + id, slots));
 export function spAssumedHtml(sp) {
   if (!sp || !sp.assumed) return '';
-  const id = sp.startAge != null ? 'sp.assumed' : 'sp.assumedNoAge';
-  const slots = { yearly: formatFact('statePension.amount', sp.year), age: sp.startAge != null ? formatFact('statePension.age', sp.startAge) : null };
-  return fillHtml(INCOME.derived[id], slots, slotFactsOf('income.' + id, slots));
+  // (F1c) with an age recorded: where its age comes from and the day it is counted from (answers/plan/income.js spLineOf)
+  const why = SP_AGE_WHY[sp.ageFrom] || null;
+  const dayLine = sp.startAge != null && why && sp.dayFrom === 'age' && sp.dayWords && !sp.paidBeforeStart;
+  const id = sp.startAge == null ? 'sp.assumedNoAge' : dayLine ? 'sp.assumedDay' : 'sp.assumed';
+  const slots = { yearly: formatFact('statePension.amount', sp.year), age: sp.startAge != null ? formatFact('statePension.age', sp.startAge) : null, ...(id === 'sp.assumedDay' ? { why, day: sp.dayWords, reach: String(sp.startAge) } : {}) };
+  return fillHtml(INCOME.derived[id], slots, spFactsOf(id, slots));
 }
 export function spAssumedWords(sp) {
   return unmarked(spAssumedHtml(sp));
 }
+/**
+ * (F1c) An age typed for a State Pension with no date saved that is lower than the law's for the person's age: said once,
+ * plainly, and left as it is. '' otherwise.
+ */
+export function spLowerWords(sp) {
+  if (!sp || !sp.lower || !(sp.startAge > 0) || !(sp.lawAge > 0)) return '';
+  return 'Your plan counts your State Pension from ' + sp.startAge + '. As the law stands, people your age get it from ' + sp.lawAge + '. You can change it in Settings.';
+}
+
 export const SP_CHANGE_IT = 'Change it: choose the full amount, your forecast, or none.';
 /** The week the plan counts, after the line, in the full view (the simple plan page says the week as its own figure). */
 export const SP_WEEK_WORDS = 'That is {week} a week.';
@@ -103,9 +140,11 @@ export function spLineHtml(plan, ctx = {}) {
   try { saved = savedIncome(plan, { today: todayOfCtx(ctx) }); } catch { saved = null; }
   if (!saved || !saved.sp) return '';
   const ln = spLineOf(saved.sp);
-  let html = fillHtml(INCOME.derived[ln.id] || '', ln.slots, slotFactsOf('income.' + ln.id, ln.slots));
+  let html = fillHtml(INCOME.derived[ln.id] || '', ln.slots, spFactsOf(ln.id, ln.slots));
   const sp = statePensionOf(plan, ctx);
   if (sp.assumed) html += ' ' + esc(SP_CHANGE_IT);
   else if (sp.kind !== 'none' && sp.week > 0) html += ' ' + fillHtml(SP_WEEK_WORDS, { week: formatFact('statePension.week', sp.week) }, { week: 'statePension.week' });
+  const lower = spLowerWords(sp);
+  if (lower) html += ' ' + esc(lower);
   return html;
 }

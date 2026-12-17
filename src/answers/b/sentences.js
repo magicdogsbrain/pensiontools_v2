@@ -878,6 +878,9 @@ function matchWords(employers) {
  * what the incomes from the stop include, so a saver can tell the gap is not the pot's alone (2.1). The State Pension is
  * named "the full amount, as assumed" when B took the full one; a pension already paid at the stop is named without an age.
  */
+/** (F1c) After "your State Pension from 68" on a saved plan: where its age comes from (no words for a date: it is the date's). */
+const SP_WHY_WORDS = Object.freeze({ law: ', the State Pension age for your age as the law stands', typed: ', the age your plan was given' });
+
 function includesParts(facts) {
   const items = [];
   if (facts.anySavings) items.push(['your savings']);
@@ -885,7 +888,7 @@ function includesParts(facts) {
   const sps = facts.people.filter((x) => x.sp);
   if (sps.length === 1) {
     const x = sps[0];
-    items.push([whose(x), ' State Pension', x.spPaidAtStop ? '' : [' from ', F(x.spAge)], x.spDefault ? ' (the full amount, as assumed)' : '']);
+    items.push([whose(x), ' State Pension', x.spPaidAtStop ? '' : [' from ', F(x.spAge), SP_WHY_WORDS[x.spWhy] || ''], x.spDefault ? ' (the full amount, as assumed)' : '']);
   } else if (sps.length === 2) {
     const later = sps.filter((x) => !x.spPaidAtStop);
     const assumed = sps.filter((x) => x.spDefault);
@@ -992,8 +995,12 @@ export function assumedFor(result, facts) {
       line('state-pension-full' + suffix(p), kindField, src(kindField), facts.fullStatePensionAYear, [whose, ' of ', F(spMonthly), ' a month from age ', F(p.spAge), '.', check]);
     }
     if (p.sp) {
+      // (F1c) a saved plan's own age: the law's for your age, the one the plan was given, or the date it holds
+      const own = p.spWhy === 'typed' ? ['Your State Pension age of ', F(p.spAge), ' is the one your plan was given.']
+        : p.spWhy === 'date' ? ['Your State Pension starts at ', F(p.spAge), ', from the date your plan holds.']
+        : p.spWhy === 'law' ? ['Your State Pension age of ', F(p.spAge), ' is the State Pension age for your age as the law stands.'] : null;
       line('state-pension-age' + suffix(p), null, 'rule', p.spAge,
-        p.who === 'you' ? ['Your State Pension age of ', F(p.spAge), ' comes from your age.'] : ["Your partner's State Pension age of ", F(p.spAge), ' comes from their age.']);
+        own || (p.who === 'you' ? ['Your State Pension age of ', F(p.spAge), ' comes from your age.'] : ["Your partner's State Pension age of ", F(p.spAge), ' comes from their age.']));
     }
   }
   // the tax-free part (couples-different-years.md 2.3): asked only of someone who has stopped; already had, everything

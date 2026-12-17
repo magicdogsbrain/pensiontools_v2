@@ -16,6 +16,7 @@
 import { spendingSmileFactor } from './SpendingModel.js';
 import { spSimConfigFromSettings, currentAgeNow, parseStatePensionDate, spTaxYearFirstRatio } from '../utils/StatePensionUtils.js';
 import { defaultSpYear, scheduleFromSteps } from '../services/IncomeSchedule.js';
+import { withSpDay } from './StatePensionStart.js';
 import { simulationConfigFromSettings } from './SimulationConfig.js';
 import { deriveTiming, taxYearStartOf } from './PlanTiming.js';
 import { runPositionOf } from './PlanFromToday.js';
@@ -63,7 +64,9 @@ export function spInYear(sp, y) {
   if (y < sp.startYear) return 0;
   return y === sp.startYear ? sp.annual * (sp.firstRatio ?? 1) : sp.annual;
 }
-export function spFor(settings, now = new Date()) {
+export function spFor(settings0, now = new Date()) {
+  // (F1c) the plan's own State Pension as its test counts it: with no date saved, from its day (StatePensionStart.withSpDay)
+  const settings = settings0 ? withSpDay(settings0, now) : settings0;
   const cfg = spSimConfigFromSettings(settings, now);
   const d = settings && settings.spStartDate ? parseStatePensionDate(settings.spStartDate) : null;
   const paidNow = !!d && d.getTime() <= now.getTime();

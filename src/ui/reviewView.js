@@ -22,6 +22,7 @@ import { OTHER_AS } from '../services/HeldForTest.js';
 import { factWhereHtml, comingFactLink, shortFactLink, timelineFactLink } from './factReviewView.js';
 import { levelBuysOf } from '../services/TakingNow.js';
 import { TAKEN_LABELS, incomeFigureWords } from '../reading/takenThisYear.js';
+import { SP_AGE_WHY } from '../answers/plan/income.js';
 
 /** 'YYYY-MM-DD' → a local Date at noon (the review's own day), or null. */
 const dateOfDay = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3], 12) : null; };
@@ -885,7 +886,10 @@ function basisSection(rv) {
   if (rv.lasts) rows.push(['Years tested', 'From age ' + rv.lasts.startAge + ' to ' + rv.lasts.endAge + ' (' + rv.lasts.years + ' years)']);
   if (rv.strategyName) rows.push(['Strategy', rv.strategyName]);
   if (Array.isArray(rv.stepsWords) && rv.stepsWords.length) rows.push(['Income', rv.stepsWords.join('; ')]);
-  if (rv.sp) rows.push(['State Pension', (rv.sp.year ? pounds(rv.sp.year) + ' a year before tax' : '') + (rv.sp.startWords ? ' from ' + rv.sp.startWords : rv.sp.startAge ? ' from age ' + rv.sp.startAge : '') + (rv.sp.assumed ? ' (assumed: none was entered)' : '')]);
+  // (F1c) with no date saved: where its age comes from and the day it is counted from
+  const spWhy = rv.sp && !rv.sp.startWords && SP_AGE_WHY[rv.sp.ageFrom] ? ', ' + SP_AGE_WHY[rv.sp.ageFrom] : '';
+  const spDay = rv.sp && !rv.sp.startWords && rv.sp.dayWords && rv.sp.startAge ? ', counted from ' + rv.sp.dayWords : '';
+  if (rv.sp) rows.push(['State Pension', (rv.sp.year ? pounds(rv.sp.year) + ' a year before tax' : '') + (rv.sp.startWords ? ' from ' + rv.sp.startWords : rv.sp.startAge ? ' from age ' + rv.sp.startAge + spWhy + spDay : '') + (rv.sp.assumed ? ' (assumed: none was entered)' : '')]);
   if (B.chargesPct != null) rows.push(['Charges', d1(B.chargesPct) + '% a year']);
   if (rv.lasts && oneFuture(rv)) rows.push(['Futures', 'One future: this way of drawing pays fixed sums.']);
   else if (rv.lasts) rows.push(['Futures', n0(rv.lasts.futures) + ' simulated futures' + (rv.lasts.history ? ' and ' + n0(rv.lasts.history.stretches) + ' real stretches of market history (' + rv.lasts.history.from + ' to ' + rv.lasts.history.to + ')' : '')]);
@@ -915,7 +919,9 @@ export function sectionsOf(rv) {
   push('short', 'In short', short.length ? '<div data-rv-short="1">' + short.map((s) => '<p class="rv-lead" data-rv-s="' + esc(s.id) + '">' + esc(s.text) + shortFactLink(rv, s) + '</p>').join('') + '</div>' : '');
   push('where', 'Where you are now', whereSection(rv));
   push('held', heldTitleOf(rv), heldSection(rv));
-  push('life', 'Your life on one line', rv.timeline && rv.timeline.ok ? timelineHtml(rv.timeline, { id: 'rvlt', compact: true }) + timelineFactLink(rv) + go('transition', '', 'Each stretch, the years before your State Pension and your mix, on the Moving tab') : '');
+  // (F1c) an age typed lower than the law's for the person's age: said once, plainly, under the line that shows it
+  const spLower = rv.sp && rv.sp.lower ? '<p data-rv-sp-lower="1">' + esc(rv.sp.lower) + '</p>' : '';
+  push('life', 'Your life on one line', rv.timeline && rv.timeline.ok ? timelineHtml(rv.timeline, { id: 'rvlt', compact: true }) + spLower + timelineFactLink(rv) + go('transition', '', 'Each stretch, the years before your State Pension and your mix, on the Moving tab') : '');
   push('changed', 'What has changed', changedSection(rv));
   push('lasts', 'Will it last?', lastsSection(rv));
   push('take', 'What you can take out', takeSection(rv));

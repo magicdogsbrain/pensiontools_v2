@@ -21,6 +21,7 @@ import { taxYearStartOf, taxYearLabel, ageOnDate } from '../../services/PlanTimi
 import { factPutRightSinceDocument } from '../../services/FactChange.js';
 import { spSimConfigFromSettings, parseStatePensionDate, validateStatePensionDate } from '../../utils/StatePensionUtils.js';
 import { defaultSpYear } from '../../services/IncomeSchedule.js';
+import { spStartOf, withSpDay } from '../../services/StatePensionStart.js';
 import { routeWindfall, GIA_DEFAULTS } from '../../services/TaxableSleeve.js';
 import { sippTodayOf } from '../../services/PotsAtRetirement.js';
 import { bornFromAge, wholeStatePensionAge } from '../shared/household.js';
@@ -68,6 +69,9 @@ const dbStartAgeOf = (ss, ageNow) => (+ss.dbStartAge > 0 ? Math.round(+ss.dbStar
 export function derivedSpDate(ss, today) {
   const age = Math.floor(+ss.currentAge || 0);
   if (!(age > 0)) return null;
+  // (F1c) the plan's own State Pension age and its day (StatePensionStart.spStartOf, the one reader): an age typed stands
+  const st = spStartOf({ ...ss, spStartDate: null }, dateOf(today));
+  if (st.dayFrom === 'age' && st.day) return st.day;
   const asOf = /^\d{4}-\d{2}-\d{2}/.test(String(ss.currentAgeAsOf || '')) ? String(ss.currentAgeAsOf).slice(0, 10) : today;
   const spAge = wholeStatePensionAge(bornFromAge(age, asOf));
   return addYears(asOf, spAge - age);
@@ -93,6 +97,35 @@ export function note2028(ss, timing, now) {
   return ageOn != null && ageOn >= RULES.pensionAccess.before && ageOn < RULES.pensionAccess.from;
 }
 
+/**
+ * A State Pension with no date saved, as the plan counts it (F1c: services/StatePensionStart.js, the one reader for every page
+ * and every test): the age (an age typed stands; else the law's for the person's age; with no age recorded, 67 as before),
+ * and — with an age recorded — the day the plan's count of the person's age reaches it, which the runs count it from through
+ * a saved date's own route (withSpDay). { fromAge, taxYear, ageFrom, lawAge, lower, day, dayWords, beforeStart }.
+ */
+function undatedSp(ss, timing, ageNow, { weekly, yearly, now }) {
+  // the runs count the plan's yearly figure (`statePension`) with no date saved; with only a weekly one held, its year
+  const runsYearly = yearly > 0 ? yearly : num(ss.statePension) > 0 ? num(ss.statePension) : r2(weekly * 52);
+  const base = { ...ss, spStartDate: null, spWeeklyAmount: weekly > 0 ? weekly : 0, statePension: runsYearly, firstTaxYear: timing.firstTaxYear, shapeAgeNow: ageNow };
+  const st = spStartOf(base, now);
+  const runs = withSpDay(base, now);
+  const cfg = runs !== base && runs.spStartDate ? spSimConfigFromSettings(runs, now) : null;
+  const facts = { ageFrom: st.from, lawAge: st.lawAge, lower: st.lower };
+  if (cfg) {
+    const parsed = parseStatePensionDate(runs.spStartDate);
+    const ty = taxYearStartOf(parsed);
+    return { ...facts, fromAge: ageOfYear(cfg.spStartYear, ageNow), ageGiven: st.age, taxYear: ty, day: runs.spStartDate, dayWords: dayWords(localDay(parsed)), beforeStart: ty < timing.firstTaxYear };
+  }
+  const y = defaultSpYear(base);
+  // reached before the plan's first tax year: paid already, every year of the plan counts it whole (StatePensionStart.withSpDay)
+  const before = st.dayFrom === 'age' && st.day && +timing.firstTaxYear > 0 && st.day < timing.firstTaxYear + '-04-06';
+  if (before) {
+    const d = parseStatePensionDate(st.day);
+    return { ...facts, fromAge: st.age, ageGiven: st.age, taxYear: taxYearStartOf(d), day: st.day, dayWords: dayWords(localDay(d)), beforeStart: true };
+  }
+  return { ...facts, fromAge: y === 999 ? null : ageOfYear(y, ageNow), ageGiven: st.age, taxYear: y === 999 ? null : timing.firstTaxYear + y, day: null, dayWords: null, beforeStart: false };
+}
+
 /** The State Pension as the plan uses it (7.1): what every run reads from a date and a weekly amount, or the planner's fallback. */
 function spView(ss, timing, ageNow, { dateText, weekly, now }) {
   const parsed = dateText ? parseStatePensionDate(String(dateText)) : null;
@@ -100,17 +133,17 @@ function spView(ss, timing, ageNow, { dateText, weekly, now }) {
     const cfg = spSimConfigFromSettings({ ...ss, spStartDate: dateText, spWeeklyAmount: weekly, firstTaxYear: timing.firstTaxYear, shapeAgeNow: ageNow }, now);
     const ty = taxYearStartOf(parsed);
     const fromAge = ageOfYear(cfg ? cfg.spStartYear : 0, ageNow);
-    return { kind: isFull(weekly) ? 'full' : 'forecast', weekly, yearly: r2(weekly * 52), date: String(dateText), dateWords: dayWords(localDay(parsed)), fromAge, taxYear: ty, beforeStart: ty < timing.firstTaxYear, dated: true };
+    return { kind: isFull(weekly) ? 'full' : 'forecast', weekly, yearly: r2(weekly * 52), date: String(dateText), dateWords: dayWords(localDay(parsed)), fromAge, taxYear: ty, beforeStart: ty < timing.firstTaxYear, dated: true, ageFrom: 'date' };
   }
   if (weekly > 0) {
-    // a weekly amount with no date: the engine falls back to its yearly figure from the planner's default year (IncomeSchedule.defaultSpYear)
-    const y = defaultSpYear({ ...ss, shapeAgeNow: ageNow });
-    return { kind: isFull(weekly) ? 'full' : 'forecast', weekly, yearly: r2(weekly * 52), date: null, dateWords: null, fromAge: y === 999 ? null : ageOfYear(y, ageNow), taxYear: y === 999 ? null : timing.firstTaxYear + y, beforeStart: false, dated: false };
+    // a weekly amount with no date: counted from the age the plan gives it, from its day (F1c, undatedSp)
+    const u = undatedSp(ss, timing, ageNow, { weekly, yearly: 0, now });
+    return { kind: isFull(weekly) ? 'full' : 'forecast', weekly, yearly: r2(weekly * 52), date: null, dateWords: null, ...u, dated: false };
   }
   const legacy = num(ss.statePension) || 0;
   if (legacy > 0) {
-    const y = defaultSpYear({ ...ss, shapeAgeNow: ageNow });
-    return { kind: 'assumed', weekly: null, yearly: legacy, date: dateText ? String(dateText) : null, dateWords: null, fromAge: y === 999 ? null : ageOfYear(y, ageNow), taxYear: y === 999 ? null : timing.firstTaxYear + y, beforeStart: false, dated: false };
+    const u = undatedSp(ss, timing, ageNow, { weekly: 0, yearly: legacy, now });
+    return { kind: 'assumed', weekly: null, yearly: legacy, date: dateText ? String(dateText) : null, dateWords: null, ...u, dated: false };
   }
   return { kind: 'none', weekly: null, yearly: 0, date: dateText ? String(dateText) : null, dateWords: null, fromAge: null, taxYear: null, beforeStart: false, dated: false };
 }
@@ -408,11 +441,26 @@ const yearsWords = (n) => (n === 1 ? '1 year' : String(n) + ' years');
  */
 export function spLineOf(sp) {
   if (sp.kind === 'none') return { id: 'sp.none', slots: {} };
-  if (sp.kind === 'assumed') return { id: sp.fromAge != null ? 'sp.assumed' : 'sp.assumedNoAge', slots: { yearly: pounds(sp.yearly), age: sp.fromAge } };
+  // (F1c) with no date saved: where its age comes from (the law's for the person's age, or the one the plan was given) and
+  // the day it is counted from — never 6 April unless that is the day
+  const why = SP_AGE_WHY[sp.ageFrom] || null;
+  const day = !sp.dated && sp.dayWords && why && !sp.beforeStart && sp.fromAge != null ? { why, day: sp.dayWords, reach: sp.fromAge } : null;
+  if (sp.kind === 'assumed') {
+    if (day) return { id: 'sp.assumedDay', slots: { yearly: pounds(sp.yearly), age: sp.fromAge, ...day } };
+    return { id: sp.fromAge != null ? 'sp.assumed' : 'sp.assumedNoAge', slots: { yearly: pounds(sp.yearly), age: sp.fromAge } };
+  }
+  if (sp.beforeStart && !sp.dated && why) return { id: 'sp.beforeNoDate', slots: { yearly: pounds(sp.yearly), age: sp.ageGiven != null ? sp.ageGiven : sp.fromAge, why } };
   if (sp.beforeStart) return { id: 'sp.before', slots: { yearly: pounds(sp.yearly), date: sp.dateWords } };
-  if (sp.fromAge != null) return { id: sp.dated ? 'sp.paid' : 'sp.noDate', slots: { yearly: pounds(sp.yearly), age: sp.fromAge, year: taxYearLabel(sp.taxYear) } };
+  if (sp.fromAge != null && day) return { id: 'sp.noDate', slots: { yearly: pounds(sp.yearly), age: sp.fromAge, year: taxYearLabel(sp.taxYear), ...day } };
+  if (sp.fromAge != null) return { id: sp.dated ? 'sp.paid' : 'sp.noDateUsual', slots: { yearly: pounds(sp.yearly), age: sp.fromAge, year: taxYearLabel(sp.taxYear) } };
   return { id: 'sp.noDateNoAge', slots: { yearly: pounds(sp.yearly) } };
 }
+
+/** Where the age of a State Pension with no date saved comes from (F1c), in the words every page says. */
+export const SP_AGE_WHY = Object.freeze({
+  law: 'the State Pension age for your age as the law stands',
+  typed: 'the age your plan was given'
+});
 
 /** The derived figures (7.1), as line ids with their slots: from the facts as they would be saved, or as saved. */
 export function derivedLines(f) {

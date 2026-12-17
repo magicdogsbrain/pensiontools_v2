@@ -304,7 +304,7 @@ export function planDocumentHtml(doc, r = {}) {
   let as = table(['Assumption', 'Value'], [
     [startedAtLock(d) ? 'Plan started' : 'Plan starts', startText],
     ['Duration', esc(String(A.duration || '')) + ' years'],
-    ['State Pension', A.spStartDate ? esc(ukDate(A.spStartDate)) + ', ' + gbp(A.spWeeklyAmount) + '/week (' + gbp(A.spWeeklyAmount * 52) + '/yr)' : (assumedStatePensionWords(d.strategy?.p) ? esc(assumedStatePensionWords(d.strategy?.p)) : 'not entered')],
+    ['State Pension', A.spStartDate ? esc(ukDate(A.spStartDate)) + ', ' + gbp(A.spWeeklyAmount) + '/week (' + gbp(A.spWeeklyAmount * 52) + '/yr)' : (assumedStatePensionWords(d.strategy?.p) ? esc(assumedStatePensionWords(d.strategy?.p)) : undatedSpWords(A, d.strategy?.p) || 'not entered')],
     ['Tax bands (year 0)', 'PA ' + gbp(A.pa) + ' · basic-rate limit ' + gbp(A.brl) + ' · higher ' + gbp(A.hrl) + '. ' + POTS.modes[A.taxMode === 'frozen' ? 'frozen' : 'inflates']],   // the one sentence both views say (7.12.0)
     ['Decision tool CPI assumption', ((A.cpiDecision || 0) * 100).toFixed(0) + '% a year until each year\'s CPI is entered'],
     // An older document's extra ladder cash beside the cash years is not printed (7.4.2): no run counts it any more, so the
@@ -621,3 +621,14 @@ const fillSlotsMarked = (t, slots, marks) => String(t).split(/(\{\w+\})/).map((p
 }).join('');
 /** A sentence of the shared words with its {slots} filled. */
 const fillSlots = (t, slots) => String(t).replace(/\{(\w+)\}/g, (m, k) => (slots && slots[k] != null ? String(slots[k]) : m));
+
+/**
+ * (F1c) A weekly State Pension with no date saved, as the plan locked counts it (its run: from the age its count of the
+ * person's age reaches it): "£241.30/week (£12,548/yr) from age 68, no date saved". '' when the document cannot say.
+ */
+function undatedSpWords(A, p) {
+  const wk = +(A && A.spWeeklyAmount) || 0;
+  if (!(wk > 0) || !p || !(+p.spAnnual > 0) || !Number.isFinite(+p.spStartYear) || +p.spStartYear >= 99) return '';
+  const age = (+p.startAge || 0) + Math.max(0, +p.spStartYear || 0);
+  return gbp(wk) + '/week (' + gbp(wk * 52) + '/yr)' + (age > 0 ? (p.spPaidNow ? ', being paid' : ' from age ' + age) : '') + ', no date saved';
+}

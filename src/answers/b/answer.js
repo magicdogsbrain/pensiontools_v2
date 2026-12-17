@@ -905,6 +905,8 @@ export function answerB(inputs, env) {
       const lock = holder && open > atStop ? { untilAge: open } : null;
       return {
         who, sp: person.statePension.amount > 0, spAge: person.statePension.startAge, spDefault: (inp[who].statePension || {}).kind === 'full',
+        // (F1c) a saved plan's own State Pension age (env.statePensionAge): where it comes from, said in the words
+        spWhy: who === 'you' && env && env.statePensionAge && ['law', 'typed', 'date'].includes(env.statePensionAge.from) ? env.statePensionAge.from : null,
         spPaidAtStop: person.statePension.amount > 0 && person.statePension.startAge <= atStop,
         fs: fs.length > 0, fsAge: fs.length ? fs[0].startAge : null, fsPaidAtStop: fs.length > 0 && fs[0].startAge <= atStop,
         fsDefault: used.includes(who + '.finalSalary.has'), potDefault: used.includes(who + '.pot'),

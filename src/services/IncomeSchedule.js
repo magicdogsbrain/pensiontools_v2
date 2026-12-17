@@ -2,6 +2,7 @@
  * Pure income-schedule helpers shared by the engines and the Web Worker. No storage, no Firebase,
  * no DOM — anything here must be safe to import from a worker.
  */
+import { spStartOf } from './StatePensionStart.js';
 
 /**
  * Stepped income ("£60k until 72, £50k until 80, then £40k") compiled to the per-year targetSchedule
@@ -75,15 +76,13 @@ export function smileToSteps(steps, ageNow, { declineStart = 5, declineYears = 2
 }
 
 /**
- * Legacy SP start year when no SP date is set. If the plan knows the income-start age, assume
- * the State Pension arrives at 67 (plan year = 67 − start age) rather than the historic
- * "year 12" default — a 60-year-old retiree would otherwise see SP arrive at 72.
+ * The State Pension's plan year when no date is set (F1c: services/StatePensionStart.js spStartOf, the one reader): an age the
+ * person typed (statePensionYear, not the old default 12) stands; else, with an age recorded, the State Pension age for
+ * their age as the law stands (plan year = that age − start age); with none, 67 − start age as before (the historic
+ * "year 12" default is never a year).
  */
 export function defaultSpYear(settings) {
-  if (settings.statePensionYear != null && settings.statePensionYear !== 12) return settings.statePensionYear;
-  const start = +settings.shapeAgeNow || 0;
-  if (start > 0) return Math.max(0, 67 - start);
-  return settings.statePensionYear ?? 999;
+  return spStartOf({ ...(settings || {}), spStartDate: null }).year;
 }
 
 /**

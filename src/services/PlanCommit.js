@@ -24,6 +24,7 @@ import { DEFAULT_ISA_GROWTH, isIsaGrowth } from './IsaGrowth.js';
 import { simpleHash } from '../utils/MathUtils.js';
 import { generateDrawdownSchedule } from './DrawdownService.js';
 import { pensionLockOf } from './PensionLock.js';
+import { withSpDay } from './StatePensionStart.js';
 import { generateGlidepathSchedule } from './GlidepathService.js';
 import { ENGINE_VERSION } from '../strategies/version.js';
 import { switchStrategy, cleanParams, allowedKeys } from './StrategyState.js';
@@ -110,6 +111,19 @@ export function getDefaultDecisionSettings() {
  * @param {object} [currentDecision={}] - existing Decision settings to overlay onto
  * @returns {object} new Decision settings
  */
+/**
+ * (F1c) The Decision copy with the plan's State Pension day when it holds no date of its own: the one the plan's test counts
+ * from (StatePensionStart.withSpDay on the plan's Stress settings, which hold the person's age), so the yardstick counts the
+ * State Pension from that day too, never from 6 April or not at all. The copy itself when it has a date or nothing says one.
+ */
+function spDayOfRecord(s, stress, now) {
+  if (!stress || (s.spStartDate && +s.spWeeklyAmount > 0)) return s;
+  const fty = +s.firstTaxYear > 0 ? +s.firstTaxYear : +stress.firstTaxYear;
+  const sd = withSpDay({ ...stress, ...(fty > 0 ? { firstTaxYear: fty } : {}) }, now);
+  if (!sd || sd === stress || !sd.spStartDate || stress.spStartDate === sd.spStartDate) return s;
+  return { ...s, spStartDate: sd.spStartDate, spWeeklyAmount: sd.spWeeklyAmount };
+}
+
 /**
  * A key nobody gave (neither the Stress settings nor the Decision copy) is left out, never written as undefined: the store
  * refuses an undefined value, and a plan whose Settings were saved only where changed (step S) need not carry every key.
@@ -315,7 +329,7 @@ export const PLAN_OF_RECORD_CPI = 0.04;   // decision-side assumed CPI: slightly
 export function planOfRecordFor(s, now, { stress = null, partYear = null } = {}) {
   const assumedCpi = PLAN_OF_RECORD_CPI;
   const lived = +s.firstTaxYear > 0 ? Math.max(0, planYearOf(now, +s.firstTaxYear)) : 0;
-  const run = settingsAsSeenFromToday(s, lived);
+  const run = settingsAsSeenFromToday(spDayOfRecord(s, stress, now), lived);
   const closed = closedYearsOfRecord(s, stress, now);
   const schedOf = (y) => (y < closed ? 0 : Array.isArray(s.targetSchedule) && s.targetSchedule.length ? (+s.targetSchedule[Math.min(y, s.targetSchedule.length - 1)] || 0) : (+s.baseSalary || 0));
   const livedRows = Array.from({ length: lived }, (_, y) => ({ year: y, lived: true, sippDraw: Math.round(schedOf(y)) }));

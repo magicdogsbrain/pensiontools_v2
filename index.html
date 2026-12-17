@@ -2365,6 +2365,9 @@
                 </div>
 
                 <h3 style="margin-top: 24px;">This month's values — as your platform shows them</h3>
+                <!-- One entry a month: a paste fills the boxes and, on Save to History, is saved as the list with the record (src/ui/monthPasteUi.js). -->
+                <div class="row-flex" style="margin:0 0 8px;"><button type="button" class="secondary" id="entryPasteBtn" data-on-click="openPasteHoldings('month')">Paste from my platform</button></div>
+                <p class="hint" id="entryPasteNote" style="margin:0 0 8px;"></p>
                 <!-- The platform view (6.23, decision 10): pension total, of which cash, of which bond funds or gilts. Drawn by src/ui/monthlyEntry.js. -->
                 <div id="entryPlatform"></div>
                 <p class="hint" id="entryModeNote" style="margin:0 0 8px;"></p>
@@ -4303,6 +4306,7 @@
     import { typedLineOf, ordersOf as holdOrdersOf } from './src/answers/plan/hold.js';   // "Add a line" and the paste's orders: the simple view's readers (step F6)
     import { installKeepHandlers, transitionHeld, nameTransitionTab, installKeepTestHandlers, transitionKeepTest, keepLineHtml } from './src/ui/keepHoldingsUi.js'; import { installStressPanel } from './src/ui/stressPanelUi.js'; import { markFact, markWithin, tableAttr, cellAttr, asWhatIf } from './src/reading/mark.js'; import { markFieldBoxes, fieldAttrOf } from './src/reading/fields.js'; import { trackBusy } from './src/reading/busy.js';   // "Try the bad years" on the Scenarios page (7.9.0)
     import { parsePaste, matchRows, mergeLedger, categorise, applyPaste } from './src/services/HoldingsPaste.js';
+    import { installMonthPaste } from './src/ui/monthPasteUi.js';   // one entry a month: a paste on Monthly Entry is the month
     import { pastePreviewHtml } from './src/ui/components/HoldingsPasteView.js';   // every pasted line counts (6.23)
     import { CONTRACT_IDS } from './src/services/DecisionOverlay.js';   // the ways that pay by contract (one list)
     import { configureMonthlyEntry, resetMonthlyEntry, entryOptionsOf, readMonthlyEntry, openMonthlyEntry, confirmFundsIfLow, installMonthlyEntryHandlers } from './src/ui/monthlyEntry.js';   // the platform view of the monthly entry (6.23)
@@ -5636,7 +5640,7 @@
       try { if (!(await askBeforeMonthLocks(window._lifeStage || await refreshLifeStage()))) return; } catch (e) { /* stage optional */ }   // the first record locks the plan: a saver is asked first (once; 6.20.2)
 
       // The fill first (with its tick on), then this month or its batch: src/ui/monthFillEntry.js (3 Nov 2026). Every write goes through saveDecision.
-      const r = await monthEntry.save(currentDecision);
+      const r = await monthPaste.save(currentDecision, (d) => monthEntry.save(d));   // a paste that filled these figures goes with the record, and as the plan's list
       currentDecision = r.decision;   // this month as saved: worked out again after a fill
       await noteJourney();   // a first month locks the plan: its stage, dated, with the record (as the simple view's month)
       await repaintAfterWrite('record');   // what was worked out from the plan before this month goes
@@ -7172,18 +7176,15 @@
     };
     window.openPasteHoldings = async function (p = 'ss') {
       document.getElementById('pasteHoldingsOverlay')?.remove();
-      // Gilt rungs to match against: the plan document's order sheet, else the last strategy run's (a draft
-      // plan that has been stress-tested but not locked yet — 6.10.5).
-      // the plan document's orders only, as the simple view matches a paste (answers/plan/hold.js ordersOf; step F6): never a
-      // strategy's last run, which is not the plan
-      let orders = []; try { orders = holdOrdersOf(await getActiveScenarioAsStored()); } catch (e) { orders = []; }
-      window._pasteCtx = { p, orders, matched: null, wrapper: 'SIPP' };
+      // gilts matched against the plan document's orders only (answers/plan/hold.js ordersOf; step F6), never a strategy's last run; the saved list is what a paste merges into
+      let orders = [], saved = null; try { const sc = await getActiveScenarioAsStored(); orders = holdOrdersOf(sc); saved = sc && sc.holdings ? normaliseHoldings(sc.holdings) : null; } catch (e) { orders = []; }
+      window._pasteCtx = { p, orders, matched: null, wrapper: 'SIPP', saved: saved || emptyHoldings(), everything: false };
       const ov = document.createElement('div'); ov.id = 'pasteHoldingsOverlay';
       ov.style.cssText = 'position:fixed;inset:0;z-index:1300;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px;';
       ov.innerHTML = '<div class="card" style="max-width:900px;width:100%;">'
-        + '<h2 style="margin-top:0;">' + (p === 'hold' ? 'Paste what you hold' : 'Paste a list to test') + '</h2>'
-        + '<p class="hint">Open your platform\'s holdings page (or its export), select the table, copy, and paste it below. Any layout works: the tool looks for a name, units, value, and a SEDOL or ticker. Nothing you paste leaves this browser; ' + (p === 'hold' ? 'the resulting list is saved with your plan as what you hold.' : 'the resulting list becomes the funds this strategy is tested on — it does not change what you hold, and is kept only when you Save Settings.') + '</p>'
-        + '<div class="row-flex" style="margin-bottom:6px;"><label class="hint" style="display:flex;flex-direction:column;gap:2px;">' + (p === 'hold' ? 'These holdings are in' : 'Treat this list as held in') + '<select id="pasteWrapper" style="width:160px;"><option value="SIPP" selected>SIPP / pension</option><option value="ISA">ISA</option><option value="GIA">Taxable account (GIA)</option>' + (p === 'hold' ? '<option value="CASH">Bank cash</option>' : '') + '</select></label></div>'
+        + '<h2 style="margin-top:0;">' + (p === 'month' ? 'Paste from my platform' : p === 'hold' ? 'Paste what you hold' : 'Paste a list to test') + '</h2>'
+        + '<p class="hint">Open your platform\'s holdings page (or its export), select the table, copy, and paste it below. Any layout works: the tool looks for a name, units, value, and a SEDOL or ticker. Nothing you paste leaves this browser; ' + (p === 'month' ? 'the paste fills this month\'s figures, and Save to History saves the list with the month\'s record as what you hold.' : p === 'hold' ? 'the resulting list is saved with your plan as what you hold.' : 'the resulting list becomes the funds this strategy is tested on — it does not change what you hold, and is kept only when you Save Settings.') + '</p>'
+        + '<div class="row-flex" style="margin-bottom:6px;"><label class="hint" style="display:flex;flex-direction:column;gap:2px;">' + (p === 'hold' || p === 'month' ? 'These holdings are in' : 'Treat this list as held in') + '<select id="pasteWrapper" style="width:160px;"><option value="SIPP" selected>SIPP / pension</option><option value="ISA">ISA</option><option value="GIA">Taxable account (GIA)</option>' + (p === 'hold' ? '<option value="CASH">Bank cash</option>' : '') + '</select></label></div>'
         + '<textarea id="pasteText" rows="8" style="width:100%;font-family:monospace;font-size:12px;" placeholder="Investment,Units,Value&#10;Vanguard FTSE All-World UCITS ETF,500,£52,600.00&#10;Treasury 0.125% I/L 22/03/2030,35000,£38,584.00"></textarea>'
         + '<div class="row-flex" style="margin-top:8px;"><button type="button" data-on-click="previewPasteHoldings()">Preview</button><button type="button" class="secondary" data-on-click="document.getElementById(\'pasteHoldingsOverlay\').remove()">Cancel</button></div>'
         + '<div id="pastePreview" style="margin-top:10px;"></div></div>';
@@ -7195,20 +7196,21 @@
       const text = document.getElementById('pasteText')?.value || '';
       const wrapper = document.getElementById('pasteWrapper')?.value || 'SIPP';
       const parsed = parsePaste(text);
-      const matched = matchRows(parsed.rows, { orders: ctx.orders, wrapper });
-      ctx.matched = matched; ctx.wrapper = wrapper;
+      const matched = monthPaste.remembered(ctx, matchRows(parsed.rows, { orders: ctx.orders, wrapper }), wrapper, window._holdingsDraft);   // an answer given before for a line on the saved list, taken again
+      ctx.matched = matched; ctx.wrapper = wrapper; ctx.everything = false;
       ctx.parsed = parsed;
       paintPastePreview();
     };
     // Every pasted line counts (6.23): the preview asks "What is this?" for a line it cannot recognise, and says what was left out and why.
     function paintPastePreview() {
       const ctx = window._pasteCtx; const box = document.getElementById('pastePreview'); if (!ctx || !box) return;
-      const ledger = ctx.p === 'hold' ? ((window._holdingsDraft && window._holdingsDraft.lines) || []) : funds(ctx.p);
-      box.innerHTML = pastePreviewHtml({ parsed: ctx.parsed, matched: ctx.matched, merged: ctx.matched.length ? mergeLedger(ledger, ctx.matched, { wrapper: ctx.wrapper }) : null, wrapper: ctx.wrapper, target: ctx.p === 'hold' ? 'hold' : 'test' });
+      const ledger = ctx.p === 'month' ? (ctx.saved.lines || []) : ctx.p === 'hold' ? ((window._holdingsDraft && window._holdingsDraft.lines) || []) : funds(ctx.p);
+      box.innerHTML = pastePreviewHtml({ parsed: ctx.parsed, matched: ctx.matched, merged: ctx.matched.length ? mergeLedger(ledger, ctx.matched, { wrapper: ctx.wrapper }) : null, wrapper: ctx.wrapper, target: ctx.p === 'month' ? 'month' : ctx.p === 'hold' ? 'hold' : 'test', everything: !!ctx.everything });
     }
+    const monthPaste = installMonthPaste(window, document, { paint: () => paintPastePreview(), persist: (rec, src) => persistHoldings(rec, src), toast: showToast, setEntryMode: (m) => window.setEntryMode && window.setEntryMode(m) });
     window.setPasteCategory = function (i, key) { const ctx = window._pasteCtx; if (!ctx || !ctx.matched || !ctx.matched[i]) return; ctx.matched[i] = key ? categorise(ctx.matched[i], key) : { ...ctx.matched[i], category: null, subClass: null, match: { ...ctx.matched[i].match, kind: 'none', subClass: null } }; paintPastePreview(); };
     window.applyPasteHoldings = async function () {
-      const ctx = window._pasteCtx; if (!ctx || !ctx.matched) return;
+      const ctx = window._pasteCtx; if (!ctx || !ctx.matched) return; if (ctx.p === 'month') return monthPaste.fill(ctx);
       if (ctx.p === 'hold') {
         // What you hold: saved straight to the plan record (6.13.0) — no Save Settings, no lock involved. The paste applied
         // is HoldingsPaste.applyPaste's (6.43.0): the rows as previewed, the person's answers by line, merged and stamped.

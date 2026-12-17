@@ -148,7 +148,8 @@ describe('the planner marks the record made with the tick through its one write 
     expect(html.match(/currentDecision\.entered = entry\.entered;/g)).toHaveLength(2);
     // the save flow moved out of the page script (3 Nov 2026: the missed months filled in): the batch's loop is in
     // src/ui/monthFillEntry.js, still marking its first record alone; tests/monthFillEntry.test.js drives it with the tick on and off
-    expect(html).toContain('await monthEntry.save(currentDecision);');
+    // (one-entry round) through src/ui/monthPasteUi.js save, which hands the record (with a pasted list, when there is one) to it
+    expect(html).toContain('await monthPaste.save(currentDecision, (d) => monthEntry.save(d));');
     expect(save).toContain('await deps.save({ ...current, date, month: date, paidAhead: j === 0 && !!current.paidAhead });');
   });
 });

@@ -130,7 +130,25 @@ export function recordOf(decision, settings = null) {
   if (decision.filledIn === true) { r.filledIn = true; r.filledInOn = decision.filledInOn; }
   if (decision.fromSetUp === true) r.fromSetUp = true;
   if (settings) r.settingsChecksum = decisionSettingsChecksum(settings);
+  // (one-entry round) a month saved from a paste keeps the list as it was saved with it (HoldingsRecord.listAtRecord reads it)
+  if (decision.list && typeof decision.list === 'object' && Array.isArray(decision.list.lines) && decision.list.lines.length) r.list = decision.list;
   return r;
+}
+
+/** How many of the newest records keep the list saved with them: a year and a month of them (the plan is one stored document). */
+export const LISTS_KEPT = 13;
+
+/**
+ * (one-entry round) A history with the lists saved with records kept on the newest LISTS_KEPT records that have one; an
+ * older record's list is taken off (the record keeps its totals, and is read from them alone, as a record with no list).
+ * The same array when nothing is taken off.
+ */
+export function withListsKept(history) {
+  const h = Array.isArray(history) ? history : [];
+  const withList = h.filter((r) => r && r.list).map((r) => String(r.date || '')).sort();
+  if (withList.length <= LISTS_KEPT) return h;
+  const from = withList[withList.length - LISTS_KEPT];
+  return h.map((r) => (r && r.list && String(r.date || '') < from ? (({ list, ...rest }) => rest)(r) : r));
 }
 
 /** addHistoryRecord's list: the record's month replaced when it is there, else added; in date order. A new list. */
@@ -139,7 +157,7 @@ export function historyWith(history, record) {
   const i = list.findIndex((h) => h.date === record.date);
   if (i >= 0) list[i] = record; else list.push(record);
   list.sort((a, b) => a.date.localeCompare(b.date));
-  return list;
+  return withListsKept(list);
 }
 
 /** recalculateIsaSavingsUsed: the year's ISA used is the sum of its records' ISA draws; a year with no settings gets the defaults. A new map. */

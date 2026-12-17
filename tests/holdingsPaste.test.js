@@ -113,7 +113,7 @@ describe('matching and merging', () => {
     expect(vwrp.ocf).toBe(0.22);            // kept
     expect(vwrp.units).toBe(500);
     expect(r.updated.length).toBe(1);
-    expect(r.added.map((a) => a.ticker)).toEqual(['TR29', 'TR30', 'CSH2']);
+    expect(r.added.map((a) => a.ticker)).toEqual(['TR29', 'TR30', null]);   // a cash line is cash: no fund code from its name (one-entry round)
     expect(r.added[0]).toMatchObject({ kind: 'gilt', units: 36000, sedol: 'B3D4RD5', subClass: 'indexLinked' });
     expect(r.unseen.map((u) => u.ticker)).toEqual(['IGLT']);
     expect(r.ledger.find((l) => l.wrapper === 'ISA').value).toBe(60000);   // other wrappers untouched
@@ -235,12 +235,16 @@ describe('a plain cash line is known by its name in its account (6.55.0)', () =>
     expect(isa.added).toHaveLength(1);                          // the ISA's cash is not the SIPP's
     expect(isa.ledger.find((l) => l.wrapper === 'SIPP').value).toBe(100000);
   });
-  it('a cash line pasted before (with the stand-in ticker) is updated by name when pasted again', () => {
+  it('a cash line is added with no code, and updated by name when pasted again; one pasted before with the stand-in ticker keeps it', () => {
     const first = paste(ONE, 'SIPP');
-    expect(first.added.map((l) => [l.ticker, l.kind])).toEqual([['CSH2', 'cash']]);
+    expect(first.added.map((l) => [l.ticker, l.kind])).toEqual([[null, 'cash']]);   // no fund code from its name (one-entry round)
     const again = paste(ONE.replace('110,000.00', '112,500.00'), 'SIPP', first.ledger);
     expect([again.added.length, again.updated.length, again.ledger.length]).toEqual([0, 1, 1]);
-    expect(again.ledger[0]).toMatchObject({ ticker: 'CSH2', value: 112500 });
+    expect(again.ledger[0]).toMatchObject({ ticker: null, value: 112500 });
+    const before = [{ ...first.ledger[0], ticker: 'CSH2' }];
+    const over = paste(ONE.replace('110,000.00', '112,500.00'), 'SIPP', before);
+    expect([over.added.length, over.updated.length, over.ledger.length]).toEqual([0, 1, 1]);
+    expect(over.ledger[0]).toMatchObject({ ticker: 'CSH2', value: 112500 });
   });
   it('two cash accounts are never merged: pasted together they are two lines, and pasted again each updates its own', () => {
     const first = paste(TWO, 'CASH');

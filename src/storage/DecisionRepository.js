@@ -30,6 +30,7 @@ import {
 import { decisionSettingsAsRead, planLocked, settingsWithPatch } from '../services/DraftDecision.js';
 import { todayOf } from '../reading/clock.js';
 import { onPlanCopyStale } from './planCopies.js';
+import { withListsKept } from '../services/MonthDecision.js';
 import { defaultTaxYearConfig } from '../models/TaxYear.js';
 import { PlanLockedError, isPlanLockedError, lockedWriteRefusal, lockedSettingsToWrite } from '../services/LockedPlanGuard.js';
 
@@ -550,6 +551,7 @@ export async function addHistoryRecord(record) {
     db.history.push(record);
   }
   db.history.sort((a, b) => a.date.localeCompare(b.date));
+  db.history = withListsKept(db.history);   // the lists saved with records: the newest year's kept (MonthDecision.withListsKept)
 
   // Save the full history array to the scenario
   await saveActiveHistory(db.history);

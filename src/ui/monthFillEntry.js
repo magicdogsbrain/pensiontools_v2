@@ -226,7 +226,7 @@ export function createMonthEntry(deps) {
       if (filled.length) {
         // this month again, now the months before it are on record; the panel is redrawn so what is shown is what is saved,
         // and what moved since the Calculate the person read is said in the line and the toast (recalcWords)
-        current = await deps.calc(decision.date, equity, bond, cash); current.entered = entered; current.paidAhead = decision.paidAhead;
+        current = await deps.calc(decision.date, equity, bond, cash); current.entered = entered; current.paidAhead = decision.paidAhead; if (decision.list) current.list = decision.list;
         recalc = recalcWords(decision, current);
         if (deps.renderPanel) deps.renderPanel(current);
       }

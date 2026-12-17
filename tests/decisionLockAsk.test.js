@@ -157,8 +157,9 @@ describe('index.html: the Decision tool asks before the month that would lock, a
     const ask = f.indexOf('askBeforeMonthLocks(');
     expect(ask).toBeGreaterThan(0);
     // the writes moved into src/ui/monthFillEntry.js (3 Nov 2026): the shell's one call to it is the write, and every record it makes goes through saveDecision
-    expect(f.indexOf('await monthEntry.save(')).toBeGreaterThan(0);
-    expect(ask).toBeLessThan(f.indexOf('await monthEntry.save('));
+    // (one-entry round) handed through src/ui/monthPasteUi.js save, which adds a pasted list to the record
+    expect(f.indexOf('await monthPaste.save(currentDecision, (d) => monthEntry.save(d))')).toBeGreaterThan(0);
+    expect(ask).toBeLessThan(f.indexOf('await monthPaste.save('));
   });
   // retaken in step F5 (lead4.md D18): the full lock is the simple view's one write path (src/ui/lockWrite.js over
   // answers/plan/lock.js lockPatch): the seed, the flags, the plan of record, the document and the journey in ONE write

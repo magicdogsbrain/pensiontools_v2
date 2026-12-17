@@ -432,7 +432,10 @@ export function mergeLedger(ledger, matched, { wrapper = 'SIPP' } = {}) {
     if (idx < 0 && !cash && !ticker && !m.sedol) idx = out.findIndex(byName);
     // No `undefined` values: Firestore refuses them and the whole settings save fails (6.10.5). A cash line updated keeps
     // its own ticker (none, for a line typed as cash): the stand-in is never its identity.
-    const line = { ticker: (cash || !ticker) && idx >= 0 ? (out[idx].ticker ?? null) : ticker, name: m.match.name || m.name || '', wrapper, value: m.value != null ? m.value : (idx >= 0 ? out[idx].value : 0), units: m.units != null ? m.units : (idx >= 0 ? (out[idx].units ?? null) : null), sedol: m.match.sedol || m.sedol || null };
+    // a cash line read by its name (matchRows gives it the money-market stand-in's ticker) is cash, never that fund: no ticker
+    // but the row's own (one-entry round); a line updated keeps its own, as before
+    const ownTicker = cash ? (m.ticker && up(m.ticker) !== CASH_STAND_IN ? up(m.ticker) : null) : ticker;
+    const line = { ticker: (cash || !ticker) && idx >= 0 ? (out[idx].ticker ?? null) : ownTicker, name: m.match.name || m.name || '', wrapper, value: m.value != null ? m.value : (idx >= 0 ? out[idx].value : 0), units: m.units != null ? m.units : (idx >= 0 ? (out[idx].units ?? null) : null), sedol: m.match.sedol || m.sedol || null };
     const sc = m.match.subClass || (idx >= 0 ? out[idx].subClass : null); line.subClass = sc || null;   // null, never missing: a "don't know" line is on the record, unplaced (6.23)
     const kind = m.match.kind === 'gilt' ? 'gilt' : m.match.kind === 'cash' ? 'cash' : null; if (kind) line.kind = kind;
     if (m.countAs) line.countAs = m.countAs;   // how the person said the line is counted (one company's shares, say)
@@ -456,11 +459,38 @@ export function mergeLedger(ledger, matched, { wrapper = 'SIPP' } = {}) {
  * @param {{ today: string|Date, orders?: Array }} o   the day of the write; the plan document's order sheet to match gilts against
  * @returns {{ record, matched, added, updated, unseen, skipped }}  `unseen`: lines of that wrapper the paste did not mention (sold?) — never removed here
  */
-export function applyPaste(record, rows, answers = {}, wrapper = 'SIPP', { today, orders = [] } = {}) {
-  const matched = matchRows(Array.isArray(rows) ? rows : [], { orders: Array.isArray(orders) ? orders : [], wrapper }).map((r) => {
-    const key = answers && answers[r.line];
+export function applyPaste(record, rows, answers = {}, wrapper = 'SIPP', { today, orders = [], everything = false } = {}) {
+  const read = matchRows(Array.isArray(rows) ? rows : [], { orders: Array.isArray(orders) ? orders : [], wrapper });
+  const said = { ...rememberedAnswersOf(record, read, wrapper), ...(answers || {}) };
+  const matched = read.map((r) => {
+    const key = said[r.line];
     return r.match && r.match.kind === 'none' && key && categoryChoicesFor(r).some((c) => c.key === key) ? categorise(r, key) : r;
   });
   const merged = mergeLedger(holdingsLines(record), matched, { wrapper });
-  return { record: holdingsWith(record, { kind: 'merge', lines: merged.ledger, source: 'paste' }, { today }), matched, added: merged.added, updated: merged.updated, unseen: merged.unseen, skipped: merged.skipped };
+  // (one-entry round) "This paste is everything in this account": the account's lines the paste did not name are taken off
+  const dropped = everything ? merged.unseen : [];
+  const lines = dropped.length ? merged.ledger.filter((l) => !dropped.includes(l)) : merged.ledger;
+  return { record: holdingsWith(record, { kind: 'merge', lines, source: 'paste' }, { today }), matched, added: merged.added, updated: merged.updated, unseen: everything ? [] : merged.unseen, dropped, skipped: merged.skipped };
 }
+
+/**
+ * (one-entry round) The answers to "What is this?" already given for a line on the saved list: a pasted row the tool cannot
+ * read by itself, of the same account, that names a line on the list said as something (one company's shares, very volatile,
+ * or a class) is taken as that again, so nothing is asked twice. { [row.line]: key } for those rows; rows read by
+ * themselves (a gilt, a catalogue fund, cash) are not in it.
+ */
+export function rememberedAnswersOf(record, matched, wrapper = 'SIPP') {
+  const w = String(wrapper || 'SIPP').toUpperCase();
+  const saved = holdingsLines(record).filter((l) => l && String(l.wrapper || 'SIPP').toUpperCase() === w && l.kind !== 'gilt');
+  const out = {};
+  for (const r of Array.isArray(matched) ? matched : []) {
+    if (!r || !r.match || r.match.kind !== 'none') continue;
+    const l = saved.find((x) => (r.sedol && x.sedol && up(x.sedol) === up(r.sedol)) || sameHolding(x.name, r.name));
+    if (!l) continue;
+    const key = l.countAs ? l.countAs : l.kind === 'cash' ? 'cash' : savedClassKey(l.subClass);
+    if (key && categoryChoicesFor(r).some((c) => c.key === key)) out[r.line] = key;
+  }
+  return out;
+}
+/** The answer a saved line's sub-class stands for: the choice with that sub-class, else none. */
+const savedClassKey = (sub) => { const c = CATEGORY_CHOICES.find((x) => x.subClass && x.subClass === sub); return c ? c.key : null; };

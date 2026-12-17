@@ -13,7 +13,7 @@
  *   whyNotSentence(why, basis, extra)          why the plan is not run, in one sentence
  *   wherePlanTypedHtml()                       where the two changes are typed, to make them part of a plan
  */
-import { leftText, pctText, CHANCE_BARS } from '../services/OneAnswer.js';
+import { leftText, pctText, CHANCE_BARS, chancePct } from '../services/OneAnswer.js';
 import { PRICES, OLDEST } from '../answers/plan/bought.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -126,7 +126,7 @@ export function quoteFactListHtml() {
 }
 
 const lastsLabel = (f) => (f.kind === 'cut' ? 'Income paid in full to ' : 'The money lasts to ') + f.toAge;
-const lastsValue = (f) => 'in ' + n0(f.lastN) + ' of ' + n0(f.futures) + ' futures (' + pctText(f.chancePct, 1, CHANCE_BARS) + ')';
+const lastsValue = (f) => 'in ' + n0(f.lastN) + ' of ' + n0(f.futures) + ' futures (' + chancePct(f.chancePct) + ')';
 const cutValue = (f) => n0(f.cut.n) + ' of ' + n0(f.cut.of) + (f.cut.n > 0 && f.cut.perYear > 0 ? ', typically ' + gbp(f.cut.perYear) + ' a year' : '');
 
 /** The rows of the two sides: [label, as it is, with it bought]. */
@@ -154,7 +154,7 @@ export function sidesSentence(asIs, res) {
   // a count the same on both sides says so after its noun ("in 980 of 1,000 futures on both sides")
   const count = (x, y, noun) => (x === y ? x + noun + ' on both sides' : x + ' rather than ' + y + noun);
   let s = 'With this bought, ' + what + ' in ' + count(n0(b.lastN), n0(a.lastN), ' of ' + n0(a.futures) + ' futures');
-  if (b.lastN === a.lastN && b.chancePct !== a.chancePct) s += ' (' + pctText(b.chancePct, 1, CHANCE_BARS) + ' rather than ' + pctText(a.chancePct, 1, CHANCE_BARS) + ')';
+  if (b.lastN === a.lastN && b.chancePct !== a.chancePct) s += ' (' + chancePct(b.chancePct) + ' rather than ' + chancePct(a.chancePct) + ')';
   s += '; a poor future leaves ' + pair(leftText(b.bad), leftText(a.bad)) + ', a middle one ' + pair(leftText(b.mid), leftText(a.mid)) + ' and a good one ' + pair(leftText(b.good), leftText(a.good));
   s += '; income was cut in ' + count(n0(b.cut.n), n0(a.cut.n), ' futures');
   const before = new Map((res.floorAsIs || []).map((x) => [x.k, x.net]));

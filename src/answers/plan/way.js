@@ -20,7 +20,7 @@ import { marketLabel } from '../../reading/marketPlain.js';
 import { FACT, factId } from '../../reading/facts.js';
 import { wayCannotText, wayFactIds, wayFiguresOf, boughtWhenOf, BOUGHT_WORDS } from '../../reading/ways.js';
 import { planHasFigures } from '../../services/PlanFigures.js';
-import { futuresOutOfTen, pctText, CHANCE_BARS, rankWays } from '../../services/OneAnswer.js';
+import { futuresOutOfTen, pctText, CHANCE_BARS, rankWays, chancePct } from '../../services/OneAnswer.js';
 import { restoredParamsFor, switchPatch } from '../../services/PlanCommit.js';
 import { get, applyPatch, safeSettings, safeTiming } from './about.js';
 import { pounds } from './income.js';
@@ -124,7 +124,7 @@ export function wayOf(entries, id, { today } = {}) {
     noFigures: !planHasFigures(plan),
     runKey: readonly || !planHasFigures(plan) ? null : runKeyOf(plan),
     stash, cuts: cutsOfSettings(ss),
-    document: docShare == null ? null : { share: docShare, words: futuresOutOfTen(docShare).words, chance: pctText(docShare * 100, 1, CHANCE_BARS).replace(/%$/, ''), lockedOn: dayWords(doc.lockedAt || lockedAtOf(plan)) }
+    document: docShare == null ? null : { share: docShare, words: futuresOutOfTen(docShare).words, chance: chancePct(docShare * 100).replace(/%$/, ''), lockedOn: dayWords(doc.lockedAt || lockedAtOf(plan)) }
   };
 }
 
@@ -161,7 +161,7 @@ export function checkDials(id, typed, base = {}) {
 
 // ---- the cards ----------------------------------------------------------------------------------------------------------------
 
-const chanceOf = (a) => pctText(a.chancePct, 1, CHANCE_BARS).replace(/%$/, '');
+const chanceOf = (a) => chancePct(a.chancePct).replace(/%$/, '');
 
 /** The lines of one way's figures (a wayResult), as ids into copy/way.js card with slots. */
 export function cardLines(w, { endAge = null, current = false, atStop = null } = {}) {

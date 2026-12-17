@@ -1177,7 +1177,11 @@ function boughtOnLives(strategyId, r, p, configs) {
   const terms = out.map((x) => x.terminal);
   r.survivedMc = out.map((x) => x.survived);
   r.futuresMc = { ...f, failYear: out.map((x) => (x.survived ? null : x.failYear)), terminal: terms,
-    ...(Array.isArray(f.unpaid) ? { unpaid: out.map((x) => (x.survived ? null : x.unpaid)) } : {}) };
+    ...(Array.isArray(f.unpaid) ? { unpaid: out.map((x) => (x.survived ? null : x.unpaid)) } : {}),
+    // (7.35.0) the report of how short each future was (shortReportOf) is the way's own walk in future i: a life that cannot
+    // buy the way never walked it, so its report is none (until now it kept future i's, so a count of the futures short by
+    // some pound took in lives already counted as short from the start). A report only: no figure above moves.
+    ...(Array.isArray(f.shortBy) ? { shortBy: f.shortBy.map((x, i) => (buys[i] ? x : null)) } : {}) };
   delete r.futuresMc.cutReal;
   r.ruin = { ...(r.ruin || {}), mc: 100 * out.filter((x) => !x.survived).length / runs };
   r.n = { ...(r.n || {}), mc: runs };

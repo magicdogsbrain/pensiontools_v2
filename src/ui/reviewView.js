@@ -11,7 +11,7 @@
  */
 import { inShortOf, monthWords, dayWords, monthsAt, LEVELS, testWordsOf, saverSentenceOf, roundMoney, paysRecordWords } from '../services/Review.js';
 import { countSentenceOf, yearsPaidWords, closedShortWords, shortTimingWords, cannotRowWords, howShortWords } from './fromHereView.js';
-import { pctText, CHANCE_BARS, leftText } from '../services/OneAnswer.js';
+import { pctText, CHANCE_BARS, chancePct, leftText } from '../services/OneAnswer.js';
 import { barChartSvg, lineChartSvg, linesChartSvg } from './lineChart.js';
 import { incomeLayersSvg } from './incomeLayersGraphic.js';
 import { timelineHtml } from './lifeTimelineView.js';
@@ -34,7 +34,7 @@ const pounds = (v) => '£' + Math.round(Math.abs(+v || 0)).toLocaleString('en-GB
 const rounded = (v) => pounds(roundMoney(v));
 const n0 = (v) => Math.round(+v || 0).toLocaleString('en-GB');
 const d1 = (v) => (Math.round((+v || 0) * 10) / 10).toLocaleString('en-GB', { maximumFractionDigits: 1 });
-const pc = (v) => pctText(v, 1, CHANCE_BARS);
+const pc = (v) => chancePct(v);   // (7.35.0) the one way a chance is said (OneAnswer.chancePct)
 const points = (d) => { const a = Math.abs(d); const s = (Math.round(a * 10) / 10).toLocaleString('en-GB', { maximumFractionDigits: 1 }); return a < 0.05 ? 'no change' : s + (s === '1' ? ' point ' : ' points ') + (d > 0 ? 'higher' : 'lower'); };
 const POT_NAMES = { pension: 'Pension', isa: 'ISA', gia: 'Taxable account', diversifiers: 'Diversifiers', all: 'All pots' };
 const STAGE_PHRASE = { saving: 'still saving', drawing: 'living on it', closed: 'closed', new: 'getting started' };

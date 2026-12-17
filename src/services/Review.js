@@ -36,7 +36,7 @@ import { pathDocOf, checkInsOf, whatChanged } from '../answers/plan/checkIn.js';
 import { dismissedOf } from '../answers/plan/tasks.js';
 import { monthlyNet } from '../answers/plan/spend.js';
 import { dbStartAgeOf } from '../ui/dbStartSetting.js';
-import { pctText, CHANCE_BARS } from './OneAnswer.js';
+import { pctText, CHANCE_BARS, chancePct } from './OneAnswer.js';
 import { lockLogOf, mixChanged, mixWordsOf } from './WayChange.js';
 import { heldTodayOf } from './HeldToday.js';
 import { CONTRACT_IDS } from './ContractWays.js';
@@ -605,7 +605,7 @@ export function saverSentenceOf(t) {
   // the aim as the saver's verdict carries it: already in words ("£2,210"), or a figure
   const amount = typeof t.aim === 'string' && /£\d/.test(t.aim) ? t.aim : +t.aim > 0 ? pounds(t.aim) : null;
   const aim = amount ? amount + ' a month' + (num(t.age) != null ? ' from ' + t.age : '') : 'your plan';
-  return 'Saving as you are, the test of your saving and drawing years together gives ' + aim + ' a ' + pctText(+t.chance, 1, CHANCE_BARS) + ' chance, counted by how long people live' + (SAVER_BAND_WORDS[t.band] ? ': ' + SAVER_BAND_WORDS[t.band] : '') + '.';
+  return 'Saving as you are, the test of your saving and drawing years together gives ' + aim + ' a ' + chancePct(+t.chance) + ' chance, counted by how long people live' + (SAVER_BAND_WORDS[t.band] ? ': ' + SAVER_BAND_WORDS[t.band] : '') + '.';
 }
 
 /**

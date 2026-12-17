@@ -59,15 +59,17 @@ test.describe('7.26.2: a gilt ladder chosen while still saving, without an accou
       await noSideways(page);
     });
 
-    let chance = null;
+    let chance = null, said = null;
     await test.step('the Stress tester: the same pot in its words; its run gives the count', async () => {
       await openPlanner(page, 'test');
       await expect(page.locator('#mcStartSummary')).toContainText('every run buys the ladder when you stop, from £798,000 — your pension, £798,000 in the middling case', { timeout: 45_000 * CI_FACTOR });
       await page.locator('#stress-content button[data-on-click="runMonteCarloUI()"]').click();
       const card = page.locator('#stress-content .card').filter({ has: page.locator('[data-result-heroes]') }).first();
       await expect(card).toBeVisible({ timeout: 180_000 * CI_FACTOR });
-      const m = /^(\d+(?:\.\d)?)%$/m.exec(await card.innerText());
+      // (7.35.0) a chance is said one way on every page (OneAnswer.chancePct): one decimal place
+      const m = /^(\d+\.\d)%$/m.exec(await card.innerText());
       expect(m, 'the headline chance').not.toBeNull();
+      said = m[1];
       chance = +m[1];
       expect(chance).toBeGreaterThan(0);
       expect(chance).toBeLessThan(100);   // bought from a pot about 86 times too big, every future lasted
@@ -80,8 +82,8 @@ test.describe('7.26.2: a gilt ladder chosen while still saving, without an accou
       const wide = page.viewportSize().width >= 900;
       await (wide ? page.locator('nav.tabs .tab[data-tab="review"]') : page.locator('#mobileTabBar [data-mtab="review"]')).click();
       const body = page.locator('#reviewBody');
-      // the Review gives the share to one decimal place (81.0%); the Stress tester's headline may drop a final .0
-      await expect(body).toContainText(new RegExp('That is ' + String(chance).replace('.', '\\.') + '(?:\\.0)?% of the futures'), { timeout: 180_000 * CI_FACTOR });
+      // the same share, said the same way as the Stress tester's headline
+      await expect(body).toContainText('That is ' + said + '% of the futures', { timeout: 180_000 * CI_FACTOR });
       await expect(body).toContainText(`pays in full to 95 in ${Math.round(chance * 10)} of 1,000 futures`);
       await expect(body).toContainText('the pots when work stops are not enough to buy this way of drawing, so nothing is bought and they count as short from the start, at 58.');
       await expect(body).not.toContainText('the test above is');

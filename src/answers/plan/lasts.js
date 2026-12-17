@@ -21,7 +21,7 @@
 import { DRAWDOWN_DEFAULTS, SIMULATION_DEFAULTS } from '../../constants.js';
 import { ON_COURSE_SHARE } from '../../services/OnCourse.js';
 import { PROTECTION_ESCALATE_MONTHS } from '../../services/ProtectionStrategy.js';
-import { oneAnswer, futuresOutOfTen, pctText, CHANCE_BARS, boldConsequenceOf } from '../../services/OneAnswer.js';
+import { oneAnswer, futuresOutOfTen, pctText, CHANCE_BARS, boldConsequenceOf, chancePct } from '../../services/OneAnswer.js';
 
 export { boldConsequenceOf };
 import { LEVEL_FAILS20, verdictAtLevel } from '../shared/rules.js';
@@ -444,7 +444,7 @@ export function verdictOf(result, saved, { level = null, chance = null } = {}) {
     // (7.12.0) a plan still saving: the headline is the saving chance; the line under it says every figure below starts from
     // the middling pot when work stops (`saved.atStop`), so the two measures are never read as one
     sub: contract ? { id: middleNoBuy ? 'lasts.subContractBought' : 'lasts.subContract', slots: { years: String(years), toAge } } : wb && a.chanceFrom === 'saving' ? { id: saved && saved.atStop ? 'lasts.subFromStop' : 'lasts.subFromStopNoPot', slots: { words: wb.sub.slots.words, pot: saved && saved.atStop ? moneyK(saved.atStop) : '' } } : wb ? wb.sub
-      : { id: 'lasts.sub', slots: { pct: pctText(a.chancePct, 1, CHANCE_BARS).replace(/%$/, ''), futures: n0(a.futures), histories: n0(a.histories), years: String(years), toAge } },
+      : { id: 'lasts.sub', slots: { pct: chancePct(a.chancePct).replace(/%$/, ''), futures: n0(a.futures), histories: n0(a.histories), years: String(years), toAge } },
     rows, strategyId: result.strategyId || null,
     ...(closedShort ? { closedShort } : {}),
     history: { worst, named, histRanOut: n0(a.histRanOutN), failKind: a.failKind, histories: n0(a.histories), contract: CONTRACT.includes(result.strategyId) },
@@ -790,7 +790,7 @@ export const LEVER_KINDS = Object.freeze(['spendMore', 'work', 'fall']);
  */
 export function leverViews(levers, { verdict = null, documentVerdict = null, lockedOn = null, workDraft = null } = {}) {
   const L = levers && typeof levers === 'object' ? levers : {};
-  const baseChance = verdict && verdict.ok ? pctText(verdict.chancePct, 1, CHANCE_BARS).replace(/%$/, '') : null;
+  const baseChance = verdict && verdict.ok ? chancePct(verdict.chancePct).replace(/%$/, '') : null;
   const out = {};
   for (const kind of LEVER_KINDS) {
     const x = L[kind];
@@ -800,12 +800,12 @@ export function leverViews(levers, { verdict = null, documentVerdict = null, loc
   }
   const anyDone = LEVER_KINDS.some((k) => out[k].status === 'done');
   const compare = anyDone && documentVerdict && documentVerdict.ok && baseChance !== null
-    ? { id: 'locked', slots: { date: lockedOn || '', docChance: pctText(documentVerdict.chancePct, 1, CHANCE_BARS).replace(/%$/, ''), chance: baseChance } }
+    ? { id: 'locked', slots: { date: lockedOn || '', docChance: chancePct(documentVerdict.chancePct).replace(/%$/, ''), chance: baseChance } }
     : null;
   return { ...out, compare, workDraft: workDraft || { yearly: '', years: '' } };
 }
 
-const chanceOf = (a) => (a ? pctText(a.chancePct, 1, CHANCE_BARS).replace(/%$/, '') : '');
+const chanceOf = (a) => (a ? chancePct(a.chancePct).replace(/%$/, '') : '');
 const lastedWordsOf = (a) => (a ? futuresOutOfTen(a.share).words : '');
 
 /** One lever's result (lastsRun.js runLever) in lines: ids into copy/lasts.js levers.lines, with slots. */

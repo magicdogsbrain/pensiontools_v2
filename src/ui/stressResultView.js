@@ -14,7 +14,7 @@
  *   stillGoingHtml(r, p)                  "Chance your plan is still going, year by year"
  *   moreDetailHtml(r, p, { rows, after }) the closed "More detail": worst real periods, the full range left, the card's rows
  */
-import { pctText, CHANCE_BARS, oneAnswer, leftText, worstStarts } from '../services/OneAnswer.js';
+import { pctText, CHANCE_BARS, oneAnswer, leftText, worstStarts, chancePct } from '../services/OneAnswer.js';
 import { cardToneOf, chanceVerdictOf, liveAnswerOf, VERDICT_TITLE } from './oneAnswerView.js';
 import { chanceWords } from '../answers/shared/format.js';
 import { planToAgeOf } from '../answers/shared/rules.js';
@@ -84,7 +84,7 @@ export function heroesHtml(r, p, o = {}, { title = true } = {}) {
     : '';
   return '<div class="verdict verdict-' + tone + '" data-result-heroes="1">' + head
     + '<div class="verdict-heroes">'
-    + '<div data-plain-chance="' + chance + '"><span class="hero">' + pctText(chance, 1, CHANCE_BARS) + '</span><span class="hero-sub">' + esc(chanceSub(r, p)) + ' ' + helpHtml(chanceHelp) + '</span></div>'
+    + '<div data-plain-chance="' + chance + '"><span class="hero">' + chancePct(chance) + '</span><span class="hero-sub">' + esc(chanceSub(r, p)) + ' ' + helpHtml(chanceHelp) + '</span></div>'
     + '<div><span class="hero" style="font-size:30px;">' + markFact('lasts.coverage', pctText(coverageOf(r))) + '</span><span class="hero-sub">of retirement years funded ' + helpHtml(coverHelp) + '</span></div>'
     + '</div>' + basis + '</div>';
 }
@@ -119,7 +119,7 @@ export function savingNoteHtml(r, p, o = {}) {
   const pot = p && Number.isFinite(+p.pot) && +p.pot > 0 ? markFact('pot.atStop', esc(moneyK(+p.pot))) : 'the middling pot';
   // (F2) the weighted chance is said as a chance after "the money lasts as long as you do", never put where a figure goes: its
   // words can be a count of twentieths ("17 times in 20") or a phrase ("in every future we tried", "in none of …")
-  return '<p class="hint" data-saving-note="1" style="margin:0 0 12px;">' + savingNoteWords(pctText(headlineChanceOf(r), 1, CHANCE_BARS), pot, esc(chanceWords(a.weighted))) + '</p>';
+  return '<p class="hint" data-saving-note="1" style="margin:0 0 12px;">' + savingNoteWords(chancePct(headlineChanceOf(r)), pot, esc(chanceWords(a.weighted))) + '</p>';
 }
 
 /** The note's words (HTML pieces in, as escaped): the big figure, the pot it starts from, and the weighted chance's words. */
@@ -203,11 +203,11 @@ export function stillGoingHtml(r, p) {
   if (!r || !r.affordable) return '';
   const N = yearsOf(p), start = +p.startAge || 0;
   const s = stillGoingOf(r, N);
-  const svg = lineChartSvg(s, { pct: true, valueFmt: (v) => pctText(v, 1, CHANCE_BARS), xLabel: (i) => 'Age ' + (start + i),
-    tip: (v, i) => 'Age ' + (start + i) + ': ' + pctText(v, 1, CHANCE_BARS) + ' of futures still ' + (cutKind(r) ? 'paid in full' : 'going'),
-    label: 'Chance your plan is still going, year by year: 100% at age ' + start + ', ' + pctText(s[N], 1, CHANCE_BARS) + ' at age ' + (start + N) });
+  const svg = lineChartSvg(s, { pct: true, valueFmt: (v) => chancePct(v), xLabel: (i) => 'Age ' + (start + i),
+    tip: (v, i) => 'Age ' + (start + i) + ': ' + chancePct(v) + ' of futures still ' + (cutKind(r) ? 'paid in full' : 'going'),
+    label: 'Chance your plan is still going, year by year: 100% at age ' + start + ', ' + chancePct(s[N]) + ' at age ' + (start + N) });
   if (!svg) return '';
-  return '<div style="margin-top:12px;" data-still-going="1"><div class="section-title" style="font-size:13px;">Chance your plan is still going, year by year</div><p class="hint" style="margin:0 0 4px;">The share of futures still ' + (cutKind(r) ? 'paying the plan in full' : 'with money left') + ' at the start of each year: 100% at the start, ' + pctText(s[N], 1, CHANCE_BARS) + ' at the end. Where it dips is where plans tend to fall short; a late dip means most shortfalls come late.</p><div class="machine-scroll">' + svg + '</div></div>';
+  return '<div style="margin-top:12px;" data-still-going="1"><div class="section-title" style="font-size:13px;">Chance your plan is still going, year by year</div><p class="hint" style="margin:0 0 4px;">The share of futures still ' + (cutKind(r) ? 'paying the plan in full' : 'with money left') + ' at the start of each year: 100% at the start, ' + chancePct(s[N]) + ' at the end. Where it dips is where plans tend to fall short; a late dip means most shortfalls come late.</p><div class="machine-scroll">' + svg + '</div></div>';
 }
 
 /** The worst real periods (the one test's own histories), worst first: start, what happened, what was left, the worst 12 months. */

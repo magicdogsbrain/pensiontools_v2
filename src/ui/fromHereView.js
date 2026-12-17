@@ -7,7 +7,7 @@
  *
  * Charts never rely on colour alone: every bar and line has its words beside it.
  */
-import { pctText, CHANCE_BARS, leftText } from '../services/OneAnswer.js';
+import { pctText, CHANCE_BARS, leftText, chancePct } from '../services/OneAnswer.js';
 import { barChartSvg, lineChartSvg } from './lineChart.js';
 import { money } from '../reading/format.js';
 
@@ -119,7 +119,12 @@ export function howShortWords(d) {
   const both = H.back && H.stay;
   const are = (n) => (n === 1 ? 'is' : 'are');
   const parts = [];
-  const intro = S === 1 ? 'The one future that falls short ' : 'Of the ' + n0(S) + ' futures that fall short, ';
+  // (7.35.0) on a way bought at the stop, the futures that bought it and fell short later (shortTimingWords says them, and the
+  // ones that could not buy it, beside this): the two make the count of the futures that fall short
+  const B = d.timing && d.timing.bought;
+  const intro = B
+    ? (S === 1 ? 'The one future that bought it and fell short later ' : 'Of the ' + n0(S) + ' futures that bought it and fell short later, ')
+    : (S === 1 ? 'The one future that falls short ' : 'Of the ' + n0(S) + ' futures that fall short, ');
   const all = S === 2 ? 'both' : 'all';
   if (H.back) {
     const lead = S === 1 ? intro + 'is' : intro + (both ? n0(H.back.n) + ' ' + are(H.back.n) : all + ' are');
@@ -156,7 +161,7 @@ export function fromHereHtml(d) {
   if (d.futures === 1) return h + oneFutureHtml(d) + '<div id="fromHereLadder" data-fh-ladder="1"></div></div>';
   h += '<p style="font-size:16px;margin:4px 0 6px;" data-fh-count="1"><strong>' + esc(countSentenceOf(d)) + '</strong></p>';
   if (d.closedShort) h += '<p class="notice" style="margin:4px 0;" data-fh-closed-short="1">' + esc(closedShortWords(d)) + '</p>';
-  h += '<p class="hint" style="margin:0;">That is ' + pctText(d.chance, 1, CHANCE_BARS) + ' of the futures, from age ' + d.startAge + ' to ' + d.endAge + '.</p>';
+  h += '<p class="hint" style="margin:0;">That is ' + chancePct(d.chance) + ' of the futures, from age ' + d.startAge + ' to ' + d.endAge + '.</p>';
   // 2: when the ones that fell short did so
   if (d.short > 0) {
     const t = d.timing;
@@ -175,9 +180,9 @@ export function fromHereHtml(d) {
   // 3: the years paid
   h += section('Years paid in full', '<p style="margin:0;" data-fh-years="1"><strong>' + esc(yearsPaidWords(d)) + '</strong> paid in full, on average across the futures (' + pctText(d.coverage) + ' of the years funded).</p>');
   // 4: still going
-  const sg = lineChartSvg(d.stillGoing, { pct: true, valueFmt: (v) => pctText(v, 1, CHANCE_BARS), xLabel: (i) => 'Age ' + age(i),
-    tip: (v, i) => 'Age ' + age(i) + ': ' + pctText(v, 1, CHANCE_BARS) + ' of futures still going', label: 'Chance your plan is still going, year by year' });
-  h += section('Chance your plan is still going, year by year', '<p class="hint" style="margin:0 0 4px;">100% today, ' + pctText(d.chance, 1, CHANCE_BARS) + ' at age ' + d.endAge + '.</p><div class="machine-scroll" data-fh-still="1">' + sg + '</div>');
+  const sg = lineChartSvg(d.stillGoing, { pct: true, valueFmt: (v) => chancePct(v), xLabel: (i) => 'Age ' + age(i),
+    tip: (v, i) => 'Age ' + age(i) + ': ' + chancePct(v) + ' of futures still going', label: 'Chance your plan is still going, year by year' });
+  h += section('Chance your plan is still going, year by year', '<p class="hint" style="margin:0 0 4px;">100% today, ' + chancePct(d.chance) + ' at age ' + d.endAge + '.</p><div class="machine-scroll" data-fh-still="1">' + sg + '</div>');
   // 5: left at the end
   if (d.left) {
     h += section('Left at the end, today\'s money', '<div class="keynums" data-fh-left="1">'
@@ -215,6 +220,6 @@ export function fromHereLadderHtml(rows, { done = 0, total = 5, amountWords = (r
   const working = done < total ? '<p class="hint" style="margin:0 0 4px;" data-fh-working="1">Working: ' + done + ' of ' + total + ' runs done…</p>' : '';
   return '<div style="margin-top:14px;"><div class="section-title" style="font-size:13px;">Other amounts, the same test</div>' + working
     + '<div class="table-scroll-container"><table><thead><tr><th>Amount</th><th>' + (one ? 'Paid in full?' : 'Chance of being paid in full for every year') + '</th></tr></thead><tbody>'
-    + rows.map((r) => '<tr' + (r.pc === 0 ? ' style="font-weight:700;"' : '') + ' data-fh-row="' + r.pc + '"><td>' + esc(amountWords(r)) + (r.pc === 0 ? ' (as asked)' : ' (' + (r.pc > 0 ? '+' : '') + r.pc + '%)') + '</td><td>' + (r.chance == null ? '…' : r.cannot ? esc(cannotRowWords(r.cannot)) : one ? (r.chance >= 99.95 ? 'Paid in full' : 'Falls short') : pctText(r.chance, 1, CHANCE_BARS)) + '</td></tr>').join('')
+    + rows.map((r) => '<tr' + (r.pc === 0 ? ' style="font-weight:700;"' : '') + ' data-fh-row="' + r.pc + '"><td>' + esc(amountWords(r)) + (r.pc === 0 ? ' (as asked)' : ' (' + (r.pc > 0 ? '+' : '') + r.pc + '%)') + '</td><td>' + (r.chance == null ? '…' : r.cannot ? esc(cannotRowWords(r.cannot)) : one ? (r.chance >= 99.95 ? 'Paid in full' : 'Falls short') : chancePct(r.chance)) + '</td></tr>').join('')
     + '</tbody></table></div></div>';
 }

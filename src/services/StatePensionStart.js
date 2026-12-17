@@ -168,12 +168,16 @@ export function spPlanYearsOf(settings0, now = new Date()) {
   const settings = settings0 ? withSpDay(settings0, now) : settings0;
   if (!settings) return { startYear: Infinity, annual: 0 };
   const cfg = spSimConfigFromSettings(settings, now);
-  const d = settings.spStartDate ? parseStatePensionDate(settings.spStartDate) : null;
+  // (F1d) already being paid on `now`: by its day — the saved date, else the day the plan's count of the person's age reaches
+  // its age (spStartOf), so one with no date saved that began before the plan's first tax year is paid now too
+  const st = settings.spStartDate ? null : spStartOf(settings, now);
+  const dayText = settings.spStartDate || (st && st.dayFrom === 'age' ? st.day : null);
+  const d = dayText ? parseStatePensionDate(String(dayText)) : null;
   const paidNow = !!d && d.getTime() <= now.getTime();
   // `firstRatio`: the share paid in the tax year it starts, in whole months, as each plan's own pages count it
   if (cfg) { const r = paidNow ? 1 : spTaxYearFirstRatio(settings); return { startYear: cfg.spStartYear, annual: cfg.spWeeklyAmount * 52, paidNow, firstRatio: r == null ? 1 : r }; }
   // the same fallback as the simulation config (no date to count from): the plan year the age gives it
-  if (settings.statePension > 0) return { startYear: spStartOf({ ...settings, spStartDate: null }, now).year, annual: settings.statePension };
+  if (settings.statePension > 0) return { startYear: spStartOf({ ...settings, spStartDate: null }, now).year, annual: settings.statePension, ...(paidNow ? { paidNow: true, firstRatio: 1 } : {}) };
   return { startYear: Infinity, annual: 0 };
 }
 

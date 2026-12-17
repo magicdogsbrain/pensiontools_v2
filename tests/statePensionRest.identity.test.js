@@ -22,6 +22,7 @@
  *   The floor of income that comes anyway (item 2): every plan with no date saved now counts its State Pension in it, from
  *   its day (it was left out); the year it starts counts its share (joLaw, samLaw, patTyped, assumed, differ, lateDated,
  *   in the floor line too); a date saved early in April, or one already paid, reads as before.
+ *   Household's "paid now" (item 4): kimPaid and kimLater, with no date saved and paid since 2024, are now paid now.
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -169,7 +170,17 @@ describe('2. the floor of income that comes anyway: what moves, and nothing else
     }
     for (const n of ['kimPaid', 'kimDated', 'aprilDated', 'noAge', 'kimLater']) expect(f(n)[0], n).toEqual(f(n)[1]);
   }, 60000);
-  it('Household reads as before (its reading is now the one reader’s)', () => {
-    for (const n of Object.keys(CASES)) if (!['lee', 'pat'].includes(n)) expect(nowOf(n).household, n).toEqual(BEFORE[n].household);
+  it('Household reads as before (its reading is now the one reader’s), but for the plans named in 4', () => {
+    for (const n of Object.keys(CASES)) if (!['lee', 'pat', 'kimPaid', 'kimLater'].includes(n)) expect(nowOf(n).household, n).toEqual(BEFORE[n].household);
+  }, 60000);
+});
+
+describe('4. Household’s "paid now": what moves, and nothing else', () => {
+  it('kimPaid, kimLater (no date saved, being paid since 2024): now said to be paid now, the whole year; the year it starts and the amount as before', () => {
+    for (const n of ['kimPaid', 'kimLater']) {
+      const now = nowOf(n).household, was = BEFORE[n].household;
+      expect(was.paidNow, n).toBeUndefined();
+      expect(now, n).toEqual({ ...was, paidNow: true, firstRatio: 1 });
+    }
   }, 60000);
 });

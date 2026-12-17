@@ -8,6 +8,8 @@
  *      reader, and counts one with no date saved: the floor of income that comes anyway (Settings and the planner),
  *      what comes in anyway in a run year, and "how long" a future that ran out is paid.
  *   3. "Gilts to State Pension, then shares" with no age chosen buys its gilts to the plan's own State Pension age, never 67.
+ *   4. Household's "paid now" reads the State Pension's day from the one reader, so one with no date saved, already being
+ *      paid, counts in the years before a plan that starts later.
  *
  * Lee and Pat are Jo's plan (tests/helpers/joOneAnswer.js) with the person, the start and the State Pension put as each
  * case needs; the weekly figure and the yearly one agree (230.25 × 52 = 11,973), as the planner keeps them.
@@ -39,6 +41,8 @@ import { grossToNet } from '../src/services/TaxCalculator.js';
 import { readFileSync } from 'node:fs';
 import { strategyOverlayOf } from '../src/services/DecisionOverlay.js';
 import { bridgeAgeDefaultOf } from '../src/services/StatePensionStart.js';
+import { spInYear } from '../src/services/HouseholdService.js';
+import { personProfile } from '../src/services/HouseholdDraw.js';
 
 const text = (html) => String(html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const key = (Y) => String(Y % 100).padStart(2, '0') + '/' + String((Y + 1) % 100).padStart(2, '0');
@@ -192,5 +196,23 @@ describe('3. the age gilts are bought to, when none was chosen, is the plan’s 
     const html = readFileSync('index.html', 'utf8');
     expect(html).toContain('ba.value = prm.bridgeAge || spBridgeAgeDefault();');
     expect(html).not.toMatch(/bridgeAge[^\n]{0,80}\|\| 67\b/);
+  });
+});
+
+describe('4. Household: a State Pension with no date saved, already being paid, is paid now', () => {
+  // (Household's "how long until the State Pension" in each year it counts: HouseholdDraw.personProfile)
+  // Kim, 68 (born 1958 by the plan's count: the State Pension from 20 May 2024), drawing from 70 in the tax year 2028/29
+  const KIM_LATER = { ...NO_DATE, currentAge: 68, currentAgeAsOf: '2026-05-20', shapeAgeNow: 70, firstTaxYear: 2028, retired: false, retireAge: 70 };
+  it('paid now: the household’s years before the plan starts do not say it is still to come', () => {
+    const s = settingsOf(planOf(KIM_LATER));
+    const sp = spFor(s, NOW);
+    expect(sp.paidNow).toBe(true);
+    expect(spInYear(sp, -2)).toBe(YEAR);
+    const rows = personProfile(s, { now: NOW });
+    expect(rows.rows ? rows.rows[0].y : rows[0].y).toBeLessThan(0);
+    for (const r of (rows.rows || rows)) expect(r.yearsUntilSp).toBe(0);
+  });
+  it('not yet due: not paid now (Jo, from 10 September 2030)', () => {
+    expect(spFor(settingsOf(planOf({ ...NO_DATE })), NOW).paidNow).toBe(false);
   });
 });

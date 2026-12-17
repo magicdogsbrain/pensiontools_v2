@@ -115,6 +115,7 @@ const BEFORE = read(FIXTURE);
 const FIT = 'the lock\'s refusal on a gilt ladder: the plan draws from now, so it says "Your pension (and ISA) come(s) to", not "when you stop", and "comes" for the pension alone';
 const CANNOT = 'futures whose pots when work stops cannot buy the ladder: said as short from the start, apart from the rest, never as "lasted 0 years on average" or "a fall in markets in the early years"';
 const BOTH = { 'ladder.shortWords': CANNOT, 'ladder.why': CANNOT };
+const SP_DAY = 'its State Pension (an age given, no date saved) is counted from the day the plan\'s count of the person\'s age reaches it, not from 6 April';
 export const MOVED = Object.freeze({
   'corpus 01-fresh-default.json': { 'ladder.fit': FIT },
   'walk households-a.json home 1': { 'ladder.fit': FIT },
@@ -125,7 +126,9 @@ export const MOVED = Object.freeze({
   'walk households-b.json oneDrawing 0': BOTH,
   'walk households-b.json large 0': BOTH,
   'walk households-b.json large 1': BOTH,
-  'walk savers.json large3 0': BOTH
+  'walk savers.json large3 0': BOTH,
+  // (F1c) an age the plan was given (67) and no date saved: its State Pension is counted from the day the plan's count of the person's age reaches 67, not from 6 April
+  'corpus 11-guest-demo.json': { 'ladder.lasts': SP_DAY, 'own.lasts': SP_DAY }
 });
 
 describe('the corpus', () => {

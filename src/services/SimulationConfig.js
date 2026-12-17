@@ -20,6 +20,7 @@ import { spSimConfigFromSettings } from '../utils/StatePensionUtils.js';
 import { tentGlideForSettings } from './GlidepathService.js';
 import { deriveIsaMix } from './IsaFunds.js';
 import { scheduleFromSteps, defaultSpYear } from './IncomeSchedule.js';
+import { withSpDay } from './StatePensionStart.js';
 import { potScaleOf, isaAtRetirementOf, deriveTiming } from './PlanTiming.js';
 import { planAsSeenFromToday } from './PlanFromToday.js';
 import { chargesPctOf } from './Charges.js';
@@ -39,7 +40,9 @@ export function simulationConfigFromSettings(overrides = {}, settings, now = und
 
   // Prefer date-based SP; fall back to the legacy statePension/statePensionYear fields so
   // a plan configured only with those (e.g. the defaults) is not silently ignored.
-  const spConfig = spSimConfigFromSettings(settings, now);   // the same clock as the position (undefined: its own default, today)
+  // (F1c) a State Pension with no date saved is counted from its day (StatePensionStart.withSpDay: the day the plan's count of
+  // the person's age reaches the State Pension age), through the route a saved date takes, never from 6 April
+  const spConfig = spSimConfigFromSettings(withSpDay(settings, now), now);   // the same clock as the position (undefined: its own default, today)
   const spFields = spConfig
     ? { spStartYear: spConfig.spStartYear, spWeeklyAmount: spConfig.spWeeklyAmount, spFirstYearRatio: spConfig.spFirstYearRatio }
     : { statePension: settings.statePension || 0, statePensionYear: defaultSpYear(settings) };

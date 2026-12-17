@@ -24,7 +24,7 @@ import { potEntriesOf, potMoveOf, betweenOf, pricesBetween, comingUpOf, recordMo
 import { DECISION_ASSUMED_CPI } from './InflationModel.js';
 import { LUMP_SUM_ALLOWANCE } from './FlexibleAccess.js';
 import { incomeStepsOf } from '../reading/income.js';
-import { statePensionOf } from '../reading/statePension.js';
+import { statePensionOf, spLowerWords } from '../reading/statePension.js';
 import { ageToday, planEndAge, stopMonth } from '../reading/timing.js';
 import { thisTaxYearOf, thisYearSentences, yearAgainstPlanOf } from '../reading/thisYear.js';
 import { pensionToday, isaToday } from '../reading/money.js';
@@ -385,7 +385,9 @@ export function comingUpItemsOf(plan, ctx, { settings, timing, steps, sp, ageNow
   const items = [];
   const thisTY = taxYearStartOf(now);
   items.push({ kind: 'taxYear', on: aprilOf(thisTY + 1), year: taxYearLabel(thisTY + 1) });
-  if (sp && sp.startDate) items.push({ kind: 'statePension', on: sp.startDate, year: num(sp.year), week: num(sp.week), assumed: !!sp.assumed });
+  // (F1c) with no date saved, its day is the one the plan's count of the person's age reaches its age (said so)
+  const spOn = sp ? sp.startDate || (sp.dayFrom === 'age' ? sp.day : null) : null;
+  if (spOn) items.push({ kind: 'statePension', on: spOn, year: num(sp.year), week: num(sp.week), assumed: !!sp.assumed, ...(sp.startDate ? {} : { ageDay: num(sp.startAge) }) });
   const fty = timing ? num(timing.firstTaxYear) : null;
   const age0 = timing ? num(timing.shapeAgeNow) : null;
   const ageToTY = (a) => (fty != null && age0 != null && num(a) != null ? fty + (Math.round(a) - age0) : null);
@@ -422,7 +424,7 @@ export function comingUpWordsOf(it) {
   switch (it.kind) {
     case 'taxYear': { const t = 'A new tax year, ' + it.year + ', starts on ' + april + '.'; return { text: t, short: t }; }
     case 'statePension': return {
-      text: 'Your State Pension starts on ' + dayWords(it.on) + (it.year ? ': ' + pounds(it.year) + ' a year before tax, in today\'s money' + (it.assumed ? '' : ', as entered') : '') + '.',
+      text: 'Your State Pension starts on ' + dayWords(it.on) + (it.ageDay != null ? ', the day your plan’s count of your age reaches ' + it.ageDay : '') + (it.year ? ': ' + pounds(it.year) + ' a year before tax, in today\'s money' + (it.assumed ? '' : ', as entered') : '') + '.',
       short: 'Your State Pension starts in ' + monthWords(it.on) + '.'
     };
     case 'finalSalary': return {
@@ -514,7 +516,9 @@ export function reviewBaseOf(plan, ctx, { settings = null, saver = null, strateg
     changed: phase === 'saving' ? { saver: saverChangedOf(plan, { monthly: saver && num(saver.total) }), record: null, lock: null, plan: [] } : changedOf(plan, ctx, { history, settings: s }),
     comingUp,
     facts: factsOfReview(plan, { now, settings: s, locked }),   // a fact put right under the lock, and the notice (FactReview.js)
-    sp: sp && sp.kind !== 'none' ? { kind: sp.kind, year: num(sp.year), startWords: sp.startWords, startAge: num(sp.startAge), assumed: !!sp.assumed } : null,
+    sp: sp && sp.kind !== 'none' ? { kind: sp.kind, year: num(sp.year), startWords: sp.startWords, startAge: num(sp.startAge), assumed: !!sp.assumed,
+      // (F1c) with no date saved: where its age comes from, the day it is counted from, and an age typed lower than the law's
+      ageFrom: sp.ageFrom || null, dayWords: sp.startDate ? '' : (sp.dayWords || ''), lower: spLowerWords(sp) } : null,
     basis: {
       chargesPct: num(s.chargesPct), duration: num(s.duration), startAge: timing ? num(timing.shapeAgeNow) : null,
       lockedOn: locked && plan.planDocument ? String(plan.planDocument.lockedAt || '').slice(0, 10) : null,

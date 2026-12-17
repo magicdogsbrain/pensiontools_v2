@@ -53,6 +53,7 @@
  * verdict is this same test on its figures: no second model.
  */
 import { accessOf } from '../../reading/access.js';
+import { statePensionOf as statePensionOfPlan } from '../../reading/statePension.js';
 import { SCHEMA_B } from '../b/schema.js';
 import { checkInputs, draftTextOf } from '../shared/validate.js';
 import { fullStatePensionYearly, SAVING, LEVEL_DEFAULT } from '../shared/rules.js';
@@ -257,7 +258,12 @@ export function saverInputsOf(plan, { today, checkIn = null, plans = [] } = {}) 
   // "Start moving N years before you stop" (7.17.0): ONE setting — the plan's chosen window, as its own saving test reads it
   // (SavingPath.savingCoreFrom); a plan that never chose hands on nothing, so B's own ten years stand, to the last digit
   const slideEnv = windowChosenOf(plan) ? { slideYears: windowYearsOf(plan) } : {};
-  const env = { ...(exactLevels ? {} : { mix: mixes.drawing, savingMix: mixes.saving }), ...(scheme ? { scheme } : {}), ...taxEnv, ...slideEnv, fromPlan };
+  // (F1c) the State Pension's age is the plan's own (reading/statePension.js, the one reader every page reads: its date, an
+  // age typed, or the law's for the person's age), never one B works out again from the age alone
+  let spRead = null;
+  try { spRead = statePensionOfPlan(plan, { now }); } catch { spRead = null; }
+  const spEnv = spRead && spRead.kind !== 'none' && spRead.startAge > 0 ? { statePensionAge: { years: Math.round(spRead.startAge), from: spRead.ageFrom || null } } : {};
+  const env = { ...(exactLevels ? {} : { mix: mixes.drawing, savingMix: mixes.saving }), ...(scheme ? { scheme } : {}), ...taxEnv, ...slideEnv, ...spEnv, fromPlan };
 
   // the answer's own level (7.8.0): the person's only when they chose it (the kept answer row's `levelChosen`); a level
   // stored before 7.8.0 ("9 in 10" was everyone's default) is Balanced. No figure of the plan's, so it stays the answer's

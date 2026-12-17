@@ -12359,7 +12359,7 @@
             </div>
             <div class="tax-year-field">
               <label>State Pension (Annual)</label>
-              <span class="value">${spIsReceiving ? fmt(statePensionValue) + (spInfo.isFirstYear ? (spInfo.noDate ? ' (the whole tax year: no date is saved for it)' : ' (partial year)') : '') : (spStartDate !== 'Not configured' ? `Starts ${spInfo.noDate ? 'in ' : ''}${spStartDate}` : 'Not configured')}</span>
+              <span class="value">${spIsReceiving ? fmt(statePensionValue) + (spInfo.isFirstYear ? (spInfo.noDate ? ' (the whole tax year: no date is saved for it)' : spInfo.ageDay && spInfo.ageDay.age != null ? ' (partial year, from ' + spStartDate + ', the day your plan’s count of your age reaches ' + spInfo.ageDay.age + ': no date is saved for it)' : ' (partial year)') : '') : (spStartDate !== 'Not configured' ? `Starts ${spInfo.noDate ? 'in ' : ''}${spStartDate}` + (spInfo.ageDay && spInfo.ageDay.age != null ? ', the day your plan’s count of your age reaches ' + spInfo.ageDay.age + ' (no date is saved for it)' : '') : 'Not configured')}</span>
             </div>
             <div class="tax-year-field">
               <label>Income received earlier this tax year (gross, before the start month)</label>

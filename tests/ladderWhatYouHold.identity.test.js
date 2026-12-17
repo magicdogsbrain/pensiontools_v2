@@ -175,6 +175,7 @@ const CAPPED = 'the month\'s line of what comes from the pension is the withdraw
 const AFTER = { 'own.after.review': TAKEN, 'own.after.where': WHERE };
 const SETUP = 'the month this tax year was set up at says which figure is from the pension before tax and which after tax';
 const TAKEN_ALL = { 'own.now.review': TAKEN, ...PARTS, ...AFTER };
+const SP_DAY = 'its State Pension (an age given, no date saved) is counted from the day the plan\'s count of the person\'s age reaches it, not from 6 April';
 export const MOVED = Object.freeze({
   // on a gilt ladder: the Review reads the pension by class from the newer statement and sets it beside what the plan holds;
   // Moving says the mix today is what is held; the plan document's pots say the figure is not the plan's gilts and cash alone
@@ -207,7 +208,9 @@ export const MOVED = Object.freeze({
   'corpus 08-dotted-keys.json': { 'own.now.review': SETUP, 'own.after.review': SETUP, 'ladder.now.review': SETUP, 'ladder.after.review': SETUP },
   'stored locked-before-charges.json': { 'own.now.review': SETUP, 'own.after.review': SETUP },
   'corpus 05-saver-committed.json': { ...PARTS, ...AFTER },
-  'stored saver-from-answer.json': { ...PARTS, ...AFTER }
+  'stored saver-from-answer.json': { ...PARTS, ...AFTER },
+  // (F1c) an age the plan was given (67) and no date saved: its State Pension is counted from the day the plan's count of the person's age reaches 67, not from 6 April
+  'corpus 11-guest-demo.json': Object.fromEntries(['ladder.after.lasts', 'ladder.after.review', 'ladder.now.lasts', 'ladder.now.review', 'own.after.lasts', 'own.after.review', 'own.now.lasts', 'own.now.review'].map((k) => [k, SP_DAY]))
 });
 
 describe('the corpus', () => {

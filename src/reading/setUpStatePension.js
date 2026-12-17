@@ -5,13 +5,15 @@
  * never filled in. Read, never written: the Decision settings and their checksum stay as they are.
  *
  *   spSettingsOfPlan(plan, ctx) → { spStartDate: 'YYYY-MM-DD', spWeeklyAmount } | null
- *     the date it starts (the person's own; with none, 6 April of the tax year the runs start it in, as they count a whole
- *     year from there) and the weekly amount (the yearly figure ÷ 52 when only that is held); null for a plan with none;
- *     undefined when the plan cannot be read
+ *     the date it starts (the person's own; with none, F1c, the day the plan's count of the person's age reaches its State
+ *     Pension age, which the runs count it from: services/StatePensionStart.js; with no age recorded either, 6 April of the
+ *     tax year the runs start it in, as they count a whole year from there) and the weekly amount (the yearly figure ÷ 52
+ *     when only that is held); null for a plan with none; undefined when the plan cannot be read
  *   planStatePensionInfo(plan, taxYears, key, ctx) → StatePensionUtils.statePensionInfoFor's reading for tax year `key`
  *     ('26/27') on those figures: the year's amount, the monthly payment once it has started and the month it starts;
- *     `fallback` (the Decision settings the caller holds) only for a plan that cannot be read; with no day saved, the start
- *     in words (never a made-up 6 April) and `noDate` { Y, age }
+ *     `fallback` (the Decision settings the caller holds) only for a plan that cannot be read; with no day saved, `ageDay`
+ *     { age } (the day is the plan's count of the person's age reaching it: said so, TaxYearSetUp.statePensionLine) — or,
+ *     with no age recorded, the start in words (never a made-up 6 April) and `noDate` { Y, age }
  *
  * Pure: the day arrives in ctx.now.
  */
@@ -30,7 +32,7 @@ function spOfPlan(plan, ctx) {
   try { sp = statePensionOf(plan, { now: nowOf(ctx) }); } catch { return undefined; }
   if (!sp || sp.kind === 'none' || !(+sp.year > 0)) return null;
   const week = +sp.week > 0 ? +sp.week : Math.round((+sp.year / 52) * 100) / 100;
-  const start = sp.startDate || (Number.isFinite(+sp.taxYear) && sp.taxYear != null ? sp.taxYear + '-04-06' : null);
+  const start = sp.startDate || sp.day || (Number.isFinite(+sp.taxYear) && sp.taxYear != null ? sp.taxYear + '-04-06' : null);
   if (!start || !(week > 0)) return null;
   return { settings: { spStartDate: start, spWeeklyAmount: week }, sp };
 }
@@ -41,15 +43,18 @@ export function spSettingsOfPlan(plan, ctx = {}) {
 }
 
 /**
- * (F8) With no day saved for it the runs count the whole tax year the plan starts it in, from 6 April: that 6 April is not a
- * day anyone gave, so it is never said as one. `noDate` { Y, age } (the tax year and the plan's age for it) and `startDate`
+ * (F8) With no day saved for it and no age recorded, the runs count the whole tax year the plan starts it in, from 6 April:
+ * that 6 April is not a day anyone gave, so it is never said as one. `noDate` { Y, age } (the tax year and the plan's age for it) and `startDate`
  * as words: "the tax year 2068/69, the year you reach 67". A saved day reads as before.
  */
 export function planStatePensionInfo(plan, taxYears, key, ctx = {}, fallback = null) {
   const o = plan ? spOfPlan(plan, ctx) : undefined;
   // a plan that cannot be read (undefined): the settings the caller holds, as before
   const info = statePensionInfoFor(o === undefined ? (fallback || {}) : (o ? o.settings : {}), taxYears || {}, key, nowOf(ctx));
-  if (!o || o.sp.startDate || !Number.isFinite(+o.sp.taxYear) || o.sp.taxYear == null) return info;
+  if (!o || o.sp.startDate) return info;
+  // (F1c) no date saved, an age recorded: counted from the day the plan's count of the person's age reaches it (said so)
+  if (o.sp.dayFrom === 'age' && o.sp.day) return { ...info, ageDay: { age: Number.isFinite(+o.sp.startAge) && +o.sp.startAge > 0 ? Math.round(+o.sp.startAge) : null } };
+  if (!Number.isFinite(+o.sp.taxYear) || o.sp.taxYear == null) return info;
   const Y = +o.sp.taxYear, age = Number.isFinite(+o.sp.startAge) && +o.sp.startAge > 0 ? Math.round(+o.sp.startAge) : null;
   return { ...info, startDate: noDateWords(Y, age), noDate: { Y, age } };
 }

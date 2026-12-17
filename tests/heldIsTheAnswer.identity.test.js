@@ -160,6 +160,10 @@ if (process.env.UPDATE_HELD_BEFORE === '1') {
       'corpus 13-stopped-drawing-since.json', 'corpus 18-moved-to-new-plan.json', 'corpus 19-back-to-work.json', 'corpus 20-locked-start-after-stop.json',
       'stored closed.json', 'stored locked-before-charges.json', 'stored locked-ladder-before-kept-yield.json', 'stored locked-with-months.json',
       'walk households-a.json locked 0', 'walk households-b.json ladder 1']);
+  // (F1c) an age the plan was given and no date saved: its State Pension is counted from the day the plan's count of the
+  // person's age reaches it, not from 6 April; the answer, From here and the Review move with it
+  const SP_DAY = 'its State Pension (an age given, no date saved) is counted from the day the plan\'s count of the person\'s age reaches it, not from 6 April';
+  for (const k of ['review', 'opening', 'fromHere']) nameMove(SP_DAY, k, ['corpus 11-guest-demo.json']);
 
   describe('a plan whose test today is not on what is held reads exactly as 7.31.0 read it', () => {
     for (const c of CASES) {

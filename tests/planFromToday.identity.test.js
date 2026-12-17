@@ -69,6 +69,15 @@ const ADDED_AFTER_THE_PINS = Object.freeze({
   '19-back-to-work-saving': 'the saving plan made on going back to work (research/plan-start.md §2 J): its year 0 is the tax year it stops in again, ahead at every clock'
 });
 /**
+ * (F1c) Fixtures whose State Pension the change moves on purpose, each with why: every output of theirs that reads the State
+ * Pension moves with it, so their pins are not compared; what moved is held below instead (the engine config counts the State
+ * Pension from its day, its first tax year that day's share). Every other fixture is held to its pins byte for byte.
+ */
+const SP_DAY_MOVED = Object.freeze({
+  '11-guest-demo': 'an age the plan was given (67) and no date saved: its State Pension is counted from the day the plan\'s count of the person\'s age reaches 67, not from 6 April'
+});
+
+/**
  * Fixtures whose figures 7.4.0 moved on purpose, their pins retaken then on both Nodes (24 here, 20 in CI): a retiree's plan
  * starts in the tax year work stopped or this one, never next April. 02, 09 and 12 were saved with next April and were
  * rebuilt with year 0 the tax year work stopped; 01, 08 and 11 save no year (or no age) and now derive this tax year; 07, a
@@ -374,13 +383,23 @@ describe('a plan in year 0 or before: every figure as it was (the plan as seen f
   });
   for (const name of names) {
     for (const clock of (pinned ? Object.keys(pinned.fixtures[name]) : Object.keys(CLOCKS))) {
-      it(name + ' at ' + clock + ': no year lived yet, and every output the same', () => {
+      it(name + ' at ' + clock + (SP_DAY_MOVED[name] ? ' (moves: ' + SP_DAY_MOVED[name] + ')' : ': no year lived yet, and every output the same'), () => {
         const { timing, outputs } = run(name, clock);
         if (WRITE) return;
         expect(pinned).not.toBeNull();
         expect(timing.elapsedYears).toBe(0);
         expect(outputs.planFromSettings.yearOffset).toBeUndefined();
         const want = pinned.fixtures[name][clock];
+        if (SP_DAY_MOVED[name]) {
+          // the engine config counts it by its day (a saved date's own route), its plan year the one the plan was given
+          const cfg = outputs.simulationConfigFromSettings;
+          expect(digest(cfg).sf6).not.toBe(want.simulationConfigFromSettings.sf6);
+          expect(cfg.statePensionYear).toBeUndefined();
+          expect(cfg.spStartYear).toBe(11);
+          expect(cfg.spFirstYearRatio).toBeGreaterThanOrEqual(0);   // a day of 1 to 5 April pays from the next tax year (StatePensionUtils.spTaxYearFirstRatio)
+          expect(cfg.spFirstYearRatio).toBeLessThanOrEqual(1);
+          return;
+        }
         for (const [fn, v] of Object.entries(outputs)) {
           const got = digest(v);
           expect(fn + ' ' + got.sf6).toBe(fn + ' ' + want[fn].sf6);

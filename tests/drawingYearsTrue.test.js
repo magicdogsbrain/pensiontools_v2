@@ -15,8 +15,9 @@
  *      starts in, "has been paid since" from then.
  *   7. From here opens with the answer for a plan in its drawing years: the boxes as filled run the one test today, with the
  *      same count as the plan's other pages and the same sentence of where its figures come from.
- *   8. The State Pension with no date saved: never a made-up day; the tax year and the plan's age for it, and in that year,
- *      that the whole year is counted and where the date can be added.
+ *   8. The State Pension with no date saved: never a made-up day. With an age recorded (F1c), the day the plan's count of the
+ *      person's age reaches it, said with why; with none, the tax year and the plan's age for it, and in that year, that the
+ *      whole year is counted and where the date can be added.
  *   9. Smaller sentences put right: the months a taking is counted over, named (never "over 0 months"); "1 year", never
  *      "1 years"; what you take "the same in pounds each year"; the stop's next step names the planner's own place.
  */
@@ -49,7 +50,8 @@ import { stressTestStrategy, STRATEGY_NAMES } from '../src/strategies/stressTest
 import { fromHereOf } from '../src/services/FromHere.js';
 import { planStatePensionInfo } from '../src/reading/setUpStatePension.js';
 import { statePensionLine, statePensionFact } from '../src/services/TaxYearSetUp.js';
-import { statePensionOf } from '../src/reading/statePension.js';
+import { statePensionOf, spDayWords } from '../src/reading/statePension.js';
+import { addYears } from '../src/answers/shared/rules.js';
 import { RULES } from '../src/answers/shared/rules.js';
 import { yearsWords } from '../src/ui/stressResultView.js';
 import { PLAN } from '../src/v7/copy/plan.js';
@@ -235,7 +237,9 @@ describe('5. ages: one rule', () => {
     // 10 April 2027: the tax year 2027/28 counted whole; Pat is 64 on 6 April 2027 and reaches 65 in March 2028
     const T = lineOf(patPlan(STOPPED), new Date(2027, 3, 10, 12));
     expect(T.stretches[0].from).toEqual({ kind: 'yearStart', age: 64 });
-    expect(stretchWords(T.stretches[0], 0, T)).toMatch(/^A\. From the start of this tax year \(64\) to your State Pension starting \(67\), 2 years:/);
+    // (F1c) Pat's State Pension has no date saved: it is counted from 20 March 2030, the day the plan's count of Pat's age
+    // reaches 67, so the stretch before it runs to that month (it was 2 years when the whole tax year 2029/30 was counted)
+    expect(stretchWords(T.stretches[0], 0, T)).toMatch(/^A\. From the start of this tax year \(64\) to your State Pension starting \(67\), 2 years and 11 months:/);
   });
 });
 
@@ -302,30 +306,54 @@ describe('7. From here opens with the answer', () => {
 });
 
 describe('8. the State Pension with no date saved: no made-up day', () => {
-  /** Jo with the full State Pension and no date for it anywhere: the runs start it in a tax year, not on a day. */
-  function noDate() {
+  /** Jo with the full State Pension and no date for it anywhere: the runs start it on a day the plan works out (F1c). */
+  function noDate({ age = true } = {}) {
     const jo = joPlan();
     const ss = { ...jo.stressTool.settings, spWeeklyAmount: RULES.fullStatePensionWeekly, spStartDate: null };
+    if (!age) { delete ss.currentAge; delete ss.currentAgeAsOf; }
     const ds = { ...jo.decisionTool.settings }; delete ds.spStartDate; delete ds.spWeeklyAmount;
-    return { ...jo, stressTool: { ...jo.stressTool, settings: ss }, decisionTool: { ...jo.decisionTool, settings: ds }, planDocument: { ...jo.planDocument, assumptions: { ...jo.planDocument.assumptions, spStartDate: null, spWeeklyAmount: RULES.fullStatePensionWeekly } } };
+    const bt = jo.budgetTool && !age ? { ...jo.budgetTool, settings: { ...jo.budgetTool.settings, currentAge: null, currentAgeAsOf: null, agesSetByUser: false } } : jo.budgetTool;
+    return { ...jo, budgetTool: bt, stressTool: { ...jo.stressTool, settings: ss }, decisionTool: { ...jo.decisionTool, settings: ds }, planDocument: { ...jo.planDocument, assumptions: { ...jo.planDocument.assumptions, spStartDate: null, spWeeklyAmount: RULES.fullStatePensionWeekly } } };
   }
   const key = (Y) => String(Y % 100).padStart(2, '0') + '/' + String((Y + 1) % 100).padStart(2, '0');
 
-  it('the years before it say its tax year and the plan’s age for it, never a day', () => {
+  // (F1c) with an age recorded, the day is the one the plan's count of Jo's age reaches her State Pension age (67, the State
+  // Pension age for her age as the law stands): her age as the plan holds it, on the day it was recorded, that many years on
+  const dayOfJo = (p) => { const ss = effectiveStressSettings(p, { now: DEC }); return addYears(String(ss.currentAgeAsOf).slice(0, 10), 67 - Math.floor(ss.currentAge)); };
+  it('the years before it say the day and why, never 6 April', () => {
     const p = noDate();
     const sp = statePensionOf(p, { now: DEC });
     expect(sp.startDate).toBe(null);
-    const Y = sp.taxYear, age = sp.startAge;
-    const label = Y + '/' + String((Y + 1) % 100).padStart(2, '0');
+    const day = dayOfJo(p), words = spDayWords(day);
+    expect([sp.day, sp.dayFrom, sp.startAge, sp.ageFrom]).toEqual([day, 'age', 67, 'law']);
+    expect(day.slice(5)).not.toBe('04-06');
+    const Y = sp.taxYear;
     const info = planStatePensionInfo(p, {}, key(Y - 2), { now: DEC });
     const line = statePensionLine(info, (Y - 2) + '-05', RULES.fullStatePensionWeekly * 52, key(Y - 2));
-    expect(line).toMatch(new RegExp('^State Pension: £[\\d,]+ a year from the tax year ' + label.replace('/', '\\/') + ', the year you reach ' + age + '\\. None is paid in '));
+    expect(line).toBe('State Pension: £12,548 a year from ' + words + '. None is paid in ' + (Y - 2) + '/' + String((Y - 1) % 100).padStart(2, '0') + '. It is counted from ' + words + ', the day your plan’s count of your age reaches 67. You can add the date on your forecast to count it from that day.');
     expect(line).not.toMatch(/6 April/);
   });
 
-  it('its first year says the whole tax year is counted, and where the date can be added', () => {
+  it('its first year is counted from that day, and says so', () => {
     const p = noDate();
     const sp = statePensionOf(p, { now: DEC });
+    const Y = sp.taxYear;
+    const info = planStatePensionInfo(p, {}, key(Y), { now: DEC });
+    expect(info.noDate).toBeUndefined();
+    expect(info.ageDay).toEqual({ age: 67 });
+    expect(statePensionFact(info, Y + '-05').id).not.toBe('wholeYear');
+    const line = statePensionLine(info, (Y + 1) + '-03', 0, key(Y));
+    const words = spDayWords(dayOfJo(p));
+    expect(line).toMatch(new RegExp('^State Pension: £[\\d,]+ a month \\(£[\\d,]+ this tax year\\)\\. It is counted from ' + words + ', the day your plan’s count of your age reaches 67\\. You can add the date on your forecast to count it from that day\\.$'));
+    // the year's amount is from the day, not the whole tax year
+    expect(info.amount).toBeLessThan(RULES.fullStatePensionWeekly * 52 * 0.6);
+  });
+
+  it('with no age recorded either, the tax year and the plan’s age for it, and that the whole year is counted (never a made-up day)', () => {
+    const p = noDate({ age: false });
+    const sp = statePensionOf(p, { now: DEC });
+    expect(sp.startDate).toBe(null);
+    expect(sp.day).toBe(null);
     const Y = sp.taxYear;
     const info = planStatePensionInfo(p, {}, key(Y), { now: DEC });
     expect(info.noDate).toEqual({ Y, age: sp.startAge });
@@ -337,6 +365,7 @@ describe('8. the State Pension with no date saved: no made-up day', () => {
   it('a saved date reads as before', () => {
     const info = planStatePensionInfo(joPlan(), {}, '30/31', { now: DEC });
     expect(info.noDate).toBeUndefined();
+    expect(info.ageDay).toBeUndefined();
     expect(statePensionLine(info, '2030-04', 0, '30/31')).toMatch(/^State Pension: starts \d+ \w+ 2030, /);
   });
 });

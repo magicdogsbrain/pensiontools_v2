@@ -394,21 +394,29 @@ export function statePensionFact(sp, ym, planYearly = 0) {
   const amount = +s.amount || 0;
   const when = s.startDate || s.startYm || null;
   const yearly = +planYearly > 0 ? +planYearly : 0;
+  // (F1c) no date saved, an age recorded: the day is the plan's count of the person's age reaching it — said with the day,
+  // in the years before it and in its first tax year
+  const ageDay = s.ageDay && when ? { ageDay: true, slots: { age: s.ageDay.age != null ? String(s.ageDay.age) : null } } : null;
+  const withDay = (f) => (ageDay ? { ...f, ageDay: true, slots: { ...f.slots, age: ageDay.slots.age } } : f);
   if (!amount) {
     // it starts in a later tax year and the plan holds an amount: said as that amount, from that date
     const key = ym ? String(ym).slice(0, 7) : null;
     const yearEnd = key ? (+key.slice(5, 7) >= 4 ? (+key.slice(0, 4) + 1) : +key.slice(0, 4)) + '-03' : null;
     const startYm = s.startYm || ymOfWords(when);
-    if (when && yearly > 0 && startYm && yearEnd && String(startYm) > yearEnd) return { id: 'later', slots: { when, yearly: gbp(yearly) } };
+    if (when && yearly > 0 && startYm && yearEnd && String(startYm) > yearEnd) return withDay({ id: 'later', slots: { when, yearly: gbp(yearly) } });
     return { id: when ? 'noAmount' : 'none', slots: { when } };
   }
   const monthly = s.monthlyFull != null ? +s.monthlyFull : (s.monthly != null ? +s.monthly : amount / 12);
   const started = s.startYm ? (!ym || String(s.startYm) <= String(ym)) : !!s.isReceiving;
-  if (!started && !s.isReceiving) return { id: 'later', slots: { when, yearly: gbp(yearly || amount) } };
-  // (F8) its first tax year with no day saved: the whole year is counted, and said so
+  if (!started && !s.isReceiving) return withDay({ id: 'later', slots: { when, yearly: gbp(yearly || amount) } });
+  // (F8) its first tax year with no day saved and no age recorded: the whole year is counted, and said so
   if (s.noDate && s.isFirstYear) return { id: 'wholeYear', slots: { when, monthly: gbp(monthly), amount: gbp(amount) } };
-  return { id: started ? 'paying' : 'startsThisYear', slots: { when, monthly: gbp(monthly), amount: gbp(amount) } };
+  const f = { id: started ? 'paying' : 'startsThisYear', slots: { when, monthly: gbp(monthly), amount: gbp(amount) } };
+  return s.isFirstYear ? withDay(f) : f;
 }
+
+/** (F1c) After the line, for a day that is the plan's count of the person's age reaching the State Pension age. */
+const AGE_DAY_WORDS = 'It is counted from {when}, the day your plan’s count of your age reaches {age}. You can add the date on your forecast to count it from that day.';
 
 const MONTH_NAMES = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
 /** 'YYYY-MM' of a date in words ('16 November 2031', 'November 2031') or already 'YYYY-MM(-DD)'; null otherwise. */
@@ -440,7 +448,8 @@ export function statePensionLine(sp, selectedMonth, planYearly = 0, key = '') {
   const m = /^(\d{4})-(\d{2})/.exec(String(selectedMonth || ''));
   const Y = key ? yearOfTaxKey(key) : m ? (+m[2] >= 4 ? +m[1] : +m[1] - 1) : NaN;
   const year = Number.isFinite(Y) ? taxYearLabel(Y) : '';
-  return SP_WORDS[f.id].replace(/\{(\w+)\}/g, (m, k) => (k === 'year' ? year : f.slots[k] != null ? String(f.slots[k]) : m));
+  const words = SP_WORDS[f.id] + (f.ageDay && f.slots.age != null ? ' ' + AGE_DAY_WORDS : '');
+  return words.replace(/\{(\w+)\}/g, (m, k) => (k === 'year' ? year : f.slots[k] != null ? String(f.slots[k]) : m));
 }
 
 /**

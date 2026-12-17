@@ -46,7 +46,8 @@ describe('one reading of income, the State Pension and the budget line, every pa
       // the State Pension: a start the person gave is a day; an assumed one is said in words with the runs' age
       const s = statePensionOf(plan, { now: NOW });
       if (s.startDate) expect(s.startWords).toMatch(/^\d{1,2} [A-Z][a-z]+ \d{4}$/);
-      if (s.assumed) expect(spAssumedWords(s)).toMatch(/^State Pension: we assumed £[\d,]+ a year before tax from (age \d+|your State Pension age), as none was entered\.$/);
+      // (F1c) with an age recorded, where its age comes from and the day the plan's count of the person's age reaches it
+      if (s.assumed) expect(spAssumedWords(s)).toMatch(/^State Pension: we assumed £[\d,]+ a year before tax from (age \d+|your State Pension age)(, the (State Pension age for your age as the law stands|age your plan was given))?, as none was entered\.( It is counted from \d{1,2} [A-Z][a-z]+ \d{4}, the day your plan’s count of your age reaches \d+\.)?$/);
       // the budget line: the simple view's budget figures are the one function's (a plan's own budget, not shared)
       const B = budgetFiguresOf(plan, entries);
       if (!B.shared && B.workedOut) expect(B.essentialsMonthly).toBe(budgetLineOf(normalisedBudget(plan.budgetTool.settings)).essentials);

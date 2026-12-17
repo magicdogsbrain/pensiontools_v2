@@ -67,8 +67,11 @@ function readingsOf(plan) {
     return sectionsOf({ ...base, timeline: out.timeline && !out.timeline.threw ? out.timeline : null }).map((x) => ({ id: x.id, text: text(x.html) }));
   });
   out.comingUp = safe(() => reviewBaseOf(plan, ctx, { settings }).comingUp);
-  out.income = safe(() => savedIncome(plan, { today: TODAY }));
-  out.statePension = safe(() => statePensionOf(plan, { now: NOW }));
+  // (F1c) where a State Pension's age comes from, the law's age and its day are facts added beside the ones 7.28.1 read, not
+  // ones moved: the digest is of the readings as 7.28.1 had them; the figures and words they change are named below
+  const spThen = (sp) => { if (!sp || typeof sp !== 'object') return sp; const { ageFrom, lawAge, lower, ageGiven, day, dayWords, dayFrom, paidBeforeStart, ...rest } = sp; return rest; };
+  out.income = safe(() => { const i = savedIncome(plan, { today: TODAY }); return i && i.sp ? { ...i, sp: spThen(i.sp) } : i; });
+  out.statePension = safe(() => spThen(statePensionOf(plan, { now: NOW })));
   out.where = safe(() => whereAmIFor(plan, { now: NOW }));
   out.list = safe(() => (listMod ? text(listMod.factChangesListHtml(plan, { now: NOW })) : ''));
   return plain({ ...out, timeline: timelineThen });
@@ -134,6 +137,12 @@ F_MOVES.push([F5, 'review', ['corpus 12-lumpy-db-gia.json', 'stored saved-list.j
 const F6 = 'the final-salary pension is said with its age, and as paid since then once its year has begun';
 F_MOVES.push([F6, 'timeline', ['walk households-a.json finalsalary 0', 'walk households-a.json home 0']]);
 F_MOVES.push([F6, 'review', ['walk households-a.json finalsalary 0', 'walk households-a.json home 0']]);
+// (F1c) a State Pension with no date saved and an age the plan was given (its State Pension age as the plan holds it) is counted
+// from the day the plan's count of the person's age reaches that age, not from 6 April: its first tax year is that day's share
+// of it, and the line says the day
+const F1C_DAY = 'its State Pension (no date saved, an age given) is counted from the day the plan\'s count of the person\'s age reaches it, not from 6 April, and the line says that day';
+F_MOVES.push([F1C_DAY, 'timeline', ['corpus 11-guest-demo.json']]);
+F_MOVES.push([F1C_DAY + ' (the Review says the age the plan was given and that day)', 'review', ['corpus 11-guest-demo.json']]);
 function movedOf() {
   const out = Object.fromEntries(Object.entries(MOVED_BEFORE).map(([k, v]) => [k, { ...v }]));
   for (const [why, key, names] of F_MOVES) for (const n of names) { out[n] = out[n] || {}; out[n][key] = out[n][key] ? out[n][key] + '; and ' + why : why; }

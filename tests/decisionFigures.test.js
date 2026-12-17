@@ -136,7 +136,7 @@ describe('3. the set-up counts the State Pension the plan’s test counts, from 
     expect(statePensionLine(y1, '2030-04', 0, '30/31')).toMatch(/^State Pension: starts 11 May 2030, £940 a month \(£[\d,]+ this tax year\)\.$/);
   });
 
-  it('the full amount with no date, and the Decision settings with no copy: counted from the tax year the runs start it', () => {
+  it('the full amount with no date, and the Decision settings with no copy: counted from the day the runs start it', () => {
     const jo = joPlan();
     const checksum = decisionSettingsChecksum(jo.decisionTool.settings);
     const ss = { ...jo.stressTool.settings, spWeeklyAmount: RULES.fullStatePensionWeekly, spStartDate: null };
@@ -145,12 +145,16 @@ describe('3. the set-up counts the State Pension the plan’s test counts, from 
     const sp = spSettingsOfPlan(kim, { now: DEC });
     expect(sp).not.toBeNull();
     expect(sp.spWeeklyAmount).toBe(RULES.fullStatePensionWeekly);
-    const Y = +sp.spStartDate.slice(0, 4);
-    expect(sp.spStartDate).toBe(Y + '-04-06');
-    const key = String(Y % 100).padStart(2, '0') + '/' + String((Y + 1) % 100).padStart(2, '0');
+    // (F1c) the day the plan's count of Jo's age reaches 67 (61 on 6 November 2024, as the plan holds it), never 6 April
+    expect(sp.spStartDate).toBe('2030-11-06');
+    const Y = 2030;
+    const key = '30/31';
     const info = planStatePensionInfo(kim, {}, key, { now: DEC });
-    expect(info.amount).toBeGreaterThanOrEqual(Math.round(RULES.fullStatePensionWeekly * 52) - 1);
-    expect(info.startYm).toBe(Y + '-04');
+    expect(info.amount).toBeGreaterThan(0);
+    expect(info.amount).toBeLessThan(Math.round(RULES.fullStatePensionWeekly * 52 / 2));
+    expect(info.startYm).toBe(Y + '-11');
+    expect(info.ageDay).toEqual({ age: 67 });
+    expect(statePensionLine(info, Y + '-12', 0, key)).toMatch(/It is counted from 6 November 2030, the day your plan’s count of your age reaches 67\./);
     expect(statePensionLine(info, Y + '-04', 0, key)).not.toMatch(/not in your plan/);
     expect(decisionSettingsChecksum(jo.decisionTool.settings)).toBe(checksum);
   });

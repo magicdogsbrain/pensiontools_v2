@@ -12,6 +12,7 @@
  */
 import { deriveTiming, planYearOf } from './PlanTiming.js';
 import { spSimConfigFromSettings } from '../utils/StatePensionUtils.js';
+import { withSpDay } from './StatePensionStart.js';
 import { ladderMonthAdvice, ladderPosition, documentLadder, firstRungOf, startsOnOf } from './LadderPosition.js';
 import { ladderYearsFromYear0, planYearsOf, potsDayOf } from './PlanFromToday.js';
 import { CONTRACT_IDS } from './ContractWays.js';
@@ -36,9 +37,11 @@ export function strategyOverlayOf(decision, dateStr, { strategy, stressSettings,
   const startAge = timing.shapeAgeNow || +settings.shapeAgeNow || 57;
   const planYearSigned = planYearOf(dateStr, timing.firstTaxYear);
   const planYear = Math.max(0, planYearSigned);
-  const spCfg = spSimConfigFromSettings(settings);
+  // (F1c) the State Pension as the plan's test counts it: with no date saved, from its day (StatePensionStart.withSpDay)
+  const spS = withSpDay(settings);
+  const spCfg = spSimConfigFromSettings(spS);
   const spOn = spCfg && planYear >= spCfg.spStartYear;
-  const spAnnual = spOn ? (settings.spWeeklyAmount || 0) * 52 : 0;
+  const spAnnual = spOn ? (spS.spWeeklyAmount || 0) * 52 : 0;
   const total = (decision.sippDraw || 0);
   let floorMonthly = 0, floorLabel = '', note = '';
   // (7.27.0) what the month's record says is held beside the plan's gilts and cash, from the full view's entry by kind

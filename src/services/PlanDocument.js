@@ -13,6 +13,7 @@
 import { deriveTiming, describeTiming, taxYearLabel, taxYearKey, planYearOf, taxYearStartOf, monthsUntilMonth } from './PlanTiming.js';
 import { cleanSteps, amountAtAge, scheduleFromSteps } from './IncomeSchedule.js';
 import { spSimConfigFromSettings } from '../utils/StatePensionUtils.js';
+import { withSpDay } from './StatePensionStart.js';
 import { incomeLayersRows } from '../ui/incomeLayersGraphic.js';
 import { monthsOf } from './PaidYear.js';
 import { targetMixForYear, equityGlideFromRisk } from './GlidepathService.js';
@@ -116,9 +117,12 @@ export function shapeLayersFromSettings(settings, timing = deriveTiming(settings
   const dur = Math.max(1, +s.duration || 35);
   const steps = cleanSteps(Array.isArray(s.incomeSteps) && s.incomeSteps.length ? s.incomeSteps : (s.baseSalary > 0 ? [{ fromAge: ageNow, amount: +s.baseSalary }] : []));
   let sp = null;
-  const wk = +s.spWeeklyAmount || 0;
-  if (wk > 0 && s.spStartDate) {
-    const cfg = spSimConfigFromSettings({ ...s, shapeAgeNow: ageNow, firstTaxYear: timing.firstTaxYear }, now);   // undefined → today
+  // (F1c) the State Pension as the plan's test counts it: with no date saved, from the day the plan's count of the person's
+  // age reaches its age (StatePensionStart.withSpDay), never left out of the floor
+  const sd = withSpDay({ ...s, shapeAgeNow: ageNow, firstTaxYear: timing.firstTaxYear }, now);
+  const wk = +sd.spWeeklyAmount || 0;
+  if (wk > 0 && sd.spStartDate) {
+    const cfg = spSimConfigFromSettings(sd, now);   // undefined → today
     if (cfg) sp = { annual: wk * 52, fromAge: ageNow + cfg.spStartYear, firstYearRatio: cfg.spFirstYearRatio ?? 1 };
   }
   const other = [];

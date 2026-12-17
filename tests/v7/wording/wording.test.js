@@ -171,6 +171,8 @@ describe('the words in src/v7/copy/', () => {
     const slot = (s) => s.replace(/\{date\}/g, '1 July 2026').replace(/\{year\}/g, '2027/28').replace(/\{(yearly|amount)\}/g, '£11,973').replace(/\{full\}/g, '£12,548')
       .replace(/\{(age|ageNow|ageToday|endAge|from|to|n|value)\}/g, '67').replace(/\{years\}/g, '15 years').replace(/\{(fs|streams|lumps)\}/g, '2').replace(/\{day\}/g, '5 April 2028')
       .replace(/\{label\}/g, 'Rental flat').replace(/\{name\}/g, 'Sam').replace(/\{rises\}/g, 'going up with prices').replace(/\{what\}/g, 'a cash lump sum').replace(/\{sp\}/g, 'none')
+      // (F1c) where the State Pension's age comes from, and the age the plan's count of the person's age reaches on its day
+      .replace(/\{why\}/g, 'the State Pension age for your age as the law stands').replace(/\{reach\}/g, '67')
       // where a lump sum lands (road-to-7.md step 11b): the parts in pounds, the taxable mix in words
       .replace(/\{(isa|pension|taxable)\}/g, '£20,000').replace(/\{mix\}/g, 'shares');
     const hits = [];

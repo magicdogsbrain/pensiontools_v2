@@ -11,6 +11,7 @@
 import { deriveTiming, isaAtRetirementOf, year0MonthsOf, year0SpMonthsOf } from './PlanTiming.js';
 import { planAsSeenFromToday, runPositionOf, spPaidBefore } from './PlanFromToday.js';
 import { spTaxYearFirstRatio } from '../utils/StatePensionUtils.js';
+import { withSpDay } from './StatePensionStart.js';
 import { monthsOf, spIn } from './PaidYear.js';
 import { grossToNet, netToGross } from './TaxCalculator.js';
 import { scheduleFromSteps } from './IncomeSchedule.js';
@@ -122,11 +123,14 @@ export function planNeedOf(settings, cfg, { startAge, now, maxYears = 45 } = {})
   // planner's, which passes none — carries that clock's month, R5)
   const monthsGone = lived > 0 ? runPositionOf(settings, timing).monthsIntoYear : 0;
   const y0 = lived > 0 ? 12 - monthsGone : year0MonthsOf(timing, settings.potsAsOf && typeof settings.potsAsOf === 'object' ? settings.potsAsOf : null);
-  const y0Sp = spAnnual > 0 && spStartYear === 0 ? year0SpMonthsOf(settings.spStartDate, timing.firstTaxYear + lived, y0) : null;   // the State Pension's months of it
+  // (F1c) its day: the saved date, else the day the plan's count of the person's age reaches the State Pension age
+  // (StatePensionStart.withSpDay, the route the engine config takes), so no first year is counted from 6 April
+  const spDay = withSpDay(settings, now);
+  const y0Sp = spAnnual > 0 && spStartYear === 0 ? year0SpMonthsOf(spDay.spStartDate, timing.firstTaxYear + lived, y0) : null;   // the State Pension's months of it
   // The share of its first tax year the State Pension is paid in, in whole months (ruling C; StatePensionUtils
   // spTaxYearFirstRatio): a part year 0's own months when it starts in one (one already being paid pays every month of it),
   // the whole year when it began before the run's first tax year.
-  const spFirstYearRatioTaxYear = y0Sp != null ? y0Sp / 12 : spPaidBefore(settings, timing.firstTaxYear + lived) ? 1 : (spTaxYearFirstRatio(settings) ?? cfg.spFirstYearRatio ?? 1);
+  const spFirstYearRatioTaxYear = y0Sp != null ? y0Sp / 12 : spPaidBefore(spDay, timing.firstTaxYear + lived) ? 1 : (spTaxYearFirstRatio(spDay) ?? cfg.spFirstYearRatio ?? 1);
   // What arrives in a year's months (services/PaidYear.js, the one reading every way uses). Money paid before the pots — a
   // lump sum, the taxable account, the ISA in a closed year — pays the year's need for the months it has, after the State
   // Pension in them: in pounds, then read back as a rate a year (otherIncomeByYear is a rate; PaidYear.otherIn takes its

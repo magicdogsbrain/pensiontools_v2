@@ -123,6 +123,7 @@ const B4 = 'the Stress tester\'s starting balances: the pots the plan was locked
  * year that is read in that year, so the guardrail (B2) moves on none; the lock's new write (B1) and the step it mends (B3)
  * touch only plans locked from now on, so neither moves a plan already locked.
  */
+const SP_DAY = 'its State Pension (an age given, no date saved) is counted from the day the plan\'s count of the person\'s age reaches it, not from 6 April';
 export const B_MOVED = Object.freeze({
   'corpus 03-gilt-ladder-locked.json': { stressWords: B4 },
   'corpus 04-buckets-running.json': { stressWords: B4 },
@@ -136,7 +137,9 @@ export const B_MOVED = Object.freeze({
   'stored locked-ladder-before-kept-yield.json': { stressWords: B4 },
   'stored locked-with-months.json': { stressWords: B4 },
   'walk households-a.json locked 0': { stressWords: B4 },
-  'walk households-b.json ladder 1': { stressWords: B4 }
+  'walk households-b.json ladder 1': { stressWords: B4 },
+  // (F1c) an age the plan was given (67) and no date saved: its State Pension is counted from the day the plan's count of the person's age reaches 67, not from 6 April (not locked: its answers move with it)
+  'corpus 11-guest-demo.json': { bought: SP_DAY, ladder: SP_DAY, lasts: SP_DAY }
 });
 
 describe('the corpus', () => {

@@ -86,7 +86,86 @@ function inDrawingYears(sc) {
 
 export const RELEASES = [
   {
-    version: '7.34.0', date: '2026-12-17', engineVersion: ENGINE_VERSION,
+    version: '7.35.0', date: '2026-12-17', engineVersion: ENGINE_VERSION,
+    title: 'Tested on what you hold: Pots & Valves, Buckets, and the day you lock',
+    summary: 'Plans on Pots & Valves and Buckets in order are now tested on what your record says you hold, as gilt ladder plans already are. Locking a plan tests it on what you hold too, and the plan document says so. Gold and trend funds are counted in your pension on every page. Some plans’ figures move because of this: the notes below say which plans, and which way.',
+    changes: [
+      'Pots & Valves and Buckets in order: when your latest record shows your pension split differently from your plan’s pots, the test starts each pot at what you hold, drawn by your plan’s own rules. The Review, Will it last?, From here, This period and your plan document give the same count.',
+      'On those two ways the Review shows what you hold beside what your plan holds, kind by kind in pounds, with the count for each. Gilts count as bonds and other holdings as gold and trend funds, or you can see other holdings counted another way. If what you hold is close to your plan, nothing changes.',
+      'Locking a gilt ladder plan in its drawing years, when you have said what your pension holds: the plan is tested on what you hold that day, the same count every page gives. The plan document leads with that count, then gives the count if you held what your plan holds.',
+      'The plan document lists your plan’s ladder and what it cost on the day it was worked out, with what you held against it. Nothing is bought by locking a plan, and the document says so.',
+      'A plan is no longer refused a lock because its ladder costs more than your pension, when what you hold can be counted. The document says how much of the ladder you hold, and what holding all of it would take in pounds.',
+      'This period on the Decision tool gives the same count as the Review, on what you hold today.',
+      'The Review gives your chance at your last record on every kind of plan.',
+      '“Are you paying in enough?” counts the months to the day you stop work, as your plan’s own test does, so the two give the same chance.',
+      'A State Pension already being paid says so on the life line and in the income that comes in anyway (“has been paid since…”, “being paid now”), and the life line gives the same starting age as Settings.',
+      'The Review says why a gilt ladder locked earlier pays more than the income step wherever it gives the plan’s month.',
+      'Plans that hold pots say they were tested on them, not priced on them.'
+    ],
+    corrections: [
+      'Gold and trend funds kept in a month’s record were left out of your pension’s total on the Review, in what has changed, in History’s surplus and in the test from today. The total, the change since your last record and the chance could all read short by them.',
+      'On the day of a lock, a plan document could give a different count from the Review for the same plan, read as a list of gilts to buy when you already held them, and refuse the lock.',
+      'This period could count a future or two differently from the Review.',
+      'A plan document read on a later day called its ladder’s cost “today’s”. It now names the day it was worked out.',
+      'Settings’ yearly State Pension box could show the weekly figure times 52 while the plan counted another figure. It now shows the figure the plan counts.',
+      'A yearly rise in what you pay in fell in different months depending on the day you looked. It now falls on your plan’s own years.',
+      'A State Pension with a date already past could read “starts at…”, and one being paid with no date saved had no mark on the life line.',
+      'The Review’s table of what you hold beside what your plan holds could be a pound out.',
+      'Small wording: “1 fall short” for a single future; an instruction at the end of the words when a plan cannot be locked; “the shopping list” on plan documents that have none.'
+    ],
+    effects: {
+      budget: [],
+      stress: [
+        'Plans on Pots & Valves or Buckets in order, in their drawing years, whose latest record by kind is more than a twentieth of the pension away from the plan’s pots in any one kind: the test starts from what you hold. The chance and what is left can move either way.',
+        'Plans that hold gold and trend funds and have months recorded: the pension the test from today starts on now includes them. It was short by them, so the chance and what is left can rise.',
+        'Plans still saving that stop part-way through a year and raise what they pay in by a figure of their own: the rise falls on the plan’s years, so the pot when you stop can move a little.',
+        'Every other plan: no figure changes.'
+      ],
+      strategies: [],
+      decision: [
+        'No recorded month changes. This period’s count is the Review’s.',
+        'History’s surplus counts the gold and trend funds you hold.',
+        'A gilt ladder plan locked from now on, in its drawing years, with what you hold said by kind: its plan document records what you held and both counts. A plan document already locked is not changed.'
+      ],
+      accumulation: [
+        'If you stop work part-way through a year, “Are you paying in enough?” counts the months and gives the same chance as your plan’s own test. It can move slightly either way.',
+        'A yearly rise in what you pay in falls in the same months whatever day you look.'
+      ],
+      household: ['A linked plan that moves for one of the reasons above moves the household’s figures with it.']
+    },
+    actions: [
+      'If your plan draws on Pots & Valves or Buckets in order, you can open the Review to see what you hold beside what your plan holds, and the test on each.',
+      'If your plan holds gold and trend funds, you can open the Review to see your pension’s total with them counted.'
+    ],
+    notes: [
+      'The arithmetic of the saving years changed (“Are you paying in enough?” counts the months, and a yearly rise in what you pay in falls on your plan’s years), so the engine version is now 6.44.0. A plan document locked earlier keeps the version and the figures it was locked with.',
+      'Still being put right: “Are you paying in enough?” rounds a State Pension age given in years and months up to the next whole year, so it can still differ slightly from your plan’s own test. A saved State Pension date can be said with the age you reach in that tax year, not your age on the day. On Pots & Valves, History’s plan still raises its month by a set yearly rise, not by the price rises you entered. A plan document’s ladder is costed at your plan’s yield, while the gilts you hold are set against it at the latest gilt prices we hold: the document says which is which.'
+    ],
+    affects(scenario) {
+      const sc = scenario && typeof scenario === 'object' ? scenario : {};
+      const out = [];
+      let ss = {};
+      const now = todayOf();
+      try { ss = effectiveStressSettings(sc, { now }) || {}; } catch { ss = sc.stressTool && sc.stressTool.settings && typeof sc.stressTool.settings === 'object' ? sc.stressTool.settings : {}; }
+      const h = sc.decisionTool && Array.isArray(sc.decisionTool.history) ? sc.decisionTool.history : [];
+      try {
+        if (DRAWN_WAYS.includes(ss.strategyId || 'pots-and-valves') && inDrawingYears(sc)) {
+          const held = heldTodayOf(sc, { settings: ss });
+          if (held && held.dated && held.pension && held.pension.byClass) out.push('This plan draws on Pots & Valves or Buckets in order and has a record of what you hold by kind: where that differs from your plan’s pots, its test now starts from what you hold.');
+        }
+      } catch { /* not said */ }
+      try {
+        if ((+ss.diversifierStart || 0) > 0 && h.some((r) => r && typeof r === 'object' && r.byClass && (+r.byClass.other || 0) > 0)) out.push('This plan holds gold and trend funds and has months recorded: they are now counted in your pension on every page, and in the test from today.');
+      } catch { /* not said */ }
+      try {
+        const t = deriveTiming(ss, now);
+        if (t && t.mode === 'future' && Number.isInteger(t.monthsToStop) && t.monthsToStop >= 0 && t.monthsToStop !== 12 * Math.max(0, Math.round(t.shapeAgeNow - t.currentAge))) out.push('This plan stops work part-way through a year: “Are you paying in enough?” now counts the months, as your plan’s own test does.');
+      } catch { /* not said */ }
+      return out;
+    }
+  },
+  {
+    version: '7.34.0', date: '2026-12-17', engineVersion: '6.43.0',
     title: 'One figure for an income step, the State Pension from its own day, and the months left before you stop',
     summary: 'An income step is now one figure on every page, before tax and after. Your State Pension is counted from the age the law gives you and from its own day, not from the start of a tax year. If you stop work part-way through a year, only the months left are counted. Some plans’ figures move because of this: the notes below say which plans, and which way.',
     changes: [

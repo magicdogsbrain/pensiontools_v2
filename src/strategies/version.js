@@ -182,5 +182,14 @@
  *           income that comes in anyway, the yearly line beside the results, how long a future that runs out is still
  *           paid); one amount for the words and the figures. Gilts to State Pension buys to that age, never a set 67.
  *           A locked plan's document and its recorded months are read as locked.
+ *   6.44.0  (app 7.35.0) The quick saving answer ("Are you paying in enough?", answers/b and the solvers it shares) counts the
+ *           months to the stop where they are not a whole number of years (answers/shared/saving.js monthsAtStopOf): its
+ *           last saving year runs only the months left and its drawing years start from that month of the same futures
+ *           (lives.js sliceReturnsAtMonth), as the plan's own test has since 6.43.0; a whole number of years: as before.
+ *           A yearly rise in what is paid in that is the plan's own (not the price rise) steps on the plan's years, counted
+ *           back from the stop (saving.js riseYearOf), not from the day of the reading.
+ *           Nothing in the drawing years' arithmetic changes: a plan on Pots & Valves or Buckets in order tested on what is
+ *           held, and a record's gold and trend counted in the pension, change what the test starts from, not how it runs.
+ *           A locked plan's document and its recorded months are read as locked.
  */
-export const ENGINE_VERSION = '6.43.0';
+export const ENGINE_VERSION = '6.44.0';

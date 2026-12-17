@@ -201,5 +201,13 @@
  *           year, then the plan's amounts) in place of the plan's amounts for those years; a plan with nothing kept runs
  *           as before. The gilt ladder's years are built by one function the pages read too (GiltLadderPlan planYearsOf):
  *           no figure moves by that. A locked plan's document and its recorded months are read as locked.
+ *   6.46.0  (app 7.38.0) A gilt ladder tested on what is held with an amount kept (held.pensionDraw): what the plan's year
+ *           had taken off its need for a lump sum, in a year the amount covers, is cash held from the start of the year the
+ *           lump arrives (AsHeld.js lumpsHeldOf → held.arrives; PlanNeed.js windfallUsedOf the one reader), where it was in
+ *           no sum at all; a part spent after those years still comes off their need; with nothing kept nothing moves. The
+ *           ladder years a list of gilts holds are worth what the gilts are worth today (held.ladder[].worth), where they
+ *           were valued from the way's own rung cost: the year table's "left" starts from what is held, and on the ladder
+ *           with rotation a sale after a fall sells them for that. A replay of a named start (heldReplay) takes an amount
+ *           kept with what is held, as the test does. A plan with no list and nothing kept runs as before.
  */
-export const ENGINE_VERSION = '6.45.0';
+export const ENGINE_VERSION = '6.46.0';

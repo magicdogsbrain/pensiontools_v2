@@ -204,6 +204,6 @@ describe('4. nothing else moves', () => {
     at(KIM_LOCK, () => heldTodayOf(plan, { now: KIM_LOCK }));
     expect(JSON.stringify(plan)).toBe(before);
     expect(SCHEMA_VERSION).toBe(4);
-    expect(ENGINE_VERSION).toBe('6.45.0');   // 6.43.0 came with 7.34.0 (src/strategies/version.js), not with this change
+    expect(ENGINE_VERSION).toBe('6.46.0');   // 6.43.0 came with 7.34.0 (src/strategies/version.js), not with this change
   }, 120_000);
 });

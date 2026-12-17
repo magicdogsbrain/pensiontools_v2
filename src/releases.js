@@ -88,7 +88,66 @@ function inDrawingYears(sc) {
 
 export const RELEASES = [
   {
-    version: '7.37.0', date: '2026-12-17', engineVersion: ENGINE_VERSION,
+    version: '7.38.0', date: '2026-12-17', engineVersion: ENGINE_VERSION,
+    title: 'A lump sum you expect is counted beside what you take, and your gilts at what they are worth today',
+    summary: 'Where you have said what you take from your pension and expect a lump sum in a year it covers, the test now counts that money as cash you hold from the year it arrives. Before, it was left out. Where your plan holds a list of your gilts, the test starts from what they are worth today. With an amount kept, the Review said two of its counts the wrong way round: that is put right. Some plans’ figures move.',
+    changes: [
+      'Where you have said what you take from your pension and kept it, a lump sum you expect in a tax year it covers is counted as cash you hold from the start of that year. It can pay a later year that falls short.',
+      '“What you hold, year by year” says the year the money arrives, and counts it beside what you hold today when it says how much is left to come from your other holdings.',
+      'The Review’s “How it was counted” says so in one line.',
+      'Where your plan holds a list of your gilts, each is counted at what it is worth today, so the test starts from what your list holds.',
+      'With an amount kept, a sale tried after a fall sits under the count it was tested on, and is set against that count.'
+    ],
+    corrections: [
+      'With an amount kept, a lump sum expected in a tax year it covers was left out of the test altogether, so the chance read lower than the facts.',
+      'With an amount kept, the Review’s “In short” line and the sentences under its table gave the count on your amount as the count on your plan’s amounts, and the other way round. The table and the count at the top of the page were right.',
+      'With an amount kept, a past market replayed on the Stress tester used your plan’s amounts, not yours.',
+      'On a test of what you hold, the first year’s “left” could read higher than you hold today, because your gilts were valued as your plan’s own ladder would cost.'
+    ],
+    effects: {
+      budget: [],
+      stress: [
+        'Gilt ladder plans with an amount kept and a lump sum expected in a year it covers: the chance and what is left rise, on every page.',
+        'Gilt ladder plans that hold a list of gilts: “left” in the year table starts from what the list is worth today. On the ladder with a sale after a fall, the sale sells them for that, so what is left, and now and then the chance, can move.',
+        'A plan with no amount kept and no list of gilts: no figure changes.'
+      ],
+      strategies: [],
+      decision: ['No recorded month changes.'],
+      accumulation: [],
+      household: ['A linked plan that moves for one of the reasons above moves the household’s figures with it.']
+    },
+    actions: [
+      'If you kept an amount to take and expect a lump sum in those years, you can read the Review and “What you hold, year by year” again: the money is now counted.'
+    ],
+    notes: [
+      'The arithmetic changed (a lump sum expected in years an amount is kept for, and listed gilts at what they are worth today), so the engine version is now 6.46.0. A plan document locked earlier keeps the version and the figures it was locked with.',
+      'A lump sum that is not in a pension is counted at its own pounds, beside pension money that is before tax. That is the cautious side.',
+      'Still being put right: where the years before a pension opens are not paid, the count itself still treats them as paid, though the words now say they are not. A plan unlocked and locked again can raise its income steps with prices twice. Tests still count one year past a plan’s last. A pension expected to move in, entered as a lump sum on a gilt ladder plan with no amount kept, is still counted as that year’s income after tax. A short gilt counted with the cash for the years before your first gilt pays is counted at what it pays, a little above what it is worth today. On Pots & Valves, Buckets in order and the ways with a floor, the amount from your pension still comes from your plan document’s year, and of the facts put right only the State Pension is counted. The yearly set-up suggests the year’s income in all, not the amount from your pension.'
+    ],
+    affects(scenario) {
+      const sc = scenario && typeof scenario === 'object' ? scenario : {};
+      const out = [];
+      let ss = {};
+      const now = todayOf();
+      try { ss = effectiveStressSettings(sc, { now }) || {}; } catch { ss = sc.stressTool && sc.stressTool.settings && typeof sc.stressTool.settings === 'object' ? sc.stressTool.settings : {}; }
+      const ladder = ['full-il-gilt', 'gilt-rotation'].includes(ss.strategyId);
+      try {
+        const day = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+        const lumps = Array.isArray(ss.windfalls) ? ss.windfalls.filter((w) => w && w.amount > 0).length : 0;
+        if (takingNowOf(sc, { today: day })) {
+          out.push('This plan has an amount you kept as what you take from your pension: the Review now says its count, and the count on your plan’s amounts, the right way round.');
+          if (ladder && lumps) out.push('This plan expects a lump sum: where it arrives in a tax year your amount covers, the test now counts it as cash you hold from that year.');
+        }
+      } catch { /* not said */ }
+      try {
+        const lines = sc.holdings && Array.isArray(sc.holdings.lines) ? sc.holdings.lines.filter((l) => l && typeof l === 'object') : [];
+        if (ladder && lines.some((l) => isListedGilt(l))) out.push('This plan holds a list of gilts: the test now starts from what they are worth today.');
+      } catch { /* not said */ }
+      return out;
+    }
+  },
+  {
+    version: '7.37.0', date: '2026-12-17', engineVersion: '6.45.0',
     title: 'You say what you take from your pension, and every page counts it',
     summary: 'The form you record on is now called “This period” and has a box for what you take from your pension: the period and its tax are worked out on what you type. Where you have said what you take and kept it, every page tests what you hold and what you take, with your plan’s own amounts beside it. Every page now says one amount from your pension for a tax year, as the facts stand today. The State Pension starts by one count and is in each tax year’s money. Some plans’ figures move.',
     changes: [

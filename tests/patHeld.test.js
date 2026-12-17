@@ -127,7 +127,8 @@ describe('2. the test counts the list', () => {
     const fromRows = sum(L.rows.filter((r) => r.year > F0).map((r) => r.pays));
     expect(ladder).toBeCloseTo(fromRows + F.valueBeyond, 6);
     expect(F.valueBeyond).toBeGreaterThan(0);
-    expect(T.held.held.outside.bonds || 0).toBeCloseTo(F.valueOutside + Math.max(0, F.recordBonds - F.valueGilts), 6);
+    // (the record's bonds above the list's gilts within the margin, every bond on the list a gilt: a platform's prices, not bonds)
+    expect(T.held.held.outside.bonds || 0).toBeCloseTo(F.valueOutside + Math.max(0, F.recordBonds - F.valueGilts) - (F.atOtherPrices || 0), 6);
   });
   it('the ISA: the one figure every page says (December’s record, newer than the list), held as the list holds it; less than the plan’s figure (G, H)', () => {
     expect(T.held.said).toContain('isaFromList');

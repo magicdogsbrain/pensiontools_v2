@@ -216,7 +216,8 @@ export function calculateStatePensionForTaxYear(params) {
     taxYear,
     spStartDate,
     weeklyAmount,
-    taxYearConfigs = {}
+    taxYearConfigs = {},
+    prices = null   // (7.36.0, one clock) the rise in prices from the weekly figure's own to this tax year's (setUpStatePension.js)
   } = params;
 
   if (!spStartDate || !weeklyAmount || weeklyAmount <= 0) {
@@ -273,9 +274,11 @@ export function calculateStatePensionForTaxYear(params) {
     };
   }
 
-  // Calculate cumulative CPI inflation from SP start year
-  let cumulativeInflation = 1;
-  for (let i = spStartIndex; i < currentIndex; i++) {
+  // Calculate cumulative CPI inflation from SP start year; (7.36.0) given the rise in prices from the figure's own prices to
+  // this tax year's (the plan's chain, src/reading/setUpStatePension.js), that rise, and no chain of its own
+  const given = Number.isFinite(+prices) && +prices > 0 && prices !== null;
+  let cumulativeInflation = given ? +prices : 1;
+  for (let i = spStartIndex; !given && i < currentIndex; i++) {
     const yr = sortedYears[i];
     const config = taxYearConfigs[yr];
     const cpi = config?.cpi || 0.025; // Default 2.5% if no CPI data
@@ -504,14 +507,18 @@ export function spTaxYearConfigFromSettings(settings, now = new Date()) {
  * @param {object} allTaxYears  its tax years, keyed 'YY/YY'
  * @param {string} taxYear  'YY/YY'
  * @param {Date} [now]  for "how long until" only
+ * @param {{ prices?: number }} [opts]  (7.36.0, one clock) the rise in prices from the weekly figure's own to this tax year's:
+ *   the year's total and the monthly payment are then both in this tax year's money (setUpStatePension.js planStatePensionInfo,
+ *   the one reader); absent, as before (the year's total raised from the year it starts, the monthly payment as typed)
  */
-export function statePensionInfoFor(settings, allTaxYears, taxYear, now = new Date()) {
+export function statePensionInfoFor(settings, allTaxYears, taxYear, now = new Date(), { prices = null } = {}) {
   const spStartDate = settings && settings.spStartDate;
   const spWeeklyAmount = (settings && settings.spWeeklyAmount) || 0;
   if (!spStartDate || !spWeeklyAmount) {
     return { amount: 0, monthly: 0, yearsUntil: 0, isReceiving: false, isFirstYear: false, startDate: spStartDate ? formatStatePensionDate(spStartDate) : null };
   }
-  const result = calculateStatePensionForTaxYear({ taxYear, spStartDate, weeklyAmount: spWeeklyAmount, taxYearConfigs: allTaxYears || {} });
+  const raised = Number.isFinite(+prices) && +prices > 0 && prices !== null ? +prices : null;
+  const result = calculateStatePensionForTaxYear({ taxYear, spStartDate, weeklyAmount: spWeeklyAmount, taxYearConfigs: allTaxYears || {}, prices: raised });
   const timeUntil = getTimeUntilStatePension(spStartDate, now);
   // The monthly PAYMENT (weekly × 52 / 12) and the month it starts: a first-year State Pension is paid in full from its
   // start month, not spread thinly over twelve (6.11.0). `amount` stays the year's total.
@@ -520,7 +527,8 @@ export function statePensionInfoFor(settings, allTaxYears, taxYear, now = new Da
   return {
     amount: result.annual,
     monthly: result.monthly,
-    monthlyFull: Math.round((spWeeklyAmount * 52 / 12) * 100) / 100,
+    monthlyFull: Math.round((spWeeklyAmount * (raised || 1) * 52 / 12) * 100) / 100,
+    ...(raised ? { prices: raised } : {}),
     startYm,
     yearsUntil: timeUntil.years,
     monthsUntil: timeUntil.months,

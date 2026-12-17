@@ -25,6 +25,7 @@ import { reviewBaseOf } from '../src/services/Review.js';
 import { sectionsOf } from '../src/ui/reviewView.js';
 import { contextFor } from '../src/reading/context.js';
 import { spSettingsOfPlan, planStatePensionInfo } from '../src/reading/setUpStatePension.js';
+import { pricesForTaxYear } from '../src/reading/planPrices.js';
 import { statePensionLine } from '../src/services/TaxYearSetUp.js';
 import { factChangePatch } from '../src/services/FactChange.js';
 import { applyPatch } from '../src/answers/plan/lock.js';
@@ -132,8 +133,13 @@ describe('3. the set-up counts the State Pension the plan’s test counts, from 
     expect(y1.startYm).toBe('2030-05');
     expect(y1.amount).toBeGreaterThan(0);
     expect(y1.amount).toBeLessThan(y2.amount);
-    expect(y2.monthlyFull).toBe(Math.round(216.85 * 52 / 12 * 100) / 100);
-    expect(statePensionLine(y1, '2030-04', 0, '30/31')).toMatch(/^State Pension: starts 11 May 2030, £940 a month \(£[\d,]+ this tax year\)\.$/);
+    // (7.36.0, one clock) in each tax year's money: the forecast raised with prices from the plan's own, as the step around it is
+    const p31 = pricesForTaxYear(jo, 2031), p30 = pricesForTaxYear(jo, 2030);
+    expect(p31).toBeGreaterThan(p30); expect(p30).toBeGreaterThan(1);
+    expect(y2.monthlyFull).toBe(Math.round(216.85 * p31 * 52 / 12 * 100) / 100);
+    expect(y2.amount).toBeCloseTo(216.85 * p31 * 52, 6);
+    const m30 = '£' + Math.round(216.85 * p30 * 52 / 12).toLocaleString('en-GB');
+    expect(statePensionLine(y1, '2030-04', 0, '30/31')).toBe('State Pension: starts 11 May 2030, ' + m30 + ' a month (£' + Math.round(y1.amount).toLocaleString('en-GB') + ' this tax year).');
   });
 
   it('the full amount with no date, and the Decision settings with no copy: counted from the day the runs start it', () => {
@@ -170,14 +176,18 @@ describe('3. the set-up counts the State Pension the plan’s test counts, from 
     expect(decisionSettingsChecksum(jo2.decisionTool.settings)).toBe(checksum);
     const info = planStatePensionInfo(jo2, {}, '28/29', { now: DEC });
     expect(info.startYm).toBe('2028-07');
-    expect(info.monthlyFull).toBe(780);
+    // (7.36.0, one clock) the forecast is in the money of the tax year it was put right in (2026/27), raised from there
+    const rise = pricesForTaxYear(jo2, 2028) / pricesForTaxYear(jo2, 2026);
+    expect(rise).toBeGreaterThan(1);
+    const month = Math.round(780 * rise * 100) / 100;
+    expect(info.monthlyFull).toBe(month);
     expect(planStatePensionInfo(jo2, {}, '30/31', { now: DEC }).amount).toBeGreaterThanOrEqual(180 * 52);
     expect(planStatePensionInfo(jo2, {}, '27/28', { now: DEC }).amount).toBe(0);
     // the month the Decision tool works out reads the same: State Pension in the month from July 2028
     const I = monthInputsOf(jo2, { now: new Date(2028, 6, 20, 12) });
     const ty = { ...I.taxYears, '28/29': { ...defaultTaxYearConfig(), yearSetupComplete: true, startMonth: 4, confirmedSalary: 30000 } };
     const d = at(new Date(2028, 6, 20, 12), () => decideMonth(I, '2028-07', { equity: 0, bond: 380000, cash: 20000, isa: 0, diversifier: 0, gia: 0 }, { taxYears: ty }));
-    expect(d.statePension).toBe(780);
+    expect(d.statePension).toBe(month);
   });
 
   it('a plan with none says none', () => {

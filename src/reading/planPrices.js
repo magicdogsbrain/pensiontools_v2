@@ -32,8 +32,22 @@ import { incomeStepsOf } from './income.js';
 import { takenBeforeTax } from '../services/BeforeTax.js';
 import { todayOf } from './clock.js';
 import { monthsOf } from '../services/PaidYear.js';
+import { spFactInYear, planStatePensionInfo } from './setUpStatePension.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+/**
+ * (7.36.0, one clock) The State Pension of a document's row in tax year `Y`, in that year's money: the row's (the plan's prices)
+ * raised, as before; a State Pension put right under the lock since (FactChange.js) is the new figure from the tax year of its
+ * day, read by the one reader (setUpStatePension.planStatePensionInfo). → { sp, moved } (moved: the row's no longer holds).
+ */
+function rowSpInYear(plan, Y, row, prices) {
+  const asRow = (+row.sp || 0) * prices;
+  let F = null; try { F = spFactInYear(plan, Y); } catch { F = null; }
+  if (!F || F.fromYear == null) return { sp: asRow, moved: false };
+  const key = String(Y % 100).padStart(2, '0') + '/' + String((Y + 1) % 100).padStart(2, '0');
+  let info = null; try { info = planStatePensionInfo(plan, plan.decisionTool && plan.decisionTool.taxYears, key, { now: todayOf() }); } catch { info = null; }
+  return info && Number.isFinite(+info.amount) ? { sp: +info.amount, moved: true } : { sp: asRow, moved: false };
+}
 const isLocked = (plan) => !!(plan && plan.decisionTool && plan.decisionTool.settings && plan.decisionTool.settings.locked);
 
 /** The plan's own first tax year: its document's when locked, else its settings'. */
@@ -101,7 +115,7 @@ function monthContextOf(plan, taxYear) {
   // the months the year pays), raised to the year's; a plan with no document, the year as set up
   const label = +taxYear + '/' + String((+taxYear + 1) % 100).padStart(2, '0');
   const row = isLocked(plan) && isObj(plan.planDocument) && Array.isArray(plan.planDocument.timeline) ? plan.planDocument.timeline.find((r) => r && r.taxYear === label) : null;
-  if (row) return { prices, otherInYear: ((+row.other || 0) + (+row.sp || 0)) * prices, share, bands };
+  if (row) return { prices, otherInYear: (+row.other || 0) * prices + rowSpInYear(plan, +taxYear, row, prices).sp, share, bands };
   const other = cfg ? (+cfg.other || 0) + (+cfg.statePension || 0) : null;
   return { prices, other, share, bands };
 }
@@ -162,8 +176,10 @@ export function planMonthOfYear(plan, taxYear) {
   const p = doc.strategy && doc.strategy.p;
   const months = monthsOf(p, (+row.y || 0) - (p && +p.yearOffset > 0 ? +p.yearOffset : 0));
   const pp = planPricesOf(plan);
-  const otherYear = (+row.other || 0) + (+row.sp || 0);
-  return { monthly: (year / months) * prices, months, prices, other: (otherYear * prices) / months, words: pp ? pp.words : null, ...assumedOf() };
+  // (7.36.0) the State Pension that year by the one reader once it was put right: the pension pays what it no longer does
+  const S = rowSpInYear(plan, Y, row, prices);
+  const fromPension = year * prices + (S.moved ? (+row.sp || 0) * prices - S.sp : 0);
+  return { monthly: Math.max(0, fromPension) / months, months, prices, other: ((+row.other || 0) * prices + S.sp) / months, words: pp ? pp.words : null, ...assumedOf() };
 }
 
 /** "the rise for 2027/28 was assumed at 4%, none being entered" — '' when every rise was entered. */

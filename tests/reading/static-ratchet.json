@@ -7,7 +7,7 @@
   "projectAccumulation": 0,
   "diffHoldings": 0,
   "newDate": 30,
-  "boxValue": 88,
+  "boxValue": 82,
   "engineImport": 20
  },
  "byRule": {
@@ -49,10 +49,11 @@
    "src/ui/stressPanelUi.js": 1
   },
   "boxValue": {
-   "index.html": 81,
+   "index.html": 71,
    "src/ui/dbStartSetting.js": 2,
    "src/ui/householdTabUi.js": 4,
-   "src/ui/planStartUi.js": 1
+   "src/ui/planStartUi.js": 1,
+   "src/ui/stressFormSp.js": 4
   },
   "engineImport": {
    "index.html": 5,

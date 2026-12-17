@@ -273,7 +273,7 @@ describe('6. Pat without the list', () => {
     expect(text(heldYearsHtml(Yw))).toContain('which years they pay is assumed');
   });
   it('the engine and the stored shape do not move', () => {
-    expect(ENGINE_VERSION).toBe('6.44.0');
+    expect(ENGINE_VERSION).toBe('6.45.0');
     expect(SCHEMA_VERSION).toBe(4);
   });
 });

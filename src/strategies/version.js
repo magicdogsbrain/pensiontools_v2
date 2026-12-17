@@ -191,5 +191,15 @@
  *           Nothing in the drawing years' arithmetic changes: a plan on Pots & Valves or Buckets in order tested on what is
  *           held, and a record's gold and trend counted in the pension, change what the test starts from, not how it runs.
  *           A locked plan's document and its recorded months are read as locked.
+ *   6.45.0  (app 7.37.0) The State Pension's first tax year is paid for its weeks to 5 April over 52, from the day it starts
+ *           (services/StatePensionStart.js: one count for the plan's test, the month, the answers and the household's
+ *           years), where the test counted whole months from its month and the answers a whole year from the year after
+ *           the law's age rounded up. A pension opens in the first tax year that starts, on 6 April, with the person at the
+ *           pension age, read the same on every day (PlanTiming.pensionOpensOf): the opening year no longer moves with
+ *           the day of the reading. A test on what is held takes what the person has said they take from the pension and
+ *           kept (held.pensionDraw: an amount a month, rising with prices or the same in pounds, until the end of a tax
+ *           year, then the plan's amounts) in place of the plan's amounts for those years; a plan with nothing kept runs
+ *           as before. The gilt ladder's years are built by one function the pages read too (GiltLadderPlan planYearsOf):
+ *           no figure moves by that. A locked plan's document and its recorded months are read as locked.
  */
-export const ENGINE_VERSION = '6.44.0';
+export const ENGINE_VERSION = '6.45.0';

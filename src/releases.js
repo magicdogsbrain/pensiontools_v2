@@ -24,6 +24,7 @@
  *                  any shape ({} included) — old plans predate most fields.
  */
 import { ENGINE_VERSION } from './strategies/version.js';
+import { takingNowOf } from './services/TakingNow.js';
 import { deriveTiming, earlyPensionDrawOf } from './services/PlanTiming.js';
 import { laterStartEffects } from './services/PlanMove.js';
 import { heldTodayOf } from './services/HeldToday.js';
@@ -87,7 +88,86 @@ function inDrawingYears(sc) {
 
 export const RELEASES = [
   {
-    version: '7.36.0', date: '2026-12-17', engineVersion: ENGINE_VERSION,
+    version: '7.37.0', date: '2026-12-17', engineVersion: ENGINE_VERSION,
+    title: 'You say what you take from your pension, and every page counts it',
+    summary: 'The form you record on is now called “This period” and has a box for what you take from your pension: the period and its tax are worked out on what you type. Where you have said what you take and kept it, every page tests what you hold and what you take, with your plan’s own amounts beside it. Every page now says one amount from your pension for a tax year, as the facts stand today. The State Pension starts by one count and is in each tax year’s money. Some plans’ figures move.',
+    changes: [
+      'The form you record on is called “This period”, since it may be a month, a quarter or a year. It opens on the first month with no record.',
+      'A box on that form, “From your pension this period, before tax”, is filled with what you take. The period and its tax are worked out on what you type, and the record keeps it. Another amount can become what you take from now on, or count for this period only.',
+      'When you calculate with another amount typed, “What you can do” gains a line that tests that amount on what you hold. Nothing is saved until you save the period.',
+      'Where you have said what you take from your pension and kept it, every test from today counts what you hold and what you take: on the Review, the Stress tester, From here, This period and Moving. Each says so in one sentence, and your plan’s own amounts are shown beside it as “If you took what your plan sets out”.',
+      'The card at the top of This period leads with what you take, then what your plan sets out from your pension and where that comes from: the year’s income in all, less the State Pension and the other income that come in anyway.',
+      'Every page now says the same amount from your pension for a tax year on a gilt ladder plan: your year’s income less the State Pension, other income and any lump sum spent on it, as the facts stand today. If a final-salary pension, the State Pension or other income is put right after the plan was locked, the amount follows on every page at once.',
+      'Where a gilt ladder was built to repay a different amount than your plan now takes, we say both, and that the difference stays in your pension.',
+      'You can paste your platform’s export on This period. It fills the period’s figures, remembers what you said each holding is, and saves the list with the record.',
+      'An ISA your plan keeps aside is one line on the form, said as kept aside. The boxes for a taxable account show only where you hold one.',
+      'Where your plan is tested on what you hold, the plan document shows “What you hold, year by year”, and lists what you take as a change since it was written. The document itself stays as written.',
+      'Where a page speaks of what you hold, it says “the years before your first gilt pays”, with what pays them. “Cash years” is said only of your plan’s own design.',
+      'The State Pension in each tax year is in that year’s money on the yearly set-up, the month, its record, Tax Years and History. A State Pension figure or date you put right counts from the tax year you put it right.',
+      'A pension opens in the first tax year that starts with you at the pension age, the same whichever day you open the planner.',
+      'If your pension cannot be touched yet and your other savings cannot cover the years until it opens, the Review says how much a month goes unpaid this tax year. On Saving, when no amount a month lasts, we say why.',
+      'An earlier tax year in History shows the plan’s month its records were worked out on, and History shows no planned figure for a year after your plan’s last.',
+      'A plan locked again later says its first income step from the age it was locked.'
+    ],
+    corrections: [
+      'The card on the form called the year’s income step over twelve “from your pension”, leaving out a final-salary pension and other income.',
+      'When you had kept a different amount to take, only the Review counted it. The Stress tester, From here and Moving tested your plan’s own amounts.',
+      'The form opened on a month already recorded and said to delete it.',
+      'The card could count one more month left in the tax year than the test did.',
+      'The chance shown for an earlier record could count a gilt twice: once in that record’s cash and once from a list saved after it.',
+      'Pages said “cash years” of years a person pays from a short gilt and other holdings, not from cash.',
+      'The State Pension’s first year was counted in different ways on different pages: whole months, weeks, days, or a whole year from the year after. It is now its weeks to 5 April, everywhere.',
+      'The yearly set-up and the month did not raise the State Pension with prices, so the pension paid the missing rises and History read that as taking more than the plan.',
+      'The year a pension opens could move with the day the planner was opened.',
+      'A final-salary pension due to start later in the plan’s first tax year was said to have been paid since a day still ahead.',
+      'Pages said every future “pays in full” when the years before the pension opens were not paid.',
+      '“Are you paying in enough?” rounded a State Pension age given in years and months up to the next whole year.'
+    ],
+    effects: {
+      budget: [],
+      stress: [
+        'Plans where you have said what you take from your pension and kept it: the Stress tester, From here and Moving now test that amount, so their chance moves to the Review’s.',
+        'Plans with a State Pension still to start: its first tax year is counted by its weeks, so the chance and what is left can move by a little, either way.',
+        'Plans of someone close to the pension age: the year the pension opens no longer depends on the day of the test, so the first years can move.',
+        'A plan whose State Pension has started, with nothing kept: no figure changes.'
+      ],
+      strategies: [],
+      decision: [
+        'No recorded month changes.',
+        'On a gilt ladder plan the amount a month is worked out on is now the one figure. Where a final-salary pension, other income or the State Pension was put right after the lock, or the ladder was built to repay another amount, it can be lower than before.',
+        'The State Pension in a month and in the yearly set-up is in that tax year’s money, so the amount to come from the pension can be a little lower.',
+        'History’s plan figure for an earlier tax year is now the figure its records were worked out on. It can differ from what History showed before.'
+      ],
+      accumulation: ['“Are you paying in enough?” and the ages it tries count the State Pension from its own day, in years and months, and its first year by its weeks: figures can move by a little.'],
+      household: ['A linked plan that moves for one of the reasons above moves the household’s figures with it. The years each of you is counted for take the State Pension’s first year by its weeks.']
+    },
+    actions: [
+      'If you draw from a gilt ladder plan, you can open This period and check the box says what you take.',
+      'If you kept an amount to take on the Review, the other pages now count it: you can read the Stress tester and From here again.',
+      'If you entered a final-salary pension or other income after locking, the amount from your pension is now lower on every page: you can read the card on This period.'
+    ],
+    notes: [
+      'The arithmetic changed (the State Pension’s first year by its weeks, the year a pension opens, and a kept amount to take counted by the test), so the engine version is now 6.45.0. A plan document locked earlier keeps the version and the figures it was locked with.',
+      'Still being put right: where the years before a pension opens are not paid, the count itself still treats them as paid, though the words now say they are not. A plan unlocked and locked again can raise its income steps with prices twice. Tests still count one year past a plan’s last. On a test of what you hold, the first year’s “left” can read higher than you hold. A pension expected to move in, entered as a lump sum on a gilt ladder plan, is still counted as that year’s income. On Pots & Valves, Buckets in order and the ways with a floor, the amount from your pension still comes from your plan document’s year, and of the facts put right only the State Pension is counted. The yearly set-up suggests the year’s income in all, not the amount from your pension.'
+    ],
+    affects(scenario) {
+      const sc = scenario && typeof scenario === 'object' ? scenario : {};
+      const out = [];
+      let ss = {};
+      const now = todayOf();
+      try { ss = effectiveStressSettings(sc, { now }) || {}; } catch { ss = sc.stressTool && sc.stressTool.settings && typeof sc.stressTool.settings === 'object' ? sc.stressTool.settings : {}; }
+      try {
+        const day = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+        if (takingNowOf(sc, { today: day })) out.push('This plan has an amount you kept as what you take from your pension: every page now tests it, not only the Review.');
+      } catch { /* not said */ }
+      try {
+        if (['full-il-gilt', 'gilt-rotation'].includes(ss.strategyId) && inDrawingYears(sc)) out.push('This plan draws from a gilt ladder: This period now has a box for what you take, and its card says what your plan sets out from your pension as the facts stand today.');
+      } catch { /* not said */ }
+      return out;
+    }
+  },
+  {
+    version: '7.36.0', date: '2026-12-17', engineVersion: '6.44.0',
     title: 'Your own list of holdings: each gilt counted in the year it pays',
     summary: 'Your list of what you hold is back, on the Moving tab, and you can change it on a locked plan. Where it names gilts, a gilt ladder plan is now tested gilt by gilt: each gilt counts for the tax year after it ends, and money it pays above that year’s need is kept for the years after, never spent earlier. A new table shows what pays each year from what you hold, and the years no gilt pays. Some plans’ figures move because of this: gilt ladder plans in their drawing years with a list that names gilts, and plans whose latest month was recorded with its payment already made.',
     changes: [

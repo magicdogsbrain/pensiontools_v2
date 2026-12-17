@@ -51,8 +51,9 @@ const phone = { hasTouch: true, isMobile: true };
 //   planner-pots-as-held      Pots & Valves and Buckets in order tested on what is held, one count on every page
 //   planner-held-paste        a platform's export pasted on Moving: each gilt by its SEDOL, each share asked as one company's shares
 //   planner-month-paste       one entry a month: a paste on Monthly Entry fills the month; saved, the list and the record agree
+//   planner-take-box          the box for what you take on This period, and the card's two sentences
 //   old-worker           an old service worker cleared by the kill switch (public/sw.js): its own server, at 1440 only
-const BOTH = ['production', 'planner-unchanged', 'planner-month-fill', 'planner-this-period', 'planner-saver-opens', 'planner-bad-years', 'moving-tab', 'plan-stopped-work', 'plan-close', 'plan-back-to-work', 'plan-no-runup-words', 'planner-way-change', 'saving-mix-speed', 'planner-tools', 'planner-saving-together', 'planner-starts-from-held', 'planner-bought-way-lock-day', 'planner-ladder-saver-pot', 'planner-ladder-what-you-hold', 'planner-test-on-what-you-hold', 'planner-one-answer', 'planner-facts-under-lock', 'planner-what-you-take', 'planner-lock-from-the-day', 'planner-pots-as-held', 'planner-held-paste', 'planner-month-paste'];
+const BOTH = ['production', 'planner-unchanged', 'planner-month-fill', 'planner-this-period', 'planner-saver-opens', 'planner-bad-years', 'moving-tab', 'plan-stopped-work', 'plan-close', 'plan-back-to-work', 'plan-no-runup-words', 'planner-way-change', 'saving-mix-speed', 'planner-tools', 'planner-saving-together', 'planner-starts-from-held', 'planner-bought-way-lock-day', 'planner-ladder-saver-pot', 'planner-ladder-what-you-hold', 'planner-test-on-what-you-hold', 'planner-one-answer', 'planner-facts-under-lock', 'planner-what-you-take', 'planner-lock-from-the-day', 'planner-pots-as-held', 'planner-held-paste', 'planner-month-paste', 'planner-take-box'];
 const only = (names) => names.map((n) => `**/${n}.spec.js`);
 
 const projects = [

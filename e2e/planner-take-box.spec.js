@@ -1,0 +1,111 @@
+/**
+ * The box for what you take, and the card's two sentences, on This period: without an account, on the published build, on
+ * 17 December 2026. Kim (made up from scratch: tests/helpers/kimHeld.js) has a locked plan on the gilt ladder with rotation and
+ * records to January 2027, so This period opens on February 2027.
+ *
+ *   - the card leads with what is taken this tax year, then "Your plan sets out £X a month from your pension"; the box
+ *     "From your pension this period, before tax" is filled with the card's figure, and no choice is offered
+ *   - another sum offers the two choices, "From now on" and "This period only" (this one chosen)
+ *   - Calculate with that sum: "What you can do" gains a row at it ("What you typed: £X a month from your pension"), its count
+ *     on what is held with that draw
+ *   - "This period only": saved, the record says the sum typed; nothing is kept as what is taken
+ *   - "From now on": saved, the sum is kept as what is taken; the card then says "You take £X a month from your pension" and the
+ *     box is filled with it
+ * Firebase is never reached (`outside: 'block'`). No sideways scroll.
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test, expect, PROD, REPO, CLASSIC_PATH, plannerDrawn, plant, CI_FACTOR } from './helpers/app.js';
+import { OPEN_PLACE_KEY, makeRequest } from '../src/services/OpenPlace.js';
+
+test.use({ outside: 'block' });
+
+const GUEST_KEY = 'pt_guest_scenarios';
+const NOW = '2026-12-17T12:00:00.000Z';
+const KIM = JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'held-list', 'kim.json'), 'utf8'));
+const ID = KIM.id;
+const SIPP = KIM.holdings.lines.filter((l) => String(l.wrapper || 'SIPP').toUpperCase() === 'SIPP');
+const TOTAL = Math.round(SIPP.reduce((t, l) => t + (+l.value || 0), 0));
+const CASH = Math.round(SIPP.filter((l) => /cash/i.test(String(l.kind || l.assetClass || l.name || ''))).reduce((t, l) => t + (+l.value || 0), 0));
+const storedPlan = (page) => page.evaluate(([k, id]) => JSON.parse(sessionStorage.getItem(k)).find((p) => p.id === id), [GUEST_KEY, ID]);
+const pounds = (s) => +String(s).replace(/[^0-9]/g, '');
+const noSideways = async (page) => { const w = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, win: window.innerWidth })); expect(w.doc, 'no sideways scroll').toBeLessThanOrEqual(w.win + 1); };
+
+async function openThisPeriod(page, plan = KIM) {
+  await page.clock.setFixedTime(new Date(NOW));
+  const request = makeRequest({ planId: ID, place: 'month', back: '#/plans', at: NOW });
+  await plant(page, { session: { [GUEST_KEY]: JSON.stringify([plan]), [OPEN_PLACE_KEY]: request } });
+  await page.goto(PROD + CLASSIC_PATH);
+  await expect(page.locator('#mainApp')).toBeVisible({ timeout: 45_000 });
+  await expect(page.locator('#decision-entry')).toBeVisible({ timeout: 45_000 });
+  await plannerDrawn(page);
+  await expect(page.locator('#entryMonth')).toHaveValue('2027-02');
+  await expect(page.locator('#entryTakeRow')).toBeVisible({ timeout: 60_000 * CI_FACTOR });
+}
+async function calculateAndSave(page, typed = null) {
+  await page.locator('#entryPlatTotal').fill(String(TOTAL));
+  await page.locator('#entryPlatCash').fill(String(CASH));
+  await page.locator('#decisionForm button[type="submit"]').click();
+  const saveBtn = page.locator('#saveBtn');
+  await expect(saveBtn).toBeEnabled({ timeout: 120_000 * CI_FACTOR });
+  // Calculate with another sum: This period's rows gain one at it, the test on what is held with that draw
+  if (typed != null) {
+    const row = page.locator('[data-tp-row="typed"]');
+    await expect(row).toContainText('What you typed: £' + typed.toLocaleString('en-GB') + ' a month from your pension', { timeout: 120_000 * CI_FACTOR });
+    await expect(row.locator('td').last()).not.toHaveText('…', { timeout: 120_000 * CI_FACTOR });
+  }
+  await saveBtn.click();
+  await expect.poll(async () => ((await storedPlan(page)).decisionTool.history || []).some((h) => String(h.date).slice(0, 7) === '2027-02'), { timeout: 60_000 }).toBe(true);
+}
+
+test.describe('The box for what you take, and the card', () => {
+  test('filled from the card; another sum for this period only is the record, and nothing is kept', async ({ page }) => {
+    test.setTimeout(600_000);
+    await openThisPeriod(page);
+    // the card: what is taken said first, then the plan's own figure
+    const lead = page.locator('#ladTake');
+    await expect(lead).toBeVisible({ timeout: 60_000 * CI_FACTOR });
+    await expect(lead).toContainText(/Your plan sets out £[\d,]+ a month from your pension/);
+    const headline = pounds(await page.locator('#ladTakeMonthly').textContent());
+    expect(headline).toBeGreaterThan(0);
+    // the box: filled with the card's figure, no choice offered
+    await expect(page.locator('#entryTake')).toHaveValue(String(headline));
+    await expect(page.locator('#entryTakeHint')).toContainText('Filled in with');
+    await expect(page.locator('#entryTakeChoice')).toBeHidden();
+    // another sum: the two choices; "This period only" is chosen
+    const typed = headline + 125;
+    await page.locator('#entryTake').fill(String(typed));
+    await expect(page.locator('#entryTakeChoice')).toBeVisible();
+    await expect(page.locator('#entryTakeNowWords')).toContainText('From now on: £' + typed.toLocaleString('en-GB') + ' a month becomes what you take from your pension');
+    await expect(page.locator('#entryTakeOnceWords')).toContainText('This period only: the record says £' + typed.toLocaleString('en-GB'));
+    await expect(page.locator('input[name="entryTakeKeep"][value="once"]')).toBeChecked();
+    await noSideways(page);
+    await calculateAndSave(page, typed);
+    const p = await storedPlan(page);
+    const rec = p.decisionTool.history.find((h) => String(h.date).slice(0, 7) === '2027-02');
+    expect(Math.round(+rec.sipp)).toBe(typed);
+    expect(p.takingNow == null, 'nothing kept as what is taken').toBe(true);
+  });
+
+  test('another sum from now on: kept as what is taken, and the card and the box then say it', async ({ page }) => {
+    test.setTimeout(600_000);
+    await openThisPeriod(page);
+    const headline = pounds(await page.locator('#ladTakeMonthly').textContent());
+    const typed = headline + 200;
+    await page.locator('#entryTake').fill(String(typed));
+    await expect(page.locator('#entryTakeChoice')).toBeVisible();
+    await page.locator('input[name="entryTakeKeep"][value="now"]').check();
+    await calculateAndSave(page);
+    await expect.poll(async () => ((await storedPlan(page)).takingNow || {}).monthly, { timeout: 60_000 }).toBe(typed);
+    const p = await storedPlan(page);
+    const rec = p.decisionTool.history.find((h) => String(h.date).slice(0, 7) === '2027-02');
+    expect(Math.round(+rec.sipp)).toBe(typed);
+    // open This period again on the plan as stored: the card says what is taken first; the box is filled with it
+    await page.goto('about:blank');
+    await openThisPeriod(page, { ...p, decisionTool: { ...p.decisionTool, history: p.decisionTool.history.filter((h) => String(h.date).slice(0, 7) !== '2027-02') } });
+    await expect(page.locator('#ladTake')).toContainText('You take £' + typed.toLocaleString('en-GB') + ' a month from your pension. Your plan sets out £');
+    await expect(page.locator('#ladTakeMonthly')).toContainText('£' + typed.toLocaleString('en-GB') + ' / month');
+    await expect(page.locator('#entryTake')).toHaveValue(String(typed));
+    await expect(page.locator('#entryTakeHint')).toContainText('Filled in with what you take, as you said it');
+  });
+});

@@ -11,7 +11,8 @@
  *   planPricesOf(plan) → { since: 'YYYY-MM', words: 'at April 2059 prices' } | null
  *   pricesForTaxYear(plan, taxYear, { firstTaxYear }) → factor (1 in the plan's own first year; null when unknown)
  *   ladderMonthContextOf(plan, taxYear) → { prices, other, share, bands }: a ladder's month in that year's money (below)
- *   ladderMonthOfYear(plan, taxYear) → { monthly, months, prices, words } | null: a locked ladder's month in that year's money
+ *   ladderMonthOfYear(plan, taxYear) → { monthly, months, prices, other, words } | null: a locked ladder's month in that year's
+ *                                       money, and the other income the plan counts in it a month (null when not known)
  *
  * Pure.
  */
@@ -100,5 +101,11 @@ export function ladderMonthOfYear(plan, taxYear) {
   if (!y || !(prices > 0)) return null;
   const months = +y.months > 0 && +y.months < 12 ? +y.months : 12;
   const pp = planPricesOf(plan);
-  return { monthly: ((+y.need || 0) / months) * prices, months, prices, words: pp ? pp.words : null };
+  // the income that comes in anyway, a month, as the plan counts it in that year's money (ladderMonthContextOf); null unknown
+  let other = null;
+  try {
+    const C = ladderMonthContextOf(plan, +taxYear);
+    other = C && C.otherInYear != null && Number.isFinite(+C.otherInYear) ? +C.otherInYear / months : C && C.other != null && Number.isFinite(+C.other) ? +C.other / 12 : null;
+  } catch { other = null; }
+  return { monthly: ((+y.need || 0) / months) * prices, months, prices, other, words: pp ? pp.words : null };
 }

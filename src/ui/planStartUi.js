@@ -216,6 +216,17 @@ export function yearRowHtml(y, recs, plan, tyCfg, firstSetUpYear, gbp, planMonth
   const planMonthly = planMonth && Number.isFinite(+planMonth.monthly) ? +planMonth.monthly : plan.sippDraw / (recMonths || 12);
   const drawDelta = actAvgSipp - planMonthly;
   const fmtD = (d) => (d >= 0 || Math.round(Math.abs(d)) === 0 ? '+' : '−') + gbp(Math.round(Math.abs(d)));   // under half a pound: none
+  // (F1b) less from the pension in months when other income came in is said as that, never as a shortfall: the other income
+  // (and State Pension) the records hold, a month; on a gilt ladder set beside the plan's own (planMonth.other), all income
+  const actOther = recs.reduce((t, h) => t + (+h.other || 0) + (+h.state || 0), 0) / recs.length;
+  const planOther = planMonth && planMonth.other != null && Number.isFinite(+planMonth.other) ? +planMonth.other : null;
+  const lessWords = () => {
+    const head = gbp(Math.round(-drawDelta)) + ' less from your pension; ' + gbp(Math.round(actOther)) + ' a month of other income came in';
+    if (planOther == null) return head;
+    const all = actAvgSipp + actOther - (planMonthly + planOther);
+    return head + ', so ' + (Math.round(Math.abs(all)) === 0 ? 'all your income was as planned' : 'all your income was ' + gbp(Math.round(Math.abs(all))) + (all > 0 ? ' more' : ' less') + ' than planned');
+  };
+  const deltaWords = Math.round(drawDelta) < 0 && Math.round(actOther) > 0 ? lessWords() : fmtD(drawDelta);
   const shownMonths = partialMonths || recMonths;
   const part = shownMonths ? (y === 0 ? ' of a ' + shownMonths + '-month first year' : ' of the ' + shownMonths + ' months ' + (partialMonths ? 'set up for this tax year' : 'the plan pays this tax year'))
     : (y === firstSetUpYear && recs.length < 12 ? ' — partial year: planned figures are for a full year' : '');
@@ -223,7 +234,7 @@ export function yearRowHtml(y, recs, plan, tyCfg, firstSetUpYear, gbp, planMonth
   const own = setUpOwnDraw(tyCfg);
   return '<tr><td>Year ' + y + ' <span class="hint">(' + recs.length + ' mo' + part + ')</span></td>'
     + '<td>' + gbp(Math.round(planMonthly)) + '/mo</td>'
-    + '<td>' + gbp(Math.round(actAvgSipp)) + '/mo <span class="hint">(' + fmtD(drawDelta) + ')' + (own != null ? '; you set this year up to take ' + gbp(Math.round(own)) + '/mo' : '') + '</span></td>'
+    + '<td>' + gbp(Math.round(actAvgSipp)) + '/mo <span class="hint">(' + deltaWords + ')' + (own != null ? '; you set this year up to take ' + gbp(Math.round(own)) + '/mo' : '') + '</span></td>'
     + (partialMonths
       ? '<td>' + gbp(Math.round(partialPlannedTax)) + '<span class="hint"> for ' + partialMonths + ' mo</span></td>'
         + '<td>' + gbp(Math.round(actTax)) + '<span class="hint"> so far (' + recs.length + ' mo)</span></td>'

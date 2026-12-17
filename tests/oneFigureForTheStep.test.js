@@ -142,6 +142,22 @@ describe('History’s Plan vs actual: the plan’s month from the same reader, w
     }
     expect(Math.round(ladderMonthOfYear(L, 2027).monthly)).toBe(1827);
   });
+  it('£100 less from the pension in a month when other income covered it is not said as a shortfall', () => {
+    const L = locked();
+    const por = L.decisionTool.planOfRecord;
+    const gbp = (v) => '£' + Math.round(v).toLocaleString('en-GB');
+    const lm = ladderMonthOfYear(L, 2026);
+    expect(lm.other).toBeGreaterThan(0);   // the final-salary pension the plan counts
+    const want = Math.round(lm.monthly), other = Math.round(lm.other);
+    const rec = (sipp, oth) => [{ date: '2026-12', taxYear: '26/27', sipp, other: oth, state: 0, taxPaidMonthly: 0, isaBalance: 0 }];
+    const covered = text(yearRowHtml(0, rec(want - 100, other + 100), por.drawdown[0], null, 0, gbp, lm));
+    expect(covered).toContain('(£100 less from your pension; ' + gbp(other + 100) + ' a month of other income came in, so all your income was as planned)');
+    expect(covered).not.toContain('(−£100)');
+    const short = text(yearRowHtml(0, rec(want - 100, other), por.drawdown[0], null, 0, gbp, lm));
+    expect(short).toContain('so all your income was £100 less than planned)');
+    // no other income in the records: the pension's shortfall as before
+    expect(text(yearRowHtml(0, rec(want - 100, 0), por.drawdown[0], null, 0, gbp, lm))).toContain('(−£100)');
+  });
   it('a plan not on a ladder keeps the plan of record’s draw', () => {
     const d = joDraft(); d.stressTool.settings.strategyId = 'pots-and-valves';
     expect(ladderMonthOfYear(lockOn(asRead(d, LOCK), LOCK, '2026-09-14'), 2027)).toBe(null);

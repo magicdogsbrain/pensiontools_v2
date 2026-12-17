@@ -203,8 +203,8 @@ export function mixTodayOf(plan, { settings = null, pensionNow = null, splitIn =
   // (F2) the pension today as the Review reads it: a total, split in the shares the plan's path holds now
   const pn = isObj(pensionNow) && PENSION_NOW_FROM[pensionNow.from] && Number.isFinite(+pensionNow.value) && +pensionNow.value > 0 ? pensionNow : null;
   if (pn) {
-    const source = PENSION_NOW_FROM[pn.from];
-    const m = source === 'potRecord' && typeof pn.asOf === 'string' ? pn.asOf.slice(0, 7) : null;
+    const source = pn.from === 'record' && pn.entered ? 'entered' : PENSION_NOW_FROM[pn.from];   // (F2) typed into a box: as entered
+    const m = (source === 'potRecord' || pn.entered) && typeof pn.asOf === 'string' ? pn.asOf.slice(0, 7) : null;
     const sh = isObj(splitIn) && CLASSES.some((k) => num(splitIn[k]) > 0) ? splitIn : targetMixOf(settings || (plan && plan.stressTool && plan.stressTool.settings) || {});
     const w = CLASSES.reduce((t, k) => t + Math.max(0, num(sh[k])), 0);
     const amounts = zero();

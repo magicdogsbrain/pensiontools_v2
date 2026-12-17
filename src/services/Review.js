@@ -149,7 +149,8 @@ function figuresOf(plan, ctx, { w, saving, locked = false, hasRecords = false, s
     const i = safe(() => isaToday(plan, ctx), { value: 0, from: 'none' });
     const pots = [{ key: 'pension', value: Math.round(+p.value || 0), source: p.from, month: p.asOf ? String(p.asOf).slice(0, 7) : null }];
     if (+i.value > 0) pots.push({ key: 'isa', value: Math.round(+i.value), source: i.from, month: i.asOf ? String(i.asOf).slice(0, 7) : i.from === p.from && (p.from === 'record' || p.from === 'checkIn') ? pots[0].month : null });
-    const from = p.from === 'plan' || p.from === 'none' ? 'plan' : p.from === 'record' || p.from === 'checkIn' ? 'potRecord' : p.from === 'holdings' ? 'holdings' : 'today';
+    // (F2) a figure typed into a box (a pot record marked `entered`) is the pots as entered, never a record
+    const from = p.from === 'plan' || p.from === 'none' ? 'plan' : p.from === 'record' && p.entered ? 'today' : p.from === 'record' || p.from === 'checkIn' ? 'potRecord' : p.from === 'holdings' ? 'holdings' : 'today';
     return { from, month: pots[0].month, pots, total: pots.reduce((t, x) => t + x.value, 0), ...(from === 'plan' ? { why: whyPlanOf({ locked, hasRecords, read }) } : {}) };
   }
   const st = safe(() => tryStartOf(plan, { today: dayKeyOf(ctx.now) }), null);

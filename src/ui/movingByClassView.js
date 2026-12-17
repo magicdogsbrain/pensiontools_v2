@@ -29,7 +29,7 @@ export function mixSourceWords(today) {
   if (today.source === 'list') return 'from your saved list of investments, summed by class' + (today.month ? ' (' + monthWords(today.month) + ')' : '');
   // (F2) the pension today as the Review's "Where you are now" says it (src/ui/reviewView.js figuresLead)
   if (today.source === 'potRecord') return 'from your pot record' + (today.month ? ' for ' + monthWords(today.month) : '');
-  if (today.source === 'entered') return 'as you entered it';
+  if (today.source === 'entered') return 'as you entered it' + (today.month ? ' in ' + monthWords(today.month) : '');
   return 'your plan’s own starting figures (Settings)';
 }
 

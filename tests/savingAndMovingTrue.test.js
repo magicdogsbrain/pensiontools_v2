@@ -353,3 +353,53 @@ describe('6. The headline is the next thing for this person', () => {
     expect(calls).toEqual([['guide.walkThrough', { kind: 'done' }]]);
   });
 });
+
+
+describe('7. Smaller sentences put right', () => {
+  it('the Stress tester while saving: the weighted chance is said as a chance in every form it takes, never put where a figure goes', async () => {
+    const { savingNoteWords } = await import('../src/ui/stressResultView.js');
+    const { chanceWords } = await import('../src/answers/shared/format.js');
+    const forms = [1, 0, 0.999, 0.004, 0.05, 0.85, 0.5].map((s) => savingNoteWords('82.5%', '£428,000', chanceWords(s)));
+    expect(forms).toContain('The 82.5% starts from £428,000, the middling pot on the day work stops. The chance below also counts the saving years, each future saving its own pot, so the two can differ: counting them, the money lasts as long as you do in every future we tried.');
+    expect(forms.some((f) => f.endsWith('the money lasts as long as you do 17 times in 20.'))).toBe(true);
+    for (const f of forms) {
+      expect(f).not.toMatch(/The (in |more |less |once |\d+ times)/);
+      expect(f).toMatch(/the money lasts as long as you do (in every future we tried|in none of the futures we tried|more than 19 times in 20|less than once in 20|once in 20|\d+ times in 20)\.$/);
+    }
+  });
+
+  it('Before you stop: when the rules were last checked is said once, above the facts; each fact keeps its year', async () => {
+    const { beforeStopOf } = await import('../src/services/BeforeStop.js');
+    const { beforeStopHtml } = await import('../src/ui/beforeStopView.js');
+    const later = new Date(2060, 2, 20, 12);
+    const page = beforeStopHtml(beforeStopOf({}, null, { now: later }), { now: later }).replace(/<[^>]+>/g, ' ');
+    expect(page.match(/the last tax year we checked them/g)).toHaveLength(1);
+    expect(page).toContain('Facts worth knowing around the time you stop, as the rules stood in 2026/27 (the last tax year we checked them; they may have changed since).');
+    expect(page.match(/As the rules stood in 2026\/27,/g)).toHaveLength(4);
+    // in the rules' own tax year, as before
+    const now = new Date(2026, 11, 16, 12);
+    expect(beforeStopHtml(beforeStopOf({}, null, { now }), { now })).toContain('as the rules stand in 2026/27.');
+  });
+});
+
+
+describe('7. A pension typed into a box is said as entered, never as recorded', () => {
+  it('typed on the Saving tab: "as you entered it" on Saving, the Review and Moving; "Record" keeps "recorded"', async () => {
+    const { pensionTodayPatch } = await import('../src/services/PensionToday.js');
+    const { accumulationBoxes } = await import('../src/ui/accumulationProjection.js');
+    const base = samSaving();
+    const p = pensionTodayPatch(base, 3000, { now: NOW });
+    expect(p['accumulationTool.history'].at(-1)).toMatchObject({ date: '2026-11', sipp: 3000, entered: true });
+    const typed = { ...base, accumulationTool: { ...base.accumulationTool, settings: p['accumulationTool.settings'], history: p['accumulationTool.history'] } };
+    const saving = text(accumulationBoxes(typed, null, NOW).potLine).replace(/\s+([,.])/g, '$1').trim();
+    expect(saving).toBe('From your pension of £3,000, as you entered it in November 2026.');
+    const { review, moving } = bothPages(typed);
+    expect(review).toBe('Your pots today, as you entered them: £3,000 in all.');
+    expect(moving).toContain('Your pension by class, as you entered it in November 2026.');
+    for (const t of [saving, review, moving]) expect(t).not.toMatch(/recorded|pot record/);
+    // pressed "Record": a record, and said so
+    const recorded = samSaving({ records: [{ date: '2026-11', sipp: 3000, isa: null, gia: 0, total: 3000, recordedAt: NOW.toISOString() }] });
+    expect(text(accumulationBoxes(recorded, null, NOW).potLine).replace(/\s+([,.])/g, '$1').trim()).toBe('From your pension of £3,000, recorded November 2026.');
+    expect(bothPages(recorded).review).toBe('Your figures are from your pot record for November 2026: £3,000 in all.');
+  });
+});

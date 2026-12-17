@@ -107,8 +107,9 @@ export function reconcileHtml(r, p, o = {}) {
 /**
  * A plan still saving (7.13.0 fix round): the big chance starts from the middling pot on the day work stops; the weighted
  * chance below also counts the saving years. Said with both figures, right under the big ones: "The 82.5% starts from
- * £428,000, the middling pot on the day work stops. The 17 times in 20 below also counts the saving years, each future
- * saving its own pot, so the two can differ." '' for a plan already drawing.
+ * £428,000, the middling pot on the day work stops. The chance below also counts the saving years, each future saving its
+ * own pot, so the two can differ: counting them, the money lasts as long as you do 17 times in 20." '' for a plan already
+ * drawing.
  */
 export function savingNoteHtml(r, p, o = {}) {
   if (!r || !r.affordable || !weighed(o) || typeof o.savingChance !== 'number') return '';
@@ -116,8 +117,14 @@ export function savingNoteHtml(r, p, o = {}) {
   try { a = liveAnswerOf(r, p, o); } catch (e) { a = null; }
   if (!a || a.chanceFrom !== 'saving' || typeof a.weighted !== 'number') return '';
   const pot = p && Number.isFinite(+p.pot) && +p.pot > 0 ? markFact('pot.atStop', esc(moneyK(+p.pot))) : 'the middling pot';
-  return '<p class="hint" data-saving-note="1" style="margin:0 0 12px;">The ' + pctText(headlineChanceOf(r), 1, CHANCE_BARS) + ' starts from ' + pot + ', the middling pot on the day work stops. The '
-    + esc(chanceWords(a.weighted)) + ' below also counts the saving years, each future saving its own pot, so the two can differ.</p>';
+  // (F2) the weighted chance is said as a chance after "the money lasts as long as you do", never put where a figure goes: its
+  // words can be a count of twentieths ("17 times in 20") or a phrase ("in every future we tried", "in none of …")
+  return '<p class="hint" data-saving-note="1" style="margin:0 0 12px;">' + savingNoteWords(pctText(headlineChanceOf(r), 1, CHANCE_BARS), pot, esc(chanceWords(a.weighted))) + '</p>';
+}
+
+/** The note's words (HTML pieces in, as escaped): the big figure, the pot it starts from, and the weighted chance's words. */
+export function savingNoteWords(big, pot, chance) {
+  return 'The ' + big + ' starts from ' + pot + ', the middling pot on the day work stops. The chance below also counts the saving years, each future saving its own pot, so the two can differ: counting them, the money lasts as long as you do ' + chance + '.';
 }
 
 /**

@@ -107,7 +107,8 @@ export function pensionTodayOf(plan, { now = new Date(), checkIn = null, setting
   }
   const hist = Array.isArray(plan && plan.accumulationTool && plan.accumulationTool.history) ? plan.accumulationTool.history : [];
   const rec = saverPotOf({ accHistory: hist, today: now });
-  const saved = rec.source === 'record' && isNum(rec.pension) ? { value: rec.pension, from: 'record', asOf: rec.at, isa: isNum(rec.isa) ? rec.isa : null } : null;
+  // (F2) a pot record made from a figure typed into a box says so (`entered`): the pages say it as entered, never as recorded
+  const saved = rec.source === 'record' && isNum(rec.pension) ? { value: rec.pension, from: 'record', asOf: rec.at, isa: isNum(rec.isa) ? rec.isa : null, ...(rec.entered ? { entered: true } : {}) } : null;
   const months = Array.isArray(plan && plan.decisionTool && plan.decisionTool.history) ? plan.decisionTool.history.filter(isObj) : [];
   // a plan being drawn: the newest month record's pots, or What you hold when newer — by the one rule the pots as last recorded
   // are read by (DrawingPot.newestPart on the same candidates: the plan's statement of what it holds where it has one)
@@ -166,7 +167,8 @@ export function pensionTodayPatch(plan, value, { now = new Date(), settings = nu
   const old = hist.find((r) => r.date === month) || null;
   const isa = old && old.isa != null ? old.isa : null;
   const gia = old ? +old.gia || 0 : 0;
-  const rec = { date: month, sipp: v, isa, gia, total: v + (+isa || 0) + gia, recordedAt: now.toISOString(), ...(old && old.isaEntered ? { isaEntered: true } : {}) };
+  // (F2) `entered`: typed into a box (the pension today), not recorded with "Record this month's pot", so it is said as entered
+  const rec = { date: month, sipp: v, isa, gia, total: v + (+isa || 0) + gia, recordedAt: now.toISOString(), ...(old && old.isaEntered ? { isaEntered: true } : {}), entered: true };
   out['accumulationTool.history'] = hist.filter((r) => r.date !== month).concat([rec]).sort((a, b) => String(a.date).localeCompare(String(b.date))).slice(-RECORDS_KEPT);
   return out;
 }
@@ -191,7 +193,8 @@ export function isaTodayPatch(plan, value, { now = new Date(), history = null } 
   const pension = old && isNum(+old.sipp) && old.sipp != null ? +old.sipp : pensionTodayOf(next, { now }).value;
   if (!isNum(pension)) return {};
   const gia = old ? +old.gia || 0 : 0;
-  const rec = { date: month, sipp: pension, isa: v, gia, total: pension + v + gia, recordedAt: now.toISOString(), isaEntered: true };
+  // (F2) a month recorded keeps its word; a record made here from a figure typed is `entered`
+  const rec = { date: month, sipp: pension, isa: v, gia, total: pension + v + gia, recordedAt: now.toISOString(), isaEntered: true, ...(old && !old.entered ? {} : { entered: true }) };
   return { 'accumulationTool.history': hist.filter((r) => r.date !== month).concat([rec]).sort((a, b) => String(a.date).localeCompare(String(b.date))).slice(-RECORDS_KEPT) };
 }
 

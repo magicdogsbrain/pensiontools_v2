@@ -7348,7 +7348,7 @@
         const hist = await getActiveAccumulationHistory();
         const m = document.getElementById('acRecMonth'); if (m && !m.value) m.value = getCurrentMonth();
         el.innerHTML = hist.length ? '<div class="table-scroll-container"><table><thead><tr><th>Month</th><th>Pension pot</th><th>ISA</th><th>Taxable / other</th><th>Total</th><th></th></tr></thead><tbody>'
-          + hist.slice().reverse().slice(0, 36).map((r) => '<tr><td>' + budEsc(ukMonth(r.date)) + '</td><td>' + gbp(r.sipp || 0) + '</td><td>' + (recordIsaOf(r) == null ? '—' : gbp(r.isa)) + '</td><td>' + gbp(r.gia || 0) + '</td><td><strong>' + gbp(r.total || 0) + '</strong></td><td><button type="button" class="risk-btn" style="padding:2px 8px;" data-on-click="deleteAccumulationRecord(\'' + budEsc(r.date) + '\')">&times;</button></td></tr>').join('')
+          + hist.slice().reverse().slice(0, 36).map((r) => '<tr><td>' + budEsc(ukMonth(r.date)) + (r.entered ? ' <span class="hint">as entered</span>' : '') + '</td><td>' + gbp(r.sipp || 0) + '</td><td>' + (recordIsaOf(r) == null ? '—' : gbp(r.isa)) + '</td><td>' + gbp(r.gia || 0) + '</td><td><strong>' + gbp(r.total || 0) + '</strong></td><td><button type="button" class="risk-btn" style="padding:2px 8px;" data-on-click="deleteAccumulationRecord(\'' + budEsc(r.date) + '\')">&times;</button></td></tr>').join('')
           + '</tbody></table></div>' : '<p class="hint">Nothing recorded yet. One line a month is enough — the plan document reads it against the locked path once the plan is locked.</p>';
         if (strip) {
           const doc = await getActivePlanDocument();
@@ -9305,7 +9305,7 @@
       afterSave: async () => { await repaintAfterWrite('save'); window.runOnTrackCheck(); await window.refreshAccumulationReading(); } });
     // (step F1) the tab's figures read from the plan just saved: the pension today's line and the pot at the stop with its table
     // (the boxes themselves are left as typed)
-    window.refreshAccumulationReading = async () => { try { const box = accumulationBoxes(await getActiveScenarioAsync(), null, todayOf()); const el = document.getElementById('acPotLine'); if (el) el.innerHTML = box.potLine; } catch (e) { /* the line is optional */ } await window.recalcAccumulation(); };    // the answer on the card follows the boxes; Settings reads the new ages
+    window.refreshAccumulationReading = async () => { try { const box = accumulationBoxes(await getActiveScenarioAsync(), null, todayOf()); const el = document.getElementById('acPotLine'); if (el) el.innerHTML = box.potLine; } catch (e) { /* the line is optional */ } renderAccumulationRecords().catch(() => {}); await window.recalcAccumulation(); };    // the answer on the card follows the boxes; Settings reads the new ages
     const savesWaiting = () => !!(window._ssAutosave && window._ssAutosave.waiting()) || !!(window._acAutosave && window._acAutosave.waiting());   // a person's own change on its way (the budget's save also starts on a redraw, so it is sent, never held for)
     installLeaveSafely(window, document, { flush: flushSettings, waiting: savesWaiting });   // closing, reloading or hiding the page sends what is typed; a save still on its way holds the page
 

@@ -83,7 +83,7 @@ export function saverFacts(plan, settings, { now = new Date(), checkIn = null } 
   const payIn = payInOf(acc);
   return {
     saving, age, stopAge, stopMonth, monthsToStop,
-    pot: { pension: today.value == null ? 0 : today.value, isa, from: today.from, at: today.asOf },
+    pot: { pension: today.value == null ? 0 : today.value, isa, from: today.from, at: today.asOf, ...(today.entered ? { entered: true } : {}) },
     payIn,
     isaMonthly: Math.max(0, num(acc.isaMonthly) || 0)
   };

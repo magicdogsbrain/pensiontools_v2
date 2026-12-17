@@ -226,7 +226,7 @@ export function saverPotOf({ accHistory = [], potsToday = null, holdingsPension 
   const last = (accHistory || []).filter((r) => r && monthOf(r.date)).slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).pop() || null;
   if (last) {
     const pension = isNum(+last.sipp) && last.sipp != null ? +last.sipp : (isNum(+last.total) ? +last.total : null);
-    return { source: 'record', at: key(monthOf(last.date)), recordedAt: last.date, pension, isa: recordIsaOf(last) };
+    return { source: 'record', at: key(monthOf(last.date)), recordedAt: last.date, pension, isa: recordIsaOf(last), ...(last.entered === true ? { entered: true } : {}) };
   }
   if (potsToday != null && isNum(+potsToday)) return { source: 'today', at: key(monthOf(today)), recordedAt: null, pension: +potsToday, isa: null };
   if (holdingsPension > 0) return { source: 'holdings', at: key(monthOf(holdingsAsOf) || monthOf(today)), recordedAt: holdingsAsOf || null, pension: holdingsPension, isa: isNum(holdingsIsa) ? holdingsIsa : null };

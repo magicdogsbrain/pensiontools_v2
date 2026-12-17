@@ -49,7 +49,7 @@ export function pensionToday(plan, ctx = {}) {
   let t = null;
   try { t = pensionTodayOf(plan, { now: nowOf(ctx), settings: settingsOf(plan, ctx), checkIn: ctx && ctx.checkIn ? ctx.checkIn : null }); } catch { t = null; }
   if (!t || t.value == null) return { value: 0, from: 'none', asOf: null, isa: null };
-  return { value: Math.max(0, +t.value || 0), from: t.from, asOf: t.asOf || null, isa: t.isa };
+  return { value: Math.max(0, +t.value || 0), from: t.from, asOf: t.asOf || null, isa: t.isa, ...(t.entered ? { entered: true } : {}) };
 }
 
 export function isaToday(plan, ctx = {}) {

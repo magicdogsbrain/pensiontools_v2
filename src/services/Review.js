@@ -22,6 +22,7 @@ import { historyAscending, planStage, whereAmIFor, potsAsRecordedFor } from './P
 import { deriveTiming, taxYearLabel, taxYearStartOf, earlyPensionDrawOf } from './PlanTiming.js';
 import { potEntriesOf, potMoveOf, betweenOf, pricesBetween, comingUpOf, recordMonthsOf } from './WhatsChanged.js';
 import { DECISION_ASSUMED_CPI } from './InflationModel.js';
+import { rotationRuleOf } from './PlanDocument.js';
 import { pricesForTaxYear, planPricesOf } from '../reading/planPrices.js';
 import { LUMP_SUM_ALLOWANCE } from './FlexibleAccess.js';
 import { incomeStepsOf } from '../reading/income.js';
@@ -502,6 +503,9 @@ export function reviewBaseOf(plan, ctx, { settings = null, saver = null, strateg
     today, phase, stageKey: stage.key, locked, strategyId: s.strategyId || 'pots-and-valves', strategyName,
     // (F1b) the stage in the words the plan's chip says (src/reading/timing.js stage: Saving, Moving, Living on it, Closed)
     stageWord: safe(() => stageWordOf(plan, ctx), null),
+    // (F1b) a locked ladder + rotation: its rule for the later years in the plan document's own sentence, said where the Review
+    // says what the plan holds today
+    rotationRule: locked && s.strategyId === 'gilt-rotation' && plan && plan.planDocument ? safe(() => { const R = rotationRuleOf(plan.planDocument); return R ? R.words() : null; }, null) : null,
     ageNow, endAge, firstTaxYear: timing ? num(timing.firstTaxYear) : null,
     firstTaxYearLabel: timing && num(timing.firstTaxYear) != null ? taxYearLabel(num(timing.firstTaxYear)) : null,
     // (F1b) the prices the plan's figures are in, in the words every page says them (src/reading/planPrices.js)

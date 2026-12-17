@@ -66,6 +66,27 @@ export const planToAgeOfDefinition = (def) => (def && def.planTo && typeof def.p
  * document) wrote the age in its last year, start + years − 1, and is said one on — read from the result's own plan, never
  * rewritten. Any other text, or a ladder's that already names the plan-to age, is said as stored.
  */
+/**
+ * (7.29.0; F1b) The ladder + rotation's rule for its later years, as the plan document says it: { need (rung → its year's
+ * need), paysInMiddle (fewer than half the futures tested made the rotation), words(where) → the sentence } for a Gilt ladder
+ * + rotation document whose rungs are stored, else null. The document's table (PlanDocumentView rotationRowsOf) and the
+ * Review's "Today your plan holds" (reviewView planHoldsWords) say the one sentence. Read only.
+ */
+export function rotationRuleOf(doc) {
+  const st = doc && doc.strategy;
+  if (!st || st.id !== 'gilt-rotation' || !st.r || !st.r.plan || !Array.isArray(st.r.plan.years)) return null;
+  const sig = st.r.signature || {};
+  const need = new Map(st.r.plan.years.filter((y) => y && typeof y.from === 'string' && y.from.startsWith('rung-')).map((y) => [y.from, +y.need || 0]));
+  const share = Number.isFinite(+sig.triggeredShare) ? +sig.triggeredShare : null;
+  const paysInMiddle = share != null && share < 0.5;
+  const cut = Number.isFinite(+sig.rotateCutAge) ? Math.round(+sig.rotateCutAge) : null;
+  const fall = Number.isFinite(+sig.rotateTrigger) ? Math.round(+sig.rotateTrigger) : 30;
+  const inTen = share == null ? '' : ' In the futures tested it was made in about ' + Math.round(share * 100) + ' in 100.';
+  const words = (where = '') => (cut ? 'From age ' + (cut + 1) + ', each' : 'Each') + ' later year is paid by the rung bought for it'
+    + where + ', unless shares fall ' + fall + '% below their high: then the rungs for those years are sold for shares, and those years are paid from the shares instead.' + inTen;
+  return { need, paysInMiddle, words };
+}
+
 export function guaranteeSaid(r, p) {
   const t = r ? r.guaranteedToAge : undefined;
   if (!r || r.strategyId !== 'full-il-gilt' || typeof t !== 'string' || !p) return t;

@@ -149,14 +149,17 @@ export function giltPricesWords(asOf, today = null) {
 const pricesOlder = (asOf, today) => !!(asOf && today && String(asOf).slice(0, 10) < String(today).slice(0, 10));
 
 /** Where the plan's column comes from, in words: its gilts, the cash for its cash years and the money left over, kept in shares or cash. */
-export function planHoldsWords(P, today = null) {
+export function planHoldsWords(P, today = null, rotationRule = null) {
   const day = P.at === 'day';
   const parts = [day ? 'its gilts, ' + pounds(P.gilts) + ' ' + giltPricesWords(P.asOf, today) : 'its gilts at its yield, ' + pounds(P.gilts)];
   if (P.cash >= 0.5) parts.push('the cash for its cash years, ' + pounds(P.cash));
   if (P.left >= 0.5) parts.push('the ' + pounds(P.left) + ' left over, kept in ' + (P.invested ? 'shares' : 'cash'));
   const list = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0];
-  if (day) return 'Today your plan holds ' + list + '. Its gilts are counted at ' + (pricesOlder(P.asOf, today) ? 'those prices' : 'the day’s prices') + ', as a platform shows yours, so a move in gilt prices alone shows no difference here.';
-  return 'Today your plan holds ' + list + '. A platform shows gilts at the day’s price, so the two can differ even when you hold the plan’s gilts.';
+  // (F1b) a ladder + rotation says its rule for the later years as its plan document does: the gilts it holds today include
+  // those years' rungs, sold for shares only if the rule is met
+  const rule = rotationRule ? ' ' + rotationRule : '';
+  if (day) return 'Today your plan holds ' + list + '.' + rule + ' Its gilts are counted at ' + (pricesOlder(P.asOf, today) ? 'those prices' : 'the day’s prices') + ', as a platform shows yours, so a move in gilt prices alone shows no difference here.';
+  return 'Today your plan holds ' + list + '.' + rule + ' A platform shows gilts at the day’s price, so the two can differ even when you hold the plan’s gilts.';
 }
 
 /** (7.30.0) Whether the block of rows shows: what is held differs, or what is taken is tested, or a try is run. */
@@ -185,7 +188,7 @@ export function heldSection(rv) {
   const when = V.held.asOf ? potsFromWords({ from: V.held.from, asOf: V.held.asOf }).said : '';
   let h = lead('What you hold differs from what your plan holds today' + (when ? ' (what you hold is ' + when + ')' : '') + '.', ' data-rv-held="1"');
   h += table(['', 'Your plan holds today', 'You hold'], rows, ' data-rv-held-table="1"');
-  h += '<p class="hint">' + esc(planHoldsWords(P, rv.today)) + '</p>';
+  h += '<p class="hint">' + esc(planHoldsWords(P, rv.today, rv.rotationRule)) + '</p>';
   // (7.32.0) a locked plan that is not closed: the card "What you hold today" on Stress tester → Settings (src/ui/heldSayUi.js)
   if (rv.facts && rv.facts.canPutRight) h += '<p class="rv-noprint rv-fact-link" style="margin:4px 0 0;"><a href="#" class="rv-fact-link" data-held-link="1" data-on-click="openHeldCard(); return false;">' + esc(HELD_SAY_LINK) + '</a></p>';
   // (7.28.0) on a gilt ladder plan, the test run a second time on what is held, beside the plan's own (src/ui/heldTest.js)

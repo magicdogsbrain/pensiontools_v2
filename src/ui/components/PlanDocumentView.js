@@ -12,7 +12,7 @@ import { assumedStatePensionWords } from '../plannerWords.js';
 import { ukDate } from '../ukDates.js';
 import { pctText as pctShare } from '../../services/OneAnswer.js';
 import { takenSentence, sentenceText } from '../../services/YearPlan.js';
-import { definitionOf, guaranteeSaid, timingWords } from '../../services/PlanDocument.js';
+import { definitionOf, guaranteeSaid, timingWords, rotationRuleOf } from '../../services/PlanDocument.js';
 import { successLineHtml } from '../oneAnswerView.js';
 import { POTS } from '../../v7/copy/pots.js';
 import { STRESS } from '../../v7/copy/stressPanel.js';
@@ -157,17 +157,10 @@ export function holdingsAtLockHtml(doc) {
  * what pays those years. Read only: the document is never rewritten.
  */
 export function rotationRowsOf(doc) {
-  const st = doc && doc.strategy;
-  if (!st || st.id !== 'gilt-rotation' || !st.r || !st.r.plan || !Array.isArray(st.r.plan.years)) return null;
-  const sig = st.r.signature || {};
-  const need = new Map(st.r.plan.years.filter((y) => y && typeof y.from === 'string' && y.from.startsWith('rung-')).map((y) => [y.from, +y.need || 0]));
-  const share = Number.isFinite(+sig.triggeredShare) ? +sig.triggeredShare : null;
-  const paysInMiddle = share != null && share < 0.5;
-  const cut = Number.isFinite(+sig.rotateCutAge) ? Math.round(+sig.rotateCutAge) : null;
-  const fall = Number.isFinite(+sig.rotateTrigger) ? Math.round(+sig.rotateTrigger) : 30;
-  const inTen = share == null ? '' : ' In the futures tested it was made in about ' + Math.round(share * 100) + ' in 100.';
-  const words = (cut ? 'From age ' + (cut + 1) + ', each' : 'Each') + ' later year is paid by the rung bought for it'
-    + (paysInMiddle ? ', shown under "By contract"' : '') + ', unless shares fall ' + fall + '% below their high: then the rungs for those years are sold for shares, and those years are paid from the shares instead.' + inTen;
+  const rule = rotationRuleOf(doc);
+  if (!rule) return null;
+  const { need, paysInMiddle } = rule;
+  const words = rule.words(paysInMiddle ? ', shown under "By contract"' : '');
   const row = (x) => {
     const n = x && typeof x.source === 'string' ? need.get(x.source) : 0;
     if (!paysInMiddle || !(n > 0) || +x.contract > 0) return x;

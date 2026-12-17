@@ -26,7 +26,7 @@ import { pricesForTaxYear, planPricesOf } from '../reading/planPrices.js';
 import { LUMP_SUM_ALLOWANCE } from './FlexibleAccess.js';
 import { incomeStepsOf } from '../reading/income.js';
 import { statePensionOf } from '../reading/statePension.js';
-import { ageToday, planEndAge, stopMonth } from '../reading/timing.js';
+import { ageToday, planEndAge, stopMonth, stage as stageWordOf } from '../reading/timing.js';
 import { thisTaxYearOf, thisYearSentences, yearAgainstPlanOf } from '../reading/thisYear.js';
 import { pensionToday, isaToday } from '../reading/money.js';
 import { tryStartOf } from '../reading/tryStart.js';
@@ -500,6 +500,8 @@ export function reviewBaseOf(plan, ctx, { settings = null, saver = null, strateg
   return {
     name: (plan && plan.planDetails && plan.planDetails.name) || (plan && plan.name) || '',
     today, phase, stageKey: stage.key, locked, strategyId: s.strategyId || 'pots-and-valves', strategyName,
+    // (F1b) the stage in the words the plan's chip says (src/reading/timing.js stage: Saving, Moving, Living on it, Closed)
+    stageWord: safe(() => stageWordOf(plan, ctx), null),
     ageNow, endAge, firstTaxYear: timing ? num(timing.firstTaxYear) : null,
     firstTaxYearLabel: timing && num(timing.firstTaxYear) != null ? taxYearLabel(num(timing.firstTaxYear)) : null,
     // (F1b) the prices the plan's figures are in, in the words every page says them (src/reading/planPrices.js)

@@ -36,6 +36,8 @@ const pc = (v) => pctText(v, 1, CHANCE_BARS);
 const points = (d) => { const a = Math.abs(d); const s = (Math.round(a * 10) / 10).toLocaleString('en-GB', { maximumFractionDigits: 1 }); return a < 0.05 ? 'no change' : s + (s === '1' ? ' point ' : ' points ') + (d > 0 ? 'higher' : 'lower'); };
 const POT_NAMES = { pension: 'Pension', isa: 'ISA', gia: 'Taxable account', diversifiers: 'Diversifiers', all: 'All pots' };
 const STAGE_PHRASE = { saving: 'still saving', drawing: 'living on it', closed: 'closed', new: 'getting started' };
+/** (F1b) The header's stage: the one reader the plan's chip says (rv.stageWord), else the phase's words. */
+const stagePhraseOf = (rv) => (rv.stageWord ? String(rv.stageWord).toLowerCase() : STAGE_PHRASE[rv.phase] || '');
 
 /** A link to the tab where a section's detail lives (index.html reviewGo). */
 const go = (tab, sub, words) => '<p class="rv-go rv-noprint"><a href="#" data-on-click="reviewGo(\'' + tab + '\',\'' + (sub || '') + '\'); return false;">' + esc(words) + ' &rarr;</a></p>';
@@ -928,7 +930,7 @@ export function sectionsOf(rv) {
 
 export function reviewHtml(rv) {
   if (!rv) return '';
-  const top = '<div class="rv-head"><div><h2 class="rv-title">Your plan, reviewed</h2><p class="hint">' + esc((rv.name ? rv.name + ' · ' : '') + (STAGE_PHRASE[rv.phase] ? STAGE_PHRASE[rv.phase] + ' · ' : '') + (rv.strategyName ? rv.strategyName + ' · ' : '') + dayWords(rv.today)) + '</p></div>'
+  const top = '<div class="rv-head"><div><h2 class="rv-title">Your plan, reviewed</h2><p class="hint">' + esc((rv.name ? rv.name + ' · ' : '') + (stagePhraseOf(rv) ? stagePhraseOf(rv) + ' · ' : '') + (rv.strategyName ? rv.strategyName + ' · ' : '') + dayWords(rv.today)) + '</p></div>'
     + '<div class="rv-buttons rv-noprint"><button type="button" class="secondary" data-on-click="reviewPrint()">Print or save as PDF</button> <button type="button" class="secondary" data-on-click="reviewCopy()">Copy as text</button></div></div>';
   if (rv.missing) {
     return '<div class="rv-doc">' + top + '<section class="rv-section" data-rv="missing"><p class="rv-lead">' + esc(rv.missing) + '</p><p>' + esc('The Review reads your plan once it has the figures to test.') + '</p>' + go('stress', 'stresssettings', 'Add them in Settings') + '</section></div>';

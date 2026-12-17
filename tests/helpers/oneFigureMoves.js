@@ -27,6 +27,34 @@ export const PAYMENTS = 'priced from today: the first year counts the payments l
  */
 export const PAYMENTS_HELD = Object.freeze(['corpus 12-lumpy-db-gia.json', 'corpus 18-moved-to-new-plan-next.json', 'stored saved-list.json', 'stored successor.json']);
 
+/** (item 4) The Review's header says the stage in the words the plan's chip says: "saving" or "moving", never "still saving". */
+export const STAGE = 'the Review\'s header says the stage the plan\'s chip says (saving or moving), not "still saving"';
+/** The plans still saving: every one whose Review header said "still saving". */
+export const STAGE_SAVERS = Object.freeze([
+  'corpus 05-saver-committed.json',
+  'corpus 10-couple-b.json',
+  'corpus 19-back-to-work-saving.json',
+  'stored linked-b.json',
+  'stored saver-from-answer.json',
+  'walk households-a.json apart 1',
+  'walk households-a.json locked 1',
+  'walk households-a.json unmarried 1',
+  'walk households-b.json apart 0',
+  'walk households-b.json apart 1',
+  'walk households-b.json ladder 0',
+  'walk households-b.json large 0',
+  'walk households-b.json large 1',
+  'walk households-b.json oneDrawing 0',
+  'walk households-b.json sameYear 0',
+  'walk households-b.json sameYear 1',
+  'walk households-b.json single 0',
+  'walk households-b.json small 0',
+  'walk households-b.json small 1',
+  'walk savers.json ahead 0',
+  'walk savers.json large3 0',
+  'walk savers.json onCourse 0'
+]);
+
 /** Adds `why` to each plan's readings `keys` in `moved` ({ name: { key: why } }), joined to any reason already named. */
 export function nameMoves(moved, why, keys, names) {
   for (const n of names) {

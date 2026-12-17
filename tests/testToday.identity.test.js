@@ -13,6 +13,7 @@
  *   - a plan in its drawing years: tested from today, so its readings may move (tests/testToday.test.js holds what they say).
  * Every person and figure is made up.
  */
+import * as F1B from './helpers/oneFigureMoves.js';
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -140,7 +141,9 @@ if (process.env.UPDATE_TODAY_BEFORE === '1') {
   // before tax", with what it is made of (src/reading/takenThisYear.js): the words of the Review and the plan document move, not their figures
   const TAKEN = 'the Review and the plan document\'s "Where you are" say what was taken this tax year as "Income this tax year before tax", with what it is made of; the figures are the same';
   const SETUP = 'the Review says which figure of the month this tax year was set up at is from the pension before tax and which after tax';
-  const DOC_MOVED = Object.freeze({
+  // (F1b) the Review's header says the stage the plan's chip says: every plan still saving
+  const withStage = (m) => { for (const n of F1B.STAGE_SAVERS) m[n] = m[n] ? { why: m[n].why + '; ' + F1B.STAGE, readings: [...new Set([...m[n].readings, 'review'])] } : { why: F1B.STAGE, readings: ['review'] }; return m; };
+  const DOC_MOVED = Object.freeze(withStage({
     'corpus 20-locked-start-after-stop.json': { why: PRICE_ROW + '; ' + TAKEN, readings: ['ladder', 'review', 'doc'] },
     'stored locked-ladder-before-kept-yield.json': { why: PRICE_ROW + '; ' + TAKEN, readings: ['ladder', 'review', 'doc'] },
     'corpus 18-moved-to-new-plan.json': { why: TAKEN, readings: ['review', 'doc'] },
@@ -151,7 +154,7 @@ if (process.env.UPDATE_TODAY_BEFORE === '1') {
     'corpus 06-pre-6.4-no-timing.json': { why: SETUP, readings: ['review'] },
     'corpus 08-dotted-keys.json': { why: SETUP, readings: ['review'] },
     'stored locked-before-charges.json': { why: SETUP, readings: ['review'] }
-  });
+  }));
 
   describe('the corpus', () => {
     it('every plan here was read on 7.28.1 too', () => { expect(Object.keys(BEFORE).sort()).toEqual(CASES.map((c) => c.name).sort()); });

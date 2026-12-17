@@ -270,7 +270,7 @@ describe('the ladder\'s years: money for rungs, a rung for every year, the cash 
     const html = movingHtml(M, { yields: { real: 0.02 } });
     expect(html).toContain('Money for rungs this year (£)');
     expect(html).toContain('What that would fund');
-    expect(html).toContain('2026/27 to 2027/28 are paid from your plan’s cash years, so they are not in this table.');
+    expect(html).toContain('2026/27 to 2027/28 are the years before your first gilt pays: your plan set cash aside for them, so they are not in this table.');
     expect(html).toContain('The planner does not know which years your bonds cover until you say.');
     expect(html).toContain('I hold a rung for every year');
   });

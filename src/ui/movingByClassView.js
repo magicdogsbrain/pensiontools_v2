@@ -194,7 +194,7 @@ function fundingHtml(M, { yields, ladderKind }) {
     const RO = rotatedWords(M.rotatedOnly, { table: false });
     if (RO) {
       const C = Array.isArray(M.rotatedOnly.cashYears) && M.rotatedOnly.cashYears.length ? M.rotatedOnly.cashYears : null;
-      return '<div class="settings-section" id="mvLadder"><div class="section-title">Your ladder’s years</div>' + (C ? '<p class="hint" style="margin:0 0 8px;">' + (Math.min(...C) === Math.max(...C) ? ty(C[0]) + ' is' : ty(Math.min(...C)) + ' to ' + ty(Math.max(...C)) + ' are') + ' paid from your plan’s cash years.</p>' : '') + '<p data-mv-rotated="1" style="margin:0 0 8px;">' + esc(RO) + '</p></div>';
+      return '<div class="settings-section" id="mvLadder"><div class="section-title">Your ladder’s years</div>' + (C ? '<p class="hint" style="margin:0 0 8px;">' + (Math.min(...C) === Math.max(...C) ? ty(C[0]) + ' is the year before your first gilt pays: your plan set cash aside for it.' : ty(Math.min(...C)) + ' to ' + ty(Math.max(...C)) + ' are the years before your first gilt pays: your plan set cash aside for them.') + '</p>' : '') + '<p data-mv-rotated="1" style="margin:0 0 8px;">' + esc(RO) + '</p></div>';
     }
     if (!ladderKind) return '';
     return '<div class="settings-section" id="mvLadder"><div class="section-title">Your ladder’s years</div><p class="hint">' + esc(ladderKind) + '</p></div>';
@@ -203,7 +203,7 @@ function fundingHtml(M, { yields, ladderKind }) {
   h += '<p class="hint" style="margin:0 0 8px;">Each year is paid by an index-linked gilt ending in or just before it (the gilts in issue are on the <a href="' + GILTS_IN_ISSUE_URL + '" target="_blank" rel="noopener">UK Debt Management Office’s public list</a>). Type what the rung you have for a year will pay, in today’s money, and the year counts as funded. Gaps are costed at ' + esc(yieldWords(F.y, 1)) + ' a year above inflation (' + esc(yieldFromWords(yields || {})) + '). You can change it in Settings.</p>';
   if (F.cashYears && F.cashYears.length) {
     const a = Math.min(...F.cashYears), b = Math.max(...F.cashYears);
-    h += '<p class="hint" style="margin:0 0 8px;">' + (a === b ? ty(a) + ' is' : ty(a) + ' to ' + ty(b) + ' are') + ' paid from your plan’s cash years, so ' + (a === b ? 'it is' : 'they are') + ' not in this table.</p>';
+    h += '<p class="hint" style="margin:0 0 8px;">' + (a === b ? ty(a) + ' is the year before your first gilt pays: your plan set cash aside for it, so it is' : ty(a) + ' to ' + ty(b) + ' are the years before your first gilt pays: your plan set cash aside for them, so they are') + ' not in this table.</p>';
   }
   // (7.28.0) the reading holds gilts and no rung is typed: the table calls every year a gap, so say why, above it
   const HG = heldGiltsLine(F);

@@ -132,7 +132,7 @@ test.describe('7.30.0: what Jo takes from her pension, tested beside her plan, w
       await settled(page);
       await expect(row).toContainText('of 1,000');
       await expect(block(page).locator('[data-rv-take-count="1"]')).toHaveText(/^Taking £3,000 a month until 2029\/30, .*(than as you hold it, taking what your plan sets out\.|the same number of futures pay in full\.)$/);
-      await expect(block(page).locator('[data-rv-take-beside="1"]')).toHaveText(/^Your plan sets out £[\d,]+ a month before tax from your pension this tax year; this row takes £3,000 a month until 2029\/30, then your plan’s amounts\.$/);
+      await expect(block(page).locator('[data-rv-take-beside="1"]')).toHaveText(/^In this tax year, before tax, your plan sets out £[\d,]+ a month from your pension( \([^)]*\))?; this row takes £3,000 a month until 2029\/30, then your plan’s amounts\.$/);
       await expect(block(page).locator('[data-rv-counted="drawInPounds"]')).toBeVisible();
       await expect(block(page)).toContainText('How it was counted');
       await expect(take(page).locator('[data-rv-take-tested="1"]')).toBeVisible();
@@ -159,6 +159,8 @@ test.describe('7.30.0: what Jo takes from her pension, tested beside her plan, w
       // (the one-entry round) kept, what she takes is what the page's own test runs on: its row is the plan's amounts beside it
       await expect(block(page).locator('[data-rv-held-test-row="take"]')).toContainText('If you took what your plan sets out', WAIT);
       await settled(page);
+      // (the form and what you take) the one sentence of the count, then the plan's own figure as the row beside it
+      await expect(block(page).locator('[data-rv-take-beside="1"]')).toHaveText(/^Counted on what you hold and what you take: £[\d,]+ a month from your pension, .*, then your plan’s amounts\. In this tax year, before tax, your plan sets out £[\d,]+ a month from your pension.*: the row “If you took what your plan sets out”\.$/);
       await expect(take(page).locator('[data-rv-take-change="1"]')).toBeVisible();
       await expect(take(page).locator('[data-rv-take-stop="1"]')).toBeVisible();
       await noSideways(page);

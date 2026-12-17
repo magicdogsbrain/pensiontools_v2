@@ -204,8 +204,10 @@ export function monthInputsOf(plan, { now = new Date() } = {}) {
  * @param {object} I  monthInputsOf
  * @param {string} ym  'YYYY-MM'
  * @param {{ equity, bond, cash, isa?, diversifier?, gia?, giaBasis? }} pots
+ * `draw` (the form and what you take): what was typed as taken from the pension this period, a month before tax; the month's
+ * draw is that sum and its tax is worked out on it (legacyDecision deps.drawTyped). Absent: as before.
  */
-export function decideMonth(I, ym, pots, { history = I.history, taxYears = I.taxYears, entered = null, paidAhead = false, draftLadder = null, byKind = false } = {}) {
+export function decideMonth(I, ym, pots, { history = I.history, taxYears = I.taxYears, entered = null, paidAhead = false, draftLadder = null, byKind = false, draw = null } = {}) {
   // after a logged change of the way or the mix (7.19.0, WayChange.monthDecisionSettings): the month reads them on a copy; the
   // record keeps the checksum of the Decision settings as stored (recordOf below), so no record reads as made under others
   const setup = engineSetup({ decisionSettings: I.settings, stressSettings: I.stressSettings, strategy: I.strategy, ...(I.now ? { now: I.now } : {}), plan: I.plan });
@@ -219,6 +221,8 @@ export function decideMonth(I, ym, pots, { history = I.history, taxYears = I.tax
   const heldKinds = !!byKind && I.contract && ((+pots.equity || 0) > 0 || (+pots.diversifier || 0) > 0);
   const enginePots = heldKinds ? { ...pots, equity: 0, bond: (+pots.equity || 0) + (+pots.bond || 0) + (+pots.diversifier || 0), diversifier: 0 } : pots;
   const deps = engineDeps(setup, { history, taxYears, spInfo, potsYear: I.potsYear, pots: enginePots });
+  // (the form and what you take) a sum typed as taken from the pension this period, before tax: the month's draw and its tax
+  if (draw != null && Number.isFinite(+draw) && +draw >= 0) deps.drawTyped = +draw;
   const d = calcDecision(ym, +enginePots.equity || 0, +enginePots.bond || 0, +enginePots.cash || 0, deps);
   if (heldKinds) { d.equity = +pots.equity || 0; d.bond = +pots.bond || 0; d.diversifier = +pots.diversifier || 0; }
   if (+setup.settings.firstTaxYear > 0) d.planFirstTaxYear = +setup.settings.firstTaxYear;   // the plan's year 0, for the records' labels
@@ -256,7 +260,7 @@ export function decideMonth(I, ym, pots, { history = I.history, taxYears = I.tax
  * @returns {{ ok: boolean, problem?: string, refused?: string, history, taxYears, records: object[], filled: string[], stopped: string|null,
  *   decision: object|null, first: object|null, offer: object|null }}
  */
-export function recordMonths(I, { month, pots, entered = null, paidAhead = false, fill = null, nowIso }) {
+export function recordMonths(I, { month, pots, entered = null, paidAhead = false, fill = null, nowIso, draw = null }) {
   let history = I.history, taxYears = I.taxYears;
   const refused = refusedMonthWords(history, month, taxYears, getTaxYearFromDate);
   if (refused) return { ok: false, problem: 'refused', refused, history, taxYears, records: [], filled: [], stopped: null, decision: null, first: null, offer: null };
@@ -266,7 +270,7 @@ export function recordMonths(I, { month, pots, entered = null, paidAhead = false
     if (d.taxYear) taxYears = taxYearsWithIsaUsed(taxYears, history, d.taxYear);
     return r;
   };
-  const first = decideMonth(I, month, pots, { history, taxYears, entered, paidAhead });
+  const first = decideMonth(I, month, pots, { history, taxYears, entered, paidAhead, draw });
   const offer = fill && fill.on ? fillOffer(history, month, { taxYears, taxYearOf: getTaxYearFromDate, from: fill.from || null, planStart: I.planStart, floor: I.floor, ceiling: I.ceiling }) : null;
   const records = [], filled = [];
   let stopped = null;
@@ -282,7 +286,7 @@ export function recordMonths(I, { month, pots, entered = null, paidAhead = false
     if (!stopped && offer.notSetUp && offer.months.length) stopped = offer.notSetUp.month;
   }
   if (stopped) return { ok: true, history, taxYears, records, filled, stopped, decision: null, first, offer };
-  const current = filled.length ? decideMonth(I, month, pots, { history, taxYears, entered, paidAhead }) : first;
+  const current = filled.length ? decideMonth(I, month, pots, { history, taxYears, entered, paidAhead, draw }) : first;
   records.push(save(current));
   return { ok: true, history, taxYears, records, filled, stopped: null, decision: current, first, offer };
 }

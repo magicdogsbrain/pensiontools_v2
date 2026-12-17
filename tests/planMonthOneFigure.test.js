@@ -72,7 +72,7 @@ describe('Jo in June 2031, nothing of 2031/32 recorded: one plan’s month', () 
     expect(card).toContain('£467 / month');
     expect(card).toContain(NO_RECORD);
   });
-  it('the Review: “Your plan sets out” £467', () => {
+  it('the Review: “Your plan sets out” is the one reader’s, from the run its rows count (£450; the form and what you take)', () => {
     const L = jo();
     const B = at(JUN, () => {
       const T = testTodayOf(L, contextFor(L, { now: JUN, plans: [L] }));
@@ -80,7 +80,7 @@ describe('Jo in June 2031, nothing of 2031/32 recorded: one plan’s month', () 
       const r = stressTestStrategy(T.run.strategyId, { ...p, mcRuns: 20, stride: 24 });
       return takeBasisOf({ plan: L, settings: T.run, phase: 'drawing', today: '2031-06-11', runP: p, runR: r });
     });
-    expect(Math.round(B.planMonthly)).toBe(467);
+    expect(Math.round(B.planMonthly)).toBe(450);
   });
 });
 

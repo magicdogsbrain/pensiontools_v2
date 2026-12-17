@@ -58,9 +58,15 @@ const digestsOf = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k
 
 /** The readings that move, by plan, each with why. */
 const PAID_AHEAD = 'its newest record was made with “this month’s payment has already been made”: the cash its plan holds for this tax year’s months is counted for the months from that record’s month (three, not four), as the test counts them';
+/** Moved again by the round after this one (the form and what you take): proven there, plan by plan (tests/formTake.identity.slow.test.js). */
+const CASH_WORDS = 'the round after this one: how it was counted says “the years before your first gilt pays, which your plan set cash aside for”, where it said “the years your plan pays from its cash”';
 export const MOVES = Object.freeze({
+  'corpus 03-gilt-ladder-locked.json': { review: CASH_WORDS },
+  'corpus 13-stopped-drawing-since.json': { review: CASH_WORDS },
+  'walk households-a.json locked 0': { review: CASH_WORDS },
+  'walk households-b.json ladder 1': { review: CASH_WORDS },
   'pat without the list': { review: PAID_AHEAD },
-  'pat with the list': { review: PAID_AHEAD },
+  'pat with the list': { review: PAID_AHEAD, ladder: 'the round after this one: a gilt ending before the first rung year is said to count “after the years before your first gilt pays”' },
   kim: { review: PAID_AHEAD + '; and “At your record for November 2026” reads that record with no list (the list was saved after it), so the short gilt in its cash is counted once' }
 });
 

@@ -49,13 +49,28 @@ const dayWords = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso
 /** One sentence for a gilt that ends before the plan's first rung year: its repayment counts from that year. */
 function endsHereWords(r) {
   if (!r.endsHere.length) return '';
-  return r.endsHere.map((e) => esc(e.name) + ' ends ' + esc(dayWords(e.ends)) + ', before your plan’s first rung year: your plan pays the years before from its cash years, so what it repays counts from this year.').join(' ');
+  return r.endsHere.map((e) => esc(e.name) + ' ends ' + esc(dayWords(e.ends)) + ', before your plan’s first rung year: what it repays counts from this year, after the years before your first gilt pays.').join(' ');
 }
 
 /** A fixed-interest gilt counted with the cash for the cash years, ending in this row's year: what pays before the day it ends. */
 function cashGiltWords(r) {
   if (!Array.isArray(r.cashGiltEnds) || !r.cashGiltEnds.length) return '';
   return r.cashGiltEnds.map((g) => esc(g.name) + ' is counted with your cash for these years; it ends on ' + esc(dayWords(g.ends)) + ', and payments before that day come from what else you hold.').join(' ');
+}
+
+/**
+ * (the form and what you take) Under a plan document's as-written table, where it marks cash years: the plan set cash aside
+ * for them, and what pays them from what is held, in the figures of the table above ("What you hold, year by year"). '' when
+ * the years before the first gilt pays are paid from cash held alone (a plan that holds its cash years in cash reads as before).
+ */
+export function cashAsideWords(Y) {
+  const N = Y && Y.near;
+  if (!N || !has(N.need)) return '';
+  const short = +N.shortGilt || 0;
+  if (!has(N.selling) && !has(N.short) && !has(short)) return '';
+  const cash = Y.youHold && Number.isFinite(+Y.youHold.cash) ? +Y.youHold.cash : Math.max(0, (+(Y.start && Y.start.cash) || 0) - short);
+  return 'Your plan set cash aside for these years. You hold ' + gbp(cash) + ' in cash' + (has(short) ? ' and ' + gbp(short) + ' in a gilt that ends before then' : '')
+    + (has(N.selling) || has(N.short) ? '; the rest is paid by selling what else you hold: the table above.' : ': the table above.');
 }
 
 /** The sentence under a row whose year sells something: which futures first fall short there ("Will it last?"'s count). */

@@ -28,6 +28,7 @@ import { monthsOf } from '../../services/PaidYear.js';
 import { potsAsOfWords, startedAtLock, pricedWholeFirstYear } from '../../reading/drawingToday.js';
 import { pricedWords, pricedTableWords } from '../../reading/lockFromToday.js';
 import { heldAtLockOn, heldLeadHtml, heldLadderHtml, heldKindsHtml } from '../heldAtLockView.js';
+import { heldYearsHtml, cashAsideWords } from '../heldYearsView.js';
 import { FACT, factId } from '../../reading/facts.js';
 import { GUARDRAIL_FACTS, TAKEN_FACTS, PLAN_MIX_SLOTS, POT_FROM_FIND, sentenceHtml } from '../../reading/sentenceMarks.js';
 import { planYearSentence, stepSentence, ladderSentence, potSentence, WHERE_KEYS, stepKeysOf, STEP_FINDS } from '../../reading/where.js';
@@ -67,6 +68,20 @@ export function lockedShortTodayHtml(doc, a) {
   const priced = 'When this plan was locked, its gilt ladder was priced at ' + short + ' more than its pots'
     + (pricedWholeFirstYear(doc) ? ', for the whole of its first tax year, though part of that year had already been drawn when the pots were read' : '') + '.';
   return '<p class="hint" id="pdLockedShort" data-locked-short="lasts">' + esc(priced + ' ' + a.sentence) + '</p>';
+}
+
+/**
+ * (the form and what you take) A take kept after the document was written, listed under what has changed since: the document is
+ * not rewritten. `kept` the take in force (src/reading/takeFromPension.js takeOfYear's `kept`); '' when none, or kept before the
+ * document was written.
+ */
+export function takeSinceHtml(doc, kept) {
+  if (!doc || !kept || !(+kept.monthly > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(String(kept.saidOn || ''))) return '';
+  const written = String(doc.createdAt || doc.lockedAt || '').slice(0, 10);
+  if (written && String(kept.saidOn) < written) return '';
+  const rises = kept.rises === 'none' ? 'the same in pounds' : 'rising with prices';
+  const until = Number.isFinite(+kept.untilTaxYear) ? +kept.untilTaxYear + '/' + String((+kept.untilTaxYear + 1) % 100).padStart(2, '0') : '';
+  return '<p class="hint" id="pdTakeSince" style="margin:6px 0 0;">' + esc('Changed since this document was written: on ' + dayWords(kept.saidOn) + ' you said you take £' + Math.round(+kept.monthly).toLocaleString('en-GB') + ' a month from your pension, ' + rises + (until ? ', until ' + until : '') + '. The document is as written; every test from today counts what you take.') + '</p>';
 }
 
 /** (7.29.0) The test today's answer at the head of "Where you are" (`a` as above; null while it runs). */
@@ -210,6 +225,10 @@ export function planDocumentHtml(doc, r = {}) {
   else if (ls) h += '<div class="alert alert-warning" id="pdLockedShort">' + esc(PLAN.lockedShort.replace('{short}', '£' + ls.short.toLocaleString('en-GB'))) + '</div>';
   if (r.notice) h += r.notice;
   if (r.whereAmI) h += r.whereAmI;
+  // (the form and what you take) a plan tested on what is held: "What you hold, year by year" (src/reading/heldYears.js, the
+  // table the Stress tester and Moving show) under "Where you are"; the as-written table below is then named for what it is
+  const HY = r.heldYears && Array.isArray(r.heldYears.rows) && r.heldYears.rows.length ? r.heldYears : null;
+  if (HY) h += '<div id="pdHeldYears">' + heldYearsHtml(HY) + '</div>';
   // The timing sentence is the snapshot's (its "in 9 months" was counted on the day it was written): say so, or it reads as
   // today's under "Where you are" (sweep 18 Oct 2026). A document written after the lock — "Write a new version from today's
   // settings", or a move of the plan's start (6.53.0) — says the day it was written, not the lock's.
@@ -264,7 +283,9 @@ export function planDocumentHtml(doc, r = {}) {
     // A plan locked after its year 0 (6.50.0): the run starts on the day of its pots, and its first year is the twelve months
     // from that day at that plan year's figures (PlanFromToday.js, "The run's years") — said here, where the years are read.
     const asOf = potsAsOfWords(d);
-    tl += '<div class="section-title" style="font-size:13px;margin-top:10px;">Year by year</div>' + table(head, rows)
+    const aside = HY && d.timeline.some((x) => x.cashYear) ? cashAsideWords(HY) : '';
+    tl += '<div class="section-title" style="font-size:13px;margin-top:10px;">' + (HY ? 'What your plan set out when it was written' : 'Year by year') + '</div>' + table(head, rows)
+      + (aside ? '<p data-pd-cash-aside="1">' + esc(aside) + '</p>' : '')
       + '<p class="hint">' + (share == null ? 'Income as locked is the total for the year in today\'s money, counted as if every pound were taxed.' : 'Income before tax is what is taken in the year (a part year: its months, from the month the plan starts to March), in today\'s money, with a tax-free part taken as the plan takes it.') + ' "From the market" is the median future\'s contribution over and above the guaranteed layers' + (anyContract ? (heldAtLockOn(d) ? ' and the rungs of your plan’s ladder' : ' and the rungs bought by contract') : '') + '.'
       + (rot ? ' ' + esc(rot.words) : '')
       + (pricedTableWords(d) ? ' ' + esc(pricedTableWords(d)) : '')

@@ -2405,6 +2405,23 @@
                   </div>
                 </div>
                 </div>
+                <!-- What you take (the form and what you take): filled from the one reader (src/reading/takeFromPension.js takeOfYear); what is typed is what is recorded; another sum offers "from now on" or "this period only" (src/ui/takeBox.js) -->
+                <div class="form-grid" id="entryTakeRow" hidden>
+                  <div class="form-group">
+                    <label for="entryTake">From your pension this period, before tax (a month)
+                      <span class="hlp" tabindex="0" data-tip="What you take from your pension each month of this period, before tax. The month is worked out on it, its tax too, and the record keeps it.">?</span>
+                    </label>
+                    <div class="input-with-unit">
+                      <span class="unit">£</span>
+                      <input type="number" id="entryTake" value="" min="0" data-on-input="takeTypedChanged()">
+                    </div>
+                  </div>
+                </div>
+                <p class="hint" id="entryTakeHint" hidden></p>
+                <div class="hint" id="entryTakeChoice" hidden style="margin:6px 0 10px;">
+                  <label style="display:flex;gap:6px;align-items:flex-start;"><input type="radio" name="entryTakeKeep" value="now" style="width:auto;"> <span id="entryTakeNowWords"></span></label>
+                  <label style="display:flex;gap:6px;align-items:flex-start;"><input type="radio" name="entryTakeKeep" value="once" checked style="width:auto;"> <span id="entryTakeOnceWords"></span></label>
+                </div>
                 <!-- The ISA and the taxable account (the one-entry round): a box only where the plan draws from that pot or one is held; an ISA kept aside is one line (src/ui/monthlyEntry.js paintPotBoxes) -->
                 <p class="hint" id="entryIsaAside" hidden></p>
                 <p class="hint" id="entryGiaOffer" hidden><a href="#" class="itemise-link" data-on-click="showGiaBoxes(); return false;">I hold investments outside a pension or ISA</a></p>
@@ -4391,7 +4408,7 @@
     import { whatsNewHtml, versionsPageHtml, safeAffects } from './src/ui/components/ReleaseNotesView.js';
 
     import { getChartStyles } from './src/ui/Charts.js'; import { clearOldViewNotes } from './src/ui/viewNotes.js'; clearOldViewNotes();   // the notes the retired question pages and the old choice of view left in this browser go as the page loads
-    import { createPlanState, bindPlanState } from './src/ui/planState.js'; import { fillDecisionBoxes, decisionPotsOf } from './src/ui/decisionForm.js'; import { installRepaint } from './src/ui/repaintPlan.js'; import { fillHistoryMonthList } from './src/ui/historyMonthList.js'; import { installLeaveSafely, signOutSafely } from './src/ui/leaveSafely.js'; import { formatNumberBoxes } from './src/ui/numberOverlays.js'; import { stressSavePatch, settingsFromForm, touches, INCOME_KEYS, TIMING_KEYS, STRATEGY_KEYS } from './src/ui/settingsChanged.js'; import { todayOf, dayKeyOf } from './src/reading/clock.js'; import { phaseChoicePatch } from './src/answers/plan/review.js'; import { isPlanLockedError } from './src/services/LockedPlanGuard.js'; import { contextFor } from './src/reading/context.js'; import { RUN_FUTURES } from './src/reading/runs.js'; import { lastsInputOf, waysInputOf, enginePlanOf } from './src/reading/gather.js'; import { testTodayOf, runWithHeld } from './src/reading/testToday.js'; import { READ_FAULT_WORDS, isPlanReadError } from './src/reading/readFault.js';
+    import { createPlanState, bindPlanState } from './src/ui/planState.js'; import { fillDecisionBoxes, decisionPotsOf } from './src/ui/decisionForm.js'; import { installRepaint } from './src/ui/repaintPlan.js'; import { fillHistoryMonthList } from './src/ui/historyMonthList.js'; import { installLeaveSafely, signOutSafely } from './src/ui/leaveSafely.js'; import { formatNumberBoxes } from './src/ui/numberOverlays.js'; import { stressSavePatch, settingsFromForm, touches, INCOME_KEYS, TIMING_KEYS, STRATEGY_KEYS } from './src/ui/settingsChanged.js'; import { todayOf, dayKeyOf } from './src/reading/clock.js'; import { phaseChoicePatch } from './src/answers/plan/review.js'; import { isPlanLockedError } from './src/services/LockedPlanGuard.js'; import { contextFor } from './src/reading/context.js'; import { RUN_FUTURES } from './src/reading/runs.js'; import { lastsInputOf, waysInputOf, enginePlanOf } from './src/reading/gather.js'; import { testTodayOf, runWithHeld } from './src/reading/testToday.js'; import { installTakeBox } from './src/ui/takeBoxUi.js'; import { takeStepHtml, takeMonthHtml } from './src/ui/takeBox.js'; import { READ_FAULT_WORDS, isPlanReadError } from './src/reading/readFault.js';
     // Everything the page knows about the open plan, in ONE object (src/ui/planState.js, lead4.md R2): window._budget,
     // window._oneTest and the rest are its fields. repaintPlan drops it and makes it again on any change of plan.
     const planState = bindPlanState(window, createPlanState());
@@ -5511,7 +5528,8 @@
         pots: { equity, bond, cash, isa: isaNow, isaTyped: (document.getElementById('entryIsa')?.value ?? '') === '' ? null : isaNow, diversifier: parseFloat(document.getElementById('entryDiversifier')?.value) || 0, gia: giaNow, giaBasis: giaBasisRaw === '' || giaBasisRaw == null ? null : parseFloat(giaBasisRaw) },
         history: await getHistoryAsync(), taxYears: await getAllTaxYearsAsync(),
         draftLadder: draft ? () => draft : null,
-        byKind: true   // (7.27.0) the full view's entry: on a way that pays by contract, what is held by kind
+        byKind: true,   // (7.27.0) the full view's entry: on a way that pays by contract, what is held by kind
+        draw: takeDrawFor(dateStr)   // (the form and what you take) what is typed as taken this period is the month's draw and its tax
       });
       if (+decision.planFirstTaxYear > 0) window._decisionAnchor = +decision.planFirstTaxYear;   // for the saved-record labels
       return decision;
@@ -5645,6 +5663,7 @@
       // The fill first (with its tick on), then this month or its batch: src/ui/monthFillEntry.js (3 Nov 2026). Every write goes through saveDecision.
       const r = await monthPaste.save(currentDecision, (d) => monthEntry.save(d));   // a paste that filled these figures goes with the record, and as the plan's list
       currentDecision = r.decision;   // this month as saved: worked out again after a fill
+      try { if (r && r.decision && await keepTakeIfChosen()) showToast('Kept as what you take from your pension.', 'success', 4000); } catch (e) { console.warn('what you take', e); }   // (the form and what you take) "from now on"
       await noteJourney();   // a first month locks the plan: its stage, dated, with the record (as the simple view's month)
       await repaintAfterWrite('record');   // what was worked out from the plan before this month goes
       await renderHistory();  // Refresh history display (a fill that stopped, or a write that failed part-way, has records to show too)
@@ -7093,7 +7112,7 @@
         const w = await whereAmINow();
         const draws = await planDrawsToday();   // (7.29.0) the test today leads Where you are; filled when it is in (fillTestToday)
         await paintPlanDocumentTools(document);   // no new version of a closed plan's document (6.56.0)
-        let html = planDocumentHtml(doc, { ...planDocumentRenderers(), ...(draws ? { today: null } : {}), steps: documentStepsOf(await getActiveScenarioAsync().catch(() => null), todayOf(), doc), taxFreeShare: documentShareOf(await getActiveScenarioAsync().catch(() => null), todayOf(), doc), whereAmI: whereAmIHtml(w, guardrailOf(doc, w), { ...(await whereExtrasNow()), lead: draws && w ? testTodayLeadHtml(null) : '' }) + keepLineHtml(await getActiveScenarioAsStored().catch(() => null)), notice: await planNoticeHtml() });   // 7.7.0: what was kept and agreed, one line   // the closed / carried-on line (6.56.0)
+        let html = planDocumentHtml(doc, { ...planDocumentRenderers(), ...(draws ? { today: null, heldYears: await heldYearsNow(await getStressSettingsAsync()) } : {}), steps: documentStepsOf(await getActiveScenarioAsync().catch(() => null), todayOf(), doc), taxFreeShare: documentShareOf(await getActiveScenarioAsync().catch(() => null), todayOf(), doc), whereAmI: whereAmIHtml(w, guardrailOf(doc, w), { ...(await whereExtrasNow()), lead: draws && w ? testTodayLeadHtml(null) : '' }) + keepLineHtml(await getActiveScenarioAsStored().catch(() => null)) + await takeSinceNow(doc), notice: await planNoticeHtml() });   // 7.7.0: what was kept and agreed, one line   // the closed / carried-on line (6.56.0)
         const archive = await getActivePlanDocumentArchive();
         if (archive.length) {
           html += '<details class="card" style="margin-top:12px;"><summary class="hint" style="cursor:pointer;">Previous versions (' + archive.length + ')</summary>'
@@ -7130,7 +7149,7 @@
       const w = await whereAmINow();
       // (7.29.0) a plan drawing: printed with the test today's answer, worked out first
       let today; if (await planDrawsToday()) { try { today = await testTodayAnswerNow(); } catch (e) { today = null; } }
-      const html = planDocumentHtml(doc, { ...planDocumentRenderers(), ...(today !== undefined ? { today } : {}), steps: documentStepsOf(await getActiveScenarioAsync().catch(() => null), todayOf(), doc), taxFreeShare: documentShareOf(await getActiveScenarioAsync().catch(() => null), todayOf(), doc), whereAmI: whereAmIHtml(w, guardrailOf(doc, w), { ...(await whereExtrasNow()), lead: today !== undefined && w ? testTodayLeadHtml(today) : '' }), notice: await planNoticeHtml() }).replace(/<details class="pd-section"(?! open)/g, '<details class="pd-section" open');
+      const html = planDocumentHtml(doc, { ...planDocumentRenderers(), ...(today !== undefined ? { today } : {}), steps: documentStepsOf(await getActiveScenarioAsync().catch(() => null), todayOf(), doc), taxFreeShare: documentShareOf(await getActiveScenarioAsync().catch(() => null), todayOf(), doc), whereAmI: whereAmIHtml(w, guardrailOf(doc, w), { ...(await whereExtrasNow()), lead: today !== undefined && w ? testTodayLeadHtml(today) : '' }) + await takeSinceNow(doc), notice: await planNoticeHtml() }).replace(/<details class="pd-section"(?! open)/g, '<details class="pd-section" open');
       printPortal(html);
     };
     window.renderWhereAmILine = async function () {
@@ -7838,7 +7857,7 @@
           if (!shown.plan) return null;
           planState.ladderPos = { key, plan: shown.plan, source: shown.source };
         }
-        let month = null; try { const sc = await getActiveScenarioAsync(); month = sc ? ladderMonthContextOf(sc, taxYearOf(today)) : null; } catch (e) { month = null; } return ladderPosition(planState.ladderPos.plan, { ...(month ? { month } : {}),
+        let month = null; try { const sc = await getActiveScenarioAsync(); month = sc ? ladderMonthContextOf(sc, taxYearOf(today)) : null; } catch (e) { month = null; } return ladderPosition(planState.ladderPos.plan, { ...(month ? { month } : {}), ...(extra && extra.lead ? { lead: extra.lead } : {}),
           today, potsDay: potsDayOf(settings, { lockedAt: locked ? locked.doc.lockedAt : ((await getDecisionSettingsAsync().catch(() => ({}))) || {}).lockedAt, now: todayOf() }),   // a first year begun before the pots' day: over twelve months (6.51.0)
           cashBalance: extra && extra.cashBalance != null ? extra.cashBalance : null,
           drawnThisYear: extra && extra.drawnThisYear != null ? extra.drawnThisYear : null, records: await getHistoryAsync({ sortDesc: false, limit: 500 }).catch(() => []),   // with nothing typed, the months recorded this tax year (7.12.0)
@@ -7847,10 +7866,11 @@
       } catch (e) { return null; }
     }
     window.ladderPositionForPlan = ladderPositionForPlan;
-
+    // (the form and what you take) what is taken by the one reader, the box on This period, the plan document's lines: src/ui/takeBoxUi.js
+    const { takeLeadFor, fillTakeBox, takeDrawFor, keepTakeIfChosen, takeSinceNow, heldYearsNow } = installTakeBox(window, document, { getActiveScenarioAsync: () => getActiveScenarioAsync(), oneTestFor: (x) => oneTestFor(x), todayOf, dayKeyOf, saveActiveTakingNow: (a, b) => saveActiveTakingNow(a, b), showToast: (...a) => showToast(...a), heldYearsOf, strategyPlanFor: (x) => strategyPlanFor(x) });
     // "What do I tell the broker this month" for a contract ladder. Everything here is contracted,
     // so there is no advice to give — only the figure, where it comes from, and what must not be spent.
-    function ladderDecisionCardHtml(lp, sid, why = '') {   // sid: the strategy the plan runs — only gilt-rotation agreed the rotation rule (sweep 18 Oct 2026); why (7.32.0): why the year's set-up takes another amount (LadderPosition.setUpAgainstPlanWords)
+    function ladderDecisionCardHtml(lp, sid, why = '', take = null) {   // take (the form and what you take): takeLeadFor's answer, what is taken this tax year and the plan's own figure by the one reader   // sid: the strategy the plan runs — only gilt-rotation agreed the rotation rule (sweep 18 Oct 2026); why (7.32.0): why the year's set-up takes another amount (LadderPosition.setUpAgainstPlanWords)
       if (!lp) return '';
       const g = (v) => gbp(Math.round(v));
       const dt = (iso) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -7875,15 +7895,15 @@
       }
       if (lp.phase === 'after') return '<div class="settings-section" style="border-color:var(--accent);"><div class="section-title">Your gilt ladder</div><p style="font-size:14px;">' + budEsc(lp.instruction) + '</p></div>' + rotationWatchHtml();
       const src = lp.source === 'cash' ? 'the plan’s cash years' : ('rung <strong>' + budEsc(lp.source) + '</strong>');
-      let h = '<div class="settings-section" style="border-color:var(--accent);">'
+      const TY = take && (take.take || take.plan) ? take : null; let h = '<div class="settings-section" style="border-color:var(--accent);">'
         + '<div class="section-title">Your gilt ladder — tax year ' + budEsc(lp.taxYearLabel) + ', age ' + lp.age + '</div>'
         + '<div class="row-flex" style="gap:18px;flex-wrap:wrap;align-items:flex-start;">'
-        + '<div><div class="hint">Income step this year</div><div style="font-size:20px;font-weight:600;">' + g(lp.gross) + '</div>'
-        + '<div class="hint">' + (lp.statePension > 0 ? 'State Pension ' + g(lp.statePension) + (lp.source === 'cash' ? ' + the plan’s cash years ' : ' + ladder ') + g(lp.fromLadder) + (lp.months < 12 ? ' in its ' + lp.months + ' months to March ' + (lp.taxYear + 1) : '') : (lp.source === 'cash' ? 'all from the plan’s cash years' : 'all from the ladder')) + '</div></div>'
-        + '<div><div class="hint">The plan pays, before tax from your pension</div><div style="font-size:20px;font-weight:600;color:var(--accent);">' + g(lp.monthlyNow != null ? lp.monthlyNow : lp.monthly) + ' / month</div>'
+        + (TY && TY.planYear && +TY.taxYear === lp.taxYear ? takeStepHtml(TY, g) : '<div><div class="hint">Income step this year</div><div style="font-size:20px;font-weight:600;">' + g(lp.gross) + '</div>'
+          + '<div class="hint">' + (lp.statePension > 0 ? 'State Pension ' + g(lp.statePension) + (lp.source === 'cash' ? ' + the plan’s cash years ' : ' + ladder ') + g(lp.fromLadder) + (lp.months < 12 ? ' in its ' + lp.months + ' months to March ' + (lp.taxYear + 1) : '') : (lp.source === 'cash' ? 'all from the plan’s cash years' : 'all from the ladder')) + '</div></div>')
+        + (TY && +TY.taxYear === lp.taxYear ? takeMonthHtml(TY, g) : '<div><div class="hint">The plan pays, before tax from your pension</div><div style="font-size:20px;font-weight:600;color:var(--accent);">' + g(lp.monthlyNow != null ? lp.monthlyNow : lp.monthly) + ' / month</div>')
         + '<div class="hint">for the ' + lp.monthsLeft + ' month' + (lp.monthsLeft === 1 ? '' : 's') + ' to 5 April ' + (lp.taxYear + 1) + '</div></div>'
         + '<div><div class="hint">Paid by</div><div style="font-size:14px;">' + src + '</div></div>'
-        + '</div>';
+        + '</div>' + (TY && +TY.taxYear === lp.taxYear ? '<p style="font-size:14px;margin-top:8px;" id="ladTake">' + budEsc([TY.take, TY.plan].filter(Boolean).join('. ') + '.') + '</p>' : '');
       h += '<p class="hint" style="margin-top:8px;">' + (lp.prices && Math.abs(lp.prices - 1) > 0.0005 ? 'What the plan pays is in ' + budEsc(lp.taxYearLabel) + '\'s money, the plan\'s figures raised with prices since they were set; the income step is in the plan\'s own prices.' : 'Figures are in the plan\'s own prices.') + (lp.source === 'cash' ? '' : ' A gilt pays what its rung was bought for, raised by the RPI uplift it actually paid.') + (lp.apart ? ' ' + budEsc(lp.apart) : '') + '</p>' + (lp.noRecord ? '<p class="hint" id="ladNoRecord" style="margin-top:4px;">' + budEsc(lp.noRecord) + '</p>' : '') + (why ? '<p class="hint" id="ladSetUpWhy" style="margin-top:4px;">' + budEsc(why) + '</p>' : '');
       if (lp.next) {
         h += '<p style="font-size:14px;margin-top:8px;"><strong>Next rung:</strong> an index-linked gilt maturing in ' + new Date(lp.next.matures).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
@@ -8092,8 +8112,9 @@
             + '<div id="lrTriggerResult" style="margin-top:8px;"></div></div>';
         }
         if (st.id === 'full-il-gilt' || st.id === 'gilt-rotation' || st.id === 'floor-the-schedule') {
-          const lp = await ladderPositionForPlan(settings, null);
-          let why = ''; try { const tys = await getAllTaxYearsAsync(); const k = lp ? String(lp.taxYear % 100).padStart(2, '0') + '/' + String((lp.taxYear + 1) % 100).padStart(2, '0') : null; why = k ? setUpAgainstPlanWords(lp, tys && tys[k], { planFirstTaxYear: firstTY }) : ''; } catch (e) { why = ''; } html = ladderDecisionCardHtml(lp, st.id, why);   // (7.32.0) the year as set up, when it takes another amount a month than the plan pays: why, in one sentence
+          const lead = await takeLeadFor(settings).catch(() => null); try { fillTakeBox(lead); } catch (e) { /* the form is not on this tab */ }   // (the form and what you take) what is taken, said first; the box filled
+          const lp = await ladderPositionForPlan(settings, null, lead ? { lead } : undefined);
+          let why = ''; try { const tys = await getAllTaxYearsAsync(); const k = lp ? String(lp.taxYear % 100).padStart(2, '0') + '/' + String((lp.taxYear + 1) % 100).padStart(2, '0') : null; why = k && !(lead && lead.take) ? setUpAgainstPlanWords(lp, tys && tys[k], { planFirstTaxYear: firstTY }) : ''; } catch (e) { why = ''; } html = ladderDecisionCardHtml(lp, st.id, why, lead);   // (7.32.0) the year as set up, when it takes another amount a month than the plan pays: why, in one sentence
         }
         if (st.id === 'floor-and-flex') {
           const ess = params.essentialsAnnual || 0;

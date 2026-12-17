@@ -21,6 +21,7 @@ import { OWN_PRESETS, OWN_PRESETS_AS_OF } from '../services/OwnHolding.js';
 import { OTHER_AS } from '../services/HeldForTest.js';
 import { factWhereHtml, comingFactLink, shortFactLink, timelineFactLink } from './factReviewView.js';
 import { levelBuysOf } from '../services/TakingNow.js';
+import { takeCountWords } from '../reading/takeFromPension.js';
 import { TAKEN_LABELS, incomeFigureWords } from '../reading/takenThisYear.js';
 import { SP_AGE_WHY } from '../answers/plan/income.js';
 import { payInFromWords, payInBasisWords } from '../reading/payInNow.js';
@@ -107,7 +108,7 @@ const SAVER_BAND = (band) => (/below p10|below the cautious/.test(band) ? 'below
 function forCashWords(FL) {
   const G = Array.isArray(FL.forCash) ? FL.forCash : [];
   const one = G.length === 1 ? G[0] : null;
-  return (one ? 'A fixed-interest gilt on your list that ends before your plan’s first rung year is' : 'Fixed-interest gilts on your list that end before your plan’s first rung year are') + ' counted with your cash for the cash years (' + pounds(FL.cashYears) + ' with ' + (one ? 'its' : 'their') + ' interest)'
+  return (one ? 'A fixed-interest gilt on your list that ends before your plan’s first rung year is' : 'Fixed-interest gilts on your list that end before your plan’s first rung year are') + ' counted with your cash for the years before your first gilt pays (' + pounds(FL.cashYears) + ' with ' + (one ? 'its' : 'their') + ' interest)'
     + (one ? ': ' + one.name + ' ends on ' + dayWords(one.ends) + ', and payments before that day come from what else you hold.' : G.length ? ': ' + G.map((g) => g.name + ' ends on ' + dayWords(g.ends)).join('; ') + '. Payments before each day come from what else you hold.' : '.');
 }
 
@@ -387,7 +388,7 @@ export function heldCountedLines(T, today = null) {
   }
   // (7.32.0) which value of the plan's ladder the gilts were set against, and the date of the tool's prices
   if (T.gilts && !said.has('giltsFromList')) out.push({ k: 'giltsValuedAt', text: giltsValuedWords(T.gilts, today) });
-  if (T.cashYears) out.push({ k: 'cashYears', text: 'The years your plan pays from its cash are paid from your money outside the ladder, as any year your gilts do not pay.' });
+  if (T.cashYears) out.push({ k: 'cashYears', text: 'The years before your first gilt pays, which your plan set cash aside for, are paid from your money outside the ladder, as any year your gilts do not pay.' });
   if (as.has('ladderYearsOutsidePlan')) out.push({ k: 'ladderYearsOutsidePlan', text: 'Rungs for years before this tax year or after your plan ends are left out.' });
   if (as.has('rungSurplusToCash')) out.push({ k: 'rungSurplusToCash', text: 'A year your gilts pay more than it needs puts the rest in cash.' });
   if (as.has('cashHoldsValue')) out.push({ k: 'cashHoldsValue', text: 'Cash keeps its value against prices.' });
@@ -549,9 +550,17 @@ export function whenSentenceOf(S, how) {
 
 /** The amounts side by side: the plan's (where its run gives it) and the row's. */
 export function takeBesideSentence(K) {
+  // (the form and what you take) a kept take is what the page's own count runs on: the one sentence every page says it with
+  // (src/reading/takeFromPension.js takeCountWords), then the plan's own figure, the row beside it
+  const plan = K.planWords ? 'In this tax year, before tax, ' + K.planWords.replace(/^Y/, 'y') : K.planMonthly > 0 ? 'Your plan sets out ' + pounds(K.planMonthly) + ' a month before tax from your pension this tax year' : null;
+  const apart = K.apart ? ' ' + K.apart : '';
+  if (K.planAmounts) {
+    const counted = takeCountWords(K.said);
+    if (counted) return counted + (plan ? ' ' + plan + ': the row “' + TAKE_PLAN_ROW + '”.' + apart : '');
+  }
   const row = 'this row takes ' + takeAmountWords(K.said) + ', then your plan’s amounts.';
   // (F1b) a ladder locked to pay the year at a figure other than its income step takes (planPrices.ladderStepApartOf): why
-  return K.planMonthly > 0 ? 'Your plan sets out ' + pounds(K.planMonthly) + ' a month before tax from your pension this tax year; ' + row + (K.apart ? ' ' + K.apart : '') : row.replace(/^t/, 'T');
+  return plan ? plan + '; ' + row + apart : row.replace(/^t/, 'T');
 }
 
 /** What the sale does, in one plain sentence (from the run: the years sold, how many futures sell). */

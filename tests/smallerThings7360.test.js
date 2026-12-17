@@ -42,7 +42,7 @@ describe('c. Moving: a ladder with rotation whose every rung year is after the c
     const h = movingHtml(M, { yields: { real: 0.02 } });
     expect(h).not.toContain('<table><thead><tr><th>Tax year</th><th>It pays');
     expect(h).toContain('data-mv-rotated="1"');
-    expect(text(h)).toContain('Your ladder’s years 2026/27 is paid from your plan’s cash years. After age 64, 2027/28 to 2028/29 are paid by the rung bought for each year unless shares fall 30% below their high: then the rotation sells those rungs for shares, and those years are paid from the shares instead. Your plan’s test says how often that happens.');
+    expect(text(h)).toContain('Your ladder’s years 2026/27 is the year before your first gilt pays: your plan set cash aside for it. After age 64, 2027/28 to 2028/29 are paid by the rung bought for each year unless shares fall 30% below their high: then the rotation sells those rungs for shares, and those years are paid from the shares instead. Your plan’s test says how often that happens.');
     expect(text(h)).not.toContain('not in the table above');
   });
 

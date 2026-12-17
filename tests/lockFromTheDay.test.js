@@ -7,7 +7,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import { at } from './helpers/joOneAnswer.js';
-import { kimBeforeLock, lockKim, kimMonth, KIM_LOCK } from './helpers/kimLock.js';
+import { kimBeforeLock, kimDraft, lockKim, kimMonth, KIM_LOCK } from './helpers/kimLock.js';
+import { asRead } from './helpers/joOneAnswer.js';
 import { testTodayOf } from '../src/reading/testToday.js';
 import { contextFor } from '../src/reading/context.js';
 import { enginePlanOf } from '../src/reading/gather.js';
@@ -63,7 +64,10 @@ describe('Kim locks in December, part-way through her first tax year', () => {
   });
   it('the document says what it priced, and its year-by-year table accounts for the first year as part of a year', () => {
     expect(DOC.priced).toEqual({ on: '2026-12-14', taxYear: 2026, from: '2026-12', months: 4, yearsAfter: 27, cadence: 'monthly', taken: { months: 8, amount: 16000 } });
-    expect(pricedWords(DOC)).toBe('Priced on 14 December 2026 for the 4 payments left in 2026/27 and the 27 years after.');
+    // (the lock on what is held) she said what she holds that morning, so her plan was tested on it and the document records it
+    // (`heldAtLock`): it was tested that day, nothing was priced as bought (tests/lockOnWhatIsHeld.test.js)
+    expect(DOC.heldAtLock).toBeTruthy();
+    expect(pricedWords(DOC)).toBe('Tested on 14 December 2026 for the 4 payments left in 2026/27 and the 27 years after.');
     expect(pricedTableWords(DOC)).toBe('The first row is part of 2026/27: the 4 months from December 2026 to March 2027. Before then, your records show £16,000 taken from your pension before tax in 2026/27, in the 8 months recorded.');
     const html = text(planDocumentHtml(DOC, {}));
     expect(html).toContain(pricedWords(DOC));
@@ -105,7 +109,9 @@ describe('Kim locks in December, part-way through her first tax year', () => {
 });
 
 describe('a ladder today\'s figures cannot buy is still refused, in the one shared sentence', () => {
-  const POOR = kimBeforeLock({ pension: { bonds: 500000, cash: 20000 } });
+  // (the lock on what is held) nothing said about what she holds: her plan before any lock, months unrecorded. A plan whose
+  // holdings are said by kind is tested on them and is not refused for what its ladder costs (tests/lockOnWhatIsHeld.test.js)
+  const POOR = asRead(kimDraft({ pension: { bond: 500000, cash: 20000 } }), KIM_LOCK);
   const B = today(POOR);
   const R = lockKim(POOR);
   it('refused: nothing written; the words say the cost as every page does, what is missing and where to enter it', () => {

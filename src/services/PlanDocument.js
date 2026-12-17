@@ -298,12 +298,12 @@ export function buildAccumulationPath({ settings = {}, timing, accumulation = nu
 /**
  * Build the document.
  * @param {object} a  { planName, settings (Stress), p (planFromSettings), r (stressTestStrategy, optional),
- *                      lockedAt, lockedBy, budgetGross, essentials, giltPricesAsOf, journey, accumulation,
+ *                      lockedAt, lockedBy, budgetGross, essentials, giltPricesAsOf, journey, accumulation, heldAtLock,
  *                      holdings (the holdings record — what the person holds, see HoldingsRecord.js), now,
  *                      savingPath (6.22.0: the saving path already drawn on V7's engine — services/SavingPath.js, which the
  *                      lock loads on demand so this module stays pure and light; absent → the FCA path, as before) }
  */
-export function buildPlanDocument({ planName = 'My plan', settings = {}, p = null, r = null, lockedAt = null, lockedBy = null, budgetGross = 0, essentials = 0, giltPricesAsOf = null, journey = [], accumulation = null, holdings = null, now = new Date(), savingPath = undefined, success = null, potsSource = null, priced = null } = {}) {
+export function buildPlanDocument({ planName = 'My plan', settings = {}, p = null, r = null, lockedAt = null, lockedBy = null, budgetGross = 0, essentials = 0, giltPricesAsOf = null, journey = [], accumulation = null, holdings = null, now = new Date(), savingPath = undefined, success = null, potsSource = null, priced = null, heldAtLock = null } = {}) {
   const timing = deriveTiming(settings, now);
   const H = normaliseHoldings(holdings);   // absent → the empty record; never the Stress tester's fund list
   const layers = shapeLayersFromSettings(settings, timing, { budgetGross, essentials, now });
@@ -388,6 +388,9 @@ export function buildPlanDocument({ planName = 'My plan', settings = {}, p = nul
     // tax year it starts in, the payments left in it, the years after, and what the records show was taken before. Absent on every
     // other document, which reads as it always did
     ...(priced && typeof priced === 'object' ? { priced: plainClone(priced) } : {}),
+    // a lock tested on what is held that day (src/reading/heldAtLock.js): what was held, by kind and against the plan's ladder,
+    // and the count on it beside the count as the plan holds. Absent on every other document, which reads as it always did
+    ...(heldAtLock && typeof heldAtLock === 'object' ? { heldAtLock: plainClone(heldAtLock) } : {}),
     decisionRun: {
       year0: taxYearLabel(timing.firstTaxYear), contract,
       monthlyAsks: contract ? ['Gilt ladder value (unpaid rungs)', 'Cash, including the money-market fund', ...(params.spareGrowth ? ['The money left over in shares (as equity)'] : []), 'ISA balance', 'Taxable account (GIA), if any']

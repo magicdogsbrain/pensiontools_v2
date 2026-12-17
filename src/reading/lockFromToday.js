@@ -6,9 +6,12 @@
  * first day is the lock's day or ahead, and a plan already locked (a new version of its document, a change of its way), is run as
  * it always was, on its own settings (effectiveStressSettings): its document is byte for byte what it was.
  *
- *   lockRunSettingsOf(plan, { now })   → { settings, fromToday }   the settings the lock's run and its document are built on
+ *   lockRunSettingsOf(plan, { now })   → { settings, fromToday, held }   the settings the lock's run and its document are built on;
+ *                                      `held`: the test today's `held` (testTodayOf) when the plan is tested on what is held
+ *                                      that day, else absent — the lock then runs on what is held too (lastsRun.runForDocument)
  *   pricedOf(plan, { now, p })         → the document's `priced` record (below), from the run's plan `p`; null when not from today
- *   pricedWords(doc)                   → the sentence the document says it with; '' for a document without one
+ *   pricedWords(doc)                   → the sentence the document says it with; '' for a document without one ("Tested on"
+ *                                        for a document that records what was held: src/reading/heldAtLock.js)
  *   pricedTableWords(doc)              → the line under the year-by-year table for its first year; ''
  *
  *   priced = { on: 'YYYY-MM-DD', taxYear: 2026, from: 'YYYY-MM', months: 4, yearsAfter: 27, cadence: 'monthly',
@@ -44,7 +47,7 @@ export function lockRunSettingsOf(plan, { now } = {}) {
   let T = null;
   try { T = testTodayOf(plan, contextFor(plan, { now: at })); } catch (e) { T = null; }
   if (!T || !T.drawing || !T.settings) return own();
-  return { settings: T.settings, fromToday: true };
+  return { settings: T.settings, fromToday: true, ...(T.held && T.held.held ? { held: T.held } : {}) };
 }
 
 /** The months recorded in tax year `Y` ('26/27' as the records key it), and what they took from the pension before tax. */
@@ -84,9 +87,11 @@ export function pricedWords(doc) {
   if (!P || !dayText(P.on)) return '';
   const ty = taxYearText(+P.taxYear);
   const after = yearsAfterWords(Math.round(+P.yearsAfter || 0));
-  if (P.from === lockMonthOf(P)) return 'Priced on ' + dayText(P.on) + ' for ' + paymentsWords(P) + ' left in ' + ty + ' and ' + after + '.';
+  // a document that records what was held (src/reading/heldAtLock.js): tested on that day, never bought or priced as bought then
+  const verb = doc.heldAtLock && typeof doc.heldAtLock === 'object' ? 'Tested on ' : 'Priced on ';
+  if (P.from === lockMonthOf(P)) return verb + dayText(P.on) + ' for ' + paymentsWords(P) + ' left in ' + ty + ' and ' + after + '.';
   // the pots it was priced on belong to an earlier month (a month's record, or what was said held, before the lock's month)
-  return 'Priced on ' + dayText(P.on) + ', from ' + monthText(P.from) + ': ' + paymentsWords(P) + ' of ' + ty + (+P.months < 12 ? ' from then' : '') + ' and ' + after + '.';
+  return verb + dayText(P.on) + ', from ' + monthText(P.from) + ': ' + paymentsWords(P) + ' of ' + ty + (+P.months < 12 ? ' from then' : '') + ' and ' + after + '.';
 }
 
 export function pricedTableWords(doc) {

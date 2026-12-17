@@ -27,6 +27,7 @@ import { historyAscending } from '../services/PlanReading.js';
 import { contextFor } from '../reading/context.js';
 import { lastsInputOf, enginePlanOf } from '../reading/gather.js';
 import { levelsWorking } from './reviewView.js';
+import { heldAtLockCountOf } from '../reading/heldAtLock.js';
 
 /** Where today's figures come from, in words (7.29.0: the one reader of the test today, src/reading/testToday.js). */
 export { lastsFromWords };
@@ -80,12 +81,15 @@ const isLockedPlan = (sc) => !!(sc && sc.decisionTool && sc.decisionTool.setting
 
 /**
  * The figure the plan was locked with, from a plan document: the one carried from the lock (`atLock`, kept by a document
- * written again after a change of the way of drawing or the mix, 7.19.0), else the document's own test, from its starting
- * figures. { chance, on, one } or null.
+ * written again after a change of the way of drawing or the mix, 7.19.0), else, on a document that records what was held when
+ * it was locked (src/reading/heldAtLock.js), the count on what was held — the one every page gave that day — else the
+ * document's own test, from its starting figures. { chance, on, one } or null.
  */
 export function atLockOf(doc) {
   if (!doc || typeof doc !== 'object') return null;
   if (doc.atLock && Number.isFinite(+doc.atLock.chance)) return { chance: +doc.atLock.chance, on: String(doc.atLock.on || '').slice(0, 10), one: !!doc.atLock.one };
+  const held = heldAtLockCountOf(doc);
+  if (held) return held;
   const r = doc.strategy && doc.strategy.r;
   return r && r.ruin ? { chance: headlineChanceOf(r), on: String(doc.lockedAt || '').slice(0, 10), one: futureCountOf(r) === 1 } : null;
 }

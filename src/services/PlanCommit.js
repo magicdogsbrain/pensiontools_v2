@@ -37,6 +37,8 @@ import { tagPortfolio, allocationFromTags } from './PortfolioTagger.js';
  * Whether the way of drawing can be paid for (7.12.0): one reading, from the run the lock already makes ({ p, r }). Null when
  * it can (`r.affordable` is not false, and a plan still saving's middle pot buys it: `r.middleBuys` is not false). A gilt ladder: what it costs, the pots it is paid from (the pension, and the ISA unless
  * it is held aside: stressTest.js availablePot) and how far short; any other way: its own shortfall and reason.
+ * A lock tested on what is held (`run.heldAtLock`, src/reading/heldAtLock.js) is never refused for what the plan's ladder costs:
+ * null whenever the plan's ladder is built (its years and rungs are there for the document's months).
  * @returns {null | { ladder: boolean, cost: number|null, pots: number|null, short: number|null, isa: boolean, reason: string|null }}
  */
 export function lockFitOf(run, { stopped: stoppedNow = null } = {}) {
@@ -45,6 +47,10 @@ export function lockFitOf(run, { stopped: stoppedNow = null } = {}) {
   // each with its own pot, but the plan locks on the middle pot, so the lock refuses as it did, with what that pot is short
   const middle = !!r && r.middleBuys === false && Number.isFinite(+r.middleShort);
   if (!r || (r.affordable !== false && !middle)) return null;
+  // a lock tested on what is held (lastsRun.runForDocument `heldAtLock`): what the plan's ladder costs at the day's figures is
+  // not what was bought, and a move in gilt prices alone never reads as gilts missing; its document says how much of the ladder
+  // is held and its count shows the risk. Refused only when the plan's own ladder cannot be built (no years for its months)
+  if (run && run.heldAtLock && typeof run.heldAtLock === 'object' && heldLadderBuilt(r)) return null;
   const p = (run && run.p) || {};
   const isa = !p.isaHold && (+p.isa || 0) > 0;
   // (7.26.2) a plan whose work has stopped: its pots are what it has now, never "when you stop" (the words: plannerWords.js).
@@ -64,11 +70,16 @@ export function lockFitOf(run, { stopped: stoppedNow = null } = {}) {
   return { ladder: false, cost: null, pots: null, short: Number.isFinite(+r.shortfall) ? Math.round(+r.shortfall) : null, isa, reason: r.reason || null };
 }
 
+/** The plan's ladder as built by its run (r.plan): its years and its rungs, as the document's readers need them (LadderPosition.documentLadder). */
+const heldLadderBuilt = (r) => !!(r && r.plan && typeof r.plan === 'object' && Array.isArray(r.plan.years) && r.plan.years.length && Array.isArray(r.plan.orders));
+
 /**
  * A plan already locked when its gilt ladder cost more than its pots (7.12.0, an old document: strategy.r.affordable false):
- * { short } for the words at the top of its document, else null. Nothing stored changes.
+ * { short } for the words at the top of its document, else null. Nothing stored changes. A document that records what was held
+ * when it was locked (`heldAtLock`) says how much of the ladder was held instead, and its count on that: null.
  */
 export function lockedShortOf(doc) {
+  if (doc && doc.heldAtLock && typeof doc.heldAtLock === 'object') return null;
   const s = doc && doc.strategy;
   const fit = s && s.contract ? lockFitOf({ p: s.p || {}, r: s.r || null }) : null;
   return fit && fit.ladder && fit.short > 0 ? { short: fit.short } : null;

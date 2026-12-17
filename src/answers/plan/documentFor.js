@@ -68,7 +68,9 @@ export function documentFor(plan, { now, run, entries, lockedAt, lockedBy }) {
     // 7.8.0: the definition it was tested under, worked out in the run before the result was trimmed (absent while not weighing)
     success: run.success || null,
     potsSource: potsSourceOf(plan, settings),
-    ...(fromToday ? { priced: pricedOf(plan, { now, p: run.p }) } : {})
+    ...(fromToday ? { priced: pricedOf(plan, { now, p: run.p }) } : {}),
+    // a lock tested on what is held (the run says so: lastsRun.js runForDocument): what was held and both counts, as run
+    ...(fromToday && run.heldAtLock && typeof run.heldAtLock === 'object' ? { heldAtLock: run.heldAtLock } : {})
   });
 }
 

@@ -4288,7 +4288,7 @@
     import { guestPlanRefusal, isExamplePlanError, DEMO_PLANS, EXAMPLE_PLAN_KEY, EXAMPLE_PLAN_DESCRIPTION } from './src/services/GuestPlans.js';   // three plans without an account; the read-only example (6.23.0)
     import { refreshDraftLines, paintDraftSettingsLine, openStressSettings, blankUnsetPots, missingWords, bedAndIsaTicked, DRAFT_WORDS } from './src/ui/draftPlanLine.js'; window.openStressSettingsTab = () => openStressSettings(window); import { planHasFigures } from './src/services/DraftDecision.js'; import { testReadyOf } from './src/services/PlanFigures.js'; import { sippTodayOf } from './src/services/PotsAtRetirement.js';   // an unlocked plan's own figures (7.12.0)
     import { installUpToDate } from './src/ui/upToDatePage.js'; import { saveFile } from './src/ui/saveFile.js';   // "Bring your plans up to date" (7.25.0)
-    import { installFromHere, FROM_HERE_POTS_NOTE } from './src/ui/fromHereUi.js'; import { heldCardHeadHtml, ownWayHeldOf, heldOwnOf, tryOnHeldOf, tryHeldLineHtml } from './src/ui/heldPages.js'; import { testTodayHtml } from './src/ui/testTodayView.js'; import { testTodayPage } from './src/ui/testTodayPage.js'; import { installReview } from './src/ui/reviewUi.js'; import { installThisPeriod } from './src/ui/thisPeriodUi.js'; import { overTheYearsOf } from './src/services/OverTheYears.js'; import { overTheYearsHtml } from './src/ui/overTheYearsView.js'; import { installAlertAway } from './src/ui/alertAwayUi.js';   // "From here" (7.13.0); the Review (7.14.0)
+    import { installFromHere, FROM_HERE_POTS_NOTE } from './src/ui/fromHereUi.js'; import { heldCardHeadHtml, ownWayHeldOf, heldOwnOf, tryOnHeldOf, tryHeldLineHtml } from './src/ui/heldPages.js'; import { heldCardWords, heldGuaranteeSaid, heldUnaffordableWords } from './src/ui/heldAtLockView.js'; import { testTodayHtml } from './src/ui/testTodayView.js'; import { testTodayPage } from './src/ui/testTodayPage.js'; import { installReview } from './src/ui/reviewUi.js'; import { installThisPeriod } from './src/ui/thisPeriodUi.js'; import { overTheYearsOf } from './src/services/OverTheYears.js'; import { overTheYearsHtml } from './src/ui/overTheYearsView.js'; import { installAlertAway } from './src/ui/alertAwayUi.js';   // "From here" (7.13.0); the Review (7.14.0)
     import { familiesCardHtml } from './src/ui/familiesView.js';   // the three kinds of strategy (7.13.0)
     window.setFamilyAnswer = (k, v) => { window._famQ = { ...(window._famQ || {}), [k]: v }; const el = document.getElementById('familiesCard'); if (el) el.outerHTML = familiesCardHtml({ ...window._famQ, names: STRATEGY_NAMES, active: window._famActive }); };
     import { installStressSubTabs } from './src/ui/stressSubTabs.js'; import { installStressSettingsAutosave, installAccumulationAutosave, accumulationInputsOf, SAVE_WORDS, SAVE_OUTCOME_WORDS, saveOutcomeToast } from './src/ui/settingsAutosave.js'; import { orderStressSettingsSections, refreshSettingsSummaries } from './src/ui/settingsLayout.js'; import { tryFillKeyOf, tryNeedsFill, watchTryTouched, paintTryPotWords } from './src/ui/tryBoxes.js';   // the Stress tester's sub-tabs (Settings pressed while open is not drawn again); Settings and the Saving tab save as they change; Settings' order (7.12.0)
@@ -5707,6 +5707,10 @@
     function verdictBlockHtml(r, p, o) { return verdictBlockView(r, p, o || {}); }
     window.verdictBlockHtml = verdictBlockHtml;
     function strategyResultCard(r, p, opts = {}) {
+      // a plan document that records what was held when it was locked (src/ui/heldAtLockView.js): the plan's ladder is what the
+      // plan holds, never bought on the lock's day; the document lists it, with what was held against it, under the card
+      const heldDoc = !!opts.heldAtLock && (r.strategyId === 'full-il-gilt' || r.strategyId === 'gilt-rotation') && !!r.plan;
+      if (heldDoc && !r.affordable) return '<div class="card"><h2>' + budEsc(r.name) + '</h2><p data-held-at-lock-card="cannot">' + budEsc(heldUnaffordableWords(r)) + '</p></div>';
       if (!r.affordable && (r.strategyId === 'full-il-gilt' || r.strategyId === 'gilt-rotation') && r.plan) {
         return '<div class="card"><h2>' + budEsc(r.name) + '</h2><div class="alert alert-danger">Not affordable as configured: ' + budEsc(r.reason || '') + '. Trim the early years, shorten the horizon, or lower the floor — every £1k/yr for the whole plan is roughly £27k.</div>' + giltOrderSheetHtml(r.plan) + '</div>';
       }
@@ -5773,7 +5777,7 @@
       const faTxt = fa.length ? (r.ruinLabel ? 'Of the futures that were cut, half were cut before age ' : 'Of the futures that ran out, half did so before age ') + Math.round([...fa].sort((a, b) => a - b)[Math.floor(fa.length / 2)]) + '; the earliest at ' + Math.round(Math.min(...fa)) + '.' : (r.ruinLabel && (r.ruin.mc || 0) > 0 ? 'No simulated future ran out; the cuts are counted above.' : 'No simulated future ran out.');
       const rows = '<tr><td>' + (r.ruinLabel ? 'Chance the plan is cut' : 'Chance of running out') + '</td><td>' + pctText(ruinH, 1) + ' <span class="hint">history</span> · ' + pctText(ruinMc, 1, RUIN_BARS) + ' <span class="hint">Monte Carlo, to ' + (p.startAge + yrsN) + '</span>' + (r.ruinLabel ? ' <span class="hint">— ' + budEsc(r.ruinLabel) + '</span>' : '') + '</td></tr>'
         + '<tr><td>Worst 12 months you\'d have lived (history)</td><td>' + markFact('lasts.worst12', fmtMoney(r.worst12.min)) + ' <span class="hint">(median ' + gbp(Math.round(r.worst12.median)) + ')</span></td></tr>'
-        + '<tr><td>Income guaranteed to age</td><td>' + budEsc(guaranteeSaid(r, p)) + '</td></tr>'
+        + '<tr><td>Income guaranteed to age</td><td>' + budEsc(heldDoc ? heldGuaranteeSaid(guaranteeSaid(r, p)) : guaranteeSaid(r, p)) + '</td></tr>'
         + leftRowHtml(oneAnswer(r, p)) + cutsRowHtml(oneAnswer(r, p))
         // the run-out age is said once on a card: the block's line (OneAnswer floor.age) when the plan is weighed; this row
         // only under the block before 7.8.0, which has no such line (lead4.md D8, step F3)
@@ -5783,7 +5787,7 @@
       if (r.strategyId === 'ladder-and-ratchet' && r.configs.lr) {
         extras += exampleLadderHtml(Array.from({ length: r.signature.ladderYears }, (_, i) => i + 1), r.configs.lr.drawNetOfSp || drawNetFromPlan(p), 'this shows only what the base ladder\'s rungs might cost, sized net of your State Pension.', p);
       }
-      if ((r.strategyId === 'full-il-gilt' || r.strategyId === 'gilt-rotation') && r.plan) extras += giltOrderSheetHtml(r.plan, { p, locked: !!opts.docSheet });
+      if ((r.strategyId === 'full-il-gilt' || r.strategyId === 'gilt-rotation') && r.plan && !heldDoc) extras += giltOrderSheetHtml(r.plan, { p, locked: !!opts.docSheet });
       if (r.strategyId === 'floor-to-age' && r.configs.fa) {
         extras += exampleLadderHtml(Array.from({ length: r.configs.fa.A }, (_, i) => i + 1), r.configs.fa.floorDraw || drawNetFromPlan(p), 'this is the schedule to ' + r.configs.fa.floorToAge + ', one rung per year, net of your State Pension.', p);
       }
@@ -5798,6 +5802,7 @@
       const spaghetti = r.samples && r.samples.wealth && r.samples.wealth.length > 1 ? '<div style="margin-top:12px;"><div class="section-title" style="font-size:13px;">The same futures, one line each</div><p class="hint" style="margin:0 0 4px;">A sample of the bootstrapped futures the cone is made from — one line per possible life. Red lines ran out; the white line is the middle outcome.</p><div class="machine-scroll">' + spaghettiSvg(r.samples.wealth, r.cones.wealth.p50) + '</div></div>' : '';
       let layers = ''; try { const lr = incomeLayersRows(r, p); if (lr.length > 1) layers = '<div style="margin-top:12px;"><div class="section-title" style="font-size:13px;">What pays you, year by year</div><p class="hint" style="margin:0 0 4px;">Stacked by source, today\'s money: State Pension, other income (DB pension, streams), income bought by contract, and what the median future adds from the market. Dashed = your need before tax, as it is taken (income shape plus any one-off spends); red = the 1-in-10 bad future\'s total.</p><div class="machine-scroll">' + incomeLayersSvg({ rows: lr }) + '</div></div>'; } catch (e) { console.warn('income layers', e); }
       const incomeCone = cone(r.cones.income, 'Cone of uncertainty — your income each year, before tax', 'Your income a year before tax, as it is taken, by plan year in today\'s money: pension draws (a tax-free part counted as the plan takes it) and the State Pension' + (r.strategyId === 'floor-and-flex' ? ', and treats' : '') + '; a first year of fewer months, those months. A flat line is income bolted on by contract; a spread is market-dependent.');
+      if (heldDoc) head = heldCardWords(head);   // a document that records what was held: the plan's ladder as what the plan holds, never bought on the lock's day
       const headAlert = '<div class="alert ' + tone + '">' + head + countAgeHtml(r, p) + '</div>';   // 7.8.0: the count, with the age it is counted to
       let h = '<div class="card">';
       if (opts.compact) {

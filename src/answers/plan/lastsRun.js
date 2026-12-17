@@ -14,7 +14,7 @@
  *     history: { worst: OneAnswer.worstStarts(…), named: NamedStarts.namedStartRows(…) },
  *     stored: { a, note } | null      a locked plan: the document's figure and the one line of 6.24.0 when today's differs
  *   }
- *   runForDocument(plan, { today, essentials, onProgress }) → { p, r, savingPath, basis }
+ *   runForDocument(plan, { today, essentials, onProgress }) → { p, r, savingPath, basis, heldAtLock? }
  *     the run the plan document is built from on a lock, or on "Write a new version from today's settings" (6.38.0,
  *     research/v7/road-to-7.md step 6): index.html buildPlanDocumentNow's run, line for line — the same effective settings,
  *     the plan built WITH the budget's essentials (strategyPlanFor's second argument, index.html _shapeRefs), the strategy run
@@ -22,6 +22,8 @@
  *     the day's prices), `p` and `r` trimmed as PlanDocument.buildPlanDocument trims them (trimPlan, trimResult: no samples,
  *     no per-future lists, no functions), and a saver's path drawn on the saving-years engine (savingPathFor:
  *     absent unless the plan stops later). The document itself is built on the page (answers/plan/lock.js) with these.
+ *     A plan the test today tests on what is held (src/reading/testToday.js `held`) is run a second time on what is held, as
+ *     every page runs it that day: `heldAtLock` (src/reading/heldAtLock.js), what was held and both counts; absent otherwise.
  *
  *   trySettingsOf(s, boxes) → the what-if copy of the Stress settings "Try a strategy" runs (index.html tryStrategySettings,
  *     lifted pure in 6.41.0 — research/v7/way-and-mix.md 4, 6; the planner calls it with the boxes it reads off its form):
@@ -55,6 +57,7 @@
  */
 import { effectiveStressSettings } from '../../services/PlanReading.js';
 import { lockRunSettingsOf } from '../../reading/lockFromToday.js';
+import { heldAtLockOf } from '../../reading/heldAtLock.js';
 import { stressTestStrategy, requiredPotForStrategy } from '../../strategies/stressTest.js';
 import { marketStamp } from '../../reading/market.js';
 import { contextFor } from '../../reading/context.js';
@@ -287,20 +290,33 @@ export function runForDocument(plan, { today, essentials = 0, onProgress = null,
   const tell = (done, total) => { if (typeof onProgress === 'function') onProgress(done, total); };
   // (7.32.0) a plan not locked, in its drawing years: the lock is priced from the day it is made, on the copy every page tests it
   // on that day (src/reading/lockFromToday.js); every other plan on its own settings, as before
-  const { settings, fromToday } = lockRunSettingsOf(plan, { now });
+  const { settings, fromToday, held } = lockRunSettingsOf(plan, { now });
   const strategyId = settings.strategyId || 'pots-and-valves';
   const ess = +essentials > 0 ? +essentials : undefined;
-  tell(0, 2);
+  const onHeld = !!(fromToday && held && held.held);
+  const steps = onHeld ? 3 : 2;
+  tell(0, steps);
   const p = planFor(settings, now, ess);
   const r = stressTestStrategy(strategyId, p);
-  tell(1, 2);
+  tell(1, steps);
+  // a plan tested on what is held that day (src/reading/testToday.js `held`): the same copy run again on what is held, as every
+  // page runs it (no budget essentials: the one test passes none), so the document can lead with the count the pages give; the
+  // run as the plan holds (`p`, `r`) is the document's own, read by every reader of its ladder and months, as before
+  let heldAtLock = null;
+  if (onHeld) {
+    try {
+      const pH = planFor(settings, now);
+      heldAtLock = heldAtLockOf({ held, heldRun: { p: pH, r: stressTestStrategy(strategyId, { ...pH, held: held.held }) }, planRun: { p, r }, on: today });
+    } catch (e) { heldAtLock = null; }
+    tell(2, steps);
+  }
   // 7.8.0: the definition the document is tested under (assumptions.success), worked out from the live result before trimResult
   // drops its per-future read-out; nothing while SUCCESS.weighted is false (an absent `success` is the definition before it)
   const success = documentSuccessOf(plan, { settings, strategyId, p, r, now, essentials: ess, weighted });
   // what the planner hands in (index.html buildPlanDocumentNow): the Accumulation tool's settings ({} for none) and the
   // holdings record normalised (ScenarioRepository.getActiveAccumulation, getActiveHoldings)
   const savingPath = savingPathFor({ settings, accumulation: documentAccumulationOf(plan), holdings: documentHoldingsOf(plan), now, phases: (plan && plan.phases) || null, plan });
-  return plain({ p: trimPlan(p), r: trimResult(r), savingPath, ...(success ? { success } : {}), basis: { today, engine: 'one-test', essentials: ess || 0, ...(fromToday ? { fromToday: true } : {}) } });
+  return plain({ p: trimPlan(p), r: trimResult(r), savingPath, ...(success ? { success } : {}), ...(heldAtLock ? { heldAtLock } : {}), basis: { today, engine: 'one-test', essentials: ess || 0, ...(fromToday ? { fromToday: true } : {}) } });
 }
 
 /**

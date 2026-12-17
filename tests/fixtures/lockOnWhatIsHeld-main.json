@@ -1,0 +1,331 @@
+{
+ "corpus 01-fresh-default.json": {
+  "held": false,
+  "doc": "862755a828a9eb55",
+  "write": "89591f53c8e46218"
+ },
+ "corpus 02-pnv-draft.json": {
+  "held": false,
+  "doc": "9e995e4153eb2eaf",
+  "write": "b98cf7aceb5dc5f3"
+ },
+ "corpus 03-gilt-ladder-locked.json": {
+  "held": true,
+  "doc": "4b3fecb78611e86a",
+  "write": "c2e9aaaa1d77ff6a"
+ },
+ "corpus 04-buckets-running.json": {
+  "held": false,
+  "doc": "c37c80afa8ffe985",
+  "write": "c3926bc339c1b301"
+ },
+ "corpus 05-saver-committed.json": {
+  "held": false,
+  "doc": "7f66de87f13de496",
+  "write": "973219d9ac2ff923"
+ },
+ "corpus 06-pre-6.4-no-timing.json": {
+  "held": false,
+  "doc": "7d351fb88adc35dc",
+  "write": "374e2dce749970ee"
+ },
+ "corpus 07-pre-6.13-flat-params.json": {
+  "held": false,
+  "doc": "3e200a70d016a317",
+  "write": "341d2e8b33518873"
+ },
+ "corpus 08-dotted-keys.json": {
+  "held": false,
+  "doc": "ae18722006ff165a",
+  "write": "0b3d5cf8a2c8f9c7"
+ },
+ "corpus 09-couple-a.json": {
+  "held": false,
+  "doc": "5b1f60c6ca3783fc",
+  "write": "4f66d7d693dd8c7a"
+ },
+ "corpus 10-couple-b.json": {
+  "held": false,
+  "doc": "52152fd7693b871c",
+  "write": "97702a1913602429"
+ },
+ "corpus 11-guest-demo.json": {
+  "held": false,
+  "doc": "ae9a124a081e1ed5",
+  "write": "ab640639090a8514"
+ },
+ "corpus 12-lumpy-db-gia.json": {
+  "held": false,
+  "doc": "1f51b800588f36f6",
+  "write": "346a4398f92131c1"
+ },
+ "corpus 13-stopped-drawing-since.json": {
+  "held": true,
+  "doc": "91d11d78d4062421",
+  "write": "369cb82e7cb79835"
+ },
+ "corpus 18-moved-to-new-plan-next.json": {
+  "held": false,
+  "doc": "479e472c7df9a9b6",
+  "write": "394523d905915f41"
+ },
+ "corpus 18-moved-to-new-plan.json": {
+  "skipped": "unlock {\"plan\":\"closed\"}"
+ },
+ "corpus 19-back-to-work-saving.json": {
+  "held": false,
+  "doc": "d62e1e15ee4e086d",
+  "write": "302bde9eabb88e25"
+ },
+ "corpus 19-back-to-work.json": {
+  "skipped": "unlock {\"plan\":\"closed\"}"
+ },
+ "corpus 20-locked-start-after-stop.json": {
+  "held": false,
+  "doc": "c13755396d60a141",
+  "write": "f7341937ce92b218"
+ },
+ "corpus facts-jo-final-salary.json": {
+  "held": true,
+  "doc": "d071afccca98ef39",
+  "write": "512850c76a7f9f5f"
+ },
+ "corpus facts-pat-lump-sum.json": {
+  "held": false,
+  "doc": "1962bc174242c067",
+  "write": "3780ec5ee7195cfa"
+ },
+ "corpus facts-sam-state-pension.json": {
+  "held": false,
+  "doc": "588ea96158d249b2",
+  "write": "d3aa6b231b892009"
+ },
+ "corpus lock-kim-december-short.json": {
+  "held": true,
+  "refused": "unaffordable",
+  "fit": "748d294c7ddce707"
+ },
+ "corpus lock-kim-december.json": {
+  "held": true,
+  "doc": "2f40a748693eccfd",
+  "write": "8f11d68f3a74cf77"
+ },
+ "stored closed.json": {
+  "skipped": "unlock {\"plan\":\"closed\"}"
+ },
+ "stored linked-a.json": {
+  "held": false,
+  "doc": "d6c3a586d9338011",
+  "write": "0afdea3f6aabe6a2"
+ },
+ "stored linked-b.json": {
+  "held": false,
+  "doc": "cfd7c33160b6ddff",
+  "write": "e296c4a669ea55ff"
+ },
+ "stored locked-before-charges.json": {
+  "held": false,
+  "doc": "3187b2bfb509e4a6",
+  "write": "826da900018c4b45"
+ },
+ "stored locked-ladder-before-kept-yield.json": {
+  "held": false,
+  "doc": "a8cf4da0e3775de2",
+  "write": "1526fb498c8225d7"
+ },
+ "stored locked-with-months.json": {
+  "held": false,
+  "doc": "bd7e6bd9d6b647f8",
+  "write": "867661856938af95"
+ },
+ "stored open-pots-and-valves.json": {
+  "held": false,
+  "doc": "e32c7493b6e78732",
+  "write": "e8b1961aca8665ae"
+ },
+ "stored saved-list.json": {
+  "held": false,
+  "doc": "00102d7a16c12788",
+  "write": "6ce1753dfe0856f4"
+ },
+ "stored saver-from-answer.json": {
+  "held": false,
+  "doc": "2f1d7e9c3b0b6ed0",
+  "write": "fd3288b8ba206bd3"
+ },
+ "stored successor.json": {
+  "held": false,
+  "doc": "42ffe27a19e71892",
+  "write": "5a436d1f94f8f54d"
+ },
+ "walk households-a.json same 0": {
+  "held": false,
+  "doc": "d48f5ca9a2c34c7b",
+  "write": "95312a793b6080d9"
+ },
+ "walk households-a.json same 1": {
+  "held": false,
+  "doc": "fd0c044d401b6437",
+  "write": "6a28eb3b24c98421"
+ },
+ "walk households-a.json apart 0": {
+  "held": false,
+  "doc": "2ee55b88d9d6464e",
+  "write": "cec0dffe3bfa2ff3"
+ },
+ "walk households-a.json apart 1": {
+  "held": false,
+  "doc": "1870fe468d5914d1",
+  "write": "1b77ce99b39ab4fd"
+ },
+ "walk households-a.json finalsalary 0": {
+  "held": false,
+  "doc": "b02233e30de9323d",
+  "write": "ea630e1f6db383c8"
+ },
+ "walk households-a.json finalsalary 1": {
+  "held": false,
+  "doc": "bd27d93ce9ff8584",
+  "write": "c9c4ffecf45d6bc7"
+ },
+ "walk households-a.json bigsmall 0": {
+  "held": false,
+  "doc": "5ad59392097c0bd6",
+  "write": "71a5e2d3037fd7d9"
+ },
+ "walk households-a.json bigsmall 1": {
+  "held": false,
+  "doc": "a69e4e9ee55cf615",
+  "write": "79c4f91795302c07"
+ },
+ "walk households-a.json locked 0": {
+  "held": true,
+  "doc": "1d4befdc2a22402a",
+  "write": "10282393a04710b9"
+ },
+ "walk households-a.json locked 1": {
+  "held": false,
+  "doc": "debdd9ff51a43c81",
+  "write": "b0379dd45ca39a2a"
+ },
+ "walk households-a.json unmarried 0": {
+  "held": false,
+  "doc": "47dccc6b254d2cc8",
+  "write": "8281e6b3eac05c7c"
+ },
+ "walk households-a.json unmarried 1": {
+  "held": false,
+  "doc": "8bed7673ee271409",
+  "write": "3a7c927766aea3d3"
+ },
+ "walk households-a.json home 0": {
+  "held": false,
+  "doc": "25445320f5bfbc4b",
+  "write": "ae0d6726bdafef67"
+ },
+ "walk households-a.json home 1": {
+  "held": false,
+  "doc": "042b32f0ea3c849a",
+  "write": "25230e390e4ce53f"
+ },
+ "walk households-a.json single 0": {
+  "held": false,
+  "doc": "a684a53d9edef77b",
+  "write": "bfa1c84c731df880"
+ },
+ "walk households-b.json sameYear 0": {
+  "held": false,
+  "doc": "2ff4fe43b524e3d7",
+  "write": "49b644b4f51a9335"
+ },
+ "walk households-b.json sameYear 1": {
+  "held": false,
+  "doc": "e544bc093118674e",
+  "write": "1958099a33cb301b"
+ },
+ "walk households-b.json apart 0": {
+  "held": false,
+  "doc": "83a3f2783d9be63b",
+  "write": "82d7a877e84faf4c"
+ },
+ "walk households-b.json apart 1": {
+  "held": false,
+  "doc": "544d5ac2db2cc3bf",
+  "write": "56189282a3161d1c"
+ },
+ "walk households-b.json oneDrawing 0": {
+  "held": false,
+  "doc": "fbba71e7010c3d26",
+  "write": "568eb0b34ac8337a"
+ },
+ "walk households-b.json oneDrawing 1": {
+  "held": false,
+  "doc": "ab808eb1226db3b4",
+  "write": "640551ed32bee89d"
+ },
+ "walk households-b.json ladder 0": {
+  "held": false,
+  "doc": "debdd9ff51a43c81",
+  "write": "b0379dd45ca39a2a"
+ },
+ "walk households-b.json ladder 1": {
+  "held": true,
+  "doc": "1d4befdc2a22402a",
+  "write": "10282393a04710b9"
+ },
+ "walk households-b.json small 0": {
+  "held": false,
+  "doc": "0b5147b6d03457bd",
+  "write": "8699f97f30e62c4d"
+ },
+ "walk households-b.json small 1": {
+  "held": false,
+  "doc": "cf389d28d729c289",
+  "write": "1bf3d1f2ea29be85"
+ },
+ "walk households-b.json large 0": {
+  "held": false,
+  "doc": "de69e8222926933c",
+  "write": "ec5a934346b37d2d"
+ },
+ "walk households-b.json large 1": {
+  "held": false,
+  "doc": "c9d88c9d8aa80af6",
+  "write": "44a1013531a4b896"
+ },
+ "walk households-b.json single 0": {
+  "held": false,
+  "doc": "544d5ac2db2cc3bf",
+  "write": "56189282a3161d1c"
+ },
+ "walk savers.json onCourse 0": {
+  "held": false,
+  "doc": "eb1c2900001d2bc8",
+  "write": "07a590124802897d"
+ },
+ "walk savers.json ahead 0": {
+  "held": false,
+  "doc": "1e9cc5a932af4c0c",
+  "write": "2ee7c00d8e7e6175"
+ },
+ "walk savers.json large3 0": {
+  "held": false,
+  "doc": "9280df738ad7b9b6",
+  "write": "8c14826c079eb6a4"
+ },
+ "one-answer jo-ladder-locked-before-the-step-fix.json": {
+  "held": false,
+  "doc": "16a2225967437fe5",
+  "write": "d2dced12b062dd6e"
+ },
+ "one-answer jo-locked-part-year.json": {
+  "held": true,
+  "doc": "ba1ae982b71542e6",
+  "write": "a81f027f1a332843"
+ },
+ "one-answer lee-ladder-with-shares.json": {
+  "held": true,
+  "doc": "d548da61739dbda5",
+  "write": "9ef4c8732da52c5e"
+ }
+}

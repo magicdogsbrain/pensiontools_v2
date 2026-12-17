@@ -13,7 +13,7 @@
 import { deriveTiming, describeTiming, taxYearLabel, taxYearKey, planYearOf, taxYearStartOf, monthsUntilMonth } from './PlanTiming.js';
 import { cleanSteps, amountAtAge, scheduleFromSteps } from './IncomeSchedule.js';
 import { spSimConfigFromSettings } from '../utils/StatePensionUtils.js';
-import { withSpDay } from './StatePensionStart.js';
+import { withSpDay, spPlanYearsOf } from './StatePensionStart.js';
 import { incomeLayersRows } from '../ui/incomeLayersGraphic.js';
 import { monthsOf } from './PaidYear.js';
 import { targetMixForYear, equityGlideFromRisk } from './GlidepathService.js';
@@ -124,6 +124,12 @@ export function shapeLayersFromSettings(settings, timing = deriveTiming(settings
   if (wk > 0 && sd.spStartDate) {
     const cfg = spSimConfigFromSettings(sd, now);   // undefined → today
     if (cfg) sp = { annual: wk * 52, fromAge: ageNow + cfg.spStartYear, firstYearRatio: cfg.spFirstYearRatio ?? 1 };
+  }
+  // (F1d) one with no date to count from (already paid before the plan's first year, no age or no first year recorded): the
+  // plan year and the one amount the runs count it in (spPlanYearsOf), whole from its year — never left out of the floor
+  if (!sp) {
+    const py = spPlanYearsOf({ ...s, shapeAgeNow: ageNow, firstTaxYear: timing.firstTaxYear }, now);
+    if (py.annual > 0 && Number.isFinite(py.startYear)) sp = { annual: py.annual, fromAge: ageNow + Math.max(0, py.startYear), firstYearRatio: 1 };
   }
   const other = [];
   if (+s.other > 0) other.push({ annual: +s.other, fromAge: 0, toAge: 999, label: 'other income' });

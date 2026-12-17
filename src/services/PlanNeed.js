@@ -11,7 +11,7 @@
 import { deriveTiming, isaAtRetirementOf, year0MonthsOf, year0SpMonthsOf } from './PlanTiming.js';
 import { planAsSeenFromToday, runPositionOf, spPaidBefore } from './PlanFromToday.js';
 import { spTaxYearFirstRatio } from '../utils/StatePensionUtils.js';
-import { withSpDay } from './StatePensionStart.js';
+import { withSpDay, spYearlyOf } from './StatePensionStart.js';
 import { monthsOf, spIn } from './PaidYear.js';
 import { grossToNet, netToGross } from './TaxCalculator.js';
 import { scheduleFromSteps } from './IncomeSchedule.js';
@@ -92,8 +92,9 @@ export function planNeedOf(settings, cfg, { startAge, now, maxYears = 45 } = {})
   // With no ISA total pinned and no ISA today, the ISA at retirement (money going into one): PlanTiming.isaAtRetirementOf.
   const isa = params.sippTotal > 0 ? ((+params.isaTotal || 0) > 0 ? params.isaTotal * timing.potScale.isa : isaAtRetirementOf(settings, 0)) : (cfg.isaBalance || 0);
   const target = settings.baseSalary || 0;
-  const spWeekly = cfg.spWeeklyAmount || settings.spWeeklyAmount || 0;
-  const spAnnual = spWeekly ? spWeekly * 52 : (cfg.statePension || settings.statePension || 0);
+  // (F1d) the amount the run counts: its own config's, else the one amount (spYearlyOf) — never a weekly figure the run left out
+  const spWeekly = cfg.spWeeklyAmount || 0;
+  const spAnnual = spWeekly ? spWeekly * 52 : (cfg.statePension != null ? +cfg.statePension || 0 : spYearlyOf(settings).yearly);
   const spStartYear = cfg.spStartYear ?? cfg.statePensionYear ?? settings.statePensionYear ?? 99;
   // 45y: the linker universe and 150y windows both cover it. Seen from today: the years left. `maxYears` (7.8.0): only the
   // run that follows each future on to the weighting age (answers/plan/life.js) asks for more, up to RULES.maxDrawYears.

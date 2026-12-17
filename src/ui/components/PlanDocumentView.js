@@ -630,5 +630,9 @@ function undatedSpWords(A, p) {
   const wk = +(A && A.spWeeklyAmount) || 0;
   if (!(wk > 0) || !p || !(+p.spAnnual > 0) || !Number.isFinite(+p.spStartYear) || +p.spStartYear >= 99) return '';
   const age = (+p.startAge || 0) + Math.max(0, +p.spStartYear || 0);
-  return gbp(wk) + '/week (' + gbp(wk * 52) + '/yr)' + (age > 0 ? (p.spPaidNow ? ', being paid' : ' from age ' + (p.spAgeWords || age)) : '') + ', no date saved';
+  // (F1d) the one amount the run counts (StatePensionStart.spYearlyOf): the yearly figure saved where the weekly does not make it
+  const amount = Math.abs(wk * 52 - +p.spAnnual) > 0.01
+    ? gbp(+p.spAnnual) + '/yr, the yearly figure saved (the weekly figure saved, ' + gbp(wk) + '/week, makes ' + gbp(wk * 52) + ')'
+    : gbp(wk) + '/week (' + gbp(wk * 52) + '/yr)';
+  return amount + (age > 0 ? (p.spPaidNow ? ', being paid' : ' from age ' + (p.spAgeWords || age)) : '') + ', no date saved';
 }

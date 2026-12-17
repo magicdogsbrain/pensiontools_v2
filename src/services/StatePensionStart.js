@@ -38,6 +38,12 @@
  *                              already being paid on `now`. For every page that counts a plan year's State Pension outside
  *                              the run (Household, the floor of income that comes anyway, the strategies' own ages).
  *   spInPlanYear(sp, y)        that reading in plan year `y`: nothing before it starts, its first year's share, the whole after
+ *   spYearlyOf(settings)       (F1d) the ONE yearly amount the runs and the words count: { yearly, weekly, from, differs }.
+ *                              With a date saved: the weekly figure × 52 (the date's route has always counted it). With none:
+ *                              the yearly figure saved (`statePension`, what the runs have always counted with no date);
+ *                              where that is missing and a weekly figure is held, the weekly × 52 (before, the runs counted
+ *                              no State Pension at all while the words said the weekly × 52). `differs`: a weekly figure held
+ *                              that does not make the yearly one counted, said on the page.
  *
  * Pure: the day arrives as `now` (only for an age recorded with no date, which is taken as today's, as ageOnDate takes it).
  */
@@ -150,7 +156,8 @@ export function withSpDay(settings, now = new Date()) {
   if (!(+s.firstTaxYear > 0) || savedDayOf(s)) return settings;
   // the yearly figure the runs count with no date saved (SimulationConfig's own fallback, `statePension`), the same pounds:
   // x / 52 × 52 is x for every figure held to the penny
-  const yearly = +s.statePension > 0 ? +s.statePension : 0;
+  // (F1d) the one amount (spYearlyOf): with only a weekly figure held, its year, never nothing
+  const yearly = spYearlyOf(s).yearly;
   if (!(yearly > 0)) return settings;
   const st = spStartOf(s, now);
   if (st.dayFrom !== 'age' || !st.day) return settings;
@@ -177,8 +184,24 @@ export function spPlanYearsOf(settings0, now = new Date()) {
   // `firstRatio`: the share paid in the tax year it starts, in whole months, as each plan's own pages count it
   if (cfg) { const r = paidNow ? 1 : spTaxYearFirstRatio(settings); return { startYear: cfg.spStartYear, annual: cfg.spWeeklyAmount * 52, paidNow, firstRatio: r == null ? 1 : r }; }
   // the same fallback as the simulation config (no date to count from): the plan year the age gives it
-  if (settings.statePension > 0) return { startYear: spStartOf({ ...settings, spStartDate: null }, now).year, annual: settings.statePension, ...(paidNow ? { paidNow: true, firstRatio: 1 } : {}) };
+  const yearly = spYearlyOf(settings).yearly;   // (F1d) the one amount
+  if (yearly > 0) return { startYear: spStartOf({ ...settings, spStartDate: null }, now).year, annual: yearly, ...(paidNow ? { paidNow: true, firstRatio: 1 } : {}) };
   return { startYear: Infinity, annual: 0 };
+}
+
+/**
+ * (F1d) The one yearly State Pension amount every run and every page counts (see the header): { yearly, weekly, from, differs }.
+ * from: 'weekly' | 'yearly' | 'none'. With no date the yearly figure saved wins where there is one — the runs have always
+ * counted it, and every save writes it from the weekly box; a weekly figure that does not make it is said beside it (`differs`).
+ */
+export function spYearlyOf(settings) {
+  const s = settings || {};
+  const wk = +s.spWeeklyAmount > 0 ? +s.spWeeklyAmount : 0;
+  const yr = +s.statePension > 0 ? +s.statePension : 0;
+  if (wk > 0 && savedDayOf(s)) return { yearly: wk * 52, weekly: wk, from: 'weekly', differs: false };
+  if (yr > 0) return { yearly: yr, weekly: wk > 0 ? wk : null, from: 'yearly', differs: wk > 0 && Math.abs(wk * 52 - yr) > 0.01 };
+  if (wk > 0) return { yearly: wk * 52, weekly: wk, from: 'weekly', differs: false };
+  return { yearly: 0, weekly: null, from: 'none', differs: false };
 }
 
 /** (F1d) A State Pension in a plan year: nothing before it starts, its first-year share in the year it starts, the whole after. */

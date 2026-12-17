@@ -10,6 +10,9 @@
  *   3. "Gilts to State Pension, then shares" with no age chosen buys its gilts to the plan's own State Pension age, never 67.
  *   4. Household's "paid now" reads the State Pension's day from the one reader, so one with no date saved, already being
  *      paid, counts in the years before a plan that starts later.
+ *   5. One amount for the words and the runs (StatePensionStart.spYearlyOf): a date saved counts the weekly figure × 52; with
+ *      none, the yearly figure saved (what the runs have always counted), said beside a weekly figure that does not make
+ *      it; a weekly figure with no yearly one is counted, never left out.
  *
  * Lee and Pat are Jo's plan (tests/helpers/joOneAnswer.js) with the person, the start and the State Pension put as each
  * case needs; the weekly figure and the yearly one agree (230.25 × 52 = 11,973), as the planner keeps them.
@@ -43,6 +46,8 @@ import { strategyOverlayOf } from '../src/services/DecisionOverlay.js';
 import { bridgeAgeDefaultOf } from '../src/services/StatePensionStart.js';
 import { spInYear } from '../src/services/HouseholdService.js';
 import { personProfile } from '../src/services/HouseholdDraw.js';
+import { spYearlyOf } from '../src/services/StatePensionStart.js';
+import { saverInputsOf } from '../src/answers/plan/saverInputs.js';
 
 const text = (html) => String(html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const key = (Y) => String(Y % 100).padStart(2, '0') + '/' + String((Y + 1) % 100).padStart(2, '0');
@@ -214,5 +219,63 @@ describe('4. Household: a State Pension with no date saved, already being paid, 
   });
   it('not yet due: not paid now (Jo, from 10 September 2030)', () => {
     expect(spFor(settingsOf(planOf({ ...NO_DATE })), NOW).paidNow).toBe(false);
+  });
+});
+
+describe('5. one amount: the words and the runs count the same State Pension', () => {
+  const SAM = { ...NO_DATE, currentAge: 47, currentAgeAsOf: '2026-11-02', shapeAgeNow: 60, firstTaxYear: 2039, retired: false, retireAge: 60 };
+  const KIM_LATER = { ...NO_DATE, currentAge: 68, currentAgeAsOf: '2026-05-20', shapeAgeNow: 70, firstTaxYear: 2028, retired: false, retireAge: 70 };
+  const lifeLineOf = (plan, s) => at(NOW, () => lifeTimelineOf(plan, { now: NOW, settings: s })).marks.find((m) => m.kind === 'statePension');
+
+  it('the rule: a date saved counts the weekly figure; none, the yearly figure saved; a weekly figure alone, its year', () => {
+    expect(spYearlyOf({ spStartDate: '2030-09-10', spWeeklyAmount: WEEK, statePension: 12000 })).toMatchObject({ yearly: YEAR, from: 'weekly', differs: false });
+    expect(spYearlyOf({ spWeeklyAmount: WEEK, statePension: 12000 })).toMatchObject({ yearly: 12000, from: 'yearly', differs: true });
+    expect(spYearlyOf({ spWeeklyAmount: WEEK, statePension: YEAR })).toMatchObject({ yearly: YEAR, from: 'yearly', differs: false });
+    expect(spYearlyOf({ spWeeklyAmount: WEEK, statePension: 0 })).toMatchObject({ yearly: YEAR, from: 'weekly', differs: false });
+    expect(spYearlyOf({ statePension: 12000 })).toMatchObject({ yearly: 12000, from: 'yearly', differs: false });
+    expect(spYearlyOf({})).toMatchObject({ yearly: 0, from: 'none' });
+  });
+
+  it('a weekly figure with no yearly one (Jo): the runs count it from its day, as Settings says', () => {
+    const plan = planOf({ ...NO_DATE, statePension: 0 });
+    const s = settingsOf(plan);
+    const cfg = at(NOW, () => simulationConfigFromSettings({}, s, NOW));
+    expect(cfg.spWeeklyAmount * 52).toBeCloseTo(YEAR, 6);
+    expect(engineOf(plan).spAnnual).toBeCloseTo(YEAR, 6);
+    expect(statePensionOf(plan, { now: NOW }).year).toBe(YEAR);
+    expect(text(spLineHtml(plan, { now: NOW }))).toContain('£11,973 a year');
+    expect(spFor(s, NOW).annual).toBeCloseTo(YEAR, 6);
+    const t = deriveTiming(s, NOW);
+    expect(Math.round(guaranteedAtYear(s, t, t.shapeAgeNow, 6, NOW))).toBe(Math.round(guaranteedAtYear({ ...s, statePension: YEAR }, t, t.shapeAgeNow, 6, NOW)));
+  });
+
+  it('a weekly figure that does not make the yearly one (Jo, £12,000 saved): every figure is the yearly one, and Settings says so', () => {
+    const plan = planOf({ ...NO_DATE, statePension: 12000 });
+    const s = settingsOf(plan);
+    const sp = statePensionOf(plan, { now: NOW });
+    expect([sp.year, sp.week, sp.differs, sp.weekYear]).toEqual([12000, WEEK, true, YEAR]);
+    const line = text(spLineHtml(plan, { now: NOW })).replace(/ ([,.])/g, '$1');   // (a marked figure's tag leaves a space)
+    expect(line).toContain('State Pension: £12,000 a year before tax');
+    expect(line).toContain('Your weekly figure, £230.25, makes £11,973 a year, but the plan counts the yearly figure saved with it, £12,000.');
+    expect(line).not.toContain('That is £230.25 a week');
+    expect(engineOf(plan).spAnnual).toBeCloseTo(12000, 6);
+    expect(lifeLineOf(plan, s).words).toContain('£12,000 a year');
+  });
+
+  it('a saver’s reading counts the one amount too (Sam, £12,000 saved beside £230.25 a week)', () => {
+    const r = saverInputsOf(planOf({ ...SAM, statePension: 12000 }), { today: '2026-12-16' });
+    expect(r.ok).not.toBe(false);
+    expect(r.inputs.you.statePension).toEqual({ kind: 'forecast', yearly: 12000 });
+  });
+
+  it('already being paid before a plan that starts later (Kim): the runs and the plan document count it, a weekly figure alone too', () => {
+    for (const o of [KIM_LATER, { ...KIM_LATER, statePension: 0 }]) {
+      const s = settingsOf(planOf(o));
+      const cfg = at(NOW, () => simulationConfigFromSettings({}, s, NOW));
+      expect(cfg.statePension, String(o.statePension)).toBeCloseTo(YEAR, 6);
+      const L = shapeLayersFromSettings(s, deriveTiming(s, NOW), { now: NOW });
+      expect(L.sp, String(o.statePension)).toMatchObject({ fromAge: 70, firstYearRatio: 1 });
+      expect(L.sp.annual).toBeCloseTo(YEAR, 6);
+    }
   });
 });

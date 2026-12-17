@@ -23,6 +23,10 @@
  *   its day (it was left out); the year it starts counts its share (joLaw, samLaw, patTyped, assumed, differ, lateDated,
  *   in the floor line too); a date saved early in April, or one already paid, reads as before.
  *   Household's "paid now" (item 4): kimPaid and kimLater, with no date saved and paid since 2024, are now paid now.
+ *   One amount (item 5): weeklyOnly (a weekly figure, no yearly one, no date) is now counted by the runs, Household and the
+ *   floor, as Settings always said it; differ (£12,000 saved beside £230.25 a week, no date) is now said as £12,000, the
+ *   figure its runs have always counted, with the weekly figure's year said beside it. Every other plan counts the field
+ *   it always did.
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -39,6 +43,7 @@ import { guaranteedAtYear } from '../src/answers/plan/spend.js';
 import { floorAt } from '../src/answers/plan/life.js';
 import { deriveTiming } from '../src/services/PlanTiming.js';
 import { spFor } from '../src/services/HouseholdService.js';
+import { spYearlyOf } from '../src/services/StatePensionStart.js';
 
 const NOW = new Date(2026, 11, 16, 12);
 const FIXTURE = 'tests/fixtures/statePensionRest-before.json';
@@ -171,7 +176,7 @@ describe('2. the floor of income that comes anyway: what moves, and nothing else
     for (const n of ['kimPaid', 'kimDated', 'aprilDated', 'noAge', 'kimLater']) expect(f(n)[0], n).toEqual(f(n)[1]);
   }, 60000);
   it('Household reads as before (its reading is now the one reader’s), but for the plans named in 4', () => {
-    for (const n of Object.keys(CASES)) if (!['lee', 'pat', 'kimPaid', 'kimLater'].includes(n)) expect(nowOf(n).household, n).toEqual(BEFORE[n].household);
+    for (const n of Object.keys(CASES)) if (!['lee', 'pat', 'kimPaid', 'kimLater', 'weeklyOnly'].includes(n)) expect(nowOf(n).household, n).toEqual(BEFORE[n].household);
   }, 60000);
 });
 
@@ -181,6 +186,35 @@ describe('4. Household’s "paid now": what moves, and nothing else', () => {
       const now = nowOf(n).household, was = BEFORE[n].household;
       expect(was.paidNow, n).toBeUndefined();
       expect(now, n).toEqual({ ...was, paidNow: true, firstRatio: 1 });
+    }
+  }, 60000);
+});
+
+describe('5. one amount: what moves, and nothing else', () => {
+  it('weeklyOnly: the runs now count the weekly figure’s year from its day, as joLaw (the same pounds) always did; Settings as before', () => {
+    const now = nowOf('weeklyOnly'), was = BEFORE.weeklyOnly, jo = nowOf('joLaw');
+    expect(was.household).toEqual({ startYear: null, annual: 0 });   // left out before
+    expect([now.reading, now.line, now.lifeLine]).toEqual([was.reading, was.line, was.lifeLine]);
+    for (const k of ['cfg', 'plan', 'run', 'coverage', 'ruinMc', 'medianLeft', 'household', 'guaranteed', 'floor', 'spFirstYearRatio']) expect(now[k], k).toEqual(jo[k]);
+    expect(now.coverage).toBeGreaterThan(was.coverage);
+  }, 60000);
+  it('differ: said as £12,000, the figure its runs have always counted, the weekly figure’s year beside it; its runs as before', () => {
+    const now = nowOf('differ'), was = BEFORE.differ;
+    for (const k of ['cfg', 'plan', 'run', 'coverage', 'household', 'lifeLine', 'anyway']) expect(now[k], k).toEqual(was[k]);
+    // its floor (moved in 2, the first year's share) is the floor of the plan that assumes the same £12,000
+    for (const k of ['floor', 'guaranteed']) expect(now[k], k).toEqual(nowOf('assumed')[k]);
+    expect(was.reading.year).toBe(YEAR);
+    expect(now.reading).toEqual({ ...was.reading, year: 12000 });
+    expect(now.line).toContain('£12,000 a year before tax');
+    expect(now.line).toContain('makes £11,973 a year, but the plan counts the yearly figure saved with it');
+  }, 60000);
+  it('every other plan counts the field it always did: the weekly figure with a date saved, the yearly one without', () => {
+    for (const n of Object.keys(CASES)) {
+      if (['weeklyOnly', 'differ'].includes(n)) continue;
+      const s = effectiveStressSettings(planOf(CASES[n]), { now: NOW });
+      const dated = !!s.spStartDate && +s.spWeeklyAmount > 0;
+      expect(spYearlyOf(s).yearly, n).toBe(dated ? +s.spWeeklyAmount * 52 : +s.statePension || 0);
+      expect(nowOf(n).reading.year, n).toBe(BEFORE[n].reading.year);
     }
   }, 60000);
 });

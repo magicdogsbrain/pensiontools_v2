@@ -21,7 +21,7 @@ import { taxYearStartOf, taxYearLabel, ageOnDate } from '../../services/PlanTimi
 import { factPutRightSinceDocument } from '../../services/FactChange.js';
 import { spSimConfigFromSettings, parseStatePensionDate, validateStatePensionDate } from '../../utils/StatePensionUtils.js';
 import { defaultSpYear } from '../../services/IncomeSchedule.js';
-import { spStartOf, withSpDay, lawSpDayOf } from '../../services/StatePensionStart.js';
+import { spStartOf, withSpDay, lawSpDayOf, spYearlyOf } from '../../services/StatePensionStart.js';
 import { routeWindfall, GIA_DEFAULTS } from '../../services/TaxableSleeve.js';
 import { sippTodayOf } from '../../services/PotsAtRetirement.js';
 import { RULES } from '../shared/rules.js';
@@ -103,8 +103,8 @@ export function note2028(ss, timing, now) {
  * a saved date's own route (withSpDay). { fromAge, taxYear, ageFrom, lawAge, lower, day, dayWords, beforeStart }.
  */
 function undatedSp(ss, timing, ageNow, { weekly, yearly, now }) {
-  // the runs count the plan's yearly figure (`statePension`) with no date saved; with only a weekly one held, its year
-  const runsYearly = yearly > 0 ? yearly : num(ss.statePension) > 0 ? num(ss.statePension) : r2(weekly * 52);
+  // the runs count the one amount (StatePensionStart.spYearlyOf): with no date saved the yearly figure, else the weekly's year
+  const runsYearly = yearly > 0 ? yearly : spYearlyOf({ ...ss, spStartDate: null, spWeeklyAmount: weekly }).yearly;
   const base = { ...ss, spStartDate: null, spWeeklyAmount: weekly > 0 ? weekly : 0, statePension: runsYearly, firstTaxYear: timing.firstTaxYear, shapeAgeNow: ageNow };
   const st = spStartOf(base, now);
   const runs = withSpDay(base, now);
@@ -139,9 +139,12 @@ function spView(ss, timing, ageNow, { dateText, weekly, now }) {
     return { kind: isFull(weekly) ? 'full' : 'forecast', weekly, yearly: r2(weekly * 52), date: String(dateText), dateWords: dayWords(localDay(parsed)), fromAge, taxYear: ty, beforeStart: ty < timing.firstTaxYear, dated: true, ageFrom: 'date' };
   }
   if (weekly > 0) {
-    // a weekly amount with no date: counted from the age the plan gives it, from its day (F1c, undatedSp)
-    const u = undatedSp(ss, timing, ageNow, { weekly, yearly: 0, now });
-    return { kind: isFull(weekly) ? 'full' : 'forecast', weekly, yearly: r2(weekly * 52), date: null, dateWords: null, ...u, dated: false };
+    // a weekly amount with no date: counted from the age the plan gives it, from its day (F1c, undatedSp), in the one amount
+    // the runs count (F1d, spYearlyOf: the yearly figure saved where there is one); a weekly that does not make it is said
+    const one = spYearlyOf({ ...ss, spStartDate: null, spWeeklyAmount: weekly });
+    const u = undatedSp(ss, timing, ageNow, { weekly, yearly: one.yearly, now });
+    return { kind: isFull(weekly) ? 'full' : 'forecast', weekly, yearly: r2(one.yearly), date: null, dateWords: null, ...u, dated: false,
+      ...(one.differs ? { differs: true, weeklyYearly: r2(weekly * 52) } : {}) };
   }
   const legacy = num(ss.statePension) || 0;
   if (legacy > 0) {

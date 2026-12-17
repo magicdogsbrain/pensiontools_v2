@@ -69,8 +69,8 @@ function readingsOf(plan) {
   out.comingUp = safe(() => reviewBaseOf(plan, ctx, { settings }).comingUp);
   // (F1c) where a State Pension's age comes from, the law's age and its day are facts added beside the ones 7.28.1 read, not
   // ones moved: the digest is of the readings as 7.28.1 had them; the figures and words they change are named below
-  // (F1d) the law's months and the age in words are facts added beside them too
-  const spThen = (sp) => { if (!sp || typeof sp !== 'object') return sp; const { ageFrom, lawAge, lower, ageGiven, day, dayWords, dayFrom, paidBeforeStart, months, ageWords, lawMonths, lawWords, startMonths, startAgeWords, ...rest } = sp; return rest; };
+  // (F1d) the law's months and the age in words are facts added beside them too; so are a weekly figure that does not make the yearly one counted (differs) and its year (weekYear)
+  const spThen = (sp) => { if (!sp || typeof sp !== 'object') return sp; const { ageFrom, lawAge, lower, ageGiven, day, dayWords, dayFrom, paidBeforeStart, months, ageWords, lawMonths, lawWords, startMonths, startAgeWords, differs, weekYear, ...rest } = sp; return rest; };
   out.income = safe(() => { const i = savedIncome(plan, { today: TODAY }); return i && i.sp ? { ...i, sp: spThen(i.sp) } : i; });
   out.statePension = safe(() => spThen(statePensionOf(plan, { now: NOW })));
   out.where = safe(() => whereAmIFor(plan, { now: NOW }));

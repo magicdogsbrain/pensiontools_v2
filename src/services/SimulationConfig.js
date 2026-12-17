@@ -20,7 +20,7 @@ import { spSimConfigFromSettings } from '../utils/StatePensionUtils.js';
 import { tentGlideForSettings } from './GlidepathService.js';
 import { deriveIsaMix } from './IsaFunds.js';
 import { scheduleFromSteps, defaultSpYear } from './IncomeSchedule.js';
-import { withSpDay } from './StatePensionStart.js';
+import { withSpDay, spYearlyOf } from './StatePensionStart.js';
 import { potScaleOf, isaAtRetirementOf, deriveTiming } from './PlanTiming.js';
 import { planAsSeenFromToday } from './PlanFromToday.js';
 import { chargesPctOf } from './Charges.js';
@@ -45,7 +45,7 @@ export function simulationConfigFromSettings(overrides = {}, settings, now = und
   const spConfig = spSimConfigFromSettings(withSpDay(settings, now), now);   // the same clock as the position (undefined: its own default, today)
   const spFields = spConfig
     ? { spStartYear: spConfig.spStartYear, spWeeklyAmount: spConfig.spWeeklyAmount, spFirstYearRatio: spConfig.spFirstYearRatio }
-    : { statePension: settings.statePension || 0, statePensionYear: defaultSpYear(settings) };
+    : { statePension: spYearlyOf(settings).yearly, statePensionYear: defaultSpYear(settings) };   // (F1d) the one amount, never nothing beside a weekly figure
 
   // ISA composition (own-funds mode): when the plan has tagged ISA-wrapped holdings, model the
   // ISA pool at THEIR asset mix (same driver machinery as the taxable pots) instead of the flat

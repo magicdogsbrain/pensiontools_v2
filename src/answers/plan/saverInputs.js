@@ -73,6 +73,7 @@ import { saverFacts, payInOf } from '../../services/SaverFacts.js';
 import { bandsOf, netOf } from './about.js';
 import { flexibleAccessAlong } from '../../services/FlexibleAccess.js';
 import { dateOf } from './dates.js';
+import { spYearlyOf } from '../../services/StatePensionStart.js';
 
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -166,9 +167,8 @@ function paysIn(p) {
 
 /** The State Pension as B takes it: the full amount (as B assumes it), a forecast a year, or none. */
 function statePensionOf(ss) {
-  const weekly = num(ss.spWeeklyAmount) || 0;
-  const yearlyOld = num(ss.statePension) || 0;
-  const yearly = weekly > 0 ? (yearlyOld > 0 && Math.abs(yearlyOld / 52 - weekly) < 0.01 ? yearlyOld : round2(weekly * 52)) : yearlyOld;
+  // (F1d) the one amount every run of the plan counts (StatePensionStart.spYearlyOf)
+  const yearly = round2(spYearlyOf(ss).yearly);
   if (!(yearly > 0)) return { kind: 'none' };
   if (Math.abs(yearly - fullStatePensionYearly()) < 0.01) return { kind: 'full' };
   return { kind: 'forecast', yearly: Math.min(20_000, round2(yearly)) };

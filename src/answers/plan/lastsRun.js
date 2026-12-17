@@ -264,7 +264,7 @@ export function weightedOptsOf(plan, { settings, strategyId, p, r, now, essentia
   // (the floor reads the run the futures ran out in: its State Pension and its other income, year by year)
   const floor = (k) => floorAt(settings, pRun, k, now);
   // (7.36.0, one clock) the State Pension's age as the plan says it (StatePensionStart.spAgeSaidOf): words, made here, never stored
-  const spAgeWords = spAgeSaidOf(settings, now instanceof Date ? now : now ? new Date(now) : new Date());
+  const spAgeWords = now ? spAgeSaidOf(settings, now instanceof Date ? now : new Date(now)) : null;
   return { opts: { life: { ...life, reason }, rW, wYears, level, floorAt: floor, capped: w.capped && !reason, stored, ...(spAgeWords ? { spAgeWords } : {}) }, runs, pW: pRun };
 }
 

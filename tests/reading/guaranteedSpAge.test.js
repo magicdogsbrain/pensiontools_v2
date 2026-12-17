@@ -7,12 +7,14 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { incomeAnywayWords } from '../../src/strategies/incomeAnyway.js';
+import { incomeAnywayWords, withSpAgeSaid } from '../../src/strategies/incomeAnyway.js';
 import { markWithin } from '../../src/reading/mark.js';
 
 const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
-const finds = [...html.matchAll(/markWithin\(budEsc\(r\.guaranteedToAge\), \[\[\/(.+?)\/, 'statePension\.age'\]\]\)/g)].map((m) => new RegExp(m[1]));
-const markedAges = (text, re) => [...markWithin(text, [[re, 'statePension.age']]).matchAll(/data-fact="statePension\.age"[^>]*>(\d+)</g)].map((m) => m[1]);
+// (7.36.0, one clock) the line is said with the plan's State Pension age (incomeAnyway.withSpAgeSaid: a saved date's age on
+// its day, "65 and 8 months"), and its age, with its months, is what is marked
+const finds = [...html.matchAll(/markWithin\(budEsc\(withSpAgeSaid\(r\.guaranteedToAge, spSaid\)\), \[\[\/(.+?)\/, 'statePension\.age'\]\]\)/g)].map((m) => new RegExp(m[1]));
+const markedAges = (text, re) => [...markWithin(text, [[re, 'statePension.age']]).matchAll(/data-fact="statePension\.age"[^>]*>([^<]+)</g)].map((m) => m[1]);
 
 describe('the guaranteed line marks the State Pension age, and only that', () => {
   it('both places in the full view use the same find', () => {
@@ -22,6 +24,11 @@ describe('the guaranteed line marks the State Pension age, and only that', () =>
   it('a State Pension still to come: its age is marked', () => {
     const words = incomeAnywayWords({ startAge: 60, yearsToStart: 0, spAnnual: 12000, spStartYear: 7, pnvCfg: { dbAmount: 6000, dbStartYear: 0 } });
     for (const re of finds) expect(markedAges(words, re)).toEqual(['67']);
+  });
+  it('said with the age on its saved day: the years and months are marked together', () => {
+    const words = withSpAgeSaid(incomeAnywayWords({ startAge: 60, yearsToStart: 0, spAnnual: 12000, spStartYear: 6, pnvCfg: {} }), '65 and 8 months');
+    expect(words).toContain('State Pension (from age 65 and 8 months)');
+    for (const re of finds) expect(markedAges(words, re)).toEqual(['65 and 8 months']);
   });
   it('a State Pension being paid, with a final-salary pension from 63: nothing is marked as the State Pension age', () => {
     const words = incomeAnywayWords({ startAge: 60, yearsToStart: 2, spAnnual: 12000, spPaidNow: true, pnvCfg: { dbAmount: 6000, dbStartYear: 3 } });

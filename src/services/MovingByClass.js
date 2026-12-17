@@ -360,7 +360,7 @@ const monthIndex = (ym) => { const m = /^(\d{4})-(\d{2})/.exec(String(ym || ''))
 export function ladderYearsOf(ladder, { todayIso }) {
   if (!ladder || !Array.isArray(ladder.years)) return [];
   return ladder.years.filter((r) => r && r.from !== 'cash' && r.from !== 'none' && num(r.need) > 0)
-    .map((r) => ({ Y: +r.Y, need: num(r.need), yearsAway: Math.max(0, yearsBetween(todayIso, String(r.matures || (r.Y + '-03-31'))) ) }));
+    .map((r) => ({ Y: +r.Y, need: num(r.need), yearsAway: Math.max(0, yearsBetween(todayIso, String(r.matures || (r.Y + '-03-31'))) ), ...(Number.isFinite(+r.age) ? { age: +r.age } : {}) }));
 }
 
 /** Whether the plan's timing reads as already stopped (a plan drawing since a date it does not give has no stop month). */
@@ -387,7 +387,7 @@ const sameMixes = (a, b) => !!a && !!b && CLASSES.every((k) => Math.abs(num(a[k]
  *   planPayIn?: number|null, spareInvested?: boolean, pensionNow?: object|null, payIn?: object|null }} o  `payIn`: (F2) what goes in
  *   this year (src/reading/payInNow.js payInThisYearOf), for the words beside the plan's pay-in
  */
-export function movingOf(plan, { now, settings = null, ladder = null, yields = null, bought = null, planPayIn = null, spareInvested = false, pensionNow = null, payIn = null, contractYears = null, heldGilts = null } = {}) {
+export function movingOf(plan, { now, settings = null, ladder = null, yields = null, bought = null, planPayIn = null, spareInvested = false, pensionNow = null, payIn = null, contractYears = null, heldGilts = null, rotation = null } = {}) {
   const s = settings || (plan && plan.stressTool && plan.stressTool.settings) || {};
   const tr = plan && isObj(plan.transition) ? plan.transition : {};
   const strategyId = s.strategyId || 'pots-and-valves';
@@ -438,7 +438,14 @@ export function movingOf(plan, { now, settings = null, ladder = null, yields = n
     // one), each priced at its own year: a year beyond the longest gilt used to take that gilt's end date, so every such gap
     // cost the same today
     const by = Array.isArray(contractYears) ? new Set(contractYears.map(Number)) : null;
-    const rows = ladderYearsOf(ladder, { todayIso }).filter((r) => !by || by.has(r.Y)).map((r) => ({ ...r, yearsAway: Math.max(0, yearsBetween(todayIso, r.Y + '-03-31')) }));
+    const all = ladderYearsOf(ladder, { todayIso }).filter((r) => !by || by.has(r.Y)).map((r) => ({ ...r, yearsAway: Math.max(0, yearsBetween(todayIso, r.Y + '-03-31')) }));
+    // (known list, item B) a ladder with rotation and no plan document (`rotation`: its cut age and the fall that sells): the
+    // years to the cut age are paid by contract; the years after it are paid by their rungs unless the rotation sells them,
+    // which only the plan's test can say. They are said apart and counted in no total here. A document's years: as above.
+    const cut = !by && isObj(rotation) && Number.isFinite(+rotation.cutAge) ? +rotation.cutAge : null;
+    const after = cut != null ? all.filter((r) => Number.isFinite(r.age) && r.age > cut) : [];
+    const rows = after.length ? all.filter((r) => !after.includes(r)) : all;
+    const rotated = after.length ? { cutAge: cut, trigger: Number.isFinite(+rotation.trigger) ? +rotation.trigger : 30, years: after.map((r) => r.Y) } : null;
     if (rows.length) {
       const typed = isObj(tr.funded) && Object.keys(tr.funded).length > 0;
       // (F2) nothing typed: the gilts held count as the Review counts them (HeldForTest.heldForTestOf, the margin of
@@ -447,7 +454,7 @@ export function movingOf(plan, { now, settings = null, ladder = null, yields = n
       const pays = typed ? tr.funded : held ? Object.fromEntries(rows.map((r) => [r.Y, r.need * held.share])) : {};
       const f = ladderFunding(rows, pays, { y: +yields.real });
       const budget = rungMoney || 0;
-      funding = { ...f, y: +yields.real, budget, orders: fundingOrders(f.rows.filter((r) => !r.funded), budget), cashYears, typed, ...(!typed && held ? { held } : {}) };
+      funding = { ...f, y: +yields.real, budget, orders: fundingOrders(f.rows.filter((r) => !r.funded), budget), cashYears, typed, ...(!typed && held ? { held } : {}), ...(rotated ? { rotated } : {}) };
     }
   }
   return {

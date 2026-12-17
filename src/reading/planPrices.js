@@ -16,6 +16,9 @@
  *   ladderStepApartOf(plan, taxYear, ctx) → { taxYear, ladder, step, year, month, share, words } | null: a locked ladder that
  *                                       pays the year at a figure other than the plan's income step takes, and why (below);
  *                                       ladderMonthContextOf carries it as `apart` when it is not null
+ *   ladderRestOfYear(plan, taxYear) → { taxYear, step, pension, lump, sp, other, words } | null: where the rest of a year's
+ *                                       step comes from when a lump sum pays part of it (below); ladderMonthContextOf carries
+ *                                       it as `rest`
  *
  * Pure.
  */
@@ -72,7 +75,9 @@ export function ladderMonthContextOf(plan, taxYear) {
   if (!C) return null;
   // a ladder locked to pay a year at a figure other than its step takes: the one sentence that says why (below)
   let apart = null; try { apart = ladderStepApartOf(plan, taxYear); } catch { apart = null; }
-  return apart ? { ...C, apart } : C;
+  // a year whose income step is paid in part by a lump sum: the one sentence that says where the rest comes from (below)
+  let rest = null; try { rest = ladderRestOfYear(plan, taxYear); } catch { rest = null; }
+  return { ...C, ...(apart ? { apart } : {}), ...(rest ? { rest } : {}) };
 }
 
 function monthContextOf(plan, taxYear) {
@@ -125,6 +130,36 @@ export function ladderMonthOfYear(plan, taxYear) {
 }
 
 const gbp = (v) => '£' + Math.round(v).toLocaleString('en-GB');
+
+/**
+ * (known list, item A) Where the rest of a year's income step comes from, on a locked plan whose way pays by contract: the plan's
+ * month is what its ladder pays from the pension (ladderMonthOfYear), and in a year a lump sum pays part of the step that month
+ * is only part of it. One sentence from the document's own row for the year (its "From your pension" — by contract and from the
+ * market —, "From a lump sum", State Pension and other-income columns), in that year's money (pricesForTaxYear):
+ *   "In 2031/32 the plan’s income is £33,823 a year before tax, in that year’s money: £5,609 from your pension, £7,650 from
+ *    a lump sum, £13,994 from the State Pension and £6,570 from other income."
+ * → { taxYear, step, pension, lump, sp, other, words } | null. Null with no such row or no lump sum that year: a year the
+ * pension and the income that comes anyway pay is said by the plan's month and its other income already.
+ */
+export function ladderRestOfYear(plan, taxYear) {
+  if (!isLocked(plan) || !isObj(plan.planDocument) || !Array.isArray(plan.planDocument.timeline) || !Number.isFinite(+taxYear)) return null;
+  const Y = +taxYear;
+  const label = Y + '/' + String((Y + 1) % 100).padStart(2, '0');
+  const row = plan.planDocument.timeline.find((r) => r && r.taxYear === label);
+  const prices = row ? pricesForTaxYear(plan, Y) : null;
+  if (!row || !(prices > 0)) return null;
+  const inYear = (v) => Math.round((Number.isFinite(+v) ? +v : 0) * prices);
+  const lump = inYear(row.lump);
+  if (!(lump >= 1)) return null;
+  const pension = inYear((+row.contract || 0) + (+row.market || 0)), sp = inYear(row.sp), other = inYear(row.other);
+  const step = pension + lump + sp + other;
+  const parts = [gbp(pension) + ' from your pension', gbp(lump) + ' from a lump sum'];
+  if (sp >= 1) parts.push(gbp(sp) + ' from the State Pension');
+  if (other >= 1) parts.push(gbp(other) + ' from other income');
+  const list = parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1];
+  const inMoney = Math.abs(prices - 1) > 0.0005 ? ', in that year’s money' : '';
+  return { taxYear: Y, step, pension, lump, sp, other, words: 'In ' + label + ' the plan’s income is ' + gbp(step) + ' a year before tax' + inMoney + ': ' + list + '.' };
+}
 const shareWords = (f) => (Math.abs(f - 0.25) < 1e-9 ? 'a quarter' : Math.round(f * 100) + '%');
 
 /**

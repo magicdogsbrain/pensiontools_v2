@@ -161,6 +161,8 @@ export function ladderPosition(plan, o = {}) {
   // (F1b) a ladder locked to pay the year at a figure other than its income step takes (planPrices.ladderStepApartOf): the
   // one sentence after the plan's month that says why; absent when the two agree
   const apart = M && M.apart && +M.apart.taxYear === Y && typeof M.apart.words === 'string' ? M.apart.words : null;
+  // (known list, item A) a year a lump sum pays part of the step (planPrices.ladderRestOfYear): where the rest comes from
+  const rest = M && M.rest && +M.rest.taxYear === Y && typeof M.rest.words === 'string' ? M.rest.words : null;
   const pays = (v, year = null) => {
     const head = `The plan pays ${fmt(v)} a month before tax from your pension` + (year != null ? ` (${fmt(year)} a year)` : '');
     if (!M) return head;
@@ -187,7 +189,7 @@ export function ladderPosition(plan, o = {}) {
       // a first year paid for part of it (year 0 pays for the months it has; step F2, lead4.md D7, walk finding W7-M1): one
       // sentence, the year's payments counted to March as every other page counts them — never "over the twelve months from"
       ? (partYear ? `${pays(monthlyNow, perYear(cur, need) * factor)}. In ${Y}/${String(Y + 1).slice(2)} that is ${paymentsOf(paidFrom)} payment${paymentsOf(paidFrom) === 1 ? '' : 's'}, ${paymentsOf(paidFrom) === 1 ? toMarch : MONTHS[paidFrom.getMonth()] + ' ' + paidFrom.getFullYear() + ' to ' + toMarch}: ${fmt(monthlyNow * paymentsOf(paidFrom))}.`
-        : `${pays(monthlyNow)}, for the ${monthsLeft} month${monthsLeft === 1 ? '' : 's'} to 5 April ${Y + 1}.`) + (apart ? ' ' + apart : '')
+        : `${pays(monthlyNow)}, for the ${monthsLeft} month${monthsLeft === 1 ? '' : 's'} to 5 April ${Y + 1}.`) + (apart ? ' ' + apart : '') + (rest ? ' ' + rest : '')
       : (phase === 'before' ? `The ladder starts in ${first}/${String(first + 1).slice(2)}.` : 'The ladder has paid its last year.')
   };
 }

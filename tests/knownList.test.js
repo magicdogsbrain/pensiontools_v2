@@ -180,3 +180,109 @@ describe('6. smaller things', () => {
     expect(() => homeBannerOf([], 'x')).not.toThrow();
   });
 });
+
+// ---- A: where the rest of a year's step comes from, beside the plan's month from the pension ---------------------------------
+import { incomeStepsOf } from '../src/reading/income.js';
+import { whereAmIFor } from '../src/services/PlanReading.js';
+import { whereAmIHtml } from '../src/ui/components/PlanDocumentView.js';
+import { ladderPosition, documentLadder } from '../src/services/LadderPosition.js';
+import { ladderMonthContextOf, ladderRestOfYear } from '../src/reading/planPrices.js';
+import { ladderMonthsOf } from '../src/ui/planStartUi.js';
+import { takeBasisOf } from '../src/ui/heldTest.js';
+import { testTodayOf } from '../src/reading/testToday.js';
+import { stressTestStrategy } from '../src/strategies/stressTest.js';
+
+describe('A. a year a lump sum pays part of the step: where the rest comes from, on every page that says the plan\'s month', () => {
+  // made-up Jo (tests/helpers/joOneAnswer.js), her ladder locked in September 2026; in 2031/32 the ladder pays £4,610 of the year
+  // from the pension (at the plan's prices) and £6,288 comes from money from a relative, held as cash outside the pension
+  const REST_2031 = 'In 2031/32 the plan’s income is £33,823 a year before tax, in that year’s money: £5,609 from your pension, £7,650 from a lump sum, £13,994 from the State Pension and £6,570 from other income.';
+  const pagesOn = (Y) => {
+    const D = new Date(Y, 5, 11, 12, 0, 0);
+    const L = asRead(JSON.parse(readFileSync(OLD_LOCK, 'utf8')), D);
+    return at(D, () => {
+      const st = incomeStepsOf(L, contextFor(L, { now: D, plans: [L] })).steps;
+      const strip = words(whereAmIHtml(whereAmIFor(L, { now: D }), null, { steps: st }));
+      const card = ladderPosition(documentLadder(L.planDocument, 'gilt-rotation'), { today: D, month: ladderMonthContextOf(L, Y) }).instruction;
+      const history = words(ladderMonthsOf(L, { 0: [{ taxYear: String(Y % 100) + '/' + String((Y + 1) % 100) }] }).hint);
+      const T = testTodayOf(L, contextFor(L, { now: D, plans: [L] }));
+      const p = enginePlanOf({ settings: T.run, now: D.toISOString() });
+      const r = stressTestStrategy(T.run.strategyId, { ...p, mcRuns: 20, stride: 24 });
+      const B = takeBasisOf({ plan: L, settings: T.run, phase: 'drawing', today: D.toISOString().slice(0, 10), runP: p, runR: r });
+      return { L, strip, card, history, review: (B && B.apart) || '' };
+    });
+  };
+
+  it('2031/32: the one reader says the rest in pounds from the document\'s own row, in that year\'s money', () => {
+    const { L, strip, card, history, review } = pagesOn(2031);
+    const R = at(new Date(2031, 5, 11, 12), () => ladderRestOfYear(L, 2031));
+    expect(R).toMatchObject({ taxYear: 2031, pension: 5609, lump: 7650, sp: 13994, other: 6570, step: 33823 });
+    expect(R.words).toBe(REST_2031);
+    // the plan's month is said as from the pension on Monthly Entry's card and the strip, and the rest is said after it
+    expect(card).toContain('a month before tax from your pension');
+    expect(card).toContain(REST_2031);
+    expect(strip).toContain(REST_2031);
+    expect(history).toContain('from your pension before tax');
+    expect(history).toContain(REST_2031);
+    // the Review's "Your plan sets out … from your pension this tax year" says it after (takeBasisOf)
+    expect(review).toContain(REST_2031);
+  }, 120000);
+
+  it('a year with no lump sum (2032/33): nothing new is said', () => {
+    const { L, card, history, strip } = pagesOn(2032);
+    expect(at(new Date(2032, 5, 11, 12), () => ladderRestOfYear(L, 2032))).toBeNull();
+    for (const t of [card, history, strip]) expect(t).not.toContain('the plan’s income is');
+  }, 120000);
+});
+
+// ---- B: Moving, a ladder with rotation and no plan document --------------------------------------------------------------------
+import { movingOf } from '../src/services/MovingByClass.js';
+import { movingReadsOf } from '../src/services/MovingInputs.js';
+import { rotatedWords } from '../src/ui/movingByClassView.js';
+import { contractYearsOf } from '../src/ui/components/PlanDocumentView.js';
+
+describe('B. Moving on a ladder with rotation and no plan document: the years after the cut age are said apart, in no total', () => {
+  // a made-up ladder with rotation: cash for 2026/27, rungs for 2027/28 to 2030/31 at ages 65 to 68, the cut at 66
+  const LADDER = { years: [
+    { Y: 2026, age: 64, from: 'cash', need: 20000 },
+    { Y: 2027, age: 65, from: 'rung-2027', need: 20000, matures: '2027-03-22' }, { Y: 2028, age: 66, from: 'rung-2028', need: 20000, matures: '2028-03-22' },
+    { Y: 2029, age: 67, from: 'rung-2029', need: 20000, matures: '2029-03-22' }, { Y: 2030, age: 68, from: 'rung-2030', need: 20000, matures: '2030-03-22' }
+  ] };
+  const now = new Date(2026, 11, 16, 12);
+  const plan = { id: 'pat', stressTool: { settings: { strategyId: 'gilt-rotation', retired: true } }, transition: {} };
+  const of = (o = {}) => movingOf(plan, { now, settings: plan.stressTool.settings, ladder: LADDER, yields: { real: 0.02 }, ...o }).funding;
+  const ROTATION = { cutAge: 66, trigger: 30 };
+
+  it('no document: the years to the cut age are in the table; the years after it are said, and counted in no total', () => {
+    const F = of({ rotation: ROTATION });
+    expect(F.rows.map((r) => r.Y)).toEqual([2027, 2028]);
+    expect(F.gapYears.concat(F.fundedYears).sort()).toEqual([2027, 2028]);
+    expect(F.rotated).toEqual({ cutAge: 66, trigger: 30, years: [2029, 2030] });
+    expect(rotatedWords(F.rotated)).toBe('After age 66, 2029/30 to 2030/31 are paid by the rung bought for each year unless shares fall 30% below their high: then the rotation sells those rungs for shares, and those years are paid from the shares instead. Your plan’s test says how often that happens; those years are not in the table above or its totals.');
+    expect(movingHtml({ ...movingOf(plan, { now, settings: plan.stressTool.settings, ladder: LADDER, yields: { real: 0.02 }, rotation: ROTATION }) }, { yields: { real: 0.02 } })).toContain('data-mv-rotated="1"');
+    // the gaps' cost is the two years' only
+    expect(F.gapCost).toBeLessThan(of().gapCost);
+  });
+
+  it('a locked plan with a document: its years as the document pays them, the rotation not read again', () => {
+    const doc = { strategy: { id: 'gilt-rotation', r: { signature: { triggeredShare: 0.2, rotateCutAge: 66, rotateTrigger: 30 }, plan: { years: LADDER.years } } },
+      timeline: LADDER.years.map((y, i) => ({ y: i, taxYear: ty2(y.Y), age: y.age, contract: y.from === 'cash' ? 0 : 20000, market: y.from === 'cash' ? 20000 : 0, source: y.from })) };
+    const F = of({ contractYears: contractYearsOf(doc), rotation: ROTATION });
+    expect(F.rows.map((r) => r.Y)).toEqual([2027, 2028, 2029, 2030]);
+    expect(F.rotated).toBeUndefined();
+  });
+
+  it('the page reads the cut age from the plan as the engine builds it, only with no document', () => {
+    const d = joDraft();
+    d.stressTool.settings.strategyId = 'gilt-rotation';
+    const L = asRead(d, DEC);
+    const R = at(DEC, () => movingReadsOf(L, effectiveStressSettings(L, { now: DEC }), { now: DEC, ladder: LADDER }));
+    expect(R.contractYears).toBeNull();
+    expect(R.rotation).toMatchObject({ cutAge: 75, trigger: 30 });
+    const locked = asRead(JSON.parse(readFileSync(OLD_LOCK, 'utf8')), DEC);
+    const R2 = at(DEC, () => movingReadsOf(locked, effectiveStressSettings(locked, { now: DEC }), { now: DEC, ladder: LADDER }));
+    expect(Array.isArray(R2.contractYears)).toBe(true);
+    expect(R2.rotation).toBeUndefined();
+  });
+});
+const ty2 = (Y) => Y + '/' + String(Y + 1).slice(2);
+import { movingHtml } from '../src/ui/movingByClassView.js';

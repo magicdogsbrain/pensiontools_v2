@@ -16,7 +16,8 @@
  *                                                contractYearsOf; heldGilts: the gilts held against the plan's, as the Review's
  *                                                "what you hold against your plan" reads them, src/ui/heldVsPlan.js)
  */
-import { stressTestStrategy, boughtCostOf } from '../strategies/stressTest.js';
+import { stressTestStrategy, boughtCostOf, rotationCutAgeOf } from '../strategies/stressTest.js';
+import { enginePlanOf } from '../reading/gather.js';
 import { usesLadder } from './LadderYield.js';
 import { payInThisYearOf } from '../reading/payInNow.js';
 import { pensionToday } from '../reading/money.js';
@@ -50,7 +51,7 @@ export function pensionNowOf(plan, { now = new Date() } = {}) {
 }
 
 export function movingReadsOf(plan, settings, { now = new Date(), ladder = null } = {}) {
-  let pensionNow = null, payIn = null, contractYears = null, heldGilts = null;
+  let pensionNow = null, payIn = null, contractYears = null, heldGilts = null, rotation = null;
   try { pensionNow = pensionNowOf(plan, { now }); } catch { pensionNow = null; }
   try { payIn = payInThisYearOf(plan, settings, { now }); } catch { payIn = null; }
   const sid = settings && settings.strategyId;
@@ -58,10 +59,19 @@ export function movingReadsOf(plan, settings, { now = new Date(), ladder = null 
     // a locked plan's ladder is its document's: the years its table pays by contract
     const doc = plan && plan.planDocument && plan.planDocument.strategy && plan.planDocument.strategy.id === sid ? plan.planDocument : null;
     try { contractYears = doc ? contractYearsOf(doc) : null; } catch { contractYears = null; }
+    // (known list, item B) a ladder with rotation and no plan document: which years after the cut the rungs pay is known only
+    // from the plan's test, which this page does not run; the cut age and the fall that sells the rungs are the plan's own
+    // (stressTest.rotationCutAgeOf, the one rule its test uses), read from the plan as the engine builds it, with no run
+    if (!doc && sid === 'gilt-rotation') {
+      try {
+        const p = enginePlanOf({ settings, now: now.toISOString() });
+        rotation = { cutAge: rotationCutAgeOf(p), trigger: p.params && +p.params.rotateTrigger > 0 ? +p.params.rotateTrigger : 30 };
+      } catch { rotation = null; }
+    }
     try {
       const V = heldVsPlanFor(plan, { now, settings, ladder });
       heldGilts = V ? { held: V.held.amounts.bonds, plan: V.plan.gilts, margin: V.margin, from: V.held.from, asOf: V.held.asOf } : null;
     } catch { heldGilts = null; }
   }
-  return { pensionNow, payIn, contractYears, heldGilts };
+  return { pensionNow, payIn, contractYears, heldGilts, ...(rotation ? { rotation } : {}) };
 }

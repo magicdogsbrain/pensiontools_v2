@@ -6,6 +6,8 @@
  *   yearPlanOf(plan, key)     → { setUp, from, payments, perMonth, total, pension, after } | null: a tax year as it was set up
  *   firstPaymentMonth(plan, { now, settings }) → { month: 'YYYY-MM' | null, from: 'record' | 'setUp' | 'stop' | null }
  *   monthToRecord(plan, mon)  → { month: 'YYYY-MM' | null, latest: 'YYYY-MM' | null, gap: boolean }: the one month to record
+ *   firstMonthNotRecorded(plan, mon) → 'YYYY-MM' | null: the month Monthly Entry opens on — the one month to record, or, where
+ *                               this month and later are recorded already (paid ahead), the first month after them with no record
  *   takenSentence(inc, { year, compare, setUpNote }) → { id, compare, parts, figures }: the words both views say
  *
  * "What the plan said" for a month is what the month itself told the person to take: the record's standard pension draw
@@ -170,6 +172,26 @@ function firstGap(hist, mon) {
  * it; else null — nothing to record (a quarter or a year recorded at once, or "paid this month already", reaches ahead).
  * `latest` is the latest record's month.
  */
+export function firstMonthNotRecorded(plan, mon) {
+  const t = monthToRecord(plan, mon);
+  if (t.month) return t.month;
+  const start = ymOf(mon);
+  if (!start) return null;
+  const dt = plan && plan.decisionTool && typeof plan.decisionTool === 'object' ? plan.decisionTool : {};
+  const hist = (Array.isArray(dt.history) ? dt.history : []).filter((h) => h && typeof h === 'object' && ymOf(h.date));
+  const byMonth = new Map(hist.map((h) => [String(h.date).slice(0, 7), h]));
+  const key = (q) => q.y + '-' + String(q.m).padStart(2, '0');
+  // this month on: a month recorded, or one a record a month on marks as paid ahead, is not one to record
+  let p = start;
+  for (let k = 0; k < 600; k++) {
+    const next = p.m === 12 ? { y: p.y + 1, m: 1 } : { y: p.y, m: p.m + 1 };
+    const after = byMonth.get(key(next));
+    if (!byMonth.has(key(p)) && !(after && after.paidAhead === true)) return key(p);
+    p = next;
+  }
+  return null;
+}
+
 export function monthToRecord(plan, mon) {
   const dt = plan && plan.decisionTool && typeof plan.decisionTool === 'object' ? plan.decisionTool : {};
   const hist = (Array.isArray(dt.history) ? dt.history : []).filter((h) => h && typeof h === 'object' && ymOf(h.date)).sort((a, b) => String(a.date).localeCompare(String(b.date)));

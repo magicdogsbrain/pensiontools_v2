@@ -440,9 +440,26 @@ export function pendingWords(months, chosen) {
  * @param {object} [taxYears]  the tax-year settings
  * @param {(ym: string) => string} [taxYearOf]
  */
+/** The first month from `ym` on with no record, a month a record a month on marks as paid ahead counted as recorded. */
+function firstFreeMonthFrom(history, ym) {
+  const by = new Map((Array.isArray(history) ? history : []).map((h) => [monthOf(h), h]).filter(([m]) => m));
+  const step = (m) => { const y = +m.slice(0, 4), n = +m.slice(5, 7); return n === 12 ? (y + 1) + '-01' : y + '-' + String(n + 1).padStart(2, '0'); };
+  let m = ym;
+  for (let k = 0; k < 600 && YM.test(m); k++) {
+    const after = by.get(step(m));
+    if (!by.has(m) && !(after && after.paidAhead === true)) return m;
+    m = step(m);
+  }
+  return null;
+}
+
 export function refusedMonthWords(history, ym, taxYears, taxYearOf) {
   const month = monthLabel(ym);
-  if ((Array.isArray(history) ? history : []).some((h) => monthOf(h) === ym)) return month + ' already has a saved decision. Delete it from the History tab first to recalculate.';
+  // a month recorded already: said, with the first month after it with no record (where Monthly Entry opens); History keeps it
+  if ((Array.isArray(history) ? history : []).some((h) => monthOf(h) === ym)) {
+    const next = firstFreeMonthFrom(history, ym);
+    return month + ' is recorded already: its figures are on History.' + (next ? ' The first month after it with no record is ' + monthLabel(next) + '.' : '');
+  }
   const key = typeof taxYearOf === 'function' && taxYears ? taxYearOf(ym) : null;
   const cfg = key ? taxYears[key] : null;
   if (!beforeSetUp(ym, cfg)) return '';

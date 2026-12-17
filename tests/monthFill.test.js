@@ -524,9 +524,10 @@ describe('the month in the box before its own tax year\'s set-up: refused at Cal
     // nothing received before the set-up: nothing to record, and how to set the year up again if there was
     expect(refusedMonthWords(history, '2026-09', { '26/27': { ...oct, grossIncomeToDate: 0, taxPaidToDate: null } }, ty)).toBe('September 2026 comes before your 2026/27 set-up: you set the year up from October 2026 with nothing received before then. If you did draw from your pension in September 2026, set the year up again from an earlier month (Tax Years, Reconfigure via Wizard), then press Calculate with that month in the box.');
   });
-  it('a month already recorded: refused as before, in the same words', () => {
-    expect(refusedMonthWords(history, '2026-10', { '26/27': oct }, ty)).toBe('October 2026 already has a saved decision. Delete it from the History tab first to recalculate.');
-    expect(refusedMonthWords([{ date: '2026-10' }], '2026-10')).toBe('October 2026 already has a saved decision. Delete it from the History tab first to recalculate.');
+  it('a month already recorded: refused, said with the first month after it with no record; deleting is never the way offered', () => {
+    expect(refusedMonthWords([{ date: '2026-10' }], '2026-10')).toBe('October 2026 is recorded already: its figures are on History. The first month after it with no record is November 2026.');
+    expect(refusedMonthWords([{ date: '2026-10' }, { date: '2026-12', paidAhead: true }], '2026-10')).toBe('October 2026 is recorded already: its figures are on History. The first month after it with no record is January 2027.');
+    expect(refusedMonthWords(history, '2026-10', { '26/27': oct }, ty)).not.toMatch(/Delete/);
   });
   it('from November, the fill takes September with its share like the months before it, so the year\'s totals hold', () => {
     const o = fillOffer(history, '2026-11', { taxYears: { '26/27': oct }, taxYearOf: ty });

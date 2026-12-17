@@ -11,7 +11,7 @@
  * functions through installMonthlyEntryHandlers.
  */
 import { platformBoxes, splitFromPlatform, prefillFromHistory, prefillFromHeld, prefillNote, enteredBlock, isaPrefillOf } from '../services/MonthlyEntry.js';
-import { monthToRecord } from '../services/YearPlan.js';
+import { firstMonthNotRecorded } from '../services/YearPlan.js';
 import { CONTRACT_IDS } from '../services/DecisionOverlay.js';   // the ways that pay by contract (a gilt ladder): total and cash only
 
 export const ENTRY_MODE_KEY = 'pt.entryMode';
@@ -190,15 +190,17 @@ export function prefillMonthlyEntry(history, opts) {
 }
 
 /**
- * The entry card opened on a plan (7.12.0): the month box set to the one month to record (YearPlan.monthToRecord — the month
- * the simple view's home and Month by month name), then the boxes filled for it. With nothing to record the box is left as
- * it is. The "already been made" tick starts off (the month it moved belongs to the card as it was before).
+ * The entry card opened on a plan (7.12.0): the month box set to the first month with no record (YearPlan.firstMonthNotRecorded:
+ * the one month to record, or, where this month and later are recorded already, the first month after them), then the boxes
+ * filled for it. The "already been made" tick starts off (the month it moved belongs to the card as it was before).
  */
 export function openMonthlyEntry(history, opts) {
   // the card opens afresh on this plan: "This month's payment has already been made" is off, with no note, until it is ticked
   // here (a tick left from the plan open before would mark this plan's record paid ahead, and its note name that plan's month)
   { const tick = el('entryPaidThisMonth'); if (tick) tick.checked = false; const note = el('entryPaidNote'); if (note) note.textContent = ''; }
-  const t = monthToRecord({ decisionTool: { history: Array.isArray(history) ? history : [] } }, thisMonth());
+  // the first month with no record (YearPlan.firstMonthNotRecorded): the one month to record, or, where this month and the next
+  // are recorded already (a record made with "this month's payment has already been made"), the first month after them
+  const t = { month: firstMonthNotRecorded({ decisionTool: { history: Array.isArray(history) ? history : [] } }, thisMonth()) };
   // the box moved: tell the form, so the line under Calculate names the same month as the box (7.12.0 round 3, walker 10:
   // "Press Calculate to work out November 2026" beside a box set to October); an input event, so nothing is filled twice
   if (t.month && t.month !== (el('entryMonth') && el('entryMonth').value)) { setVal('entryMonth', t.month); const b = el('entryMonth'); if (b) b.dispatchEvent(new Event('input', { bubbles: true })); }

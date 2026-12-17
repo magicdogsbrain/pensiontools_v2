@@ -14,7 +14,7 @@ import { enginePlanOf } from '../src/reading/gather.js';
 import { stressTestStrategy } from '../src/strategies/stressTest.js';
 import { lockedShortOf } from '../src/services/PlanCommit.js';
 import { pricedWords, pricedTableWords, lockRunSettingsOf } from '../src/reading/lockFromToday.js';
-import { lockRefusalWords, LOCK_NOT_LOCKED, installLockFromStress } from '../src/ui/lockFromStressUi.js';
+import { lockRefusalWords, lockCannotWords, LOCK_NOT_LOCKED, installLockFromStress } from '../src/ui/lockFromStressUi.js';
 import { lockFitWords } from '../src/ui/plannerWords.js';
 import { fromHereCannotWords } from '../src/ui/fromHereUi.js';
 import { testTodayAnswerOf } from '../src/ui/testTodayView.js';
@@ -108,15 +108,24 @@ describe('a ladder today\'s figures cannot buy is still refused, in the one shar
   const POOR = kimBeforeLock({ pension: { bonds: 500000, cash: 20000 } });
   const B = today(POOR);
   const R = lockKim(POOR);
-  it('refused: nothing written, and the words are the sentence every page says it in', () => {
+  it('refused: nothing written; the words say the cost as every page does, what is missing and where to enter it', () => {
     expect(B.T.drawing).toBe(true);
     expect(B.one.r.affordable).toBe(false);
     expect(R.P.ok).toBe(false);
     expect(R.P.errors.plan).toBe('unaffordable');
     expect(R.plan).toBe(POOR);
     expect(R.run.r.reason).toBe(B.one.r.reason);
-    expect(lockRefusalWords(R.run, R.P.fit)).toBe(LOCK_NOT_LOCKED + ' ' + fromHereCannotWords({ reason: R.run.r.reason }));
-    expect(lockRefusalWords(R.run, R.P.fit)).toBe(LOCK_NOT_LOCKED + ' ' + B.a.cannot);
+    const W = lockRefusalWords(R.run, R.P.fit);
+    expect(W).toBe(LOCK_NOT_LOCKED + ' ' + lockCannotWords({ reason: R.run.r.reason }));
+    // (F1b) the cost in the words every page says it in; then what is missing and where each figure is entered; no "chance"
+    const cost = fromHereCannotWords({ reason: R.run.r.reason }).split('. So it cannot be bought')[0];
+    expect(W.startsWith(LOCK_NOT_LOCKED + ' ' + cost + '. ')).toBe(true);
+    const short = /(£[\d,]+) more than/.exec(R.run.r.reason)[1];
+    expect(W).toContain('The pension is ' + short + ' short of it.');
+    expect(W).toContain('under Settings, Your pot');
+    expect(W).toContain('under Your income shape');
+    expect(W).toContain('under Income strategy');
+    expect(W).not.toMatch(/chance/);
   });
   it('the button on Stress settings says it, and nothing is committed', async () => {
     const asked = [], committed = [];
@@ -128,7 +137,7 @@ describe('a ladder today\'s figures cannot buy is still refused, in the one shar
     });
     await w.lockPlanFromStress();
     expect(committed).toHaveLength(0);
-    expect(text(asked[1])).toBe(LOCK_NOT_LOCKED + ' ' + B.a.cannot);
+    expect(text(asked[1])).toBe(LOCK_NOT_LOCKED + ' ' + lockCannotWords({ reason: R.run.r.reason }));
   });
   it('a plan not in its drawing years is refused in the words it always was', () => {
     const fit = { ladder: true, cost: 600000, pots: 500000, short: 100000, isa: false, reason: null, stopped: false };

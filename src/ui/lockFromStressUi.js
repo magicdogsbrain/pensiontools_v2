@@ -26,8 +26,23 @@ import { fromHereCannotWords } from './fromHereUi.js';
  */
 export const LOCK_NOT_LOCKED = 'Your plan was not locked.';
 export function lockRefusalWords(run, fit) {
-  if (run && run.basis && run.basis.fromToday) return LOCK_NOT_LOCKED + ' ' + fromHereCannotWords({ reason: run.r && run.r.reason });
+  if (run && run.basis && run.basis.fromToday) return LOCK_NOT_LOCKED + ' ' + lockCannotWords({ reason: run.r && run.r.reason });
   return lockFitWords(fit);
+}
+
+/**
+ * (F1b) The lock's own words for a way that cannot be bought on the day's figures: the cost as every page says it
+ * (fromHereCannotWords), then what is missing (the pension short of the cost) and where each figure that could close it is
+ * entered on Settings: what you hold (Your pot), the income and its years (Your income shape), the way (Income strategy).
+ * Never "no chance to show": a lock shows no chance. A reason that is not a cost is said as every page says it.
+ */
+export function lockCannotWords({ reason = '', wayName = '' } = {}) {
+  const r = String(reason || '').trim().replace(/\.$/, '');
+  if (!/\bcosts?\b/.test(r)) return fromHereCannotWords({ reason, wayName });
+  const short = /(£[\d,]+) more than/.exec(r);
+  return (wayName ? wayName + ' buys' : 'This way of drawing buys') + ' its income with the pension at the start. On these figures, ' + r + '. '
+    + (short ? 'The pension is ' + short[1] + ' short of it. ' : '')
+    + 'You can enter what you hold under Settings, Your pot, if it is more than these figures; lower the income or the years under Your income shape; or choose another way of drawing under Income strategy. Then lock the plan.';
 }
 
 /** What a waiting change came to (settingsAutosave.js flush): these let the lock go on. */

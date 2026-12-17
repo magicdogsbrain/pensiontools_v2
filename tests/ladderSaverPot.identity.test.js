@@ -130,7 +130,7 @@ const MOVED_BEFORE_F1B = ({
 });
 
 // (F1b) a quarter of each payment tax-free: the ladder buys the smaller withdrawal, so it costs less and more is left over
-export const MOVED = Object.freeze(F1B.nameMoves({ ...MOVED_BEFORE_F1B }, F1B.TAX_FREE, ['ladder.lasts'], F1B.TAX_FREE_LASTS));
+export const MOVED = Object.freeze(F1B.nameMoves(F1B.nameMoves({ ...MOVED_BEFORE_F1B }, F1B.TAX_FREE, ['ladder.lasts'], F1B.TAX_FREE_LASTS), F1B.PAYMENTS, ['own.lasts', 'ladder.lasts'], F1B.PAYMENTS_HELD));
 
 describe('the corpus', () => {
   it('every plan here was read on 7.26.1 too', () => { expect(Object.keys(BEFORE).sort()).toEqual(CASES.map((c) => c.name).sort()); });

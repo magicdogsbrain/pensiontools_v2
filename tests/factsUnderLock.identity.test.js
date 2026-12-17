@@ -137,6 +137,8 @@ F_MOVES.push([F6, 'timeline', ['walk households-a.json finalsalary 0', 'walk hou
 F_MOVES.push([F6, 'review', ['walk households-a.json finalsalary 0', 'walk households-a.json home 0']]);
 // (F1b) the income step names the prices it is in, in the same words on every page
 F_MOVES.push([F1B.PRICES, 'review', F1B.PRICES_ALL]);
+// (F1b) a plan read as what is held, dated before today, is priced from today: the payments left in today's tax year
+F_MOVES.push([F1B.PAYMENTS, 'income', F1B.PAYMENTS_HELD]);
 function movedOf() {
   const out = Object.fromEntries(Object.entries(MOVED_BEFORE).map(([k, v]) => [k, { ...v }]));
   for (const [why, key, names] of F_MOVES) for (const n of names) { out[n] = out[n] || {}; out[n][key] = out[n][key] ? out[n][key] + '; and ' + why : why; }

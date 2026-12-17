@@ -118,7 +118,7 @@ const BEFORE = read(FIXTURE);
 export const A_MOVED = Object.freeze({});
 
 /** (F1b) a quarter of each payment tax-free: a way that buys its income buys the smaller withdrawal, so more is left over. */
-const F1B_MOVED = Object.freeze(F1B.nameMoves({}, F1B.TAX_FREE, ['ladder', 'bought'], F1B.TAX_FREE_LASTS));
+const F1B_MOVED = Object.freeze(F1B.nameMoves(F1B.nameMoves({}, F1B.TAX_FREE, ['ladder', 'bought'], F1B.TAX_FREE_LASTS), F1B.PAYMENTS, ['lasts', 'ladder', 'bought'], F1B.PAYMENTS_HELD));
 
 /** Part B: the locked plans whose statements move, with the readings and why. */
 const B4 = 'the Stress tester\'s starting balances: the pots the plan was locked with, no "Edit them"';

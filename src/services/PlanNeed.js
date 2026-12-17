@@ -8,7 +8,7 @@
  *
  * Pure: no storage, no DOM; the clock only as `now`.
  */
-import { deriveTiming, isaAtRetirementOf, year0MonthsOf, year0SpMonthsOf } from './PlanTiming.js';
+import { deriveTiming, isaAtRetirementOf, year0MonthsOf, year0SpMonthsOf, firstYearPaymentsOf } from './PlanTiming.js';
 import { planAsSeenFromToday, runPositionOf, spPaidBefore } from './PlanFromToday.js';
 import { spTaxYearFirstRatio } from '../utils/StatePensionUtils.js';
 import { monthsOf, spIn } from './PaidYear.js';
@@ -121,7 +121,9 @@ export function planNeedOf(settings, cfg, { startAge, now, maxYears = 45 } = {})
   // (the months gone are read on this run's own clock, `now`, as the timing is: a config built on another clock — the
   // planner's, which passes none — carries that clock's month, R5)
   const monthsGone = lived > 0 ? runPositionOf(settings, timing).monthsIntoYear : 0;
-  const y0 = lived > 0 ? 12 - monthsGone : year0MonthsOf(timing, settings.potsAsOf && typeof settings.potsAsOf === 'object' ? settings.potsAsOf : null);
+  // (F1b) from the later of the pots' month and the first month the plan pays (PlanTiming.firstYearPaymentsOf, the one reader)
+  const y0 = firstYearPaymentsOf(settings, timing.firstTaxYear + lived,
+    lived > 0 ? 12 - monthsGone : year0MonthsOf(timing, settings.potsAsOf && typeof settings.potsAsOf === 'object' ? settings.potsAsOf : null));
   const y0Sp = spAnnual > 0 && spStartYear === 0 ? year0SpMonthsOf(settings.spStartDate, timing.firstTaxYear + lived, y0) : null;   // the State Pension's months of it
   // The share of its first tax year the State Pension is paid in, in whole months (ruling C; StatePensionUtils
   // spTaxYearFirstRatio): a part year 0's own months when it starts in one (one already being paid pays every month of it),

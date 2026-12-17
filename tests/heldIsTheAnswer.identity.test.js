@@ -164,6 +164,9 @@ if (process.env.UPDATE_HELD_BEFORE === '1') {
 
   // (F1b) the income step names the prices it is in, in the same words on every page
   nameMove(F1B.PRICES, 'review', F1B.PRICES_ALL);
+  // (F1b) a plan read as what is held, dated before today, is priced from today: the payments left in today's tax year
+  nameMove(F1B.PAYMENTS, 'fromHere', F1B.PAYMENTS_HELD);
+  for (const k of ['lead', 'opening', 'stress']) nameMove(F1B.PAYMENTS, k, ['corpus 18-moved-to-new-plan-next.json', 'stored successor.json']);
 
   describe('a plan whose test today is not on what is held reads exactly as 7.31.0 read it', () => {
     for (const c of CASES) {

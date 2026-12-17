@@ -220,6 +220,7 @@ function movedOf() {
   F1B.nameMoves(m, F1B.TAX_FREE, ['ladder.now.review', 'ladder.after.review'], F1B.TAX_FREE_LADDER);
   F1B.nameMoves(m, F1B.TAX_FREE, ['ladder.now.lasts', 'ladder.after.lasts'], F1B.TAX_FREE_LASTS);
   F1B.nameMoves(m, F1B.MONTH, ['own.month.d', 'own.month.record'], F1B.MONTH_LOCKED);
+  F1B.nameMoves(m, F1B.PAYMENTS, ['own.now.lasts', 'ladder.now.lasts'], F1B.PAYMENTS_HELD);
   return Object.freeze(m);
 }
 export const MOVED = movedOf();

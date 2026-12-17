@@ -29,7 +29,7 @@ import { defaultTaxYearConfig } from '../models/TaxYear.js';
 import { decisionSettingsChecksum } from './PlanCommit.js';
 import { tentGlideForSettings } from './GlidepathService.js';
 import { deriveTiming, decisionAnchorYear, stoppedWorkOf } from './PlanTiming.js';
-import { runPositionOf } from './PlanFromToday.js';
+import { potsYearOf } from './PlanFromToday.js';
 import { planStatePensionInfo } from '../reading/setUpStatePension.js';
 import { strategyOf } from './PlanFromSeed.js';
 import { spendingSmileFactor } from './SpendingModel.js';
@@ -169,7 +169,7 @@ export function monthInputsOf(plan, { now = new Date() } = {}) {
   const history = [...(Array.isArray(dt.history) ? dt.history : [])].sort((a, b) => String(a.date).localeCompare(String(b.date)));
   const taxYears = isObj(dt.taxYears) ? clone(dt.taxYears) : {};
   let potsYear = 0;
-  try { potsYear = runPositionOf(stressSettings, deriveTiming(stressSettings)).elapsedYears; } catch { potsYear = 0; }
+  try { potsYear = potsYearOf(stressSettings, deriveTiming(stressSettings, now), now, plan); } catch { potsYear = 0; }
   const b = beforeOf(plan);
   const floor = b && BEFORE_KINDS.includes(b.kind) ? b.from : null;
   const ceiling = closedAtOf(plan);

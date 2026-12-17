@@ -9,10 +9,23 @@
  *   TAX_FREE the plan takes a quarter of each pension payment tax-free: on a way that buys its income the step before tax is
  *            the smaller withdrawal that gives the same income after tax, as Pots & Valves already took it, so the ladder
  *            costs less and more is left over
+ *   PAYMENTS (item 2: tests/paymentsLeft.test.js) a plan not locked whose figures are what is held, dated before today, is
+ *            priced from today: its first year counts the payments left in today's tax year, never the months between the
+ *            figure's day and today, nor a tax year that has ended
  */
 export const PRICES = 'the income step names the prices it is in as "at April <year> prices", the same words on every page';
 export const MONTH = 'the plan\'s month on a gilt ladder is said in the tax year\'s money, from the pension before tax, and after tax';
 export const TAX_FREE = 'a quarter of each payment is tax-free: a way that buys its income buys the smaller withdrawal that gives the same income after tax';
+
+export const PAYMENTS = 'priced from today: the first year counts the payments left in today\'s tax year, never months before today';
+
+/**
+ * The plans not locked whose figures are a What you hold list dated before 12 December 2026, the day they are read: two
+ * dated September 2026 (the first year now counts the 4 payments December to March, not the 7 from September), and two dated
+ * March 2025 on a plan stopped in 2023 (the run no longer re-lives 2025/26 from 64 for 28 years: it is the 4 payments left in
+ * 2026/27 and 27 years from 65).
+ */
+export const PAYMENTS_HELD = Object.freeze(['corpus 12-lumpy-db-gia.json', 'corpus 18-moved-to-new-plan-next.json', 'stored saved-list.json', 'stored successor.json']);
 
 /** Adds `why` to each plan's readings `keys` in `moved` ({ name: { key: why } }), joined to any reason already named. */
 export function nameMoves(moved, why, keys, names) {

@@ -105,6 +105,24 @@ export function year0MonthsOf(timing, position = null) {
   return m >= 4 ? 16 - m : 4 - m;
 }
 /**
+ * (F1b) The payments the run's first tax year has: ONE reader for every run (the Stress tester, From here, the Review, the plan
+ * document, the lock's pricing, and through them Monthly Entry). They run from the later of the month the pots belong to
+ * (`fromPots`: the months of that tax year paid before the pots were counted, as year0MonthsOf or the run's position gives
+ * them) and the first month the plan pays: the month work stops when the plan says one in that tax year (a person who stops
+ * in March has one payment of that tax year, March). A plan that stops in a later tax year pays nothing in this one only
+ * through its own timing (year0MonthsOf); here it is left whole. Whole months, 1–12.
+ * @param {object} settings  the plan's settings (`stoppedWork`)
+ * @param {number} taxYear   the run's first tax year (2026 is 2026/27)
+ * @param {number} fromPots  the months the year has from the pots' month (12 a whole year)
+ */
+export function firstYearPaymentsOf(settings, taxYear, fromPots) {
+  const n = Math.max(1, Math.min(12, Math.round(+fromPots || 12)));
+  const stop = stoppedWorkOf(settings);
+  if (!stop || !(+taxYear > 0) || taxYearOfMonth(stop) !== +taxYear) return n;
+  const m = +stop.slice(5, 7);
+  return Math.min(n, m >= 4 ? 16 - m : 4 - m);
+}
+/**
  * The months of a part year 0 (`months` of them, fewer than 12, year0MonthsOf) the State Pension pays, in whole months as
  * the year's own months are counted: a State Pension already being paid in the first of them (its date in that month or
  * before, an earlier tax year included) pays every one; one that starts later in the year pays from its month to March; one

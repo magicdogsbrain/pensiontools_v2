@@ -15,6 +15,7 @@
  *   - the plans named in MOVES, each with why, and only the readings it names. Every person and figure is made up.
  */
 import { describe, it, expect } from 'vitest';
+import { spDayAgeAsBefore } from './helpers/spDayAgeAsBefore.js';
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -130,6 +131,8 @@ const HELD_WHY = 'tested from today on what is held: This period now reads the o
  * The plans that move, each with why and which readings (only those may move, and at least one does). A plan moved for a count
  * of one future said the words "1 pay"/"1 fall" on the join (`one`); one moved for This period is tested on what is held.
  */
+// (7.36.0, not-fixed item 1, held to tests/planMonthOneFigure.test.js and tests/knownList.identity.test.js)
+const MONTH_7360_WHY = 'a gilt ladder with months of this tax year gone by with no record: the Review’s strip says the plan’s month as the year over its twelve payments';
 const SP_PAID_WHY = 'a State Pension already being paid is said "has been paid since" on the Review’s life line, with the age it started';
 export const MOVES = Object.freeze({
   'alex pots-and-valves': { why: ALEX_WHY, readings: SLEEVE, sleeve: true },
@@ -139,9 +142,9 @@ export const MOVES = Object.freeze({
   'walk households-a.json unmarried 1': { why: ONE_WHY, readings: ['review', 'fromHere'], one: true },
   'walk savers.json onCourse 0': { why: ONE_WHY, readings: ['review', 'fromHere'], one: true },
   'corpus 03-gilt-ladder-locked.json': { why: HELD_WHY, readings: ['thisPeriod'], held: true },
-  'corpus 13-stopped-drawing-since.json': { why: HELD_WHY, readings: ['thisPeriod'], held: true },
-  'walk households-a.json locked 0': { why: HELD_WHY, readings: ['thisPeriod'], held: true },
-  'walk households-b.json ladder 1': { why: HELD_WHY, readings: ['thisPeriod'], held: true },
+  'corpus 13-stopped-drawing-since.json': { why: HELD_WHY + '; ' + MONTH_7360_WHY, readings: ['thisPeriod', 'review'], held: true },
+  'walk households-a.json locked 0': { why: HELD_WHY + '; ' + MONTH_7360_WHY, readings: ['thisPeriod', 'review'], held: true },
+  'walk households-b.json ladder 1': { why: HELD_WHY + '; ' + MONTH_7360_WHY, readings: ['thisPeriod', 'review'], held: true },
   // moved by a later change of the same release (held to tests/knownList.identity.test.js): the Review's life line
   'walk households-a.json apart 0': { why: SP_PAID_WHY, readings: ['review'] },
   'walk households-a.json unmarried 0': { why: SP_PAID_WHY, readings: ['review'] },
@@ -170,7 +173,8 @@ if (process.env.UPDATE_SLEEVE_BEFORE === '1') {
       const named = MOVES[c.name];
       it(c.name + (named ? ' (moves: ' + named.why + ')' : ''), async () => {
         const was = BEFORE[c.name];
-        const now = digestsOf(await readingsOf(c.plan));
+        // (7.36.0, not-fixed item 3) a saved State Pension date's age on its day said as the join said it (words only)
+        const now = digestsOf(spDayAgeAsBefore(c.plan, NOW)(await readingsOf(c.plan)));
         if (named && named.sleeve) expect(sleeveRecords(c.plan), 'its records keep gold and trend').toBe(true);
         if (named && named.one) expect(was.one, 'the join said "1 pay" or "1 fall"').toBe(true);
         if (named && named.held) expect(onHeld(c.plan), 'tested on what is held').toBe(true);

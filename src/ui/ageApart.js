@@ -6,8 +6,9 @@
 import { ageSourceOf } from '../services/PlanTiming.js';
 import { budgetAgesKnown } from '../services/BudgetModel.js';
 import { dayText } from '../reading/format.js';
+import { todayOf } from '../reading/clock.js';
 
-export function ageApartWords(scenario, { now = new Date() } = {}) {
+export function ageApartWords(scenario, { now = todayOf() } = {}) {
   const s = scenario && scenario.stressTool && scenario.stressTool.settings;
   const b = scenario && scenario.budgetTool && scenario.budgetTool.settings;
   if (!s || !b || !budgetAgesKnown(b)) return '';
@@ -18,4 +19,13 @@ export function ageApartWords(scenario, { now = new Date() } = {}) {
   return 'Two ages are given that do not fit each other: ' + plan.age + ' here (given on ' + dayText(plan.asOf) + ') and '
     + budget.age + ' on the Budget page (given on ' + dayText(budget.asOf) + '). The plan uses ' + used.age
     + ', the one given later. You can change either so they agree.';
+}
+
+/** (F1b) The Timing card's line (#tmAgeApart): the two ages named when they do not fit each other, else hidden. */
+export function paintAgeApart(el, scenario, now = todayOf()) {
+  if (!el) return;
+  let w = '';
+  try { w = scenario ? ageApartWords(scenario, { now }) : ''; } catch (e) { w = ''; }
+  el.textContent = w;
+  el.style.display = w ? 'block' : 'none';
 }

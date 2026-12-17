@@ -4219,7 +4219,7 @@
 
     // Simulation access for optimisation — THROUGH the strategy registry (Phase B rule:
     // no tool reaches around the interface). The optimiser runs the plan's own strategy.
-    import { getStrategy } from './src/strategies/registry.js'; import { monthReadingOf } from './src/reading/month.js'; import { ladderMonthContextOf, ladderMonthOfYear } from './src/reading/planPrices.js'; import { ageApartWords } from './src/ui/ageApart.js'; import { strategyOf as planStrategyOf } from './src/storage/ScenarioRepository.js';   // this month, the one gatherer both views use (step F5, lead4.md D17)
+    import { getStrategy } from './src/strategies/registry.js'; import { monthReadingOf } from './src/reading/month.js'; import { ladderMonthContextOf } from './src/reading/planPrices.js'; import { paintAgeApart } from './src/ui/ageApart.js'; import { strategyOf as planStrategyOf } from './src/storage/ScenarioRepository.js';   // this month, the one gatherer both views use (step F5, lead4.md D17)
     import { tagPortfolio, allocationFromTags, mixFromFunds } from './src/services/PortfolioTagger.js';   // the mix a funds list makes, lifted pure (6.41.0)
     import { searchFunds as searchFundsIn } from './src/services/FundCatalogue.js';   // the fuzzy fund search, lifted pure (6.41.0)
     import { documentRunOf, lockWrite, unlockWrite, documentWrite, lockReadingOf, LOCK_REFUSALS } from './src/ui/lockWrite.js'; import { momentOf } from './src/reading/clock.js';   // the one lock and unlock (step F5, lead4.md D18); stamped with the moment
@@ -4253,10 +4253,9 @@
     // State Pension date validation (guards against entering a date of birth)
     import { validateStatePensionDate, spSimConfigFromSettings } from './src/utils/StatePensionUtils.js';
     import { ladderPosition, taxYearOf, borrowedFloorStatus, documentLadder, ladderForDisplay, firstRungOf, ladderMonthAdvice, ladderCheckWords, startsOnOf, setUpAgainstPlanWords } from './src/services/LadderPosition.js'; import { TAKEN_LABELS } from './src/reading/takenThisYear.js';
-    import { workStoppedOf } from './src/services/PlanTiming.js';   // (F1b) the lock's refusal: "when you stop" only while work has not stopped
-    import { deriveTiming, migrateTiming, describeTiming, taxYearLabel, planYearOf, taxYearStartOf, decisionAnchorYear, staleDraft, staleDraftMessage, startYearChoices, stoppedWorkOf, taxYearOfMonth } from './src/services/PlanTiming.js';
+    import { workStoppedOf, deriveTiming, migrateTiming, describeTiming, taxYearLabel, planYearOf, taxYearStartOf, decisionAnchorYear, staleDraft, staleDraftMessage, startYearChoices, stoppedWorkOf, taxYearOfMonth } from './src/services/PlanTiming.js';
     import { recordMovesOf, RECORD_MOVE_WORDS } from './src/services/PlanRuleWords.js';   // History: what the plan's rule did, as the live month reads it (step F5)
-    import { installStopMonth, stopMonthFromForm, paintStopMonth, wizardSettingsOf, partnerPlanSettingsOf, WIZARD_END_AGE, recordBeforeStart, recordYearLabel as recordYearLabelFor, recordSourceWords, yearRowHtml, firstSetUpPlanYear, potsDayOf, planVsActualWords } from './src/ui/planStartUi.js';   // when the plan's income starts (6.51.0)
+    import { installStopMonth, stopMonthFromForm, paintStopMonth, wizardSettingsOf, partnerPlanSettingsOf, WIZARD_END_AGE, recordBeforeStart, recordYearLabel as recordYearLabelFor, recordSourceWords, yearRowHtml, ladderMonthsOf, firstSetUpPlanYear, potsDayOf, planVsActualWords } from './src/ui/planStartUi.js';   // when the plan's income starts (6.51.0)
     import { installLockedStart, startLaterOfActive, fillPlanStart, fillPlanBounds, decisionPotsYear, stressLockBannerHtml, plansInListOrder, planListDesc, decisionLockBannerHtml, planDocumentMay, planDocumentEmptyHtml, paintPlanDocumentTools, planNoticeHtml, drawClosedTransition, taxYearTabsFor, closedTimingSummary } from './src/ui/lockedStartUi.js';   // a locked plan's stop month (6.53.0); "Move to a new plan" and a closed plan (6.56.0, src/ui/planCloseUi.js)
     import { planExportFileName, planExportJson } from './src/services/PlanExport.js';
     import { guardrailOf, potRecordOf, recordIsaOf, guaranteeSaid } from './src/services/PlanDocument.js';
@@ -7544,9 +7543,7 @@
       if (paint !== window._tmPaint) return;
       summary = paintStopMonth(document, t, s, closed);   // the month box's label and warning
       if (sumT.mode === 'future' && sumT.yearsToStart > 0) summary += ' Gilt ladders are priced at the plan\'s one yield as a guide — the rungs are bought at retirement; the plan is priced on the pots at retirement.';
-      // (F1b) the age here and the Budget page's, when they do not fit each other: one line naming both (src/ui/ageApart.js)
-      { const ap = g('tmAgeApart'); if (ap) { let w = ''; try { w = sc ? ageApartWords(sc, { now: todayOf() }) : ''; } catch (e) { w = ''; } ap.textContent = w; ap.style.display = w ? 'block' : 'none'; } }
-      g('tmSummary').innerHTML = markWithin(String(summary).replace(/&/g, '&amp;').replace(/</g, '&lt;'), [[/(?:stop work|retire|stopped work) in ([A-Z][a-z]+ \d{4})/, 'stop.month'], [/ at \d+, (\d+ years?(?: \d+ months?)?|\d+ months?) away/, 'yearsToGo'], [/Plan runs to age (\d+)/, 'plan.endAge'], [/State Pension from (\d{1,2} [A-Z][a-z]+ \d{4})/, 'statePension.start']]);   // marked for the parity sweep (lead4.md G1)
+      paintAgeApart(g('tmAgeApart'), sc, todayOf()); g('tmSummary').innerHTML = markWithin(String(summary).replace(/&/g, '&amp;').replace(/</g, '&lt;'), [[/(?:stop work|retire|stopped work) in ([A-Z][a-z]+ \d{4})/, 'stop.month'], [/ at \d+, (\d+ years?(?: \d+ months?)?|\d+ months?) away/, 'yearsToGo'], [/Plan runs to age (\d+)/, 'plan.endAge'], [/State Pension from (\d{1,2} [A-Z][a-z]+ \d{4})/, 'statePension.start']]);   // marked for the parity sweep (lead4.md G1)
       // The first income step starts when the plan starts.
       if (Array.isArray(window._ssIncomeSteps) && window._ssIncomeSteps.length) window._ssIncomeSteps[0].fromAge = t.shapeAgeNow;
       updateDurationHint(); paintDbStart(document, window._ssTiming);   // the start age is known now: the final-salary age box and its words
@@ -7839,10 +7836,7 @@
           if (!shown.plan) return null;
           planState.ladderPos = { key, plan: shown.plan, source: shown.source };
         }
-        // (F1b) the month in this tax year's money with its labels (src/reading/planPrices.js), as the Review and the month say it
-        let month = null; try { const sc = await getActiveScenarioAsync(); month = sc ? ladderMonthContextOf(sc, taxYearOf(today)) : null; } catch (e) { month = null; }
-        return ladderPosition(planState.ladderPos.plan, {
-          ...(month ? { month } : {}),
+        let month = null; try { const sc = await getActiveScenarioAsync(); month = sc ? ladderMonthContextOf(sc, taxYearOf(today)) : null; } catch (e) { month = null; } return ladderPosition(planState.ladderPos.plan, { ...(month ? { month } : {}),
           today, potsDay: potsDayOf(settings, { lockedAt: locked ? locked.doc.lockedAt : ((await getDecisionSettingsAsync().catch(() => ({}))) || {}).lockedAt, now: todayOf() }),   // a first year begun before the pots' day: over twelve months (6.51.0)
           cashBalance: extra && extra.cashBalance != null ? extra.cashBalance : null,
           drawnThisYear: extra && extra.drawnThisYear != null ? extra.drawnThisYear : null, records: await getHistoryAsync({ sortDesc: false, limit: 500 }).catch(() => []),   // with nothing typed, the months recorded this tax year (7.12.0)
@@ -11500,23 +11494,17 @@
           (byYear[y] = byYear[y] || []).push(h);
         }
         const firstSetUpYear = firstSetUpPlanYear(taxYears, anchor);   // the year that may be a part year (6.51.0: not always year 0)
-        // (F1b) on a gilt ladder the plan's month is its ladder's, in each tax year's money: the one reader Monthly Entry and the
-        // Review say it from (src/reading/planPrices.js ladderMonthOfYear)
-        let sc = null; try { sc = await getActiveScenarioAsync(); } catch (e) { sc = null; }
-        let rows = '', ladderWords = null;
+        const lad = ladderMonthsOf(await getActiveScenarioAsync().catch(() => null), byYear);   // (F1b) a gilt ladder's month a year (planStartUi.js)
+        let rows = '';
         for (const y of Object.keys(byYear).map(Number).sort((a, b) => a - b)) {
           const plan = por.drawdown[y];   // a year lived before the lock: the draw only (6.51.0); a part year on its own months (planStartUi.yearRowHtml)
-          const k = String(byYear[y][0].taxYear || ''), ty = /^\d{2}\/\d{2}$/.test(k) ? 2000 + parseInt(k.slice(0, 2), 10) : null;
-          let lm = null; try { lm = sc && ty != null ? ladderMonthOfYear(sc, ty) : null; } catch (e) { lm = null; }
-          if (lm) ladderWords = lm.words;
-          if (plan) rows += yearRowHtml(y, byYear[y], plan, taxYears[byYear[y][0].taxYear] || null, firstSetUpYear, gbp, lm);
+          if (plan) rows += yearRowHtml(y, byYear[y], plan, taxYears[byYear[y][0].taxYear] || null, firstSetUpYear, gbp, lad.of(y));
         }
         if (!rows) { box.innerHTML = ''; return; }
         const pvaWords = planVsActualWords(por, lockedAt, ukDay);   // the lock's date, or when a move of the start wrote it again (6.53.0)
         box.innerHTML = '<div class="settings-section" style="margin-bottom:14px;">'
           + '<div class="section-title">Plan vs actual <span style="font-weight:normal;font-size:12px;color:var(--text-muted);">' + pvaWords.head + '</span></div>'
-          + (ladderWords ? '<p class="hint" style="margin:0 0 6px;">The plan\'s month is its ladder\'s, from your pension before tax, in each tax year\'s money: the plan\'s figures are ' + ladderWords + ', raised with prices since.</p>' : '')
-          + '<div class="table-scroll-container"><table><thead><tr><th>Plan year</th><th>Planned from your pension (before tax)</th><th>Taken from your pension (before tax)</th><th>Planned tax/yr</th><th>Actual tax pace</th><th>Planned ISA left</th></tr></thead><tbody>'
+          + lad.hint + '<div class="table-scroll-container"><table><thead><tr><th>Plan year</th><th>Planned from your pension (before tax)</th><th>Taken from your pension (before tax)</th><th>Planned tax/yr</th><th>Actual tax pace</th><th>Planned ISA left</th></tr></thead><tbody>'
           + rows + '</tbody></table></div>'
           + '<p class="hint" style="margin-top:6px;">' + pvaWords.foot + '</p></div>';
       } catch (e) { box.innerHTML = ''; }

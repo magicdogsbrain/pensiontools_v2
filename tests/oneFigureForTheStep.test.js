@@ -24,7 +24,7 @@ import { takenOfTarget } from '../src/services/BeforeTax.js';
 import { takeBasisOf } from '../src/ui/heldTest.js';
 import { reviewBaseOf } from '../src/services/Review.js';
 import { planPricesOf, pricesForTaxYear, ladderMonthOfYear } from '../src/reading/planPrices.js';
-import { yearRowHtml } from '../src/ui/planStartUi.js';
+import { yearRowHtml, ladderMonthsOf } from '../src/ui/planStartUi.js';
 import { stressTestStrategy } from '../src/strategies/stressTest.js';
 
 const LOCK = new Date(2026, 8, 14, 12, 0, 0);
@@ -141,6 +141,10 @@ describe('History’s Plan vs actual: the plan’s month from the same reader, w
       expect(Math.round(por.drawdown[y].sippDraw / (por.drawdown[y].months || 12))).not.toBe(want);
     }
     expect(Math.round(ladderMonthOfYear(L, 2027).monthly)).toBe(1827);
+    // the page reads each plan year's month through ladderMonthsOf, with the line that says which prices
+    const lad = ladderMonthsOf(L, { 0: [{ taxYear: '26/27' }], 1: [{ taxYear: '27/28' }] });
+    expect(Math.round(lad.of(1).monthly)).toBe(1827);
+    expect(lad.hint).toContain('from your pension before tax, in each tax year');
   });
   it('£100 less from the pension in a month when other income covered it is not said as a shortfall', () => {
     const L = locked();

@@ -463,7 +463,7 @@ describe('the document, the plan of record and the household read the offset', (
     // §6 decision 7): a lived row used to be left out; it is now compared on the draw against the plan's own figure for the
     // year, and its tax and ISA show "—" — never £0, because the pots at that year's start were never entered.
     // (6.53.0: the row is planStartUi.yearRowHtml, which hands a lived year to livedYearRowHtml.)
-    expect(INDEX_HTML).toMatch(/if \(plan\) rows \+= yearRowHtml\(y, byYear\[y\], plan, taxYears\[byYear\[y\]\[0\]\.taxYear\] \|\| null, firstSetUpYear, gbp, lm\);/);   // (F1b) with the ladder's month on a gilt ladder
+    expect(INDEX_HTML).toMatch(/if \(plan\) rows \+= yearRowHtml\(y, byYear\[y\], plan, taxYears\[byYear\[y\]\[0\]\.taxYear\] \|\| null, firstSetUpYear, gbp, lad\.of\(y\)\);/);   // (F1b) with the ladder's month on a gilt ladder
     expect(livedYearRowHtml(2, [{ sipp: 2200 }], { year: 2, lived: true, sippDraw: 26400 }, (v) => '£' + v)).toMatch(/<td>—<\/td><td>—<\/td><td>—<\/td><\/tr>$/);
     expect(yearRowHtml(2, [{ sipp: 2200 }], { year: 2, lived: true, sippDraw: 26400 }, null, 0, (v) => '£' + v)).toBe(livedYearRowHtml(2, [{ sipp: 2200 }], { year: 2, lived: true, sippDraw: 26400 }, (v) => '£' + v));
     // In year 0 the same settings give the plan of record they always gave.

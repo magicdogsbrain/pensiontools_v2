@@ -30,6 +30,7 @@ import { timingSettingsOf } from '../services/PlanFromSeed.js';
 import { derivedSpDate } from '../answers/plan/income.js';
 import { RULES, fullStatePensionYearly } from '../answers/shared/rules.js';
 import { setUpIsOwn } from '../reading/thisYear.js';
+import { ladderMonthOfYear } from '../reading/planPrices.js';
 // The day of the run's pots, for the Decision tool's ladder month (index.html ladderPositionForPlan; LadderPosition potsDay).
 export { potsDayOf } from '../services/PlanFromToday.js';
 
@@ -189,6 +190,24 @@ export function recordSourceWords(h, anchor, before, otherwise) {
 export function livedYearRowHtml(y, recs, plan, gbp) {
   const avg = recs.reduce((t, h) => t + (h.sipp || 0), 0) / recs.length, pm = (+plan.sippDraw || 0) / 12, dd = avg - pm;
   return '<tr><td>Year ' + y + ' <span class="hint">(' + recs.length + ' mo; lived before the plan was locked)</span></td><td>' + gbp(Math.round(pm)) + '/mo</td><td>' + gbp(Math.round(avg)) + '/mo <span class="hint">(' + (dd >= 0 ? '+' : '−') + gbp(Math.round(Math.abs(dd))) + ')</span></td><td>—</td><td>—</td><td>—</td></tr>';
+}
+
+/**
+ * (F1b) History's Plan vs actual on a gilt ladder: the plan's month for each plan year's records, its ladder's in that tax
+ * year's money (src/reading/planPrices.js ladderMonthOfYear, the one reader Monthly Entry and the Review say it from), and the
+ * line that says so. `byYear`: { planYear: records }. Not a ladder plan: no month (the plan of record's draw) and no line.
+ * @returns {{ of: (y) => object|null, hint: string }}
+ */
+export function ladderMonthsOf(scenario, byYear) {
+  const by = {};
+  let words = null;
+  for (const [y, recs] of Object.entries(byYear || {})) {
+    const k = String((recs && recs[0] && recs[0].taxYear) || ''), ty = /^\d{2}\/\d{2}$/.test(k) ? 2000 + parseInt(k.slice(0, 2), 10) : null;
+    let lm = null; try { lm = scenario && ty != null ? ladderMonthOfYear(scenario, ty) : null; } catch (e) { lm = null; }
+    if (lm) { by[y] = lm; words = lm.words; }
+  }
+  const hint = words ? '<p class="hint" style="margin:0 0 6px;">The plan\'s month is its ladder\'s, from your pension before tax, in each tax year\'s money: the plan\'s figures are ' + words + ', raised with prices since.</p>' : '';
+  return { of: (y) => by[y] || null, hint };
 }
 
 /**

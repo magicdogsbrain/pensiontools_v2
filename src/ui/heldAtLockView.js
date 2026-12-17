@@ -14,7 +14,7 @@
  *   heldShareSentence(doc)         how much of the plan's ladder was held, and what holding all of it would take
  *   heldCardWords(head)            the strategy card's opening words on such a document (index.html strategyResultCard)
  *   heldGuaranteeSaid(text)        the card's "Income guaranteed to age" on such a document
- *   heldUnaffordableWords(r)       the card's words when the plan's ladder cost more than what was held
+ *   heldUnaffordableWords(r)       the card's words when the plan's ladder cost more than the pension at the plan's yield
  */
 import { countSentenceOf, howShortWords } from './fromHereView.js';
 import { lastsHintOf, giltsValuedWords, heldCountedLines } from './reviewView.js';
@@ -43,19 +43,42 @@ export function heldCountSentence(doc) {
   return lead + ', to age ' + d.endAge + ': ' + countSentenceOf(d).replace(/^Of/, 'of');
 }
 
-/** The count if what was held were what the plan holds (the document's own test, as locked). */
+/** What holding the whole of the plan's ladder would have taken beside what was held, in pounds ('' when held in full or not known). */
+function toHoldAllWords(B) {
+  const L = B && isObj(B.ladder) ? B.ladder : null;
+  const G = L && isObj(L.gilts) ? L.gilts : null;
+  if (!G || !(+L.toHoldAll >= 0.5)) return '';
+  return 'holding all of your plan’s ladder would take about ' + gbp(L.toHoldAll) + ' more in gilts than you held, ' + (G.at === 'day' ? 'at the day’s gilt prices' : 'at your plan’s yield');
+}
+
+/** The plan's ladder held in full, but costing more than the pension at the plan's yield: both, in pounds ('' otherwise). */
+function heldAllWords(B, doc) {
+  const L = doc && doc.strategy && doc.strategy.r && isObj(doc.strategy.r.plan) ? doc.strategy.r.plan : null;
+  const over = L && Number.isFinite(+L.spare) && +L.spare < 0 ? -(+L.spare) : 0;
+  if (!(over >= 0.5)) return '';
+  const all = B.ladder && +B.ladder.share >= 1 && B.ladder.gilts ? '; you held all of it, ' + (B.ladder.gilts.at === 'day' ? 'at the day’s gilt prices' : 'at your plan’s yield') : '';
+  return 'at your plan’s yield its ladder costs ' + gbp(L.total) + ', ' + gbp(over) + ' more than the ' + gbp(+L.total - over) + ' it was tested on' + all;
+}
+
+/**
+ * The count if what was held were what the plan holds: the Review's row "If you held what your plan holds" on the lock's day
+ * (src/reading/heldAtLock.js `planResult`). Where the plan's ladder cost more than the pension, the count is on its holdings as
+ * it sets them out, and what holding all of the ladder would take is said beside it in pounds. '' with no count.
+ */
 export function planCountSentence(doc) {
   const B = heldAtLockOn(doc);
   if (!B) return '';
   const d = isObj(B.planResult) ? B.planResult : null;
+  if (!d) return '';
   const lead = 'If you held what your plan holds';
-  if (!d) {
-    const L = doc && doc.strategy && doc.strategy.r && isObj(doc.strategy.r.plan) ? doc.strategy.r.plan : null;
-    const over = L && Number.isFinite(+L.spare) && +L.spare < 0 ? -(+L.spare) : null;
-    return lead + ': at your plan’s yield its ladder costs ' + (L ? gbp(L.total) : 'more than the pension') + (over != null ? ', ' + gbp(over) + ' more than the ' + gbp(+L.total - over) + ' it was tested on' : '') + ', so that test could not be run; the count on what you held is above.';
-  }
-  if (d.futures === 1) return d.short ? lead + ', the plan would fall short at age ' + d.timing.ages.earliest + ', before ' + d.endAge + '.' : lead + ', the plan would pay in full for all ' + yrs(d.years) + ', to age ' + d.endAge + '.';
-  return lead + ', to age ' + d.endAge + ': ' + countSentenceOf(d).replace(/^Of/, 'of');
+  const more = B.planAs === 'prescribed' ? toHoldAllWords(B) || heldAllWords(B, doc) : '';
+  // one future beside a count of many (nothing held would move with markets): said as the Review says it, every future the same
+  const many = d.futures === 1 && +(B.result && B.result.futures) > 1 ? +B.result.futures : 0;
+  const one = many ? lead + ', nothing would move with markets, so all ' + many.toLocaleString('en-GB') + ' futures would be the same: the plan would' : lead + ', the plan would';
+  const s = d.futures === 1
+    ? (d.short ? one + ' fall short at age ' + d.timing.ages.earliest + ', before ' + d.endAge : one + ' pay in full for all ' + yrs(d.years) + ', to age ' + d.endAge) + '.'
+    : lead + ', to age ' + d.endAge + ': ' + countSentenceOf(d).replace(/^Of/, 'of');
+  return more ? s.replace(/\.$/, '') + '; ' + more + '.' : s;
 }
 
 /** The two counts, labelled, the one on what was held first (the Strategy section's opening). */
@@ -68,7 +91,7 @@ export function heldLeadHtml(doc) {
   return '<div class="alert alert-info" data-held-at-lock="1"><p style="margin:0;"><strong data-held-at-lock-count="1">' + esc(heldCountSentence(doc)) + '</strong></p>'
     + '<p class="hint" style="margin:6px 0 0;">' + esc(hint) + '</p>'
     + (hs ? '<p style="margin:6px 0 0;" data-held-at-lock-how-short="1">' + esc(hs) + '</p>' : '')
-    + '<p style="margin:8px 0 0;" data-held-at-lock-plan="1">' + esc(planCountSentence(doc)) + '</p></div>';
+    + (planCountSentence(doc) ? '<p style="margin:8px 0 0;" data-held-at-lock-plan="1">' + esc(planCountSentence(doc)) + '</p>' : '') + '</div>';
 }
 
 /** How much of the plan's ladder was held, at the measure the gilts were set against it, and what holding all of it would take. */
@@ -92,7 +115,7 @@ export function heldLadderHtml(doc, { yields = null } = {}) {
   if (!B || !plan) return '';
   const day = dayOf(B, doc);
   let h = '<div data-held-at-lock-ladder="1">';
-  h += ladderScheduleHtml(plan, { yields, title: 'Your plan’s ladder, year by year', lockedNote: esc('What your plan’s ladder costs at your plan’s yield, worked out on ' + day + '. Nothing was bought by locking the plan.') });
+  h += ladderScheduleHtml(plan, { yields, on: day, title: 'Your plan’s ladder, year by year', lockedNote: esc('What your plan’s ladder costs at your plan’s yield, worked out on ' + day + '. Nothing was bought by locking the plan.') });
   const G = B.ladder && B.ladder.gilts;
   const from = fromOf(B);
   h += '<div class="section-title" style="font-size:13px;margin-top:10px;">What you held against it</div>';
@@ -148,6 +171,6 @@ export const heldGuaranteeSaid = (t) => (typeof t === 'string' ? t.replace(/\s*\
 
 /** The card's words when the plan's ladder cost more than what was held: the plan's own test was not run; no instruction. */
 export function heldUnaffordableWords(r) {
-  const why = r && r.reason ? String(r.reason).replace(/\.$/, '') : 'its ladder costs more than the pension';
-  return 'If you held what your plan holds: ' + why + ', so that test could not be run. The count on what you held is above, and your plan’s ladder is listed below it.';
+  const why = r && r.reason ? String(r.reason).replace(/\.$/, '') : 'it costs more than the pension';
+  return 'Your plan’s ladder at your plan’s yield: ' + why + '. The counts on what you held, and if you held what your plan holds, are above; your plan’s ladder is listed below them.';
 }

@@ -32,8 +32,12 @@
  *                                               ladder would have taken in pounds more, on that measure (0 when held, null typed)
  *     result:     the run on what is held, as the pages count it: { years, startAge, endAge, futures, full, short, chance,
  *                 coverage, yearsPaid, yearsPaidExact, timing: { ages }, howShort }
- *     planResult: the same if what was held were what the plan holds (null when the plan's ladder cost more than the pension)
+ *     planResult: the same if what was held were what the plan holds, run as the Review's row runs it: the plan's copy with nothing
+ *                 held said, or (`planAs` 'prescribed') when the plan's ladder cost more than that day's pots, its holdings
+ *                 exactly as the plan sets them out (services/AsHeldInput.js prescribedHeldOf); null when it gave no count
+ *     planAs:     'plan' | 'prescribed', how `planResult` was run
  *   }
+ * A way that holds no ladder (Pots & Valves, Buckets in order) has `ladder: null`.
  * Plain data: no functions, no `samples`, no per-future lists (CLAUDE.md, the plan document). A document without the block (every
  * document before, and every lock not tested on what is held) reads exactly as it did. Pure: nothing is read, run or stored here.
  */
@@ -67,7 +71,7 @@ function shareOf(H) {
   return Number.isFinite(+H.ladderShare) ? Math.max(0, Math.min(1, +H.ladderShare)) : null;
 }
 
-export function heldAtLockOf({ held: H = null, heldRun = null, planRun = null, on = null } = {}) {
+export function heldAtLockOf({ held: H = null, heldRun = null, planRun = null, planAs = 'plan', on = null } = {}) {
   if (!H || !H.held || !heldRun || !heldRun.r) return null;
   const result = countOf(fromHereOf(heldRun.r, heldRun.p));
   if (!result) return null;
@@ -77,6 +81,7 @@ export function heldAtLockOf({ held: H = null, heldRun = null, planRun = null, o
   const g = isObj(H.gilts) ? H.gilts : null;
   const gilts = g ? { held: r0(g.held), plan: r0(g.plan), at: g.at === 'day' ? 'day' : 'planYield', asOf: g.asOf || null } : null;
   const share = shareOf(H);
+  const hasLadder = !!gilts || !!(heldRun.r.plan && Array.isArray(heldRun.r.plan.years) && heldRun.r.plan.years.length);
   const toHoldAll = share == null || !gilts ? null : share >= 1 ? 0 : Math.max(0, gilts.plan - gilts.held);
   const outside = H.held && isObj(H.held.outside) ? H.held.outside : {};
   const R = heldRun.r || {};
@@ -89,9 +94,11 @@ export function heldAtLockOf({ held: H = null, heldRun = null, planRun = null, o
       cashYears: num(H.cashYears) > 0.5,
       outside: { cash: r0(outside.cash), shares: r0(outside.shares), bonds: r0(outside.bonds), own: Array.isArray(outside.own) ? outside.own.reduce((t, o) => t + num(o && o.amount), 0) : 0 }
     },
-    ladder: { share, gilts, toHoldAll: toHoldAll == null ? null : r0(toHoldAll) },
+    // a way that holds no ladder: nothing here speaks of one
+    ladder: hasLadder ? { share, gilts, toHoldAll: toHoldAll == null ? null : r0(toHoldAll) } : null,
     result,
-    planResult: planRun && planRun.r ? countOf(fromHereOf(planRun.r, planRun.p)) : null
+    planResult: planRun && planRun.r ? countOf(fromHereOf(planRun.r, planRun.p)) : null,
+    planAs: planAs === 'prescribed' ? 'prescribed' : 'plan'
   });
 }
 

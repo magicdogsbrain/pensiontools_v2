@@ -4246,7 +4246,7 @@
     import { heroesHtml as resultHeroesHtml, reconcileHtml as resultReconcileHtml, savingNoteHtml as resultSavingNoteHtml, middleNoBuyHtml as resultMiddleNoBuyHtml, whyShortHtml as resultWhyShortHtml, tilesHtml as resultTilesHtml, stillGoingHtml as resultStillGoingHtml, moreDetailHtml as resultMoreDetailHtml } from './src/ui/stressResultView.js';   // 7.13.0: the result as it was in October, on today's test
     import { leftRowHtml, cutsRowHtml, withoutCutsLineHtml, historyTabHtml, scenariosTabHtml, rankingCardHtml, mixGridHtml, MIX_COMPARE_WORKING, earlierTestNoteHtml, verdictBlockView, cardToneOf, chanceOptsOf, countAgeHtml, installChanceLevel, lifeAssumptionsRows, LEVEL_REFUSED } from './src/ui/oneAnswerView.js';
     import { DECISION_ASSUMED_CPI } from './src/services/InflationModel.js';
-    import { ladderScheduleHtml, exampleScheduleHtml, rotationBlockHtml, giltExplainerHtml, assumptionsLadderRows } from './src/ui/ladderScheduleView.js';   // a ladder as income by year, from one yield (7.15.0)
+    import { ladderScheduleHtml, exampleScheduleHtml, rotationBlockHtml, giltExplainerHtml, assumptionsLadderRows, ladderCostedWords } from './src/ui/ladderScheduleView.js';   // a ladder as income by year, from one yield (7.15.0)
 
     // Import math utils for optimization
     import { seededRng } from './src/utils/MathUtils.js';
@@ -5699,7 +5699,7 @@
     function exampleLadderHtml(rungYears, drawForYear, caption, p) { const yields = ladderYieldsOf({}); if (p && Number.isFinite(p.ladderYield)) { yields.real = p.ladderYield; yields.realFrom = p.ladderYieldFrom || 'plan'; } return exampleScheduleHtml(rungYears.map((k) => ({ yearsAway: k, amount: drawForYear(k) })), { y: yields.real, yields, caption: 'A ladder is not necessarily the best strategy; ' + (caption || '') }); }
     function giltOrderSheetHtml(plan, opts = {}) {
       if (opts.locked) return '<p class="hint" style="margin-top:10px;">Your ladder as locked, year by year, is in your plan document.</p>';   // a locked ladder: no fresh schedule (7.12.0)
-      return assumedStatePensionAlertHtml(opts.p) + ladderScheduleHtml(plan, { yields: opts.p ? { real: opts.p.ladderYield, realFrom: opts.p.ladderYieldFrom } : null });   // year by year from one yield (7.15.0)
+      return assumedStatePensionAlertHtml(opts.p) + ladderScheduleHtml(plan, { yields: opts.p ? { real: opts.p.ladderYield, realFrom: opts.p.ladderYieldFrom } : null, ...(opts.on ? { on: opts.on } : {}) });   // year by year from one yield (7.15.0)
     }
     function giltSellTicketHtml(plan, { orders, title } = {}) { return rotationBlockHtml(orders || (plan && plan.orders) || [], { title }); }
 
@@ -5782,12 +5782,12 @@
         // the run-out age is said once on a card: the block's line (OneAnswer floor.age) when the plan is weighed; this row
         // only under the block before 7.8.0, which has no such line (lead4.md D8, step F3)
         + (weighedCard ? '' : '<tr><td>' + (r.ruinLabel ? 'When it was cut' : 'When it ran out') + '</td><td>' + faTxt + '</td></tr>');
-      const oneTestHtml = '<p class="hint" style="margin-top:8px;">The one test: the same real-terms market history (Shiller 1871–2023, adjusted to WORLD equity: US history less 1.5%/yr), every ' + yrsN + '-year window and ' + r.n.mc.toLocaleString() + ' futures stitched from random 5-year blocks of it, ' + budEsc(cutsSettingWords(p.pnvCfg, r.strategyId, r)) + '. ' + (PNV_FAMILY.includes(r.strategyId) ? 'Each history\'s own inflation, your tax mode, your cash and bond models, with the results shown in today\'s money.' : 'Ladder rungs are priced on the Bank of England real spot yield curve (daily).') + '</p>';
+      const oneTestHtml = '<p class="hint" style="margin-top:8px;">The one test: the same real-terms market history (Shiller 1871–2023, adjusted to WORLD equity: US history less 1.5%/yr), every ' + yrsN + '-year window and ' + r.n.mc.toLocaleString() + ' futures stitched from random 5-year blocks of it, ' + budEsc(cutsSettingWords(p.pnvCfg, r.strategyId, r)) + '. ' + (PNV_FAMILY.includes(r.strategyId) ? 'Each history\'s own inflation, your tax mode, your cash and bond models, with the results shown in today\'s money.' : budEsc(ladderCostedWords({ real: p.ladderYield, realFrom: p.ladderYieldFrom }))) + '</p>';   // as the ladder's schedule costs them: one yield
       let extras = '';   // each strategy's own schedule or order sheet
       if (r.strategyId === 'ladder-and-ratchet' && r.configs.lr) {
         extras += exampleLadderHtml(Array.from({ length: r.signature.ladderYears }, (_, i) => i + 1), r.configs.lr.drawNetOfSp || drawNetFromPlan(p), 'this shows only what the base ladder\'s rungs might cost, sized net of your State Pension.', p);
       }
-      if ((r.strategyId === 'full-il-gilt' || r.strategyId === 'gilt-rotation') && r.plan && !heldDoc) extras += giltOrderSheetHtml(r.plan, { p, locked: !!opts.docSheet });
+      if ((r.strategyId === 'full-il-gilt' || r.strategyId === 'gilt-rotation') && r.plan && !heldDoc) extras += giltOrderSheetHtml(r.plan, { p, locked: !!opts.docSheet, on: opts.on || '' });   // `on`: a plan document names the day its costs were worked out
       if (r.strategyId === 'floor-to-age' && r.configs.fa) {
         extras += exampleLadderHtml(Array.from({ length: r.configs.fa.A }, (_, i) => i + 1), r.configs.fa.floorDraw || drawNetFromPlan(p), 'this is the schedule to ' + r.configs.fa.floorToAge + ', one rung per year, net of your State Pension.', p);
       }

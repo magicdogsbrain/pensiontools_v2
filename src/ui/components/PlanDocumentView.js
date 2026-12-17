@@ -12,7 +12,7 @@ import { assumedStatePensionWords } from '../plannerWords.js';
 import { ukDate } from '../ukDates.js';
 import { pctText as pctShare } from '../../services/OneAnswer.js';
 import { takenSentence, sentenceText } from '../../services/YearPlan.js';
-import { definitionOf, guaranteeSaid, timingWords, rotationRuleOf } from '../../services/PlanDocument.js';
+import { definitionOf, guaranteeSaid, timingWords, rotationRuleOf, testedNotPriced } from '../../services/PlanDocument.js';
 import { successLineHtml } from '../oneAnswerView.js';
 import { POTS } from '../../v7/copy/pots.js';
 import { STRESS } from '../../v7/copy/stressPanel.js';
@@ -108,7 +108,7 @@ export function planDocumentHeaderHtml(doc, r = {}) {
   return '<div class="rpt-header"><h1>Plan document — ' + esc(d.planName || 'My plan') + '</h1>'
     + '<div class="rpt-sub">Locked ' + markFact('lock.date', esc(dayWords(d.lockedAt) || dateGB(d.lockedAt))) + (d.createdAt && d.createdAt !== d.lockedAt ? ' · document created ' + esc(dateGB(d.createdAt)) : '') + ' · PensionTools v' + esc(d.appVersion || '') + ', engine ' + esc(d.engineVersion || '') + '</div>'
     + '<table class="rpt-meta"><tr><td>Strategy</td><td>' + (strategyNameOf(d.strategy) ? markFact('way.name', esc(strategyNameOf(d.strategy))) : '—') + '</td><td>' + (startedAtLock(d) ? 'Plan started' : 'Plan starts') + '</td><td>' + esc(d.decisionRun?.year0 || '—') + (asOf ? ' (locked in plan year ' + asOf.planYear + ')' : '') + '</td></tr>'
-    + '<tr><td>' + (heldAtLockOn(d) ? 'Tested on' : 'Priced on') + '</td><td>' + gbp(d.pots?.sipp) + (d.pots?.isa ? (d.pots.isaPolicy === 'hold' ? ', ISA ' + gbp(d.pots.isa) + ' held aside' : ' + ISA ' + gbp(d.pots.isa)) : '') + (d.pots?.gia ? ' + GIA ' + gbp(d.pots.gia) : '') + pricedFromText(d) + '</td><td>First step</td><td>' + firstStepText(d, r && r.steps) + '</td></tr></table></div>';
+    + '<tr><td>' + (testedNotPriced(d) ? 'Tested on' : 'Priced on') + '</td><td>' + gbp(d.pots?.sipp) + (d.pots?.isa ? (d.pots.isaPolicy === 'hold' ? ', ISA ' + gbp(d.pots.isa) + ' held aside' : ' + ISA ' + gbp(d.pots.isa)) : '') + (d.pots?.gia ? ' + GIA ' + gbp(d.pots.gia) : '') + pricedFromText(d) + '</td><td>First step</td><td>' + firstStepText(d, r && r.steps) + '</td></tr></table></div>';
 }
 
 const fmtPct = (v) => String(Math.round((+v || 0) * 100) / 100);
@@ -277,7 +277,7 @@ export function planDocumentHtml(doc, r = {}) {
   if (r.strategyCard && d.strategy?.r && d.strategy?.p) {
     // 7.8.0: the definition it was locked under (PlanDocument.definitionOf: its own success, else the one before 7.8.0), and one line from it;
     // the card is the record as locked: only its own marks (doc.*) stay, never today's ids (its left, worst 12 months, ages)
-    try { st += asRecord(r.strategyCard(d.strategy.r, d.strategy.p, { compact: true, definition: definitionOf(d), ...(HL ? { heldAtLock: true } : {}) })) + successLineHtml(d); } catch (e) { st += '<p class="hint">The strategy result could not be drawn from the stored document (' + esc(e.message) + ').</p>'; }
+    try { st += asRecord(r.strategyCard(d.strategy.r, d.strategy.p, { compact: true, definition: definitionOf(d), on: dateGB(d.changedAt || d.lockedAt), ...(HL ? { heldAtLock: true } : {}) })) + successLineHtml(d); } catch (e) { st += '<p class="hint">The strategy result could not be drawn from the stored document (' + esc(e.message) + ').</p>'; }
   } else if (d.strategy && !HL) {
     const rr = d.strategy.r || {};
     st = '<p><strong>' + esc(strategyNameOf(d.strategy)) + '</strong>' + (rr.ruin ? ' — ran out or was cut in ' + esc(pctShare(+rr.ruin.mc || 0, 1)) + ' of simulated futures; income guaranteed: ' + esc(guaranteeSaid(rr, d.strategy.p) || '—') + '.' : '.') + '</p>';
@@ -285,18 +285,27 @@ export function planDocumentHtml(doc, r = {}) {
   // the plan's ladder and what was held against it: the list of gilts on such a document (the card lists none)
   if (HL) st += heldLadderHtml(d, { yields: d.strategy && d.strategy.p ? { real: d.strategy.p.ladderYield, realFrom: d.strategy.p.ladderYieldFrom } : null });
   // 7.19.0: a document written again after a change of the way of drawing or the mix says so
-  h += section('2. Strategy — ' + strategyNameOf(d.strategy), st, { sub: d.changedAt ? 'the verdict, the cones, and the shopping list as worked out on ' + dateGB(d.changedAt) + ', when the way of drawing or the mix last changed' : HL ? 'the test on what you held, the test if you held what your plan holds, and what your plan’s ladder cost, as they stood at lock' : 'the verdict, the cones, and the shopping list as they stood at lock' });
+  // what the section holds: "the shopping list" only where it shows one (the gilt order sheet of a gilt ladder or rotation
+  // document that does not record what was held); a document that records what was held names its two counts
+  const sid = (d.strategy && (d.strategy.id || (d.strategy.r && d.strategy.r.strategyId))) || '';
+  const hasPlanLadder = !!(d.strategy && d.strategy.r && d.strategy.r.plan && Array.isArray(d.strategy.r.plan.years) && d.strategy.r.plan.years.length);
+  const listed = !HL && hasPlanLadder && (sid === 'full-il-gilt' || sid === 'gilt-rotation');
+  const what = HL ? 'the test on what you held, the test if you held what your plan holds' + (hasPlanLadder ? ', and what your plan’s ladder cost' : '')
+    : listed ? 'the verdict, the cones, and the shopping list' : 'the verdict and the cones';
+  h += section('2. Strategy — ' + strategyNameOf(d.strategy), st, { sub: d.changedAt ? what + ' as worked out on ' + dateGB(d.changedAt) + ', when the way of drawing or the mix last changed' : what + (HL ? ', as they stood at lock' : ' as they stood at lock') });
 
   // Portfolio: what you HELD (the holdings record) first; then the pots and funds the strategy was TESTED on —
   // the two are different things and the document never presents the second as the first (6.13.0).
   let pf = (HL ? heldKindsHtml(d) : '') + holdingsAtLockHtml(d);
   const P = d.pots || {};
-  const pricedOr = HL ? 'Tested on' : 'Priced on';
-  pf += '<div class="section-title" style="font-size:13px;margin-top:14px;">' + (HL ? 'Pots the plan was tested on' : 'Pots the plan was priced on') + '</div>'
+  // "tested on" for a document that records what was held, and for a way that holds no ladder (nothing is priced on pots)
+  const tested = testedNotPriced(d);
+  const pricedOr = tested ? 'Tested on' : 'Priced on';
+  pf += '<div class="section-title" style="font-size:13px;margin-top:14px;">' + (tested ? 'Pots the plan was tested on' : 'Pots the plan was priced on') + '</div>'
     + table(['Pot', pricedOr], [['SIPP', gbp(P.sipp)], ['ISA' + (P.isaPolicy === 'hold' ? ' (held — never drawn for income)' : ''), gbp(P.isa)], ['Taxable account (GIA)' + (P.taxableMix ? ', held as ' + esc(String(typeof P.taxableMix === 'string' ? P.taxableMix : 'a mix')) : ''), gbp(P.gia)]]);
   // (7.26.0) where those pots came from, in the words every page says it (src/reading/potsFrom.js); a document written before says nothing
   if (P.from) pf += '<p class="hint" data-priced-from="1">' + pricedOr + ' ' + gbp(P.sipp) + ', ' + esc(potsFromWords({ from: P.from, asOf: P.asOf }).said) + '.' + esc(pricedStaleText(d)) + '</p>';
-  if (P.potAtRetirement && (P.potAtRetirement.sipp || P.potAtRetirement.isa)) pf += '<p class="hint">Retiring later: priced on pots at retirement of SIPP ' + gbp(P.potAtRetirement.sipp) + (P.potAtRetirement.isa ? ' and ISA ' + gbp(P.potAtRetirement.isa) : '') + ' in today\'s money (' + esc(P.potAtRetirement.source || 'projection') + ').</p>';
+  if (P.potAtRetirement && (P.potAtRetirement.sipp || P.potAtRetirement.isa)) pf += '<p class="hint">Retiring later: ' + (tested ? 'tested' : 'priced') + ' on pots at retirement of SIPP ' + gbp(P.potAtRetirement.sipp) + (P.potAtRetirement.isa ? ' and ISA ' + gbp(P.potAtRetirement.isa) : '') + ' in today\'s money (' + esc(P.potAtRetirement.source || 'projection') + ').</p>';
   if (d.strategy?.contract) {
     pf += '<p>A contract strategy: the plan\'s target holding IS the ladder in section 2 — year by year, each rung an index-linked gilt ending in or just before its year, and the cash years. Nothing is sold; each year\'s rung pays that year. The Transition tab shows which years you have funded and the gaps.</p>';
   } else if (d.targetMix?.length) {
@@ -304,7 +313,7 @@ export function planDocumentHtml(doc, r = {}) {
       + table(['Plan year', 'Shares', 'Bonds', 'Cash'], d.targetMix.map((m, i) => [String(m.y), ...[[m.equity, 'shares'], [m.bond, 'bonds'], [m.cash, 'cash']].map(([v, b]) => (i === 0 ? markFact(PLAN_MIX_SLOTS[b], esc(String(v))) : esc(String(v))) + '%')]))   // the plan's own mix: its first year marked (mix.plan.#), as the move step says it
       + '<p class="hint">' + esc(mixWords(d.strategy?.id, { allocMode: P.allocation?.allocMode })) + '</p>';
   }
-  h += section('3. Portfolio — what you held, and what the plan was ' + (HL ? 'tested on' : 'priced on'), pf, today ? { sub: writtenWhen(d) } : {});
+  h += section('3. Portfolio — what you held, and what the plan was ' + (tested ? 'tested on' : 'priced on'), pf, today ? { sub: writtenWhen(d) } : {});
 
   // Assumptions + how the Decision tool runs it
   const A = d.assumptions || {}, DR = d.decisionRun || {};
@@ -347,10 +356,11 @@ export function planDocumentHtml(doc, r = {}) {
     h += section('4b. Getting there — the locked saving path', savingPathV3Html(d));
   } else if (d.accumulation && Array.isArray(d.accumulation.path) && d.accumulation.path.length > 1) {
     const A = d.accumulation; const hasMix = A.path[0].potMix != null;
-    let gt = '<p>Pension pot ' + gbp(A.potNow) + ' today' + (A.potSource === 'holdings' ? ' (from the amounts you last saved)' : A.potSource === 'accumulation' ? ' (the pot today on the Saving tab)' : '') + (A.totalMonthly ? ', ' + gbp(A.totalMonthly) + ' a month going in' : '') + (A.mixText ? ', held as ' + esc(A.mixText) : '') + '. In today\'s money:</p>'
+    // (a document is read on later days: the pot it was written with is the pot of that day, never "today")
+    let gt = '<p>Pension pot ' + gbp(A.potNow) + ' when the plan was locked' + (A.potSource === 'holdings' ? ' (from the amounts you last saved)' : A.potSource === 'accumulation' ? ' (the pot on the Saving tab then)' : '') + (A.totalMonthly ? ', ' + gbp(A.totalMonthly) + ' a month going in' : '') + (A.mixText ? ', held as ' + esc(A.mixText) : '') + '. In today\'s money:</p>'
       + table(['Age', 'Cautious (2%)', 'Middle (5%)', ...(hasMix ? ['Your mix'] : []), 'Strong (8%)', 'Paid in'], A.path.map((r) => [String(r.age), gbp(r.potLow), gbp(r.potMid), ...(hasMix ? [gbp(r.potMix)] : []), gbp(r.potHigh), gbp(r.contributedToDate)]))
       + (+A.chargesPct > 0 ? '<p class="hint">Each line is after fund and platform charges of ' + esc(fmtPct(A.chargesPct)) + '% a year, taken off every month' + (hasMix ? ' (on the "your mix" line in place of your funds\' own charges)' : '') + '.</p>' : '')
-      + '<p class="hint">Record your pot each month on the Saving tab; the "where you are" strip reads it against ' + (hasMix ? 'the "your mix" line' : 'the middle line') + '. When the plan starts, the first Decision entry checks the pot you arrive with against the pot the plan was priced on.</p>';
+      + '<p class="hint">Record your pot each month on the Saving tab; the "where you are" strip reads it against ' + (hasMix ? 'the "your mix" line' : 'the middle line') + '. When the plan starts, the first Decision entry checks the pot you arrive with against the pot the plan was ' + (testedNotPriced(d) ? 'tested' : 'priced') + ' on.</p>';
     h += section('4b. Getting there — the locked accumulation path', gt);
   }
   // Journey: the stages this plan has been through, with dates (6.6.0)
@@ -375,7 +385,7 @@ export function savingPathV3Html(d) {
   const step = A.path.length > 13 ? 5 : 1;
   const rows = A.path.filter((r, i) => i === 0 || i === A.path.length - 1 || i % step === 0);
   const isa = (+A.isaNow || 0) > 0 || (+A.isaMonthly || 0) > 0;
-  let h = '<p>Pension pot ' + gbp(A.potNow) + (A.potSource === 'holdings' ? ' (from the amounts you last saved)' : A.potSource === 'accumulation' ? ' (the pot today on the Saving tab)' : '')
+  let h = '<p>Pension pot ' + gbp(A.potNow) + (A.potSource === 'holdings' ? ' (from the amounts you last saved)' : A.potSource === 'accumulation' ? ' (the pot on the Saving tab)' : '')
     + (isa ? ' and ISA and savings ' + gbp(A.isaNow) : '') + (when ? ' in ' + esc(when) : '')
     + (A.totalMonthly ? '; ' + gbp(A.totalMonthly) + ' a month going into the pension' : '') + (A.isaMonthly ? (A.totalMonthly ? ' and ' : '; ') + gbp(A.isaMonthly) + ' a month into ISAs and savings' : '')
     + ((A.totalMonthly || A.isaMonthly) && A.escalationPct ? ', raised by ' + esc(fmtPct(A.escalationPct)) + '% a year' : '')
@@ -387,7 +397,7 @@ export function savingPathV3Html(d) {
   const par = d.pots && d.pots.potAtRetirement;
   const last = A.path[A.path.length - 1];
   if (par && (+par.sipp > 0 || +par.isa > 0)) {
-    h += '<p class="hint">The plan was priced on pots at ' + esc(String(A.retireAge)) + ' of ' + gbp(par.sipp) + (+par.isa > 0 ? ' and ISA ' + gbp(par.isa) : '') + ' (the Timing block, in today\'s money). On the futures this path was drawn on, the middle pot at ' + esc(String(A.retireAge)) + ' is ' + gbp(last.real.middling) + ' (pension ' + gbp(last.pension.real) + (isa ? ', ISA ' + gbp(last.isa.real) : '') + ').</p>';
+    h += '<p class="hint">The plan was ' + (testedNotPriced(d) ? 'tested' : 'priced') + ' on pots at ' + esc(String(A.retireAge)) + ' of ' + gbp(par.sipp) + (+par.isa > 0 ? ' and ISA ' + gbp(par.isa) : '') + ' (the Timing block, in today\'s money). On the futures this path was drawn on, the middle pot at ' + esc(String(A.retireAge)) + ' is ' + gbp(last.real.middling) + ' (pension ' + gbp(last.pension.real) + (isa ? ', ISA ' + gbp(last.isa.real) : '') + ').</p>';
   }
   if (+A.chargesPct > 0) h += '<p class="hint">After fund and platform charges of ' + esc(fmtPct(A.chargesPct)) + '% a year, taken off every month.</p>';
   h += '<p class="hint">Record your pot each month on the Saving tab' + (isa ? ' — your pension and your ISA' : '') + '; the "where you are" strip reads it against these lines in pounds of the day (each future carries its own prices, so no rise in prices has to be assumed). When the plan starts, the first Decision entry checks the pot you arrive with against the middle line at the stop.</p>';
@@ -479,7 +489,10 @@ export function whereAmIPotText(pot) {
     // value: no verdict (RUNGS_HELD_TO_PAY).
     // (step F2) a path bought by contract: the simple view says no middle line for it (read.js where.potMid), so the figure
     // here is not the marked fact — joining the two is the ladder's step (F6)
-    s = pt + ' against ' + gbp(P.p50) + ' the plan expects by then' + (P.flat ? '; the plan\'s path is bought by contract' : '') + '. The plan counts its gilts ' + (P.atCost ? 'at what they cost' : 'as held until they repay') + (P.beyondGilts
+    // a document that records what was held when it was locked: the plan's ladder is what it would pay, and the plan was tested
+    // on what was held, which need not be its rungs; nothing is said as bought
+    if (P.heldAtLock) s = pt + ' against ' + gbp(P.p50) + ' the plan expects by then if you held its ladder in full: each of its rungs would pay the year it is for. The plan was tested on what you held when it was locked, which need not be its rungs, and your figure is what you hold at today\'s prices, so the gap between the two is not read as ahead or behind.';
+    else s = pt + ' against ' + gbp(P.p50) + ' the plan expects by then' + (P.flat ? '; the plan\'s path is bought by contract' : '') + '. The plan counts its gilts ' + (P.atCost ? 'at what they cost' : 'as held until they repay') + (P.beyondGilts
       // (7.27.0) the figure says the pension holds more than the plan's gilts and cash: the words speak of the plan's gilts
       ? '. Your figure is what you hold at today\'s prices, and it is not the plan\'s gilts and cash alone, so the gap between the two is not read as ahead or behind.'
       : ', and your figure is at today\'s market prices, which move with interest rates, so the gap between the two is not read as ahead or behind: the rungs still pay what they were bought to pay.');

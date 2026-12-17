@@ -58,6 +58,8 @@
 import { effectiveStressSettings } from '../../services/PlanReading.js';
 import { lockRunSettingsOf } from '../../reading/lockFromToday.js';
 import { heldAtLockOf } from '../../reading/heldAtLock.js';
+import { prescribedHeldOf } from '../../services/AsHeldInput.js';
+import { fromHereOf } from '../../services/FromHere.js';
 import { stressTestStrategy, requiredPotForStrategy } from '../../strategies/stressTest.js';
 import { marketStamp } from '../../reading/market.js';
 import { contextFor } from '../../reading/context.js';
@@ -280,6 +282,25 @@ export function savingPathFor({ settings, accumulation = null, holdings = null, 
 }
 
 /**
+ * A plan tested on what is held that day (src/reading/testToday.js `held`): the same copy run again on what is held, as every
+ * page runs it (no budget essentials: the one test passes none), so the document can lead with the count the pages give; and
+ * the count if what was held were what the plan holds, as the Review's row runs it (src/ui/reviewUi.js runHeld): the copy with
+ * nothing held said, or, when that gives no count (a ladder that day's pots cannot buy), the plan's holdings exactly as it sets
+ * them out (prescribedHeldOf, from the run on what is held). The run as the plan holds (`r`) is the document's own, read by
+ * every reader of its ladder and months, as before. The block (src/reading/heldAtLock.js), or null.
+ */
+function heldAtLockRun({ held, settings, strategyId, now, today, ess, r }) {
+  try {
+    const pH = planFor(settings, now);
+    const rH = stressTestStrategy(strategyId, { ...pH, held: held.held });
+    let planRun = { p: pH, r: ess ? stressTestStrategy(strategyId, pH) : r };
+    let planAs = 'plan';
+    if (!fromHereOf(planRun.r, planRun.p)) { planRun = { p: pH, r: stressTestStrategy(strategyId, { ...pH, held: prescribedHeldOf(rH.plan, pH) }) }; planAs = 'prescribed'; }
+    return heldAtLockOf({ held, heldRun: { p: pH, r: rH }, planRun, planAs, on: today });
+  } catch (e) { return null; }
+}
+
+/**
  * The run a plan document is built from (index.html buildPlanDocumentNow): see the header.
  * @param {object} plan   a saved plan, brought up to date in memory
  * @param {{ today: string, essentials?: number, onProgress?: Function }} o   `essentials`: the budget's essentials a year
@@ -299,17 +320,9 @@ export function runForDocument(plan, { today, essentials = 0, onProgress = null,
   const p = planFor(settings, now, ess);
   const r = stressTestStrategy(strategyId, p);
   tell(1, steps);
-  // a plan tested on what is held that day (src/reading/testToday.js `held`): the same copy run again on what is held, as every
-  // page runs it (no budget essentials: the one test passes none), so the document can lead with the count the pages give; the
-  // run as the plan holds (`p`, `r`) is the document's own, read by every reader of its ladder and months, as before
-  let heldAtLock = null;
-  if (onHeld) {
-    try {
-      const pH = planFor(settings, now);
-      heldAtLock = heldAtLockOf({ held, heldRun: { p: pH, r: stressTestStrategy(strategyId, { ...pH, held: held.held }) }, planRun: { p, r }, on: today });
-    } catch (e) { heldAtLock = null; }
-    tell(2, steps);
-  }
+  // a plan tested on what is held that day: both counts the pages give (heldAtLockRun); `p`, `r` stay the document's own
+  const heldAtLock = onHeld ? heldAtLockRun({ held, settings, strategyId, now, today, ess, r }) : null;
+  if (onHeld) tell(2, steps);
   // 7.8.0: the definition the document is tested under (assumptions.success), worked out from the live result before trimResult
   // drops its per-future read-out; nothing while SUCCESS.weighted is false (an absent `success` is the definition before it)
   const success = documentSuccessOf(plan, { settings, strategyId, p, r, now, essentials: ess, weighted });

@@ -35,7 +35,7 @@ describe('a locked ladder\'s sheet in the Stress tester is a pointer', () => {
   });
 
   it('the result card passes it when the result is the document\'s (the one test\'s locked note is set)', () => {
-    expect(html).toContain("giltOrderSheetHtml(r.plan, { p, locked: !!opts.docSheet })");
+    expect(html).toContain("giltOrderSheetHtml(r.plan, { p, locked: !!opts.docSheet, on: opts.on || '' })");   // (`on`: the day a document's costs were worked out)
     expect(html).toContain("strategyResultCard(r, p, { docSheet: !!lockedNote })");
   });
 });

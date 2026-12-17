@@ -7,8 +7,8 @@
  *   - Settings: the pension box holds that figure, with the same words beside it
  *   - the Review says the same figures and where they came from, never "the plan's own starting figures"
  *   - the lock (Stress tester → Settings) writes the pots it was priced on into the plan and its document says where they came from
- *   - the plan document says "Priced on £412,000, from your record for November 2026", and the Review of the
- *     locked plan says its figures are the ones it was priced on, from that record
+ *   - the plan document says "Tested on £412,000, from your record for November 2026" (Pots & Valves holds pots, not a
+ *     ladder: nothing is priced on it), and the Review of the locked plan says its figures are the ones it was tested on
  * No sideways scroll. Firebase is never reached: every request outside the site is stopped (`outside: 'block'`).
  */
 import { readFileSync } from 'node:fs';
@@ -83,18 +83,18 @@ test.describe('A plan that starts drawing starts from what you hold, without an 
       await noSideways(page);
     });
 
-    await test.step('the plan document: "Priced on £412,000, from your record for November 2026"', async () => {
+    await test.step('the plan document: "Tested on £412,000, from your record for November 2026"', async () => {
       await openPlanner(page, 'document');
       const doc = page.locator('#decision-plandoc');
       await expect(doc).toContainText('from your record for November 2026', { timeout: 45_000 * CI_FACTOR });
-      await expect(doc).toContainText('Priced on £412,000, from your record for November 2026.');
+      await expect(doc).toContainText('Tested on £412,000, from your record for November 2026.');
       await noSideways(page);
     });
 
-    await test.step('the Review of the locked plan: the figures it was priced on, where they came from', async () => {
+    await test.step('the Review of the locked plan: the figures it was tested on, where they came from', async () => {
       const wide = page.viewportSize().width >= 900;
       await (wide ? page.locator('nav.tabs .tab[data-tab="review"]') : page.locator('#mobileTabBar [data-mtab="review"]')).click();
-      await expect(page.locator('#reviewBody [data-rv-figures]')).toHaveText('There are no records yet, so these are the figures the plan was priced on, from your record for November 2026: £437,000 in all.', { timeout: 45_000 * CI_FACTOR });
+      await expect(page.locator('#reviewBody [data-rv-figures]')).toHaveText('There are no records yet, so these are the figures the plan was tested on, from your record for November 2026: £437,000 in all.', { timeout: 45_000 * CI_FACTOR });
       await noSideways(page);
     });
   });

@@ -144,6 +144,7 @@ if (process.env.UPDATE_TODAY_BEFORE === '1') {
   // before tax", with what it is made of (src/reading/takenThisYear.js): the words of the Review and the plan document move, not their figures
   const TAKEN = 'the Review and the plan document\'s "Where you are" say what was taken this tax year as "Income this tax year before tax", with what it is made of; the figures are the same';
   const SETUP = 'the Review says which figure of the month this tax year was set up at is from the pension before tax and which after tax';
+  const POTS_TESTED = 'the plan document of a way that holds pots says the pots it was tested on, not priced on; its Strategy section names no shopping list; its saving section says the pot it was locked with, not "today"';
   // (F1b) the Review's header says the stage the plan's chip says: every plan still saving
   const withStage = (m) => { for (const n of F1B.STAGE_SAVERS) m[n] = m[n] ? { why: m[n].why + '; ' + F1B.STAGE, readings: [...new Set([...m[n].readings, 'review'])] } : { why: F1B.STAGE, readings: ['review'] }; return m; };
   const DOC_MOVED = Object.freeze(withStage({
@@ -156,7 +157,12 @@ if (process.env.UPDATE_TODAY_BEFORE === '1') {
     // which after tax; the figures are the same
     'corpus 06-pre-6.4-no-timing.json': { why: SETUP, readings: ['review'] },
     'corpus 08-dotted-keys.json': { why: SETUP, readings: ['review'] },
-    'stored locked-before-charges.json': { why: SETUP, readings: ['review'] }
+    'stored locked-before-charges.json': { why: SETUP, readings: ['review'] },
+    // (the lock on what is held, round 2) a Pots & Valves saver's document: its pots are "tested on" (nothing is priced on a
+    // way that holds pots), its Strategy section names no shopping list it does not show, and its saving section says the pot
+    // it was written with "when the plan was locked", not "today"; words only, nothing stored moves
+    'corpus 05-saver-committed.json': { why: POTS_TESTED, readings: ['doc'] },
+    'stored saver-from-answer.json': { why: POTS_TESTED, readings: ['doc'] }
   }));
 
   describe('the corpus', () => {

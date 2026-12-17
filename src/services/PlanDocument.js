@@ -34,6 +34,7 @@ import { VERSION } from '../constants.js';
 import { toAgeAsWritten, planToAgeOf } from './AgeConvention.js';
 import { takenAgainstPlan } from './YearPlan.js';
 import { takenThisYearOf } from '../reading/takenThisYear.js';
+import { usesLadder } from './LadderYield.js';
 import { wrapperFigure, monthOf, monthsBetween, heldCandidate, newestPart, heldCandidatesOf, heldTiesOf } from './DrawingPot.js';
 
 // 2 (6.13.0): `holdingsAtLock` — what the person held when the plan was locked, from the holdings record —
@@ -659,8 +660,23 @@ function potReading(doc, wc, { today, history, potsToday, holdings, held, taxYea
     // first tax year, or the month a document locked in a later plan year was locked (pricesSinceStart counts from there)
     prices: { factor: prices.factor, assumed: prices.assumed, years: prices.years.length, entered: prices.years.filter((x) => x.entered).length, since: pricesMonthKeyOf(doc) },
     p10: r0(p10), p50: r0(p50), p90: r0(p90),
-    verdict, band, flat: flatAll, atCost, isaLeftOut: P.measure.isaLeftOut, stale, ...(heldToPay && P.beyondGilts ? { beyondGilts: true } : {})
+    verdict, band, flat: flatAll, atCost, isaLeftOut: P.measure.isaLeftOut, stale, ...(heldToPay && P.beyondGilts ? { beyondGilts: true } : {}),
+    // a document that records what was held when it was locked: the plan was tested on that, not on its rungs held as bought
+    ...(heldToPay && doc.heldAtLock && typeof doc.heldAtLock === 'object' ? { heldAtLock: true } : {})
   };
+}
+
+/**
+ * Whether a document's pots are said as "tested on" rather than "priced on": a document that records what was held when it
+ * was locked (src/reading/heldAtLock.js), and every document of a way that holds no ladder (nothing is priced on a way that
+ * holds pots: Pots & Valves, Buckets in order and the other ways of the market). Words only: nothing stored is read differently.
+ * A document that names no way keeps "priced on".
+ */
+export function testedNotPriced(doc) {
+  if (!doc || typeof doc !== 'object') return false;
+  if (doc.heldAtLock && typeof doc.heldAtLock === 'object') return true;
+  const id = (doc.strategy && (doc.strategy.id || (doc.strategy.r && doc.strategy.r.strategyId))) || '';
+  return !!id && !usesLadder(id);
 }
 
 /** True when engine version `v` ('6.22.0') is before `than`, or absent (a document from before engines were stamped). */

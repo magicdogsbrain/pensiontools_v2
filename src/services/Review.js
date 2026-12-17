@@ -22,7 +22,7 @@ import { historyAscending, planStage, whereAmIFor, potsAsRecordedFor } from './P
 import { deriveTiming, taxYearLabel, taxYearStartOf, earlyPensionDrawOf } from './PlanTiming.js';
 import { potEntriesOf, potMoveOf, betweenOf, pricesBetween, comingUpOf, recordMonthsOf } from './WhatsChanged.js';
 import { DECISION_ASSUMED_CPI } from './InflationModel.js';
-import { rotationRuleOf } from './PlanDocument.js';
+import { rotationRuleOf, testedNotPriced } from './PlanDocument.js';
 import { pricesForTaxYear, planPricesOf } from '../reading/planPrices.js';
 import { LUMP_SUM_ALLOWANCE } from './FlexibleAccess.js';
 import { incomeStepsOf } from '../reading/income.js';
@@ -168,7 +168,8 @@ function figuresOf(plan, ctx, { w, saving, locked = false, hasRecords = false, s
   }
   // (7.26.0) a locked plan whose document says where its pots came from (a 7.26.0 lock), still on those pots: `priced` names it
   const dp = locked && plan && plan.planDocument && plan.planDocument.pots;
-  const priced = dp && dp.from && dp.from !== 'plan' && Math.round(+dp.sipp) === Math.round(+st.pot) ? { from: dp.from, asOf: dp.asOf || null } : null;
+  // (`tested`: the document records what was held, or the way holds no ladder: the plan was tested on them, not priced)
+  const priced = dp && dp.from && dp.from !== 'plan' && Math.round(+dp.sipp) === Math.round(+st.pot) ? { from: dp.from, asOf: dp.asOf || null, ...(testedNotPriced(plan.planDocument) ? { tested: true } : {}) } : null;
   const month = priced && priced.asOf ? String(priced.asOf).slice(0, 7) : null;
   const pots = [{ key: 'pension', value: Math.round(+st.pot), source: priced ? priced.from : 'plan', month }];
   if (+st.isa > 0) pots.push({ key: 'isa', value: Math.round(+st.isa), source: priced ? priced.from : 'plan', month });

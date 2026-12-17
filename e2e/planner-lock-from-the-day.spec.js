@@ -82,6 +82,11 @@ test.describe('A lock priced from the day it is made; what you hold said on a lo
       expect(docText).toContain('If you held what your plan holds, every year of your income would be paid by its ladder');
       expect(docText).not.toContain('is bought today');
       expect(docText).not.toContain('every year bought today');
+      // its ladder's costs are said on the day they were worked out, at the one yield its schedule uses
+      expect(docText).toContain('Cost on 14 December 2026');
+      expect(docText).not.toContain('Cost today');
+      expect(docText).toContain('Ladder rungs are costed at one yield for every year');
+      expect(docText).not.toContain('real spot yield curve');
       await expect(page.locator('[data-held-at-lock-ladder]')).toContainText('Nothing was bought by locking the plan.');
       await save(page, 'kim-document');
       await noSideways(page);
@@ -168,7 +173,8 @@ test.describe('A lock priced from the day it is made; what you hold said on a lo
     // (the lock on what is held) not refused: the refusal's words are not said; the document says what she held, both counts
     await expect(page.getByText('Your plan was not locked.' + ' ' + lockCannotWords({ reason: 'it costs £534,602 — £14,602 more than the pot' }))).toHaveCount(0);
     await expect(page.locator('[data-held-at-lock-count]')).toHaveText('Tested on what you held on 14 December 2026, the plan pays in full for all 28 years, to age 92.');
-    await expect(page.locator('[data-held-at-lock-plan]')).toHaveText('If you held what your plan holds: at your plan’s yield its ladder costs £534,602, £14,602 more than the £520,000 it was tested on, so that test could not be run; the count on what you held is above.');
+    // the Review's row "If you held what your plan holds": her plan's holdings as it sets them out, with what its ladder costs
+    await expect(page.locator('[data-held-at-lock-plan]')).toHaveText('If you held what your plan holds, the plan would pay in full for all 28 years, to age 92; at your plan’s yield its ladder costs £534,602, £14,602 more than the £520,000 it was tested on; you held all of it, at the day’s gilt prices.');
     await expect(page.locator('[data-held-share]')).toHaveText('That is all of your plan’s ladder.');
     await expect(page.locator('[data-priced-day]')).toHaveText(PRICED);
     const body = await page.locator('body').innerText();

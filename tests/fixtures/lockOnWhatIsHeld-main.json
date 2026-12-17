@@ -327,15 +327,5 @@
   "held": true,
   "doc": "d548da61739dbda5",
   "write": "9ef4c8732da52c5e"
- },
- "one-answer alex-buckets-with-shares.json": {
-  "held": false,
-  "doc": "40e47c4ccfd54e0b",
-  "write": "3b02ca7a3a5d5e8d"
- },
- "one-answer alex-pots-with-shares.json": {
-  "held": false,
-  "doc": "a865142362a897c3",
-  "write": "9cc12ec2528f553d"
  }
 }

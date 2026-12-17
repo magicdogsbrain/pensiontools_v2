@@ -4,6 +4,7 @@
  * (services/PaidYear.js: year 0 pays for its months), so the month is that row over its months, never over twelve.
  * Fictional person only (Kim, 66), the parity fixture's draft, locked here on 16 November 2026: 5 payments, November to March.
  */
+import { pricesForTaxYear } from '../../../src/reading/planPrices.js';
 import { describe, it, expect } from 'vitest';
 import { FIXTURES, PARITY_DAY } from '../../../e2e/parity/fixtures/plans.js';
 import { upgradeScenario } from '../../../src/firebase/scenarioMigration.js';
@@ -44,8 +45,10 @@ describe('a plan locked in November: the month is the first row over its five mo
     expect(Math.abs(amount - (row1.market + row1.contract) / 12) / amount).toBeLessThan(0.06);
   });
 
-  it('a whole year later: the row over 12', () => {
+  it('a whole year later: the row over 12, in that year\'s money (7.36.0: raised by the rise for 2026/27, assumed as none is entered)', () => {
     const m = planMonthOf(plan, '27/28', '2027-05');
-    expect(m.amount).toBe(pounds((row1.market + row1.contract) / 12));
+    const prices = pricesForTaxYear(plan, 2027);
+    expect(prices).toBeGreaterThan(1);
+    expect(m.amount).toBe(pounds(((row1.market + row1.contract) / 12) * prices));
   });
 });

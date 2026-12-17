@@ -16,6 +16,8 @@
  *   ladderStepApartOf(plan, taxYear, ctx) → { taxYear, ladder, step, year, month, share, words } | null: a locked ladder that
  *                                       pays the year at a figure other than the plan's income step takes, and why (below);
  *                                       ladderMonthContextOf carries it as `apart` when it is not null
+ *   planMonthOfYear(plan, taxYear) → { monthly, months, prices, other, words, assumed, cpi } | null: (7.36.0) any locked plan's
+ *                                       month in that year's money (a ladder's as ladderMonthOfYear); assumedRisesWords(m)
  *   ladderRestOfYear(plan, taxYear) → { taxYear, step, pension, lump, sp, other, words } | null: where the rest of a year's
  *                                       step comes from when a lump sum pays part of it (below); ladderMonthContextOf carries
  *                                       it as `rest`
@@ -29,6 +31,7 @@ import { documentLadder, afterTaxMonth } from '../services/LadderPosition.js';
 import { incomeStepsOf } from './income.js';
 import { takenBeforeTax } from '../services/BeforeTax.js';
 import { todayOf } from './clock.js';
+import { monthsOf } from '../services/PaidYear.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const isLocked = (plan) => !!(plan && plan.decisionTool && plan.decisionTool.settings && plan.decisionTool.settings.locked);
@@ -127,6 +130,49 @@ export function ladderMonthOfYear(plan, taxYear) {
     other = C && C.otherInYear != null && Number.isFinite(+C.otherInYear) ? +C.otherInYear / months : C && C.other != null && Number.isFinite(+C.other) ? +C.other / 12 : null;
   } catch { other = null; }
   return { monthly: ((+y.need || 0) / months) * prices, months, prices, other, words: pp ? pp.words : null };
+}
+
+/**
+ * (7.36.0) The plan's month from the pension before tax in tax year `taxYear`, in that year's money, on ANY locked plan: a way
+ * that pays by contract, its ladder's (ladderMonthOfYear, as before); any other way, its plan document's row for the year (what
+ * it takes from the pension's investments and what a ladder pays, over the months the row pays: a part first year its months)
+ * raised by pricesForTaxYear, the price rises entered for each tax year and the plan's assumption for a year with none. The one
+ * figure History's Plan vs actual, Monthly Entry and the Review say. `assumed`: the tax years whose rise was assumed, none
+ * being entered ('2027/28'), with `cpi` the rise assumed. Null with no document row, nothing taken, or prices unknown.
+ */
+export function planMonthOfYear(plan, taxYear) {
+  const L = ladderMonthOfYear(plan, taxYear);
+  if (!isLocked(plan) || !isObj(plan.planDocument) || !Number.isFinite(+taxYear)) return null;
+  const doc = plan.planDocument;
+  const assumedOf = () => {
+    const base = baseDocOf(plan);
+    if (!base || +taxYear <= +base.timing.firstTaxYear) return { assumed: [], cpi: null };
+    const T = plan.decisionTool && isObj(plan.decisionTool.taxYears) ? plan.decisionTool.taxYears : null;
+    const P = pricesSinceStart(base, +taxYear + '-04', T);
+    return { assumed: P.years.filter((y) => !y.entered && y.share > 0).map((y) => '20' + y.taxYear), cpi: P.assumed };
+  };
+  if (L) return { ...L, ladder: true, ...assumedOf() };
+  const Y = +taxYear;
+  const label = Y + '/' + String((Y + 1) % 100).padStart(2, '0');
+  const row = Array.isArray(doc.timeline) ? doc.timeline.find((r) => r && r.taxYear === label && !r.lived) : null;
+  if (!row) return null;
+  const year = (+row.market || 0) + (+row.contract || 0);
+  const prices = pricesForTaxYear(plan, Y);
+  if (!(year > 0) || !(prices > 0)) return null;
+  const p = doc.strategy && doc.strategy.p;
+  const months = monthsOf(p, (+row.y || 0) - (p && +p.yearOffset > 0 ? +p.yearOffset : 0));
+  const pp = planPricesOf(plan);
+  const otherYear = (+row.other || 0) + (+row.sp || 0);
+  return { monthly: (year / months) * prices, months, prices, other: (otherYear * prices) / months, words: pp ? pp.words : null, ...assumedOf() };
+}
+
+/** "the rise for 2027/28 was assumed at 4%, none being entered" — '' when every rise was entered. */
+export function assumedRisesWords(m) {
+  if (!m || !Array.isArray(m.assumed) || !m.assumed.length || !(+m.cpi > 0)) return '';
+  const ys = m.assumed;
+  const list = ys.length === 1 ? ys[0] : ys.slice(0, -1).join(', ') + ' and ' + ys[ys.length - 1];
+  const pct = Math.round(+m.cpi * 1000) / 10;
+  return 'The rise for ' + list + ' is assumed at ' + pct + '%, as none ' + (ys.length === 1 ? 'is' : 'are') + ' entered for ' + (ys.length === 1 ? 'it' : 'them') + '.';
 }
 
 const gbp = (v) => '£' + Math.round(v).toLocaleString('en-GB');

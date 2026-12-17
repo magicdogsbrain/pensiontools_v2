@@ -8,7 +8,7 @@
   "ladder": "74234e98afe7498f"
  },
  "corpus 02-pnv-draft.json": {
-  "review": "6c8c466bf784e0ad",
+  "review": "4e4aad77ea61ac5e",
   "stress": "db16fc084a02fda1",
   "opening": "6b2a8a46dee3a532",
   "lead": "db16fc084a02fda1",
@@ -16,7 +16,7 @@
   "ladder": "74234e98afe7498f"
  },
  "corpus 03-gilt-ladder-locked.json": {
-  "review": "7987f11ef6a340ac",
+  "review": "8ae089d4ee883a27",
   "stress": "8a9649730d469f39",
   "opening": "bbbfeaa6744c26f2",
   "lead": "8a9649730d469f39",
@@ -24,7 +24,7 @@
   "ladder": "f3c33a0c7448d978"
  },
  "corpus 04-buckets-running.json": {
-  "review": "607e7c80e571cbd7",
+  "review": "7b8d8fb4a18d3b0c",
   "stress": "1ea53f87d02c9a63",
   "opening": "4a185806631c9d79",
   "lead": "1ea53f87d02c9a63",
@@ -32,7 +32,7 @@
   "ladder": "74234e98afe7498f"
  },
  "corpus 05-saver-committed.json": {
-  "review": "f2d4641e588a8a08",
+  "review": "fc0478ef3a6c8d9f",
   "stress": "74234e98afe7498f",
   "opening": "74234e98afe7498f",
   "lead": "74234e98afe7498f",
@@ -48,7 +48,7 @@
   "ladder": "74234e98afe7498f"
  },
  "corpus 07-pre-6.13-flat-params.json": {
-  "review": "d7508d0689d79f57",
+  "review": "19a02d53eb2b2583",
   "stress": "6df34721d168de69",
   "opening": "aabcf7705ef1468e",
   "lead": "6df34721d168de69",
@@ -64,7 +64,7 @@
   "ladder": "74234e98afe7498f"
  },
  "corpus 09-couple-a.json": {
-  "review": "e86ccb9306acea1c",
+  "review": "ac20f4bbeb88aeee",
   "stress": "76a56b56636efa5b",
   "opening": "02b059e8b25d54b9",
   "lead": "76a56b56636efa5b",
@@ -72,7 +72,7 @@
   "ladder": "74234e98afe7498f"
  },
  "corpus 10-couple-b.json": {
-  "review": "9be3edc2681fde66",
+  "review": "311f43a6bbb5c75d",
   "stress": "74234e98afe7498f",
   "opening": "74234e98afe7498f",
   "lead": "74234e98afe7498f",
@@ -88,7 +88,7 @@
   "ladder": "74234e98afe7498f"
  },
  "corpus 12-lumpy-db-gia.json": {
-  "review": "c4b8b9ceab4f3076",
+  "review": "53b5bee0d72d8518",
   "stress": "a34a35d9c9da4523",
   "opening": "15d5789a7c7ff8b5",
   "lead": "a34a35d9c9da4523",
@@ -96,7 +96,7 @@
   "ladder": "74234e98afe7498f"
  },
  "corpus 13-stopped-drawing-since.json": {
-  "review": "00f5bb39212ab33a",
+  "review": "d9d06a50b3d865ce",
   "stress": "dd30c203048906dc",
   "opening": "5b5be367f9fcc7d7",
   "lead": "dd30c203048906dc",
@@ -104,7 +104,7 @@
   "ladder": "63ce00b4cc61d6ab"
  },
  "corpus 18-moved-to-new-plan-next.json": {
-  "review": "997c57772ab88e4a",
+  "review": "8adefb8ec454fb38",
   "stress": "913c3782212ce632",
   "opening": "89c500b5de8b3bb5",
   "lead": "913c3782212ce632",
@@ -112,7 +112,7 @@
   "ladder": "74234e98afe7498f"
  },
  "corpus 18-moved-to-new-plan.json": {
-  "review": "7cd76833f757747d",
+  "review": "b12733e32160d1ed",
   "stress": "74234e98afe7498f",
   "opening": "74234e98afe7498f",
   "lead": "74234e98afe7498f",
@@ -120,7 +120,7 @@
   "ladder": "74234e98afe7498f"
  },
  "corpus 19-back-to-work-saving.json": {
-  "review": "82ddfec1a96c4ca2",
+  "review": "c7858a76305c4752",
   "stress": "74234e98afe7498f",
   "opening": "74234e98afe7498f",
   "lead": "74234e98afe7498f",
@@ -128,7 +128,7 @@
   "ladder": "74234e98afe7498f"
  },
  "corpus 19-back-to-work.json": {
-  "review": "41b7c9e5033b2a13",
+  "review": "c2704b7decd5cba9",
   "stress": "74234e98afe7498f",
   "opening": "74234e98afe7498f",
   "lead": "74234e98afe7498f",
@@ -136,7 +136,7 @@
   "ladder": "74234e98afe7498f"
  },
  "corpus 20-locked-start-after-stop.json": {
-  "review": "8a4e97ce7dd9a97c",
+  "review": "f24ce76cb42a7d5b",
   "stress": "74234e98afe7498f",
   "opening": "74234e98afe7498f",
   "lead": "74234e98afe7498f",
@@ -144,7 +144,7 @@
   "ladder": "74234e98afe7498f"
  },
  "stored closed.json": {
-  "review": "3adbaed14885c24a",
+  "review": "ebd939af707aa156",
   "stress": "74234e98afe7498f",
   "opening": "74234e98afe7498f",
   "lead": "74234e98afe7498f",
@@ -152,7 +152,7 @@
   "ladder": "74234e98afe7498f"
  },
  "stored linked-a.json": {
-  "review": "3ac29f4834ea8794",
+  "review": "ceeb93a44320c323",
   "stress": "76a56b56636efa5b",
   "opening": "02b059e8b25d54b9",
   "lead": "76a56b56636efa5b",
@@ -160,7 +160,7 @@
   "ladder": "74234e98afe7498f"
  },
  "stored linked-b.json": {
-  "review": "f2a72bd06d72f2bf",
+  "review": "16fcd61ed1d1cc98",
   "stress": "74234e98afe7498f",
   "opening": "74234e98afe7498f",
   "lead": "74234e98afe7498f",
@@ -176,7 +176,7 @@
   "ladder": "74234e98afe7498f"
  },
  "stored locked-ladder-before-kept-yield.json": {
-  "review": "00176f2c8af8500f",
+  "review": "8759468e4a5d04d1",
   "stress": "74234e98afe7498f",
   "opening": "74234e98afe7498f",
   "lead": "74234e98afe7498f",
@@ -184,7 +184,7 @@
   "ladder": "74234e98afe7498f"
  },
  "stored locked-with-months.json": {
-  "review": "d0b2d9a8b69cdea6",
+  "review": "edf58c6817c80a64",
   "stress": "1ea53f87d02c9a63",
   "opening": "4a185806631c9d79",
   "lead": "1ea53f87d02c9a63",
@@ -192,7 +192,7 @@
   "ladder": "74234e98afe7498f"
  },
  "stored open-pots-and-valves.json": {
-  "review": "ce760fae720edd66",
+  "review": "a6d82b8d6a495afd",
   "stress": "db16fc084a02fda1",
   "opening": "6b2a8a46dee3a532",
   "lead": "db16fc084a02fda1",
@@ -200,7 +200,7 @@
   "ladder": "74234e98afe7498f"
  },
  "stored saved-list.json": {
-  "review": "7a534f1da85ccbe6",
+  "review": "3c325690680f5e81",
   "stress": "a34a35d9c9da4523",
   "opening": "15d5789a7c7ff8b5",
   "lead": "a34a35d9c9da4523",
@@ -208,7 +208,7 @@
   "ladder": "74234e98afe7498f"
  },
  "stored saver-from-answer.json": {
-  "review": "a4cc88b7c1d38264",
+  "review": "e0274103e47d4326",
   "stress": "74234e98afe7498f",
   "opening": "74234e98afe7498f",
   "lead": "74234e98afe7498f",
@@ -216,7 +216,7 @@
   "ladder": "74234e98afe7498f"
  },
  "stored successor.json": {
-  "review": "1c35a9f50b1afdd8",
+  "review": "7c727515fd67b5c8",
   "stress": "913c3782212ce632",
   "opening": "89c500b5de8b3bb5",
   "lead": "913c3782212ce632",
@@ -288,7 +288,7 @@
   "ladder": "74234e98afe7498f"
  },
  "walk households-a.json locked 0": {
-  "review": "8a6b6e43e17bf932",
+  "review": "b254464f41ce1308",
   "stress": "dd30c203048906dc",
   "opening": "5b5be367f9fcc7d7",
   "lead": "dd30c203048906dc",
@@ -296,7 +296,7 @@
   "ladder": "63ce00b4cc61d6ab"
  },
  "walk households-a.json locked 1": {
-  "review": "56246f1fe18e4b4a",
+  "review": "0503a507e049913d",
   "stress": "74234e98afe7498f",
   "opening": "74234e98afe7498f",
   "lead": "74234e98afe7498f",
@@ -392,7 +392,7 @@
   "ladder": "74234e98afe7498f"
  },
  "walk households-b.json ladder 0": {
-  "review": "56246f1fe18e4b4a",
+  "review": "0503a507e049913d",
   "stress": "74234e98afe7498f",
   "opening": "74234e98afe7498f",
   "lead": "74234e98afe7498f",
@@ -400,7 +400,7 @@
   "ladder": "74234e98afe7498f"
  },
  "walk households-b.json ladder 1": {
-  "review": "8a6b6e43e17bf932",
+  "review": "b254464f41ce1308",
   "stress": "dd30c203048906dc",
   "opening": "5b5be367f9fcc7d7",
   "lead": "dd30c203048906dc",
@@ -472,7 +472,7 @@
   "ladder": "74234e98afe7498f"
  },
  "alex pots-and-valves": {
-  "review": "3cfe56c56cc29e08",
+  "review": "12988bf5bb176143",
   "stress": "f090934cb3c5ca72",
   "opening": "d42f4574a5093be9",
   "lead": "f090934cb3c5ca72",
@@ -480,7 +480,7 @@
   "ladder": "74234e98afe7498f"
  },
  "alex buckets-in-order": {
-  "review": "01fc1aae72eb3127",
+  "review": "ff10f82eb3d58c6e",
   "stress": "f090934cb3c5ca72",
   "opening": "d42f4574a5093be9",
   "lead": "f090934cb3c5ca72",
@@ -488,7 +488,7 @@
   "ladder": "74234e98afe7498f"
  },
  "pat without the list": {
-  "review": "cc4d36a8cf0fb392",
+  "review": "86a60e3340535abd",
   "stress": "345993bc11f004e3",
   "opening": "ad5cfb3ae2da4124",
   "lead": "345993bc11f004e3",
@@ -496,7 +496,7 @@
   "ladder": "6cdb31a5585074b8"
  },
  "pat with the list": {
-  "review": "cc4d36a8cf0fb392",
+  "review": "86a60e3340535abd",
   "stress": "345993bc11f004e3",
   "opening": "ad5cfb3ae2da4124",
   "lead": "345993bc11f004e3",

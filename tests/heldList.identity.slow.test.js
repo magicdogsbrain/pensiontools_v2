@@ -3,8 +3,9 @@
  *
  * Every made-up plan under tests/ (the plan corpus, the stored shapes, the walks' households), Alex on both ways, and Pat
  * (tests/helpers/patHeld.js) with and without the list, read on one day through every page the test today reaches
- * (tests/helpers/pageReadings.js). tests/fixtures/heldList-before.json holds what the code before this change (main at a8ff6e35,
- * 7.35.0) gave for each, as a digest of each reading (written by this file with UPDATE_HELD_LIST_BEFORE=1 on that tree).
+ * (tests/helpers/pageReadings.js). tests/fixtures/heldList-before.json holds what the code before this change gave for each (7.35.0
+ * with the release's earlier changes that are not this one: a saved State Pension date said with the age on its day, one plan's
+ * month, the year's money), as a digest of each reading (written by this file with UPDATE_HELD_LIST_BEFORE=1 on that tree).
  *
  *   - a plan with no list, or a list with no gilt matched on the public list: every reading identical, bar the one named in
  *     LADDER (the Stress tester's ladder section on a ladder way tested on what is held);

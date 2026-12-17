@@ -501,7 +501,8 @@ export function takeAmountWords(said) {
 }
 
 /** The take row's label: as you hold it, or (what is held not differing) as the plan holds it. */
-export const takeRowLabel = (K) => (K.differs ? 'As you hold it and take it: ' : K.onHeld ? 'As you hold it, taking ' : 'As your plan holds it, taking ') + takeAmountWords(K.said);
+export const TAKE_PLAN_ROW = 'If you took what your plan sets out';
+export const takeRowLabel = (K) => (K.planAmounts ? TAKE_PLAN_ROW : (K.differs ? 'As you hold it and take it: ' : K.onHeld ? 'As you hold it, taking ' : 'As your plan holds it, taking ') + takeAmountWords(K.said));
 
 /** The try's rule in words: "shares 30% below their high, the last 5 years sold". */
 export const fallRuleWords = (sale) => 'shares ' + sale.fall + '% below ' + (sale.from === 'start' ? 'today’s level' : 'their high') + ', the ladder’s last ' + sale.lastYears + ' years sold';

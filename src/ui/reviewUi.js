@@ -127,6 +127,8 @@ export function installReview(win, doc, deps) {
     }
   };
 
+  /** A note said after the page is read again (the one-entry round: "Stop using this" reads the page again). */
+  let carryNote = null;
   /** (7.30.0) A row's run, once per input on this page (a later choice that needs the same run reads it again). */
   const sideOf = (H, spec) => {
     const key = JSON.stringify(spec);
@@ -186,13 +188,19 @@ export function installReview(win, doc, deps) {
     const B = H.basis;
     const base = input && input.held ? input.held : null;   // (7.32.0) the rows are on what is held whenever the page's test is
     const draw = take && B ? takeDrawOf(take, B.factor) : null;
+    // (the one-entry round) a kept take is what the page's own test runs on (src/reading/testToday.js `take`): its row is then
+    // the comparison, the same test on the plan's own amounts ("If you took what your plan sets out"); a take typed and tested,
+    // not kept, is its own row as before. `noTake`: what is held without the take it carries
+    const noTake = (h) => { if (!h || !h.pensionDraw) return h; const { pensionDraw, ...rest } = h; return rest; };
+    const KT = H.T && H.T.take ? H.T.take.kept : null;
+    const keptRuns = !!(KT && take && +KT.monthly === +take.monthly && KT.rises === take.rises && +KT.untilTaxYear === +take.untilTaxYear);
     let K = null, Fa = null;
     if (draw) {
-      try { K = { run: await sideOf(H, { held: base, pensionDraw: draw }), said: take, planMonthly: B.planMonthly, factor: B.factor, planFirstTaxYear: H.planFirstTaxYear, pricesWords: B.pricesWords || null, ...(B.apart ? { apart: B.apart } : {}) }; }
+      try { K = { run: await sideOf(H, keptRuns ? { held: noTake(base) } : { held: noTake(base), pensionDraw: draw }), said: take, planAmounts: keptRuns, ...(keptRuns && H.runR && H.runR.assumes ? { assumes: H.runR.assumes } : {}), planMonthly: B.planMonthly, factor: B.factor, planFirstTaxYear: H.planFirstTaxYear, pricesWords: B.pricesWords || null, ...(B.apart ? { apart: B.apart } : {}) }; }
       catch (e) { console.warn('review: the test of what you take', e); K = null; }
     }
     if (sale && B) {
-      try { Fa = { run: await sideOf(H, { held: { ...(base || H.prescribed), sale }, pensionDraw: K ? draw : null }), sale, rotation: H.settings.strategyId === 'gilt-rotation' }; }
+      try { Fa = { run: await sideOf(H, { held: { ...(keptRuns ? base : noTake(base) || H.prescribed), sale }, pensionDraw: K && !keptRuns ? draw : null }), sale, rotation: H.settings.strategyId === 'gilt-rotation' }; }
       catch (e) { console.warn('review: the try of a sale after a fall', e); Fa = null; }
     }
     if (my !== heldAsk || heldCtx !== H) return;
@@ -240,7 +248,8 @@ export function installReview(win, doc, deps) {
     }
     // the note is said once, by the kept view's own line: not twice
     rv.take.note = null;
-    await runHeld();
+    // (the one-entry round) a kept take is what the page's own test runs on: the whole page is read again with it
+    return win.loadReviewUI();
   };
   /** "Change": the form again, with what is kept in it. */
   win.reviewTakeChange = () => {
@@ -260,7 +269,9 @@ export function installReview(win, doc, deps) {
     rv.take.draft = { monthly: B ? B.fill : '', rises: 'prices', until: B ? String(B.thisTaxYear) : '' };
     rv.take.note = TAKE_STOPPED;
     ask.take = null;
-    await runHeld();
+    // (the one-entry round) the page's own test no longer runs on it: the whole page is read again, the note kept
+    carryNote = TAKE_STOPPED;
+    return win.loadReviewUI();
   };
   /** "Try it": a sale after a fall, as a try: in memory only, gone when the page is left. */
   win.reviewTryFall = () => {
@@ -346,7 +357,8 @@ export function installReview(win, doc, deps) {
       try { basis = takeBasisOf({ plan: sc, settings: s, phase: base.phase, today, runP: one.p, runR: one.r, pays: rv.pays, heldLadder: Hd ? Hd.ladder : null }); } catch (e) { console.warn('review: what you take', e); basis = null; }
       if (basis) {
         const k = basis.kept;
-        rv.take = { years: basis.years, kept: k, mode: k ? 'kept' : 'form', open: !!k, draft: { monthly: basis.fill, rises: 'prices', until: String(basis.thisTaxYear) }, problems: null, note: null, testing: false };
+        rv.take = { years: basis.years, kept: k, mode: k ? 'kept' : 'form', open: !!k || !!carryNote, draft: { monthly: basis.fill, rises: 'prices', until: String(basis.thisTaxYear) }, problems: null, note: carryNote, testing: false };
+        carryNote = null;
         if (k) ask.take = { monthly: k.monthly, rises: k.rises, untilTaxYear: k.untilTaxYear };
         if (basis.tryYears.length) rv.tryFall = { years: basis.tryYears, falls: [...TRY_FALLS], from: [...TRY_FROM], draft: null, open: false };
       }

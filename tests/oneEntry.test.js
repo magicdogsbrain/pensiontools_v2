@@ -24,6 +24,8 @@ import * as entryUi from '../src/ui/monthlyEntry.js';
 const { openMonthlyEntry } = entryUi;
 import { refusedMonthWords } from '../src/services/MonthFill.js';
 import { recordBeforeHeldOf } from '../src/ui/periodRuns.js';
+import { fromHereOf } from '../src/services/FromHere.js';
+import { takeRowLabel } from '../src/ui/reviewView.js';
 import { parsePaste, applyPaste } from '../src/services/HoldingsPaste.js';
 import { emptyHoldings, listAtRecord } from '../src/services/HoldingsRecord.js';
 import { recordOf, withListsKept, LISTS_KEPT } from '../src/services/MonthDecision.js';
@@ -217,5 +219,32 @@ describe('the form a person living on a plan records on: This period (the coordi
     const form = html.slice(html.indexOf('id="entryIsaAside"'), html.indexOf('id="fundBucketModal"'));
     expect(form).not.toMatch(/band management|\bSIPP\b|\(GIA\)|\bCGT\b/);
     expect(form.indexOf('id="entryGiaBasisGroup"')).toBeGreaterThan(form.indexOf('id="entryGiaGroup"'));
+  });
+});
+
+describe('what you take: a kept take is what every test from today runs on (second part, 1)', () => {
+  // Kim says she takes £1,900 a month from her pension, the same in pounds, until the end of 2029/30
+  const TAKE = { monthly: 1900, rises: 'none', untilTaxYear: 2029, saidOn: '2026-12-10', writtenAt: '2026-12-10T10:00:00.000Z' };
+  const KIMT = { ...KIM, takingNow: TAKE };
+  const TT = testTodayOf(KIMT, contextFor(KIMT, { now: NOW }), { planOf: build });
+  const chance = (x) => fromHereOf(x.r, x.p).chance;
+  it('the test from today carries the take, and says so in the one sentence', () => {
+    expect(TT.take && TT.take.kept).toEqual(TAKE);
+    expect(TT.words).toContain('Counted on what you hold and what you take: £1,900 a month from your pension, the same in pounds, until 2029/30, then your plan’s amounts.');
+  });
+  it('the count every page gives is the Review’s count of what is taken, not the plan’s amounts', () => {
+    const { pensionDraw, ...heldOnly } = TT.held.held;
+    const onTake = run(TT.settings, TT.held.held);
+    const reviewRow = plainRun({ p: build(TT.settings), r: stressTestStrategy(TT.settings.strategyId, { ...build(TT.settings), held: heldOnly, pensionDraw }) });
+    const planAmounts = run(TT.settings, heldOnly);
+    expect(chance(onTake)).toBe(chance(reviewRow));
+    expect(chance(onTake)).not.toBe(chance(planAmounts));
+  });
+  it('the Review’s row is then the comparison: “If you took what your plan sets out”', () => {
+    expect(takeRowLabel({ planAmounts: true, said: TAKE })).toBe('If you took what your plan sets out');
+  });
+  it('a plan with no kept take carries none', () => {
+    expect(T.take).toBeNull();
+    expect(T.held.held.pensionDraw).toBeUndefined();
   });
 });

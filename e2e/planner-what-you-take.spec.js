@@ -156,7 +156,8 @@ test.describe('7.30.0: what Jo takes from her pension, tested beside her plan, w
     await test.step('back on the page: it is tested again, with Change and Stop using this', async () => {
       await openPlanner(page, 'about');
       await toReview(page);
-      await expect(block(page).locator('[data-rv-held-test-row="take"]')).toContainText('As you hold it and take it: £3,000 a month until 2029/30', WAIT);
+      // (the one-entry round) kept, what she takes is what the page's own test runs on: its row is the plan's amounts beside it
+      await expect(block(page).locator('[data-rv-held-test-row="take"]')).toContainText('If you took what your plan sets out', WAIT);
       await settled(page);
       await expect(take(page).locator('[data-rv-take-change="1"]')).toBeVisible();
       await expect(take(page).locator('[data-rv-take-stop="1"]')).toBeVisible();
@@ -167,7 +168,8 @@ test.describe('7.30.0: what Jo takes from her pension, tested beside her plan, w
       await take(page).locator('[data-rv-take-change="1"]').click();
       await fill(page, { monthly: 2500, rises: 'none' });
       await take(page).locator('[data-rv-take-keep="1"]').click();
-      await expect(block(page).locator('[data-rv-held-test-row="take"]')).toContainText('£2,500 a month, the same in pounds, until 2029/30', WAIT);
+      await expect(take(page).locator('[data-rv-take-kept="1"]')).toContainText('You take £2,500 a month before tax from your pension, the same in pounds each year', WAIT);
+      await expect(block(page).locator('[data-rv-held-test-row="take"]')).toContainText('If you took what your plan sets out', WAIT);
       await settled(page);
       await expect(block(page).locator('[data-rv-counted="drawLevel"]')).toHaveText(/^Kept the same in pounds, it is counted as buying 2\.5% less each year: by 2029\/30, £2,500 a month buys what £[\d,]+ does today\.$/);
       expect((await stored(page)).takingNow).toEqual(expect.objectContaining({ monthly: 2500, rises: 'none', untilTaxYear: 2029 }));

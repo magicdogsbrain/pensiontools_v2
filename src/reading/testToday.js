@@ -50,6 +50,8 @@
  * `planOf(settings)` builds the engine's plan on the day (the page's strategyPlanFor; in Node, gather.js enginePlanOf on
  * ctx.now). Pure: no storage, no clock (ctx carries the day), nothing written.
  */
+import { takingNowOf } from '../services/TakingNow.js';
+import { takeDrawOf, takeCountWords } from './takeFromPension.js';
 import { lastsInputOf, enginePlanOf } from './gather.js';
 import { tryStartOf } from './tryStart.js';
 import { potsFromWords } from './potsFrom.js';
@@ -269,8 +271,22 @@ export function testTodayOf(plan, ctx, { planOf = null, curve = null } = {}) {
       if (H && H.held && H.differs) held = H;
     } catch { held = null; }
   }
-  const words = drawing ? (held ? testTodayHeldWords(start, held) : testTodayWords(start)) : null;
-  return { settings: drawing ? R.settings : base, drawing, base, start, tried, box: R.box, run: R.settings, words, held, heldNo };
+  // (the one-entry round) what the person said they take and kept is what the test runs on (src/reading/takeFromPension.js):
+  // carried with what is held, so every page that runs the test on what is held runs it on what is taken too
+  let take = null;
+  if (held && held.held && AS_HELD_LADDER_WAYS.includes(base.strategyId)) {
+    try {
+      // a take said after the day read (an earlier record read as it was) was not yet said then
+      const st = takingNowOf(plan, { today: ctx.today });
+      const kept = st && !(String(st.saidOn || '') > String(ctx.today || '')) ? st : null;
+      const pd = kept ? takeDrawOf(plan, { today: ctx.today, runP: build(R.settings) }) : null;
+      if (pd) { take = { kept, pensionDraw: pd, words: takeCountWords(kept) }; held = { ...held, held: { ...held.held, pensionDraw: pd } }; }
+    } catch { take = null; }
+  }
+  const said = drawing ? (held ? testTodayHeldWords(start, held) : testTodayWords(start)) : null;
+  // the one sentence of what the count was made on, said wherever these words are (the Stress tester, From here, Moving)
+  const words = said && take && take.words ? said + ' ' + take.words : said;
+  return { settings: drawing ? R.settings : base, drawing, base, start, tried, box: R.box, run: R.settings, words, held, heldNo, take };
 }
 
 export function ladderBuysToday(plan, ctx, T = null) {

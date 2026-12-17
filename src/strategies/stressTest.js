@@ -1328,6 +1328,9 @@ function boughtAtLeastPot(strategyId, fn, r0, p, configs) {
 export function stressTestStrategy(strategyId, p, configs = deriveCompareConfigs(p)) {
   // THE TEST AS HELD (engine lane; services/AsHeldInput.js, strategies/AsHeld.js): `p.held` and `p.pensionDraw`, optional and in
   // memory only. With neither, nothing below changes. A way that buys its income inside the test cannot run as held.
+  // (the one-entry round) a kept take rides with what is held (`held.pensionDraw`, src/reading/testToday.js): every page that
+  // runs the test on what is held runs it on what is taken too; a `pensionDraw` handed in beside it still wins
+  if (p && !p.pensionDraw && p.held && p.held.pensionDraw) p = { ...p, pensionDraw: p.held.pensionDraw };
   const asHeld = !!(p && (p.held || p.pensionDraw));
   if (asHeld && !canRunAsHeld(strategyId)) throw new Error('stressTestStrategy: ' + strategyId + ' cannot run as held (' + HELD_REASONS.wayNotHeld + ')');
   let potsHeld = null;

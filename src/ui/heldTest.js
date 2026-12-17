@@ -155,8 +155,8 @@ export async function runSide(runInWorker, c, { held = null, pensionDraw = null 
  */
 export function blockOf({ heldT = null, lasts, take = null, fall = null, firstTaxYear, outside = null, onHeld = false }) {
   // (7.32.0) `onHeld`: the page's own run is on what is held (the test today), so its row is "as you hold it"
-  const T = heldT ? { ...heldT } : { state: 'done', otherAs: null, hasOther: false, plan: heldSideOf(lasts, firstTaxYear), held: null, said: [], assumes: take ? (take.run.r.assumes || []) : fall ? (fall.run.r.assumes || []) : [], ladderShare: null, cashYears: false, outside, onHeld: !!onHeld };
-  if (take) T.take = { side: heldSideOf(take.run.lasts, firstTaxYear), said: take.said, planMonthly: take.planMonthly, differs: !!heldT, onHeld: !!onHeld, assumes: take.run.r.assumes || [],
+  const T = heldT ? { ...heldT } : { state: 'done', otherAs: null, hasOther: false, plan: heldSideOf(lasts, firstTaxYear), held: null, said: [], assumes: take ? (take.assumes || take.run.r.assumes || []) : fall ? (fall.run.r.assumes || []) : [], ladderShare: null, cashYears: false, outside, onHeld: !!onHeld };
+  if (take) T.take = { side: heldSideOf(take.run.lasts, firstTaxYear), said: take.said, planMonthly: take.planMonthly, planAmounts: !!take.planAmounts, differs: !!heldT, onHeld: !!onHeld, assumes: take.assumes || take.run.r.assumes || [],
     factor: take.factor || 1, firstTaxYear: take.planFirstTaxYear || null, ...(take.pricesWords ? { pricesWords: take.pricesWords } : {}), levelYears: Math.max(0, take.said.untilTaxYear - firstTaxYear) };
   if (fall) {
     const h = fall.run.r.held || {};

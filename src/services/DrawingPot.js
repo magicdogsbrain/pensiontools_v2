@@ -164,7 +164,9 @@ export function heldCandidate({ held = undefined, holdings = null } = {}) {
     // (7.26.0) a statement typed into the plan (Settings or the pots page on a plan that has stopped) says so, and when
     const typed = held.from === 'typed';
     const written = typeof held.writtenAt === 'string' && held.writtenAt ? { writtenAt: held.writtenAt } : {};
-    return Object.keys(parts).length ? { from: typed ? 'typed' : 'holdings', asOf, parts, ...written } : null;
+    // (7.32.0) a statement said on a locked plan keeps the newest month recorded when it was said (heldCandidatesOf reads it)
+    const seen = typed && typeof held.lastRecord === 'string' && /^\d{4}-\d{2}$/.test(held.lastRecord) ? { lastRecord: held.lastRecord } : {};
+    return Object.keys(parts).length ? { from: typed ? 'typed' : 'holdings', asOf, parts, ...written, ...seen } : null;
   }
   const parts = {};
   const sipp = wrapperFigure(holdings, 'SIPP');
@@ -261,6 +263,9 @@ export function heldDayOf(held, holdings, wrapper = 'SIPP') {
   return held.asOf ? String(held.asOf).slice(0, 10) : null;
 }
 
+/** The moment a record already there when a statement was said is read as written at: before any statement (an ISO moment sorts after it). */
+const SAID_BEFORE = '0000';
+
 /**
  * Every candidate for what is held (7.26.0), in one list: the month records (decisionTool.history), What you hold (`heldNow`:
  * heldCandidate's), and any more the caller has (the saving record, the check-in, what a lock was priced on). On a plan not
@@ -268,7 +273,12 @@ export function heldDayOf(held, holdings, wrapper = 'SIPP') {
  * recorded on a plan that is not locked, so a figure typed since wins a tie of months with them.
  */
 export function heldCandidatesOf({ history = null, heldNow = null, more = [], recordsWrittenBy = null } = {}) {
-  const months = monthRecordCandidates(history).map((c) => (recordsWrittenBy ? { ...c, writtenAt: String(recordsWrittenBy) } : c));
+  // (7.32.0; F1b, here for every reader) a statement said on a locked plan keeps the newest month recorded when it was said
+  // (`lastRecord`): a record of that month or before was there already, so the statement, said after it, is the newer figure
+  // even in the same month; a record of a later month is newer and is read instead (newestPart: the later `writtenAt` wins a tie)
+  const seen = heldNow && heldNow.from === 'typed' && typeof heldNow.lastRecord === 'string' ? heldNow.lastRecord : null;
+  const months = monthRecordCandidates(history).map((c) => (recordsWrittenBy ? { ...c, writtenAt: String(recordsWrittenBy) } : c))
+    .map((c) => (seen && String(c.asOf || '').slice(0, 7) <= seen ? { ...c, writtenAt: SAID_BEFORE } : c));
   return [...months, ...(heldNow ? [heldNow] : []), ...(Array.isArray(more) ? more.filter(Boolean) : [])];
 }
 

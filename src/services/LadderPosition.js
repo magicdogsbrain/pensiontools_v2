@@ -12,6 +12,7 @@
  *   - the next maturity, what it is for, and how long it sits before it is needed
  */
 import { takenThisYearOf } from '../reading/takenThisYear.js';
+import { grossToNet } from './TaxCalculator.js';
 
 /** UK tax year containing `d`: 6 Apr Y – 5 Apr Y+1 returns Y. */
 export function taxYearOf(d) {
@@ -147,12 +148,31 @@ export function ladderPosition(plan, o = {}) {
     cashYears: years.filter((y) => y.from === 'cash').length
   } : null;
   const toMarch = 'March ' + (Y + 1);
+  // (F1b) the plan's month in this tax year's money (`o.month.prices`, src/reading/planPrices.js ladderMonthContextOf: the one
+  // reader the Review's "Your plan sets out" reads too), with the labels the year's month carries: from your pension before
+  // tax; with the income that comes in anyway, all income before tax and after tax (the plan's tax-free share, the year's
+  // bands). The ladder's own figures (`monthly`, the cash years' need) stay in the plan's prices.
+  const M = o.month && +o.month.prices > 0 ? o.month : null;
+  const factor = M ? +M.prices : 1;
+  const monthlyNow = monthly * factor;
+  const otherMonthly = !M ? 0 : M.otherInYear != null && Number.isFinite(+M.otherInYear) ? +M.otherInYear / monthsOf(cur)
+    : M.other != null && Number.isFinite(+M.other) ? +M.other / 12 : sp * factor / monthsOf(cur);
+  const monthAfter = M ? afterTaxMonth(monthlyNow, otherMonthly, M) : null;
+  const pays = (v, year = null) => {
+    const head = `The plan pays ${fmt(v)} a month before tax from your pension` + (year != null ? ` (${fmt(year)} a year)` : '');
+    if (!M) return head;
+    return Math.round(otherMonthly) >= 1
+      ? `${head}; with ${fmt(otherMonthly)} a month of other income, that is ${fmt(v + otherMonthly)} a month before tax and ${fmt(afterTaxMonth(v, otherMonthly, M))} after tax`
+      : `${head}, ${fmt(afterTaxMonth(v, 0, M))} after tax`;
+  };
 
   return {
     taxYear: Y, taxYearLabel: `${Y}/${String(Y + 1).slice(2)}`, phase, upcoming,
     age: cur ? cur.age : null, gross, months: monthsOf(cur), statePension: sp, fromLadder: need,
     source: cur ? cur.from : null, sourceHeld: cur ? !!cur.held : false,
     monthsLeft, drawnThisYear: drawn, remaining, monthly,
+    // (F1b) the month in this tax year's money, from the pension before tax, and its labels' figures (absent: the plan's prices)
+    monthlyNow, prices: factor, ...(M ? { monthOther: otherMonthly, monthAll: monthlyNow + otherMonthly, monthAfter } : {}),
     next: nextInfo, cashCheck, cashYears,
     yearsLeft: Math.max(0, last - Y),
     spread,
@@ -162,13 +182,20 @@ export function ladderPosition(plan, o = {}) {
       // what the plan's rule does this month, never an order to give (7.12.0 round 3, decision 6)
       // a first year paid for part of it (year 0 pays for the months it has; step F2, lead4.md D7, walk finding W7-M1): one
       // sentence, the year's payments counted to March as every other page counts them — never "over the twelve months from"
-      ? (partYear ? `The plan pays ${fmt(monthly)} a month (${fmt(perYear(cur, need))} a year before tax). In ${Y}/${String(Y + 1).slice(2)} that is ${paymentsOf(paidFrom)} payment${paymentsOf(paidFrom) === 1 ? '' : 's'}, ${paymentsOf(paidFrom) === 1 ? toMarch : MONTHS[paidFrom.getMonth()] + ' ' + paidFrom.getFullYear() + ' to ' + toMarch}: ${fmt(monthly * paymentsOf(paidFrom))}.`
-        : `The plan pays ${fmt(monthly)} a month for the ${monthsLeft} month${monthsLeft === 1 ? '' : 's'} to 5 April ${Y + 1}.`)
+      ? (partYear ? `${pays(monthlyNow, perYear(cur, need) * factor)}. In ${Y}/${String(Y + 1).slice(2)} that is ${paymentsOf(paidFrom)} payment${paymentsOf(paidFrom) === 1 ? '' : 's'}, ${paymentsOf(paidFrom) === 1 ? toMarch : MONTHS[paidFrom.getMonth()] + ' ' + paidFrom.getFullYear() + ' to ' + toMarch}: ${fmt(monthlyNow * paymentsOf(paidFrom))}.`
+        : `${pays(monthlyNow)}, for the ${monthsLeft} month${monthsLeft === 1 ? '' : 's'} to 5 April ${Y + 1}.`)
       : (phase === 'before' ? `The ladder starts in ${first}/${String(first + 1).slice(2)}.` : 'The ladder has paid its last year.')
   };
 }
 
 function fmt(v) { return '£' + Math.round(v).toLocaleString('en-GB'); }
+
+/** (F1b) A month after tax: the pension's payment with its tax-free share, the other income as it comes, taxed as a year. */
+function afterTaxMonth(pension, other, { share = 0, bands = {} } = {}) {
+  const f = Math.max(0, Math.min(1, +share || 0));
+  const taxable = 12 * ((+other || 0) + (1 - f) * (+pension || 0));
+  return (grossToNet(taxable, bands.pa ?? 12570, bands.brl ?? 50270, bands.hrl ?? 125140) + 12 * f * (+pension || 0)) / 12;
+}
 
 /**
  * (7.32.0) Why this tax year's set-up takes a different amount a month from the pension than "the plan pays", in one sentence
@@ -184,7 +211,7 @@ export function setUpAgainstPlanWords(lp, cfg, { planFirstTaxYear = null } = {})
   if (!lp || lp.phase !== 'running' || !cfg || !cfg.yearSetupComplete) return '';
   const em = cfg.expectedMonthly && cfg.expectedMonthly.sipp ? +cfg.expectedMonthly.sipp.gross : NaN;
   if (!Number.isFinite(em) || !(em > 0)) return '';
-  const plan = +lp.monthly || 0;
+  const plan = +(lp.monthlyNow != null ? lp.monthlyNow : lp.monthly) || 0;   // (F1b) the plan's month in this tax year's money
   if (Math.abs(Math.round(em) - Math.round(plan)) < 1) return '';
   // other income the person gave in the set-up pays part of the year's income, so the pension pays the rest
   const om = cfg.expectedMonthly.other && +cfg.expectedMonthly.other.gross > 0 ? +cfg.expectedMonthly.other.gross : 0;
@@ -265,7 +292,7 @@ export function ladderMonthAdvice(lp, rung, total, planYearSigned, { heldDiffers
   }
   // (7.12.0: the note never says the money is already in cash — only the month's own cash figure can say that, DecisionOverlay)
   if (!lp) return { floorMonthly: total, floorLabel: 'this year\'s matured rung', note: heldDiffers ? 'Your plan buys every year by contract and sells nothing.' : 'Every year is bought by contract. Nothing is sold.' };
-  return { floorMonthly: lp.monthly, floorLabel: lp.source === 'cash' ? 'the cash years bucket' : 'rung ' + lp.source + ' (already cash)',
+  return { floorMonthly: lp.monthlyNow != null ? lp.monthlyNow : lp.monthly, floorLabel: lp.source === 'cash' ? 'the cash years bucket' : 'rung ' + lp.source + ' (already cash)',
     note: 'Tax year ' + lp.taxYearLabel + ', age ' + lp.age + '. ' + lp.instruction + (lp.source === 'cash' && rung ? ' The plan\'s cash years pay until the ladder\'s first gilt, from ' + rung.label + '.' : '') + (heldDiffers ? ' The plan sells nothing to pay it.' : ' Nothing is sold.') };
 }
 

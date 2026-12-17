@@ -14,6 +14,7 @@
  * new on every plan whose way reports it, and tests/heldIsTheAnswer.test.js holds it to the pound.
  * Every person and figure is made up.
  */
+import * as F1B from './helpers/oneFigureMoves.js';
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -164,6 +165,14 @@ if (process.env.UPDATE_HELD_BEFORE === '1') {
   // person's age reaches it, not from 6 April; the answer, From here and the Review move with it
   const SP_DAY = 'its State Pension (an age given, no date saved) is counted from the day the plan\'s count of the person\'s age reaches it, not from 6 April';
   for (const k of ['review', 'opening', 'fromHere']) nameMove(SP_DAY, k, ['corpus 11-guest-demo.json']);
+
+  // (F1b) the income step names the prices it is in, in the same words on every page
+  nameMove(F1B.PRICES, 'review', F1B.PRICES_ALL);
+  // (F1b) a plan read as what is held, dated before today, is priced from today: the payments left in today's tax year
+  nameMove(F1B.PAYMENTS, 'fromHere', F1B.PAYMENTS_HELD);
+  // (F1b) the Review's header says the stage the plan's chip says
+  nameMove(F1B.STAGE, 'review', F1B.STAGE_SAVERS);
+  for (const k of ['lead', 'opening', 'stress']) nameMove(F1B.PAYMENTS, k, ['corpus 18-moved-to-new-plan-next.json', 'stored successor.json']);
 
   describe('a plan whose test today is not on what is held reads exactly as 7.31.0 read it', () => {
     for (const c of CASES) {

@@ -12,6 +12,7 @@
  * (written by this file with UPDATE_FACTS_BEFORE=1 on that tree). Each plan that moves is named in MOVED with why.
  * Every person and figure is made up.
  */
+import * as F1B from './helpers/oneFigureMoves.js';
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -143,6 +144,10 @@ F_MOVES.push([F6, 'review', ['walk households-a.json finalsalary 0', 'walk house
 const F1C_DAY = 'its State Pension (no date saved, an age given) is counted from the day the plan\'s count of the person\'s age reaches it, not from 6 April, and the line says that day';
 F_MOVES.push([F1C_DAY, 'timeline', ['corpus 11-guest-demo.json']]);
 F_MOVES.push([F1C_DAY + ' (the Review says the age the plan was given and that day)', 'review', ['corpus 11-guest-demo.json']]);
+// (F1b) the income step names the prices it is in, in the same words on every page
+F_MOVES.push([F1B.PRICES, 'review', F1B.PRICES_ALL]);
+// (F1b) a plan read as what is held, dated before today, is priced from today: the payments left in today's tax year
+F_MOVES.push([F1B.PAYMENTS, 'income', F1B.PAYMENTS_HELD]);
 function movedOf() {
   const out = Object.fromEntries(Object.entries(MOVED_BEFORE).map(([k, v]) => [k, { ...v }]));
   for (const [why, key, names] of F_MOVES) for (const n of names) { out[n] = out[n] || {}; out[n][key] = out[n][key] ? out[n][key] + '; and ' + why : why; }

@@ -95,9 +95,9 @@ describe('the full view\'s "What pays you": the need line is the year before tax
     expect(Math.round(rows[1].need)).toBe(28840);
     expect(Math.abs(rows[0].need - 12017)).toBeLessThanOrEqual(2);
   });
-  it('a way that buys its income pays the figure as held: 29,858', () => {
-    const rows = incomeLayersRows({ strategyId: 'floor-the-schedule', cones: { income: { p50: [12441, 29858, 29858], p10: [12441, 29858, 29858] } } }, p);
-    expect(Math.round(rows[1].need)).toBe(29858);
+  it('(F1b) a way that buys its income takes the same: 28,840 (it buys the year as taken; was 29,858, the figure held)', () => {
+    const rows = incomeLayersRows({ strategyId: 'floor-the-schedule', cones: { income: { p50: [12017, 28840, 28840], p10: [12017, 28840, 28840] } } }, p);
+    expect(Math.round(rows[1].need)).toBe(28840);
   });
 });
 

@@ -14,6 +14,7 @@
  * this file with UPDATE_7270_BEFORE=1 on that release's tree). Each plan that moves is named in MOVED with why.
  * Every person and figure is made up.
  */
+import * as F1B from './helpers/oneFigureMoves.js';
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -176,7 +177,7 @@ const AFTER = { 'own.after.review': TAKEN, 'own.after.where': WHERE };
 const SETUP = 'the month this tax year was set up at says which figure is from the pension before tax and which after tax';
 const TAKEN_ALL = { 'own.now.review': TAKEN, ...PARTS, ...AFTER };
 const SP_DAY = 'its State Pension (an age given, no date saved) is counted from the day the plan\'s count of the person\'s age reaches it, not from 6 April';
-export const MOVED = Object.freeze({
+const MOVED_BEFORE_F1B = ({
   // on a gilt ladder: the Review reads the pension by class from the newer statement and sets it beside what the plan holds;
   // Moving says the mix today is what is held; the plan document's pots say the figure is not the plan's gilts and cash alone
   'corpus 12-lumpy-db-gia.json': { 'ladder.now.review': STATEMENT, 'ladder.now.moving': STATEMENT, 'ladder.now.pots': STATEMENT },
@@ -212,6 +213,22 @@ export const MOVED = Object.freeze({
   // (F1c) an age the plan was given (67) and no date saved: its State Pension is counted from the day the plan's count of the person's age reaches 67, not from 6 April
   'corpus 11-guest-demo.json': Object.fromEntries(['ladder.after.lasts', 'ladder.after.review', 'ladder.now.lasts', 'ladder.now.review', 'own.after.lasts', 'own.after.review', 'own.now.lasts', 'own.now.review'].map((k) => [k, SP_DAY]))
 });
+
+// (F1b) one figure for an income step: the Review's income step names its prices; on a way that buys its income, a plan that
+// takes a quarter of each payment tax-free buys the smaller withdrawal (its step before tax, its ladder and what is left);
+// the plan's month on a gilt ladder is said in the tax year's money with its labels (the Decision tool's month and its record)
+function movedOf() {
+  const m = { ...MOVED_BEFORE_F1B };
+  F1B.nameMoves(m, F1B.PRICES, ['own.now.review', 'own.after.review', 'ladder.now.review', 'ladder.after.review'], F1B.PRICES_ALL);
+  F1B.nameMoves(m, F1B.TAX_FREE, ['ladder.now.review', 'ladder.after.review'], F1B.TAX_FREE_LADDER);
+  F1B.nameMoves(m, F1B.TAX_FREE, ['ladder.now.lasts', 'ladder.after.lasts'], F1B.TAX_FREE_LASTS);
+  F1B.nameMoves(m, F1B.MONTH, ['own.month.d', 'own.month.record'], F1B.MONTH_LOCKED);
+  F1B.nameMoves(m, F1B.PAYMENTS, ['own.now.lasts', 'ladder.now.lasts'], F1B.PAYMENTS_HELD);
+  for (const [name, key] of F1B.NO_REBALANCE_RECORDS) F1B.nameMoves(m, F1B.NO_REBALANCE, [key], [name]);
+  for (const [name, key] of F1B.SCHEDULE_STAMP) F1B.nameMoves(m, F1B.SCHEDULE, [key], [name]);
+  return Object.freeze(m);
+}
+export const MOVED = movedOf();
 
 describe('the corpus', () => {
   it('every plan here was read on 7.26.2 too', () => { expect(Object.keys(BEFORE).sort()).toEqual(CASES.map((c) => c.name).sort()); });

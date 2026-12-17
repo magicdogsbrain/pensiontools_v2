@@ -79,14 +79,34 @@ export function ladderSentence(w, { yearSaid = false } = {}) {
   if (!pays) return markedOnce(L.instruction, 'ladderFirstMonthly', typeof L.firstMonthly === 'number' && L.firstMonthly > 0 ? r0(L.firstMonthly) : null);
   return markedOnce(L.instruction, 'ladderMonthly', r0(L.monthly));
 }
-/** The ladder's sentence with its one figure marked where it is said (its first saying); no figure, the words alone. */
+/**
+ * The ladder's sentence with its figure marked where it is said (its first saying); no figure, the words alone. (F1b) The
+ * month's other figures the sentence says (other income, all income, after tax: LadderPosition `pays`) are each marked too,
+ * in the order said (`key` + 'Also1', 'Also2', …), so no pound figure is drawn as bare text.
+ */
 function markedOnce(text, key, value) {
   if (value == null) return { id: 'where.ladder', parts: [text], figures: {} };
   const fig = moneyText(value);
   const at = text.indexOf(fig);
   if (at < 0) return { id: 'where.ladder', parts: [text], figures: {} };
-  const parts = [text.slice(0, at), money(key), text.slice(at + fig.length)].filter((p) => p !== '');
-  return { id: 'where.ladder', parts, figures: { [key]: value } };
+  const figures = { [key]: value };
+  const rest = [];
+  let n = 0;
+  const tail = text.slice(at + fig.length);
+  const re = /£[\d,]+(?:\.\d+)?/g;
+  let last = 0, m;
+  while ((m = re.exec(tail))) {
+    const v = Math.round(+m[0].replace(/[£,]/g, ''));
+    if (!Number.isFinite(v)) continue;
+    n += 1;
+    const k = key + 'Also' + n;
+    figures[k] = v;
+    rest.push(tail.slice(last, m.index), money(k));
+    last = m.index + m[0].length;
+  }
+  rest.push(tail.slice(last));
+  const parts = [text.slice(0, at), money(key), ...rest].filter((p) => p !== '');
+  return { id: 'where.ladder', parts, figures };
 }
 
 export function potSentence(w) {

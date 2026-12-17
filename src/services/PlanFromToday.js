@@ -201,26 +201,36 @@ export function figureDayOf(asOf) {
 }
 
 /**
- * `potsAsOf` of a draft whose pots are what is held (7.26.0): the draft's own rule (draftPotsAsOf) on the figure's day (never
- * later than today) — none when that day is before a plan year already begun, else where the plan stood that day,
- * { elapsedYears, monthsIntoYear, day }, so every run starts from the figure's month. `day` ('YYYY-MM-DD') is the pots' day
- * (potsDayOf), as a lock's date is for a locked plan.
+ * `potsAsOf` of a draft whose pots are what is held (7.26.0): the draft's own rule (draftPotsAsOf) on today. (F1b) A run on a
+ * day never counts a payment due before that day's month: from 7.26.0 to now the run started at the figure's month, so a
+ * figure from February read on 20 March counted February's payment too (two payments for a person who stopped in March), and a
+ * figure from an earlier tax year re-lived that whole year ("from April 2025: the 12 payments of 2025/26", read in December
+ * 2026). The figure is what is held; the run is priced from today, in today's tax year, as a draft with no figure is.
  */
 export function heldPotsAsOf(settings, now, plan = null) {
-  const fig = figureDayOf(settings && settings.potsFrom && settings.potsFrom.asOf);
-  const at = !fig || !(now instanceof Date) || fig.getTime() > now.getTime() ? now : fig;
-  const bare = withoutPotsAsOf(settings);
-  const p = draftPotsAsOf(bare, at, plan);
-  if (p !== POTS_TODAY) return p;
-  const t = deriveTiming(bare || {}, at);
-  // a figure of today's month in today's plan year is today's: the draft's own position, as before (no new day to run from)
-  if (at !== now && draftPotsAsOf(bare, now, plan) === POTS_TODAY) {
-    const tn = deriveTiming(bare || {}, now);
-    if (Math.round(+tn.elapsedYears || 0) === Math.round(+t.elapsedYears || 0) && wholeMonths(tn.monthsIntoYear) === wholeMonths(t.monthsIntoYear)) return POTS_TODAY;
+  return draftPotsAsOf(withoutPotsAsOf(settings), now, plan);
+}
+
+/**
+ * (F1b) The plan year the pots' figures belong to, for the Decision tool's floors and the income set beside them
+ * (legacyDecision `potsYear`): where the run's pots stand (runPositionOf), except on a draft read as what is held. Its run is
+ * priced from today (heldPotsAsOf) but its figures were given on their own day, so they rise with prices from that day's plan
+ * year: the year it was in on that day, 0 when that day is before a plan year already begun (as the run stood before F1b).
+ * @param {object} settings  effective Stress settings
+ * @param {object} timing  deriveTiming(settings, now)
+ * @param {Date} now
+ * @param {object|null} [plan]  the saved plan (draftPotsAsOf: what came before it)
+ */
+export function potsYearOf(settings, timing, now = new Date(), plan = null) {
+  const s = settings || {};
+  if (s.potsAsOf === POTS_TODAY && isObj(s.potsFrom) && s.potsFrom.asOf && now instanceof Date) {
+    const fig = figureDayOf(s.potsFrom.asOf);
+    if (fig && fig.getTime() < now.getTime()) {
+      const bare = withoutPotsAsOf(s);
+      return draftPotsAsOf(bare, fig, plan) === POTS_TODAY ? Math.max(0, Math.round(+deriveTiming(bare, fig).elapsedYears || 0)) : 0;
+    }
   }
-  if (at === now) return POTS_TODAY;
-  const day = at.getFullYear() + '-' + String(at.getMonth() + 1).padStart(2, '0') + '-' + String(at.getDate()).padStart(2, '0');
-  return { elapsedYears: Math.max(0, Math.round(+t.elapsedYears || 0)), monthsIntoYear: wholeMonths(t.monthsIntoYear), day };
+  return runPositionOf(s, timing).elapsedYears;
 }
 
 /** The settings without the position a reader put on them (potsAsOfFor): what is saved. The same object when it has none. */

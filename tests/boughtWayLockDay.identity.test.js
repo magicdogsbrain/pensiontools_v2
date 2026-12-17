@@ -16,6 +16,7 @@
  *   - Part B, a locked plan: identical except the four statements, each move named in B_MOVED with its plan.
  * Every person and figure is made up.
  */
+import * as F1B from './helpers/oneFigureMoves.js';
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -116,6 +117,9 @@ const BEFORE = read(FIXTURE);
  */
 export const A_MOVED = Object.freeze({});
 
+/** (F1b) a quarter of each payment tax-free: a way that buys its income buys the smaller withdrawal, so more is left over. */
+const F1B_MOVED = Object.freeze(F1B.nameMoves(F1B.nameMoves({}, F1B.TAX_FREE, ['ladder', 'bought'], F1B.TAX_FREE_LASTS), F1B.PAYMENTS, ['lasts', 'ladder', 'bought'], F1B.PAYMENTS_HELD));
+
 /** Part B: the locked plans whose statements move, with the readings and why. */
 const B4 = 'the Stress tester\'s starting balances: the pots the plan was locked with, no "Edit them"';
 /**
@@ -148,7 +152,7 @@ describe('the corpus', () => {
 
 describe('7.26.1: every reading 7.26.0 gave, on every plan, except the moves named', () => {
   for (const c of CASES) {
-    const named = { ...(A_MOVED[c.name] || {}), ...(B_MOVED[c.name] || {}) };
+    const named = { ...(A_MOVED[c.name] || {}), ...(B_MOVED[c.name] || {}), ...(F1B_MOVED[c.name] || {}) };
     it(c.name + (Object.keys(named).length ? ' (moves: ' + Object.entries(named).map(([k, v]) => k + ', ' + v).join('; ') + ')' : ''), () => {
       const now = digestsOf(readingsOf(c.plan));
       const was = BEFORE[c.name];

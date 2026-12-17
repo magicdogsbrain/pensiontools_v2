@@ -24,7 +24,7 @@
 import { DRAWDOWN_DEFAULTS, TAX_DEFAULTS, SIMULATION_DEFAULTS } from '../constants.js';
 import { getDefaultStressSettings } from '../storage/stressDefaults.js';
 import { smileToSteps, compileSteps } from './IncomeSchedule.js';
-import { pinTiming, planYearOf } from './PlanTiming.js';
+import { pinTiming, planYearOf, ageSourceOf } from './PlanTiming.js';
 import { budgetAgesKnown, defaultBudget } from './BudgetModel.js';
 import { DEFAULT_CHARGES_PCT } from './Charges.js';
 import { DEFAULT_ISA_GROWTH } from './IsaGrowth.js';
@@ -32,6 +32,7 @@ import { isLockedSettings } from './LockedPlanGuard.js';
 import { deriveStage } from './LifeStage.js';
 import { whereAmI, buildTargetMix, CONTRACT_STRATEGIES, potsAsRecorded, measureDocOf } from './PlanDocument.js';
 import { documentLadder, ladderPosition, startsOnOf } from './LadderPosition.js';
+import { ladderMonthContextOf } from '../reading/planPrices.js';
 import { targetHoldings, diffHoldings, progress, yearNeedsOf } from './TransitionPlanner.js';
 import { normaliseHoldings } from './HoldingsRecord.js';
 import { potsAsOfFor, withoutPotsAsOf, lockedPotsAsOf, potsDayOf } from './PlanFromToday.js';
@@ -393,12 +394,16 @@ export function laterDraftReading(scenario, { now = new Date() } = {}) {
 /** The stored Stress settings with the load-time migrations (and the Budget's newer age) in memory, as the planner loads them. */
 function migratedStressSettings(scenario, now, { bakeOut = null } = {}) {
   const stressSettings = storedStressSettings(scenario);
-  // "Age today" is maintained on the Budget page; a copy frozen in the Stress settings at the last save goes stale every
-  // birthday. Prefer the newer figure — but only an age a person gave (budgetAgesKnown, 6.13.5).
+  // "Age today" is given on the Budget page too: only an age a person gave counts (budgetAgesKnown, 6.13.5). (F1b) One rule,
+  // PlanTiming.ageSourceOf: the age with the later "as of" day wins (until now the higher age won, so the life line could
+  // say one age and the test beside it another); with a day missing on either, the higher, as before.
   const b = (scenario && scenario.budgetTool && scenario.budgetTool.settings) || defaultBudget();
-  if (b && budgetAgesKnown(b) && +b.currentAge > (+stressSettings.currentAge || 0)) {
-    stressSettings.currentAge = +b.currentAge;
-    stressSettings.currentAgeAsOf = b.currentAgeAsOf || stressSettings.currentAgeAsOf || null;
+  if (b && budgetAgesKnown(b)) {
+    const A = ageSourceOf(stressSettings, b, now);
+    if (A.from === 'budget') {
+      stressSettings.currentAge = A.currentAge;
+      stressSettings.currentAgeAsOf = A.currentAgeAsOf || null;
+    }
   }
   // A locked plan that never saved its year 0 keeps the year it was locked with (7.4.0, PlanMove.withLockedStart), filled
   // where the pin used to add it, so every other key keeps its place.
@@ -476,7 +481,9 @@ export function whereAmIInputs(scenario, { now = new Date() } = {}) {
     // a first year begun before the pots' day is paid over twelve months from it, as the planner's reading does (6.51.0)
     const potsDay = potsDayOf({ potsAsOf: lockedPotsAsOf(sc) }, { lockedAt: doc.lockedAt || null, now });
     // year 0 pays for the months it has: from the month work stops (startsOnOf, the document's timing)
-    ladderPos = plan ? ladderPosition(plan, { today: now, potsDay, records: history, startsOn: startsOnOf(doc.timing) }) : null;   // the months recorded this tax year (7.12.0)
+    // (F1b) the month in this tax year's money with its labels (src/reading/planPrices.js), as the Decision tool says it
+    let month = null; try { month = ladderMonthContextOf(sc, now.getMonth() >= 3 && !(now.getMonth() === 3 && now.getDate() < 6) ? now.getFullYear() : now.getFullYear() - 1); } catch { month = null; }
+    ladderPos = plan ? ladderPosition(plan, { today: now, potsDay, records: history, startsOn: startsOnOf(doc.timing), ...(month ? { month } : {}) }) : null;   // the months recorded this tax year (7.12.0)
   }
   const accHistory = doc && doc.accumulation && Array.isArray(sc.accumulationTool && sc.accumulationTool.history) ? sc.accumulationTool.history : [];
   const holdings = normaliseHoldings(sc.holdings);

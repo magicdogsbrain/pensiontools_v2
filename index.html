@@ -3235,6 +3235,7 @@
                   <p class="hint" id="tmProjectionLine" style="margin:0 0 4px;"></p>
                 </div>
                 <p id="tmSummary" class="hint" style="margin:6px 0 0;"></p>
+                <p id="tmAgeApart" class="hint" style="margin:4px 0 0;display:none;"></p>
                 <div id="tmLockedStart" class="lock-banner amending" style="display:none;flex-direction:column;align-items:flex-start;gap:4px;margin-top:8px;"></div>
               </div>
               <div id="ssPotMini" style="display:none;margin-top:10px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--card-alt);">
@@ -4219,7 +4220,7 @@
 
     // Simulation access for optimisation — THROUGH the strategy registry (Phase B rule:
     // no tool reaches around the interface). The optimiser runs the plan's own strategy.
-    import { getStrategy } from './src/strategies/registry.js'; import { monthReadingOf } from './src/reading/month.js'; import { strategyOf as planStrategyOf } from './src/storage/ScenarioRepository.js';   // this month, the one gatherer both views use (step F5, lead4.md D17)
+    import { getStrategy } from './src/strategies/registry.js'; import { monthReadingOf } from './src/reading/month.js'; import { ladderMonthContextOf } from './src/reading/planPrices.js'; import { paintAgeApart } from './src/ui/ageApart.js'; import { strategyOf as planStrategyOf } from './src/storage/ScenarioRepository.js';   // this month, the one gatherer both views use (step F5, lead4.md D17)
     import { tagPortfolio, allocationFromTags, mixFromFunds } from './src/services/PortfolioTagger.js';   // the mix a funds list makes, lifted pure (6.41.0)
     import { searchFunds as searchFundsIn } from './src/services/FundCatalogue.js';   // the fuzzy fund search, lifted pure (6.41.0)
     import { documentRunOf, lockWrite, unlockWrite, documentWrite, lockReadingOf, LOCK_REFUSALS } from './src/ui/lockWrite.js'; import { momentOf } from './src/reading/clock.js';   // the one lock and unlock (step F5, lead4.md D18); stamped with the moment
@@ -4253,9 +4254,9 @@
     // State Pension date validation (guards against entering a date of birth)
     import { validateStatePensionDate, spSimConfigFromSettings } from './src/utils/StatePensionUtils.js';
     import { ladderPosition, taxYearOf, borrowedFloorStatus, documentLadder, ladderForDisplay, firstRungOf, ladderMonthAdvice, ladderCheckWords, startsOnOf, setUpAgainstPlanWords } from './src/services/LadderPosition.js'; import { TAKEN_LABELS } from './src/reading/takenThisYear.js';
-    import { deriveTiming, migrateTiming, describeTiming, taxYearLabel, planYearOf, taxYearStartOf, decisionAnchorYear, staleDraft, staleDraftMessage, startYearChoices, stoppedWorkOf, taxYearOfMonth } from './src/services/PlanTiming.js';
+    import { workStoppedOf, deriveTiming, migrateTiming, describeTiming, taxYearLabel, planYearOf, taxYearStartOf, decisionAnchorYear, staleDraft, staleDraftMessage, startYearChoices, stoppedWorkOf, taxYearOfMonth } from './src/services/PlanTiming.js';
     import { recordMovesOf, RECORD_MOVE_WORDS } from './src/services/PlanRuleWords.js';   // History: what the plan's rule did, as the live month reads it (step F5)
-    import { installStopMonth, stopMonthFromForm, paintStopMonth, wizardSettingsOf, partnerPlanSettingsOf, WIZARD_END_AGE, recordBeforeStart, recordYearLabel as recordYearLabelFor, recordSourceWords, yearRowHtml, firstSetUpPlanYear, potsDayOf, planVsActualWords } from './src/ui/planStartUi.js';   // when the plan's income starts (6.51.0)
+    import { installStopMonth, stopMonthFromForm, paintStopMonth, wizardSettingsOf, partnerPlanSettingsOf, WIZARD_END_AGE, recordBeforeStart, recordYearLabel as recordYearLabelFor, recordSourceWords, yearRowHtml, ladderMonthsOf, firstSetUpPlanYear, potsDayOf, planVsActualWords } from './src/ui/planStartUi.js';   // when the plan's income starts (6.51.0)
     import { installLockedStart, startLaterOfActive, fillPlanStart, fillPlanBounds, decisionPotsYear, stressLockBannerHtml, plansInListOrder, planListDesc, decisionLockBannerHtml, planDocumentMay, planDocumentEmptyHtml, paintPlanDocumentTools, planNoticeHtml, drawClosedTransition, taxYearTabsFor, closedTimingSummary } from './src/ui/lockedStartUi.js';   // a locked plan's stop month (6.53.0); "Move to a new plan" and a closed plan (6.56.0, src/ui/planCloseUi.js)
     import { planExportFileName, planExportJson } from './src/services/PlanExport.js'; import { installDownloadEverything } from './src/ui/downloadEverything.js';   // one plan, or every plan and the settings
     import { guardrailOf, potRecordOf, recordIsaOf, guaranteeSaid } from './src/services/PlanDocument.js';
@@ -7027,7 +7028,7 @@
         return true;
       } finally { hideLoading(); }
     };
-    installLockFromStress(window, { isLoggedIn, planIsLocked, appConfirm: (m, o) => window.appConfirm(m, o), settle: () => settleBeforeLock({ autosave: window._ssAutosave, flushAll: flushSettings, showToast, outcomeWords: SAVE_OUTCOME_WORDS, fixBox: SAVE_WORDS.fixBox }), runPlan: async () => { const R = await lockReadingNow(); return R.plan ? documentRunNow(R.plan, R.entries, R.now) : null; }, commitPlanLock: (why, run) => window.commitPlanLock(why, run), showToast, openPlanDocument: () => window.openPlanDocument(), showIncome: () => document.getElementById('ssNetSpend')?.focus() }); installWayChange(window, document, { getActiveScenarioAsStored, getActiveScenarioAsync, listScenariosAsync, saveActiveWayChange, readLock: () => lockReadingNow(), documentRun: (pl, en, nw) => documentRunNow(pl, en, nw), repaint: (r) => repaintPlan(r), todayOf, runInWorker, strategyPlanFor, stressTestStrategy, names: STRATEGY_NAMES, showToast }); installFactChange(window, document, { getActiveScenarioAsStored, saveActiveFactChange, repaint: (r) => repaintPlan(r), todayOf, showToast, goToSettings: async () => { if (typeof window.switchToTab === 'function') window.switchToTab('stress'); const t = document.querySelector('.sub-tab[data-stresstab="stresssettings"]'); if (t && !t.classList.contains('active')) t.click(); } }); installHeldSay(window, document, { getActiveScenarioAsStored, saveActiveHeldStated, settingsOf: (pl) => effectiveStressSettings(pl, { now: todayOf() }), repaint: (r) => repaintPlan(r), todayOf, goToSettings: async () => { if (typeof window.switchToTab === 'function') window.switchToTab('stress'); const t = document.querySelector('.sub-tab[data-stresstab="stresssettings"]'); if (t && !t.classList.contains('active')) t.click(); }, goToMoving: async () => { if (typeof window.switchToTab === 'function') window.switchToTab('transition'); } });   // 7.32.0: what you hold today, said on a locked plan (src/ui/heldSayUi.js)   // 7.12.0: src/ui/lockFromStressUi.js — a way of drawing that cannot be paid for is not locked; 7.19.0: a locked plan's way of drawing and mix, changed through one logged write
+    installLockFromStress(window, { isLoggedIn, planIsLocked, appConfirm: (m, o) => window.appConfirm(m, o), settle: () => settleBeforeLock({ autosave: window._ssAutosave, flushAll: flushSettings, showToast, outcomeWords: SAVE_OUTCOME_WORDS, fixBox: SAVE_WORDS.fixBox }), runPlan: async () => { const R = await lockReadingNow(); return R.plan ? documentRunNow(R.plan, R.entries, R.now) : null; }, workStopped: async () => { const R = await lockReadingNow(); if (!R.plan) return null; const at = new Date(R.at); return workStoppedOf(effectiveStressSettings(R.plan, { now: at }), at); }, commitPlanLock: (why, run) => window.commitPlanLock(why, run), showToast, openPlanDocument: () => window.openPlanDocument(), showIncome: () => document.getElementById('ssNetSpend')?.focus() }); installWayChange(window, document, { getActiveScenarioAsStored, getActiveScenarioAsync, listScenariosAsync, saveActiveWayChange, readLock: () => lockReadingNow(), documentRun: (pl, en, nw) => documentRunNow(pl, en, nw), repaint: (r) => repaintPlan(r), todayOf, runInWorker, strategyPlanFor, stressTestStrategy, names: STRATEGY_NAMES, showToast }); installFactChange(window, document, { getActiveScenarioAsStored, saveActiveFactChange, repaint: (r) => repaintPlan(r), todayOf, showToast, goToSettings: async () => { if (typeof window.switchToTab === 'function') window.switchToTab('stress'); const t = document.querySelector('.sub-tab[data-stresstab="stresssettings"]'); if (t && !t.classList.contains('active')) t.click(); } }); installHeldSay(window, document, { getActiveScenarioAsStored, saveActiveHeldStated, settingsOf: (pl) => effectiveStressSettings(pl, { now: todayOf() }), repaint: (r) => repaintPlan(r), todayOf, goToSettings: async () => { if (typeof window.switchToTab === 'function') window.switchToTab('stress'); const t = document.querySelector('.sub-tab[data-stresstab="stresssettings"]'); if (t && !t.classList.contains('active')) t.click(); }, goToMoving: async () => { if (typeof window.switchToTab === 'function') window.switchToTab('transition'); } });   // 7.32.0: what you hold today, said on a locked plan (src/ui/heldSayUi.js)   // 7.12.0: src/ui/lockFromStressUi.js — a way of drawing that cannot be paid for is not locked; 7.19.0: a locked plan's way of drawing and mix, changed through one logged write
     window.createPlanDocumentNow = async function () {
       if (!(await planDocumentMay(window))) return;   // signed in, and never on a closed plan (6.56.0): src/ui/planCloseUi.js says why
       const prev = await getActivePlanDocument();
@@ -7543,7 +7544,7 @@
       if (paint !== window._tmPaint) return;
       summary = paintStopMonth(document, t, s, closed);   // the month box's label and warning
       if (sumT.mode === 'future' && sumT.yearsToStart > 0) summary += ' Gilt ladders are priced at the plan\'s one yield as a guide — the rungs are bought at retirement; the plan is priced on the pots at retirement.';
-      g('tmSummary').innerHTML = markWithin(String(summary).replace(/&/g, '&amp;').replace(/</g, '&lt;'), [[/(?:stop work|retire|stopped work) in ([A-Z][a-z]+ \d{4})/, 'stop.month'], [/ at \d+, (\d+ years?(?: \d+ months?)?|\d+ months?) away/, 'yearsToGo'], [/Plan runs to age (\d+)/, 'plan.endAge'], [/State Pension from (\d{1,2} [A-Z][a-z]+ \d{4})/, 'statePension.start']]);   // marked for the parity sweep (lead4.md G1)
+      paintAgeApart(g('tmAgeApart'), sc, todayOf()); g('tmSummary').innerHTML = markWithin(String(summary).replace(/&/g, '&amp;').replace(/</g, '&lt;'), [[/(?:stop work|retire|stopped work) in ([A-Z][a-z]+ \d{4})/, 'stop.month'], [/ at \d+, (\d+ years?(?: \d+ months?)?|\d+ months?) away/, 'yearsToGo'], [/Plan runs to age (\d+)/, 'plan.endAge'], [/State Pension from (\d{1,2} [A-Z][a-z]+ \d{4})/, 'statePension.start']]);   // marked for the parity sweep (lead4.md G1)
       // The first income step starts when the plan starts.
       if (Array.isArray(window._ssIncomeSteps) && window._ssIncomeSteps.length) window._ssIncomeSteps[0].fromAge = t.shapeAgeNow;
       updateDurationHint(); paintDbStart(document, window._ssTiming);   // the start age is known now: the final-salary age box and its words
@@ -7836,7 +7837,7 @@
           if (!shown.plan) return null;
           planState.ladderPos = { key, plan: shown.plan, source: shown.source };
         }
-        return ladderPosition(planState.ladderPos.plan, {
+        let month = null; try { const sc = await getActiveScenarioAsync(); month = sc ? ladderMonthContextOf(sc, taxYearOf(today)) : null; } catch (e) { month = null; } return ladderPosition(planState.ladderPos.plan, { ...(month ? { month } : {}),
           today, potsDay: potsDayOf(settings, { lockedAt: locked ? locked.doc.lockedAt : ((await getDecisionSettingsAsync().catch(() => ({}))) || {}).lockedAt, now: todayOf() }),   // a first year begun before the pots' day: over twelve months (6.51.0)
           cashBalance: extra && extra.cashBalance != null ? extra.cashBalance : null,
           drawnThisYear: extra && extra.drawnThisYear != null ? extra.drawnThisYear : null, records: await getHistoryAsync({ sortDesc: false, limit: 500 }).catch(() => []),   // with nothing typed, the months recorded this tax year (7.12.0)
@@ -7878,11 +7879,11 @@
         + '<div class="row-flex" style="gap:18px;flex-wrap:wrap;align-items:flex-start;">'
         + '<div><div class="hint">Income step this year</div><div style="font-size:20px;font-weight:600;">' + g(lp.gross) + '</div>'
         + '<div class="hint">' + (lp.statePension > 0 ? 'State Pension ' + g(lp.statePension) + (lp.source === 'cash' ? ' + the plan’s cash years ' : ' + ladder ') + g(lp.fromLadder) + (lp.months < 12 ? ' in its ' + lp.months + ' months to March ' + (lp.taxYear + 1) : '') : (lp.source === 'cash' ? 'all from the plan’s cash years' : 'all from the ladder')) + '</div></div>'
-        + '<div><div class="hint">The plan pays</div><div style="font-size:20px;font-weight:600;color:var(--accent);">' + g(lp.monthly) + ' / month</div>'
+        + '<div><div class="hint">The plan pays, before tax from your pension</div><div style="font-size:20px;font-weight:600;color:var(--accent);">' + g(lp.monthlyNow != null ? lp.monthlyNow : lp.monthly) + ' / month</div>'
         + '<div class="hint">for the ' + lp.monthsLeft + ' month' + (lp.monthsLeft === 1 ? '' : 's') + ' to 5 April ' + (lp.taxYear + 1) + '</div></div>'
         + '<div><div class="hint">Paid by</div><div style="font-size:14px;">' + src + '</div></div>'
         + '</div>';
-      h += '<p class="hint" style="margin-top:8px;">Figures are in today\'s money' + (lp.source === 'cash' ? '.' : ' — scale by the RPI uplift the rung actually paid.') + '</p>' + (why ? '<p class="hint" id="ladSetUpWhy" style="margin-top:4px;">' + budEsc(why) + '</p>' : '');
+      h += '<p class="hint" style="margin-top:8px;">' + (lp.prices && Math.abs(lp.prices - 1) > 0.0005 ? 'What the plan pays is in ' + budEsc(lp.taxYearLabel) + '\'s money, the plan\'s figures raised with prices since they were set; the income step is in the plan\'s own prices.' : 'Figures are in the plan\'s own prices.') + (lp.source === 'cash' ? '' : ' A gilt pays what its rung was bought for, raised by the RPI uplift it actually paid.') + '</p>' + (why ? '<p class="hint" id="ladSetUpWhy" style="margin-top:4px;">' + budEsc(why) + '</p>' : '');
       if (lp.next) {
         h += '<p style="font-size:14px;margin-top:8px;"><strong>Next rung:</strong> an index-linked gilt maturing in ' + new Date(lp.next.matures).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
           + ' — about ' + g(lp.next.pays) + ' for ' + budEsc((lp.next.taxYears || []).map((Y) => Y + '/' + String(Y + 1).slice(2)).join(' + '))
@@ -11494,16 +11495,17 @@
           (byYear[y] = byYear[y] || []).push(h);
         }
         const firstSetUpYear = firstSetUpPlanYear(taxYears, anchor);   // the year that may be a part year (6.51.0: not always year 0)
+        const lad = ladderMonthsOf(await getActiveScenarioAsync().catch(() => null), byYear);   // (F1b) a gilt ladder's month a year (planStartUi.js)
         let rows = '';
         for (const y of Object.keys(byYear).map(Number).sort((a, b) => a - b)) {
           const plan = por.drawdown[y];   // a year lived before the lock: the draw only (6.51.0); a part year on its own months (planStartUi.yearRowHtml)
-          if (plan) rows += yearRowHtml(y, byYear[y], plan, taxYears[byYear[y][0].taxYear] || null, firstSetUpYear, gbp);
+          if (plan) rows += yearRowHtml(y, byYear[y], plan, taxYears[byYear[y][0].taxYear] || null, firstSetUpYear, gbp, lad.of(y));
         }
         if (!rows) { box.innerHTML = ''; return; }
         const pvaWords = planVsActualWords(por, lockedAt, ukDay);   // the lock's date, or when a move of the start wrote it again (6.53.0)
         box.innerHTML = '<div class="settings-section" style="margin-bottom:14px;">'
           + '<div class="section-title">Plan vs actual <span style="font-weight:normal;font-size:12px;color:var(--text-muted);">' + pvaWords.head + '</span></div>'
-          + '<div class="table-scroll-container"><table><thead><tr><th>Plan year</th><th>Planned draw</th><th>Actual draw</th><th>Planned tax/yr</th><th>Actual tax pace</th><th>Planned ISA left</th></tr></thead><tbody>'
+          + lad.hint + '<div class="table-scroll-container"><table><thead><tr><th>Plan year</th><th>Planned from your pension (before tax)</th><th>Taken from your pension (before tax)</th><th>Planned tax/yr</th><th>Actual tax pace</th><th>Planned ISA left</th></tr></thead><tbody>'
           + rows + '</tbody></table></div>'
           + '<p class="hint" style="margin-top:6px;">' + pvaWords.foot + '</p></div>';
       } catch (e) { box.innerHTML = ''; }
@@ -11777,7 +11779,7 @@
         ${(() => {
           // what the plan's rule did that month, read as the live month reads it (services/PlanRuleWords.js; step F5, D17, R4):
           // the rule's words with the record's month, never the order kept when it was saved
-          const moves = recordMovesOf(h).filter((m) => RECORD_MOVE_WORDS[m.id]);
+          const moves = recordMovesOf(h, { contract }).filter((m) => RECORD_MOVE_WORDS[m.id]);   // (F1b) a ladder month says no pot move, flagged or not
           return moves.length ? '<div class="history-detail-card" id="historyRuleMoves"><h3>' + budEsc(RECORD_MOVE_WORDS.title.replace('{month}', formatHistoryTabDate(h.date))) + '</h3>' + moves.map((m) => '<p style="margin:4px 0;">' + budEsc(RECORD_MOVE_WORDS[m.id]) + '</p>').join('') + '</div>' : '';
         })()}
         <!-- What this month recorded -->

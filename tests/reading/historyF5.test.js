@@ -44,7 +44,7 @@ describe('History: what the plan\'s rule did that month, read as the live month 
     expect(RECORD_MOVE_WORDS.title).toBe('What the plan’s rule did in {month}');
   });
   it('the detail draws the record\'s moves through it, with the record\'s month, under a heading with no "recommendation"', () => {
-    expect(detail).toContain('recordMovesOf(h)');
+    expect(detail).toContain('recordMovesOf(h, { contract })');
     expect(detail).toContain('RECORD_MOVE_WORDS.title');
     expect(detail).not.toContain('Monthly Recommendation');
     expect(detail).toContain('What this month recorded');

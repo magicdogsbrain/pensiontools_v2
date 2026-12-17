@@ -30,7 +30,7 @@ import { lockedStopAnswer } from '../answers/plan/about.js';
 import { laterDraftPatch } from '../answers/plan/moveStart.js';
 import { todayOf } from '../reading/clock.js';
 import { stoppedWorkOf, monthName, decisionAnchorYear, deriveTiming, taxYearStartOf } from '../services/PlanTiming.js';
-import { runPositionOf } from '../services/PlanFromToday.js';
+import { potsYearOf } from '../services/PlanFromToday.js';
 import { planFillStart } from '../services/MonthFill.js';
 import { lockedStartHtml, LOCKED_STOP_REFUSED } from './planStartUi.js';
 import { installPlanClose, planReadDay, stressLockBannerHtml, successorNameOf, plansInListOrder, planListDesc, decisionLockBannerHtml, planDocumentMay, planDocumentEmptyHtml, paintPlanDocumentTools, planNoticeHtml, drawClosedTransition, taxYearTabsFor, householdPickerFor, closedTimingSummary } from './planCloseUi.js';
@@ -41,10 +41,11 @@ export { planReadDay, stressLockBannerHtml, successorNameOf, plansInListOrder, p
 /**
  * The plan year the pots the Decision tool's floors start from belong to (legacyDecision `potsYear`): where the plan's pots
  * stand as the engines read them (PlanFromToday.runPositionOf) — year 0 for a plan locked in its year 0 or before, a later
- * year for one locked in it or whose start was moved back under its lock.
+ * year for one locked in it or whose start was moved back under its lock; on a draft read as what is held, the plan year of
+ * the figure's own day (PlanFromToday.potsYearOf).
  */
 export async function decisionPotsYear() {
-  try { const ss = await getStressSettingsAsync(); return runPositionOf(ss, deriveTiming(ss)).elapsedYears; } catch (e) { return 0; }
+  try { const ss = await getStressSettingsAsync(); const now = todayOf(); return potsYearOf(ss, deriveTiming(ss, now), now); } catch (e) { return 0; }
 }
 
 /**

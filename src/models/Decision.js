@@ -201,8 +201,10 @@ export function decisionToHistory(decision) {
     boostAmount: decision.boostAmount,
     boostEligible: decision.boostEligible || false,
 
-    // Rebalancing
-    rebal: decision.rebalanceActions ? decision.rebalanceActions.join('; ') : '',
+    // Rebalancing: the pot rule's moves, kept only where the plan's way gives them. A way that pays by contract (a gilt
+    // ladder: strategyOverlay.hidePots) has no pot floors to move money between, so nothing is kept (F1b; a record kept
+    // before carries its words, and every page reads them only where `contract` is not true: PlanRuleWords.recordMovesOf)
+    rebal: decision.rebalanceActions && !(decision.strategyOverlay && decision.strategyOverlay.hidePots) ? decision.rebalanceActions.join('; ') : '',
 
     // NEW: ISA/Savings tracking
     yearlyIsaSavingsAllocation: decision.yearlyIsaSavingsAllocation || 0,

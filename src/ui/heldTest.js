@@ -18,6 +18,7 @@ import { heldForTestOf, OTHER_AS_DEFAULT } from '../services/HeldForTest.js';
 import { fromHereOf } from '../services/FromHere.js';
 import { AS_HELD_LADDER_WAYS, prescribedHeldOf } from '../services/AsHeldInput.js';
 import { pricesSinceFirstYearOf } from '../services/Review.js';
+import { planPricesOf } from '../reading/planPrices.js';
 import { takingNowOf, taxYearOfDay, takingYearsOf, pensionDrawOf } from '../services/TakingNow.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -110,7 +111,9 @@ export function takeBasisOf({ plan = null, settings = null, phase = null, today 
   const fill = P.record && Number.isFinite(+P.record.pension) && +P.record.pension > 0 ? String(Math.round(+P.record.pension))
     : P.setUp && Number.isFinite(+P.setUp.pension) && +P.setUp.pension > 0 ? String(Math.round(+P.setUp.pension)) : '';
   const tryCount = tryYearsOf(runR, heldLadder, thisTaxYear);
-  return { thisTaxYear, lastTaxYear, years, factor, planMonthly, kept: takingNowOf(plan, { today }), fill, tryYears: TRY_YEARS.filter((n) => n <= tryCount) };
+  // (F1b) the words that name the prices the plan's figures are in (src/reading/planPrices.js), as every page says them
+  let pricesWords = null; try { const pp = planPricesOf(plan, { firstTaxYear: Math.round(+runP.firstTaxYear || 0) || null }); pricesWords = pp ? pp.words : null; } catch { pricesWords = null; }
+  return { thisTaxYear, lastTaxYear, years, factor, planMonthly, pricesWords, kept: takingNowOf(plan, { today }), fill, tryYears: TRY_YEARS.filter((n) => n <= tryCount) };
 }
 
 /** What is taken, as the engine's `pensionDraw`: in the plan's money (today's money ÷ prices since its first year). */
@@ -141,7 +144,7 @@ export function blockOf({ heldT = null, lasts, take = null, fall = null, firstTa
   // (7.32.0) `onHeld`: the page's own run is on what is held (the test today), so its row is "as you hold it"
   const T = heldT ? { ...heldT } : { state: 'done', otherAs: null, hasOther: false, plan: heldSideOf(lasts, firstTaxYear), held: null, said: [], assumes: take ? (take.run.r.assumes || []) : fall ? (fall.run.r.assumes || []) : [], ladderShare: null, cashYears: false, outside, onHeld: !!onHeld };
   if (take) T.take = { side: heldSideOf(take.run.lasts, firstTaxYear), said: take.said, planMonthly: take.planMonthly, differs: !!heldT, onHeld: !!onHeld, assumes: take.run.r.assumes || [],
-    factor: take.factor || 1, firstTaxYear: take.planFirstTaxYear || null, levelYears: Math.max(0, take.said.untilTaxYear - firstTaxYear) };
+    factor: take.factor || 1, firstTaxYear: take.planFirstTaxYear || null, ...(take.pricesWords ? { pricesWords: take.pricesWords } : {}), levelYears: Math.max(0, take.said.untilTaxYear - firstTaxYear) };
   if (fall) {
     const h = fall.run.r.held || {};
     const sig = fall.run.r.signature || {};

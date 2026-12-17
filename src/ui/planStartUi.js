@@ -30,6 +30,7 @@ import { timingSettingsOf } from '../services/PlanFromSeed.js';
 import { derivedSpDate } from '../answers/plan/income.js';
 import { RULES, fullStatePensionYearly } from '../answers/shared/rules.js';
 import { setUpIsOwn } from '../reading/thisYear.js';
+import { ladderMonthOfYear } from '../reading/planPrices.js';
 // The day of the run's pots, for the Decision tool's ladder month (index.html ladderPositionForPlan; LadderPosition potsDay).
 export { potsDayOf } from '../services/PlanFromToday.js';
 
@@ -192,14 +193,34 @@ export function livedYearRowHtml(y, recs, plan, gbp) {
 }
 
 /**
+ * (F1b) History's Plan vs actual on a gilt ladder: the plan's month for each plan year's records, its ladder's in that tax
+ * year's money (src/reading/planPrices.js ladderMonthOfYear, the one reader Monthly Entry and the Review say it from), and the
+ * line that says so. `byYear`: { planYear: records }. Not a ladder plan: no month (the plan of record's draw) and no line.
+ * @returns {{ of: (y) => object|null, hint: string }}
+ */
+export function ladderMonthsOf(scenario, byYear) {
+  const by = {};
+  let words = null;
+  for (const [y, recs] of Object.entries(byYear || {})) {
+    const k = String((recs && recs[0] && recs[0].taxYear) || ''), ty = /^\d{2}\/\d{2}$/.test(k) ? 2000 + parseInt(k.slice(0, 2), 10) : null;
+    let lm = null; try { lm = scenario && ty != null ? ladderMonthOfYear(scenario, ty) : null; } catch (e) { lm = null; }
+    if (lm) { by[y] = lm; words = lm.words; }
+  }
+  const hint = words ? '<p class="hint" style="margin:0 0 6px;">The plan\'s month is its ladder\'s, from your pension before tax, in each tax year\'s money: the plan\'s figures are ' + words + ', raised with prices since.</p>' : '';
+  return { of: (y) => by[y] || null, hint };
+}
+
+/**
  * Plan vs actual's row for plan year `y` (index.html renderPlanVsActual), against the plan of record's year `plan`: a year
  * lived before the plan was locked, the draw only (livedYearRowHtml); else the draw, the tax and the ISA. The first plan
  * year the tax-year wizard set up (`firstSetUpYear`) may be a part year, set up mid-year (`tyCfg`, its tax year's set-up:
  * `remainingMonths`): it is measured on its own months, not annualised — the wizard's expected tax over the months left
  * against the tax paid so far. It is "a 9-month first year" only when it is the plan's year 0: a plan whose year 0 is an
  * earlier tax year (6.51.0, or a start moved back under its lock, 6.53.0) has its part year later, in its own tax year.
+ * `planMonth` (F1b, planPrices.ladderMonthOfYear): on a gilt ladder, the plan's month from the pension before tax in the year's
+ * money, said in place of the yardstick's draw.
  */
-export function yearRowHtml(y, recs, plan, tyCfg, firstSetUpYear, gbp) {
+export function yearRowHtml(y, recs, plan, tyCfg, firstSetUpYear, gbp, planMonth = null) {
   if (plan.lived) return livedYearRowHtml(y, recs, plan, gbp);
   const partialMonths = (y === firstSetUpYear && tyCfg && tyCfg.remainingMonths > 0 && tyCfg.remainingMonths < 12) ? tyCfg.remainingMonths : 0;
   const partialPlannedTax = partialMonths ? ((tyCfg.expectedMonthly?.sipp?.tax || 0) + (tyCfg.expectedMonthly?.other?.tax || 0) + (tyCfg.expectedMonthly?.statePension?.tax || 0)) * partialMonths : 0;
@@ -209,9 +230,22 @@ export function yearRowHtml(y, recs, plan, tyCfg, firstSetUpYear, gbp) {
   // a year of the record that pays for fewer than twelve months (its `months`, 7.12.0: the run's first year, PaidYear.js)
   // holds those months' draw and tax: a month of it is the draw over its months, as the month's own page asks
   const recMonths = plan.months > 0 && plan.months < 12 ? plan.months : 0;
-  const planMonthly = plan.sippDraw / (recMonths || 12);
+  // (F1b) on a gilt ladder the plan's month is its ladder's, in the tax year's money (src/reading/planPrices.js
+  // ladderMonthOfYear): the figure Monthly Entry and the Review say, never the yardstick's own model of the draw
+  const planMonthly = planMonth && Number.isFinite(+planMonth.monthly) ? +planMonth.monthly : plan.sippDraw / (recMonths || 12);
   const drawDelta = actAvgSipp - planMonthly;
   const fmtD = (d) => (d >= 0 || Math.round(Math.abs(d)) === 0 ? '+' : '−') + gbp(Math.round(Math.abs(d)));   // under half a pound: none
+  // (F1b) less from the pension in months when other income came in is said as that, never as a shortfall: the other income
+  // (and State Pension) the records hold, a month; on a gilt ladder set beside the plan's own (planMonth.other), all income
+  const actOther = recs.reduce((t, h) => t + (+h.other || 0) + (+h.state || 0), 0) / recs.length;
+  const planOther = planMonth && planMonth.other != null && Number.isFinite(+planMonth.other) ? +planMonth.other : null;
+  const lessWords = () => {
+    const head = gbp(Math.round(-drawDelta)) + ' less from your pension; ' + gbp(Math.round(actOther)) + ' a month of other income came in';
+    if (planOther == null) return head;
+    const all = actAvgSipp + actOther - (planMonthly + planOther);
+    return head + ', so ' + (Math.round(Math.abs(all)) === 0 ? 'all your income was as planned' : 'all your income was ' + gbp(Math.round(Math.abs(all))) + (all > 0 ? ' more' : ' less') + ' than planned');
+  };
+  const deltaWords = Math.round(drawDelta) < 0 && Math.round(actOther) > 0 ? lessWords() : fmtD(drawDelta);
   const shownMonths = partialMonths || recMonths;
   const part = shownMonths ? (y === 0 ? ' of a ' + shownMonths + '-month first year' : ' of the ' + shownMonths + ' months ' + (partialMonths ? 'set up for this tax year' : 'the plan pays this tax year'))
     : (y === firstSetUpYear && recs.length < 12 ? ' — partial year: planned figures are for a full year' : '');
@@ -219,7 +253,7 @@ export function yearRowHtml(y, recs, plan, tyCfg, firstSetUpYear, gbp) {
   const own = setUpOwnDraw(tyCfg);
   return '<tr><td>Year ' + y + ' <span class="hint">(' + recs.length + ' mo' + part + ')</span></td>'
     + '<td>' + gbp(Math.round(planMonthly)) + '/mo</td>'
-    + '<td>' + gbp(Math.round(actAvgSipp)) + '/mo <span class="hint">(' + fmtD(drawDelta) + ')' + (own != null ? '; you set this year up to take ' + gbp(Math.round(own)) + '/mo' : '') + '</span></td>'
+    + '<td>' + gbp(Math.round(actAvgSipp)) + '/mo <span class="hint">(' + deltaWords + ')' + (own != null ? '; you set this year up to take ' + gbp(Math.round(own)) + '/mo' : '') + '</span></td>'
     + (partialMonths
       ? '<td>' + gbp(Math.round(partialPlannedTax)) + '<span class="hint"> for ' + partialMonths + ' mo</span></td>'
         + '<td>' + gbp(Math.round(actTax)) + '<span class="hint"> so far (' + recs.length + ' mo)</span></td>'

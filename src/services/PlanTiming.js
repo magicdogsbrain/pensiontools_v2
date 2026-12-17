@@ -105,6 +105,24 @@ export function year0MonthsOf(timing, position = null) {
   return m >= 4 ? 16 - m : 4 - m;
 }
 /**
+ * (F1b) The payments the run's first tax year has: ONE reader for every run (the Stress tester, From here, the Review, the plan
+ * document, the lock's pricing, and through them Monthly Entry). They run from the later of the month the pots belong to
+ * (`fromPots`: the months of that tax year paid before the pots were counted, as year0MonthsOf or the run's position gives
+ * them) and the first month the plan pays: the month work stops when the plan says one in that tax year (a person who stops
+ * in March has one payment of that tax year, March). A plan that stops in a later tax year pays nothing in this one only
+ * through its own timing (year0MonthsOf); here it is left whole. Whole months, 1–12.
+ * @param {object} settings  the plan's settings (`stoppedWork`)
+ * @param {number} taxYear   the run's first tax year (2026 is 2026/27)
+ * @param {number} fromPots  the months the year has from the pots' month (12 a whole year)
+ */
+export function firstYearPaymentsOf(settings, taxYear, fromPots) {
+  const n = Math.max(1, Math.min(12, Math.round(+fromPots || 12)));
+  const stop = stoppedWorkOf(settings);
+  if (!stop || !(+taxYear > 0) || taxYearOfMonth(stop) !== +taxYear) return n;
+  const m = +stop.slice(5, 7);
+  return Math.min(n, m >= 4 ? 16 - m : 4 - m);
+}
+/**
  * The months of a part year 0 (`months` of them, fewer than 12, year0MonthsOf) the State Pension pays, in whole months as
  * the year's own months are counted: a State Pension already being paid in the first of them (its date in that month or
  * before, an earlier tax year included) pays every one; one that starts later in the year pays from its month to March; one
@@ -118,6 +136,16 @@ export function year0SpMonthsOf(spStartDate, firstTaxYear, months) {
   const at = (d.getFullYear() - +firstTaxYear) * 12 + d.getMonth() - 3;   // months from April of year 0 (April 0 … March 11)
   return Math.max(0, Math.min(months, 12 - Math.max(at, 12 - months)));
 }
+/**
+ * (F1b) Has work stopped by `now`, as the plan's timing reads it? A plan that has stopped (timing mode 'retired', or one with
+ * no age), and a plan still to start whose stop month is this month or behind it (a person at the stop who has not yet said
+ * so: `retired` still false). The lock's refusal says "when you stop" only while this is false (PlanCommit.lockFitOf).
+ */
+export function workStoppedOf(settings, now = new Date()) {
+  const t = deriveTiming(settings || {}, now);
+  return t.mode !== 'future' || !(+t.monthsToStop > 0);
+}
+
 /** 'YYYY-MM' of `now`'s local month. */
 export function monthKeyOf(now = new Date()) { return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0'); }
 /** Has work stopped by `now`? A stop in the current month has: the person is not saving any more. */
@@ -166,6 +194,38 @@ export function ageOnDate(settings, date, now = new Date()) {
   const bd = birthdayOf(s, now);
   const d = date instanceof Date ? date : new Date(date);
   return d.getTime() >= asOf.getTime() ? a + birthdaysBetween(asOf, d, bd) : a - birthdaysBetween(d, asOf, bd);
+}
+
+/**
+ * (F1b) ONE age when the plan's settings and the Budget tool each give one: the age with the later "as of" day wins (each is
+ * then read on any day through ageOnDate). When either has no day, the higher age is kept, as every plan has read until now.
+ * `apart` says when the two do not fit each other: the earlier age, rolled on to the later one's day through ageOnDate, is not
+ * the later age (with the birthday known from the State Pension date; without it, one birthday either way of the anniversary
+ * of the earlier day is allowed). Settings says so in one line, naming both (ui/ageApart.js).
+ * @param {object} plan    the plan's settings ({ currentAge, currentAgeAsOf, spStartDate })
+ * @param {object|null} budget  the Budget tool's ages when a person gave them ({ currentAge, currentAgeAsOf }), else null
+ * @returns {{ from: 'plan'|'budget', currentAge: number|null, currentAgeAsOf: string|null,
+ *   apart: null | { plan: { age, asOf }, budget: { age, asOf } } }}
+ */
+export function ageSourceOf(plan, budget, now = new Date()) {
+  const p = plan || {};
+  const own = { from: 'plan', currentAge: +p.currentAge > 0 ? +p.currentAge : null, currentAgeAsOf: p.currentAgeAsOf || null, apart: null };
+  const b = budget && +budget.currentAge > 0 ? budget : null;
+  if (!b) return own;
+  const bAsOf = b.currentAgeAsOf || null;
+  const pDay = own.currentAge && own.currentAgeAsOf ? dayOf(own.currentAgeAsOf) : null;
+  const bDay = bAsOf ? dayOf(bAsOf) : null;
+  const dated = pDay && bDay && Number.isFinite(pDay.getTime()) && Number.isFinite(bDay.getTime());
+  const budgetWins = dated ? bDay.getTime() > pDay.getTime() : +b.currentAge > (own.currentAge || 0);
+  const out = budgetWins ? { from: 'budget', currentAge: +b.currentAge, currentAgeAsOf: bAsOf || own.currentAgeAsOf, apart: null } : own;
+  if (!dated || +b.currentAge === own.currentAge && bAsOf === own.currentAgeAsOf) return out;
+  const [early, late, lateDay] = bDay.getTime() > pDay.getTime()
+    ? [{ ...p }, { age: +b.currentAge }, bDay] : [{ ...p, currentAge: +b.currentAge, currentAgeAsOf: bAsOf }, { age: own.currentAge }, pDay];
+  const rolled = ageOnDate(early, lateDay, now);
+  const exact = birthdayOf(early, now).source === 'sp';
+  const fits = rolled != null && (late.age === rolled || (!exact && late.age === rolled + 1));
+  if (!fits) out.apart = { plan: { age: own.currentAge, asOf: own.currentAgeAsOf }, budget: { age: +b.currentAge, asOf: bAsOf } };
+  return out;
 }
 
 /** Age reached during tax year Y (age on 5 April Y+1). */

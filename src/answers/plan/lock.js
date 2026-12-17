@@ -30,6 +30,7 @@ import { isLockedSettings } from '../../services/LockedPlanGuard.js';
 import { isClosedPlan } from '../../services/PlanClosed.js';
 import { seedDecisionFromStress, planOfRecordFor, unlockPatchesOf, lockFitOf } from '../../services/PlanCommit.js';
 import { partYearOf } from '../../services/PaidYear.js';
+import { workStoppedOf } from '../../services/PlanTiming.js';
 import { seedSettingsOf } from '../../services/HeldToday.js';
 import { DECISION_SEED_KEYS, LOCK_WRITES, UNLOCK_WRITES, DOCUMENT_WRITES, BOOKKEEPING_WRITES, LATER_DRAFT_WRITES, LOCK_AS_READ_WRITES, LOCK_POTS_KEYS } from './schema.js';
 import { isChargesPct } from '../../services/Charges.js';
@@ -80,9 +81,9 @@ export function lockPatch(plan, { now, run, entries = [] }) {
   if (isLocked(plan)) return refused('locked');
   if (!runOk(run)) return refused('noRun');
   // 7.12.0: a way of drawing that cannot be paid for is not locked (the fit is carried for the words; nothing is written)
-  const fit = lockFitOf(run);
-  if (fit) return { ...refused('unaffordable'), fit };
   const ss = effectiveStressSettings(plan, { now });
+  const fit = lockFitOf(run, { stopped: workStoppedOf(ss, now) });   // (F1b) "when you stop" only while work has not stopped
+  if (fit) return { ...refused('unaffordable'), fit };
   const ds = decisionOf(plan);
   const patch = {};
   const previous = {};

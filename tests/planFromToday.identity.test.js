@@ -34,6 +34,7 @@
  * in-memory note that a plan with no figures has no pension known anywhere, stripped before every save like `potsAsOf`; the
  * fresh default plan's split echoes it, and not one figure moves with it.
  */
+import * as F1B from './helpers/oneFigureMoves.js';
 import { describe, it, expect, afterAll, vi } from 'vitest';
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -402,6 +403,8 @@ describe('a plan in year 0 or before: every figure as it was (the plan as seen f
         }
         for (const [fn, v] of Object.entries(outputs)) {
           const got = digest(v);
+          // (F1b) the plan of record reads the plan's own income schedule, seeded at the lock (PlanCommit.seedDecisionFromStress)
+          if (fn === 'planOfRecordFor' && (F1B.SCHEDULE_OF_RECORD[name] || []).includes(clock)) { expect(fn + ' ' + got.sf6, 'moves: ' + F1B.SCHEDULE).not.toBe(fn + ' ' + want[fn].sf6); continue; }
           expect(fn + ' ' + got.sf6).toBe(fn + ' ' + want[fn].sf6);
           if (SAME_PLATFORM) expect(fn + ' exact ' + got.exact).toBe(fn + ' exact ' + want[fn].exact);
         }

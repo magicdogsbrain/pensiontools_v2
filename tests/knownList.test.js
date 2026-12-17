@@ -73,3 +73,36 @@ describe('1. "Are you paying in enough?" counts the months to the stop, as the p
     expect(Array.from(savingKernel(whole, 0, lives).B)).toEqual(Array.from(savingKernel(savingPlan(household, 63, {}), 0, lives).B));
   });
 });
+
+// ---- 3: the old lock's sentence wherever the Review says the plan's month ------------------------------------------------
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { joDraft, asRead, at } from './helpers/joOneAnswer.js';
+import { contextFor } from '../src/reading/context.js';
+import { reviewBaseOf } from '../src/services/Review.js';
+import { sectionsOf } from '../src/ui/reviewView.js';
+import { ladderStepApartOf } from '../src/reading/planPrices.js';
+
+const DEC = new Date(2026, 11, 11, 12, 0, 0);
+const words = (h) => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, '\'').replace(/&amp;/g, '&').replace(/\s+/g, ' ').replace(/ ([,.;:)])/g, '$1').trim();
+const OLD_LOCK = join(process.cwd(), 'tests', 'fixtures', 'one-answer', 'jo-ladder-locked-before-the-step-fix.json');
+const reviewTakeOf = (L) => at(DEC, () => {
+  const base = reviewBaseOf(L, contextFor(L, { now: DEC, plans: [L] }), { settings: effectiveStressSettings(L, { now: DEC }) });
+  return words((sectionsOf(base).find((x) => x.id === 'take') || {}).html);
+});
+
+describe('3. the Review says why the ladder pays more than the step wherever it says the plan\'s month', () => {
+  it('a ladder locked before the step was read as taken: said once in "What you can take out", with no take row', () => {
+    const L = asRead(JSON.parse(readFileSync(OLD_LOCK, 'utf8')), DEC);
+    const SAID = at(DEC, () => ladderStepApartOf(L, 2026)).words;
+    const take = reviewTakeOf(L);
+    // the base said the plan's month here with nothing after it: the sentence came only beside a take row
+    expect(take).toContain('the plan pays');
+    expect(take.split(SAID).length - 1).toBe(1);
+  });
+  it('a plan whose ladder and step agree says nothing more', () => {
+    const d = joDraft();
+    const L = asRead(d, DEC);
+    expect(reviewTakeOf(L)).not.toContain('as if every pound were taxed');
+  });
+});

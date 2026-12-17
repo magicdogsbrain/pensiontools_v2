@@ -30,7 +30,7 @@ import { fromHereOf, fromHereSettingsOf } from '../src/services/FromHere.js';
 import { runStressRow } from '../src/answers/plan/stressPanelRun.js';
 import { countSentenceOf } from '../src/ui/fromHereView.js';
 import { planDocumentHtml } from '../src/ui/components/PlanDocumentView.js';
-import { heldCountSentence, planCountSentence, heldShareSentence, heldCardHead, heldGuaranteeSaid, heldUnaffordableWords } from '../src/ui/heldAtLockView.js';
+import { heldCountSentence, planCountSentence, heldShareSentence, heldCardWords, heldGuaranteeSaid, heldUnaffordableWords } from '../src/ui/heldAtLockView.js';
 import { atLockOf } from '../src/ui/periodRuns.js';
 import { lockFitOf, lockedShortOf } from '../src/services/PlanCommit.js';
 import { documentLadder } from '../src/services/LadderPosition.js';
@@ -125,8 +125,13 @@ describe('(a) Lee locks again on the day: the document leads with the count ever
     expect(pricedWords(DOC)).toMatch(/^Tested on 11 December 2026/);
     expect(saysBought(h)).toBe(false);
     // the card the planner draws in the document opens with the plan's ladder as what the plan holds
-    const head = text(heldCardHead(DOC.strategy.r, DOC.strategy.p));
-    expect(head.startsWith('If you held what your plan holds, every year of your income would be paid by its ladder')).toBe(true);
+    // (the card's own head, as index.html strategyResultCard writes it for a gilt ladder, made up here with made-up figures)
+    const card = '<strong>Every year of your income is bought today</strong> — £8,000 in cash (2026/27), then 26 index-linked gilts (£120,000), each maturing before the April it pays for; 2 of them pay for two or more years. Total £128,000, leaving £0. Nothing rides the market.<br><strong>The only rule:</strong> a standing monthly withdrawal.';
+    const head = text(heldCardWords(card));
+    expect(head).toBe('If you held what your plan holds, every year of your income would be paid by its ladder : £8,000 in cash (2026/27), then 26 index-linked gilts (£120,000 at your plan’s yield), each maturing before the April it pays for; 2 of them pay for two or more years. Total £128,000, leaving £0. Nothing rides the market. Nothing was bought by locking the plan. The only rule: a standing monthly withdrawal.');
+    const rot = '<strong>The full ladder, plus one pre-agreed escape.</strong> Every year is bought today (£150,000); the 8 rungs funding the years above 80 (£40,000 today, covering £60,000 of income) double as dry powder. ';
+    expect(text(heldCardWords(rot))).toBe('The full ladder, plus one pre-agreed escape. If you held what your plan holds, every year would be paid by its ladder (£150,000 at your plan’s yield); the 8 rungs funding the years above 80 (£40,000 at your plan’s yield, covering £60,000 of income) double as dry powder. Nothing was bought by locking the plan.');
+    expect(heldCardWords('<strong>Ran out of money in 3% of futures</strong>')).toBe('<strong>Ran out of money in 3% of futures</strong>');
     expect(saysBought(head)).toBe(false);
     expect(head).toContain(NOTHING_BOUGHT);
     expect(heldGuaranteeSaid('92 by contract (every year bought today)')).toBe('92 by contract, if you held all of your plan’s ladder');

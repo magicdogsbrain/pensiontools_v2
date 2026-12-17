@@ -67,7 +67,7 @@ test.describe('A lock priced from the day it is made; what you hold said on a lo
     await page.clock.setFixedTime(new Date(NOW));
     const kim = { ...read('lock-kim-december'), isActive: true };
 
-    await test.step('the lock from Settings: not refused; the document says what it priced', async () => {
+    await test.step('the lock from Settings: not refused; the document says what it tested', async () => {
       await plantPlan(page, kim, 'about');
       await expect(page.locator('#ssLockBtn')).toBeVisible({ timeout: 45_000 });
       await page.locator('#ssLockBtn').click();
@@ -77,6 +77,12 @@ test.describe('A lock priced from the day it is made; what you hold said on a lo
       const body = await page.locator('body').innerText();
       expect(body).toContain(PART_YEAR);
       expect(body).not.toMatch(/cost .* more than its pots/);
+      // (the lock on what is held) the card says the plan's ladder as what the plan holds; the document lists that ladder, not an order
+      const docText = await page.locator('.card.pd').first().textContent();   // (its sections are folded: their text, not what shows)
+      expect(docText).toContain('If you held what your plan holds, every year of your income would be paid by its ladder');
+      expect(docText).not.toContain('is bought today');
+      expect(docText).not.toContain('every year bought today');
+      await expect(page.locator('[data-held-at-lock-ladder]')).toContainText('Nothing was bought by locking the plan.');
       await save(page, 'kim-document');
       await noSideways(page);
       const s = await stored(page, kim.id);

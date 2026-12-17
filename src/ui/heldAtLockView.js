@@ -12,7 +12,7 @@
  *   heldCountSentence(doc)         the held count in one sentence (the count part is the pages' own: countSentenceOf)
  *   planCountSentence(doc)         the count if what was held were what the plan holds
  *   heldShareSentence(doc)         how much of the plan's ladder was held, and what holding all of it would take
- *   heldCardHead(r, p)             the strategy card's opening words on such a document (index.html strategyResultCard)
+ *   heldCardWords(head)            the strategy card's opening words on such a document (index.html strategyResultCard)
  *   heldGuaranteeSaid(text)        the card's "Income guaranteed to age" on such a document
  *   heldUnaffordableWords(r)       the card's words when the plan's ladder cost more than what was held
  */
@@ -21,7 +21,6 @@ import { lastsHintOf, giltsValuedWords, heldCountedLines } from './reviewView.js
 import { potsFromWords } from '../reading/potsFrom.js';
 import { dayText } from '../reading/format.js';
 import { ladderScheduleHtml } from './ladderScheduleView.js';
-import { cashYearsWords } from './coneWords.js';
 import { CLASS_WORDS } from '../services/MovingByClass.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -124,17 +123,24 @@ export function heldKindsHtml(doc) {
 
 /**
  * The strategy card's opening words on a document that records what was held (index.html strategyResultCard `heldAtLock`): the
- * plan's ladder as what the plan holds, never as bought on the lock's day. '' for any other way.
+ * card's own words, but for the plan's ladder said as what the plan holds and what it costs at the plan's yield, never as bought
+ * on the lock's day. Words for any other way come back as they were.
  */
-export function heldCardHead(r, p) {
-  const sg = (r && r.signature) || {};
-  if (r && r.strategyId === 'full-il-gilt') {
-    return '<strong>If you held what your plan holds, every year of your income would be paid by its ladder</strong>: ' + gbp(sg.cash) + ' in cash ' + esc(cashYearsWords(sg.firstTaxYear, sg.cashYears)) + ', then ' + sg.orders + ' index-linked gilts (' + gbp(sg.giltsCost) + ' at your plan’s yield), each ending before the April it pays for. Total ' + gbp(sg.total) + (+sg.spare >= 0 ? ', leaving ' + gbp(sg.spare) : '') + '. Nothing was bought by locking the plan.';
-  }
-  if (r && r.strategyId === 'gilt-rotation') {
-    return '<strong>The full ladder, plus one pre-agreed escape.</strong> If you held what your plan holds, every year would be paid by its ladder (' + gbp(sg.total) + ' at your plan’s yield); the ' + sg.soldRungs + ' rungs for the years above ' + sg.rotateCutAge + ' (' + gbp(sg.blockValueToday) + ', paying ' + gbp(sg.blockIncome) + ' of income) are sold for shares if shares ever close ' + Math.round(+sg.rotateTrigger || 30) + '% below their all-time high. Nothing was bought by locking the plan.';
-  }
-  return '';
+export function heldCardWords(head) {
+  if (typeof head !== 'string') return head;
+  let h = head;
+  let n = 0;
+  const swap = (re, to) => { h = h.replace(re, (...m) => { n++; return typeof to === 'function' ? to(...m) : to; }); };
+  // the gilt ladder
+  swap(/<strong>Every year of your income is bought today<\/strong> — /, '<strong>If you held what your plan holds, every year of your income would be paid by its ladder</strong>: ');
+  swap(/ index-linked gilts \((£[\d,]+)\), each maturing/, (m, c) => ' index-linked gilts (' + c + ' at your plan’s yield), each maturing');
+  // the rotation
+  swap(/ Every year is bought today \((£[\d,]+)\); /, (m, c) => ' If you held what your plan holds, every year would be paid by its ladder (' + c + ' at your plan’s yield); ');
+  swap(/ \((£[\d,]+) today, covering /, (m, c) => ' (' + c + ' at your plan’s yield, covering ');
+  if (!n) return head;
+  const at = h.indexOf('<br><strong>The only rule');
+  const said = ' Nothing was bought by locking the plan.';
+  return at > 0 ? h.slice(0, at) + said + h.slice(at) : h + said;
 }
 
 /** "92 by contract (every year bought today)" → "92 by contract, if you held all of your plan’s ladder". */

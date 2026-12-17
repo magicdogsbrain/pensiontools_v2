@@ -158,13 +158,24 @@ export function heldStatementOf(holdings, writtenAt) {
   return { asOf: b.asOf || null, writtenAt: String(writtenAt), from: 'saved-list', pension: b.pension, isa: b.isa, taxable: b.taxable, all: b.all, lines: b.lines, ladderYears: null };
 }
 
+/** The sources of the pension today (reading/money.js pensionToday `from`) that the mix today takes as a figure of their own. */
+const PENSION_NOW_FROM = Object.freeze({ record: 'potRecord', checkIn: 'potRecord', saved: 'entered', answer: 'entered' });
+
 /**
  * The mix today in pounds by class: what the person typed on the Transition tab (`transition.mixToday`), else the latest
  * record's pots (its amounts by class where it holds them), else a saved line-by-line list summed by class (the pension's
  * lines), else the plan's own starting figures.
- * @returns {{ amounts, total, shares, source: 'typed'|'record'|'list'|'plan', month: string|null }}
+ *
+ * (F2) `pensionNow`: the pension today as the Review's "Where you are now" reads it (reading/money.js pensionToday, the one
+ * reader: a saver's pot record or check-in, a drawn plan's month, what was entered). When it is newer than every figure by
+ * class above (a saver's pot records hold a total only), the mix today is that figure: source 'potRecord' (a pot record or a
+ * check-in, with its month) or 'entered' (the pension today as entered, undated, read only when nothing else is), its total
+ * split in `splitIn` (shares of the whole: where the plan's own path holds the pension now), with `split: true`. A figure by
+ * class of the same month keeps the place it had (it holds the classes). Only a plan with none of these falls back to the
+ * plan's own starting figures.
+ * @returns {{ amounts, total, shares, source: 'typed'|'record'|'list'|'plan'|'potRecord'|'entered', month: string|null, split?: true }}
  */
-export function mixTodayOf(plan, { settings = null } = {}) {
+export function mixTodayOf(plan, { settings = null, pensionNow = null, splitIn = null } = {}) {
   // (7.26.0) the newest by date, not a fixed order: a mix typed (transition.mixToday), the newest month recorded, What you hold
   // (heldNow, on the day its list was saved: DrawingPot.heldDayOf), else, on a plan not yet brought up to date, the saved list.
   // Compared by month; a tie of months keeps the order before (typed, then a record, then the list). A typed mix with no day
@@ -188,6 +199,23 @@ export function mixTodayOf(plan, { settings = null } = {}) {
     // a plan not yet brought up to date: the saved list itself, summed by class (the fallback, counted)
     const listed = heldListByClass(plan && plan.holdings);
     if (listed && CLASSES.some((k) => listed.pension[k] > 0)) found.push({ rank: 2, month: listed.asOf ? listed.asOf.slice(0, 7) : null, fallback: true, mix: () => ({ ...mixOfAmounts(listed.pension), source: 'list', month: listed.asOf ? listed.asOf.slice(0, 7) : null }) });
+  }
+  // (F2) the pension today as the Review reads it: a total, split in the shares the plan's path holds now
+  const pn = isObj(pensionNow) && PENSION_NOW_FROM[pensionNow.from] && Number.isFinite(+pensionNow.value) && +pensionNow.value > 0 ? pensionNow : null;
+  if (pn) {
+    const source = PENSION_NOW_FROM[pn.from];
+    const m = source === 'potRecord' && typeof pn.asOf === 'string' ? pn.asOf.slice(0, 7) : null;
+    const sh = isObj(splitIn) && CLASSES.some((k) => num(splitIn[k]) > 0) ? splitIn : targetMixOf(settings || (plan && plan.stressTool && plan.stressTool.settings) || {});
+    const w = CLASSES.reduce((t, k) => t + Math.max(0, num(sh[k])), 0);
+    const amounts = zero();
+    for (const k of CLASSES) amounts[k] = w > 0 ? +pn.value * Math.max(0, num(sh[k])) / w : (k === 'shares' ? +pn.value : 0);
+    // the classes sum to the figure read, to the penny (the largest class takes what the division leaves)
+    const big = CLASSES.reduce((b, k) => (amounts[k] > amounts[b] ? k : b), 'shares');
+    amounts[big] += +pn.value - CLASSES.reduce((t, k) => t + amounts[k], 0);
+    // a figure with a month is weighed with the others by month (a figure by class of the same month keeps its place); an
+    // undated one only fills a page that has nothing else
+    if (m) found.push({ rank: 1.5, month: m, mix: () => ({ ...mixOfAmounts(amounts), source, month: m, split: true }) });
+    else if (!found.length) return { ...mixOfAmounts(amounts), source, month: null, split: true };
   }
   if (!found.length) return planMix(plan, settings);
   const undatedTyped = found.find((f) => f.rank === 0 && !f.month);
@@ -345,12 +373,11 @@ const sameMixes = (a, b) => !!a && !!b && CLASSES.every((k) => Math.abs(num(a[k]
  *   bought?: { pot: number, cost: number, cash?: number, spareInvested?: boolean, affordable?: boolean }|null,
  *   planPayIn?: number|null, spareInvested?: boolean }} o
  */
-export function movingOf(plan, { now, settings = null, ladder = null, yields = null, bought = null, planPayIn = null, spareInvested = false } = {}) {
+export function movingOf(plan, { now, settings = null, ladder = null, yields = null, bought = null, planPayIn = null, spareInvested = false, pensionNow = null } = {}) {
   const s = settings || (plan && plan.stressTool && plan.stressTool.settings) || {};
   const tr = plan && isObj(plan.transition) ? plan.transition : {};
   const strategyId = s.strategyId || 'pots-and-valves';
   const ladderWay = !readsSplit(strategyId);
-  const today = mixTodayOf(plan, { settings: s });
   const stop = stopMonthOf(plan, { now, settings: s });
   const monthsToStop = stop && monthIndex(stop) != null ? monthIndex(stop) - monthIndex(monthOfDate(now)) : null;
   // stopped: the stop month has come, or the plan says work has stopped without saying when (deriveTiming's 'retired')
@@ -370,7 +397,10 @@ export function movingOf(plan, { now, settings = null, ladder = null, yields = n
   const window = windowOfPlan(plan);
   const path = target ? pathOf({ from: fromMix, target, yearsToStop, window }) : null;
   const aim = path ? path.years[0].mix : null;
-  const drift = path ? driftOf(today.shares, path.now) : null;
+  // (F2) the mix today, from the newest figure the Review reads too; a total alone is split where the plan's path is now
+  const today = mixTodayOf(plan, { settings: s, pensionNow, splitIn: path ? path.now : fromMix });
+  // a total split in the path's own shares says nothing of how far the pension is from the path: no drift is worked out
+  const drift = path && !today.split ? driftOf(today.shares, path.now) : null;
   const keep = target && isObj(tr.keepMix) && typeof tr.keepMix.at === 'string' ? { at: tr.keepMix.at.slice(0, 10) } : null;
   // new money this year: what the person typed (0 included), else the plan's own pay-in for a year while saving
   const typedNew = tr.newMoney != null && Number.isFinite(+tr.newMoney);

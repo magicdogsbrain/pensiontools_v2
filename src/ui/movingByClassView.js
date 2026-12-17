@@ -26,13 +26,19 @@ export function mixSourceWords(today) {
   if (today.source === 'typed') return 'as you typed it' + (today.month ? ' in ' + monthWords(today.month) : '');
   if (today.source === 'record') return 'from your record for ' + monthWords(today.month);
   if (today.source === 'list') return 'from your saved list of investments, summed by class' + (today.month ? ' (' + monthWords(today.month) + ')' : '');
+  // (F2) the pension today as the Review's "Where you are now" says it (src/ui/reviewView.js figuresLead)
+  if (today.source === 'potRecord') return 'from your pot record' + (today.month ? ' for ' + monthWords(today.month) : '');
+  if (today.source === 'entered') return 'as you entered it';
   return 'your plan’s own starting figures (Settings)';
 }
+
+/** (F2) A figure that holds a total only, split where the plan's own path is now. */
+export const SPLIT_WORDS = 'That figure is a total, so it is split here in the shares your plan’s path holds now: type the mix you have below to see it by class.';
 
 function mixTodayHtml(M, { locked }) {
   const t = M.today;
   let h = '<div class="settings-section" id="mvToday"><div class="section-title">The mix today</div>';
-  h += '<p class="hint" style="margin:0 0 8px;">Your pension by class, ' + esc(mixSourceWords(t)) + '. Today’s money.</p>';
+  h += '<p class="hint" style="margin:0 0 8px;">Your pension by class, ' + esc(mixSourceWords(t)) + '. Today’s money.' + (t.split ? ' ' + esc(SPLIT_WORDS) : '') + '</p>';
   const tg = M.target;
   const head = M.targetFrom === 'bought' ? 'Your plan at the stop' : 'Your plan’s mix';
   h += '<div class="table-scroll-container"><table><thead><tr><th>Class</th><th>Today</th><th>Share</th>' + (tg ? '<th>' + head + '</th>' : '') + '</tr></thead><tbody>';
@@ -113,6 +119,7 @@ function compareBlockHtml() {
 
 /** Where today sits against the path now. */
 function driftHtml(M) {
+  if (!M.drift) return '<p style="margin-top:8px;"><strong>Against the path today:</strong> not known, as the figure for your pension today is a total.</p>';
   const off = CLASSES.filter((c) => Math.abs(M.drift.by[c]) >= 2);
   return '<p style="margin-top:8px;"><strong>Against the path today:</strong> ' + (off.length
     ? off.map((c) => CLASS_WORDS[c] + ' ' + Math.round(Math.abs(M.drift.by[c])) + ' points ' + (M.drift.by[c] > 0 ? 'above' : 'below')).join('; ') + '.'

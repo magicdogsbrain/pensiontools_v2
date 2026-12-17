@@ -7,10 +7,14 @@
  *                                                spareInvested, affordable }, or null; `spareInvested` whatever the stage
  *   planPayInOf(plan, settings, { now })         the plan's own pay-in for a year, the person's and the employer's as they
  *                                                land (SaverFacts), or null when not saving
+ *   pensionNowOf(plan, { now })                  (F2) the pension today as the Review's "Where you are now" reads it
+ *                                                (reading/money.js pensionToday, on the plan's own context): { value, from, asOf }
  */
 import { stressTestStrategy, boughtCostOf } from '../strategies/stressTest.js';
 import { usesLadder } from './LadderYield.js';
 import { saverFacts } from './SaverFacts.js';
+import { pensionToday } from '../reading/money.js';
+import { contextFor } from '../reading/context.js';
 
 export function boughtForMoving(strategyId, p, { saving = false } = {}) {
   if (!usesLadder(strategyId) || !p) return { bought: null, spareInvested: false };
@@ -29,4 +33,8 @@ export function boughtForMoving(strategyId, p, { saving = false } = {}) {
 export function planPayInOf(plan, settings, { now = new Date() } = {}) {
   const f = saverFacts(plan, settings, { now });
   return f && f.saving && f.payIn && +f.payIn.total > 0 ? Math.round(+f.payIn.total * 12) : null;
+}
+
+export function pensionNowOf(plan, { now = new Date() } = {}) {
+  return pensionToday(plan, contextFor(plan, { now }));
 }

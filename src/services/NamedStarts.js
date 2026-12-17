@@ -7,8 +7,10 @@
  * read their window from the same window set their test used (runLadderWindows / runFlexWindows); a contract strategy
  * has nothing to replay — every year is bought; the gilt ladder + rotation replays the window its test walked (rotationReplay). The other strategies have no per-start record yet (kind 'none').
  * (7.32.0) A gilt ladder tested on what is held (`p.held`): each start replayed as the held test walked it (kind 'held').
+ * Pots & Valves and Buckets in order with `p.held`: each start replayed from the pots as held (kind 'pnv', as before).
  */
 import { pnvDecadeSeries, pnvFamilyPlan, rotationReplay, heldReplay } from '../strategies/stressTest.js';
+import { heldPotsPlan, normaliseHeld } from '../strategies/AsHeld.js';
 import { deriveCompareConfigs } from '../strategies/compareRunner.js';
 import { runLadderWindows } from '../strategies/LadderAndRatchet.js';
 import { runFlexWindows } from '../strategies/FloorAndFlex.js';
@@ -64,7 +66,9 @@ export function namedStartRows(strategyId, p, starts = NAMED_STARTS) {
   // A gilt ladder with its money left over in shares (6.35.0): the income is still bought; only what is left moves.
   if (CONTRACT.includes(strategyId)) return starts.map((st) => ({ ...base(st), kind: 'contract', available: true, ...(p.params && p.params.spareGrowth ? { spareGrowth: true } : {}) }));
   if (PNV_FAMILY.includes(strategyId)) {
-    const q = pnvFamilyPlan(strategyId, p);
+    // Pots & Valves and Buckets in order tested on what is held (p.held): each start replayed from the pots as held, as the test
+    // ran them (strategies/AsHeld.js heldPotsPlan, the one step stressTestStrategy takes)
+    const q = pnvFamilyPlan(strategyId, p.held ? heldPotsPlan(p, normaliseHeld(p.held), null).p : p);
     return starts.map((st) => {
       if (st.year > lastStart) return { ...base(st), kind: 'pnv', tooShort: true, lastStart };
       const w = pnvDecadeSeries(q, st.year, 1);

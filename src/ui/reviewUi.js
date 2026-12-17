@@ -173,7 +173,7 @@ export function installReview(win, doc, deps) {
         if (my !== heldAsk || heldCtx !== H) return;
         const heldLasts = heldRes.lasts;
         if (!heldLasts) throw new Error('the test on what you hold gave no result');
-        heldT = heldTestOf({ lasts: planRes.lasts, heldLasts, input, otherAs, assumes: heldRes.r.assumes, firstTaxYear: H.firstTaxYear, hasOther: !!(input.held.outside.own && input.held.outside.own.length) });
+        heldT = heldTestOf({ lasts: planRes.lasts, heldLasts, input, otherAs, assumes: heldRes.r.assumes, firstTaxYear: H.firstTaxYear, hasOther: !!(input.held.outside.own && input.held.outside.own.length) || +(input.held.outside.diversifiers || 0) > 0 });
       } catch (e) {
         if (my !== heldAsk || heldCtx !== H) return;
         console.warn('review: the test on what you hold', e);
@@ -434,7 +434,8 @@ export function installReview(win, doc, deps) {
 
       // 4: the same figure at the record before the latest (today's figures are the latest), from that record's pots and day
       try {
-        const rec = T.held ? await recordBeforeHeldOf(sc, plans, run) : await recordBeforeOf(sc, plans, box, run);
+        // (pot ways) a record before whose holdings matched the plan's pots was tested on the plan's own figures: that figure
+        const rec = T.held ? (await recordBeforeHeldOf(sc, plans, run)) || (T.held.pots ? await recordBeforeOf(sc, plans, box, run) : null) : await recordBeforeOf(sc, plans, box, run);
         if (!alive()) return;
         if (rec) { rv.compare.record = rec; paint(); }
       } catch (e) { console.warn('review: the record before', e); }

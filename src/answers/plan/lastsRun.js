@@ -246,7 +246,10 @@ export function weightedOptsOf(plan, { settings, strategyId, p, r, now, essentia
   if (!stored && !reason && w.extend) {
     const pW0 = row ? rowPlanOf(weightedPlanFor(settings, p, w.years, now, essentials), row) : weightedPlanFor(settings, p, w.years, now, essentials);
     // the futures followed on are the plan run's own, as many as it ran (lastsOf `futures`)
-    const pW = pW0.mcRuns === p.mcRuns ? pW0 : { ...pW0, mcRuns: p.mcRuns };
+    const pW1 = pW0.mcRuns === p.mcRuns ? pW0 : { ...pW0, mcRuns: p.mcRuns };
+    // a plan tested on what is held (`p.held`: Pots & Valves or Buckets in order, the ways that follow on) is followed on from
+    // the same pots as held, so the weighted figure is the held run's own futures carried on
+    const pW = p.held ? { ...pW1, held: p.held } : pW1;
     rW = stressTestStrategy(strategyId, pW);
     wYears = pW.durationYears;
     runs = 1;

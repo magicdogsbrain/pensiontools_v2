@@ -52,7 +52,9 @@ export function heldTestOf({ lasts, heldLasts, input, otherAs = OTHER_AS_DEFAULT
     plan: heldSideOf(lasts, firstTaxYear), held: heldSideOf(heldLasts, firstTaxYear),
     said: (input && input.said) || [], assumes: Array.isArray(assumes) ? assumes : [], ladderShare: input ? input.ladderShare : null,
     cashYears: !!(input && input.cashYears > 0.5), outside: input && input.held ? input.held.outside : null,
-    gilts: input && input.gilts ? input.gilts : null, onHeld: true
+    gilts: input && input.gilts ? input.gilts : null, onHeld: true,
+    // Pots & Valves and Buckets in order: the pots held, counted by the way's own rules (src/ui/reviewView.js words them)
+    ...(input && input.pots ? { pots: true, way: input.way || null } : {})
   };
 }
 

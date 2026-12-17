@@ -161,8 +161,15 @@ export function giltPricesWords(asOf, today = null) {
 }
 const pricesOlder = (asOf, today) => !!(asOf && today && String(asOf).slice(0, 10) < String(today).slice(0, 10));
 
+/**
+ * Where the plan's column comes from on Pots & Valves or Buckets in order (src/reading/testToday.js `V.plan.pots`): the pension as
+ * the plan's own test reads it today, split into the plan's own pots.
+ */
+export const potsPlanHoldsWords = (P) => 'Today your plan holds your pension as its own test reads it, ' + pounds(P.total) + ', split into its pots the way your plan sets them out. The test on what you hold starts each pot at what you hold instead.';
+
 /** Where the plan's column comes from, in words: its gilts, the cash for its cash years and the money left over, kept in shares or cash. */
 export function planHoldsWords(P, today = null, rotationRule = null) {
+  if (P && P.pots) return potsPlanHoldsWords(P);
   const day = P.at === 'day';
   const parts = [day ? 'its gilts, ' + pounds(P.gilts) + ' ' + giltPricesWords(P.asOf, today) : 'its gilts at its yield, ' + pounds(P.gilts)];
   if (P.cash >= 0.5) parts.push('the cash for its cash years, ' + pounds(P.cash));
@@ -241,6 +248,19 @@ export const HELD_COUNTED_HEAD = 'How what you hold was counted';
 export const HELD_TYPE_RUNGS = ' If only their price has moved, you can type what each rung will pay on Moving, and they are counted from that.';
 /** The choice of how other holdings are counted: its words and its order (services/HeldForTest.js OTHER_AS). */
 export const OTHER_AS_WORDS = Object.freeze({ gold: 'like gold', singleCompany: 'like one company’s shares', veryVolatile: 'very volatile' });
+/** The same on Pots & Valves and Buckets in order, where the first choice is the way's own pot of diversifiers. */
+export const OTHER_AS_WORDS_POTS = Object.freeze({ ...OTHER_AS_WORDS, gold: 'as diversifiers' });
+const otherAsWordsOf = (T) => (T && T.pots ? OTHER_AS_WORDS_POTS : OTHER_AS_WORDS);
+
+/** (pot ways) The lines that say how the pots held were counted, by `said` key; the first by way. */
+export const POTS_COUNTED = Object.freeze({
+  potsAsHeld: 'Your pension’s pots start as you hold them. Your plan’s own floors and cash target stay as it sets them, and its rules move money between the pots from there.',
+  potsAsHeldBuckets: 'Your pension’s pots start as you hold them and are drawn in your plan’s order, cash first and shares last. Shares that grow well above where they start refill bonds, and bonds refill cash, as your plan sets out.',
+  giltsAsBonds: 'Gilts and other bonds you hold are counted in the bonds pot: this way of drawing holds no ladder.',
+  otherAsDiversifiers: 'Other holdings are counted as diversifiers (gold and trend funds), in a pot of their own.',
+  ownInSharesPot: 'They sit in your shares pot and are drawn and moved with it.',
+  isaAsPlanned: 'Your ISA and any taxable account are counted as your plan has them.'
+});
 
 /** A tax year as the pages write it: 2027/28. */
 const taxYearText = (Y) => Y + '/' + String(Y + 1).slice(2);
@@ -301,6 +321,14 @@ export function giltsValuedWords(G, today = null) {
 export function heldCountedLines(T, today = null) {
   const said = new Set(T.said || []), as = new Set(T.assumes || []);
   const out = [];
+  if (T.pots) {
+    if (said.has('potsAsHeld')) out.push({ k: 'potsAsHeld', text: T.way === 'buckets-in-order' ? POTS_COUNTED.potsAsHeldBuckets : POTS_COUNTED.potsAsHeld });
+    if (said.has('giltsAsBonds')) out.push({ k: 'giltsAsBonds', text: POTS_COUNTED.giltsAsBonds });
+    if (said.has('otherAsDiversifiers')) out.push({ k: 'otherAs', text: POTS_COUNTED.otherAsDiversifiers });
+    if (as.has('ownByFigures')) out.push({ k: 'otherAs', text: 'Other holdings are counted ' + (T.otherAs === 'veryVolatile' ? 'as ' : '') + (OTHER_AS_WORDS[T.otherAs] || OTHER_AS_WORDS.gold) + '.' + (as.has('ownInSharesPot') ? ' ' + POTS_COUNTED.ownInSharesPot : '') });
+    if (said.has('isaAsPlanned')) out.push({ k: 'isaAsPlanned', text: POTS_COUNTED.isaAsPlanned });
+    return out;
+  }
   if (said.has('rungsTyped')) out.push({ k: 'rungsTyped', text: 'Your gilts are counted from what you typed for each rung on Moving: a year you typed nothing for is not paid from them.' });
   if (said.has('giltsAsPlanLadder')) out.push({ k: 'giltsAsPlanLadder', text: 'Your gilts are counted as your plan’s ladder: they pay the years it pays.' });
   if (said.has('giltsShareOfLadder')) {
@@ -324,14 +352,18 @@ export function heldCountedLines(T, today = null) {
 }
 
 /** The three ways other holdings can be counted, each with its figures, as a list in a <details> (stated nowhere else). */
-function otherAsDetails() {
-  const f = (k) => { const P = OWN_PRESETS[k]; return esc(OTHER_AS_WORDS[k].replace(/^./, (c) => c.toUpperCase())) + ': grows ' + pctFig(P.growth) + ' a year after prices on average, its value swings by about ' + pctFig(P.swings) + ' in a typical year, ' + (P.link >= 0.4 ? 'and it tends to move with shares' : P.link >= 0.2 ? 'and it moves a little with shares' : 'and it hardly moves with shares') + '.'; };
+function otherAsDetails(T = null) {
+  const words = otherAsWordsOf(T);
+  const f = (k) => {
+    if (T && T.pots && k === 'gold') return esc(words.gold.replace(/^./, (c) => c.toUpperCase())) + ': counted as the test counts a pot of gold and trend funds, with futures of its own.';
+    const P = OWN_PRESETS[k]; return esc(words[k].replace(/^./, (c) => c.toUpperCase())) + ': grows ' + pctFig(P.growth) + ' a year after prices on average, its value swings by about ' + pctFig(P.swings) + ' in a typical year, ' + (P.link >= 0.4 ? 'and it tends to move with shares' : P.link >= 0.2 ? 'and it moves a little with shares' : 'and it hardly moves with shares') + '.';
+  };
   return '<details class="rv-otheras" data-rv-held-presets="1"><summary>What each choice assumes</summary><ul class="rv-list">' + OTHER_AS.map((k) => '<li>' + f(k) + '</li>').join('') + '</ul><p class="hint">' + esc('These are our assumptions, set on ' + dayWords(OWN_PRESETS_AS_OF) + ', for kinds of holding, not any one of them. None is given more growth than shares in the world as a whole.') + '</p></details>';
 }
 
 /** The choice of how other holdings are counted: three buttons, the one in use pressed (a try: nothing is saved). */
 function otherAsChoice(T) {
-  return '<p class="rv-noprint" data-rv-held-otheras="1">' + esc('You can see it counted another way: ') + OTHER_AS.map((k) => '<button type="button" class="secondary" aria-pressed="' + (k === T.otherAs ? 'true' : 'false') + '" data-rv-otheras="' + k + '" data-on-click="reviewOtherAs(\'' + k + '\')">' + esc(OTHER_AS_WORDS[k]) + '</button>').join(' ') + '</p>';
+  return '<p class="rv-noprint" data-rv-held-otheras="1">' + esc('You can see it counted another way: ') + OTHER_AS.map((k) => '<button type="button" class="secondary" aria-pressed="' + (k === T.otherAs ? 'true' : 'false') + '" data-rv-otheras="' + k + '" data-on-click="reviewOtherAs(\'' + k + '\')">' + esc(otherAsWordsOf(T)[k]) + '</button>').join(' ') + '</p>';
 }
 
 /**
@@ -369,7 +401,7 @@ export function heldTestHtml(T, tryHtml = '', today = null) {
   const lines = [...heldCountedLines(T, today), ...takeCountedLines(T)];
   if (lines.length) {
     h += '<h3 class="rv-sub">' + esc(K || Fa ? COUNTED_HEAD : HELD_COUNTED_HEAD) + '</h3><ul class="rv-list" data-rv-held-counted="1">' + lines.map((l) => '<li data-rv-counted="' + esc(l.k) + '">' + esc(l.text) + '</li>').join('') + '</ul>';
-    if (T.hasOther) h += otherAsChoice(T) + otherAsDetails();
+    if (T.hasOther) h += otherAsChoice(T) + otherAsDetails(T);
   }
   h += tryHtml;
   if (T.rerunning) h += working(T.workingText || HELD_WORKING);

@@ -110,6 +110,8 @@ const digestsOf = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k
  */
 const HELD = 'drawing on Pots & Valves or Buckets in order, with a dated reading of the pension by kind that differs from the plan’s pots: its test today is now on what is held, and every page says so';
 export const MOVES = Object.freeze({
+  'alex pots-and-valves': HELD,
+  'alex buckets-in-order': HELD
 });
 
 if (process.env.UPDATE_POTS_HELD_BEFORE === '1') {

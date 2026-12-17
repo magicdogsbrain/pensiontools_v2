@@ -1,6 +1,7 @@
 /**
  * (7.32.0) The planner's pages on a plan tested on what is held (src/reading/testToday.js `held`: a gilt ladder way in its
- * drawing years, with a dated reading of the pension by kind), lifted out of index.html. Nothing is saved.
+ * drawing years, with a dated reading of the pension by kind; Pots & Valves and Buckets in order where that reading differs
+ * from the plan's pots), lifted out of index.html. Nothing is saved.
  *
  *   heldCardHeadHtml(r, { pctText, RUIN_BARS })   the result card's first lines for a ladder run on what is held: nothing is
  *                                                bought again; null for any other run (the card says what it said)
@@ -13,6 +14,8 @@
  *   tryHeldLineHtml(T, onHeld, { esc, potsNote }) the line above a try's result: the test today's words when on what is held, else
  *                                                that it tests moving to the pots in the boxes today; '' for a plan not on held
  */
+
+import { FROM_HERE_POTS_NOTE_POTS } from './fromHereUi.js';
 
 const LADDER_HELD = ['full-il-gilt', 'gilt-rotation'];
 
@@ -45,5 +48,7 @@ export function tryOnHeldOf(T, diffs) {
 
 export function tryHeldLineHtml(T, onHeld, { esc, potsNote }) {
   if (!(T && T.held)) return '';
-  return onHeld ? (T.words ? '<p class="hint" data-test-today-words="1">' + esc(T.words) + '</p>' : '') : '<p class="hint" data-try-from-pots="1">' + esc(potsNote) + '</p>';
+  // Pots & Valves and Buckets in order: other pots in the boxes are split the way the plan splits them (src/ui/fromHereUi.js)
+  const note = T.held.pots ? FROM_HERE_POTS_NOTE_POTS : potsNote;
+  return onHeld ? (T.words ? '<p class="hint" data-test-today-words="1">' + esc(T.words) + '</p>' : '') : '<p class="hint" data-try-from-pots="1">' + esc(note) + '</p>';
 }

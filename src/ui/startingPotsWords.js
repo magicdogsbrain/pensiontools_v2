@@ -158,6 +158,12 @@ export function startSummaryHtml(settings, { fromAnswer = null, locked = null, a
       text += `your <strong>Settings</strong> split of shares, bonds${(+s.diversifierStart || 0) > 0 ? ', diversifiers' : ''} and cash, grown to the middling case (pension ${markFact('pot.atStop', moneyK(at.middle))}) · ISA ${moneyK(at.isa)}. `
         + `Worked out from your pension today (${markFact('pot.today', money(from.pot))}) and ${money(from.monthly)} a month going in. Change what goes in on the Saving tab.`;
     }
+  } else if (T && T.held && T.held.pots && T.held.held) {
+    // Pots & Valves or Buckets in order tested on what is held (src/reading/testToday.js): the pots start as held, by class
+    const o = T.held.held.outside || {};
+    const own = (Array.isArray(o.own) ? o.own : []).reduce((t, h) => t + (+h.amount || 0), 0);
+    const div = (+o.diversifiers || 0) > 0 ? ` · Diversifiers ${fmt(o.diversifiers)}` : '';
+    text = `Starting balances are what you hold, ${potsFromWords(T.held.reading).said}, not your <strong>Settings</strong> split: Equity ${fmt((+o.shares || 0) + own)} · Bond ${fmt(o.bonds)}${div} · Cash ${fmt(o.cash)}.`;
   } else if (T) {
     const div = (+s.diversifierStart || 0) > 0 ? ` · Diversifiers ${fmt(s.diversifierStart)}` : '';
     const where = todayFrom(T, locked, lockedPots, now);

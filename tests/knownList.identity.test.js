@@ -112,6 +112,7 @@ describe('the known list: every other reading of every made-up plan as before', 
 // tests/fixtures/knownList2-before.json holds what the code before (commit d94e7ba4) gave, written with UPDATE_KNOWN2_BEFORE=1
 import { whereAmIFor } from '../src/services/PlanReading.js';
 import { whereAmIHtml } from '../src/ui/components/PlanDocumentView.js';
+import { toldAsBefore } from './helpers/toldAsBefore.js';
 import { ladderMonthsOf } from '../src/ui/planStartUi.js';
 import { movingOf } from '../src/services/MovingByClass.js';
 import { movingReadsOf } from '../src/services/MovingInputs.js';
@@ -123,7 +124,8 @@ const thisTY = 2026, TY_KEY = '26/27';
 function readings2Of(plan) {
   return at(NOW, () => {
     const s = safe(() => effectiveStressSettings(plan, { now: NOW }));
-    const strip = safe(() => whereAmIHtml(whereAmIFor(plan, { now: NOW })));
+    // (7.36.0) the strip's words that now tell where they asked, put back as they were said (their own test: whereAmIBand)
+    const strip = safe(() => toldAsBefore(whereAmIHtml(whereAmIFor(plan, { now: NOW }))));
     const history = safe(() => ladderMonthsOf(plan, { 0: [{ taxYear: TY_KEY }] }).hint);
     // Moving's ladder table on a plan not locked whose way is the ladder with rotation (its draft ladder, as the page builds it)
     const moving = isLocked(plan) || !s || s.strategyId !== 'gilt-rotation' ? null : safe(() => {

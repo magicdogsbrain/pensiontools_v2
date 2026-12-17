@@ -131,7 +131,7 @@ describe('the pot is made of the same accounts as the band', () => {
     expect(w.pot.parts.find((x) => x.key === 'gia')).toMatchObject({ value: 35000, source: 'record' });
     const w2 = whereAmI(doc, { today, history: [record('2028-04', 400000, 220000, 20000)] });
     expect(w2.pot.missing).toEqual(['gia']);
-    expect(whereAmIHtml(w2)).toContain('Add your taxable account (GIA) under What you hold');
+    expect(whereAmIHtml(w2)).toContain('You can add your taxable account (GIA) under What you hold, and the pot is set against it then.');
     const w3 = whereAmI(doc, { today, history: [record('2028-04', 400000, 220000, 20000)], holdings: holdingsWith([{ wrapper: 'GIA', ticker: 'VWRP', value: 30000 }]) });
     expect(w3.pot.actual).toBe(670000);
     // drawn to nothing as planned: the last record that carried it says £0 after the draw
@@ -321,7 +321,7 @@ describe('the pension figure: the newer of the monthly record and What you hold,
   it('a pension figure more than three months old is named, with what to do', () => {
     const w = whereAmI(makeDoc({ isa: 0, cones: pvCones }), { today: at(2028, 9, 20), history: [record('2028-04', inf(400000, 2), inf(220000, 2), inf(50000, 2))] });
     expect(w.pot.stale.map((x) => x.key)).toEqual(['pension']);
-    expect(strip(w)).toContain('Your pension figure is from April 2028: enter this month\'s values in the Decision tool for a closer reading.');
+    expect(strip(w)).toContain('Your pension figure is from April 2028. This month\'s values, entered in the Decision tool, would give a closer reading.');
     const fresh = whereAmI(makeDoc({ isa: 0, cones: pvCones }), { today: at(2028, 7, 20), history: [record('2028-04', 1, 1, 1)] });
     expect(fresh.pot.stale).toEqual([]);
   });

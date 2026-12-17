@@ -233,3 +233,56 @@ describe('A. a year a lump sum pays part of the step: where the rest comes from,
     for (const t of [card, history, strip]) expect(t).not.toContain('the plan’s income is');
   }, 120000);
 });
+
+// ---- B: Moving, a ladder with rotation and no plan document --------------------------------------------------------------------
+import { movingOf } from '../src/services/MovingByClass.js';
+import { movingReadsOf } from '../src/services/MovingInputs.js';
+import { rotatedWords } from '../src/ui/movingByClassView.js';
+import { contractYearsOf } from '../src/ui/components/PlanDocumentView.js';
+
+describe('B. Moving on a ladder with rotation and no plan document: the years after the cut age are said apart, in no total', () => {
+  // a made-up ladder with rotation: cash for 2026/27, rungs for 2027/28 to 2030/31 at ages 65 to 68, the cut at 66
+  const LADDER = { years: [
+    { Y: 2026, age: 64, from: 'cash', need: 20000 },
+    { Y: 2027, age: 65, from: 'rung-2027', need: 20000, matures: '2027-03-22' }, { Y: 2028, age: 66, from: 'rung-2028', need: 20000, matures: '2028-03-22' },
+    { Y: 2029, age: 67, from: 'rung-2029', need: 20000, matures: '2029-03-22' }, { Y: 2030, age: 68, from: 'rung-2030', need: 20000, matures: '2030-03-22' }
+  ] };
+  const now = new Date(2026, 11, 16, 12);
+  const plan = { id: 'pat', stressTool: { settings: { strategyId: 'gilt-rotation', retired: true } }, transition: {} };
+  const of = (o = {}) => movingOf(plan, { now, settings: plan.stressTool.settings, ladder: LADDER, yields: { real: 0.02 }, ...o }).funding;
+  const ROTATION = { cutAge: 66, trigger: 30 };
+
+  it('no document: the years to the cut age are in the table; the years after it are said, and counted in no total', () => {
+    const F = of({ rotation: ROTATION });
+    expect(F.rows.map((r) => r.Y)).toEqual([2027, 2028]);
+    expect(F.gapYears.concat(F.fundedYears).sort()).toEqual([2027, 2028]);
+    expect(F.rotated).toEqual({ cutAge: 66, trigger: 30, years: [2029, 2030] });
+    expect(rotatedWords(F.rotated)).toBe('After age 66, 2029/30 to 2030/31 are paid by the rung bought for each year unless shares fall 30% below their high: then the rotation sells those rungs for shares, and those years are paid from the shares instead. Your plan’s test says how often that happens; those years are not in the table above or its totals.');
+    expect(movingHtml({ ...movingOf(plan, { now, settings: plan.stressTool.settings, ladder: LADDER, yields: { real: 0.02 }, rotation: ROTATION }) }, { yields: { real: 0.02 } })).toContain('data-mv-rotated="1"');
+    // the gaps' cost is the two years' only
+    expect(F.gapCost).toBeLessThan(of().gapCost);
+  });
+
+  it('a locked plan with a document: its years as the document pays them, the rotation not read again', () => {
+    const doc = { strategy: { id: 'gilt-rotation', r: { signature: { triggeredShare: 0.2, rotateCutAge: 66, rotateTrigger: 30 }, plan: { years: LADDER.years } } },
+      timeline: LADDER.years.map((y, i) => ({ y: i, taxYear: ty2(y.Y), age: y.age, contract: y.from === 'cash' ? 0 : 20000, market: y.from === 'cash' ? 20000 : 0, source: y.from })) };
+    const F = of({ contractYears: contractYearsOf(doc), rotation: ROTATION });
+    expect(F.rows.map((r) => r.Y)).toEqual([2027, 2028, 2029, 2030]);
+    expect(F.rotated).toBeUndefined();
+  });
+
+  it('the page reads the cut age from the plan as the engine builds it, only with no document', () => {
+    const d = joDraft();
+    d.stressTool.settings.strategyId = 'gilt-rotation';
+    const L = asRead(d, DEC);
+    const R = at(DEC, () => movingReadsOf(L, effectiveStressSettings(L, { now: DEC }), { now: DEC, ladder: LADDER }));
+    expect(R.contractYears).toBeNull();
+    expect(R.rotation).toMatchObject({ cutAge: 75, trigger: 30 });
+    const locked = asRead(JSON.parse(readFileSync(OLD_LOCK, 'utf8')), DEC);
+    const R2 = at(DEC, () => movingReadsOf(locked, effectiveStressSettings(locked, { now: DEC }), { now: DEC, ladder: LADDER }));
+    expect(Array.isArray(R2.contractYears)).toBe(true);
+    expect(R2.rotation).toBeUndefined();
+  });
+});
+const ty2 = (Y) => Y + '/' + String(Y + 1).slice(2);
+import { movingHtml } from '../src/ui/movingByClassView.js';

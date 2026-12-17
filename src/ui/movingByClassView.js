@@ -174,6 +174,18 @@ export function heldGiltsLine(F) {
   return (/^from what you said you hold on /.test(w) ? 'You said on ' + w.replace(/^from what you said you hold on /, '') + ' that you hold ' : 'Your figures say you hold ') + gbp(G.amount) + ' in gilts.' + tail;
 }
 
+/**
+ * (known list, item B) The years after a rotation's cut age on a plan with no plan document: paid by their rungs unless the rotation
+ * sells them after a fall, which only the plan's test can say; so they are not in the table or its totals. '' when there are none.
+ */
+export function rotatedWords(R) {
+  if (!R || !Array.isArray(R.years) || !R.years.length) return '';
+  const a = Math.min(...R.years), b = Math.max(...R.years);
+  const span = a === b ? ty(a) + ' is' : ty(a) + ' to ' + ty(b) + ' are';
+  return 'After age ' + R.cutAge + ', ' + span + ' paid by the rung bought for each year unless shares fall ' + Math.round(R.trigger) + '% below their high: then the rotation sells those rungs for shares, and those years are paid from the shares instead. Your plan’s test says how often that happens; '
+    + (a === b ? 'that year is' : 'those years are') + ' not in the table above or its totals.';
+}
+
 function fundingHtml(M, { yields, ladderKind }) {
   const F = M.funding;
   if (!F) {
@@ -198,6 +210,9 @@ function fundingHtml(M, { yields, ladderKind }) {
   const hi = F.rows.reduce((t, r) => t + (r.funded ? 0 : r.gap * discount(F.y + 0.005, r.yearsAway)), 0);
   h += '</tbody></table></div>';
   h += '<p style="margin-top:8px;"><strong>' + F.fundedYears.length + ' of ' + F.rows.length + ' years funded.</strong> ' + (F.gapYears.length ? 'The gaps cost about ' + gbp(F.gapCost) + ' today (' + gbp(hi) + ' at half a point higher, ' + gbp(lo) + ' at half a point lower).' : 'No gaps.') + '</p>';
+  // (known list, item B) a ladder with rotation and no plan document: the years after the cut age, said apart, in no total above
+  const RW = rotatedWords(F.rotated);
+  if (RW) h += '<p data-mv-rotated="1" style="margin:0 0 8px;">' + esc(RW) + '</p>';
   h += '<p class="hint" style="margin:0 0 6px;">The planner does not know which years your bonds cover until you say.</p>';
   h += '<div class="row-flex" style="gap:8px;margin-bottom:8px;"><button type="button" class="risk-btn" data-on-click="fillEveryRung()">I hold a rung for every year</button>' + (F.typed ? '<button type="button" class="risk-btn" data-on-click="clearFunded()">Clear what I typed</button>' : '') + '</div>';
   if (F.gapYears.length) {

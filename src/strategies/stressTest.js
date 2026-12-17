@@ -816,12 +816,20 @@ function fullGiltTest(p, configs, { spareRuns = true } = {}) {
 // equities close >=trigger below their running all-time high, the rungs funding ages above
 // cutAge are sold (accreted value) and become an equity sleeve that pays those years instead.
 // Never triggers => identical to the full ladder. See src/strategies/GiltRotation.js.
+/**
+ * The age the rotation keeps its rungs to (its cut age), as its test sets it: the plan's own (`rotateCutAge`, else 75), at least
+ * a year after the start and at most two before the end. The one rule, read by the test and by Moving (known list, item B).
+ */
+export function rotationCutAgeOf(p) {
+  return Math.max(p.startAge + 1, Math.min(p.params?.rotateCutAge || 75, p.startAge + p.durationYears - 2));
+}
+
 /** The rotation's own set-up — the ladder, the cut age, the trigger — as its test builds it (shared with NamedStarts). */
 function rotationSetup(p, configs) {
   // The ladder only: the rotation grows the money left over in its own paths, so the full ladder's runs of it are not needed.
   const base = fullGiltTest(p, configs, { spareRuns: false });
   if (!base.affordable) return { base, ctx: null };
-  const cutAge = Math.max(p.startAge + 1, Math.min(p.params?.rotateCutAge || 75, p.startAge + p.durationYears - 2));
+  const cutAge = rotationCutAgeOf(p);
   const trigger = (p.params?.rotateTrigger > 0 ? p.params.rotateTrigger : 30) / 100;
   return { base, cutAge, trigger, ctx: rotationPathsCtx(base.plan, p, { cutAge, trigger }) };
 }
@@ -898,7 +906,7 @@ export function heldReplay(strategyId, p, startYear) {
   const H = normaliseHeld(p.held);
   if (!H) return null;
   const rotate = strategyId === 'gilt-rotation' || !!H.sale;
-  const cutAge = Math.max(p.startAge + 1, Math.min(p.params?.rotateCutAge || 75, p.startAge + p.durationYears - 2));
+  const cutAge = rotationCutAgeOf(p);
   const trigger = (p.params?.rotateTrigger > 0 ? p.params.rotateTrigger : 30) / 100;
   const { ctx } = heldLadderCtx(base.plan, p, H, { rotate, cutAge, trigger, pensionDraw: normalisePensionDraw(p.pensionDraw) });
   const off = (startYear - 1871) * 12;
@@ -939,7 +947,7 @@ function heldLadderTest(strategyId, p, configs) {
   const pd = normalisePensionDraw(p.pensionDraw);
   const D = drawYearsOf(pd, p.runFirstTaxYear || p.firstTaxYear);
   const rotate = strategyId === 'gilt-rotation' || !!H.sale;
-  const cutAge = Math.max(p.startAge + 1, Math.min(p.params?.rotateCutAge || 75, p.startAge + p.durationYears - 2));
+  const cutAge = rotationCutAgeOf(p);
   const trigger = (p.params?.rotateTrigger > 0 ? p.params.rotateTrigger : 30) / 100;
   const { ctx, assumes, deterministic } = heldLadderCtx(plan, p, H, { rotate, cutAge, trigger, pensionDraw: pd });
   const held = { ladderYears: H.ladder.length, ladderPays: H.ladder.reduce((a, r) => a + r.pays, 0), outside: ctx.held.outside0,

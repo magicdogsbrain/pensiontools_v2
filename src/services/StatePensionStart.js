@@ -32,11 +32,18 @@
  *                              Pension, no age recorded or no first tax year, or when the day is before the plan's first tax
  *                              year (paid already: every year whole, as before). Never saved: read only.
  *
+ *   spPlanYearsOf(settings, now)  (F1d) the State Pension a plan year counts, as the plan's test counts it (withSpDay, then the
+ *                              route a saved date takes): { startYear, annual, firstRatio, paidNow } — the plan year it starts
+ *                              in, the yearly amount, the share of its first tax year it is paid for, and whether it is
+ *                              already being paid on `now`. For every page that counts a plan year's State Pension outside
+ *                              the run (Household, the floor of income that comes anyway, the strategies' own ages).
+ *   spInPlanYear(sp, y)        that reading in plan year `y`: nothing before it starts, its first year's share, the whole after
+ *
  * Pure: the day arrives as `now` (only for an age recorded with no date, which is taken as today's, as ageOnDate takes it).
  */
 import { bornFromAge, statePensionAge } from '../answers/shared/household.js';
 import { addYears } from '../answers/shared/rules.js';
-import { parseStatePensionDate } from '../utils/StatePensionUtils.js';
+import { parseStatePensionDate, spSimConfigFromSettings, spTaxYearFirstRatio } from '../utils/StatePensionUtils.js';
 
 /** The age the planner counted the State Pension from before a recorded age could tell the law's (and still does without one). */
 export const USUAL_SP_AGE = 67;
@@ -150,4 +157,30 @@ export function withSpDay(settings, now = new Date()) {
   // paid before the plan's first tax year: every year of the plan counts it whole, as before
   if (st.day < (+s.firstTaxYear) + '-04-06') return settings;
   return { ...s, spStartDate: st.day, spWeeklyAmount: yearly / 52 };
+}
+
+/**
+ * (F1d) The State Pension a plan year counts, as the plan's test counts it: { startYear, annual, firstRatio, paidNow }
+ * (HouseholdService.spFor's reading, lifted here so every page that counts a plan year's State Pension reads one answer).
+ */
+export function spPlanYearsOf(settings0, now = new Date()) {
+  // the plan's own State Pension as its test counts it: with no date saved, from its day (withSpDay)
+  const settings = settings0 ? withSpDay(settings0, now) : settings0;
+  if (!settings) return { startYear: Infinity, annual: 0 };
+  const cfg = spSimConfigFromSettings(settings, now);
+  const d = settings.spStartDate ? parseStatePensionDate(settings.spStartDate) : null;
+  const paidNow = !!d && d.getTime() <= now.getTime();
+  // `firstRatio`: the share paid in the tax year it starts, in whole months, as each plan's own pages count it
+  if (cfg) { const r = paidNow ? 1 : spTaxYearFirstRatio(settings); return { startYear: cfg.spStartYear, annual: cfg.spWeeklyAmount * 52, paidNow, firstRatio: r == null ? 1 : r }; }
+  // the same fallback as the simulation config (no date to count from): the plan year the age gives it
+  if (settings.statePension > 0) return { startYear: spStartOf({ ...settings, spStartDate: null }, now).year, annual: settings.statePension };
+  return { startYear: Infinity, annual: 0 };
+}
+
+/** (F1d) A State Pension in a plan year: nothing before it starts, its first-year share in the year it starts, the whole after. */
+export function spInPlanYear(sp, y) {
+  if (!sp || !(sp.annual > 0)) return 0;
+  if (sp.paidNow) return sp.annual;
+  if (y < sp.startYear) return 0;
+  return y === sp.startYear ? sp.annual * (sp.firstRatio ?? 1) : sp.annual;
 }

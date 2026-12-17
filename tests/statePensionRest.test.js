@@ -4,6 +4,9 @@
  *   1. The law's age is in years and months, and the day follows it: an assumed State Pension for a person whose law age
  *      is 66 and some months (born 6 April 1960 to 5 March 1961) or 67 and some months (born 6 April 1977 to 5 April 1978)
  *      is counted from the law's own day, said with its months; every reader follows that day.
+ *   2. Every path that counts a plan year's State Pension outside the run reads the share of its first year from the one
+ *      reader, and counts one with no date saved: the floor of income that comes anyway (Settings and the planner),
+ *      what comes in anyway in a run year, and "how long" a future that ran out is paid.
  *
  * Lee and Pat are Jo's plan (tests/helpers/joOneAnswer.js) with the person, the start and the State Pension put as each
  * case needs; the weekly figure and the yearly one agree (230.25 × 52 = 11,973), as the planner keeps them.
@@ -28,6 +31,11 @@ import { spTaxYearFirstRatio } from '../src/utils/StatePensionUtils.js';
 import { spStartOf, lawSpAgeOf } from '../src/services/StatePensionStart.js';
 import { derivedSpDate } from '../src/answers/plan/income.js';
 import { incomeAnywayWords } from '../src/strategies/incomeAnyway.js';
+import { guaranteedAtYear } from '../src/answers/plan/spend.js';
+import { floorAt } from '../src/answers/plan/life.js';
+import { planShortfallOf } from '../src/services/OneAnswer.js';
+import { grossToNet } from '../src/services/TaxCalculator.js';
+import { readFileSync } from 'node:fs';
 
 const text = (html) => String(html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const key = (Y) => String(Y % 100).padStart(2, '0') + '/' + String((Y + 1) % 100).padStart(2, '0');
@@ -113,5 +121,53 @@ describe('1. the law’s age is in years and months, and the day follows it', ()
     const sp = statePensionOf(plan, { now: NOW });
     expect([sp.ageFrom, sp.lower]).toEqual(['typed', true]);
     expect(text(spLineHtml(plan, { now: NOW }))).toContain('Your plan counts your State Pension from 66. As the law stands, people your age get it from 66 and 10 months.');
+  });
+});
+
+describe('2. the first State Pension year is its share, and one with no date is counted', () => {
+  // Jo, 63 on 10 September 2026: no date saved, from 10 September 2030 (plan year 4), 7 months of that tax year
+  const JO = { ...NO_DATE };
+  const floorOf = (o) => { const plan = planOf(o); const s = settingsOf(plan); const t = deriveTiming(s, NOW); return { s, t, plan, at: (y) => Math.round(guaranteedAtYear(s, t, t.shapeAgeNow, y, NOW)) }; };
+
+  it('the floor of income that comes anyway counts a State Pension with no date saved, from its day', () => {
+    const f = floorOf(JO);
+    const other = f.at(0);
+    const share = spTaxYearFirstRatio({ spStartDate: '2030-09-10', spWeeklyAmount: WEEK });
+    expect(f.at(3)).toBe(other);
+    expect(f.at(4)).toBe(Math.round(other + YEAR * share));
+    expect(f.at(5)).toBe(other + YEAR);
+  });
+
+  it('a saved date late in the tax year: the floor counts that year’s month, not the whole year', () => {
+    const f = floorOf({ spStartDate: '2 March 2030', spWeeklyAmount: WEEK, statePension: YEAR });
+    const other = f.at(0);
+    expect(f.at(3)).toBe(Math.round(other + YEAR / 12));
+    expect(f.at(4)).toBe(other + YEAR);
+  });
+
+  it('what comes in anyway in a run year (the floor line) counts the first year’s share, as the run pays it', () => {
+    const plan = planOf({ spStartDate: '2 March 2030', spWeeklyAmount: WEEK, statePension: YEAR });
+    const s = settingsOf(plan);
+    const p = engineOf(plan);
+    const o = (k) => p.otherIncomeByYear[k] || 0;
+    expect(floorAt(s, p, 3, NOW)).toBe(Math.round(grossToNet(o(3) + YEAR / 12, 12570, 50270, 125140)));
+    expect(floorAt(s, p, 4, NOW)).toBe(Math.round(grossToNet(o(4) + YEAR, 12570, 50270, 125140)));
+  });
+
+  it('“how long” a future that ran out is paid: the State Pension’s first year pays only its share', () => {
+    // Alex: £12,000 a year wanted, the State Pension £12,000 from run year 2 for a quarter of that year; one future ran out in year 1
+    const p = { startAge: 64, durationYears: 10, targetAnnual: 12000, spAnnual: 12000, spStartYear: 2, spFirstYearRatioTaxYear: 0.25, spFirstYearRatio: 0.25, otherIncomeByYear: new Array(11).fill(0) };
+    const r = { survivedMc: [false, true, true], futuresMc: { headYear: [1, 10, 10] } };
+    const out = planShortfallOf(r, p, {});
+    // paid: run year 1 and the years from 3 on, when the State Pension covers it all; not year 2, its first, a quarter paid
+    expect(out.howLong.paid).toBe(8);
+  });
+
+  it('the planner’s own floor and its State Pension layer read the one reader', () => {
+    const html = readFileSync('index.html', 'utf8');
+    const g = html.slice(html.indexOf('window.guaranteedAtYear = function'), html.indexOf('window.shapeAmountAtYear'));
+    expect(g).toContain('guaranteedAtYearOf(');
+    expect(g).not.toContain('spSimConfigFromSettings');
+    expect(html).toContain('const spY = spPlanYearsOf(stressFormSpSettings(), todayOf());');
   });
 });

@@ -38,6 +38,7 @@
  *
  * Pure: the date is env.today; no storage, no Math.random.
  */
+import { spRateIn } from '../../services/PaidYear.js';
 import { buildPlanSeed } from './planSeed.js';
 import { seedToScenario } from '../../services/PlanFromSeed.js';
 import { effectiveStressSettings } from '../../services/PlanReading.js';
@@ -244,7 +245,9 @@ function wordsPlanFrom({ p, settings, life, asGiven, work = asGiven, planYears, 
   const monthsOf = (from, to) => 12 * (to - from) - (from === 0 && to > 0 ? 12 - year0Months : 0);
   // the State Pension's first tax year pays its share (whole months from its first month, stressTest.js): the months of that
   // year before it starts are paid from the pots, when it is the first income that comes anyway to start
-  const spWait = Number.isFinite(spStart) && spStart > 0 && isNum(p.spFirstYearRatio) ? 12 - Math.round(12 * p.spFirstYearRatio) : 0;
+  // (F1d) the share the run pays (its tax year's, PaidYear.spIn's reading: p.spFirstYearRatioTaxYear, else the config's)
+  const spShare = isNum(p.spFirstYearRatioTaxYear) ? p.spFirstYearRatioTaxYear : p.spFirstYearRatio;
+  const spWait = Number.isFinite(spStart) && spStart > 0 && isNum(spShare) ? 12 - Math.round(12 * spShare) : 0;
   const waitOf = (from) => (from === spStart && spWait > 0 && !(otherAt(from) > 0) ? spWait : 0);
   const person = {
     who: 'you', index: 0, ageToday, ageAtStart: startAge, pension, isa, money: pension + isa, share: 1, kind,
@@ -1213,8 +1216,8 @@ export function passOnConfig(cK, cJ, returns, m, shift = 0) {
 }
 
 /**
- * What comes in anyway in each of a plan's years, before and after tax with its bands: its State Pension (a whole year from
- * its first year, as the words read it) and the income that comes anyway as the plan counts it (PlanNeed.lumpyByYear,
+ * What comes in anyway in each of a plan's years, before and after tax with its bands: its State Pension (F1d: its first tax
+ * year's share in the year it starts, as the run pays it: PaidYear.spRateIn) and the income that comes anyway as the plan counts it (PlanNeed.lumpyByYear,
  * without income streams and the savings that pay a closed pension's years) — wordsPlanFrom's `anyway`, year by year.
  */
 function anywayByYear(p, settings, planYears) {
@@ -1222,7 +1225,7 @@ function anywayByYear(p, settings, planYears) {
   const spStart = isNum(p.spStartYear) ? p.spStartYear : Infinity;
   const lumpy = lumpyByYear(settings, { ...p.pnvCfg, extraIncomes: [] }, p.durationYears).otherIncomeByYear;
   const other = lumpy.length ? lumpy : [0];
-  const gross = Array.from({ length: planYears }, (_, y) => (p.spAnnual > 0 && y >= spStart ? p.spAnnual : 0) + (+other[Math.max(0, Math.min(y, other.length - 1))] || 0));
+  const gross = Array.from({ length: planYears }, (_, y) => (p.spAnnual > 0 && y >= spStart ? spRateIn(p, y) : 0) + (+other[Math.max(0, Math.min(y, other.length - 1))] || 0));
   return { gross, net: gross.map((g) => (g > 0 ? grossToNet(g, pa, brl, hrl) : 0)) };
 }
 

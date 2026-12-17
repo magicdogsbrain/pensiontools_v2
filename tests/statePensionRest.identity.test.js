@@ -19,6 +19,9 @@
  *     pat         Pat, 49 (born December 1977 by the plan's count): the law's age is 67 and 9 months, so its day is
  *                 16 September 2045, not 16 December 2045 (item 1)
  *     lateDated   Jo with a saved date late in the tax year (2 March 2030): the floor counts that year's share (item 2)
+ *   The floor of income that comes anyway (item 2): every plan with no date saved now counts its State Pension in it, from
+ *   its day (it was left out); the year it starts counts its share (joLaw, samLaw, patTyped, assumed, differ, lateDated,
+ *   in the floor line too); a date saved early in April, or one already paid, reads as before.
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -140,5 +143,33 @@ describe('1. the law’s months: what moves, on purpose', () => {
     expect(was.line).toContain('reaches 68.');
     expect(now.line).toContain('reaches 67 and 9 months.');
     console.log('pat before', JSON.stringify(was), '\nafter', JSON.stringify(now));
+  }, 60000);
+});
+
+describe('2. the floor of income that comes anyway: what moves, and nothing else', () => {
+  const g = (n) => [nowOf(n).guaranteed, BEFORE[n].guaranteed];
+  const f = (n) => [nowOf(n).floor, BEFORE[n].floor];
+  it('a date saved (early April, or paid already): the floor and the floor line as before', () => {
+    for (const n of ['kimDated', 'aprilDated']) { const [now, was] = g(n); expect(now, n).toEqual(was); const [a, b] = f(n); expect(a, n).toEqual(b); }
+  }, 60000);
+  it('no date saved: the floor now holds the State Pension from its day, its first year its share; nothing before it moves', () => {
+    for (const n of ['joLaw', 'samLaw', 'patTyped', 'assumed', 'differ']) {
+      const [now, was] = g(n), y = nowOf(n).spStartYear;
+      for (let k = 0; k < y; k++) expect(now[k], n + ' ' + k).toBe(was[k]);
+      expect(now[y], n).toBeGreaterThan(was[y]);
+      expect(now[y] - was[y], n).toBeLessThan(now[y + 1] - was[y + 1]);   // a share of the year it starts in, then the whole
+    }
+    // already being paid before the plan's first tax year, or no age recorded: the whole year, as the run counts it
+    for (const n of ['kimPaid', 'kimLater', 'noAge']) expect(g(n)[0].some((v, k) => v > g(n)[1][k]), n).toBe(true);
+  }, 60000);
+  it('the floor line (what came in anyway in a run year) counts the first year’s share; every other year as before', () => {
+    for (const n of ['joLaw', 'samLaw', 'patTyped', 'assumed', 'differ', 'lateDated']) {
+      const [now, was] = f(n), y = nowOf(n).spStartYear;
+      now.forEach((v, k) => (k === y ? expect(v, n).toBeLessThan(was[k]) : expect(v, n + ' ' + k).toBe(was[k])));
+    }
+    for (const n of ['kimPaid', 'kimDated', 'aprilDated', 'noAge', 'kimLater']) expect(f(n)[0], n).toEqual(f(n)[1]);
+  }, 60000);
+  it('Household reads as before (its reading is now the one reader’s)', () => {
+    for (const n of Object.keys(CASES)) if (!['lee', 'pat'].includes(n)) expect(nowOf(n).household, n).toEqual(BEFORE[n].household);
   }, 60000);
 });

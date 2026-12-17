@@ -32,6 +32,7 @@ import { pensionToday, isaToday, giaToday, pensionBoxOf, isaBoxOf } from '../src
 import { figuresLead } from '../src/ui/reviewView.js';
 import { startSummaryHtml } from '../src/ui/startingPotsWords.js';
 import { planDocumentHeaderHtml } from '../src/ui/components/PlanDocumentView.js';
+import { partYearOf, onlyStopPotMoves, PART_YEAR } from './helpers/partYearMoves.js';
 
 const NOW = new Date(2026, 11, 12, 12, 0, 0);
 const TODAY = '2026-12-12';
@@ -159,7 +160,7 @@ describe('the corpus', () => {
 
 describe('nothing moves where it was already right: every reading 7.25.1 gave, on every plan not named in MOVED', () => {
   for (const c of CASES) {
-    it(c.name + (MOVED[c.name] ? ' (moves: ' + MOVED[c.name].why + ')' : MIX_MOVED[c.name] ? ' (the mix today moves: ' + MIX_MOVED[c.name] + ')' : '') + (LOCKED_START_WORDS[c.name] ? ' (7.26.1: ' + LOCKED_START_WORDS[c.name] + ')' : ''), () => {
+    it(c.name + (MOVED[c.name] ? ' (moves: ' + MOVED[c.name].why + ')' : MIX_MOVED[c.name] ? ' (the mix today moves: ' + MIX_MOVED[c.name] + ')' : '') + (LOCKED_START_WORDS[c.name] ? ' (7.26.1: ' + LOCKED_START_WORDS[c.name] + ')' : '') + (partYearOf(c.plan, NOW) ? ' (the settings move: ' + PART_YEAR + ')' : ''), () => {
       const r = readingsOf(c.plan);
       const now = digestsOf(r);
       const was = { ...BEFORE[c.name] };
@@ -175,6 +176,8 @@ describe('nothing moves where it was already right: every reading 7.25.1 gave, o
         expect({ ...now, mixToday: null }).toEqual({ ...was, mixToday: null });
         return;
       }
+      // (F2) a saver whose months to the stop are not whole years: the pot at the stop in its settings counts those months
+      if (!MOVED[c.name] && partYearOf(c.plan, NOW)) { onlyStopPotMoves(expect, now, was, ['settings']); return; }
       if (!MOVED[c.name]) { expect(now).toEqual(was); return; }
       expect(isLocked(c.plan), 'a locked plan never moves').toBe(false);
       const keys = Object.keys(was).filter((k) => now[k] !== was[k]);

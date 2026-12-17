@@ -126,7 +126,13 @@ export function savingCoreFrom({ settings = {}, timing, accumulation = null, hol
   if (given(x.totalMonthly) != null) totalMonthly = given(x.totalMonthly);
   const isaMonthly = given(x.isaMonthly) != null ? given(x.isaMonthly) : num(a.isaMonthly) > 0 ? num(a.isaMonthly) : 0;
   const escalationPct = num(a.escalationPct);
-  const years = Math.max(0, Math.round(timing.shapeAgeNow - timing.currentAge));
+  // (F2) the months to the stop (the timing's own count, from this month to the month work stops): when they are not the
+  // whole years the ages give, the saving lives run those months, the last year cut short at the stop, and `months` says so.
+  // A stop a whole number of years away keeps the core it always had, key for key.
+  const byAges = Math.max(0, Math.round(timing.shapeAgeNow - timing.currentAge));
+  const M = Number.isInteger(timing.monthsToStop) && timing.monthsToStop >= 0 ? timing.monthsToStop : null;
+  const partYear = M != null && M !== 12 * byAges;
+  const years = partYear ? Math.ceil(M / 12) : byAges;
   const chargesPct = chargesPctOf(s);
   const isaGrowth = isaGrowthOf(s);
   // An ISA made of the ISA funds in the list of funds to test: the runs follow those funds whatever the choice says, so the
@@ -149,7 +155,9 @@ export function savingCoreFrom({ settings = {}, timing, accumulation = null, hol
   const core = { years, potNow, isaNow, totalMonthly, isaMonthly, escalation: withPrices ? null : escalationPct / 100, isaEscalation: escalationPct / 100, chargesPct, isaGrowth: isaGrowth || null,
     isaReturn, fundsMix: fundsMix || null, mixes: { saving: mixes.saving, drawing: mixes.drawing },
     // the years the mix moves over (7.15.0): the plan's moving window, only when it has chosen one (else the test's own 10)
-    ...(windowChosenOf({ phases }) ? { slideYears: windowYearsOf({ phases }) } : {}) };
+    ...(windowChosenOf({ phases }) ? { slideYears: windowYearsOf({ phases }) } : {}),
+    // (F2) the months to the stop, when they are not whole years (savingYearsByLife's `months`)
+    ...(partYear ? { months: M } : {}) };
   return { core, head0, prop };
 }
 
@@ -197,7 +205,7 @@ function growLivesOnce(core, count, env = {}) {
   const plan = savingPlan(household, years, { mix: mixes.drawing, savingMix: mixes.saving, ...(core.slideYears != null ? { slideYears: core.slideYears } : {}) });
   const lives = env && env.futureReturns ? livesList(count, years + 1, { seed: SAVING_PATH_SEED, futureReturns: env.futureReturns }) : savingLives(count, years + 1);
   const esc = core.escalation;
-  const out = savingYearsByLife(plan, 0, lives, { ...(esc === null ? {} : { escalation: esc }), ...(fundsMix ? { savingsMix: fundsMix } : {}) });
+  const out = savingYearsByLife(plan, 0, lives, { ...(esc === null ? {} : { escalation: esc }), ...(fundsMix ? { savingsMix: fundsMix } : {}), ...(core.months != null ? { months: core.months } : {}) });
   const W = years + 1;
   if (!isaGrowth && !fundsMix) {
     // No choice (a plan locked before it, unlocked again without one): the ISA at the fixed rate the engines run such a
@@ -205,9 +213,11 @@ function growLivesOnce(core, count, env = {}) {
     const q = Math.pow(1 + core.isaReturn, 1 / 12), chargeM = monthlyChargeFactor(chargesPct);
     const fixed = new Float64Array(W);
     let sav = isaNow; fixed[0] = sav;
+    // (F2) the stop's months: the last year cut short at the stop when they are not whole years
+    const M = core.months != null ? core.months : 12 * years;
     for (let y = 0; y < years; y++) {
       const pay = isaMonthly * Math.pow(1 + core.isaEscalation, y);   // (the fixed rate's payments rise by the plan's yearly rise, as they always did)
-      for (let m = 0; m < 12; m++) sav = (sav + pay) * q * chargeM;
+      for (let m = 12 * y; m < Math.min(12 * y + 12, M); m++) sav = (sav + pay) * q * chargeM;
       fixed[y + 1] = sav;
     }
     for (let i = 0; i < count; i++) for (let y = 0; y < W; y++) out.savings[i * W + y] = fixed[y];
@@ -261,7 +271,7 @@ export function buildSavingPath({ settings = {}, timing, accumulation = null, ho
   const { core, head0, prop } = savingCoreFrom({ settings, timing, accumulation, holdings, explicit, phases });
   const head = {
     version: SAVING_PATH_VERSION, asOf: monthKey(now), drawnAt: now.toISOString(), lives: count, seed: SAVING_PATH_SEED,
-    startAge: timing.currentAge, retireAge: timing.shapeAgeNow, years: core.years,
+    startAge: timing.currentAge, retireAge: timing.shapeAgeNow, years: core.years, ...(core.months != null ? { months: core.months } : {}),
     ...head0,
     mixText: prop && prop.total > 0 ? (Math.round(prop.buckets.shares * 100) + '% shares · ' + Math.round(prop.buckets.bonds * 100) + '% bonds · ' + Math.round((prop.buckets.diversifiers || 0) * 100) + '% diversifiers · ' + Math.round(prop.buckets.cash * 100) + '% cash') : null
   };
@@ -277,8 +287,10 @@ export function buildSavingPath({ settings = {}, timing, accumulation = null, ho
       pen[i] = out.pension[k]; isa[i] = out.savings[k]; tot[i] = pen[i] + isa[i];
       real[i] = tot[i] / P; penReal[i] = pen[i] / P; isaReal[i] = isa[i] / P;
     }
+    // (F2) a stop that is not a whole number of years away: the last row is the stop itself, its months said (`months`)
+    const stopRow = core.months != null && y === years;
     path.push({
-      year: y, age: timing.currentAge + y,
+      year: y, age: stopRow ? timing.shapeAgeNow : timing.currentAge + y, ...(stopRow ? { months: core.months } : {}),
       nominal: spread(tot), real: spread(real),
       // `pensionBand` (step F1): the pension's own bad and good cases in today's money, from the same lives — the pot at the
       // stop's middle with its band (services/PotsAtStop.js, src/reading/atStop.js); a lock's stored path keeps its shape

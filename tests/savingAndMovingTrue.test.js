@@ -20,6 +20,12 @@ import { planPayInOf, movingReadsOf } from '../src/services/MovingInputs.js';
 import { saverAnswerBlock, saverBlockHtml } from '../src/ui/saverAnswerUi.js';
 import { entriesOf } from '../src/ui/homeBannerUi.js';
 import { saverVerdictOf } from '../src/answers/plan/saving.js';
+import { potAtStop } from '../src/reading/atStop.js';
+import { savingCoreFrom, stopPotsByLife } from '../src/services/SavingPath.js';
+import { deriveTiming } from '../src/services/PlanTiming.js';
+import { stopLivesOf } from '../src/strategies/stressTest.js';
+import { savingPlan, savingYearsByLife } from '../src/answers/shared/saving.js';
+import { livesList } from '../src/answers/shared/lives.js';
 
 const NOW = new Date(2026, 10, 16, 12);
 const text = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
@@ -129,5 +135,81 @@ describe('2. What goes in each month is this year\'s, from one reader the test r
     expect(P.pin).toMatchObject({ monthly: 640, from: 'checkIn', at: '2026-10-04' });
     expect(P.test).toBe(640);
     for (const page of [P.review, P.moving, P.saving]) expect(page).toContain('as you recorded it at your check-in on 4 October 2026');
+  });
+});
+
+describe('3. The pot at the stop counts the months left, not a whole year', () => {
+  /**
+   * Sam (kimAndSam: born on 16 November, pension £150,000 as entered, £575 a month going in, the same pounds each year) stops
+   * on his birthday in November at `stopAge`, read on `now`. Each page's pot at the stop: the Saving tab's (the reading every
+   * page shows, src/reading/atStop.js), the one Settings, the Stress tester and the Review start every test from
+   * (potAtRetirement), and the lives the joined test draws (stressTest.js stopLivesOf).
+   */
+  function samAt(now, stopAge = 63) {
+    const plan = samSaving({ over: (p) => { p.stressTool.settings.retireAge = stopAge; p.accumulationTool.settings.retirementAge = stopAge; } });
+    const settings = effectiveStressSettings(plan, { now });
+    const at = potAtStop(plan, contextFor(plan, { now }));
+    return { plan, settings, at, timing: deriveTiming(settings, now), lives: stopLivesOf(settings) };
+  }
+
+  it('one month before the stop: one month of growth and pay-in, never a year; every page and every test start from it', () => {
+    const { at, settings, timing, lives } = samAt(new Date(2028, 9, 16, 12));
+    expect(timing.monthsToStop).toBe(1);
+    // one month: £575 in, and a month of growth on £150,575 at most a few per cent either way (a year counted gave £163,542)
+    expect(at.middle).toBeGreaterThan(148000);
+    expect(at.middle).toBeLessThan(153000);
+    expect(at.high - at.low).toBeLessThan(6000);
+    expect(settings.potAtRetirement.sipp).toBe(at.middle);
+    expect(at.rows.map((r) => r.age)).toEqual([62, 63]);
+    // the joined test: the same months, and the drawing years' market from the month of the stop
+    expect(lives).toMatchObject({ years: 1, months: 1 });
+    const byLife = stopPotsByLife(lives.core, 1000);
+    expect(Math.min(...byLife.pension)).toBeGreaterThan(140000);
+    expect(Math.max(...byLife.pension)).toBeLessThan(160000);
+  });
+
+  it('seven months, and five years and seven months: the months counted, the whole years before them as they were', () => {
+    const seven = samAt(new Date(2028, 3, 16, 12));
+    expect(seven.timing.monthsToStop).toBe(7);
+    expect(seven.lives).toMatchObject({ years: 1, months: 7 });
+    expect(seven.at.middle).toBeGreaterThan(150000 + 7 * 575);
+    expect(seven.at.middle).toBeLessThan(163542);   // a whole year, as counted before
+    const long = samAt(new Date(2028, 3, 16, 12), 68);
+    expect(long.timing.monthsToStop).toBe(67);
+    expect(long.lives).toMatchObject({ years: 6, months: 67 });
+    // the rows a year apart, the last one the stop: the five whole years are the figures a six-year count gives them
+    const whole = samAt(new Date(2028, 4, 16, 12), 68);   // a month on (May): 66 months, 5 years 6 months
+    expect(long.at.rows.length).toBe(7);
+    expect(long.at.rows[6].age).toBe(68);
+    expect(long.at.middle).toBeLessThan(long.at.rows[5].middle + 12 * 575 + 0.12 * long.at.rows[5].middle);
+    expect(whole.timing.monthsToStop).toBe(66);
+  });
+
+  it('a stop a whole number of years away keeps the core it always had: no months, the same figures', () => {
+    const { at, timing, lives, settings } = samAt(NOW);
+    expect(timing.monthsToStop).toBe(24);
+    expect(lives.months).toBeUndefined();
+    expect(lives.core.months).toBeUndefined();
+    // the figures a whole two years give (as before this change)
+    expect([at.middle, at.low, at.high]).toEqual([177284, 141176, 211748]);
+    expect(settings.potAtRetirement.sipp).toBe(177284);
+  });
+
+  it('the engine: months that are whole years are the years, bit for bit; fewer are the first months of the same lives', () => {
+    const lives = livesList(20, 4);
+    const household = { people: [{ who: 'you', age: 0, pots: { pension: 100000, isa: 0 }, saving: { payIn: { total: 500 }, savingsIn: 0 } }], chargesPct: 0.5, portfolio: { kind: 'risk', level: 'balanced' } };
+    const plan = savingPlan(household, 2, {});
+    const a = savingYearsByLife(plan, 0, lives, {});
+    const b = savingYearsByLife(plan, 0, lives, { months: 24 });
+    expect(Array.from(b.pension)).toEqual(Array.from(a.pension));
+    expect(Array.from(b.price)).toEqual(Array.from(a.price));
+    const c = savingYearsByLife(plan, 0, lives, { months: 13 });
+    for (let i = 0; i < 20; i++) {
+      expect(c.pension[i * 3 + 1]).toBe(a.pension[i * 3 + 1]);                // the first whole year is the same
+      // thirteen months paid in, not 24: twelve at the first year's prices and one at the second's (pay-ins rise with prices)
+      expect(c.paidIn[i * 3 + 2]).toBeCloseTo(12 * 500 + 500 * a.price[i * 3 + 1], 6);
+      expect(c.price[i * 3 + 2]).toBeGreaterThanOrEqual(Math.min(a.price[i * 3 + 1], a.price[i * 3 + 2]) - 1e-12);
+      expect(c.price[i * 3 + 2]).toBeLessThanOrEqual(Math.max(a.price[i * 3 + 1], a.price[i * 3 + 2]) + 1e-12);
+    }
   });
 });

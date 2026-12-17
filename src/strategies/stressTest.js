@@ -221,7 +221,8 @@ export function stopLivesOf(settings) {
   // each life is measured against the lives' own middle (`mid`): the plan's config was scaled to the pots at the stop as
   // they now read, so a change made to them after they were worked out (a fall in shares tried) moves every life alike
   const mid = core.mid && typeof core.mid === 'object' ? core.mid : at;
-  return { years: core.years, core, sipp: +mid.sipp || 0, isa: +mid.isa || 0 };
+  // (F2) `months`: the months to the stop when they are not whole years (the core's own), where the drawing years' market begins
+  return { years: core.years, ...(Number.isInteger(core.months) ? { months: core.months } : {}), core, sipp: +mid.sipp || 0, isa: +mid.isa || 0 };
 }
 
 /**
@@ -232,7 +233,8 @@ export function stopLivesOf(settings) {
  * start at the stop, as every run's do. `shock` (a row of "Try the bad years") starts from the stop too.
  */
 function stopLifeOf(p, lives, i, END) {
-  const off = 12 * p.stopLives.years;
+  // (F2) the market from the stop: the month it falls in (a stop that is not a whole number of years away, its own months)
+  const off = Number.isInteger(p.stopLives.months) ? p.stopLives.months : 12 * p.stopLives.years;
   const shock = p.shock ? { ...p.shock, from: (+p.shock.from || 0) + off } : p.shock;
   const path = shockPath(bootstrapPaths(i * 7919 + 3, off + END), shock);
   const c = p.pnvCfg;

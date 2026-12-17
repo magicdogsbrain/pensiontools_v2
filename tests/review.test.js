@@ -208,7 +208,8 @@ describe('a plan still saving (fix round): its own test leads, then the drawing 
   // or the locked figure); the page states that figure to the nearest £1,000
   const cases = [
     ['05-saver-committed', 'locked: one figure', 603941 + 54126, 658000, false],
-    ['19-back-to-work-saving', 'unlocked: worked out over the saving lives', 368769 + 23313, 392000, true]
+    // (F2) the stop is 2 years and some months away: the pot at the stop counts those months, not a third whole year
+    ['19-back-to-work-saving', 'unlocked: worked out over the saving lives', 374711 + 23273, 398000, true]
   ];
   for (const [f, what, total, said, lives] of cases) {
     it(f + ' (' + what + '): the projected pots stated are the ones the run started from', async () => {

@@ -23,6 +23,7 @@ import { cannotRowsAsBefore } from './helpers/cannotRows.js';
 import { testTodayOf } from '../src/reading/testToday.js';
 import { contextFor } from '../src/reading/context.js';
 import { enginePlanOf } from '../src/reading/gather.js';
+import { partYearOf, PART_YEAR } from './helpers/partYearMoves.js';
 
 const FIXTURE = 'tests/fixtures/testOnWhatYouHold-before.json';
 const sha = (x) => createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 16);
@@ -118,14 +119,16 @@ if (process.env.UPDATE_7280_BEFORE !== '1') describe('7.28.0: every page 7.27.0 
   for (const c of CASES) {
     const held = onHeld(c);
     const why = held ? HELD_732 : MOVED[c.name];
-    it(c.name + (why ? ' (moves: ' + why + ')' : ''), async () => {
+    // (F2) a saver whose months to the stop are not whole years: the Review's test starts from the pot at the stop counted to the month
+    const py = !why && partYearOf(c.plan, c.now);
+    it(c.name + (why ? ' (moves: ' + why + ')' : py ? ' (may move: ' + PART_YEAR + ')' : ''), async () => {
       const P = await pageOf(c);
       expect(P.threw, P.threw).toBeUndefined();
       const was = BEFORE[c.name];
       expect(was.heldJobs).toBe(0);
       if (why) expect(sha(P.text), 'moves').not.toBe(was.page);
       else if (PUT_RIGHT[c.name]) expect(sha(P.text), 'moves: ' + PUT_RIGHT[c.name]).not.toBe(was.page);
-      else expect(sha(P.text)).toBe(was.page);
+      else if (!py) expect(sha(P.text)).toBe(was.page);
       if (held) expect(P.heldJobs).toBeGreaterThan(0);
       else expect(P.heldJobs).toBe(RUNS.includes(c.name) ? 1 : 0);
     }, 300000);

@@ -25,6 +25,7 @@ import { drawingToday } from '../src/reading/drawingToday.js';
 import { contextFor } from '../src/reading/context.js';
 import { effectiveStressSettings } from '../src/services/PlanReading.js';
 import { VERSION } from '../src/constants.js';
+import { partYearOf, onlyStopPotMoves, PART_YEAR } from './helpers/partYearMoves.js';
 
 const LOCK = new Date(2026, 11, 14, 12, 0, 0);
 const UNLOCK = new Date(2026, 11, 14, 9, 0, 0);
@@ -90,10 +91,13 @@ if (process.env.UPDATE_LOCK_BEFORE === '1') {
       expect(vals.filter((v) => v.drawing === true).length).toBeGreaterThanOrEqual(3);
     });
     for (const c of CASES) {
-      it(c.name, () => {
+      // (F2) a saver whose months to the stop are not whole years: the document it locks holds the pot at the stop counted to the month
+      const py = partYearOf(asRead(c.raw, LOCK), LOCK);
+      it(c.name + (py ? ' (the document moves: ' + PART_YEAR + ')' : ''), () => {
         const was = BEFORE[c.name];
         const now = lockedOnce(c.raw);
         if (!was || was.drawing !== false) { expect(now.drawing, 'drawing as on the base commit').toBe(was ? was.drawing : undefined); return; }
+        if (py) { expect(now.drawing).toBe(was.drawing); onlyStopPotMoves(expect, now, was, ['doc', 'write', 'fit']); return; }
         expect(now).toEqual(was);
       }, 120_000);
     }

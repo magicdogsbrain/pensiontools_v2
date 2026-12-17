@@ -36,6 +36,7 @@ import { startSummaryHtml } from '../src/ui/startingPotsWords.js';
 import { testTodayAnswerOf } from '../src/ui/testTodayView.js';
 import { testTodayLeadHtml } from '../src/ui/components/PlanDocumentView.js';
 import * as TT from '../src/reading/testToday.js';
+import { partYearOf, onlyStopPotMoves, PART_YEAR } from './helpers/partYearMoves.js';
 
 const NOW = new Date(2026, 11, 11, 12, 0, 0);
 const MC = 60, STRIDE = 36;
@@ -161,6 +162,8 @@ if (process.env.UPDATE_HELD_BEFORE === '1') {
       'stored closed.json', 'stored locked-before-charges.json', 'stored locked-ladder-before-kept-yield.json', 'stored locked-with-months.json',
       'walk households-a.json locked 0', 'walk households-b.json ladder 1']);
 
+  /** (F2) What moves on a plan whose months to the stop are not whole years (tests/helpers/partYearMoves.js): built on the pot at the stop. */
+  const PY_MOVES = ['review', 'stressWords', 'fromHere'];
   describe('a plan whose test today is not on what is held reads exactly as 7.31.0 read it', () => {
     for (const c of CASES) {
       if (MOVES[c.name]) continue;
@@ -169,6 +172,8 @@ if (process.env.UPDATE_HELD_BEFORE === '1') {
         const now = digestsOf(await readingsOf(c.plan));
         const was = { ...BEFORE[c.name] };
         for (const k of Object.keys(named)) { expect(now[k], k + ' moves').not.toBe(was[k]); was[k] = now[k]; }
+        // (F2) a saver whose months to the stop are not whole years: only what is built on the pot at the stop moves
+        if (partYearOf(c.plan, NOW)) { onlyStopPotMoves(expect, now, was, PY_MOVES); return; }
         expect(now).toEqual(was);
       }, 300_000);
     }

@@ -38,6 +38,7 @@ import { gridFor } from '../src/answers/plan/riskLengthRun.js';
 import { boughtBasis } from '../src/answers/plan/boughtRun.js';
 import { planPage } from '../src/answers/plan/read.js';
 import { homeBannerOf } from '../src/ui/homeBannerUi.js';
+import { partYearOf, onlyStopPotMoves, PART_YEAR } from './helpers/partYearMoves.js';
 
 const NOW = new Date(2026, 11, 11, 12, 0, 0);
 const TODAY = '2026-12-11';
@@ -162,6 +163,8 @@ if (process.env.UPDATE_TODAY_BEFORE === '1') {
     });
   });
 
+  /** (F2) What moves on a plan whose months to the stop are not whole years (tests/helpers/partYearMoves.js): built on the pot at the stop. */
+  const PY_MOVES = ['review', 'stressWords', 'fromHere'];
   describe('a plan not yet drawing reads exactly as 7.28.1 read it, on every page this release touches', () => {
     for (const c of CASES) {
       if (drawing(c.plan)) continue;
@@ -169,6 +172,8 @@ if (process.env.UPDATE_TODAY_BEFORE === '1') {
         const now = digestsOf(await readingsOf(c.plan));
         const was = { ...BEFORE[c.name] };
         if (DOC_MOVED[c.name]) for (const k of DOC_MOVED[c.name].readings) { expect(now[k], k + ' moves').not.toBe(was[k]); was[k] = now[k]; }
+        // (F2) a saver whose months to the stop are not whole years: only what is built on the pot at the stop moves
+        if (partYearOf(c.plan, NOW)) { onlyStopPotMoves(expect, now, was, PY_MOVES); return; }
         expect(now).toEqual(was);
       }, 300_000);
     }

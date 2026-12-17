@@ -165,7 +165,7 @@ describe('docs/, the folder that is deployed', () => {
     expect(page('/')).toContain('<link rel="manifest" href="./manifest.json">');
     expect(readdirSync(at('/assets')).filter((f) => /manifest/.test(f))).toEqual([]);
     // the planner's one worker: the engine worker
-    expect(readdirSync(at('/assets')).filter((f) => /Worker-/.test(f)).map((f) => f.replace(/-[^-]+\.js$/, ''))).toEqual(['engineWorker']);
+    expect(readdirSync(at('/assets')).filter((f) => /Worker-/.test(f)).map((f) => f.replace(/^([A-Za-z]+)-.*\.js$/, '$1'))).toEqual(['engineWorker']);   // the build's hash can hold a dash, or end in one
   });
   it('served by the test server that answers as Cloudflare Pages does: each of those files is itself, never the single-page fallback', async () => {
     const server = startServer(DOCS, 0, { headersFile: at('/_headers') });

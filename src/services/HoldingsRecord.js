@@ -14,6 +14,10 @@
  *   expected (7.6.0, present only when there is any): [{ id, label, wrapper, amount, by: 'YYYY-MM'|null }] — money expected
  *     later (a pension elsewhere to be transferred in, say), not certain.
  *
+ * A month record saved from a paste on Monthly Entry keeps the list as it was saved with it (`record.list`, the same shape,
+ * present only then): listAtRecord reads the list as it stood at a record — that record's own, else the plan's list where it
+ * was saved no later than the record's month, else none (the record read from its totals alone).
+ *
  * It is what the Transition tool diffs against the plan document, what the Saving tab projects
  * from, what the plan document snapshots at lock (`holdingsAtLock`) and what the retire sweep starts from.
  * It is NOT the Stress tester's `taggedFunds`: that list is a strategy INPUT ("the funds to test"), and the
@@ -133,6 +137,18 @@ export function normaliseLine(raw) {
  * wrapper upper-cased and validated, ticker upper-cased, numbers coerced, null not undefined, lines with no
  * ticker AND no name AND no SEDOL dropped.
  */
+export function listAtRecord(scenario, month) {
+  const m = String(month || '').slice(0, 7);
+  if (!/^\d{4}-\d{2}$/.test(m)) return null;
+  const dt = scenario && scenario.decisionTool && typeof scenario.decisionTool === 'object' ? scenario.decisionTool : {};
+  const rec = (Array.isArray(dt.history) ? dt.history : []).find((h) => h && String(h.date || '').slice(0, 7) === m);
+  if (rec && rec.list && typeof rec.list === 'object' && Array.isArray(rec.list.lines) && rec.list.lines.length) return normaliseHoldings(rec.list);
+  const h = scenario && scenario.holdings;
+  if (!h || !Array.isArray(h.lines) || !h.lines.length) return null;
+  const at = String(h.updatedAt || '').slice(0, 7);
+  return at && at <= m ? h : null;
+}
+
 export function normaliseHoldings(raw) {
   if (Array.isArray(raw)) return normaliseHoldings({ lines: raw });
   if (!raw || typeof raw !== 'object') return emptyHoldings();

@@ -28,6 +28,7 @@ import { contextFor } from '../reading/context.js';
 import { lastsInputOf, enginePlanOf } from '../reading/gather.js';
 import { levelsWorking } from './reviewView.js';
 import { heldAtLockCountOf } from '../reading/heldAtLock.js';
+import { listAtRecord } from '../services/HoldingsRecord.js';
 
 /** Where today's figures come from, in words (7.29.0: the one reader of the test today, src/reading/testToday.js). */
 export { lastsFromWords };
@@ -132,7 +133,8 @@ export async function recordBeforeOf(sc, plans, box, run) {
  * it was on that record's day (its records to that month, and no statement of what is held dated after it), its test today
  * (src/reading/testToday.js) as it ran that day: on what was held then, or, where what was held then matched the plan's own
  * holdings (or said nothing by kind), the plan's own test from that record (7.35.0: before, nothing, and the row went
- * missing). Null as recordBeforeOf, and when that day was not in the plan's drawing years.
+ * missing). The list read is the list as it stood at that record (HoldingsRecord.listAtRecord). Null as recordBeforeOf, and
+ * when that day was not in the plan's drawing years.
  */
 export async function recordBeforeHeldOf(sc, plans, run) {
   const entries = potEntriesOf(historyAscending(sc));
@@ -142,6 +144,10 @@ export async function recordBeforeHeldOf(sc, plans, run) {
   const dt = sc.decisionTool || {};
   const sc0 = { ...sc, decisionTool: { ...dt, history: (Array.isArray(dt.history) ? dt.history : []).filter((h) => h && String(h.date || '').slice(0, 7) <= e0.month) } };
   if (sc0.heldNow && String(sc0.heldNow.asOf || '').slice(0, 7) > e0.month) delete sc0.heldNow;
+  // the list as it stood at that record (HoldingsRecord.listAtRecord): its own, else the plan's list saved no later than its
+  // month, else none — never today's list with that record's totals (a short gilt it counted in its cash, counted twice)
+  const listThen = listAtRecord(sc, e0.month);
+  if (listThen) sc0.holdings = listThen; else delete sc0.holdings;
   const ctx0 = contextFor(sc0, { now: then, plans });
   const T0 = testTodayOf(sc0, ctx0, { planOf: (x) => enginePlanOf({ settings: x, now: then.toISOString() }) });
   if (!T0.drawing) return null;

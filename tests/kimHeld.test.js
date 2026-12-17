@@ -14,6 +14,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { buildKim, KIM_FILE, kimPlan, kimLines, kimCsv, kimShortGilt, KIM_OPEN, KIM_ISA, KIM_POTS, KIM_CASH, KIM_SHARES, KIM_TRACKER, KIM_PLATFORM } from './helpers/kimHeld.js';
 import { reviewPage } from './helpers/joHeld.js';
+import { buildAsStamped } from './helpers/fixtureStamp.js';
 import { thisPeriodPage } from './helpers/thisPeriodPage.js';
 import { contextFor } from '../src/reading/context.js';
 import { lastsInputOf, enginePlanOf } from '../src/reading/gather.js';
@@ -68,7 +69,8 @@ describe('0. the fixture', () => {
   it('is what the app’s own lock and month code make of Kim (KIM_WRITE=1 writes it again)', () => {
     const built = JSON.stringify(buildKim(), null, 1) + '\n';
     if (process.env.KIM_WRITE === '1') writeFileSync(KIM_FILE, built);
-    expect(JSON.parse(built)).toEqual(JSON.parse(readFileSync(KIM_FILE, 'utf8')));
+    const fixture = JSON.parse(readFileSync(KIM_FILE, 'utf8'));
+    expect(buildAsStamped(JSON.parse(built), fixture)).toEqual(fixture);   // the fixture keeps the version it was locked under
   });
   it('holds the shapes it is built to hold', () => {
     expect(KIM.stressTool.settings.isaDrawdownStrategy).toBe('hold');

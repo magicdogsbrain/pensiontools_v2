@@ -15,6 +15,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { buildPat, PAT_FILE, patPlan, patWithoutList, patLines, PAT_OPEN, PAT_ISA_LINE, PAT_POTS, PAT_DECEMBER } from './helpers/patHeld.js';
 import { at, asRead } from './helpers/joOneAnswer.js';
+import { buildAsStamped } from './helpers/fixtureStamp.js';
 import { reviewPage } from './helpers/joHeld.js';
 import { thisPeriodPage } from './helpers/thisPeriodPage.js';
 import { lockKim } from './helpers/kimLock.js';
@@ -75,7 +76,8 @@ describe('0. the fixture', () => {
   it('is what the app’s own lock and month code make of Pat (PAT_WRITE=1 writes it again)', () => {
     const built = JSON.stringify(buildPat(), null, 1) + '\n';
     if (process.env.PAT_WRITE === '1') writeFileSync(PAT_FILE, built);
-    expect(JSON.parse(built)).toEqual(JSON.parse(readFileSync(PAT_FILE, 'utf8')));
+    const fixture = JSON.parse(readFileSync(PAT_FILE, 'utf8'));
+    expect(buildAsStamped(JSON.parse(built), fixture)).toEqual(fixture);   // the fixture keeps the version it was locked under
   });
 });
 

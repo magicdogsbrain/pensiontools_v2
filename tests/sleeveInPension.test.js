@@ -18,6 +18,7 @@ import { alexPlan, buildAlex, ALEX_NOVEMBER, ALEX_FILE, ALEX_BUCKETS_FILE } from
 import { reviewPage } from './helpers/joHeld.js';
 import { thisPeriodPage } from './helpers/thisPeriodPage.js';
 import { readFileSync } from 'node:fs';
+import { buildAsStamped } from './helpers/fixtureStamp.js';
 import { recordPensionOf, recordSleeveOf, monthRecordCandidates, drawingPensionOf } from '../src/services/DrawingPot.js';
 import { potsAsRecorded, whereAmI } from '../src/services/PlanDocument.js';
 import { whereAmIPotText } from '../src/ui/components/PlanDocumentView.js';
@@ -217,8 +218,10 @@ describe('5. Alex\'s first tax year, set up as the planner sets it up', () => {
   }, 600_000);
 
   it('the fixtures are what buildAlex makes today', () => {
-    expect(JSON.parse(readFileSync(ALEX_FILE, 'utf8'))).toEqual(JSON.parse(JSON.stringify(buildAlex())));
-    expect(JSON.parse(readFileSync(ALEX_BUCKETS_FILE, 'utf8'))).toEqual(JSON.parse(JSON.stringify(buildAlex({ way: 'buckets-in-order' }))));
+    // (the fixtures keep the version they were locked under: tests/helpers/fixtureStamp.js)
+    const pots = JSON.parse(readFileSync(ALEX_FILE, 'utf8')), buckets = JSON.parse(readFileSync(ALEX_BUCKETS_FILE, 'utf8'));
+    expect(pots).toEqual(buildAsStamped(buildAlex(), pots));
+    expect(buckets).toEqual(buildAsStamped(buildAlex({ way: 'buckets-in-order' }), buckets));
   }, 120_000);
 });
 

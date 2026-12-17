@@ -65,6 +65,19 @@ export function applyWindfallsToNeed(needNetByYear, windfallByYear) {
 }
 
 /**
+ * What the lump sums paid of each year's need (applyWindfallsToNeed's `usedByYear`), read back from a plan the bought
+ * strategies run on (planFromSettings: `windfallByYear`, `windfallCarryByYear`; a saved run's plan carries the same two). The
+ * one reader of it (src/reading/planMonth.js, strategies/AsHeld.js). Null when there is no lump sum, or when the plan has
+ * years its pension is closed (its carry also holds the ISA set aside for them, so the lump's part cannot be read apart).
+ */
+export function windfallUsedOf(p) {
+  const W = p && Array.isArray(p.windfallByYear) ? p.windfallByYear : null, C = p && Array.isArray(p.windfallCarryByYear) ? p.windfallCarryByYear : null;
+  if (!W || !C || p.pensionLock) return null;
+  const n = (v) => (Number.isFinite(+v) ? +v : 0);
+  return W.map((w, i) => Math.max(0, (i > 0 ? n(C[i - 1]) : 0) + n(w) - n(C[i])));
+}
+
+/**
  * The need half of planFromSettings: every figure it reads before it sizes a strategy. `cfg` is the engine config
  * (simulationConfigFromSettings); it comes back shifted to the day of the plan's pots, with the age the run starts at.
  */

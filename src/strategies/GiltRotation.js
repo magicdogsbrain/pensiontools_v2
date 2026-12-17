@@ -74,7 +74,9 @@ export function spareGrowthRuns(N, spare, chargeM, runs = 400, shock = null, not
  * (charged as the sleeve is), each holding of the person's own rides its own path (charged likewise). The money outside the
  * ladder takes the place of the money left over (`spare`): it fills a sold year the sleeve cannot pay, at the year's end as
  * the spare does, and the wealth reads it where the spare was. A year first short is the future's fail year; `short[y]` is
- * what each year left unpaid and `outside[y]` the money outside the ladder at the start of each year.
+ * what each year left unpaid and `outside[y]` the money outside the ladder at the start of each year. `held.arrives[y]` (absent:
+ * nothing arrives) is money that arrives at the start of year y — a lump sum expected in a year a pension draw covers
+ * (AsHeld.js lumpsHeldOf) — and joins the cash there, before that year's draws and its `outside[y]`.
  * THE SALE (P4, a try; absent: as always): `ctx.fallFrom` 'start' measures the fall from the level at the start of the run,
  * never from a later high ('high', the default, is the running high); `ctx.trigger` its size; the years sold are the split
  * the ctx carries (rotationPathsCtx: above the cut age, or a split handed in).
@@ -138,6 +140,8 @@ export function runRotationPath(series, off, ctx, ownPaths = null, trace = null)
     // wealth[y] is the start of plan year y, as the ladder's own figures count it: kept rungs left to pay + the sleeve if
     // rotated (else the block's years not yet paid, as the full ladder holds them) + the spare. Until 6.36.0 the sleeve
     // was counted after the year's growth and draw — a year ahead of the rungs beside it.
+    // as held: a lump sum expected in a year a pension draw covers joins the cash at the start of its year (AsHeld.js lumpsHeldOf)
+    if (H && H.arrives && y < N && H.arrives[y] > 0) pots.cash += H.arrives[y];
     const spareNow = H ? outsideNow() : spare, blockVal = rotated ? sleeve : blockWealthByYear[y];
     if (H) outside.push(spareNow);
     if (trace && H && y === N) trace.end = potsNow();
@@ -154,7 +158,7 @@ export function runRotationPath(series, off, ctx, ownPaths = null, trace = null)
     const m0 = Math.max(y * 12, notYet);
     const gapM = gap > 0 ? gap / ((y + 1) * 12 - m0) : 0;
     let gapPaid = 0;
-    if (trace && H) cur = { y, need: needH, contract, surplus: H.surplus[y] || 0, start: potsNow(), drawn: { cash: 0, bonds: 0, shares: 0, own: 0 } };
+    if (trace && H) cur = { y, need: needH, contract, surplus: H.surplus[y] || 0, ...(H.arrives ? { arrives: H.arrives[y] || 0 } : {}), start: potsNow(), drawn: { cash: 0, bonds: 0, shares: 0, own: 0 } };
     if (H && H.surplus[y] > 0) pots.cash += H.surplus[y];
     // walk this plan year's months
     for (let m = m0; m < (y + 1) * 12 && off + m + 1 < series.length; m++) {

@@ -54,6 +54,7 @@ export const ASSUMES = Object.freeze({
   ownInSharesPot: 'A holding of your own sits inside the shares pot and is drawn and moved in proportion with it.',
   drawInPounds: 'For the years given, the pension pays the stated draw whatever the plan\'s steps say; the way\'s cut rule does not cut it.',
   drawLevelAt2_5: 'A draw that does not rise loses real value at a fixed 2.5% a year (the ladder engines\' assumption for sums fixed in pounds).',
+  lumpInDrawYearsAsCash: 'A lump sum you expect in a year your amount covers is counted as cash you hold from that year, at its own pounds (one not in a pension is not grossed up for tax).',
   drawLevelByFuture: 'A draw that does not rise loses real value with each future\'s own prices.',
   saleOnFall: 'Ladder years are sold on a fall, as a try: the rule given, never bought back.'
 });

@@ -13,12 +13,15 @@
  *              (`endsHere` the gilts ending before the plan's first rung year whose repayment counts for that year)
  *              `byGilts` what the year's own gilt money pays of its need; `carriedOn` what it pays above that, kept as cash for
  *              later years; `fromCarried` what money carried from an earlier year's gilts pays; `fromCash` what the cash held
- *              pays; `funded` true when gilts, carried money, a typed rung or cash pay the year in full
+ *              pays; `funded` true when gilts, carried money, a typed rung or cash pay the year in full; `arrives` a lump sum
+ *              expected in a year what is taken covers, held as cash from the start of that year (the walk's own), and
+ *              `fromLump` what that money pays of the year (cash drawn is carried money first, then the cash held, then it)
  *       totals each column summed; `start` what the test starts from by kind (cash, bonds outside the ladder, shares, other);
  *              `end` what is left at the end by kind; `charges` what fund charges take from shares and other holdings
  *       near     the years before the first year a gilt repays: { from, to, firstGiltYear, need, cash, shortGilt, interest, selling,
- *                short, worth, isaAside } (worth: what the holdings that can be sold are worth today; isaAside: an ISA the plan
- *                keeps aside, not counted in these); null when there are none
+ *                short, worth, isaAside, expected, fromExpected } (worth: what the holdings that can be sold are worth today;
+ *                isaAside: an ISA the plan keeps aside, not counted in these; expected [{ Y, amount }] the lump sums held from
+ *                those years, fromExpected what they pay of them); null when there are none
  *       rows' `cashGiltEnds` [{ name, ends }]: a gilt of `forCash` ending in that row's tax year
  *       forCash  [{ name, ends, amount }] fixed-interest gilts ending before the first rung year, counted as cash for the cash years
  *       assumed  true when the gilts are counted from a total (no list): the years they pay are the plan's ladder's, assumed
@@ -58,13 +61,19 @@ export function heldYearsOf({ plan = null, T, planOf, r = null, failYears = null
   // the tax year each such gilt ends in (6 April opens it): the test counts it with the cash from the start, so that year's row
   // says the payments before the day it ends come from what else is held
   const taxYearOfDay = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? (+m[2] > 4 || (+m[2] === 4 && +m[3] >= 6) ? +m[1] : +m[1] - 1) : null; };
-  let carried = 0;
+  let carried = 0, cashLeft = num(W.start && W.start.cash), expected = 0;
   const rows = W.years.map((t) => {
-    // money a gilt paid above its year's need goes into cash that year; cash drawn later is that money first
+    // money a gilt paid above its year's need goes into cash that year; cash drawn later is that money first, then the cash
+    // held today, then a lump sum expected in a year what is taken covers (the walk's `arrives`: cash from the start of its year)
     carried += num(t.surplus);
+    expected += num(t.arrives);
     const cashDrawn = num(t.drawn.cash);
     const fromCarried = Math.min(carried, cashDrawn);
     carried -= fromCarried;
+    const fromHeld = Math.min(cashLeft, cashDrawn - fromCarried);
+    cashLeft -= fromHeld;
+    const fromLump = Math.min(expected, Math.max(0, cashDrawn - fromCarried - fromHeld));
+    expected -= fromLump;
     const L = listRows.get(t.Y);
     const typed = typedYears.has(t.Y);
     const gilts = typed ? [{ name: 'The rung you typed on Moving', amount: num(t.contract) + num(t.surplus), kind: 'typed' }]
@@ -75,7 +84,7 @@ export function heldYearsOf({ plan = null, T, planOf, r = null, failYears = null
     const short = num(t.short);
     return {
       Y: t.Y, age: t.age, months: t.months, need: num(t.need), gilts, byGilts: num(t.contract), carriedOn: num(t.surplus),
-      fromCarried, fromCash: cashDrawn - fromCarried, sold, soldTotal, short, typed,
+      fromCarried, fromCash: cashDrawn - fromCarried - fromLump, arrives: num(t.arrives), fromLump, sold, soldTotal, short, typed,
       funded: soldTotal < 0.5 && short < 0.5, endsHere: ends.get(t.Y) || [],
       cashGiltEnds: forCash.filter((g) => taxYearOfDay(g.ends) === t.Y).map((g) => ({ name: g.name, ends: g.ends }))
     };
@@ -84,7 +93,7 @@ export function heldYearsOf({ plan = null, T, planOf, r = null, failYears = null
   const start = W.start, end = W.end || { cash: 0, bonds: 0, shares: 0, own: 0 };
   const totals = {
     need: sum((r) => r.need), byGilts: sum((r) => r.byGilts), carriedOn: sum((r) => r.carriedOn), fromCarried: sum((r) => r.fromCarried),
-    fromCash: sum((r) => r.fromCash), bonds: sum((r) => r.sold.bonds), own: sum((r) => r.sold.own), shares: sum((r) => r.sold.shares), short: sum((r) => r.short)
+    fromCash: sum((r) => r.fromCash), arrives: sum((r) => r.arrives), fromLump: sum((r) => r.fromLump), bonds: sum((r) => r.sold.bonds), own: sum((r) => r.sold.own), shares: sum((r) => r.sold.shares), short: sum((r) => r.short)
   };
   // what charges took: shares and other holdings held = sold + left + charges (prices only keep pace with inflation)
   const charges = { shares: Math.max(0, num(start.shares) - totals.shares - num(end.shares)), own: Math.max(0, num(start.own) - totals.own - num(end.own)) };
@@ -134,6 +143,9 @@ export function heldYearsOf({ plan = null, T, planOf, r = null, failYears = null
     selling: nearRows.reduce((t, r) => t + r.soldTotal, 0),
     short: nearRows.reduce((t, r) => t + r.short, 0),
     worth: num(start.bonds) + num(start.own) + num(start.shares),
+    // a lump sum expected in these years that what is taken covers: held as cash from its year, beside what can be sold
+    expected: nearRows.filter((r) => r.arrives >= 0.5).map((r) => ({ Y: r.Y, amount: r.arrives })),
+    fromExpected: nearRows.reduce((t, r) => t + r.fromLump, 0),
     // an ISA the plan keeps aside: held, and not counted in these sums
     isaAside: p && p.isaHold && num(p.isa) > 0 ? num(p.isa) : 0
   } : null;

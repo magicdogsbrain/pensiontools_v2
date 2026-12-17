@@ -9,6 +9,7 @@
  *                                           run as held, it gives the way's own result, figure for figure
  *   heldLadderPlan(plan, H)                 the way's ladder with the years held in place of the years bought
  *   heldLadderCtx(plan, p, H, o)            the walker's context as held: { ctx, assumes, deterministic }
+ *   lumpsHeldOf(p, D, N)                    a lump sum expected in the years a pension draw covers, as money held from its year
  *   splitLastYears(plan, n)                 a sale of the last n ladder years (P4), in splitLadderAtAge's shape
  *   heldPotsPlan(p, H, pd)                  Pots & Valves / Buckets as held: the pension's pots start as held, the own holding
  *                                           inside the shares pot, a pension draw in pounds: { p, assumes }
@@ -18,6 +19,7 @@ import { rotationPathsCtx } from './GiltRotation.js';
 import { normaliseOwn, ownYearlyReturns, ownSeed } from '../services/OwnHolding.js';
 import { rungKeyOf } from '../services/LadderYield.js';
 import { normaliseHeld, normalisePensionDraw, drawYearsOf, LADDER_LEVEL_CPI, prescribedHeldOf } from '../services/AsHeldInput.js';
+import { windfallUsedOf } from '../services/PlanNeed.js';
 
 const num = (v) => (Number.isFinite(+v) ? +v : 0);
 
@@ -87,6 +89,38 @@ function needOf(plan, p, pd) {
 }
 
 /**
+ * A lump sum expected in the years a pension draw in pounds covers (the first D run years): what the plan's own years had taken
+ * off their need for it (services/PlanNeed.js windfallUsedOf), in those years, placed back as money held from the year it
+ * arrives — the walker adds it to the cash outside the ladder at the start of that year, where it keeps its value and pays
+ * later years in the order the pots pay. The plan's years after D still have their part of a lump taken off their need, as
+ * always (the need there is the plan's), so no pound is counted twice. A lump's parts are taken in the order they came
+ * (several lumps: the earliest first), each placed in the year its lump arrives.
+ * The pounds are the lump's own, in the need's terms (today's money). A lump that is not in a pension (cash, an ISA, the
+ * taxable account) is money after tax, while the pots outside the ladder are pension money before tax: it is kept at its own
+ * pounds, the cautious side (no tax step is made up for it).
+ *   → { byYear: [N], lumps: [{ y, amount }] } | null (no draw, no lump, or none in its years)
+ */
+export function lumpsHeldOf(p, D, N) {
+  if (!(D > 0) || !(N > 0)) return null;
+  const used = windfallUsedOf(p);
+  const W = p && Array.isArray(p.windfallByYear) ? p.windfallByYear : null;
+  if (!used || !W) return null;
+  const byYear = new Array(N).fill(0);
+  const queue = [];
+  for (let y = 0; y < Math.min(D, N, W.length, used.length); y++) {
+    if (num(W[y]) > 0) queue.push({ y, left: num(W[y]) });
+    let u = num(used[y]);
+    while (u > 1e-9 && queue.length) {
+      const q = queue[0], t = Math.min(q.left, u);
+      byYear[q.y] += t; q.left -= t; u -= t;
+      if (!(q.left > 1e-9)) queue.shift();
+    }
+  }
+  const lumps = byYear.map((amount, y) => ({ y, amount })).filter((l) => l.amount > 0.005);
+  return lumps.length ? { byYear, lumps } : null;
+}
+
+/**
  * The walker's context as held, from the way's ladder (fullGiltTest's plan, priced as the way prices it) and `H`
  * (normaliseHeld). o = { rotate, cutAge, trigger, pensionDraw (normalised) }: `rotate` false, a trigger that never fires.
  * Returns { ctx, assumes, deterministic } — deterministic when nothing outside the ladder moves with a market (no shares,
@@ -107,7 +141,9 @@ export function heldLadderCtx(plan, p, H, { rotate = false, cutAge, trigger, pen
   const contract = [], surplus = [];
   for (let y = 0; y < N; y++) { const need = needAt(y), h = hp.heldPays[y] || 0; contract.push(Math.min(h, need)); surplus.push(Math.max(0, h - need)); }
   ctx.needAt = needAt;
-  ctx.held = { contract, surplus, pots, own, outside0, order: H.order };
+  // a lump sum expected in the years a pension draw covers: money held from the year it arrives (lumpsHeldOf)
+  const lumps = pensionDraw ? lumpsHeldOf(p, drawYearsOf(pensionDraw, p.runFirstTaxYear || p.firstTaxYear), N) : null;
+  ctx.held = { contract, surplus, pots, own, outside0, order: H.order, ...(lumps ? { arrives: lumps.byYear } : {}) };
   ctx.spare = outside0; ctx.spareGrowth = false;
   if (!rotate) { ctx.lastRotateYear = -1; ctx.soldAges = new Set(); }
   if (rotate && sale.from) ctx.fallFrom = sale.from;
@@ -120,6 +156,7 @@ export function heldLadderCtx(plan, p, H, { rotate = false, cutAge, trigger, pen
     ...(gaps ? ['drawnMonthly'] : []), ...(surplus.some((v) => v > 0) ? ['rungSurplusToCash'] : []),
     ...(hp.outsideYears.length ? ['ladderYearsOutsidePlan'] : []),
     ...(pensionDraw && drawYearsOf(pensionDraw, p.runFirstTaxYear || p.firstTaxYear) > 0 ? ['drawInPounds', ...(pensionDraw.rises === 'none' ? ['drawLevelAt2_5'] : [])] : []),
+    ...(lumps ? ['lumpInDrawYearsAsCash'] : []),
     ...(rotate && H.sale ? ['saleOnFall'] : [])];
   const deterministic = !(pots.shares > 0) && !own.some((h) => h.swings > 0) && !(rotate && ctx.split.soldOrders.length);
   return { ctx, assumes, deterministic, heldPlan: hp.plan };

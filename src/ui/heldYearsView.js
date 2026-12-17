@@ -58,6 +58,18 @@ function giltsCellHtml(r) {
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const dayWords = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? (+m[3]) + ' ' + MONTHS[+m[2] - 1] + ' ' + m[1] : ''; };
 
+/** A lump sum expected in a year what is taken covers (heldYearsOf's `arrives`): held as cash from the start of its year. */
+function arrivesWords(r) {
+  return has(r.arrives) ? gbp(r.arrives) + ' you expect this year is counted as cash you hold from the start of the year.' : '';
+}
+
+/** What the cash pays of a year (the cash held, and a lump sum expected held as cash), and what of it the lump sum pays. */
+function cashCellHtml(r) {
+  const all = (+r.fromCash || 0) + (+r.fromLump || 0);
+  if (!has(all)) return '—';
+  return gbp(all) + (has(r.fromLump) ? ' <span class="hint" style="display:block;">' + gbp(r.fromLump) + ' of it from the money you expect</span>' : '');
+}
+
 /** One sentence for a gilt that ends before the plan's first rung year: its repayment counts from that year. */
 function endsHereWords(r) {
   if (!r.endsHere.length) return '';
@@ -105,13 +117,13 @@ export function heldYearsHtml(Y, { moving = false, typedYears = null } = {}) {
     const part = r.months > 0 && r.months < 12 ? ' <span class="hint">(' + r.months + ' months)</span>' : '';
     const sold = soldWords(r.sold);
     h += '<tr data-held-year="' + r.Y + '"' + (r.funded ? ' data-funded="1"' : '') + '><td>' + ty(r.Y) + part + '</td><td>' + esc(r.age) + '</td><td>' + gbp(r.need) + '</td><td>' + giltsCellHtml(r) + '</td>'
-      + '<td>' + (has(r.fromCarried) ? gbp(r.fromCarried) : '—') + '</td><td>' + (has(r.fromCash) ? gbp(r.fromCash) : '—') + '</td><td>' + (sold || '—') + '</td><td>' + (has(r.short) ? gbp(r.short) : '—') + '</td>'
+      + '<td>' + (has(r.fromCarried) ? gbp(r.fromCarried) : '—') + '</td><td>' + cashCellHtml(r) + '</td><td>' + (sold || '—') + '</td><td>' + (has(r.short) ? gbp(r.short) : '—') + '</td>'
       + (moving ? '<td><input type="number" min="0" step="100" style="max-width:110px;" aria-label="What your rung for ' + ty(r.Y) + ' will pay" value="' + (+typed[r.Y] > 0 ? Math.round(+typed[r.Y]) : '') + '" data-on-change="saveFunded(' + r.Y + ', this.value)"></td>' : '') + '</tr>';
-    const note = [endsHereWords(r), cashGiltWords(r)].filter(Boolean).join(' ');
+    const note = [arrivesWords(r), endsHereWords(r), cashGiltWords(r)].filter(Boolean).join(' ');
     if (note) h += '<tr class="hint"><td></td><td colspan="' + (moving ? 8 : 7) + '">' + note + '</td></tr>';
   }
   const T = Y.totals;
-  h += '<tr><td colspan="2"><strong>All the years</strong></td><td><strong>' + gbp(T.need) + '</strong></td><td><strong>' + gbp(T.byGilts) + '</strong></td><td><strong>' + gbp(T.fromCarried) + '</strong></td><td><strong>' + gbp(T.fromCash) + '</strong></td><td><strong>' + gbp(T.bonds + T.own + T.shares) + '</strong></td><td><strong>' + (has(T.short) ? gbp(T.short) : '—') + '</strong></td>' + (moving ? '<td></td>' : '') + '</tr>';
+  h += '<tr><td colspan="2"><strong>All the years</strong></td><td><strong>' + gbp(T.need) + '</strong></td><td><strong>' + gbp(T.byGilts) + '</strong></td><td><strong>' + gbp(T.fromCarried) + '</strong></td><td><strong>' + gbp(T.fromCash + (+T.fromLump || 0)) + '</strong></td><td><strong>' + gbp(T.bonds + T.own + T.shares) + '</strong></td><td><strong>' + (has(T.short) ? gbp(T.short) : '—') + '</strong></td>' + (moving ? '<td></td>' : '') + '</tr>';
   h += '</tbody></table></div>';
   // the years that sell something, and what the test found there
   const sells = Y.rows.filter((r) => has(r.soldTotal)).map((r) => r.Y);
@@ -144,13 +156,18 @@ function nearHtml(N) {
   t += paid.length ? 'Of that, ' + paid.join(' and ') + ' pay ' + gbp(pays) + '. ' : 'You hold no cash for it and your gilts pay nothing of it. ';
   const left = Math.max(0, N.need - pays);
   if (has(left)) {
-    const gap = N.worth - left;
-    t += gbp(left) + ' is left to come from selling your other holdings, which are worth ' + gbp(N.worth) + ' today: ' + (Math.abs(gap) < 0.5 ? 'the same as that.' : gbp(Math.abs(gap)) + (gap > 0 ? ' more than that.' : ' less than that.'));
+    // a lump sum expected in these years, held as cash from its year (heldYearsOf near.expected): counted beside what can be sold
+    const E = Array.isArray(N.expected) ? N.expected.filter((e) => has(e.amount)) : [];
+    const exp = E.reduce((a, e) => a + e.amount, 0);
+    const gap = N.worth + exp - left;
+    t += gbp(left) + ' is left to come from selling your other holdings, which are worth ' + gbp(N.worth) + ' today'
+      + (E.length ? ', and ' + E.map((e) => 'the ' + gbp(e.amount) + ' you expect in ' + ty(e.Y)).join(' and ') : '')
+      + ': ' + (Math.abs(gap) < 0.5 ? 'the same as that.' : gbp(Math.abs(gap)) + (gap > 0 ? ' more than that.' : ' less than that.'));
     // charges: named once. Where they are not all sold, what is sold for these years is what is left, before charges; where they
     // are, what charges took of them is the table's own (what they are worth less what was sold), and the rest is not paid
     if (has(N.short)) t += ' If prices only keep pace with inflation, ' + gbp(N.short) + ' of it is not paid' + (has(N.worth - N.selling) ? ' (charges take ' + gbp(N.worth - N.selling) + ' of what is sold)' : '') + '; the chance above is the test of whether they rise enough.';
     else if (gap < -0.5) t += ' The chance above is the test of whether they rise enough.';
-    else t += ' If prices only keep pace with inflation, they pay it, before charges.';
+    else t += ' If prices only keep pace with inflation, ' + (E.length ? 'these pay' : 'they pay') + ' it, before charges.';
   } else t += 'Nothing is left to come from selling.';
   if (has(N.isaAside)) t += ' Your ISA, ' + gbp(N.isaAside) + ', is kept aside by your plan and is not counted in this.';
   return '<p data-held-years-near="1">' + esc(t) + '</p>';
@@ -166,7 +183,8 @@ function soldKinds(rows) {
 function reconcileHtml(Y) {
   const S = Y.start, E = Y.end || {}, T = Y.totals, C = Y.charges || { shares: 0, own: 0 };
   const lines = [];
-  if (has(S.cash) || has(T.carriedOn)) lines.push('Cash: ' + gbp(S.cash) + ' held, and ' + gbp(T.carriedOn) + ' your gilts pay above their years’ need; ' + gbp(T.fromCash + T.fromCarried) + ' of it pays years above, ' + gbp(E.cash) + ' is left at the end.');
+  const X = +T.arrives || 0;
+  if (has(S.cash) || has(T.carriedOn) || has(X)) lines.push('Cash: ' + gbp(S.cash) + ' held, ' + (has(X) ? gbp(X) + ' you expect in the years what you take covers, ' : '') + 'and ' + gbp(T.carriedOn) + ' your gilts pay above their years’ need; ' + gbp(T.fromCash + T.fromCarried + (+T.fromLump || 0)) + ' of it pays years above, ' + gbp(E.cash) + ' is left at the end.');
   if (has(S.bonds)) lines.push('Bonds outside the ladder: ' + gbp(S.bonds) + ' held; ' + gbp(T.bonds) + ' sold for the years above, ' + gbp(E.bonds) + ' left at the end.');
   if (has(S.own)) lines.push('Other holdings: ' + gbp(S.own) + ' held; ' + gbp(T.own) + ' sold, ' + gbp(C.own) + ' in charges, ' + gbp(E.own) + ' left at the end.');
   if (has(S.shares)) lines.push('Shares: ' + gbp(S.shares) + ' held; ' + gbp(T.shares) + ' sold, ' + gbp(C.shares) + ' in charges, ' + gbp(E.shares) + ' left at the end.');
@@ -186,7 +204,7 @@ export function heldYearsSection(Y, planLadderHtml = '') {
 /** The rows as words (tests and checks): "2027/28: £27,300 — gilts £11,806; cash £10,200; selling bonds £5,294". */
 export function heldYearsText(Y) {
   if (!Y || !Array.isArray(Y.rows)) return [];
-  return Y.rows.map((r) => ty(r.Y) + ': ' + gbp(r.need) + ' — ' + [has(r.byGilts) ? 'gilts ' + gbp(r.byGilts) : '', has(r.fromCarried) ? 'carried ' + gbp(r.fromCarried) : '', has(r.fromCash) ? 'cash ' + gbp(r.fromCash) : '', has(r.soldTotal) ? 'selling ' + soldWords(r.sold) : '', has(r.short) ? 'not paid ' + gbp(r.short) : ''].filter(Boolean).join('; '));
+  return Y.rows.map((r) => ty(r.Y) + ': ' + gbp(r.need) + ' — ' + [has(r.byGilts) ? 'gilts ' + gbp(r.byGilts) : '', has(r.fromCarried) ? 'carried ' + gbp(r.fromCarried) : '', has(r.fromCash) ? 'cash ' + gbp(r.fromCash) : '', has(r.fromLump) ? 'expected ' + gbp(r.fromLump) : '', has(r.soldTotal) ? 'selling ' + soldWords(r.sold) : '', has(r.short) ? 'not paid ' + gbp(r.short) : ''].filter(Boolean).join('; '));
 }
 
 /** The Stress tester's ladder section for a run (see the header): the shell adds the State Pension alert before it. */

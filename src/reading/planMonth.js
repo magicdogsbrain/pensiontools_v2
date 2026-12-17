@@ -37,6 +37,7 @@ import { ladderInputsOf } from '../strategies/stressTest.js';
 import { planYearsOf } from '../strategies/GiltLadderPlan.js';
 import { pricesForTaxYear, planPricesOf, assumedRisesOf, monthContextOf, rowSpInYear } from './planPrices.js';
 import { monthsOf } from '../services/PaidYear.js';
+import { windfallUsedOf } from '../services/PlanNeed.js';
 import { documentLadder } from '../services/LadderPosition.js';
 import { lockFactLogOf } from '../services/FactChange.js';
 
@@ -103,8 +104,8 @@ export function planMonthOfYear(plan, taxYear, { now = null, runP = null, planOf
   // apart from the other income it is counted with
   const i = y.k - 1;
   const list = Array.isArray(R.p.otherIncomeByYear) ? R.p.otherIncomeByYear : null;
-  const W = Array.isArray(R.p.windfallByYear) ? R.p.windfallByYear : null, C = Array.isArray(R.p.windfallCarryByYear) ? R.p.windfallCarryByYear : null;
-  const used = W && C && !R.p.pensionLock ? Math.max(0, (i > 0 ? num(C[i - 1]) : 0) + num(W[i]) - num(C[i])) : 0;
+  const U = windfallUsedOf(R.p);
+  const used = U ? num(U[i]) : 0;
   const lumpYear = used / (months / 12);
   const lump = lumpYear * factor;
   const other = list ? Math.max(0, num(list[i]) - lumpYear) * factor : 0;

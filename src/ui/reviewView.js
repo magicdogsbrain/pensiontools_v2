@@ -590,6 +590,7 @@ export function takeCountedLines(T) {
       out.push({ k: 'drawLevel', text: as.has('drawLevelByFuture') ? 'Kept the same in pounds, it buys less each year, as prices rise in each future.' : 'Kept the same in pounds, it is counted as buying 2.5% less each year: by ' + taxYearText(K.said.untilTaxYear) + ', ' + pounds(K.said.monthly) + ' a month buys what ' + pounds(levelBuysOf(K.said.monthly, K.levelYears || 0)) + ' does today.' });
     }
     if (K.factor > 0 && Math.abs(K.factor - 1) > 0.0005 && (K.pricesWords || K.firstTaxYear)) out.push({ k: 'drawMoney', text: (K.pricesWords ? 'Your plan’s figures are ' + K.pricesWords : 'Your plan counts in the prices of its first tax year (' + taxYearText(K.firstTaxYear) + ')') + ', so ' + pounds(K.said.monthly) + ' a month in today’s money is counted as ' + pounds(K.said.monthly / K.factor) + ' a month in those prices.' });
+    if (as.has('lumpInDrawYearsAsCash')) out.push({ k: 'lumpInDrawYearsAsCash', text: 'A lump sum you expect in a year your amount covers is counted as cash you hold from that year.' });
     if (more.includes('rungSurplusToCash')) out.push({ k: 'rungSurplusToCash', text: 'A year your gilts pay more than you take puts the rest in cash.' });
     if (more.includes('drawnMonthly')) { const w = orderWords(T, T.outside); if (w) out.push({ k: 'drawnMonthly', text: w }); }
   }

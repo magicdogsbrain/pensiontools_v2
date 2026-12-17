@@ -26,6 +26,7 @@ import { JSDOM } from 'jsdom';
 import { upgradeScenario } from '../src/firebase/scenarioMigration.js';
 import { upToDateSeed } from './helpers/upToDateSeed.js';
 import { reviewPage } from './helpers/joHeld.js';
+import { toldAsBefore } from './helpers/toldAsBefore.js';   // (7.36.0) the Review's and the strip's new words, put back
 import { alexPlan } from './helpers/alexPots.js';
 import { contextFor } from '../src/reading/context.js';
 import { lastsInputOf, enginePlanOf } from '../src/reading/gather.js';
@@ -94,7 +95,7 @@ async function readingsOf(plan) {
   const doc = plan.planDocument || null;
   const answer = drawing ? await safe(() => testTodayAnswerOf(T, run(T.settings, runWithHeld(T).held || null), { wayName: '' })) : null;
   return {
-    review: await safe(async () => textOf((await reviewPage(plan, { now: NOW, mcRuns: MC, stride: STRIDE })).html)),
+    review: await safe(async () => toldAsBefore(textOf((await reviewPage(plan, { now: NOW, mcRuns: MC, stride: STRIDE })).html))),
     stress: answer && !answer.threw ? textOf(answer.html) : answer,
     opening: drawing ? await safe(() => textOf(startSummaryHtml(T.settings, { locked: isLocked(plan), atStop: potAtStop(plan, ctx), sp: statePensionOf(plan, ctx), now: NOW, lockedPots: isLocked(plan) && doc ? doc.pots : null, today: T }))) : null,
     lead: answer && !answer.threw ? textOf(testTodayLeadHtml(answer)) : null,

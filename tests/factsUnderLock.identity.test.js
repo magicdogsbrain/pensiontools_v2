@@ -26,6 +26,7 @@ import { upToDateSeed } from './helpers/upToDateSeed.js';
 import { effectiveStressSettings, whereAmIFor } from '../src/services/PlanReading.js';
 import { reviewBaseOf } from '../src/services/Review.js';
 import { sectionsOf } from '../src/ui/reviewView.js';
+import { toldAsBefore } from './helpers/toldAsBefore.js';   // (7.36.0) the Review's and the strip's new words, put back
 import { contextFor } from '../src/reading/context.js';
 import { lifeTimelineOf } from '../src/services/LifeTimeline.js';
 import { savedIncome } from '../src/answers/plan/income.js';
@@ -70,7 +71,7 @@ function readingsOf(plan) {
   const timelineThen = asThen(out.timeline);
   out.review = safe(() => {
     const base = reviewBaseOf(plan, ctx, { settings });
-    return sectionsOf({ ...base, timeline: out.timeline && !out.timeline.threw ? out.timeline : null }).map((x) => ({ id: x.id, text: text(x.html) }));
+    return sectionsOf({ ...base, timeline: out.timeline && !out.timeline.threw ? out.timeline : null }).map((x) => ({ id: x.id, text: toldAsBefore(text(x.html)) }));
   });
   out.comingUp = safe(() => reviewBaseOf(plan, ctx, { settings }).comingUp);
   // (F1c) where a State Pension's age comes from, the law's age and its day are facts added beside the ones 7.28.1 read, not

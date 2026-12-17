@@ -14,7 +14,10 @@
  *     one future: every reading identical;
  *   - the plans named in MOVES, each with why, and only the readings it names. Every person and figure is made up.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+// (7.36.0, one clock) the State Pension's first-year share as it was counted when these were written (whole months; the one
+// count's moves are held to tests/oneClock.identity.test.js)
+vi.mock('../src/utils/StatePensionUtils.js', async (orig) => (await import('./helpers/spShareAsBefore.js')).spShareAsBefore(await orig()));
 import { spDayAgeAsBefore } from './helpers/spDayAgeAsBefore.js';
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -23,6 +26,7 @@ import { JSDOM } from 'jsdom';
 import { upgradeScenario } from '../src/firebase/scenarioMigration.js';
 import { upToDateSeed } from './helpers/upToDateSeed.js';
 import { reviewPage } from './helpers/joHeld.js';
+import { toldAsBefore } from './helpers/toldAsBefore.js';   // (7.36.0) the Review's and the strip's new words, put back
 import { thisPeriodPage } from './helpers/thisPeriodPage.js';
 import { alexPlan } from './helpers/alexPots.js';
 import { contextFor } from '../src/reading/context.js';
@@ -97,13 +101,13 @@ async function readingsOf(plan) {
   const answer = drawing ? await safe(() => testTodayAnswerOf(T, run(T.settings, runWithHeld(T).held || null), { wayName: '' })) : null;
   const s = (() => { try { return lastsInputOf(plan, ctx).settings; } catch { return null; } })();
   return {
-    review: await safe(async () => textOf((await reviewPage(plan, { now: NOW, mcRuns: MC, stride: STRIDE })).html)),
+    review: await safe(async () => toldAsBefore(textOf((await reviewPage(plan, { now: NOW, mcRuns: MC, stride: STRIDE })).html))),
     thisPeriod: await safe(async () => (await thisPeriodPage(plan, { now: NOW, mcRuns: MC, stride: STRIDE })).text),
     stress: answer && !answer.threw ? textOf(answer.html) : answer,
     opening: drawing ? await safe(() => textOf(startSummaryHtml(T.settings, { locked: isLocked(plan), atStop: potAtStop(plan, ctx), sp: statePensionOf(plan, ctx), now: NOW, lockedPots: isLocked(plan) && doc ? doc.pots : null, today: T }))) : null,
     lead: answer && !answer.threw ? textOf(testTodayLeadHtml(answer)) : null,
     fromHere: await safe(() => fromHereOpened(plan)),
-    strip: await safe(() => { const w = whereAmIFor(plan, { now: NOW }); return w && w.pot ? textOf(whereAmIPotText(w.pot)) : null; }),
+    strip: await safe(() => { const w = whereAmIFor(plan, { now: NOW }); return w && w.pot ? toldAsBefore(textOf(whereAmIPotText(w.pot))) : null; }),
     boxes: await safe(() => reviewBoxesOf(plan, { today: TODAY })),
     close: await safe(() => closePotsOf(plan)),
     held: await safe(() => heldTodayOf(plan, { settings: s })),

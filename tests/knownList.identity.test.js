@@ -42,7 +42,7 @@ function readingsOf(plan) {
     const saver = safe(() => { const v = saverVerdictOf([{ plan }], plan.id, { today: TODAY }); return v ? JSON.parse(JSON.stringify(v)) : null; });
     const life = safe(() => (lifeTimelineOf(plan, { now: NOW }).marks || []).filter((m) => m.kind === 'statePension' || m.kind === 'finalSalary').map((m) => m.Y + ' ' + m.words));
     const anyway = safe(() => incomeAnywayWords(enginePlanOf({ settings: s, now: NOW.toISOString() })));
-    const take = safe(() => (sectionsOf(reviewBaseOf(plan, contextFor(plan, { now: NOW, plans: [plan] }), { settings: s })).find((x) => x.id === 'take') || {}).html || '');
+    const take = safe(() => toldAsBefore((sectionsOf(reviewBaseOf(plan, contextFor(plan, { now: NOW, plans: [plan] }), { settings: s })).find((x) => x.id === 'take') || {}).html || ''));   // (7.36.0) the Review's new line put back
     return { lasts, saver, life, anyway, take };
   });
 }

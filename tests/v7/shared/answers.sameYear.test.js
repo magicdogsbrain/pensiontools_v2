@@ -46,6 +46,7 @@ import { movesOf, holdsSavings, PIN_SAVINGS } from './savingsGrowthMoves.mjs';
 import { r1MovesOf, PIN_R1 } from './r1Moves.mjs';
 import { levelMovesOf, PIN_LEVELS } from './levelMoves.mjs';
 import { oneClockMovesOf, spMonthsCase, PIN_ONE_CLOCK } from './oneClockMoves.mjs';
+import { pensionOpensMovesOf, opensCase, PIN_PENSION_OPENS } from './pensionOpensMoves.mjs';
 import { readsTake, withoutTakeReading } from './takeReading.mjs';
 
 const CASES = JSON.parse(readFileSync(resolve(process.cwd(), 'tests/v7/shared/answers.sameYear.json'), 'utf8'));
@@ -83,6 +84,7 @@ describe('same-year couples and single people: today\'s answers, byte for byte',
   const R1 = r1MovesOf('sameYear');
   const LV = levelMovesOf('sameYear');
   const OC = oneClockMovesOf('sameYear');
+  const PO = pensionOpensMovesOf('sameYear');
   for (const q of ['a', 'b', 'c']) {
     it(`question ${q.toUpperCase()}: every case hashes as it did in 6.19.0, the 2028 note aside on the listed cases, and how savings grow on the cases with savings`, () => {
       const moved = [];
@@ -106,7 +108,12 @@ describe('same-year couples and single people: today\'s answers, byte for byte',
           const oc = spMonthsCase(x.inputs, x.env) && got !== LV.wanted(k);
           if (PIN_ONE_CLOCK && oc) OC.record(k, got);
           if (OC.has(k) && !spMonthsCase(x.inputs, x.env)) moved.push(`case ${k} is pinned for one clock without a State Pension age with months`);
-          if (LV.holds(k) && got !== (OC.has(k) ? OC.wanted(k) : LV.wanted(k))) moved.push(`case ${k} (levels, gave ${got}): ${JSON.stringify(x.inputs)}`);
+          // (7.36.0, pensionOpensMoves.mjs) when the pension opens, one date; and B's "no amount lasts" says why: a case near the
+          // pension age, or B saying a pension cannot be touched, moves to its pin; no other moves
+          const before = OC.has(k) ? OC.wanted(k) : LV.wanted(k);
+          if (PIN_PENSION_OPENS && opensCase(q, x.inputs, r) && got !== before) PO.record(k, got);
+          if (PO.has(k) && !opensCase(q, x.inputs, r)) moved.push(`case ${k} is pinned for when the pension opens without someone near the pension age`);
+          if (LV.holds(k) && got !== (PO.has(k) ? PO.wanted(k) : before)) moved.push(`case ${k} (levels, gave ${got}): ${JSON.stringify(x.inputs)}`);
           return;
         }
         if (q === 'b') {
@@ -126,6 +133,7 @@ describe('same-year couples and single people: today\'s answers, byte for byte',
       if (PIN_R1 && q === 'b') R1.save();
       if (PIN_LEVELS) LV.save();
       if (PIN_ONE_CLOCK) OC.save();
+      if (PIN_PENSION_OPENS) PO.save();
       expect(moved).toEqual([]);
       expect(gained).toEqual(GAINS_2028.filter((k) => CASES[k].q === q));
       // every case listed as moved for this question holds savings

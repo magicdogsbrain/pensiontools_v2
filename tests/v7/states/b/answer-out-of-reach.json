@@ -1013,7 +1013,7 @@
           },
           "bad": {
             "id": "b.bad",
-            "text": "In a bad case (the worst 1 in 10), £700 a month as now gets your pension to about £121,000 by 52. Paying in as now, no amount a month from 52 lasts as long as you do 18 times in 20.",
+            "text": "In a bad case (the worst 1 in 10), £700 a month as now gets your pension to about £121,000 by 52. Paying in as now, no amount a month from 52 lasts as long as you do 18 times in 20. Before 57 your pension cannot be touched, and there is no ISA or savings to pay the years from 52 until then.",
             "parts": [
               "In a bad case (the worst ",
               {
@@ -1058,7 +1058,19 @@
               {
                 "fixed": "20"
               },
-              "."
+              ".",
+              " Before ",
+              {
+                "fixed": "57"
+              },
+              " your pension cannot be touched, and ",
+              "there is no ISA or savings to pay ",
+              "the years from ",
+              {
+                "key": "stop.age",
+                "kind": "age"
+              },
+              " until then."
             ]
           },
           "guide": {
@@ -1350,7 +1362,7 @@
           },
           "income": {
             "id": "b.verdict.income.none",
-            "text": "Paying in as now, no amount a month from 52 lasts as long as you do 18 times in 20, with your State Pension from 67 (the full amount, as assumed); that is £5,000 a month (£60,000 a year) less than you want.",
+            "text": "Paying in as now, no amount a month from 52 lasts as long as you do 18 times in 20, with your State Pension from 67 (the full amount, as assumed); that is £5,000 a month (£60,000 a year) less than you want. Before 57 your pension cannot be touched, and there is no ISA or savings to pay the years from 52 until then.",
             "parts": [
               "Paying in as now, no amount",
               " a month from ",
@@ -1387,7 +1399,19 @@
                 "kind": "money"
               },
               " a year) less than you want",
-              "."
+              ".",
+              " Before ",
+              {
+                "fixed": "57"
+              },
+              " your pension cannot be touched, and ",
+              "there is no ISA or savings to pay ",
+              "the years from ",
+              {
+                "key": "stop.age",
+                "kind": "age"
+              },
+              " until then."
             ]
           },
           "atAim": {

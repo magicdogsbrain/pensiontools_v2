@@ -178,3 +178,15 @@ describe('4. “cash years”: what is held pays the years before the first gilt
     expect(list).not.toContain('for the cash years');
   });
 });
+
+import { thisTaxYearOf } from '../src/reading/thisYear.js';
+describe('3. one reader: nothing kept, the tax year’s set-up is the year as set up, by its one reader', () => {
+  it('takeOfYear reads the set-up through thisTaxYearOf, never a copy of its own', () => {
+    const P = joTakePlan({ kept: false });
+    const t = at(JO_TAKE_NOW, () => TFP.takeOfYear({ plan: P, today: JO_TAKE_TODAY, runP: R.p, runR: R.r }));
+    const S = at(JO_TAKE_NOW, () => thisTaxYearOf(P, {}, { key: '26/27' }).setUp);
+    expect(t.from).toBe(S && S.pension > 0 ? 'setUp' : 'plan');
+    if (S && S.pension > 0) expect(t.monthly).toBe(S.pension);
+    expect('setUpTakeOf' in TFP).toBe(false);
+  });
+});

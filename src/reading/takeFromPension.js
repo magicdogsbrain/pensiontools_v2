@@ -16,8 +16,6 @@
  *                                                         untilTaxYear } | null
  *   takeDrawOf(plan, { today, runP })                  → the engine's `pensionDraw` for a kept take, in the plan's money, or
  *                                                         null: what every test from today runs on (src/reading/testToday.js)
- *   setUpTakeOf(taxYears, taxYear)                     → { pension } | null: what tax year `taxYear`'s set-up takes a month
- *                                                         from the pension (the Decision tool's taxYears, set up), for `setUp`
  *   drawOfSaid(said, factor)                           → the same for any take said (kept or typed on the Review), given the
  *                                                         prices since the plan's first year
  *   takeCountWords(kept)                               → the one sentence every page says the count was made on
@@ -32,6 +30,7 @@
  */
 import { takingNowOf, taxYearOfDay, pensionDrawOf } from '../services/TakingNow.js';
 import { pricesSinceFirstYearOf } from '../services/Review.js';
+import { thisTaxYearOf } from './thisYear.js';
 
 const num = (v) => (Number.isFinite(+v) ? +v : 0);
 const pounds = (v) => '£' + Math.round(num(v)).toLocaleString('en-GB');
@@ -56,6 +55,11 @@ export function planMonthOf({ plan = null, runP = null, runR = null, taxYear } =
   return { monthly, factor, months, all: monthly * 12 + sp + other, other, sp };
 }
 
+function setUpOfYear(plan, taxYear) {
+  const key = String(+taxYear % 100).padStart(2, '0') + '/' + String((+taxYear + 1) % 100).padStart(2, '0');
+  try { const t = thisTaxYearOf(plan, {}, { key }); return t && t.setUp && num(t.setUp.pension) > 0 ? { pension: num(t.setUp.pension) } : null; } catch { return null; }
+}
+
 export function takeOfYear({ plan = null, today = null, runP = null, runR = null, setUp = null } = {}) {
   const taxYear = taxYearOfDay(today);
   if (taxYear == null) return null;
@@ -63,7 +67,9 @@ export function takeOfYear({ plan = null, today = null, runP = null, runR = null
   const planYear = P ? { planYear: P } : {};
   const kept = takingNowOf(plan, { today });
   if (kept) return { taxYear, monthly: num(kept.monthly), from: 'kept', kept, plan: P ? P.monthly : null, rises: kept.rises, untilTaxYear: kept.untilTaxYear, ...planYear };
-  const su = setUp && num(setUp.pension) > 0 ? num(setUp.pension) : null;
+  // the tax year's set-up: handed in, else the one reader of the year as set up (src/reading/thisYear.js thisTaxYearOf)
+  const S = setUp || setUpOfYear(plan, taxYear);
+  const su = S && num(S.pension) > 0 ? num(S.pension) : null;
   if (su != null) return { taxYear, monthly: su, from: 'setUp', kept: null, plan: P ? P.monthly : null, rises: null, untilTaxYear: taxYear, ...planYear };
   if (P) return { taxYear, monthly: P.monthly, from: 'plan', kept: null, plan: P.monthly, rises: null, untilTaxYear: null, ...planYear };
   return null;
@@ -104,13 +110,3 @@ export function takeLeadWords(take) {
   const why = less.length ? ' (' + pounds(P.all) + ' a year in all, less ' + less.join(' and ') + ')' : '';
   return { take: what, plan: 'Your plan sets out ' + pounds(P.monthly) + ' a month from your pension' + why };
 }
-
-/** What a tax year's set-up takes a month from the pension before tax ({ pension }), or null when it is not set up. */
-export function setUpTakeOf(taxYears, taxYear) {
-  if (!taxYears || typeof taxYears !== 'object' || !Number.isFinite(+taxYear)) return null;
-  const key = String(+taxYear % 100).padStart(2, '0') + '/' + String((+taxYear + 1) % 100).padStart(2, '0');
-  const cfg = taxYears[key];
-  const v = cfg && cfg.yearSetupComplete && cfg.expectedMonthly && cfg.expectedMonthly.sipp ? +cfg.expectedMonthly.sipp.gross : NaN;
-  return Number.isFinite(v) && v > 0 ? { pension: v } : null;
-}
-

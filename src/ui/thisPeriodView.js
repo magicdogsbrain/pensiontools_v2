@@ -36,6 +36,11 @@ export function periodRowWords(row, tp) {
   const base = { before, after, chance };
   switch (row.id) {
     case 'plan': return { ...base, title: 'Your plan\'s amount, as it stands', what: 'The income your plan sets out this tax year.' + (row.took ? ' ' + tookName(row.took).replace(/^./, (c) => c.toUpperCase()) + ' took this amount' + aMonth(row.took) + '.' : '') };
+    case 'setUp': {
+      const u = row.setUp;
+      const reused = Math.abs(row.f - u.share) > 1e-9;
+      return { ...base, title: 'What you set this year up to take', what: 'You set this tax year up ' + (u.onTake ? 'on what you take' : 'on a figure of your own') + ': ' + Math.round(u.share * 100) + '% of what your plan sets out (' + pounds(u.before) + ' of ' + pounds(u.plan) + ' a month before tax).' + (row.took ? ' ' + tookName(row.took).replace(/^./, (c) => c.toUpperCase()) + ' took this amount' + aMonth(row.took) + '.' : '') + ' The chance is for that share kept up every year' + (reused ? ' (the run at ' + Math.round(row.f * 100) + '%, within 1% of it)' : '') + '.' };
+    }
     case 'took': {
       const t = row.took;
       const reused = Math.abs(row.f - t.share) > 1e-9;
@@ -110,7 +115,7 @@ function canDoPart(tp) {
   const Y = tp.base && tp.base.pays && tp.base.pays.year;
   const notes = [];
   if (Y) {
-    notes.push('A month is in this tax year\'s money (' + Y.label + '): your plan\'s step for this tax year' + (Y.setUp ? ' as this tax year was set up on the Decision Tool, taxed on the bands it was set up with' : ', moved up by each tax year\'s price rise since the plan\'s first, taxed on the plan\'s own bands') + '. A record\'s figures are as recorded.');
+    notes.push('A month is in this tax year\'s money (' + Y.label + '): your plan\'s step for this tax year' + (Y.own ? ', raised with prices as the Decision Tool\'s set-up raises it (you set the year up on a figure of your own), taxed on the bands it was set up with' : Y.setUp ? ' as this tax year was set up on the Decision Tool, taxed on the bands it was set up with' : ', moved up by each tax year\'s price rise since the plan\'s first, taxed on the plan\'s own bands') + '. A record\'s figures are as recorded.');
     if (Y.setUp && Y.payments < 12 && Y.from) notes.push('This tax year pays ' + Y.payments + ' months from ' + monthWords(Y.from) + ', so less tax is due on it than on a full year: a month after tax here is at a full year\'s rate, and your records show what reached you.');
   }
   if (notes.length) h += p(notes.join(' '), ' class="hint" data-tp-money="1"');

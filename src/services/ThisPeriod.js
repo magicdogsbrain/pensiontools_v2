@@ -14,6 +14,7 @@
 import { FAMILY, cutsValuesOf } from '../answers/plan/lasts.js';
 import { monthsAt, SPEND_LESS } from './Review.js';
 import { yearPlanOf } from './YearPlan.js';
+import { thisTaxYearOf, yearAgainstPlanOf } from '../reading/thisYear.js';
 import { recordMonthsOf } from './WhatsChanged.js';
 
 /** The block shows for a plan being drawn on that has a record: never for a plan still saving, closed or new. */
@@ -52,10 +53,32 @@ export function tookOf(history, plan = null) {
   const months = recordMonthsOf(recs);
   const fixed = (num(last.isa) || 0) + (num(last.giaDraw) || 0) + (num(last.state) || 0) + (num(last.other) || 0);
   const before = (num(last.sipp) || 0) + fixed;
-  let planned = num(last.stdSipp) != null ? +last.stdSipp + fixed : null;
+  // (F1) a tax year set up on the person's own figure: the month told them to take what they set the year up to take, not
+  // what the plan sets out, so the record is read against the plan's own month
+  const own = plan && last.taxYear ? setUpOwnOf(plan, last.taxYear) : null;
+  let planned = own ? own.plan + (num(last.isa) || 0) + (num(last.giaDraw) || 0) : num(last.stdSipp) != null ? +last.stdSipp + fixed : null;
   if (planned == null && plan && last.taxYear) { const yp = yearPlanOf(plan, last.taxYear); planned = yp ? yp.perMonth + (num(last.isa) || 0) + (num(last.giaDraw) || 0) : null; }
   if (!(planned > 0) || !(before > 0)) return null;
   return { months, before: Math.round(before), after: Math.round(num(last.monthlyNet) || 0), tax: Math.round(num(last.monthlyTax) || 0), plan: Math.round(planned), share: Math.round((before / planned) * 10000) / 10000 };
+}
+
+/** (F1) A tax year set up on the person's own figure (src/reading/thisYear.js yearAgainstPlanOf), else null. */
+function setUpOwnOf(plan, key) {
+  try { return yearAgainstPlanOf(thisTaxYearOf(plan, {}, { key })); } catch { return null; }
+}
+
+/**
+ * (F1) What the person set this tax year up to take, when it is a figure of their own (not the plan's): a month before tax
+ * (pension, other income, State Pension) and after tax (the set-up's own figure), as a share of what the plan sets out.
+ * `key` this tax year ('60/61'). Null when the year is the plan's own or not set up.
+ * @returns {{ before, after, plan, share, onTake }|null}
+ */
+export function setUpTakeOf(plan, key) {
+  const own = key ? setUpOwnOf(plan, key) : null;
+  if (!own || !(own.plan > 0)) return null;
+  const cfg = plan && plan.decisionTool && plan.decisionTool.taxYears ? plan.decisionTool.taxYears[key] : null;
+  const after = cfg && cfg.expectedMonthly && num(cfg.expectedMonthly.totalNet) != null ? Math.round(+cfg.expectedMonthly.totalNet) : null;
+  return { before: own.take, after, plan: own.plan, share: Math.round((own.take / own.plan) * 10000) / 10000, onTake: own.onTake };
 }
 
 /** The share a record took, against the shares already run: the run within 1% of it is reused (its f), else the share itself. */
@@ -72,6 +95,8 @@ export const tookPlanAmount = (took) => !!took && Math.abs(took.share - 1) <= 0.
  * The rows, each read off the points already run (points: [{ f, chance }], the shares of the plan's income tried) and the
  * levels (Review levelsOf). A row whose run has not finished has chance null. `tp`: { base, points, levels, noRise, cut, lasts }.
  *   plan     the plan's own amount (f 1); `took` on it when the latest record took this amount (within 1%)
+ *   setUp    (F1) what the person set this tax year up to take, when it is a figure of their own (setUpTakeOf), as a share
+ *            of the plan's amount kept up every year; `took` on it when the latest record took that amount (within 1%)
  *   took     what the latest record took, as a share of the plan's amount, kept up every year (tookOf; the run within 1%
  *            of it reused), when that is not the plan's amount
  *   norise   this year's rise skipped and not caught up (f = noRise.f)
@@ -89,8 +114,12 @@ export function periodRowsOf(tp) {
   const money = (f) => (f == null ? { before: null, after: null } : monthsAt(pays, f));
   const rows = [];
   const took = tp.took || null;
+  const setUp = tp.setUp || null;
+  // (F1) the record took what the year was set up to take (within 1%): said on that row, not a row of its own
+  const tookSetUp = !!(setUp && took && Math.abs(took.share - setUp.share) <= 0.01 + 1e-9);
   rows.push({ id: 'plan', f: 1, ...money(1), chance: tp.lasts ? tp.lasts.chance : null, took: tookPlanAmount(took) ? took : null });
-  if (took && !tookPlanAmount(took)) { const f = tookShareOf(took, pts); rows.push({ id: 'took', f, took, before: took.before, after: took.after, chance: chanceAt(f), ...cannotAt(f) }); }
+  if (setUp) { const f = tookShareOf(setUp, pts); rows.push({ id: 'setUp', f, setUp, before: setUp.before, after: setUp.after, chance: chanceAt(f), ...cannotAt(f), took: tookSetUp ? took : null }); }
+  if (took && !tookPlanAmount(took) && !tookSetUp) { const f = tookShareOf(took, pts); rows.push({ id: 'took', f, took, before: took.before, after: took.after, chance: chanceAt(f), ...cannotAt(f) }); }
   if (tp.noRise) rows.push({ id: 'norise', f: tp.noRise.f, ...money(tp.noRise.f), chance: chanceAt(tp.noRise.f), ...cannotAt(tp.noRise.f), noRise: tp.noRise });
   const cut = tp.cut || null;
   const cutIsTen = !!(cut && Math.abs(cut.pct - 10) < 1e-9);

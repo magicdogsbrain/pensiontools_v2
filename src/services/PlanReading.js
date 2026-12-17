@@ -43,6 +43,7 @@ import { isaTodayOf, pensionTodayOf } from './PensionToday.js';
 import { heldTodayOf, heldPotsOf } from './HeldToday.js';
 import { sippTodayOf } from './PotsAtRetirement.js';
 import { accessMethodOf } from '../reading/access.js';
+import { thisTaxYearOf, yearAgainstPlanOf } from '../reading/thisYear.js';
 import { ladderYieldMarkOf } from './LadderYield.js';
 import { heldNowOf, statedOf, isStatedPlan, statedLockHolds, noteFallback, readStatedOf, READ_MARK, ABSENT_KEYS, LADDER_KEYS, TIMING_KEYS, DECLINING_STRESS_KEYS, OURS_DEFAULT_KEYS } from '../storage/stated.js';
 
@@ -490,8 +491,18 @@ export function whereAmIInputs(scenario, { now = new Date() } = {}) {
 export function whereAmIFor(scenario, { now = new Date() } = {}) {
   const doc = scenario && scenario.planDocument;
   if (!doc) return null;
-  const { ladderInDocument, ...inputs } = whereAmIInputs(scenario, { now: readDayOf(scenario, now) });
-  return whereAmI(doc, inputs);
+  const day = readDayOf(scenario, now);
+  const { ladderInDocument, ...inputs } = whereAmIInputs(scenario, { now: day });
+  const w = whereAmI(doc, inputs);
+  // (F1) this tax year set up on the person's own figure (src/reading/thisYear.js): what the months said is what they set the
+  // year up to take, read against what the plan sets out — so no page calls it the plan's
+  if (w && w.incomeThisYear && !w.beforeStart) {
+    const y = parseInt(String(w.incomeThisYear.taxYear || w.taxYear || ''), 10);
+    const key = Number.isFinite(y) ? String(y % 100).padStart(2, '0') + '/' + String((y + 1) % 100).padStart(2, '0') : null;
+    let own = null; try { own = key ? yearAgainstPlanOf(thisTaxYearOf(scenario, { now: day }, { key })) : null; } catch { own = null; }
+    if (own) w.incomeThisYear.own = own;
+  }
+  return w;
 }
 
 /**

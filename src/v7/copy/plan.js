@@ -550,7 +550,7 @@ export const PLAN = {
     'P.closedAlone': 'This plan closed at the end of {closed}. Its months stay here to read.',
     'P.noAge': 'We cannot tell where you are without your age. Next: add it.',
     'P.agesFromSaving': 'Next: check your age today and the age you want to stop work. We took them from your saving figures.',
-    'P.confirmStop': 'Your plan says you stop work in {stop}. Next: say on About you and when whether you have.',
+    'P.confirmStop': 'Your plan says you stop work in {stop}. Next: if you have, say so in Settings ("I have stopped work").',
     'P.arrive': 'You stopped work in {stop}. Next: record your first month; Month by month then compares your pot with the plan’s.',
     'P.taxyear': 'Next: set up the {year} tax year.',
     'P.month': 'Next: record {month}.',

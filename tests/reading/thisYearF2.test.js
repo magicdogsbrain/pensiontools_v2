@@ -39,7 +39,7 @@ describe('this tax year, by hand', () => {
     expect(t.paymentsLeft).toBe(5);
     const [s] = thisYearSentences(t);
     expect(s.id).toBe('where.yearPlan');
-    expect(sentenceText(s)).toBe('In 2026/27 your plan takes £2,000 a month before tax, from September 2026: 7 payments, £14,000.');
+    expect(sentenceText(s)).toBe('In 2026/27 your plan takes £1,800 a month before tax from your pension; with £200 a month of other income, that is £2,000 a month before tax, from September 2026: 7 payments, £14,000 before tax in all.');
   });
   it('a recorded month is not left to pay; its own figure is what the year takes a month', () => {
     const history = [{ date: '2026-11-05', taxYear: '26/27', sipp: 1900, stdSipp: 1900, other: 200, state: 0 }];
@@ -53,7 +53,7 @@ describe('this tax year, by hand', () => {
     Object.assign(p.decisionTool.taxYears['26/27'], { startMonth: 4, remainingMonths: 12 });
     const t = thisTaxYearOf(p, { now: NOW });
     expect(t.setUp.payments).toBe(12);
-    expect(sentenceText(thisYearSentences(t)[0])).toBe('In 2026/27 your plan takes £2,000 a month before tax.');
+    expect(sentenceText(thisYearSentences(t)[0])).toBe('In 2026/27 your plan takes £1,800 a month before tax from your pension; with £200 a month of other income, that is £2,000 a month before tax.');
   });
   it('a year not set up says nothing', () => {
     const p = partYear();

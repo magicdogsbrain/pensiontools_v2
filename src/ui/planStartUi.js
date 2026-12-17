@@ -29,6 +29,7 @@ import { stoppedWorkOf, hasStopped, ageOnDate, taxYearStartOf, planYearOf, taxYe
 import { timingSettingsOf } from '../services/PlanFromSeed.js';
 import { derivedSpDate } from '../answers/plan/income.js';
 import { RULES, fullStatePensionYearly } from '../answers/shared/rules.js';
+import { setUpIsOwn } from '../reading/thisYear.js';
 // The day of the run's pots, for the Decision tool's ladder month (index.html ladderPositionForPlan; LadderPosition potsDay).
 export { potsDayOf } from '../services/PlanFromToday.js';
 
@@ -214,9 +215,11 @@ export function yearRowHtml(y, recs, plan, tyCfg, firstSetUpYear, gbp) {
   const shownMonths = partialMonths || recMonths;
   const part = shownMonths ? (y === 0 ? ' of a ' + shownMonths + '-month first year' : ' of the ' + shownMonths + ' months ' + (partialMonths ? 'set up for this tax year' : 'the plan pays this tax year'))
     : (y === firstSetUpYear && recs.length < 12 ? ' — partial year: planned figures are for a full year' : '');
+  // (F1) a tax year set up on the person's own figure: the draw they set it up to take, named as theirs beside the plan's
+  const own = setUpOwnDraw(tyCfg);
   return '<tr><td>Year ' + y + ' <span class="hint">(' + recs.length + ' mo' + part + ')</span></td>'
     + '<td>' + gbp(Math.round(planMonthly)) + '/mo</td>'
-    + '<td>' + gbp(Math.round(actAvgSipp)) + '/mo <span class="hint">(' + fmtD(drawDelta) + ')</span></td>'
+    + '<td>' + gbp(Math.round(actAvgSipp)) + '/mo <span class="hint">(' + fmtD(drawDelta) + ')' + (own != null ? '; you set this year up to take ' + gbp(Math.round(own)) + '/mo' : '') + '</span></td>'
     + (partialMonths
       ? '<td>' + gbp(Math.round(partialPlannedTax)) + '<span class="hint"> for ' + partialMonths + ' mo</span></td>'
         + '<td>' + gbp(Math.round(actTax)) + '<span class="hint"> so far (' + recs.length + ' mo)</span></td>'
@@ -226,6 +229,18 @@ export function yearRowHtml(y, recs, plan, tyCfg, firstSetUpYear, gbp) {
         : '<td>' + gbp(Math.round(plan.tax)) + '</td>'
           + '<td>' + gbp(Math.round(actTax * (12 / recs.length))) + '<span class="hint">/yr pace</span></td>')
     + '<td>' + gbp(Math.round(plan.isaBalance)) + (lastIsaVal != null ? ' <span class="hint">vs ' + gbp(Math.round(lastIsaVal)) + '</span>' : '') + '</td></tr>';
+}
+
+/**
+ * (F1) The pension draw a month a tax year was set up to take when it was set up on the person's own figure ("Set this year up
+ * on what I take", or a figure typed that is not the plan's own that day, `planSaid`): its expected pension a month; null for
+ * a year set up on the plan's figure (or an older set-up that kept neither). The rule src/reading/thisYear.js reads.
+ */
+export function setUpOwnDraw(cfg) {
+  if (!cfg || !cfg.yearSetupComplete) return null;
+  const own = setUpIsOwn(cfg);
+  const em = cfg.expectedMonthly && cfg.expectedMonthly.sipp ? +cfg.expectedMonthly.sipp.gross : NaN;
+  return own && Number.isFinite(em) ? em : null;
 }
 
 /**

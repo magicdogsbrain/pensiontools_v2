@@ -79,7 +79,7 @@ export const HOME = {
     'plan.noAge':         { title: 'Add your age', detail: 'We cannot tell where you are without it.' },
     'plan.agesFromSaving': { title: 'Check your ages', detail: 'Your age today and the age you want to stop work. We took them from your saving figures.' },
     /** An unlocked plan whose stop month has passed (7.10.0): asked, never moved on quietly. */
-    'plan.confirmStop':   { title: 'Did you stop work in {stop}?', detail: 'Your plan says you stop work in {stop}. If you have, say so on About you and when; if not, change the month there.' },
+    'plan.confirmStop':   { title: 'Did you stop work in {stop}?', detail: 'Your plan says you stop work in {stop}. If you have, you can say so in Settings ("I have stopped work"); if not, you can change the month there.' },
     'month.taxYear':      { title: 'Set up {year}', detail: 'A new tax year: say what the plan pays this year before the first month is recorded.' },
     'month.arrive':       { title: 'Record your first month', detail: 'You stopped work in {stop}. Month by month then compares your pot with the plan’s.' },
     'month.record':       { title: 'Record {monthName}', detail: 'What your platform shows today. It takes a minute.' },

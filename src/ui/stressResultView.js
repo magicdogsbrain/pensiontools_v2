@@ -24,6 +24,9 @@ import { headlineChanceOf, futureCountOf, stillGoingOf, worstFutureOf, shortfall
 import { lineChartSvg } from './lineChart.js';
 import { LASTS } from '../v7/copy/lasts.js';
 
+/** "1 year" / "2.5 years": a figure of years to one decimal place, with its noun agreeing (F9: never "1 years"). */
+export const yearsWords = (v) => { const t = (Math.round((+v || 0) * 10) / 10).toLocaleString('en-GB'); return t + (t === '1' ? ' year' : ' years'); };
+
 const MIDDLE_NO_BUY = LASTS.rows.middleNoBuy;
 const fill = (text, slots) => String(text || '').replace(/\{(\w+)\}/g, (m, k) => (slots && slots[k] != null ? String(slots[k]) : m));
 
@@ -150,7 +153,7 @@ export function whyShortHtml(r, p) {
   if (b) {
     const later = n0(t.short) + ' of ' + n0(t.n) + ' futures fell short. In ' + n0(b.cannot) + ' of them the pots when work stops are not enough to buy this way of drawing, so they count as short from the start. '
       + 'The other ' + n0(b.short) + ' bought it and ' + verb + ' later: half of them before age ' + b.ages.middle + ', the earliest at ' + b.ages.earliest + ', after paying in full for '
-      + (Math.round(b.meanLasted * 10) / 10).toLocaleString('en-GB') + ' years on average, of ' + N + '. '
+      + yearsWords(b.meanLasted) + ' on average, of ' + N + '. '
       + (b.early ? 'Most of those fell short in the first half of the plan: a fall in markets in the early years did the damage before it had time to recover.'
         : 'Most of those fell short in the second half of the plan: a long life on money that was slowly worn down, rather than one early fall.');
     const tries = ['paying in more, or for longer, so the pots when work stops are larger (Saving)', 'stopping work a year or two later', (b.early ? 'a lower income for the first years' : 'an income that steps down with age') + ' (Settings)', 'another way of drawing (Strategies)'];
@@ -158,7 +161,7 @@ export function whyShortHtml(r, p) {
       + '<p class="lever"><strong>What you can try:</strong> you can test ' + tries.map(esc).join('; ') + '. Each changes the chance above; trying one never changes your plan until you save it.</p></div>';
   }
   let why = n0(t.short) + ' of ' + n0(t.n) + ' futures ' + verb + ' before the plan ended. Half of them had done so before age ' + ages.middle + '; the earliest at ' + ages.earliest + '. '
-    + 'Those that fell short paid in full for ' + (Math.round(t.meanLasted * 10) / 10).toLocaleString('en-GB') + ' years on average, of ' + N + '. ';
+    + 'Those that fell short paid in full for ' + yearsWords(t.meanLasted) + ' on average, of ' + N + '. ';
   why += t.early
     ? 'Most fell short in the first half of the plan: a fall in markets in the early years, while the money was being drawn, did the damage before it had time to recover.'
     : 'Most fell short in the second half of the plan: a long life on money that was slowly worn down, rather than one early fall.';

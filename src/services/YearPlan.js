@@ -3,7 +3,7 @@
  * storage and no clock of its own.
  *
  *   takenAgainstPlan(records) → { n, months, taken, said, diff, net, netKnown, cut, setUpMonths }
- *   yearPlanOf(plan, key)     → { setUp, from, payments, perMonth, total } | null: a tax year as it was set up
+ *   yearPlanOf(plan, key)     → { setUp, from, payments, perMonth, total, pension, after } | null: a tax year as it was set up
  *   firstPaymentMonth(plan, { now, settings }) → { month: 'YYYY-MM' | null, from: 'record' | 'setUp' | 'stop' | null }
  *   monthToRecord(plan, mon)  → { month: 'YYYY-MM' | null, latest: 'YYYY-MM' | null, gap: boolean }: the one month to record
  *   takenSentence(inc, { year, compare, setUpNote }) → { id, compare, parts, figures }: the words both views say
@@ -82,16 +82,21 @@ export function yearPlanOf(plan, key) {
   const payments = Number.isFinite(rm) && rm >= 1 && rm <= 12 ? Math.round(rm) : 12;
   const recs = (Array.isArray(dt.history) ? dt.history : []).filter((h) => h && h.taxYear === key && h.fromSetUp !== true).sort((a, b) => String(a.date).localeCompare(String(b.date)));
   const latest = recs.length ? recs[recs.length - 1] : null;
-  let perMonth = null, pension = null;
-  if (latest) { pension = pence(num(latest.stdSipp) != null ? latest.stdSipp : latest.sipp) / 100; perMonth = (pence(num(latest.stdSipp) != null ? latest.stdSipp : latest.sipp) + pence(latest.other) + pence(latest.state)) / 100; }
-  else {
-    const em = cfg.expectedMonthly && typeof cfg.expectedMonthly === 'object' ? cfg.expectedMonthly : null;
+  let perMonth = null, pension = null, after = null;
+  const em = cfg.expectedMonthly && typeof cfg.expectedMonthly === 'object' ? cfg.expectedMonthly : null;
+  if (latest) {
+    pension = pence(num(latest.stdSipp) != null ? latest.stdSipp : latest.sipp) / 100; perMonth = (pence(num(latest.stdSipp) != null ? latest.stdSipp : latest.sipp) + pence(latest.other) + pence(latest.state)) / 100;
+    // (F2) after tax: the record's own, when it took what the month said; else the set-up's own month after tax
+    if (num(latest.monthlyNet) != null && (num(latest.stdSipp) == null || Math.abs(+latest.stdSipp - (num(latest.sipp) || 0)) < 0.5) && !(num(latest.isa) > 0) && !(num(latest.giaDraw) > 0)) after = +latest.monthlyNet;
+  } else {
     const g = (k) => (em && em[k] && num(em[k].gross) != null ? +em[k].gross : 0);
     if (em) { pension = pence(g('sipp')) / 100; perMonth = (pence(g('sipp')) + pence(g('other')) + pence(g('statePension'))) / 100; }
   }
+  if (after == null && em && num(em.totalNet) != null && !(num(em.isa && em.isa.net) > 0)) after = +em.totalNet;
   if (perMonth == null) return null;
   // (7.30.0) `pension`: the pension's part of perMonth (what the Review offers as what you take, before anything is said)
-  return { setUp: true, from, payments, perMonth, total: Math.round(perMonth * payments), pension };
+  // (F2) `after`: perMonth after tax (all income, as the set-up or the record works it out for the months the year pays)
+  return { setUp: true, from, payments, perMonth, total: Math.round(perMonth * payments), pension, after };
 }
 
 /** 'YYYY-MM' of a local day. */
@@ -199,17 +204,27 @@ export function takenSentence(inc, { year, compare = true, setUpNote = false, sp
     : [{ key: 'months', kind: 'count' }, ' month' + (n === 1 ? '' : 's') + ' recorded in ' + year + note + ': ', money('drawn'), ' taken before tax'];
   let id = null;
   const diff = Math.round(+inc.diff || 0);
+  // (F1) `inc.own` (services/PlanReading.js whereAmIFor, src/reading/thisYear.js yearAgainstPlanOf): the year was set up on the
+  // person's own figure, so what the months said is what they set the year up to take, never "your plan said"; how far that
+  // is from the plan is said in pounds a month
+  const own = inc.own && Number.isFinite(+inc.own.gap) && Number.isFinite(+inc.own.plan) ? inc.own : null;
+  const said = own ? 'you set this year up to take' : 'your plan said';
+  const ownTail = () => {
+    if (!own) return [];
+    figures.planGap = Math.abs(Math.round(+own.gap)); figures.planMonthly = Math.round(+own.plan);
+    return [' That is ', money('planGap'), ' a month ' + (own.gap > 0 ? 'more' : 'less') + ' than your plan sets out (', money('planMonthly'), ' a month before tax).'];
+  };
   if (!compare || !Number.isFinite(+inc.said)) parts.push('.');
-  else if (diff === 0) { id = 'where.compareSame'; parts.push(', as your plan said.'); }
+  else if (diff === 0) { id = own ? 'where.compareSetUp' : 'where.compareSame'; parts.push(own ? ', as you set this year up to take.' : ', as your plan said.', ...ownTail()); }
   else {
     figures.said = Math.round(+inc.said); figures.diff = Math.abs(diff);
     const cut = +inc.cut || 0;
     if (diff < 0 && cut > 0) {
       id = 'where.compareLessCut';
-      parts.push('. That is ', money('diff'), ' less than your plan said, because income was cut in ' + (cut >= n ? (n === 1 ? 'that month' : 'all of them') : cut + ' of them') + '.');
+      parts.push('. That is ', money('diff'), ' less than ' + said + ', because income was cut in ' + (cut >= n ? (n === 1 ? 'that month' : 'all of them') : cut + ' of them') + '.', ...ownTail());
     } else {
       id = diff < 0 ? 'where.compareLess' : 'where.compareMore';
-      parts.push('. That is ', money('diff'), (diff < 0 ? ' less' : ' more') + ' than your plan said.');
+      parts.push('. That is ', money('diff'), (diff < 0 ? ' less' : ' more') + ' than ' + said + '.', ...ownTail());
     }
   }
   if (inc.net != null && Number.isFinite(+inc.net)) { figures.net = Math.round(+inc.net); parts.push(' ', money('net'), ' reached your bank.'); }

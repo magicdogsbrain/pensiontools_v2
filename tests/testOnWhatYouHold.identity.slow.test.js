@@ -12,6 +12,7 @@
  * other page is identical to 7.27.0's and posts no such job.
  * Every person and figure is made up.
  */
+import { PUT_RIGHT } from './helpers/drawingYearsMoves.js';
 import { describe, it, expect } from 'vitest';
 import { takenWordsBefore } from './helpers/takenWordsBefore.js';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -123,6 +124,7 @@ if (process.env.UPDATE_7280_BEFORE !== '1') describe('7.28.0: every page 7.27.0 
       const was = BEFORE[c.name];
       expect(was.heldJobs).toBe(0);
       if (why) expect(sha(P.text), 'moves').not.toBe(was.page);
+      else if (PUT_RIGHT[c.name]) expect(sha(P.text), 'moves: ' + PUT_RIGHT[c.name]).not.toBe(was.page);
       else expect(sha(P.text)).toBe(was.page);
       if (held) expect(P.heldJobs).toBeGreaterThan(0);
       else expect(P.heldJobs).toBe(RUNS.includes(c.name) ? 1 : 0);

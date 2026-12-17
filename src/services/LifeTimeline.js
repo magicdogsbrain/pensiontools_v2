@@ -23,6 +23,7 @@ import { spIn, monthsOf } from './PaidYear.js';
 import { statePensionOf } from '../reading/statePension.js';
 import { dbInPaymentOf } from './FactChange.js';
 import { inPaymentWords } from './FactReview.js';
+import { dbStartAgeOf } from '../ui/dbStartSetting.js';
 
 const num = (v) => (Number.isFinite(+v) ? +v : 0);
 const r0 = (v) => Math.round(num(v));
@@ -93,7 +94,10 @@ export function stretchesOf(years, cuts, split = null) {
       fromY: at[i], toY: at[i + 1], fromAt: ys[0].pos, toAt: last.pos + last.months / 12,
       fromAge: ys[0].age, toAge: last.age + 1, years: new Set(ys.map((y) => y.Y)).size, months,
       closed, even, needAll: r0(fromPots), needYear: r0(fromPots * 12 / months), outside: r0(outside), short: r0(short),
-      comesAnyway: r0(ys.reduce((t, y) => t + y.statePension + y.finalSalary + y.other, 0))
+      comesAnyway: r0(ys.reduce((t, y) => t + y.statePension + y.finalSalary + y.other, 0)),
+      // (F3) a year of it, over the stretch's own months as `needYear` is (not its count of tax years: a stretch of 8 years
+      // and a month touches 9 tax years, and its sum over 9 read a steady pension as about a ninth less than it pays)
+      comesYear: r0(ys.reduce((t, y) => t + y.statePension + y.finalSalary + y.other, 0) * 12 / months)
     });
   }
   return out;
@@ -105,7 +109,10 @@ function agesOf(plan, settings, now) {
   try { t = deriveTiming(settings, now); } catch { t = null; }
   if (!t || t.mode === 'legacy' || !(t.currentAge > 0)) return null;
   const sp = (() => { try { return statePensionOf(plan, { now }); } catch { return null; } })();
-  const stopAge = t.mode === 'future' ? num(t.retireAge) || null : t.stoppedWork ? ageOnDate(settings, new Date(+t.stoppedWork.slice(0, 4), +t.stoppedWork.slice(5, 7) - 1, 15), now) : null;
+  // (F5) a plan still saving: its own stop age. A plan that has stopped holds a month, not an age: the age on the last day of
+  // that month (PlanTiming.ageOnDate, the one rule for an age on a day), so a birthday in the month the work stopped is in
+  // it, and the stop is never said at an age below the one the plan held for that month (the 15th of it once was)
+  const stopAge = t.mode === 'future' ? num(t.retireAge) || null : t.stoppedWork ? ageOnDate(settings, new Date(+t.stoppedWork.slice(0, 4), +t.stoppedWork.slice(5, 7), 0), now) : null;
   return { ageNow: Math.floor(t.currentAge), stopAge, stopMonth: t.mode === 'future' ? t.startMonth : t.stoppedWork || null, saving: t.mode === 'future',
     spAge: sp && sp.kind !== 'none' && num(sp.startAge) > 0 ? Math.round(sp.startAge) : null };
 }
@@ -200,8 +207,15 @@ export function lifeTimelineOf(plan, { now = new Date(), settings = null, partne
   // one already being paid has no start to mark: today's line says it is being paid (FactChange.js, FactReview.js)
   if (num(cfg.dbAmount) > 0 && dbInPaymentOf(s) && marks.length && marks[0].kind === 'today') marks[0].words += ' ' + inPaymentWords(r0(cfg.dbAmount));
   if (num(cfg.dbAmount) > 0 && !dbInPaymentOf(s)) {
+    // (F6) its start as the plan sets it, always with its age (the age the plan gives that tax year); once the plan's year it
+    // starts in has begun it is said as paid since then, never "starts" for a start in the past
+    const db = dbStartOf(s, t, now);
     const y = Math.max(0, Math.round(num(cfg.dbStartYear)));
-    if (y > 0 || runY >= thisY) add({ kind: 'finalSalary', Y: runY + y, age: startAge + y, who: 'you', amount: r0(cfg.dbAmount), words: 'Your final-salary pension starts' + (y > 0 ? ' at ' + (startAge + y) : '') + ': £' + r0(cfg.dbAmount).toLocaleString('en-GB') + ' a year before tax, as entered.' });
+    const Y = db ? db.Y : runY + y, age = db ? db.age : startAge + y;
+    const amount = '£' + r0(cfg.dbAmount).toLocaleString('en-GB') + ' a year before tax, as entered.';
+    const atStop = own && own.stopAge === age && (own.saving || (own.stopMonth && taxYearOfMonth(own.stopMonth) === Y));
+    if (Y <= thisY) add({ kind: 'finalSalary', Y: Math.max(Y, firstY), age, who: 'you', amount: r0(cfg.dbAmount), words: 'Your final-salary pension has been paid since ' + age + ' (' + taxYearLabel(Y) + '): ' + amount });
+    else add({ kind: 'finalSalary', Y, age, who: 'you', amount: r0(cfg.dbAmount), words: 'Your final-salary pension starts ' + (atStop ? 'when you stop work, at ' : 'at ') + age + ': ' + amount });
   }
   const sp = (() => { try { return statePensionOf(plan, { now }); } catch { return null; } })();
   if (n.spAnnual > 0 && n.spStartYear < 99) {
@@ -248,8 +262,9 @@ export function lifeTimelineOf(plan, { now = new Date(), settings = null, partne
   // the first stretch of a plan already drawing starts today, or — when its pots are the tax year's (the year counted whole,
   // twelve months) — at the start of this tax year
   const firstPlan = years.find((y) => y.phase === 'plan');
+  // (F5) the start of this tax year is a day: the age on that day (PlanTiming.ageOnDate), not the age the tax year is labelled with
   const yearStart = !saving && firstPlan && firstPlan.Y === thisY && firstPlan.months === 12 && !(now.getMonth() === 3 && now.getDate() <= 6)
-    ? { kind: 'yearStart', age: firstPlan.age } : null;
+    ? { kind: 'yearStart', age: ageOnDate(s, new Date(thisY, 3, 6), now) ?? firstPlan.age } : null;
   const stretches = stretchesOf(years, cuts, split).map((st, i) => ({ ...st, from: i === 0 && yearStart ? yearStart : boundOf(marks, st.fromY, i === 0 ? (saving ? 'stop' : 'today') : null), to: boundOf(marks, st.toY, null) }));
   return {
     ok: true, saving: !!saving, stopped: !saving, ageNow, stopAge, stopMonth: own ? own.stopMonth : null, startAge, endAge, thisY, firstY, runY,
@@ -266,6 +281,19 @@ const BOUNDS = ['stop', 'pensionOpens', 'finalSalary', 'statePension', 'end'];
 function boundOf(marks, Y, first) {
   const m = marks.find((x) => x.who === 'you' && x.Y === Y && BOUNDS.includes(x.kind)) || (first ? marks.find((x) => x.kind === first) : null);
   return m ? { kind: m.kind, age: m.age } : null;
+}
+
+/**
+ * (F6) A final-salary pension's start as the plan sets it: the tax year the engines start it in (the plan's first tax year
+ * moved on by `dbStartYear`) and the plan's own age for it (`dbStartAge` when kept, else the plan's start age moved on by
+ * the same years: ui/dbStartSetting.js dbStartAgeOf). Null when the plan's start is not known.
+ */
+function dbStartOf(s, t, now) {
+  const first = num(t.firstTaxYear);
+  if (!(first > 0)) return null;
+  const Y = first + Math.max(0, Math.round(num(s.dbStartYear)));
+  const age = dbStartAgeOf(s, num(t.shapeAgeNow) > 0 ? num(t.shapeAgeNow) : ageInTaxYear(s, first, now));
+  return age == null ? null : { Y, age };
 }
 
 /** The tax year a 'YYYY-MM' month falls in (April onwards is that year's). */

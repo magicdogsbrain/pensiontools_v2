@@ -168,7 +168,7 @@ describe('4. the block\'s words', () => {
   });
   it('kept: what is kept, the day, Change and Stop using this', () => {
     const h = takeFormHtml({ take: { years: [2026], kept: KEPT, mode: 'kept', open: true, draft: {} } });
-    expect(h).toContain('You take £3,000 a month before tax from your pension, rises with prices, until the end of tax year 2029/30.');
+    expect(h).toContain('You take £3,000 a month before tax from your pension, rising with prices each year, until the end of tax year 2029/30.');
     expect(h).toContain(takeKeptNote('2026-09-30'));
     expect(takeKeptNote('2026-12-16')).toBe('Kept on 16 December 2026. It is tested each time you open this page.');
     expect([...handlersOf(h)].sort()).toEqual(['reviewTakeChange', 'reviewTakeStop']);

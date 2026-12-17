@@ -139,12 +139,18 @@ if (process.env.UPDATE_TODAY_BEFORE === '1') {
   // (7.32.0, the Decision tool's figures) what was taken this tax year said under its one label, "Income this tax year
   // before tax", with what it is made of (src/reading/takenThisYear.js): the words of the Review and the plan document move, not their figures
   const TAKEN = 'the Review and the plan document\'s "Where you are" say what was taken this tax year as "Income this tax year before tax", with what it is made of; the figures are the same';
+  const SETUP = 'the Review says which figure of the month this tax year was set up at is from the pension before tax and which after tax';
   const DOC_MOVED = Object.freeze({
     'corpus 20-locked-start-after-stop.json': { why: PRICE_ROW + '; ' + TAKEN, readings: ['ladder', 'review', 'doc'] },
     'stored locked-ladder-before-kept-yield.json': { why: PRICE_ROW + '; ' + TAKEN, readings: ['ladder', 'review', 'doc'] },
     'corpus 18-moved-to-new-plan.json': { why: TAKEN, readings: ['review', 'doc'] },
     'corpus 19-back-to-work.json': { why: TAKEN, readings: ['review', 'doc'] },
-    'stored closed.json': { why: TAKEN, readings: ['review', 'doc'] }
+    'stored closed.json': { why: TAKEN, readings: ['review', 'doc'] },
+    // (F2) the Review's line for the month this tax year was set up at says which figure is from the pension before tax and
+    // which after tax; the figures are the same
+    'corpus 06-pre-6.4-no-timing.json': { why: SETUP, readings: ['review'] },
+    'corpus 08-dotted-keys.json': { why: SETUP, readings: ['review'] },
+    'stored locked-before-charges.json': { why: SETUP, readings: ['review'] }
   });
 
   describe('the corpus', () => {

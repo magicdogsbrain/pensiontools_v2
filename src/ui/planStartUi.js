@@ -30,7 +30,7 @@ import { timingSettingsOf } from '../services/PlanFromSeed.js';
 import { derivedSpDate } from '../answers/plan/income.js';
 import { RULES, fullStatePensionYearly } from '../answers/shared/rules.js';
 import { setUpIsOwn } from '../reading/thisYear.js';
-import { ladderMonthOfYear, ladderStepApartOf } from '../reading/planPrices.js';
+import { ladderMonthOfYear, ladderStepApartOf, ladderRestOfYear } from '../reading/planPrices.js';
 // The day of the run's pots, for the Decision tool's ladder month (index.html ladderPositionForPlan; LadderPosition potsDay).
 export { potsDayOf } from '../services/PlanFromToday.js';
 
@@ -203,6 +203,7 @@ const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 export function ladderMonthsOf(scenario, byYear) {
   const by = {};
   const apart = [];
+  const rest = [];
   let words = null;
   for (const [y, recs] of Object.entries(byYear || {})) {
     const k = String((recs && recs[0] && recs[0].taxYear) || ''), ty = /^\d{2}\/\d{2}$/.test(k) ? 2000 + parseInt(k.slice(0, 2), 10) : null;
@@ -211,10 +212,13 @@ export function ladderMonthsOf(scenario, byYear) {
     // (F1b) a ladder locked to pay the year at a figure other than its income step takes: the sentence that says why
     let A = null; try { A = lm ? ladderStepApartOf(scenario, ty) : null; } catch (e) { A = null; }
     if (A) apart.push({ label: k ? '20' + k : '', words: A.words });
+    // (known list, item A) a year a lump sum pays part of the step: where the rest comes from (its words name the year)
+    let R = null; try { R = lm ? ladderRestOfYear(scenario, ty) : null; } catch (e) { R = null; }
+    if (R) rest.push(R.words);
   }
   const one = apart.length === 1;
   const hint = words ? '<p class="hint" style="margin:0 0 6px;">The plan\'s month is its ladder\'s, from your pension before tax, in each tax year\'s money: the plan\'s figures are ' + words + ', raised with prices since.'
-    + apart.map((a) => ' ' + esc(one ? a.words : 'In ' + a.label + ', ' + a.words.charAt(0).toLowerCase() + a.words.slice(1))).join('') + '</p>' : '';
+    + apart.map((a) => ' ' + esc(one ? a.words : 'In ' + a.label + ', ' + a.words.charAt(0).toLowerCase() + a.words.slice(1))).join('') + rest.map((w) => ' ' + esc(w)).join('') + '</p>' : '';
   return { of: (y) => by[y] || null, hint };
 }
 

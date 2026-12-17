@@ -18,7 +18,7 @@ import { heldForTestOf, OTHER_AS_DEFAULT } from '../services/HeldForTest.js';
 import { fromHereOf } from '../services/FromHere.js';
 import { AS_HELD_LADDER_WAYS, prescribedHeldOf } from '../services/AsHeldInput.js';
 import { pricesSinceFirstYearOf } from '../services/Review.js';
-import { planPricesOf, ladderStepApartOf, ladderMonthOfYear } from '../reading/planPrices.js';
+import { planPricesOf, ladderStepApartOf, ladderMonthOfYear, ladderRestOfYear } from '../reading/planPrices.js';
 import { takingNowOf, taxYearOfDay, takingYearsOf, pensionDrawOf } from '../services/TakingNow.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -120,6 +120,10 @@ export function takeBasisOf({ plan = null, settings = null, phase = null, today 
   let pricesWords = null; try { const pp = planPricesOf(plan, { firstTaxYear: Math.round(+runP.firstTaxYear || 0) || null }); pricesWords = pp ? pp.words : null; } catch { pricesWords = null; }
   // (F1b) a ladder locked to pay the year at a figure other than its income step takes: the sentence that says why (null: agree)
   let apart = null; try { const A = planMonthly > 0 ? ladderStepApartOf(plan, thisTaxYear) : null; apart = A ? A.words : null; } catch { apart = null; }
+  // (known list, item A) a year a lump sum pays part of the step: where the rest comes from, said after the plan's month with
+  // the sentence above (the page says `apart` after "Your plan sets out … from your pension")
+  let rest = null; try { const R = docMonthly != null ? ladderRestOfYear(plan, thisTaxYear) : null; rest = R ? R.words : null; } catch { rest = null; }
+  if (rest) apart = apart ? apart + ' ' + rest : rest;
   return { thisTaxYear, lastTaxYear, years, factor, planMonthly, pricesWords, kept: takingNowOf(plan, { today }), fill, tryYears: TRY_YEARS.filter((n) => n <= tryCount), ...(apart ? { apart } : {}) };
 }
 

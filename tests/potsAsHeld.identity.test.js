@@ -120,11 +120,18 @@ export const MOVES = Object.freeze({
  * Readings a later change of the same release moved, by plan, and why: every other reading of these plans is held as before,
  * and the moved one to that change's own identity test (tests/knownList.identity.test.js).
  */
+const LISTED = 'a gilt ladder way on what is held whose own list holds gilts: each gilt is counted for the years it pays';
 const SP_PAID = 'a State Pension already being paid is said "has been paid since" on the Review’s life line, with the age it started';
 export const LATER = Object.freeze({
   'walk households-a.json apart 0': { readings: ['review'], why: SP_PAID },
   'walk households-a.json unmarried 0': { readings: ['review'], why: SP_PAID },
-  'walk households-a.json single 0': { readings: ['review'], why: SP_PAID }
+  'walk households-a.json single 0': { readings: ['review'], why: SP_PAID },
+  // (holdings as held) a gilt ladder way on what is held whose list holds gilts: counted gilt by gilt
+  // (tests/heldList.identity.slow.test.js names them, with why)
+  'corpus 03-gilt-ladder-locked.json': { readings: ['review', 'stress', 'opening', 'lead', 'fromHere'], why: LISTED },
+  'corpus 13-stopped-drawing-since.json': { readings: ['review', 'stress', 'opening', 'lead', 'fromHere'], why: LISTED },
+  'walk households-a.json locked 0': { readings: ['review', 'stress', 'opening', 'lead', 'fromHere'], why: LISTED },
+  'walk households-b.json ladder 1': { readings: ['review', 'stress', 'opening', 'lead', 'fromHere'], why: LISTED }
 });
 const without = (o, keys) => Object.fromEntries(Object.entries(o || {}).filter(([k]) => !keys.includes(k)));
 

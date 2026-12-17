@@ -71,7 +71,7 @@ function lockOn(plan, now, today) {
 }
 
 /** A month recorded from the platform view, as the Decision tool's Calculate and Save keep it. */
-function withMonth(plan, typed, { now, month }) {
+function withMonth(plan, typed, { now, month, paidAhead = false }) {   // `paidAhead`: "this month's payment has already been made" (the record dated a month on)
   return at(now, () => {
     const I = monthInputsOf(plan, { now });
     const split = splitFromPlatform(typed, { contract: I.contract, hasDiversifiers: false, byKind: true });
@@ -79,7 +79,7 @@ function withMonth(plan, typed, { now, month }) {
     const entered = enteredBlock('platform', typed, split);
     const key = '26/27';
     const taxYears = I.taxYears && I.taxYears[key] ? I.taxYears : { ...(I.taxYears || {}), [key]: { ...defaultTaxYearConfig(), startMonth: 4 } };
-    const d = decideMonth(I, month, { equity: split.equity, bond: split.bond, cash: split.cash, isa: typed.isa || 0, diversifier: split.diversifier, gia: 0 }, { entered, taxYears, byKind: true });
+    const d = decideMonth(I, month, { equity: split.equity, bond: split.bond, cash: split.cash, isa: typed.isa || 0, ...(typed.isaTyped != null ? { isaTyped: typed.isaTyped } : {}), diversifier: split.diversifier, gia: 0 }, { entered, taxYears, byKind: true, paidAhead });
     const record = recordOf(d, I.settings);
     const h = Array.isArray(plan.decisionTool.history) ? plan.decisionTool.history : [];
     return { ...plan, decisionTool: { ...plan.decisionTool, history: [...h.filter((r) => r.date !== record.date), record] } };

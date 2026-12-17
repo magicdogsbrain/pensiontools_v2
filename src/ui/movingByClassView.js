@@ -157,6 +157,14 @@ function stepHtml(M) {
  * `heldGilts` by the page: { amount, from, asOf }) holds gilts and no rung is typed. '' otherwise. The table's sums do not change.
  */
 export function heldGiltsLine(F) {
+  // (F2) the gilts held, counted as the Review counts them (MovingByClass.heldSharesOf): what they pay is said with them
+  const H = F && !F.typed ? F.held : null;
+  if (H) {
+    const said = H.from === 'record' || H.from === 'saving' ? 'Your record says you hold ' : 'Your figures say you hold ';
+    const how = H.how === 'share' ? ' That is ' + Math.round(H.share * 100) + '% of what your plan’s ladder costs today, so each year here counts as ' + Math.round(H.share * 100) + '% paid, as the Review counts it.'
+      : ' They are counted as your plan’s ladder: they pay the years it pays, as the Review counts them' + (H.how === 'over' ? ', and what they come to above its cost as bonds outside it.' : '.');
+    return said + gbp(H.amount) + ' in gilts.' + how + ' Type what a rung will pay to count that instead.';
+  }
   const G = F && !F.typed ? F.heldGilts : null;
   if (!G || !(+G.amount >= 0.5)) return '';
   const tail = ' This table counts a year as funded only where you type what its rung will pay.';
@@ -182,7 +190,7 @@ function fundingHtml(M, { yields, ladderKind }) {
   if (HG) h += '<p data-mv-held-gilts="1" style="margin:0 0 8px;">' + esc(HG) + '</p>';
   h += '<div class="table-scroll-container"><table><thead><tr><th>Tax year</th><th>It pays <span class="hint">(today’s money)</span></th><th>Your rung will pay</th><th></th><th>Gap costs today</th></tr></thead><tbody>';
   for (const r of F.rows) {
-    h += '<tr><td>' + ty(r.Y) + '</td><td>' + gbp(r.need) + '</td><td><input type="number" min="0" step="100" style="max-width:120px;" aria-label="What your rung for ' + ty(r.Y) + ' will pay" value="' + (r.pays > 0 ? Math.round(r.pays) : '') + '" data-on-change="saveFunded(' + r.Y + ', this.value)"></td>'
+    h += '<tr><td>' + ty(r.Y) + '</td><td>' + gbp(r.need) + '</td><td><input type="number" min="0" step="100" style="max-width:120px;" aria-label="What your rung for ' + ty(r.Y) + ' will pay" value="' + (F.typed && r.pays > 0 ? Math.round(r.pays) : '') + '" data-on-change="saveFunded(' + r.Y + ', this.value)"></td>'
       + '<td>' + (r.funded ? '<span style="color:var(--success,#15803d);">&#10003; funded</span>' : 'gap ' + gbp(r.gap)) + '</td><td>' + (r.funded ? '—' : gbp(r.gapCost)) + '</td></tr>';
   }
   const lo = F.rows.reduce((t, r) => t + (r.funded ? 0 : r.gap * discount(F.y - 0.005, r.yearsAway)), 0);

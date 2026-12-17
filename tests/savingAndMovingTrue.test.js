@@ -10,7 +10,7 @@ import { contextFor } from '../src/reading/context.js';
 import { lastsInputOf } from '../src/reading/gather.js';
 import { pensionNowOf } from '../src/services/MovingInputs.js';
 import { movingOf, CLASSES } from '../src/services/MovingByClass.js';
-import { movingHtml } from '../src/ui/movingByClassView.js';
+import { movingHtml, heldGiltsLine } from '../src/ui/movingByClassView.js';
 import { effectiveStressSettings } from '../src/services/PlanReading.js';
 import { upgradeScenario } from '../src/firebase/scenarioMigration.js';
 import { payInThisYearOf } from '../src/reading/payInNow.js';
@@ -211,5 +211,65 @@ describe('3. The pot at the stop counts the months left, not a whole year', () =
       expect(c.price[i * 3 + 2]).toBeGreaterThanOrEqual(Math.min(a.price[i * 3 + 1], a.price[i * 3 + 2]) - 1e-12);
       expect(c.price[i * 3 + 2]).toBeLessThanOrEqual(Math.max(a.price[i * 3 + 1], a.price[i * 3 + 2]) + 1e-12);
     }
+  });
+});
+
+
+describe('4. Moving\'s ladder table agrees with the plan document', () => {
+  // a made-up ladder with rotation: cash for 2026/27, rungs for 2027/28 to 2030/31; the last two years beyond the longest gilt
+  // (both end with it in July 2028), the cut after 2028/29
+  const LADDER = { years: [
+    { Y: 2026, from: 'cash', need: 20000 },
+    { Y: 2027, from: 'rung-2027', need: 20000, matures: '2027-03-22' }, { Y: 2028, from: 'rung-2028', need: 20000, matures: '2028-03-22' },
+    { Y: 2029, from: 'rung-2029', need: 20000, matures: '2028-07-22' }, { Y: 2030, from: 'rung-2030', need: 20000, matures: '2028-07-22' }
+  ] };
+  const docOf = (triggeredShare) => ({
+    strategy: { id: 'gilt-rotation', r: { signature: { triggeredShare, rotateCutAge: 66, rotateTrigger: 30 }, plan: { years: LADDER.years.map((y) => ({ ...y, from: y.from })) } } },
+    timeline: [
+      { y: 0, taxYear: '2026/27', age: 64, contract: 0, market: 20000, source: 'cash' },
+      { y: 1, taxYear: '2027/28', age: 65, contract: 20000, market: 0, source: 'rung-2027' },
+      { y: 2, taxYear: '2028/29', age: 66, contract: 20000, market: 0, source: 'rung-2028' },
+      { y: 3, taxYear: '2029/30', age: 67, contract: 0, market: 20000, source: 'rung-2029' },
+      { y: 4, taxYear: '2030/31', age: 68, contract: 0, market: 20000, source: 'rung-2030' }
+    ]
+  });
+  const now = new Date(2026, 11, 16, 12);
+  const plan = { id: 'pat', stressTool: { settings: { strategyId: 'gilt-rotation', retired: true } }, transition: {} };
+  const of = (o = {}) => movingOf({ ...plan, ...(o.plan || {}) }, { now, settings: plan.stressTool.settings, ladder: LADDER, yields: { real: 0.02 }, ...o }).funding;
+
+  it('the years listed are the years the plan document pays by contract', async () => {
+    const { contractYearsOf } = await import('../src/ui/components/PlanDocumentView.js');
+    // the rotation made in most futures: the document pays the years after the cut from the market, so Moving does not list them
+    expect(contractYearsOf(docOf(0.7))).toEqual([2027, 2028]);
+    expect(of({ contractYears: contractYearsOf(docOf(0.7)) }).rows.map((r) => r.Y)).toEqual([2027, 2028]);
+    // made in few: the rungs pay them, "By contract", on both pages
+    expect(contractYearsOf(docOf(0.2))).toEqual([2027, 2028, 2029, 2030]);
+    expect(of({ contractYears: contractYearsOf(docOf(0.2)) }).rows.map((r) => r.Y)).toEqual([2027, 2028, 2029, 2030]);
+    // no document (a plan not locked): the ladder as before
+    expect(of().rows.map((r) => r.Y)).toEqual([2027, 2028, 2029, 2030]);
+  });
+
+  it('each gap is priced at its own year: a later year costs less today, never the same as the one before', () => {
+    const rows = of().rows;
+    for (let i = 1; i < rows.length; i++) expect(rows[i].gapCost).toBeLessThan(rows[i - 1].gapCost);
+    expect(Math.round(rows[3].gapCost)).not.toBe(Math.round(rows[2].gapCost));
+  });
+
+  it('gilts held count as the Review counts them; rungs typed win; the page says which', () => {
+    const heldGilts = (held) => ({ held, plan: 76000, margin: 10000, from: 'record', asOf: '2026-11' });
+    const asPlan = of({ heldGilts: heldGilts(72000) });
+    expect(asPlan.fundedYears).toEqual([2027, 2028, 2029, 2030]);
+    expect(asPlan.held).toMatchObject({ how: 'asPlan', share: 1 });
+    expect(heldGiltsLine(asPlan)).toBe('Your record says you hold £72,000 in gilts. They are counted as your plan’s ladder: they pay the years it pays, as the Review counts them. Type what a rung will pay to count that instead.');
+    const half = of({ heldGilts: heldGilts(38000) });
+    expect(half.fundedYears).toEqual([]);
+    for (const r of half.rows) expect(r.gap).toBeCloseTo(10000, 6);
+    expect(heldGiltsLine(half)).toContain('That is 50% of what your plan’s ladder costs today, so each year here counts as 50% paid');
+    // a rung typed: those figures, and the boxes show only what was typed
+    const typed = of({ heldGilts: heldGilts(72000), plan: { transition: { funded: { 2027: 20000 } } } });
+    expect(typed.fundedYears).toEqual([2027]);
+    expect(typed.held).toBeUndefined();
+    const html = movingHtml({ ladderWay: true, stopped: true, today: { amounts: { shares: 0, bonds: 0, cash: 0, other: 0 }, total: 0, shares: { shares: 0, bonds: 0, cash: 0, other: 0 } }, funding: asPlan }, {});
+    expect(html).not.toMatch(/will pay" value="\d/);
   });
 });

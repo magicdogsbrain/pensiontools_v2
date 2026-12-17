@@ -7233,7 +7233,7 @@
         let B = { bought: null, spareInvested: false }, planPayIn = null;
         try { if (usesLadder(sid)) B = boughtForMoving(sid, strategyPlanFor(settings), { saving: deriveTiming(settings, now).mode === 'future' }); } catch (e) { console.error('transition bought', e); }
         try { planPayIn = planPayInOf(plan, settings, { now }); } catch (e) { planPayIn = null; }
-        const M = movingOf(plan, { now, settings, ladder, yields, bought: B.bought, planPayIn, spareInvested: B.spareInvested, ...movingReadsOf(plan, settings, { now }) });   // (F2) the pension today and what goes in, as the Review reads them
+        const M = movingOf(plan, { now, settings, ladder, yields, bought: B.bought, planPayIn, spareInvested: B.spareInvested, ...movingReadsOf(plan, settings, { now, ladder }) });   // (F2) the pension today and what goes in, as the Review reads them; a ladder's years as the plan document pays them, its gilts held as the Review counts them
         // (7.27.0) a way that pays by contract, work stopped: what is held against what the plan holds today (the Review's one sum)
         try { if (M.ladderWay && M.stopped) M.heldVsPlan = heldVsPlanFor(plan, { now, settings, ladder }); } catch (e) { M.heldVsPlan = null; }
         // (7.28.0) the one reading of what is held holds gilts and no rung is typed: the ladder's table says why every year is a gap

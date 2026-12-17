@@ -336,6 +336,19 @@ export function fundingOrders(unfunded, budget) {
   return { budget: B, nearest, even: { share: evenShare, years: list.map((r) => r.Y) }, allAtOnce: { cost: all, covered: B >= all - 0.5 } };
 }
 
+/**
+ * (F2) The gilts held against the plan's ladder, as the Review's test on what is held counts them (HeldForTest.heldForTestOf):
+ * `heldGilts` { held, plan, margin, from, asOf } — the gilts held, the plan's gilts today, the margin in pounds (HeldAgainstPlan:
+ * a twentieth of the pension held). → { share (1 within the margin or above, else held ÷ plan), how: 'asPlan'|'share'|'over',
+ * amount, from, asOf } or null with no gilts held.
+ */
+export function heldSharesOf(heldGilts) {
+  const G = isObj(heldGilts) ? num(heldGilts.held) : 0, P = isObj(heldGilts) ? num(heldGilts.plan) : 0;
+  if (!(G >= 0.5) || !(P > 0)) return null;
+  const how = Math.abs(G - P) <= num(heldGilts.margin) ? 'asPlan' : G < P ? 'share' : 'over';
+  return { share: how === 'share' ? G / P : 1, how, amount: G, from: heldGilts.from || null, asOf: heldGilts.asOf || null };
+}
+
 /** A month 'YYYY-MM' from a Date (local time, as the planner's one clock reads it). */
 const monthOfDate = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
 const monthIndex = (ym) => { const m = /^(\d{4})-(\d{2})/.exec(String(ym || '')); return m ? +m[1] * 12 + (+m[2] - 1) : null; };
@@ -374,7 +387,7 @@ const sameMixes = (a, b) => !!a && !!b && CLASSES.every((k) => Math.abs(num(a[k]
  *   planPayIn?: number|null, spareInvested?: boolean, pensionNow?: object|null, payIn?: object|null }} o  `payIn`: (F2) what goes in
  *   this year (src/reading/payInNow.js payInThisYearOf), for the words beside the plan's pay-in
  */
-export function movingOf(plan, { now, settings = null, ladder = null, yields = null, bought = null, planPayIn = null, spareInvested = false, pensionNow = null, payIn = null } = {}) {
+export function movingOf(plan, { now, settings = null, ladder = null, yields = null, bought = null, planPayIn = null, spareInvested = false, pensionNow = null, payIn = null, contractYears = null, heldGilts = null } = {}) {
   const s = settings || (plan && plan.stressTool && plan.stressTool.settings) || {};
   const tr = plan && isObj(plan.transition) ? plan.transition : {};
   const strategyId = s.strategyId || 'pots-and-valves';
@@ -421,11 +434,20 @@ export function movingOf(plan, { now, settings = null, ladder = null, yields = n
   const cashYears = ladder && Array.isArray(ladder.years) ? ladder.years.filter((r) => r && r.from === 'cash').map((r) => +r.Y).filter(Number.isFinite) : [];
   if (ladder && yields && Number.isFinite(+yields.real)) {
     const todayIso = monthOfDate(now) + '-' + String(now.getDate()).padStart(2, '0');
-    const rows = ladderYearsOf(ladder, { todayIso });
+    // (F2) the years the plan pays by contract, as its document's year-by-year table has them (`contractYears`, when there is
+    // one), each priced at its own year: a year beyond the longest gilt used to take that gilt's end date, so every such gap
+    // cost the same today
+    const by = Array.isArray(contractYears) ? new Set(contractYears.map(Number)) : null;
+    const rows = ladderYearsOf(ladder, { todayIso }).filter((r) => !by || by.has(r.Y)).map((r) => ({ ...r, yearsAway: Math.max(0, yearsBetween(todayIso, r.Y + '-03-31')) }));
     if (rows.length) {
-      const f = ladderFunding(rows, isObj(tr.funded) ? tr.funded : {}, { y: +yields.real });
+      const typed = isObj(tr.funded) && Object.keys(tr.funded).length > 0;
+      // (F2) nothing typed: the gilts held count as the Review counts them (HeldForTest.heldForTestOf, the margin of
+      // HeldAgainstPlan.js): within the margin of the plan's gilts, or above them, every year paid; below, each year that share
+      const held = heldSharesOf(heldGilts);
+      const pays = typed ? tr.funded : held ? Object.fromEntries(rows.map((r) => [r.Y, r.need * held.share])) : {};
+      const f = ladderFunding(rows, pays, { y: +yields.real });
       const budget = rungMoney || 0;
-      funding = { ...f, y: +yields.real, budget, orders: fundingOrders(f.rows.filter((r) => !r.funded), budget), cashYears, typed: isObj(tr.funded) && Object.keys(tr.funded).length > 0 };
+      funding = { ...f, y: +yields.real, budget, orders: fundingOrders(f.rows.filter((r) => !r.funded), budget), cashYears, typed, ...(!typed && held ? { held } : {}) };
     }
   }
   return {

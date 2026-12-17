@@ -32,6 +32,7 @@ import { effectiveStressSettings } from './services/PlanReading.js';
 import { todayOf } from './reading/clock.js';
 import { taxFreeShareOf } from './services/BeforeTax.js';
 import { spStartOf, spYearlyOf, spPlanYearsOf } from './services/StatePensionStart.js';
+import { isListedGilt } from './reading/heldGilts.js';
 
 export const TOOL_IDS = ['budget', 'stress', 'strategies', 'decision', 'accumulation', 'household'];
 export const TOOL_LABELS = {
@@ -86,7 +87,81 @@ function inDrawingYears(sc) {
 
 export const RELEASES = [
   {
-    version: '7.35.0', date: '2026-12-17', engineVersion: ENGINE_VERSION,
+    version: '7.36.0', date: '2026-12-17', engineVersion: ENGINE_VERSION,
+    title: 'Your own list of holdings: each gilt counted in the year it pays',
+    summary: 'Your list of what you hold is back, on the Moving tab, and you can change it on a locked plan. Where it names gilts, a gilt ladder plan is now tested gilt by gilt: each gilt counts for the tax year after it ends, and money it pays above that year’s need is kept for the years after, never spent earlier. A new table shows what pays each year from what you hold, and the years no gilt pays. Some plans’ figures move because of this: gilt ladder plans in their drawing years with a list that names gilts, and plans whose latest month was recorded with its payment already made.',
+    changes: [
+      'Your list of what you hold is shown again on Moving, by account, and you can change it there, on a locked plan too. Each gilt shows the tax year its money counts for.',
+      'A gilt ladder plan tested on what you hold, where your list names gilts: each gilt counts for the first tax year that starts after it ends, and its interest in the years it is paid. Money above a year’s need is kept for the years after. No gilt’s money is used before its year, and a gilt that ends before your plan’s first ladder year counts for that year.',
+      '“What you hold, year by year”, on the Stress tester and Moving: what each year takes from your pension and what pays it, whether your gilts that year, money they paid earlier, your cash, or selling other holdings. Your plan’s own ladder sits under its own title, as the plan’s.',
+      'The years before your first gilt are set out in pounds: what your plan takes, what your cash and your gilts’ interest pay, what is left to come from selling your other holdings, what those are worth today, and the difference.',
+      'You can say how each holding on your list is counted (like world shares, one company’s shares, very volatile, or like gold) and which pension account it is in. An ISA on your list is counted as your list holds it.',
+      'A fixed-interest gilt that ends before your plan’s first ladder year is counted with your cash for the years before it, and the page says the day it ends.',
+      'An ISA your plan keeps aside shows the newest figure you have given on every page, said as kept aside.',
+      'Pasting a platform’s export reads each gilt by the SEDOL in its name and each share by its exchange ticker, and asks about a share as one company’s shares first.',
+      'Where your gilts are counted from a total and are worth more than your plan’s ladder, the Review says plainly that the rest is counted as money that can be spent now, and that a list counts each gilt in its own year.',
+      'A saved State Pension date is said with your age on that day, in years and months, on Settings, the life line and the income that comes in anyway.',
+      'Every locked plan’s month in a tax year is said in that year’s money on History, Monthly Entry and the Review, and History says which price rises were assumed.',
+      'When months of a tax year have gone by with no record, every page says a gilt ladder’s month as the year over its twelve payments. Monthly Entry adds what each month left would take if nothing was taken in those months.'
+    ],
+    corrections: [
+      'The Stress tester’s ladder table showed your plan’s own ladder, with “Cash set aside” and a rung for every year, as if it were what you hold.',
+      'A month recorded with “This month’s payment has already been made” was charged that month again by the test, and the month before it could be called unrecorded.',
+      'An ISA your plan keeps aside was shown at the plan’s old figure when you had recorded a newer one.',
+      'A small difference between your platform’s gilt prices and ours could be counted as other bonds and sold.',
+      '“Your pension by class” could name an older month than the table above it.',
+      'Settings’ Save could change the yearly State Pension figure your plan counts when nothing had been typed.',
+      'Moving could say your gilts were a share of your plan’s ladder that the test itself did not use.',
+      'Rules a plan follows were written as orders. They are now told.'
+    ],
+    effects: {
+      budget: [],
+      stress: [
+        'Gilt ladder plans in their drawing years with a saved list that names gilts: the test counts each gilt in its own year. The chance and what is left can move either way. Where gilts are held beyond what the ladder needs, their money is no longer counted as money that can be spent now, so the chance can fall.',
+        'Plans whose latest month was recorded with its payment already made: the test charges one month less this tax year, so the chance can rise a little.',
+        'Every other plan: no figure changes.'
+      ],
+      strategies: [],
+      decision: [
+        'No recorded month changes.',
+        'On Pots & Valves and Buckets in order, History’s plan figure for a month is now your plan document’s year in that year’s money, using the price rises you entered. It can differ from what History showed before.'
+      ],
+      accumulation: [],
+      household: ['A linked plan that moves for one of the reasons above moves the household’s figures with it.']
+    },
+    actions: [
+      'If you hold a gilt ladder, you can open Moving to see your list, the year each gilt counts for, and what pays each year.',
+      'If you saved a list of what you hold before, you can check on Moving that it is still what you hold, and say how each holding is counted.'
+    ],
+    notes: [
+      'Still being put right: “Are you paying in enough?” rounds a State Pension age given in years and months up to the next whole year. On a strategy’s result card a saved State Pension date is still said with the age you reach in that tax year. On Pots & Valves and Buckets in order your list’s “counted as” is not used yet. A pension expected to move in, entered as a lump sum on a gilt ladder plan, is still counted as that year’s income. A fixed-interest gilt that ends this tax year is counted with your cash from the start of the year, and the page says so.'
+    ],
+    affects(scenario) {
+      const sc = scenario && typeof scenario === 'object' ? scenario : {};
+      const out = [];
+      let ss = {};
+      const now = todayOf();
+      try { ss = effectiveStressSettings(sc, { now }) || {}; } catch { ss = sc.stressTool && sc.stressTool.settings && typeof sc.stressTool.settings === 'object' ? sc.stressTool.settings : {}; }
+      const h = sc.decisionTool && Array.isArray(sc.decisionTool.history) ? sc.decisionTool.history : [];
+      const lines = sc.holdings && Array.isArray(sc.holdings.lines) ? sc.holdings.lines.filter((l) => l && typeof l === 'object') : [];
+      try {
+        const gilts = lines.some((l) => isListedGilt(l));
+        if (['full-il-gilt', 'gilt-rotation'].includes(ss.strategyId) && gilts && inDrawingYears(sc)) out.push('This plan is a gilt ladder with a saved list that names gilts: its test now counts each gilt in the year it pays, so its chance can move. You can see the years on Moving.');
+        else if (lines.length) out.push('This plan has a saved list of what you hold: it is shown again on Moving, where you can change it.');
+      } catch { /* not said */ }
+      try {
+        const dated = h.filter((r) => r && typeof r === 'object' && r.date).sort((a, b) => (String(a.date) < String(b.date) ? -1 : 1));
+        const last = dated[dated.length - 1];
+        if (last && last.paidAhead === true && inDrawingYears(sc)) out.push('This plan’s latest month was recorded with its payment already made: its test no longer charges that month again.');
+      } catch { /* not said */ }
+      try {
+        if (ss.isaDrawdownStrategy === 'hold' && (+ss.isaBalance || 0) > 0 && inDrawingYears(sc)) out.push('This plan keeps its ISA aside: every page now shows the newest ISA figure you have given, said as kept aside.');
+      } catch { /* not said */ }
+      return out;
+    }
+  },
+  {
+    version: '7.35.0', date: '2026-12-17', engineVersion: '6.44.0',
     title: 'Tested on what you hold: Pots & Valves, Buckets, and the day you lock',
     summary: 'Plans on Pots & Valves and Buckets in order are now tested on what your record says you hold, as gilt ladder plans already are. Locking a plan tests it on what you hold too, and the plan document says so. Gold and trend funds are counted in your pension on every page. Some plans’ figures move because of this: the notes below say which plans, and which way.',
     changes: [

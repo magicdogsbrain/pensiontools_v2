@@ -132,7 +132,9 @@ describe('5. past its last tax year', () => {
     const plan = { ...joTaking(), takingNow: { monthly: 3000, rises: 'prices', untilTaxYear: 2029, saidOn: '2026-09-01', writtenAt: '2026-09-01T09:00:00.000Z' } };
     const page = await fresh(plan);
     expect(page.rv.take.kept).toBeTruthy();
-    expect(page.text).toContain('As you hold it and take it: £3,000 a month until 2029/30');
+    // (the one-entry round) kept, what Jo takes is what the page's own test runs on: the row is the plan's amounts beside it
+    expect(page.text).toContain('If you took what your plan sets out');
+    expect(page.text).toContain('You take £3,000 a month before tax from your pension, rising with prices each year, until the end of tax year 2029/30.');
     expect(page.text).toContain('Kept on 1 September 2026. It is tested each time you open this page.');
   }, 300000);
 });

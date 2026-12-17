@@ -25,6 +25,7 @@ import { normaliseHoldings, normaliseKeep, expectedOf } from '../../services/Hol
 import { taxYearLabel, taxYearStartOf } from '../../services/PlanTiming.js';
 import { dateOf, dayWords, monthWords, monthName } from './dates.js';
 import { pounds } from './income.js';
+const recordsOf = (plan) => (plan && plan.decisionTool && Array.isArray(plan.decisionTool.history) ? plan.decisionTool.history : null);
 
 const num = (v) => (Number.isFinite(+v) ? +v : 0);
 const r0 = (v) => Math.round(num(v));
@@ -116,7 +117,7 @@ export function heldLadder(plan, { today, life, reading = null } = {}) {
   const firstY = Math.max(thisTY, num(T.firstTaxYear) || thisTY);
   const cashRows = Object.keys(needs).map(Number).filter((Y) => needs[Y].from === 'cash' && Y >= firstY).sort((a, b) => a - b).map((Y) => {
     const thisYear = running && Y === thisTY;
-    const monthsLeft = thisYear ? monthsLeftInTaxYear(now) : 12;
+    const monthsLeft = thisYear ? monthsLeftInTaxYear(now, recordsOf(plan)) : 12;   // the one count, which knows a month paid ahead
     const full = num(needs[Y].need);
     // (a ladder's part first year holds its own months: its need is for those, so the months to come are at its own rate)
     return { Y, need: thisYear ? full * shareStillToCome(needs[Y], monthsLeft) : full, monthsLeft, thisYear, paidBy: full <= 0 ? paidByOf(doc, Y) : null };

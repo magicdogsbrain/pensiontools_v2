@@ -50,6 +50,7 @@ import { moneyK, money } from '../../reading/format.js';
 import { yearTablesText } from '../../reading/yearTable.js';
 import { tryIncomeStartOf, tryIncomeYearOf } from '../../reading/tryIncome.js';
 import { YEAR_COLUMNS, FLOOR_COLUMNS } from '../../reading/labels.js';
+import { paidFromOf } from '../../reading/paymentsLeft.js';
 
 export { applyPatch };
 
@@ -627,9 +628,10 @@ export function tryPotFromRecord(plan, { today }) {
   const whence = (x) => ({ source: x.source === 'holdings' || x.source === 'typed' ? 'hold' : 'record', month: monthWordsOf(x.asOf) });
   // a record dated after today's month (made with "this month's payment has already been made"): the year in progress pays
   // from that record's month (`ahead`, 'YYYY-MM'; services/FromHere.js fromHereStartOf)
+  // (the one count of the payments still to come, src/reading/paymentsLeft.js: from the newest record marked paid ahead)
   const d = dateOf(today);
-  const ym = String(pension.asOf).slice(0, 7), todayYm = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
-  const ahead = pension.source === 'record' && /^\d{4}-\d{2}$/.test(ym) && ym > todayYm ? ym : null;
+  const from = paidFromOf(plan.decisionTool && plan.decisionTool.history, d), todayYm = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  const ahead = pension.source === 'record' && from && from > todayYm ? from : null;
   return { pension: { value: r0(+pension.value), ...whence(pension), ...(ahead ? { ahead } : {}) }, isa: isa ? { value: r0(+isa.value), ...whence(isa), ...(isa === aside ? { keptAside: true } : {}) } : null };
 }
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];

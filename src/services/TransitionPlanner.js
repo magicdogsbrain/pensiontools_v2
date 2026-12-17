@@ -18,6 +18,7 @@ import { tagPortfolio } from './PortfolioTagger.js';
 import { normaliseKeep } from './HoldingsRecord.js';
 import { giltOfName, couponOfName, maturityOfName, ilWords } from './GiltName.js';
 import { taxYearLabel, taxYearStartOf } from './PlanTiming.js';
+import { paymentsLeftOf } from '../reading/paymentsLeft.js';
 // the old ledger's gilt list (7.15.0: the planner's screens no longer read the ledger; it goes in the clean-up release)
 import bundledGilts from '../data/giltsSnapshot.js';
 const activeGiltsFile = () => bundledGilts;
@@ -183,12 +184,14 @@ function isConventional(h) {
   return !!(h && (h.gilt || r.kind === 'gilt')) && /treasury|gilt/i.test(String(h.name || ''));
 }
 
-/** Months of the tax year still to come on `today`, this one included (November: November to March, 5; 1–5 April: 1). */
-export function monthsLeftInTaxYear(today) {
+/**
+ * Months of the tax year still to come on `today`, this one included (November: November to March, 5; 1–5 April: 1): the one
+ * count (src/reading/paymentsLeft.js), from a record's month where the plan's records (`records`, the Decision history) hold one
+ * made with "this month's payment has already been made".
+ */
+export function monthsLeftInTaxYear(today, records = null) {
   const d = today instanceof Date ? today : new Date(String(today).slice(0, 10) + 'T12:00:00');
-  const m = d.getMonth() + 1;
-  if (m === 4 && d.getDate() < 6) return 1;
-  return m >= 4 ? 16 - m : 4 - m;
+  return paymentsLeftOf(taxYearStartOf(d), d, records);
 }
 
 const INFLATION_FALLBACK = 0.03;

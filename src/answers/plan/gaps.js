@@ -36,9 +36,10 @@ const addMonths = (ymKey, k) => { const [y, m] = ymKey.split('-').map(Number); c
 const monthOfDate = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1);
 
 /** Months of the tax year still to come, this one included (November: November to March, 5) — the diff's own count. */
-export function monthsLeftInTaxYear(today) {
-  return monthsLeftOf(today instanceof Date ? today : dateOf(today));
+export function monthsLeftInTaxYear(today, records = null) {
+  return monthsLeftOf(today instanceof Date ? today : dateOf(today), records);   // the one count, which knows a month paid ahead
 }
+const recordsOf = (plan) => (plan && plan.decisionTool && Array.isArray(plan.decisionTool.history) ? plan.decisionTool.history : null);
 
 const firstYearOf = (T, now) => { const thisTY = taxYearStartOf(now); return Math.max(thisTY, num(T.firstTaxYear) || thisTY); };
 
@@ -108,7 +109,7 @@ export function gapsOf(plan, { today, asKept = false, life, m: given } = {}) {
   for (let Y = firstY; Y <= lastY; Y++) {
     const full = needs[Y] ? num(needs[Y].need) : 0;
     const thisYear = running && Y === thisTY;
-    const monthsLeft = thisYear ? monthsLeftInTaxYear(now) : 12;
+    const monthsLeft = thisYear ? monthsLeftInTaxYear(now, recordsOf(plan)) : 12;
     const need = thisYear ? full * shareStillToCome(needs[Y], monthsLeft) : full;   // a part first year: at its own months' rate
     const from = needs[Y] ? needs[Y].from : null;
     const sIn = standIns.map((s) => { const p = s.perYear.find((x) => x.Y === Y); return p ? { label: s.label, pays: Math.min(r0(p.pays), r0(need)), fixed: s.fixed } : null; }).filter(Boolean);

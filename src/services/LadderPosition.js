@@ -12,6 +12,7 @@
  *   - the next maturity, what it is for, and how long it sits before it is needed
  */
 import { takenThisYearOf } from '../reading/takenThisYear.js';
+import { paymentsLeftOf, paidFromOf, paidAheadOf } from '../reading/paymentsLeft.js';
 import { grossToNet } from './TaxCalculator.js';
 
 /** UK tax year containing `d`: 6 Apr Y – 5 Apr Y+1 returns Y. */
@@ -88,13 +89,20 @@ export function ladderPosition(plan, o = {}) {
   const need = cur ? cur.need : 0;
   const gross = cur ? perYear(cur, cur.gross) : 0;
   const sp = spOf(cur);
-  const monthsLeft = monthsLeftInTaxYear(Y, today);
+  // the payments still to come this tax year: the one count (src/reading/paymentsLeft.js), which knows a record made with "this
+  // month's payment has already been made" — from that record's month, never a month it says is paid; with no records given,
+  // from today's month
+  const recs = Array.isArray(o.records) ? o.records : null;
+  const monthsLeft = recs ? paymentsLeftOf(Y, today, recs) : monthsLeftInTaxYear(Y, today);
+  const fromMonth = recs ? paidFromOf(recs, today) : ymOf(today);
+  const paidAhead = recs ? paidAheadOf(recs, today).filter((m) => inYear(Y, fromMonth)({ date: m })).length : 0;
   // What is still to pay: a figure typed for what was drawn, taken off the need; else the months recorded this tax year
   // before this one, each counted as a month the plan paid (the records are in pounds of their day and the need in today's
   // money, so the count, not their sum, says what share of the year is paid); with neither, the whole need.
   const typed = o.drawnThisYear != null && Number.isFinite(+o.drawnThisYear) ? +o.drawnThisYear : null;
-  const drawn = typed != null ? typed : drawnFromRecords(o.records, Y, ymOf(today));
-  const paidMonths = typed != null ? 0 : recordedMonthsBefore(o.records, Y, ymOf(today));
+  const drawn = typed != null ? typed : drawnFromRecords(o.records, Y, fromMonth);
+  // the months recorded before the payments still to come, and a month the paid-ahead mark says is paid (no record of its own)
+  const paidMonths = typed != null ? 0 : recordedMonthsBefore(o.records, Y, fromMonth) + paidAhead;
   // (7.36.0) each recorded month a twelfth of the year (the plan's month), the months with no record counted as taking nothing
   const remaining = typed != null ? Math.max(0, need - typed) : need * Math.max(monthsLeft, 12 - paidMonths) / 12;
   const potsDay = o.potsDay ? new Date(o.potsDay) : null;
@@ -183,7 +191,7 @@ export function ladderPosition(plan, o = {}) {
   // (7.36.0) months of the year gone by with no record: what each month left would take if nothing was taken in them, as a
   // second sentence of its own (Monthly Entry), never in place of the plan's month
   const noRecord = phase === 'running' && cur && unrecorded > 0 && monthsLeft > 0 && Math.round(leftEach * factor) !== Math.round(monthlyNow)
-    ? `${unrecorded} month${unrecorded === 1 ? '' : 's'} of ${Y}/${String(Y + 1).slice(2)} before ${MONTHS[today.getMonth()]} ${unrecorded === 1 ? 'has' : 'have'} no record: if nothing was taken from your pension in ${unrecorded === 1 ? 'it' : 'them'}, each of the ${monthsLeft} month${monthsLeft === 1 ? '' : 's'} to 5 April ${Y + 1} would take ${fmt(leftEach * factor)} before tax to pay ${paidMonths > 0 ? `what is left of the year’s ${fmt(need * factor)} after the ${paidMonths} month${paidMonths === 1 ? '' : 's'} recorded, ${fmt(remaining * factor)}` : `the year’s ${fmt(need * factor)}`}.`
+    ? `${unrecorded} month${unrecorded === 1 ? '' : 's'} of ${Y}/${String(Y + 1).slice(2)} before ${MONTHS[(+String(fromMonth).slice(5, 7) || today.getMonth() + 1) - 1]} ${unrecorded === 1 ? 'has' : 'have'} no record: if nothing was taken from your pension in ${unrecorded === 1 ? 'it' : 'them'}, each of the ${monthsLeft} month${monthsLeft === 1 ? '' : 's'} to 5 April ${Y + 1} would take ${fmt(leftEach * factor)} before tax to pay ${paidMonths > 0 ? `what is left of the year’s ${fmt(need * factor)} after the ${paidMonths} month${paidMonths === 1 ? '' : 's'} recorded, ${fmt(remaining * factor)}` : `the year’s ${fmt(need * factor)}`}.`
     : null;
 
   return {

@@ -84,8 +84,13 @@ export function firstStepText(d, steps = null) {
   const s0 = d && Array.isArray(d.steps) ? d.steps[0] : null;
   if (!s0) return '—';
   const read = Array.isArray(steps) && steps.length === d.steps.length ? steps[0] : null;
-  return read ? money(read.beforeTax) + ' a year before tax, from age ' + esc(String(s0.fromAge))
-    : gbp(s0.amount) + ' a year from age ' + esc(String(s0.fromAge)) + ', as locked, counted as if every pound were taxed';
+  // (7.36.0) a document locked in a later plan year runs from the age it was locked at: the step is said from then, never from
+  // the age the plan first began at (walk D21), while no later step has begun by then
+  const lockAge = d.pots && +d.pots.asOfPlanYear > 0 && d.strategy && d.strategy.p && +d.strategy.p.startAge > 0 ? Math.round(+d.strategy.p.startAge) : null;
+  const later = lockAge != null && d.steps.slice(1).some((st) => st && +st.fromAge <= lockAge);
+  const from = lockAge != null && lockAge > +s0.fromAge && !later ? lockAge + ', when the plan was locked' : String(s0.fromAge);
+  return read ? money(read.beforeTax) + ' a year before tax, from age ' + esc(from)
+    : gbp(s0.amount) + ' a year from age ' + esc(from) + ', as locked, counted as if every pound were taxed';
 }
 
 /** ', from your record for March 2057' after the pots a document was priced on (7.26.0, `pots.from`); '' on a document written before. */

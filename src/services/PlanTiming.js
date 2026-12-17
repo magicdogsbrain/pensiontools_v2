@@ -577,17 +577,17 @@ export function accessAgeOf(settings, now = new Date()) {
  * The first tax year, from `fromTaxYear` on, in which a person's pension can pay (7.4.1 review): the first whose first day
  * (6 April) finds them at their own minimum pension age (accessAgeOf). Plan years are whole tax years, so the year in which
  * the birthday falls stays closed: a plan never draws in a year that starts with its holder under the age (until the review
- * a year was open when the age was reached by its end, drawing up to a year early). The tax year we are in is read on today
- * instead of its 6 April, since what has passed of it is history: someone who has reached the age draws from now, and someone
- * who has not waits for the next year. Null without an age.
+ * a year was open when the age was reached by its end, drawing up to a year early). (7.36.0, one date) The tax year we are in
+ * is read on its 6 April too, as every other: until then it was read on today, so the year the pension opens moved a year
+ * earlier on the day the age was reached, to a tax year already begun (the plan document as locked kept the later one). Null
+ * without an age.
  * @returns {null | { accessAge: number, opensTaxYear: number }}
  */
 export function pensionOpensOf(settings, fromTaxYear, now = new Date()) {
   const accessAge = accessAgeOf(settings, now);
   if (accessAge == null || !Number.isFinite(+fromTaxYear)) return null;
-  const thisTY = taxYearStartOf(now);
   for (let Y = +fromTaxYear; Y < +fromTaxYear + 100; Y++) {
-    const a = ageOnDate(settings, Y === thisTY ? now : new Date(Y, 3, 6), now);
+    const a = ageOnDate(settings, new Date(Y, 3, 6), now);
     if (a == null) return null;
     if (a >= accessAge) return { accessAge, opensTaxYear: Y };
   }

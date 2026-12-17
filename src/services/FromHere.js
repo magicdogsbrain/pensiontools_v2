@@ -192,5 +192,10 @@ export function howShortOf(r, p) {
 function closedShortOf(p) {
   let c = null;
   try { c = closedOf(p); } catch { c = null; }
-  return c && c.short ? { age: c.age, amount: c.short.perYear, years: c.short.years } : null;
+  // (7.36.0) the run's first tax year (this one, seen from today) left short: what it sets out and what is paid, a month
+  const L = p && p.pensionLock;
+  const u0 = L && Array.isArray(L.unpaid) ? Math.max(0, +L.unpaid[0] || 0) : 0;
+  const m0 = L && Array.isArray(L.months) && +L.months[0] > 0 ? +L.months[0] : 12;
+  const now = u0 > 1 ? { taxYear: L.fromTaxYear, short: u0 / m0, paid: Math.max(0, +(L.paid && L.paid[0]) || 0) / m0 } : null;
+  return c && c.short ? { age: c.age, amount: c.short.perYear, years: c.short.years, ...(now ? { now } : {}) } : null;
 }

@@ -573,28 +573,28 @@
           "count": 9
         },
         "runOutAge": 100,
-        "weighted": 0.9430518430192023,
+        "weighted": 0.9495422918349504,
         "levels": {
           "careful": {
-            "monthly": 3480,
-            "yearly": 41760,
-            "weighted": 0.9523318013176322,
+            "monthly": 3490,
+            "yearly": 41880,
+            "weighted": 0.9557773132342845,
             "fixedAge": 0.9
           },
           "balanced": {
-            "monthly": 3600,
-            "yearly": 43200,
-            "weighted": 0.9037361244671047,
+            "monthly": 3620,
+            "yearly": 43440,
+            "weighted": 0.903667705366388,
             "fixedAge": 0.825
           },
           "bold": {
-            "monthly": 4040,
-            "yearly": 48480,
-            "weighted": 0.7070538823027164,
+            "monthly": 4060,
+            "yearly": 48720,
+            "weighted": 0.7057399737648666,
             "fixedAge": 0.6
           }
         },
-        "spare": 100,
+        "spare": 120,
         "potAtStop": {
           "careful": 1010000,
           "middling": 1010000,
@@ -630,7 +630,7 @@
         "phases": null,
         "oneMoreYear": {
           "toAge": 56,
-          "extraMonthly": 110,
+          "extraMonthly": 90,
           "lastedFrom": 0.9,
           "lastedTo": 0.95,
           "runOutFrom": 100,
@@ -2200,7 +2200,7 @@
       "chart": [
         {
           "id": "a.chart.row",
-          "text": "Your partner stopping at 55, you could spend about £3,600 a month; £3,500 a month lasted in 9 futures out of 10.",
+          "text": "Your partner stopping at 55, you could spend about £3,620 a month; £3,500 a month lasted in 9 futures out of 10.",
           "parts": [
             "Your partner stopping at ",
             {

@@ -9,7 +9,7 @@
  *   ladderRowWords(row, rv)   the words of one row of "Other amounts"
  *   levelWords(lv, rv)        the words of one level of sureness
  */
-import { inShortOf, monthWords, dayWords, monthsAt, LEVELS, testWordsOf, saverSentenceOf, roundMoney, paysRecordWords } from '../services/Review.js';
+import { inShortOf, monthWords, dayWords, monthsAt, LEVELS, testWordsOf, saverSentenceOf, roundMoney, paysRecordWords, closedNowWords } from '../services/Review.js';
 import { countSentenceOf, yearsPaidWords, closedShortWords, shortTimingWords, cannotRowWords, howShortWords } from './fromHereView.js';
 import { pctText, CHANCE_BARS, chancePct, leftText } from '../services/OneAnswer.js';
 import { barChartSvg, lineChartSvg, linesChartSvg } from './lineChart.js';
@@ -884,7 +884,9 @@ function takeSection(rv) {
   if (!P || P.monthAfterTax == null) return '';
   const R0 = P.record && P.record.net > 0 ? P.record : null;
   const Y = P.year ? monthsAt(P, 1) : null;
-  let h = lead(R0 ? paysRecordWords(P) : Y ? 'In ' + Y.year + ' the plan pays ' + pounds(Y.after) + ' a month after tax.' : P.started ? 'This year the plan pays ' + pounds(P.monthAfterTax) + ' a month after tax.' : 'From age ' + P.fromAge + ' the plan pays ' + pounds(P.monthAfterTax) + ' a month after tax, in today\'s money.', ' data-rv-pays="1"');
+  // (7.36.0) a year the pension cannot be touched and the other savings cannot pay: said so, never "the plan pays" it
+  const N = R0 || !P.started ? '' : closedNowWords(rv.lasts);
+  let h = lead(R0 ? paysRecordWords(P) : N ? N : Y ? 'In ' + Y.year + ' the plan pays ' + pounds(Y.after) + ' a month after tax.' : P.started ? 'This year the plan pays ' + pounds(P.monthAfterTax) + ' a month after tax.' : 'From age ' + P.fromAge + ' the plan pays ' + pounds(P.monthAfterTax) + ' a month after tax, in today\'s money.', ' data-rv-pays="1"');
   // (7.36.0) the step is all the income together; History's Plan vs actual and the month's own page say the month from the
   // pension alone: each says which, so the two are never read as two figures for one thing
   const STEP_ALL = ' The income step counts all your income together: your pension with the State Pension and any other income. History and Monthly Entry say the month from your pension alone.';

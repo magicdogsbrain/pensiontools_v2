@@ -147,12 +147,24 @@ function payersWords(facts) {
   return 'your ' + (items.length === 1 ? items[0] : items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1]);
 }
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+/**
+ * (7.36.0) Why no amount a month lasts, when a pension cannot be touched at the stop (result.outside, the years before it
+ * opens): " Before 57 your pension cannot be touched, and your ISA and savings cannot pay the years from 55 until then." For a
+ * couple, without the age. [] otherwise.
+ */
+function noAmountWhy(result, facts) {
+  const o = result && result.outside;
+  if (!o || !(+o.untilAge > 0)) return [];
+  const what = facts.anySavings ? 'your ISA and savings cannot pay ' : 'there is no ISA or savings to pay ';
+  if (facts.couple) return [' No pension can be touched at the stop, and ', what, 'the years until one can.'];
+  return [' Before ', F(o.untilAge), ' your pension cannot be touched, and ', what, 'the years from ', A('stop.age'), ' until then.'];
+}
 /** " Paying in as now, about £1,460 a month from 60 lasted in 9 futures out of 10." — or that no amount did. */
-const carefulNowParts = (result, p = false) => (result.monthlyIfShort > 0
+const carefulNowParts = (result, p = false, facts = {}) => (result.monthlyIfShort > 0
   // (with a spending shape the figure is the start, and the later steps go with it: spending-shape.md 6.4)
   ? [' Paying in as now, about ', M('monthlyIfShort'), p ? ' a month from when your partner stops at ' : ' a month from ', A('stop.age'),
     ...nineP(shapeMoves(result.spendShape) ? ', with the later steps in proportion, lasted in ' : ' lasted in '), '.']
-  : [p ? ' Paying in as now, no amount a month from when your partner stops at ' : ' Paying in as now, no amount a month from ', A('stop.age'), ...nineP(' lasted in '), '.']);
+  : [p ? ' Paying in as now, no amount a month from when your partner stops at ' : ' Paying in as now, no amount a month from ', A('stop.age'), ...nineP(' lasted in '), '.', ...noAmountWhy(result, facts)]);
 
 /**
  * The sentences, from the result only (the facts carry no figure the result does not hold).
@@ -199,7 +211,7 @@ export function sentencesFor(result, facts) {
       '. Stopping later or spending less changes that: the ways to make it fit are below.']);
     out.line = out.none;
     out.bad = S('b.bad.none', [...BAD, ', ', nowParts(result), ' as now, your money runs out ', c ? ['when the younger of you is ', A('wholeLife.runOutAge')] : ['at ', A('wholeLife.runOutAge')],
-      '.', ...carefulNowParts(result, p)]);
+      '.', ...carefulNowParts(result, p, facts)]);
   } else if (zero) {
     // no pension pot is needed: the savings (and the State Pension) pay for it. Whether that is on course is the
     // verdict's to say (verdictSentences, above everything): this block says what pays.
@@ -246,7 +258,7 @@ export function sentencesFor(result, facts) {
       // while saving and a bad case once stopped are rarely the same future, so "£133,000 short of it" was two cautions
       // added together, and contradicted the pay-in (the reviewers' finding, 1 Oct 2026; the guide sentence below says so)
       out.bad = S('b.bad', [...BAD, ', ', nowParts(result), ' as now gets ', pensionsWord, ' to about ', P('potAtStop.now.careful'), ...byStop, '.',
-        ...carefulNowParts(result, p)]);
+        ...carefulNowParts(result, p, facts)]);
     }
     // what the number is, and why the pay-in — not the number — is the answer
     out.guide = S('b.guide', ['The pot is a guide. A bad case while you are saving and a bad case once you have stopped are rarely the same future, so what you pay in is tried on each whole future, from now ',
@@ -745,7 +757,7 @@ function verdictSentences(result, facts) {
     ? S('b.verdict.income', [...nineP('To last in '), band === 'yes' ? '' : ' paying in as now', ', you could spend ', M('income.bad'), fromStop, atStart,
       includes, short, '.'])
     : S('b.verdict.income.none', ['Paying in as now, no amount', fromStop, ...nineP(' lasted in '), includes,
-      band !== 'yes' && result.gap.month > 0 ? ['; that is ', M('gap.month'), ' a month (', M('gap.year'), ' a year) less than you want'] : '', '.']);
+      band !== 'yes' && result.gap.month > 0 ? ['; that is ', M('gap.month'), ' a month (', M('gap.year'), ' a year) less than you want'] : '', '.', ...noAmountWhy(result, facts)]);
 
   // what comes in anyway, once it has all started, more than that figure: said after it (shared/spans.js)
   const lastPhase = Array.isArray(result.phases) && result.phases.length ? result.phases[result.phases.length - 1] : null;

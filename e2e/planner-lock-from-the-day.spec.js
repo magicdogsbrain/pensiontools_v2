@@ -4,15 +4,17 @@
  * the full index-linked gilt ladder, £24,000 a year, her first tax year 2026/27 under way, April to November recorded, what her
  * pension holds said that morning, not locked.
  *
- *   - Kim locks from Stress tester → Settings: not refused; the plan document says what it priced ("Priced on 14 December 2026
- *     for the 4 payments left in 2026/27 and the 27 years after.") and its table says the first row is part of 2026/27, with
- *     what her records show was taken before
+ *   - Kim locks from Stress tester → Settings: not refused; the plan document says what it tested, on what she said she holds
+ *     ("Tested on 14 December 2026 for the 4 payments left in 2026/27 and the 27 years after.") and its table says the first row
+ *     is part of 2026/27, with what her records show was taken before
  *   - the card "What you hold today" on Settings: what it reads and from where; she says what she holds; one write of the
  *     statement alone, every record, the Decision settings and the plan document byte for byte as before
  *   - the Review's block reads the statement with its day; its link opens the card
  *   - December recorded: the month says the plan pays £2,000 a month, 4 payments in 2026/27, the cash years to 2028/29 — as the
  *     document does
- *   - the same plan with less in the pension: the lock is refused in the one sentence every page says it in; nothing written
+ *   - the same plan with less in the pension, which she says is all in gilts: her plan's ladder costs more than her pension at
+ *     her plan's yield, but what she holds is all of it at the day's prices, so the lock is not refused (the lock on what is
+ *     held); the document leads with the count on what she held, then the count if she held what her plan holds
  * Each page's text is saved to LOCK_TEXT_DIR when it is set, to be read by a person. No sideways scroll. Firebase is never
  * reached (`outside: 'block'`).
  */
@@ -56,7 +58,7 @@ const toReview = async (page) => {
   await expect(page.locator('#reviewBody [data-rv="where"]')).toBeVisible({ timeout: 60_000 * CI_FACTOR });
 };
 
-const PRICED = 'Priced on 14 December 2026 for the 4 payments left in 2026/27 and the 27 years after.';
+const PRICED = 'Tested on 14 December 2026 for the 4 payments left in 2026/27 and the 27 years after.';
 const PART_YEAR = 'The first row is part of 2026/27: the 4 months from December 2026 to March 2027. Before then, your records show £16,000 taken from your pension before tax in 2026/27, in the 8 months recorded.';
 
 test.describe('A lock priced from the day it is made; what you hold said on a locked plan', () => {
@@ -148,20 +150,27 @@ test.describe('A lock priced from the day it is made; what you hold said on a lo
     });
   });
 
-  test('the same plan with less in the pension: refused in the one sentence; nothing written', async ({ page }) => {
+  test('the same plan with less in the pension, all of it said held in gilts: locked; the document leads with what she held', async ({ page }) => {
     test.setTimeout(300_000);
     await page.clock.setFixedTime(new Date(NOW));
     const short = { ...read('lock-kim-december-short'), isActive: true };
     await plantPlan(page, short, 'about');
-    const before = await stored(page, short.id);
     await expect(page.locator('#ssLockBtn')).toBeVisible({ timeout: 45_000 });
     await page.locator('#ssLockBtn').click();
     await page.getByRole('button', { name: 'Lock the plan', exact: true }).click();
-    const words = 'Your plan was not locked. ' + lockCannotWords({ reason: 'it costs £534,602 — £14,602 more than the pot' });   // 7.34.0: what is missing and where to enter it
-    await expect(page.getByText(words)).toBeVisible({ timeout: 120_000 * CI_FACTOR });
-    await save(page, 'kim-short-refused');
+    await expect(page.locator('.pd-where')).toBeVisible({ timeout: 120_000 * CI_FACTOR });
+    // (the lock on what is held) not refused: the refusal's words are not said; the document says what she held, both counts
+    await expect(page.getByText('Your plan was not locked.' + ' ' + lockCannotWords({ reason: 'it costs £534,602 — £14,602 more than the pot' }))).toHaveCount(0);
+    await expect(page.locator('[data-held-at-lock-count]')).toHaveText('Tested on what you held on 14 December 2026, the plan pays in full for all 28 years, to age 92.');
+    await expect(page.locator('[data-held-at-lock-plan]')).toHaveText('If you held what your plan holds: at your plan’s yield its ladder costs £534,602, £14,602 more than the £520,000 it was tested on, so that test could not be run; the count on what you held is above.');
+    await expect(page.locator('[data-held-share]')).toHaveText('That is all of your plan’s ladder.');
+    await expect(page.locator('[data-priced-day]')).toHaveText(PRICED);
+    const body = await page.locator('body').innerText();
+    expect(body).not.toMatch(/cost .* more than its pots/);
+    await save(page, 'kim-short-locked');
     await noSideways(page);
-    const after = await stored(page, short.id);
-    expect(JSON.stringify(after)).toBe(JSON.stringify(before));
+    const s = await stored(page, short.id);
+    expect(s.decisionTool.settings.locked).toBe(true);
+    expect(s.planDocument.heldAtLock).toMatchObject({ on: '2026-12-14', byKind: { bonds: 500000, cash: 20000, shares: 0, other: 0 }, ladder: { share: 1, toHoldAll: 0 } });
   });
 });

@@ -27,6 +27,7 @@ import { yearTakenOf } from '../../reading/income.js';
 import { monthsOf } from '../../services/PaidYear.js';
 import { potsAsOfWords, startedAtLock, pricedWholeFirstYear } from '../../reading/drawingToday.js';
 import { pricedWords, pricedTableWords } from '../../reading/lockFromToday.js';
+import { heldAtLockOn, heldLeadHtml, heldLadderHtml, heldKindsHtml } from '../heldAtLockView.js';
 import { FACT, factId } from '../../reading/facts.js';
 import { GUARDRAIL_FACTS, TAKEN_FACTS, PLAN_MIX_SLOTS, POT_FROM_FIND, sentenceHtml } from '../../reading/sentenceMarks.js';
 import { planYearSentence, stepSentence, ladderSentence, potSentence, WHERE_KEYS, stepKeysOf, STEP_FINDS } from '../../reading/where.js';
@@ -107,7 +108,7 @@ export function planDocumentHeaderHtml(doc, r = {}) {
   return '<div class="rpt-header"><h1>Plan document — ' + esc(d.planName || 'My plan') + '</h1>'
     + '<div class="rpt-sub">Locked ' + markFact('lock.date', esc(dayWords(d.lockedAt) || dateGB(d.lockedAt))) + (d.createdAt && d.createdAt !== d.lockedAt ? ' · document created ' + esc(dateGB(d.createdAt)) : '') + ' · PensionTools v' + esc(d.appVersion || '') + ', engine ' + esc(d.engineVersion || '') + '</div>'
     + '<table class="rpt-meta"><tr><td>Strategy</td><td>' + (strategyNameOf(d.strategy) ? markFact('way.name', esc(strategyNameOf(d.strategy))) : '—') + '</td><td>' + (startedAtLock(d) ? 'Plan started' : 'Plan starts') + '</td><td>' + esc(d.decisionRun?.year0 || '—') + (asOf ? ' (locked in plan year ' + asOf.planYear + ')' : '') + '</td></tr>'
-    + '<tr><td>Priced on</td><td>' + gbp(d.pots?.sipp) + (d.pots?.isa ? (d.pots.isaPolicy === 'hold' ? ', ISA ' + gbp(d.pots.isa) + ' held aside' : ' + ISA ' + gbp(d.pots.isa)) : '') + (d.pots?.gia ? ' + GIA ' + gbp(d.pots.gia) : '') + pricedFromText(d) + '</td><td>First step</td><td>' + firstStepText(d, r && r.steps) + '</td></tr></table></div>';
+    + '<tr><td>' + (heldAtLockOn(d) ? 'Tested on' : 'Priced on') + '</td><td>' + gbp(d.pots?.sipp) + (d.pots?.isa ? (d.pots.isaPolicy === 'hold' ? ', ISA ' + gbp(d.pots.isa) + ' held aside' : ' + ISA ' + gbp(d.pots.isa)) : '') + (d.pots?.gia ? ' + GIA ' + gbp(d.pots.gia) : '') + pricedFromText(d) + '</td><td>First step</td><td>' + firstStepText(d, r && r.steps) + '</td></tr></table></div>';
 }
 
 const fmtPct = (v) => String(Math.round((+v || 0) * 100) / 100);
@@ -136,7 +137,8 @@ export function holdingsAtLockHtml(doc) {
   const day = (v) => { const s = String(v || '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null; };
   const dayGB = (s) => new Date(s + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   const lockDay = day(doc && doc.lockedAt), recDay = day(H && H.updatedAt);
-  const title = lockDay && recDay && recDay > lockDay ? 'Your saved list (recorded ' + dayGB(recDay) + ', after the plan was locked on ' + dayGB(lockDay) + ')' : 'What you held when the plan was locked';
+  // (a document that records what was held by kind says that first: this is then the saved list, named as what it is)
+  const title = lockDay && recDay && recDay > lockDay ? 'Your saved list (recorded ' + dayGB(recDay) + ', after the plan was locked on ' + dayGB(lockDay) + ')' : heldAtLockOn(doc) ? 'Your saved list of holdings when the plan was locked' : 'What you held when the plan was locked';
   let h = '<div class="section-title" style="font-size:13px;margin-top:10px;">' + esc(title) + '</div>';
   if (!H) return h + '<p class="hint">This document was written before holdings were recorded separately from the funds a strategy is tested on. Refresh the plan document to add them.</p>';
   const lines = Array.isArray(H.lines) ? H.lines : [];
@@ -258,7 +260,7 @@ export function planDocumentHtml(doc, r = {}) {
     // from that day at that plan year's figures (PlanFromToday.js, "The run's years") — said here, where the years are read.
     const asOf = potsAsOfWords(d);
     tl += '<div class="section-title" style="font-size:13px;margin-top:10px;">Year by year</div>' + table(head, rows)
-      + '<p class="hint">' + (share == null ? 'Income as locked is the total for the year in today\'s money, counted as if every pound were taxed.' : 'Income before tax is what is taken in the year (a part year: its months, from the month the plan starts to March), in today\'s money, with a tax-free part taken as the plan takes it.') + ' "From the market" is the median future\'s contribution over and above the guaranteed layers' + (anyContract ? ' and the rungs bought by contract' : '') + '.'
+      + '<p class="hint">' + (share == null ? 'Income as locked is the total for the year in today\'s money, counted as if every pound were taxed.' : 'Income before tax is what is taken in the year (a part year: its months, from the month the plan starts to March), in today\'s money, with a tax-free part taken as the plan takes it.') + ' "From the market" is the median future\'s contribution over and above the guaranteed layers' + (anyContract ? (heldAtLockOn(d) ? ' and the rungs of your plan’s ladder' : ' and the rungs bought by contract') : '') + '.'
       + (rot ? ' ' + esc(rot.words) : '')
       + (pricedTableWords(d) ? ' ' + esc(pricedTableWords(d)) : '')
       + (asOf ? ' The plan was locked in plan year ' + asOf.planYear + ', on the pots as they stood in ' + esc(asOf.month) + ': plan year ' + asOf.planYear + ' here is the twelve months from that month, at plan year ' + asOf.planYear + '\'s figures, and each later year the twelve months after it. The years marked "lived" had already been lived: they show the plan\'s own figures, and nothing was run or bought for them.' : '')
@@ -268,25 +270,32 @@ export function planDocumentHtml(doc, r = {}) {
 
   // Strategy
   let st = '';
+  // a document that records what was held when it was locked (src/reading/heldAtLock.js): the count on what was held first (the
+  // one every page gave that day), then the count if what was held were what the plan holds; the card is the plan's own test
+  const HL = heldAtLockOn(d);
+  if (HL) st += heldLeadHtml(d);
   if (r.strategyCard && d.strategy?.r && d.strategy?.p) {
     // 7.8.0: the definition it was locked under (PlanDocument.definitionOf: its own success, else the one before 7.8.0), and one line from it;
     // the card is the record as locked: only its own marks (doc.*) stay, never today's ids (its left, worst 12 months, ages)
-    try { st = asRecord(r.strategyCard(d.strategy.r, d.strategy.p, { compact: true, definition: definitionOf(d) })) + successLineHtml(d); } catch (e) { st = '<p class="hint">The strategy result could not be drawn from the stored document (' + esc(e.message) + ').</p>'; }
-  } else if (d.strategy) {
+    try { st += asRecord(r.strategyCard(d.strategy.r, d.strategy.p, { compact: true, definition: definitionOf(d), ...(HL ? { heldAtLock: true } : {}) })) + successLineHtml(d); } catch (e) { st += '<p class="hint">The strategy result could not be drawn from the stored document (' + esc(e.message) + ').</p>'; }
+  } else if (d.strategy && !HL) {
     const rr = d.strategy.r || {};
     st = '<p><strong>' + esc(strategyNameOf(d.strategy)) + '</strong>' + (rr.ruin ? ' — ran out or was cut in ' + esc(pctShare(+rr.ruin.mc || 0, 1)) + ' of simulated futures; income guaranteed: ' + esc(guaranteeSaid(rr, d.strategy.p) || '—') + '.' : '.') + '</p>';
   }
+  // the plan's ladder and what was held against it: the list of gilts on such a document (the card lists none)
+  if (HL) st += heldLadderHtml(d, { yields: d.strategy && d.strategy.p ? { real: d.strategy.p.ladderYield, realFrom: d.strategy.p.ladderYieldFrom } : null });
   // 7.19.0: a document written again after a change of the way of drawing or the mix says so
-  h += section('2. Strategy — ' + strategyNameOf(d.strategy), st, { sub: d.changedAt ? 'the verdict, the cones, and the shopping list as worked out on ' + dateGB(d.changedAt) + ', when the way of drawing or the mix last changed' : 'the verdict, the cones, and the shopping list as they stood at lock' });
+  h += section('2. Strategy — ' + strategyNameOf(d.strategy), st, { sub: d.changedAt ? 'the verdict, the cones, and the shopping list as worked out on ' + dateGB(d.changedAt) + ', when the way of drawing or the mix last changed' : HL ? 'the test on what you held, the test if you held what your plan holds, and what your plan’s ladder cost, as they stood at lock' : 'the verdict, the cones, and the shopping list as they stood at lock' });
 
   // Portfolio: what you HELD (the holdings record) first; then the pots and funds the strategy was TESTED on —
   // the two are different things and the document never presents the second as the first (6.13.0).
-  let pf = holdingsAtLockHtml(d);
+  let pf = (HL ? heldKindsHtml(d) : '') + holdingsAtLockHtml(d);
   const P = d.pots || {};
-  pf += '<div class="section-title" style="font-size:13px;margin-top:14px;">Pots the plan was priced on</div>'
-    + table(['Pot', 'Priced on'], [['SIPP', gbp(P.sipp)], ['ISA' + (P.isaPolicy === 'hold' ? ' (held — never drawn for income)' : ''), gbp(P.isa)], ['Taxable account (GIA)' + (P.taxableMix ? ', held as ' + esc(String(typeof P.taxableMix === 'string' ? P.taxableMix : 'a mix')) : ''), gbp(P.gia)]]);
+  const pricedOr = HL ? 'Tested on' : 'Priced on';
+  pf += '<div class="section-title" style="font-size:13px;margin-top:14px;">' + (HL ? 'Pots the plan was tested on' : 'Pots the plan was priced on') + '</div>'
+    + table(['Pot', pricedOr], [['SIPP', gbp(P.sipp)], ['ISA' + (P.isaPolicy === 'hold' ? ' (held — never drawn for income)' : ''), gbp(P.isa)], ['Taxable account (GIA)' + (P.taxableMix ? ', held as ' + esc(String(typeof P.taxableMix === 'string' ? P.taxableMix : 'a mix')) : ''), gbp(P.gia)]]);
   // (7.26.0) where those pots came from, in the words every page says it (src/reading/potsFrom.js); a document written before says nothing
-  if (P.from) pf += '<p class="hint" data-priced-from="1">Priced on ' + gbp(P.sipp) + ', ' + esc(potsFromWords({ from: P.from, asOf: P.asOf }).said) + '.' + esc(pricedStaleText(d)) + '</p>';
+  if (P.from) pf += '<p class="hint" data-priced-from="1">' + pricedOr + ' ' + gbp(P.sipp) + ', ' + esc(potsFromWords({ from: P.from, asOf: P.asOf }).said) + '.' + esc(pricedStaleText(d)) + '</p>';
   if (P.potAtRetirement && (P.potAtRetirement.sipp || P.potAtRetirement.isa)) pf += '<p class="hint">Retiring later: priced on pots at retirement of SIPP ' + gbp(P.potAtRetirement.sipp) + (P.potAtRetirement.isa ? ' and ISA ' + gbp(P.potAtRetirement.isa) : '') + ' in today\'s money (' + esc(P.potAtRetirement.source || 'projection') + ').</p>';
   if (d.strategy?.contract) {
     pf += '<p>A contract strategy: the plan\'s target holding IS the ladder in section 2 — year by year, each rung an index-linked gilt ending in or just before its year, and the cash years. Nothing is sold; each year\'s rung pays that year. The Transition tab shows which years you have funded and the gaps.</p>';
@@ -295,7 +304,7 @@ export function planDocumentHtml(doc, r = {}) {
       + table(['Plan year', 'Shares', 'Bonds', 'Cash'], d.targetMix.map((m, i) => [String(m.y), ...[[m.equity, 'shares'], [m.bond, 'bonds'], [m.cash, 'cash']].map(([v, b]) => (i === 0 ? markFact(PLAN_MIX_SLOTS[b], esc(String(v))) : esc(String(v))) + '%')]))   // the plan's own mix: its first year marked (mix.plan.#), as the move step says it
       + '<p class="hint">' + esc(mixWords(d.strategy?.id, { allocMode: P.allocation?.allocMode })) + '</p>';
   }
-  h += section('3. Portfolio — what you held, and what the plan was priced on', pf, today ? { sub: writtenWhen(d) } : {});
+  h += section('3. Portfolio — what you held, and what the plan was ' + (HL ? 'tested on' : 'priced on'), pf, today ? { sub: writtenWhen(d) } : {});
 
   // Assumptions + how the Decision tool runs it
   const A = d.assumptions || {}, DR = d.decisionRun || {};

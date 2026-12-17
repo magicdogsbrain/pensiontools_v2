@@ -119,10 +119,15 @@ export function heldYearsOf({ plan = null, T, planOf, r = null, failYears = null
   // and money carried pay, and what is left to come from selling, beside what the holdings that can be sold are worth today
   const redeemYears = fromList && list ? list.gilts.filter((g) => g.status === 'counted').flatMap((g) => g.from.filter((f) => f.kind === 'redeemed').map((f) => f.year)) : (H.held.ladder || []).filter((x) => num(x.pays) > 0).map((x) => x.year);
   const firstGiltYear = redeemYears.length ? Math.min(...redeemYears) : null;
+  // what is taken and kept (testToday's `take`): the years it covers are its amounts, the years after the plan's
+  const K = T.take && T.take.kept && H.held && H.held.pensionDraw ? T.take.kept : null;
+  const taken = K ? { monthly: num(K.monthly), rises: K.rises === 'none' ? 'none' : 'prices', untilTaxYear: +K.untilTaxYear } : null;
   const nearRows = firstGiltYear != null ? rows.filter((r) => r.Y < firstGiltYear) : [];
   const near = nearRows.length ? {
     from: nearRows[0].Y, to: nearRows[nearRows.length - 1].Y, firstGiltYear,
     need: nearRows.reduce((t, r) => t + r.need, 0),
+    // whose amounts those years are: what is taken and kept covers all of them ('all'), some ('some'), or none (null)
+    take: taken ? (nearRows[nearRows.length - 1].Y <= taken.untilTaxYear ? 'all' : nearRows[0].Y <= taken.untilTaxYear ? 'some' : null) : null,
     cash: nearRows.reduce((t, r) => t + r.fromCash, 0),
     shortGilt: forCash.reduce((t, g) => t + g.amount, 0),
     interest: nearRows.reduce((t, r) => t + r.byGilts + r.fromCarried, 0),
@@ -134,6 +139,6 @@ export function heldYearsOf({ plan = null, T, planOf, r = null, failYears = null
   } : null;
   return {
     rows, totals, start, end, charges, forCash, near, isa: isaAmt > 0 ? { amount: isaAmt, in: isaIn } : LI ? { amount: num(LI.total) * liF, in: 'list' } : null, youHold, recon, list: fromList ? list : null, assumed: !fromList && !said.has('asPlanHolds'), typed: typedYears.size > 0,
-    shortFutures, futures: futures != null ? num(futures) : null, firstShortIn, said: [...said]
+    shortFutures, futures: futures != null ? num(futures) : null, firstShortIn, said: [...said], take: taken
   };
 }

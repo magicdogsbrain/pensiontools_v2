@@ -933,7 +933,9 @@ export function heldYearsWalk(strategyId, p) {
   const H = normaliseHeld(p.held);
   if (!H) return null;
   const rotate = strategyId === 'gilt-rotation' || !!H.sale;
-  const { ctx } = heldLadderCtx(base.plan, p, H, { rotate, cutAge: rotationCutAgeOf(p), trigger: (p.params?.rotateTrigger > 0 ? p.params.rotateTrigger : 30) / 100, pensionDraw: normalisePensionDraw(p.pensionDraw) });
+  // a kept take rides with what is held (`held.pensionDraw`, as stressTestStrategy reads it): the table's years are the years the
+  // test counts, what is taken for the years it covers and the plan's amounts after
+  const { ctx } = heldLadderCtx(base.plan, p, H, { rotate, cutAge: rotationCutAgeOf(p), trigger: (p.params?.rotateTrigger > 0 ? p.params.rotateTrigger : 30) / 100, pensionDraw: normalisePensionDraw(p.pensionDraw || (p.held && p.held.pensionDraw) || null) });
   const months = (ctx.N + 1) * 12 + 2;
   const flat = new Array(months + 1).fill(1);
   const own = ctx.held.own.map(() => flat);

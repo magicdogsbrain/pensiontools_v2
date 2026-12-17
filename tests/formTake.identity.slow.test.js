@@ -14,7 +14,11 @@ import { createHash } from 'node:crypto';
 import { upgradeScenario } from '../src/firebase/scenarioMigration.js';
 import { upToDateSeed } from './helpers/upToDateSeed.js';
 import { alexPlan } from './helpers/alexPots.js';
-import { readingsOf } from './helpers/pageReadings.js';
+import { readingsOf as readingsNow } from './helpers/pageReadings.js';
+import { ENGINE_VERSION } from '../src/strategies/version.js';
+// a plan locked inside this test is stamped with today's engine version, which its Review says ("Plan locked … (engine …)"): the
+// digests were written under 6.44.0, so that stamp is read as it was then (a release's bump is not a change to a reading)
+const readingsOf = async (plan, now) => JSON.parse(JSON.stringify(await readingsNow(plan, now)).split('(engine ' + ENGINE_VERSION + ')').join('(engine 6.44.0)'));
 import { patPlan, patWithoutList, PAT_OPEN } from './helpers/patHeld.js';
 import { kimPlan, KIM_OPEN } from './helpers/kimHeld.js';
 import { joTakePlan, JO_TAKE_NOW } from './helpers/joTake.js';
@@ -59,7 +63,7 @@ export const MOVES = Object.freeze({
   'pat without the list': { review: CASH_WORDS },
   'pat with the list': { review: CASH_WORDS + '; ' + LIST_WORDS + '; the first rung year “your plan set cash aside for the years before it”', ladder: 'a gilt ending before the first rung year: “what it repays counts from this year, after the years before your first gilt pays”' },
   kim: { review: CASH_WORDS + '; ' + LIST_WORDS },
-  'jo, what she takes kept': { review: 'the take kept: the one sentence of the count, then “In this tax year, before tax, your plan sets out £1,750 a month from your pension (£24,000 a year in all, less £3,000 of other income): the row …”' }
+  'jo, what she takes kept': { ladder: '(7.37.0) “What you hold, year by year” counts what she takes for the years it covers and the plan’s amounts after, as the count above it does, and its lead says so; its years were the plan’s amounts', review: 'the take kept: the one sentence of the count, then “In this tax year, before tax, your plan sets out £1,750 a month from your pension (£24,000 a year in all, less £3,000 of other income): the row …”' }
 });
 
 if (process.env.UPDATE_FORM_TAKE_BEFORE === '1') {

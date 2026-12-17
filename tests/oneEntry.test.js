@@ -17,6 +17,7 @@ import { enginePlanOf } from '../src/reading/gather.js';
 import { testTodayOf, runWithHeld } from '../src/reading/testToday.js';
 import { stressTestStrategy } from '../src/strategies/stressTest.js';
 import { heldYearsOf } from '../src/reading/heldYears.js';
+import { heldYearsHtml as heldYearsHtmlOf, heldYearsLead, HELD_YEARS_LEAD } from '../src/ui/heldYearsView.js';
 import { ladderPosition } from '../src/services/LadderPosition.js';
 import { monthsLeftInTaxYear } from '../src/services/TransitionPlanner.js';
 import { heldLadder } from '../src/answers/plan/held.js';
@@ -242,6 +243,28 @@ describe('what you take: a kept take is what every test from today runs on (seco
   });
   it('the Review’s row is then the comparison: “If you took what your plan sets out”', () => {
     expect(takeRowLabel({ planAmounts: true, said: TAKE })).toBe('If you took what your plan sets out');
+  });
+  it('“What you hold, year by year” counts the same years: what is taken for the years it covers, the plan’s amounts after, and says so', () => {
+    // (7.37.0) on the base the table's walk read no take (it rides with what is held, and the walk looked beside it): the count
+    // above it was made on £1,900 a month while its years, and the pounds not paid, were the plan's amounts
+    const onTake = run(TT.settings, TT.held.held);
+    const YT = heldYearsOf({ plan: KIMT, T: TT, planOf: build, r: onTake.r });
+    expect(YT.take).toEqual({ monthly: 1900, rises: 'none', untilTaxYear: 2029 });
+    expect(Y.take).toBeNull();
+    // a whole year the take covers: £1,900 a month in pounds, in today's money 2.5% less for each year gone by
+    const i = YT.rows.findIndex((r) => r.months === 12 && r.Y <= 2029);
+    expect(i).toBeGreaterThan(-1);
+    expect(Math.abs(YT.rows[i].need - 1900 * 12 * Math.pow(1.025, -i))).toBeLessThan(1);
+    expect(Math.abs(YT.rows[i].need - Y.rows[i].need)).toBeGreaterThan(100);   // and not the plan's amount for that year
+    // the first year after it: the plan's own amount, as with nothing kept
+    const after = YT.rows.find((r) => r.Y === 2030), plain = Y.rows.find((r) => r.Y === 2030);
+    expect(after.need).toBeCloseTo(plain.need, 6);
+    // the words say whose amounts the years are
+    expect(heldYearsLead(YT)).toContain('what you take from your pension until 2029/30 (£1,900 a month, the same in pounds, so a little less each year in today’s money) and what your plan takes after that, and what pays it from what you hold');
+    expect(heldYearsLead(Y)).toBe(HELD_YEARS_LEAD);
+    const words = (h) => String(h).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    if (YT.near) expect(words(heldYearsHtmlOf(YT))).toMatch(YT.near.take === 'all' ? /repays, you take £/ : YT.near.take === 'some' ? /repays, you take, and then your plan takes, £/ : /repays, your plan takes £/);
+    if (Y.near) expect(words(heldYearsHtmlOf(Y))).toMatch(/repays, your plan takes £/);
   });
   it('a plan with no kept take carries none', () => {
     expect(T.take).toBeNull();

@@ -23,6 +23,18 @@ export const HELD_YEARS_LEAD = 'Each tax year left, in today’s money: what you
 
 const SOLD_WORDS = { bonds: 'bonds', own: 'other holdings', shares: 'shares' };
 
+/**
+ * The lead over the table. With what is taken said and kept (heldYearsOf's `take`), the years it covers are what is taken
+ * and the years after the plan's, and the lead says so; with nothing kept, HELD_YEARS_LEAD as it is.
+ */
+export function heldYearsLead(Y) {
+  const K = Y && Y.take;
+  if (!K || !(K.monthly > 0)) return HELD_YEARS_LEAD;
+  const until = K.untilTaxYear + '/' + String((K.untilTaxYear + 1) % 100).padStart(2, '0');
+  const said = 'what you take from your pension until ' + until + ' (' + gbp(K.monthly) + ' a month, ' + (K.rises === 'none' ? 'the same in pounds, so a little less each year in today’s money' : 'rising with prices') + ') and what your plan takes after that';
+  return HELD_YEARS_LEAD.replace('what your plan takes from your pension that year', said);
+}
+
 /** Who pays a year, in words: "Your gilts", "Money your gilts paid earlier", "Your cash", "Selling …". */
 function soldWords(sold) {
   return Object.keys(SOLD_WORDS).filter((k) => has(sold[k])).map((k) => SOLD_WORDS[k] + ' ' + gbp(sold[k])).join(', ');
@@ -86,7 +98,7 @@ export function heldYearsHtml(Y, { moving = false, typedYears = null } = {}) {
   if (!Y || !Array.isArray(Y.rows) || !Y.rows.length) return '';
   const typed = typedYears && typeof typedYears === 'object' ? typedYears : {};
   let h = '<div data-held-years="1"><div class="section-title" style="font-size:13px;margin-top:10px;">' + esc(HELD_YEARS_TITLE) + '</div>';
-  h += '<p class="hint" style="margin:0 0 6px;">' + esc(HELD_YEARS_LEAD) + '</p>';
+  h += '<p class="hint" style="margin:0 0 6px;">' + esc(heldYearsLead(Y)) + '</p>';
   if (Y.assumed) h += '<p data-held-years-assumed="1" style="margin:0 0 6px;">' + esc('Your gilts are counted from a total, as if they were your plan’s ladder: which years they pay is assumed, not known. A list of what you hold, line by line, on Moving, is counted gilt by gilt in its place.') + '</p>';
   h += '<div class="table-scroll-container"><table><thead><tr><th>Tax year</th><th>Age</th><th>From your pension</th><th>Paid by your gilts that year</th><th>From money your gilts paid earlier</th><th>From your cash</th><th>From selling</th><th>Not paid</th>' + (moving ? '<th>Your rung will pay</th>' : '') + '</tr></thead><tbody>';
   for (const r of Y.rows) {
@@ -122,7 +134,9 @@ export function heldYearsHtml(Y, { moving = false, typedYears = null } = {}) {
 function nearHtml(N) {
   if (!N || !has(N.need)) return '';
   const span = N.from === N.to ? ty(N.from) : ty(N.from) + ' to ' + ty(N.to);
-  let t = 'Before ' + ty(N.firstGiltYear) + ', the first year one of your gilts repays, your plan takes ' + gbp(N.need) + ' from your pension (' + span + '). ';
+  // whose amounts these years are (heldYearsOf near.take): what is taken and kept, the plan's, or both
+  const who = N.take === 'all' ? 'you take ' : N.take === 'some' ? 'you take, and then your plan takes, ' : 'your plan takes ';
+  let t = 'Before ' + ty(N.firstGiltYear) + ', the first year one of your gilts repays, ' + who + gbp(N.need) + ' from your pension (' + span + '). ';
   const paid = [];
   if (has(N.cash)) paid.push('your cash ' + gbp(N.cash) + (has(N.shortGilt) ? ' (with ' + gbp(N.shortGilt) + ' from a short gilt that ends before then)' : ''));
   if (has(N.interest)) paid.push('your gilts’ interest ' + gbp(N.interest));

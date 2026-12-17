@@ -37,7 +37,7 @@ describe('a locked ladder\'s sheet in the Stress tester is a pointer', () => {
   it('the result card passes it when the result is the document\'s (the one test\'s locked note is set)', () => {
     expect(html).toContain("giltOrderSheetHtml(r.plan, { p, locked: !!opts.docSheet, on: opts.on || '' })");   // (`on`: the day a document's costs were worked out)
     // (holdings as held) with the table of what pays each year as held handed in too; on a document's result, never in its place
-    expect(html).toContain("strategyResultCard(r, p, { docSheet: !!lockedNote, heldYears })");
+    expect(html).toContain("strategyResultCard(r, p, { docSheet: !!lockedNote, heldYears, settings: t.settings || settings })");   // (7.36.0) and the plan's settings, for the State Pension's age as the plan says it
     expect(html).toContain("extras += r.asHeld && !opts.docSheet ? ");
   });
 });

@@ -104,12 +104,12 @@
         "levels": {
           "careful": {
             "stopAge": 61,
-            "weighted": 0.9625478863762692,
-            "fixedAge": 0.91
+            "weighted": 0.9623371548391879,
+            "fixedAge": 0.909
           },
           "balanced": {
             "stopAge": 59,
-            "weighted": 0.9086910834340378,
+            "weighted": 0.9079206704609096,
             "fixedAge": 0.792
           },
           "bold": {
@@ -781,25 +781,25 @@
               "count": 6
             },
             "runOutAge": 85,
-            "weighted": 0.8114724990278482,
+            "weighted": 0.8103784657400102,
             "levels": {
               "careful": {
                 "monthly": 1880,
                 "yearly": 22560,
-                "weighted": 0.9508007962331175,
-                "fixedAge": 0.89
+                "weighted": 0.9502604815829545,
+                "fixedAge": 0.889
               },
               "balanced": {
                 "monthly": 2020,
                 "yearly": 24240,
-                "weighted": 0.9010098588261753,
-                "fixedAge": 0.791
+                "weighted": 0.9000235685789958,
+                "fixedAge": 0.789
               },
               "bold": {
                 "monthly": 2400,
                 "yearly": 28800,
-                "weighted": 0.7022017181748524,
-                "fixedAge": 0.501
+                "weighted": 0.701113764421083,
+                "fixedAge": 0.5
               }
             },
             "spare": 0,
@@ -844,25 +844,25 @@
               "count": 8
             },
             "runOutAge": 92,
-            "weighted": 0.9086910834340378,
+            "weighted": 0.9079206704609096,
             "levels": {
               "careful": {
                 "monthly": 2060,
                 "yearly": 24720,
-                "weighted": 0.951371084776707,
+                "weighted": 0.9510596565185114,
                 "fixedAge": 0.884
               },
               "balanced": {
                 "monthly": 2220,
                 "yearly": 26640,
-                "weighted": 0.9014969920413569,
-                "fixedAge": 0.777
+                "weighted": 0.9009725644057617,
+                "fixedAge": 0.776
               },
               "bold": {
                 "monthly": 2670,
                 "yearly": 32040,
-                "weighted": 0.7013778287013992,
-                "fixedAge": 0.483
+                "weighted": 0.7005729148946702,
+                "fixedAge": 0.482
               }
             },
             "spare": 20,
@@ -894,7 +894,7 @@
               "toAge": 60,
               "extraMonthly": 120,
               "lastedFrom": 0.792,
-              "lastedTo": 0.866,
+              "lastedTo": 0.864,
               "runOutFrom": 92,
               "runOutTo": 97,
               "potExtra": 34281,
@@ -909,32 +909,32 @@
             "stopYear": "2036",
             "status": "final",
             "verdict": "yes",
-            "lasted": 0.866,
+            "lasted": 0.864,
             "outOfTen": {
               "words": "in 9 futures out of 10",
               "only": false,
               "count": 9
             },
             "runOutAge": 97,
-            "weighted": 0.9429096362199634,
+            "weighted": 0.9424366994202137,
             "levels": {
               "careful": {
                 "monthly": 2160,
                 "yearly": 25920,
-                "weighted": 0.9520199488354847,
-                "fixedAge": 0.89
+                "weighted": 0.951554140444845,
+                "fixedAge": 0.888
               },
               "balanced": {
                 "monthly": 2340,
                 "yearly": 28080,
-                "weighted": 0.9019443325167522,
-                "fixedAge": 0.784
+                "weighted": 0.9013796105040237,
+                "fixedAge": 0.781
               },
               "bold": {
-                "monthly": 2840,
-                "yearly": 34080,
-                "weighted": 0.7006485969591886,
-                "fixedAge": 0.481
+                "monthly": 2830,
+                "yearly": 33960,
+                "weighted": 0.7043079859651625,
+                "fixedAge": 0.488
               }
             },
             "spare": 140,
@@ -979,24 +979,24 @@
               "count": 9
             },
             "runOutAge": 100,
-            "weighted": 0.9980264157867059,
+            "weighted": 0.9979083364028484,
             "levels": {
               "careful": {
                 "monthly": 3050,
                 "yearly": 36600,
-                "weighted": 0.9506198333492503,
+                "weighted": 0.9501475041732192,
                 "fixedAge": 0.869
               },
               "balanced": {
                 "monthly": 3390,
                 "yearly": 40680,
-                "weighted": 0.9012391000976786,
-                "fixedAge": 0.765
+                "weighted": 0.9008826387552544,
+                "fixedAge": 0.763
               },
               "bold": {
                 "monthly": 4360,
                 "yearly": 52320,
-                "weighted": 0.7019314785385504,
+                "weighted": 0.7011815718021244,
                 "fixedAge": 0.437
               }
             },

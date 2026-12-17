@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
-import { agesToShow, gridToShow, alreadyStopped, statePensionAgeOf, spendLevelAMonth } from '../../../src/answers/shared/schemaParts.js';
+import { agesToShow, gridToShow, alreadyStopped, statePensionLawOf, spendLevelAMonth } from '../../../src/answers/shared/schemaParts.js';
 import { RULES, SAVING } from '../../../src/answers/shared/rules.js';
 import { SCHEMA_A } from '../a/_a.js';
 import { SCHEMA_B } from '../b/_b.js';
@@ -19,7 +19,7 @@ const sortedUnique = (list) => [...new Set(list)].sort((x, y) => x - y);
 describe('agesToShow — the chart\'s seven ages (conflict 31)', () => {
   it('a named age: the age, two before, two after, five on, and the State Pension age', () => {
     expect(agesToShow(a(50, 60), ENV, 'chart')).toEqual([58, 59, 60, 61, 62, 65, 67]);
-    expect(statePensionAgeOf(50, TODAY)).toBe(67);
+    expect(statePensionLawOf(50, TODAY).firstWholeAge).toBe(67);
   });
   it('is clipped to today\'s age and 75, sorted, with no repeats', () => {
     expect(agesToShow(a(40, 40), ENV, 'chart')).toEqual([40, 41, 42, 45, 68]);          // nothing before today; State Pension age 68 at 40
@@ -51,12 +51,14 @@ describe('agesToShow — the chart\'s seven ages (conflict 31)', () => {
     expect(agesToShow(a(50, 60), { ...ENV, ages: [62, 60, 58, 60] }, 'chart')).toEqual([58, 60, 62]);
     expect(agesToShow(a(50, 60), { ...ENV, ages: [40, 80, 70] }, 'all')).toEqual([70]);
   });
+  // (7.36.0, one clock) the law's years and months (StatePensionStart.spLawOf); a row of ages takes the first whole age it is
+  // being paid at, never 66 for 66 and some months nor a year rounded its own way
   it('the State Pension age moves with the age today (the birthday taken as today)', () => {
-    expect(statePensionAgeOf(66, TODAY)).toBe(66);
-    expect(statePensionAgeOf(65, TODAY)).toBe(67);
-    expect(statePensionAgeOf(50, TODAY)).toBe(67);
-    expect(statePensionAgeOf(49, TODAY)).toBe(68);                 // born 30 Sep 1977: 67 and 6 months, counted as 68 (the later age)
-    expect(statePensionAgeOf(48, TODAY)).toBe(68);
+    expect(statePensionLawOf(66, TODAY)).toMatchObject({ years: 66, months: 6, words: '66 and 6 months', firstWholeAge: 67 });
+    expect(statePensionLawOf(65, TODAY).firstWholeAge).toBe(67);
+    expect(statePensionLawOf(50, TODAY).firstWholeAge).toBe(67);
+    expect(statePensionLawOf(49, TODAY)).toMatchObject({ years: 67, months: 6, firstWholeAge: 68 });   // born 30 Sep 1977
+    expect(statePensionLawOf(48, TODAY).firstWholeAge).toBe(68);
     expect(agesToShow(a(48, 60), ENV, 'chart')).toEqual([58, 59, 60, 61, 62, 65, 68]);
   });
   it('any inputs: whole ages, sorted, no repeats, within [today\'s age, 75]; the named age is always a row', () => {
@@ -122,7 +124,7 @@ describe('gridToShow — B\'s rows and columns (conflict 37)', () => {
 
 describe('alreadyStopped — the retired view\'s rule (conflict 44)', () => {
   it('stop now at or past the State Pension age is retired; a stop in the future never is', () => {
-    expect(alreadyStopped(a(66, 66), TODAY)).toBe(true);
+    expect(alreadyStopped(a(66, 66), TODAY)).toBe(false);         // (7.36.0) State Pension age 66 and 6 months: not yet paid
     expect(alreadyStopped(a(67, 67), TODAY)).toBe(true);
     expect(alreadyStopped(a(68, 68), TODAY)).toBe(true);
     expect(alreadyStopped(a(65, 65), TODAY)).toBe(false);          // State Pension age 67 for someone 65 today
@@ -130,12 +132,13 @@ describe('alreadyStopped — the retired view\'s rule (conflict 44)', () => {
     expect(alreadyStopped(a(70, 72), TODAY)).toBe(false);
     expect(alreadyStopped(a(50, 50), TODAY)).toBe(false);
   });
-  it('either side of the birthday rule: a person of 66 today is retired when born before 6 March 1961, not from then', () => {
-    expect(alreadyStopped(a(66, 66), '2027-03-05')).toBe(true);    // born 5 March 1961: State Pension age 66 and 11 months, counted as 66
+  // (7.36.0, one clock) the State Pension age in years and months: 66 and some months is not yet reached at 66
+  it('either side of the birthday rule: a person of 66 today is retired only when their State Pension age is 66', () => {
+    expect(alreadyStopped(a(66, 66), '2027-03-05')).toBe(false);   // born 5 March 1961: State Pension age 66 and 11 months
     expect(alreadyStopped(a(66, 66), '2027-03-06')).toBe(false);   // born 6 March 1961: 67
     expect(alreadyStopped(a(67, 67), '2027-03-06')).toBe(true);
     expect(alreadyStopped(a(66, 66), '2026-04-05')).toBe(true);    // born 5 April 1960: 66
-    expect(alreadyStopped(a(66, 66), '2026-04-06')).toBe(true);    // born 6 April 1960: 66 and 1 month, counted as 66
+    expect(alreadyStopped(a(66, 66), '2026-04-06')).toBe(false);   // born 6 April 1960: 66 and 1 month
   });
   it('"show me ages" and a stop before today\'s age are never retired; a missing draft is not', () => {
     expect(alreadyStopped(a(70, null), TODAY)).toBe(false);

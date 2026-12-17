@@ -57,8 +57,9 @@ const ALEX = Object.freeze({
   baseSalary: 30000, equityMin: 300000, bondMin: 150000, cashTarget: 40000, isaBalance: 150000, duration: 40, strategyParams: {}
 });
 const alex = (over = {}) => ({ ...ALEX, ...over });
-/** A tax year's age as the lock reads it (7.4.1 review): on its first day, 6 April, and the tax year we are in on today. */
-const ageOnStart = (s, Y, now = NOW) => ageOnDate(s, Y === 2026 ? now : new Date(Y, 3, 6), now);
+/** A tax year's age as the lock reads it (7.4.1 review): on its first day, 6 April. */
+// (7.36.0, one date) every tax year read on its 6 April, the one we are in too (PlanTiming.pensionOpensOf)
+const ageOnStart = (s, Y, now = NOW) => ageOnDate(s, new Date(Y, 3, 6), now);
 /** The closed years from 2026 by that reading: every year that starts with them under their access age. */
 const closedFrom2026 = (s) => { const a = accessAgeOf(s, NOW); let n = 0; while (ageOnStart(s, 2026 + n) < a) n++; return n; };
 const planOf = (s, now = NOW) => planFromSettings(s, simulationConfigFromSettings({}, s, now), { now, startAge: +s.shapeAgeNow || 57 });
@@ -119,17 +120,19 @@ describe('pensionLockOf: the closed years of one person’s plan', () => {
     expect(simulationConfigFromSettings({}, mar, NOW).pensionLockedMonths).toBe(84);
     // born 5 April 1973: 55 on 5 April 2028, so 55 is theirs; 2027/28 starts with them 54, so it opens in 2028/29
     expect(pensionLockOf(at(53, '2026-04-05'), { now: NOW })).toMatchObject({ accessAge: 55, opensTaxYear: 2028 });
-    // 55 since 1 October: this tax year started with them 54, but it is read on today, when they can draw: nothing closed
+    // 55 since 1 October: this tax year started with them 54, so it stays closed (7.36.0, one date: the tax year we are in is
+    // read on its 6 April as every other; it was read on today, so the year moved on the birthday to one already begun)
     const oct = at(55, '2026-10-01');
-    expect(pensionLockOf(oct, { now: NOW })).toBeNull();
-    // the same person's plan from 2025/26 (it started with them 53): that year is closed, this one is not
-    expect(pensionLockOf(oct, { now: NOW, fromTaxYear: 2025 })).toMatchObject({ years: 1, opensTaxYear: 2026 });
+    expect(pensionLockOf(oct, { now: NOW })).toMatchObject({ years: 1, opensTaxYear: 2027 });
+    expect(pensionLockOf(oct, { now: new Date(2026, 5, 1, 12) })).toMatchObject({ years: 1, opensTaxYear: 2027 });   // the same before the birthday
+    // the same person's plan from 2025/26 (it started with them 53): that year and this one are closed
+    expect(pensionLockOf(oct, { now: NOW, fromTaxYear: 2025 })).toMatchObject({ years: 2, opensTaxYear: 2027 });
     // no birthday known (no date given, no State Pension date): the age today is the age now
     expect(pensionLockOf(alex({ currentAge: 57, currentAgeAsOf: null, spStartDate: null }), { now: NOW })).toBeNull();
     expect(pensionOpensOf(alex({ currentAge: 56, currentAgeAsOf: null, spStartDate: null }), 2026, NOW)).toEqual({ accessAge: 55, opensTaxYear: 2026 });
     // the words and the 7.4.0 fact read the same year
     expect(earlyPensionDrawOf(jan, NOW)).toEqual({ age: 55, taxYear: 2026, opensTaxYear: 2027 });
-    expect(earlyPensionDrawOf(oct, NOW)).toBeNull();
+    expect(earlyPensionDrawOf(oct, NOW)).toEqual({ age: 55, taxYear: 2026, opensTaxYear: 2027 });
   });
   it('null at or past the access age, with no pension, without an age, and for a plan with no age (legacy)', () => {
     expect(pensionLockOf(alex({ currentAge: 57 }), { now: NOW })).toBeNull();

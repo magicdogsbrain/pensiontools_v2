@@ -36,6 +36,9 @@
  */
 import * as F1B from './helpers/oneFigureMoves.js';
 import { describe, it, expect, afterAll, vi } from 'vitest';
+// (7.36.0, one clock) the State Pension's first-year share counted as before (tests/helpers/spShareAsBefore.js): this test
+// holds what it held before; the share itself and what it moves are held to tests/oneClock.identity.test.js
+vi.mock('../src/utils/StatePensionUtils.js', async (orig) => (await import('./helpers/spShareAsBefore.js')).spShareAsBefore(await orig()));
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
@@ -87,6 +90,14 @@ const SP_FLOOR_MOVED = Object.freeze({
   '01-fresh-default': 'the assumed £12,000 from plan year 12 now in the document\'s floor',
   '06-pre-6.4-no-timing': 'its £11,973 from plan year 9 now in the document\'s floor',
   '08-dotted-keys': 'the assumed £12,000 from plan year 12 now in the document\'s floor'
+});
+/**
+ * (7.36.0, one clock) A plan of record with no State Pension date saved counts it from the day the plan's test counts it from
+ * (StatePensionStart.spPlanYearsOf: the law's day for the person's age, or the age typed), where the Decision tool's year
+ * table counted the planner's stored plan year; held to tests/oneClock.identity.test.js (spNoDate).
+ */
+const ONE_CLOCK_RECORD = Object.freeze({
+  '08-dotted-keys': 'the plan of record counts its State Pension (no date saved) from the day the plan\'s test counts it from'
 });
 /** The document with its State Pension layer taken back out (SP_FLOOR_MOVED): the floor as it was before F1d. */
 function withoutSpLayer(doc) {
@@ -426,6 +437,7 @@ describe('a plan in year 0 or before: every figure as it was (the plan as seen f
           const v = moved ? withoutSpLayer(v0) : v0;
           const got = digest(v);
           // (F1b) the plan of record reads the plan's own income schedule, seeded at the lock (PlanCommit.seedDecisionFromStress)
+          if (fn === 'planOfRecordFor' && ONE_CLOCK_RECORD[name]) { expect(fn + ' ' + got.sf6, 'moves: ' + ONE_CLOCK_RECORD[name]).not.toBe(fn + ' ' + want[fn].sf6); continue; }
           if (fn === 'planOfRecordFor' && (F1B.SCHEDULE_OF_RECORD[name] || []).includes(clock)) { expect(fn + ' ' + got.sf6, 'moves: ' + F1B.SCHEDULE).not.toBe(fn + ' ' + want[fn].sf6); continue; }
           expect(fn + ' ' + got.sf6).toBe(fn + ' ' + want[fn].sf6);
           if (SAME_PLATFORM) expect(fn + ' exact ' + got.exact).toBe(fn + ' exact ' + want[fn].exact);

@@ -573,28 +573,28 @@
           "count": 9
         },
         "runOutAge": 100,
-        "weighted": 0.9446744258748367,
+        "weighted": 0.9495422918349504,
         "levels": {
           "careful": {
-            "monthly": 3480,
-            "yearly": 41760,
-            "weighted": 0.9544063495239243,
+            "monthly": 3490,
+            "yearly": 41880,
+            "weighted": 0.9557773132342845,
             "fixedAge": 0.9
           },
           "balanced": {
-            "monthly": 3610,
-            "yearly": 43320,
-            "weighted": 0.9005585508886724,
+            "monthly": 3620,
+            "yearly": 43440,
+            "weighted": 0.903667705366388,
             "fixedAge": 0.825
           },
           "bold": {
-            "monthly": 4050,
-            "yearly": 48600,
-            "weighted": 0.700952140823938,
-            "fixedAge": 0.575
+            "monthly": 4060,
+            "yearly": 48720,
+            "weighted": 0.7057399737648666,
+            "fixedAge": 0.6
           }
         },
-        "spare": 110,
+        "spare": 120,
         "potAtStop": {
           "careful": 1010000,
           "middling": 1010000,
@@ -630,7 +630,7 @@
         "phases": null,
         "oneMoreYear": {
           "toAge": 56,
-          "extraMonthly": 100,
+          "extraMonthly": 90,
           "lastedFrom": 0.9,
           "lastedTo": 0.95,
           "runOutFrom": 100,
@@ -1007,7 +1007,7 @@
           "bold": {
             "monthly": 4210,
             "yearly": 50520,
-            "weighted": 0.7038255535531789,
+            "weighted": 0.7006897386163473,
             "fixedAge": 0.575
           }
         },
@@ -1047,7 +1047,7 @@
         "phases": null,
         "oneMoreYear": {
           "toAge": 58,
-          "extraMonthly": 80,
+          "extraMonthly": 70,
           "lastedFrom": 0.925,
           "lastedTo": 0.95,
           "runOutFrom": 100,
@@ -1081,9 +1081,9 @@
             "fixedAge": 0.9
           },
           "balanced": {
-            "monthly": 3830,
-            "yearly": 45960,
-            "weighted": 0.9024596185889096,
+            "monthly": 3820,
+            "yearly": 45840,
+            "weighted": 0.9041812778683379,
             "fixedAge": 0.875
           },
           "bold": {
@@ -1093,7 +1093,7 @@
             "fixedAge": 0.55
           }
         },
-        "spare": 330,
+        "spare": 320,
         "potAtStop": {
           "careful": 991654,
           "middling": 1090301,
@@ -1150,23 +1150,23 @@
           "careful": {
             "monthly": 3940,
             "yearly": 47280,
-            "weighted": 0.9520569702610373,
+            "weighted": 0.9506860065506771,
             "fixedAge": 0.9
           },
           "balanced": {
-            "monthly": 4100,
-            "yearly": 49200,
-            "weighted": 0.9023585740244016,
+            "monthly": 4090,
+            "yearly": 49080,
+            "weighted": 0.903570707840845,
             "fixedAge": 0.8
           },
           "bold": {
             "monthly": 4650,
             "yearly": 55800,
-            "weighted": 0.7007510908413679,
+            "weighted": 0.7005035456502811,
             "fixedAge": 0.575
           }
         },
-        "spare": 600,
+        "spare": 590,
         "potAtStop": {
           "careful": 1027338,
           "middling": 1176817,
@@ -1223,19 +1223,19 @@
           "careful": {
             "monthly": 4440,
             "yearly": 53280,
-            "weighted": 0.9523380376864224,
+            "weighted": 0.9513677661772817,
             "fixedAge": 0.95
           },
           "balanced": {
             "monthly": 4670,
             "yearly": 56040,
-            "weighted": 0.9018978589912876,
+            "weighted": 0.9005412816302851,
             "fixedAge": 0.8
           },
           "bold": {
-            "monthly": 5330,
-            "yearly": 63960,
-            "weighted": 0.7007921077078209,
+            "monthly": 5320,
+            "yearly": 63840,
+            "weighted": 0.7027556292945519,
             "fixedAge": 0.55
           }
         },
@@ -2200,7 +2200,7 @@
       "chart": [
         {
           "id": "a.chart.row",
-          "text": "Your partner stopping at 55, you could spend about £3,610 a month; £3,500 a month lasted in 9 futures out of 10.",
+          "text": "Your partner stopping at 55, you could spend about £3,620 a month; £3,500 a month lasted in 9 futures out of 10.",
           "parts": [
             "Your partner stopping at ",
             {
@@ -2293,7 +2293,7 @@
         },
         {
           "id": "a.chart.row",
-          "text": "Your partner stopping at 58, you could spend about £3,830 a month; £3,500 a month lasted in more than 9 futures out of 10.",
+          "text": "Your partner stopping at 58, you could spend about £3,820 a month; £3,500 a month lasted in more than 9 futures out of 10.",
           "parts": [
             "Your partner stopping at ",
             {
@@ -2324,7 +2324,7 @@
         },
         {
           "id": "a.chart.row",
-          "text": "Your partner stopping at 61, you could spend about £4,100 a month; £3,500 a month lasted in every future we tried.",
+          "text": "Your partner stopping at 61, you could spend about £4,090 a month; £3,500 a month lasted in every future we tried.",
           "parts": [
             "Your partner stopping at ",
             {
@@ -2462,7 +2462,7 @@
       },
       "howLong": {
         "id": "a.howLong",
-        "text": "In the futures where it runs out before 100, it still pays for 38 of the 45 years to 100.",
+        "text": "In the futures where it runs out before 100, it still pays for 37 of the 45 years to 100.",
         "parts": [
           "In the futures where it runs out before ",
           {
@@ -2470,7 +2470,7 @@
           },
           ", it still pays for ",
           {
-            "fixed": "38"
+            "fixed": "37"
           },
           " of the ",
           {
@@ -2526,7 +2526,7 @@
       },
       "left": {
         "id": "a.left",
-        "text": "If one of you is still alive when the younger of you is 100, what is typically left then is £1,217,000 at today's prices. In the best 1 in 10 futures it is £3,613,000 or more.",
+        "text": "If one of you is still alive when the younger of you is 100, what is typically left then is £1,213,000 at today's prices. In the best 1 in 10 futures it is £3,600,000 or more.",
         "parts": [
           "If one of you is still alive when the younger of you is ",
           {
@@ -2534,7 +2534,7 @@
           },
           ", what is typically left then is ",
           {
-            "fixed": "£1,217,000"
+            "fixed": "£1,213,000"
           },
           " at today's prices. In the best ",
           {
@@ -2546,7 +2546,7 @@
           },
           " futures it is ",
           {
-            "fixed": "£3,613,000"
+            "fixed": "£3,600,000"
           },
           " or more."
         ]

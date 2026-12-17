@@ -47,9 +47,20 @@ const pounds = (v) => '£' + Math.round(v).toLocaleString('en-GB');
  * start (startAge, yearsToStart), spPaidNow, and the engine config (pnvCfg: dbAmount, dbStartYear, dbIndexation, other, extraIncomes).
  * A source already paid in the plan's first year, with the plan running now, is "being paid now".
  */
+/**
+ * (7.36.0, one clock) The guaranteed line as it is said for a plan: its State Pension's "from age N" (the plan year's age, as
+ * the run counts it) said with `words`, the age the hub says it starts at (StatePensionStart.spAgeSaidOf), where it gives
+ * one. The run's line is left as it is; the words are put in where it is said.
+ */
+export function withSpAgeSaid(text, words) {
+  if (typeof text !== 'string' || typeof words !== 'string' || !words) return text;
+  return text.replace(/State Pension \(from age \d+(?: and \d+ months?)?/, 'State Pension (from age ' + words);
+}
+
 export function incomeAnywayWords(p) {
   const cfg = p.pnvCfg || {};
-  const startsNow = !(p.yearsToStart > 0);
+  // (7.36.0) a plan whose first payment is later this tax year (work stops then) pays nothing yet: never "being paid now"
+  const startsNow = !(p.yearsToStart > 0) && !p.firstPaymentAhead;
   const when = (year) => (year <= 0 && startsNow ? 'being paid now' : 'from age ' + (p.startAge + Math.max(0, year || 0)));
   const parts = [];
   if (p.spAnnual > 0) {

@@ -118,9 +118,9 @@
           }
         },
         "chance": {
-          "weighted": 0.400299545718357,
-          "fixedAge": 0.149,
-          "fails": 851,
+          "weighted": 0.39962911284342406,
+          "fixedAge": 0.147,
+          "fails": 853,
           "n": 1000,
           "planToAge": 100,
           "weightToAge": 104,
@@ -130,7 +130,7 @@
           "kind": "noneWorked",
           "age": 67,
           "verdict": "no",
-          "lasted": 0.149,
+          "lasted": 0.147,
           "outOfTen": {
             "words": "in only 1 future out of 10",
             "only": true,
@@ -146,32 +146,32 @@
           "stopYear": "2043",
           "status": "final",
           "verdict": "no",
-          "lasted": 0.149,
+          "lasted": 0.147,
           "outOfTen": {
             "words": "in only 1 future out of 10",
             "only": true,
             "count": 1
           },
           "runOutAge": 78,
-          "weighted": 0.400299545718357,
+          "weighted": 0.39962911284342406,
           "levels": {
             "careful": {
-              "monthly": 2230,
-              "yearly": 26760,
-              "weighted": 0.9500910385819152,
-              "fixedAge": 0.87
+              "monthly": 2220,
+              "yearly": 26640,
+              "weighted": 0.951823992417194,
+              "fixedAge": 0.873
             },
             "balanced": {
               "monthly": 2440,
               "yearly": 29280,
-              "weighted": 0.9023018453782424,
+              "weighted": 0.9016981012877077,
               "fixedAge": 0.779
             },
             "bold": {
               "monthly": 3040,
               "yearly": 36480,
-              "weighted": 0.7028386894762516,
-              "fixedAge": 0.463
+              "weighted": 0.7012424151897431,
+              "fixedAge": 0.461
             }
           },
           "spare": 0,
@@ -389,24 +389,24 @@
               "count": 1
             },
             "runOutAge": 63,
-            "weighted": 0.05048845040146266,
+            "weighted": 0.050423673253506385,
             "levels": {
               "careful": {
                 "monthly": 1490,
                 "yearly": 17880,
-                "weighted": 0.9534118334632367,
+                "weighted": 0.9526554379686714,
                 "fixedAge": 0.908
               },
               "balanced": {
                 "monthly": 1580,
                 "yearly": 18960,
-                "weighted": 0.9048575807251036,
-                "fixedAge": 0.818
+                "weighted": 0.9038562524598092,
+                "fixedAge": 0.816
               },
               "bold": {
                 "monthly": 1840,
                 "yearly": 22080,
-                "weighted": 0.702909418925643,
+                "weighted": 0.7011301613766701,
                 "fixedAge": 0.535
               }
             },
@@ -452,25 +452,25 @@
               "count": 1
             },
             "runOutAge": 67,
-            "weighted": 0.09193259707652035,
+            "weighted": 0.09164318936318161,
             "levels": {
               "careful": {
                 "monthly": 1670,
                 "yearly": 20040,
-                "weighted": 0.9521334123630076,
+                "weighted": 0.9512385411607102,
                 "fixedAge": 0.894
               },
               "balanced": {
-                "monthly": 1790,
-                "yearly": 21480,
-                "weighted": 0.9008953295573592,
-                "fixedAge": 0.797
+                "monthly": 1780,
+                "yearly": 21360,
+                "weighted": 0.9050118140364065,
+                "fixedAge": 0.805
               },
               "bold": {
                 "monthly": 2110,
                 "yearly": 25320,
-                "weighted": 0.7028686936544255,
-                "fixedAge": 0.516
+                "weighted": 0.7014482982633635,
+                "fixedAge": 0.515
               }
             },
             "spare": 0,
@@ -515,25 +515,25 @@
               "count": 1
             },
             "runOutAge": 70,
-            "weighted": 0.14934193993546063,
+            "weighted": 0.1491609247997403,
             "levels": {
               "careful": {
                 "monthly": 1800,
                 "yearly": 21600,
-                "weighted": 0.9525630702525377,
+                "weighted": 0.9518555687228217,
                 "fixedAge": 0.888
               },
               "balanced": {
                 "monthly": 1940,
                 "yearly": 23280,
-                "weighted": 0.9035546997729689,
-                "fixedAge": 0.801
+                "weighted": 0.9029582891752943,
+                "fixedAge": 0.8
               },
               "bold": {
                 "monthly": 2330,
                 "yearly": 27960,
-                "weighted": 0.7039412840204313,
-                "fixedAge": 0.506
+                "weighted": 0.7025393326040357,
+                "fixedAge": 0.501
               }
             },
             "spare": 0,
@@ -578,25 +578,25 @@
               "count": 1
             },
             "runOutAge": 74,
-            "weighted": 0.2838852918865159,
+            "weighted": 0.28318257067911323,
             "levels": {
               "careful": {
                 "monthly": 2040,
                 "yearly": 24480,
-                "weighted": 0.9506588795604184,
-                "fixedAge": 0.88
+                "weighted": 0.9503428384065629,
+                "fixedAge": 0.879
               },
               "balanced": {
                 "monthly": 2220,
                 "yearly": 26640,
-                "weighted": 0.9031303798742593,
-                "fixedAge": 0.793
+                "weighted": 0.9023852885132655,
+                "fixedAge": 0.791
               },
               "bold": {
-                "monthly": 2740,
-                "yearly": 32880,
-                "weighted": 0.700365450934507,
-                "fixedAge": 0.473
+                "monthly": 2730,
+                "yearly": 32760,
+                "weighted": 0.7035675024194643,
+                "fixedAge": 0.481
               }
             },
             "spare": 0,
@@ -634,32 +634,32 @@
             "stopYear": "2043",
             "status": "final",
             "verdict": "no",
-            "lasted": 0.149,
+            "lasted": 0.147,
             "outOfTen": {
               "words": "in only 1 future out of 10",
               "only": true,
               "count": 1
             },
             "runOutAge": 78,
-            "weighted": 0.400299545718357,
+            "weighted": 0.39962911284342406,
             "levels": {
               "careful": {
-                "monthly": 2230,
-                "yearly": 26760,
-                "weighted": 0.9500910385819152,
-                "fixedAge": 0.87
+                "monthly": 2220,
+                "yearly": 26640,
+                "weighted": 0.951823992417194,
+                "fixedAge": 0.873
               },
               "balanced": {
                 "monthly": 2440,
                 "yearly": 29280,
-                "weighted": 0.9023018453782424,
+                "weighted": 0.9016981012877077,
                 "fixedAge": 0.779
               },
               "bold": {
                 "monthly": 3040,
                 "yearly": 36480,
-                "weighted": 0.7028386894762516,
-                "fixedAge": 0.463
+                "weighted": 0.7012424151897431,
+                "fixedAge": 0.461
               }
             },
             "spare": 0,
@@ -1234,7 +1234,7 @@
           },
           "range": {
             "id": "a.range",
-            "text": "At 67 you could spend: Careful £2,230, Balanced £2,440, Bold £3,040 a month.",
+            "text": "At 67 you could spend: Careful £2,220, Balanced £2,440, Bold £3,040 a month.",
             "parts": [
               "At ",
               {
@@ -1430,7 +1430,7 @@
             },
             {
               "id": "a.chart.row",
-              "text": "At 60, you could spend about £1,790 a month; £4,000 a month lasted in fewer than 1 future out of 10.",
+              "text": "At 60, you could spend about £1,780 a month; £4,000 a month lasted in fewer than 1 future out of 10.",
               "parts": [
                 "At ",
                 {

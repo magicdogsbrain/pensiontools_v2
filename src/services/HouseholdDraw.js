@@ -87,7 +87,7 @@ export function personProfile(settings, { now = new Date(), years } = {}) {
   // A plan whose year 0 is behind it (a negative offset, 6.50.0): its years already lived, at the plan's own figures — so the
   // split's schedules keep them (never a £0 first step written by "Use this split") and the need by plan year has them.
   const lived = off < 0 ? Array.from({ length: -off }, (_, y) => {
-    const spNow = y < sp.startYear ? 0 : y === sp.startYear ? sp.annual * (sp.firstRatio ?? 1) : sp.annual, db = +s.dbAmount > 0 && y >= (+s.dbStartYear || 0) ? +s.dbAmount : 0, other = +s.other || 0;
+    const spNow = spInYear(sp, y), db = +s.dbAmount > 0 && y >= (+s.dbStartYear || 0) ? +s.dbAmount : 0, other = +s.other || 0;
     return { y, target: targetForYear(s, y), fixed: spNow + db + other };
   }) : null;
   // the plan years its own test starts after (PlanFromToday.runPositionOf): its cone's year 0 is plan year runFrom

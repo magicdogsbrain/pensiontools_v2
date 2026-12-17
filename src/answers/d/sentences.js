@@ -21,7 +21,7 @@
 import { money, outOfTen, partsText, underNine } from '../shared/format.js';
 import { shareCutPercent } from '../shared/futures.js';
 import { RULES } from '../shared/rules.js';
-import { statePensionAgeOf } from '../shared/schemaParts.js';
+import { statePensionLawOf } from '../shared/schemaParts.js';
 import { savingsGrowthParts } from '../shared/savingsGrowth.js';
 import { taxFreeGone } from './toHousehold.js';
 import { pensionOpensPieces } from '../../services/PensionAge.js';
@@ -75,11 +75,12 @@ export function factsOf(result, ctx = {}) {
     const p = inputs[who];
     const sp = p.statePension || { kind: 'full' };
     const fs = p.finalSalary || { has: false };
-    const spAge = statePensionAgeOf(p.age, result.basis.today);
+    // (7.36.0, one clock) the law's age for their age in years and months (StatePensionStart.spLawOf), never a whole year
+    const law = statePensionLawOf(p.age, result.basis.today), spAge = law.years;
     const openAge = result.pensionOpens && typeof result.pensionOpens[who] === 'number' ? result.pensionOpens[who] : p.age;
     return {
       who, age: p.age, pot: (p.pot || 0) > 0,
-      sp: sp.kind !== 'none', spDefault: sp.kind === 'full', spAge, spPaid: sp.kind !== 'none' && spAge <= p.age,
+      sp: sp.kind !== 'none', spDefault: sp.kind === 'full', spAge, spAgeWords: law.words, spPaid: sp.kind !== 'none' && law.at <= p.age,
       fs: Boolean(fs.has), fsAge: fs.has ? fs.fromAge : null, fsDefault: used.has(`${who}.finalSalary.has`),
       openAge, closed: (p.pot || 0) > 0 && openAge > p.age,
       // (the kept plan's own first open year, ruling G: null off the plan path)
@@ -356,9 +357,9 @@ export function assumedFor(result, facts) {
     if (x.sp && x.spDefault) {
       const whose = x.who === 'you' ? 'The full State Pension' : 'For your partner, the full State Pension';
       const check = x.who === 'you' ? ' Yours may be different — check your forecast.' : ' Theirs may be different — check their forecast.';
-      line('state-pension-full' + suffix(x), kindField, src(kindField), facts.fullStatePensionAYear, x.spPaid ? [whose, ' of ', F(spMonthly), ' a month.', check] : [whose, ' of ', F(spMonthly), ' a month from age ', F(x.spAge), '.', check]);
+      line('state-pension-full' + suffix(x), kindField, src(kindField), facts.fullStatePensionAYear, x.spPaid ? [whose, ' of ', F(spMonthly), ' a month.', check] : [whose, ' of ', F(spMonthly), ' a month from age ', F(x.spAgeWords), '.', check]);
     }
-    if (x.sp && !x.spPaid) line('state-pension-age' + suffix(x), null, 'rule', x.spAge, x.who === 'you' ? ['Your State Pension age of ', F(x.spAge), ' comes from your age.'] : ["Your partner's State Pension age of ", F(x.spAge), ' comes from their age.']);
+    if (x.sp && !x.spPaid) line('state-pension-age' + suffix(x), null, 'rule', x.spAge, x.who === 'you' ? ['Your State Pension age of ', F(x.spAgeWords), ' comes from your age.'] : ["Your partner's State Pension age of ", F(x.spAgeWords), ' comes from their age.']);
   }
   // the tax-free part (answer-D.md 3.2): answered, never guessed
   for (const x of facts.people.filter((p) => p.pot)) {

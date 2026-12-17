@@ -138,8 +138,8 @@
           "level": null
         },
         "verdict": "no",
-        "fails": 553,
-        "lasted": 0.447,
+        "fails": 554,
+        "lasted": 0.446,
         "runOutAge": 84,
         "outOfTen": {
           "words": "in only 4 futures out of 10",
@@ -150,33 +150,33 @@
         "left": {
           "age": 99,
           "typical": 0,
-          "best": 379066
+          "best": 376926
         },
         "level": "balanced",
         "levels": {
           "careful": {
-            "monthly": 1700,
-            "yearly": 20400,
-            "weighted": 0.9509923441391438,
-            "fixedAge": 0.864
+            "monthly": 1690,
+            "yearly": 20280,
+            "weighted": 0.9541807939866558,
+            "fixedAge": 0.871
           },
           "balanced": {
             "monthly": 1780,
             "yearly": 21360,
-            "weighted": 0.9049882491864264,
-            "fixedAge": 0.761
+            "weighted": 0.9035236602677033,
+            "fixedAge": 0.76
           },
           "bold": {
-            "monthly": 2010,
-            "yearly": 24120,
-            "weighted": 0.701959177182056,
-            "fixedAge": 0.434
+            "monthly": 2000,
+            "yearly": 24000,
+            "weighted": 0.7098030538279563,
+            "fixedAge": 0.446
           }
         },
         "chance": {
-          "weighted": 0.7117896866854281,
-          "fixedAge": 0.447,
-          "fails": 553,
+          "weighted": 0.7098030538279563,
+          "fixedAge": 0.446,
+          "fails": 554,
           "n": 1000,
           "planToAge": 99,
           "weightToAge": 103,
@@ -245,7 +245,7 @@
               }
             },
             "months": 384,
-            "waitMonths": 5,
+            "waitMonths": 6,
             "takeHome": 2000,
             "fromPension": 1122.35,
             "fromSavings": 0,
@@ -641,7 +641,7 @@
           },
           "levels": {
             "id": "d.levels",
-            "text": "At Careful, about £1,700 a month. At Bold, about £2,010 a month.",
+            "text": "At Careful, about £1,690 a month. At Bold, about £2,000 a month.",
             "parts": [
               "At Careful, about ",
               {
@@ -840,17 +840,17 @@
           },
           "cost": {
             "id": "d.cost",
-            "text": "Careful asks for £80 a month less than Balanced. Bold would let you take £230 a month more.",
+            "text": "Careful asks for £90 a month less than Balanced. Bold would let you take £220 a month more.",
             "parts": [
               "Careful asks for ",
               {
-                "fixed": "£80"
+                "fixed": "£90"
               },
               " a month less than Balanced.",
               " ",
               "Bold would let you take ",
               {
-                "fixed": "£230"
+                "fixed": "£220"
               },
               " a month more."
             ]

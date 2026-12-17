@@ -35,5 +35,8 @@ export function whenStopOf(plan, { today, plans = [] } = {}) {
   // (7.22.0) and the plan's own "Start moving N years before you stop" (env.slideYears), as its own saving test reads it
   const exact = { ...(e.mix ? { mix: e.mix, savingMix: e.savingMix || e.mix } : {}), ...(e.taxFreeTaken ? { taxFreeTaken: true } : {}), ...(Number.isInteger(e.slideYears) ? { slideYears: e.slideYears } : {}) };
   const mixes = Object.keys(exact).length ? { risk: inputs.risk, savingRisk: inputs.savingRisk, ...exact } : null;
-  return { ok: true, inputs, env: { today, ...WHEN_STOP_RUN, ...exact }, values: draftTextOf(SCHEMA_A, inputs), mixes };
+  // (7.36.0, one clock) the plan itself and its own State Pension age, as B reads them (saverInputs.js env.fromPlan,
+  // env.statePensionAge): A's rows are the plan's own drawing years at each stop, its State Pension from its own day
+  const ownPlan = { ...(e.fromPlan ? { fromPlan: e.fromPlan } : {}), ...(e.statePensionAge ? { statePensionAge: e.statePensionAge } : {}) };
+  return { ok: true, inputs, env: { today, ...WHEN_STOP_RUN, ...exact, ...ownPlan }, values: draftTextOf(SCHEMA_A, inputs), mixes };
 }

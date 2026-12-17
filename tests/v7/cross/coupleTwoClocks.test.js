@@ -75,12 +75,14 @@ describe('one saving, one retired: one household figure on two clocks', () => {
     // the ages are Pat's (the younger) from this tax year: Pat's plan runs to 99, after Sam's (Sam's 99 is Pat's 93)
     expect(h.planToAge).toBe(planReading(pat).planToAge);
     expect(h.planToAge).toBe(99);
-    expect({ lasted: h.lasted, verdict: h.verdict, floorAge: h.floorAge }).toEqual({ lasted: 38, verdict: 'yes', floorAge: 95 });
+    // (7.36.0, one clock: Sam, 66 today, has the law's State Pension age of 66 and 6 months, paid from that day with that
+    // year's share, where it was taken as 66 and paid whole from today: 38 and 95 before)
+    expect({ lasted: h.lasted, verdict: h.verdict, floorAge: h.floorAge }).toEqual({ lasted: 37, verdict: 'yes', floorAge: 100 });
     // (weighed from the household's first draw year: Sam's, today)
-    expect(h.weighted).toBeCloseTo(0.9839, 4);
+    expect(h.weighted).toBeCloseTo(0.9742, 4);   // (0.9839 before 7.36.0, as above)
     const fromSam = householdLastsOf(sam, pat, { today: TODAY, futures: N });
     expect(fromSam).toEqual(householdLastsOf(pat, sam, { today: TODAY, futures: N }));
-    expect(fromSam.lasted).toBe(38);
+    expect(fromSam.lasted).toBe(37);
   });
 
   it('a plan whose money runs out before the other plan draws ends the household there', () => {

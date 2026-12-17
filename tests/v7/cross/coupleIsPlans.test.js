@@ -329,14 +329,15 @@ describe('a couple\'s words are the two kept plans\' own (ruling O\'s other word
     expect(c.sentences.bridge.text).toContain(`2 years and 7 months, about £${total.toLocaleString('en-GB')} at today's prices.`);
   }, 60000);
 
-  // Sam (66, £30,000 in a pension, a State Pension forecast of £1 a year) and Alex (66, nothing but the same £1 forecast),
+  // Sam (67, £30,000 in a pension, a State Pension forecast of £1 a year) and Alex (67, nothing but the same £1 forecast),
   // from now, cautious, careful, to 75 (made up). The household's split counts Alex's State Pension as typed, £1 a year
   // (£0.0833 a month), Alex's own plan as it holds it, in pence a week: £0.02 × 52 = £1.04 a year (£0.0867 a month). At
   // £90 a month the split gives Sam £89.9167 (the keep: £89.92); Alex's plan takes home its £0.0867. Each plan's own
   // take-home added, £89.92 + £0.0867 = £90.0067, is a penny over the £90 the answer names; the rest the parts leave,
   // £90 − £0.0867 = £89.9133, is Sam's, whose plan draws on its pot: the first stretch takes home £90.00.
+  // (7.36.0, one clock: 67, whose State Pension is paid already; at 66 today the law's age is 66 and 6 months, paid from then)
   it('Sam and Alex, a £1 State Pension each: the first stretch takes home the amount named, to the penny', () => {
-    const twin = (pot) => ({ age: 66, pot, statePension: { kind: 'forecast', yearly: 1 }, finalSalary: { has: false } });
+    const twin = (pot) => ({ age: 67, pot, statePension: { kind: 'forecast', yearly: 1 }, finalSalary: { has: false } });
     const c = answerC({ household: 'couple', you: twin(30000), partner: twin(0), start: { kind: 'now' }, savings: 0, risk: 'cautious', charge: 0, endAge: 75, confidence: 'careful' }, { ...ENV, futures: 20 });
     expect(c.levels.careful.monthly).toBe(90);
     expect(c.phases[0].takeHome).toBe(90);

@@ -26,7 +26,8 @@ vi.mock('../src/firebase/index.js', () => ({ isFirebaseConfigured: () => false, 
 import { createSimulationConfigFromSettings } from '../src/storage/StressRepository.js';
 import { planFromSettings } from '../src/strategies/stressTest.js';
 import { simulate } from '../src/services/SimulationEngine.js';
-import { year0MonthsOf, year0SpMonthsOf, deriveTiming } from '../src/services/PlanTiming.js';
+import { year0MonthsOf, deriveTiming } from '../src/services/PlanTiming.js';
+import { spPartYearMonthsOf as year0SpMonthsOf } from '../src/utils/StatePensionUtils.js';
 
 const NOW = new Date(2026, 8, 30, 12);
 const pat = {
@@ -54,12 +55,14 @@ describe('a retired plan\'s year 0 pays for the months it has', () => {
     expect(year0MonthsOf(deriveTiming({ ...pat, firstTaxYear: 2025 }, NOW))).toBe(12);
   });
 
-  it('the State Pension\'s months of it, in whole months', () => {
+  // (7.36.0, one clock) its weeks to 5 April, as a share of a year × 12, never more than the year's months
+  it('the State Pension\'s months of it, counted by its weeks to 5 April', () => {
     expect(year0SpMonthsOf('2024-06-01', 2026, 7)).toBe(7);    // paid since an earlier tax year: all 7
-    expect(year0SpMonthsOf('2026-09-30', 2026, 7)).toBe(7);    // from this month: all 7
-    expect(year0SpMonthsOf('2026-10-01', 2026, 7)).toBe(6);    // October to March
-    expect(year0SpMonthsOf('2027-01-10', 2026, 7)).toBe(3);    // January to March
-    expect(year0SpMonthsOf('2027-04-03', 2026, 7)).toBe(0);    // after year 0
+    expect(year0SpMonthsOf('2026-09-30', 2026, 7)).toBeCloseTo(12 * 187 / 7 / 52, 12);   // from 30 September: its 187 days, not all 7 months
+    expect(year0SpMonthsOf('2026-10-01', 2026, 7)).toBeCloseTo(12 * 186 / 7 / 52, 12);   // October to March, by its days
+    expect(year0SpMonthsOf('2027-01-10', 2026, 7)).toBeCloseTo(12 * 85 / 7 / 52, 12);    // 10 January to 5 April
+    expect(year0SpMonthsOf('2027-04-03', 2026, 7)).toBeCloseTo(12 * 2 / 7 / 52, 12);     // its last two days in year 0
+    expect(year0SpMonthsOf('2027-04-06', 2026, 7)).toBe(0);    // after year 0
     expect(year0SpMonthsOf('2024-06-01', 2026, 12)).toBe(null); // a whole year 0: the share by days stays
   });
 
@@ -76,14 +79,15 @@ describe('a retired plan\'s year 0 pays for the months it has', () => {
     expect(r.failed).toBe(false);
   });
 
-  it('Sam: a State Pension from January pays 3 of year 0\'s 7 months: £4,010 from the pots (7,000 − 2,990)', () => {
+  // (7.36.0, one clock) its 85 days to 5 April: 11,960 × 85 / 364 = £2,792.86 of State Pension, the rest from the pots
+  it('Sam: a State Pension from 10 January pays its weeks of year 0\'s 7 months: £4,207 from the pots (7,000 − 2,793)', () => {
     const sam = { ...pat, spStartDate: '2027-01-10', cashTarget: 10000 };
     const p = planOf(sam);
-    expect(p.pnvCfg.spFirstYearRatio).toBeCloseTo(3 / 7, 12);
-    expect(p.spFirstYearRatioTaxYear).toBeCloseTo(3 / 12, 12);
+    expect(p.pnvCfg.spFirstYearRatio).toBeCloseTo(12 * 85 / 364 / 7, 12);
+    expect(p.spFirstYearRatioTaxYear).toBeCloseTo(85 / 364, 12);
     const r = run(p.pnvCfg);
     expect(sum(r.trace.slice(0, 5))).toBe(0);
-    expect(sum(r.trace.slice(5, 12))).toBeCloseTo(4010, 0);
+    expect(sum(r.trace.slice(5, 12))).toBeCloseTo(7000 - 11960 * 85 / 364, 0);
     expect(sum(r.trace.slice(12, 24))).toBeCloseTo(40, 1);
   });
 

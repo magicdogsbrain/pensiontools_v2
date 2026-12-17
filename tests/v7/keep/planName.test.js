@@ -132,7 +132,8 @@ describe('the suggestion, pattern by pattern (from the pinned answers)', () => {
     expect(name('c', 'answer-F3')).toBe('From 68 · £1,790 a month');
   });
   it('C, a couple from now: both ages on the same date', () => {
-    expect(name('c', 'answer-F2')).toBe('From 62 and 60 · £3,460 a month');
+    // (7.36.0, one clock: the State Pension's first tax year by its weeks; £3,460 on the months' count)
+    expect(name('c', 'answer-F2')).toBe('From 62 and 60 · £3,450 a month');
   });
   it('C, starting later with money still going in: "Stop at {age at the start}"', () => {
     expect(name('c', 'answer-paying-in')).toBe('Stop at 67 · £2,330 a month');

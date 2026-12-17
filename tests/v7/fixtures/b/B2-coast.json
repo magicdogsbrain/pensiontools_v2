@@ -145,18 +145,18 @@
     "level": "balanced",
     "levels": {
       "careful": {
-        "pot": 533000
+        "pot": 534000
       },
       "balanced": {
-        "pot": 475000,
-        "payIn": 250,
+        "pot": 476000,
+        "payIn": 260,
         "byPerson": [
           {
             "who": "you",
-            "pot": 475000
+            "pot": 476000
           }
         ],
-        "weighted": 0.9013482445152476,
+        "weighted": 0.9033070610836148,
         "fixedAge": 0.825,
         "potFixedAge": 0.8
       },
@@ -208,16 +208,16 @@
       "level": "balanced",
       "closeNow": false,
       "atLevel": {
-        "payIn": 250,
+        "payIn": 260,
         "extra": 0,
         "savingsIn": null,
         "own": null,
         "employer": null,
-        "takeHome": 200,
+        "takeHome": 208,
         "parts": [
           {
             "who": "you",
-            "payIn": 250,
+            "payIn": 260,
             "own": null,
             "employer": null
           }
@@ -231,14 +231,14 @@
         },
         "verdict": "yes",
         "runOutAge": 92,
-        "weighted": 0.9013482445152476
+        "weighted": 0.9033070610836148
       }
     },
     "payIn": {
       "now": 1400,
       "own": null,
       "employer": null,
-      "needed": 250,
+      "needed": 260,
       "extra": 0,
       "outside": null,
       "savingsNow": 0
@@ -250,9 +250,9 @@
         "good": 936074
       },
       "needed": {
-        "careful": 330871,
-        "middling": 562889,
-        "good": 692901
+        "careful": 332225,
+        "middling": 564605,
+        "good": 694820
       }
     },
     "short": 0,
@@ -347,7 +347,7 @@
           }
         },
         "months": 384,
-        "waitMonths": 5,
+        "waitMonths": 6,
         "takeHome": 2000,
         "fromPension": 1122.35,
         "fromSavings": 0,
@@ -745,7 +745,7 @@
     "sentences": {
       "head": {
         "id": "b.head",
-        "text": "About £475,000 by age 60",
+        "text": "About £476,000 by age 60",
         "parts": [
           "About ",
           {
@@ -799,7 +799,7 @@
       },
       "line": {
         "id": "b.line",
-        "text": "At Balanced, to spend £2,000 a month from 60, you would want a pot of about £475,000 by then (Careful £533,000, Bold £371,000). Counting how long people your age live, with exactly that at 60 the money lasts as long as you do 18 times in 20.",
+        "text": "At Balanced, to spend £2,000 a month from 60, you would want a pot of about £476,000 by then (Careful £534,000, Bold £371,000). Counting how long people your age live, with exactly that at 60 the money lasts as long as you do 18 times in 20.",
         "parts": [
           "At ",
           "Balanced",
@@ -1286,7 +1286,7 @@
       },
       "left": {
         "id": "b.left",
-        "text": "If you live to 100, what is typically left then is £1,254,000 at today's prices. In the best 1 in 10 futures it is £4,374,000 or more.",
+        "text": "If you live to 100, what is typically left then is £1,252,000 at today's prices. In the best 1 in 10 futures it is £4,368,000 or more.",
         "parts": [
           "If you live to ",
           {
@@ -1294,7 +1294,7 @@
           },
           ", what is typically left then is ",
           {
-            "fixed": "£1,254,000"
+            "fixed": "£1,252,000"
           },
           " at today's prices. In the best ",
           {
@@ -1306,7 +1306,7 @@
           },
           " futures it is ",
           {
-            "fixed": "£4,374,000"
+            "fixed": "£4,368,000"
           },
           " or more."
         ]

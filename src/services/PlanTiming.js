@@ -125,20 +125,6 @@ export function firstYearPaymentsOf(settings, taxYear, fromPots) {
   return Math.min(n, m >= 4 ? 16 - m : 4 - m);
 }
 /**
- * The months of a part year 0 (`months` of them, fewer than 12, year0MonthsOf) the State Pension pays, in whole months as
- * the year's own months are counted: a State Pension already being paid in the first of them (its date in that month or
- * before, an earlier tax year included) pays every one; one that starts later in the year pays from its month to March; one
- * that starts after year 0 pays none. Null for a whole year 0 or no State Pension date: the tax-year share by days stays.
- * @param {string|Date|null} spStartDate  the plan's State Pension date ('YYYY-MM-DD', a local day)
- */
-export function year0SpMonthsOf(spStartDate, firstTaxYear, months) {
-  if (!(months > 0 && months < 12) || !spStartDate || !(+firstTaxYear > 0)) return null;
-  const d = spStartDate instanceof Date ? spStartDate : (() => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(spStartDate)); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; })();
-  if (!d || !Number.isFinite(d.getTime())) return null;
-  const at = (d.getFullYear() - +firstTaxYear) * 12 + d.getMonth() - 3;   // months from April of year 0 (April 0 … March 11)
-  return Math.max(0, Math.min(months, 12 - Math.max(at, 12 - months)));
-}
-/**
  * (F1b) Has work stopped by `now`, as the plan's timing reads it? A plan that has stopped (timing mode 'retired', or one with
  * no age), and a plan still to start whose stop month is this month or behind it (a person at the stop who has not yet said
  * so: `retired` still false). The lock's refusal says "when you stop" only while this is false (PlanCommit.lockFitOf).
@@ -591,17 +577,17 @@ export function accessAgeOf(settings, now = new Date()) {
  * The first tax year, from `fromTaxYear` on, in which a person's pension can pay (7.4.1 review): the first whose first day
  * (6 April) finds them at their own minimum pension age (accessAgeOf). Plan years are whole tax years, so the year in which
  * the birthday falls stays closed: a plan never draws in a year that starts with its holder under the age (until the review
- * a year was open when the age was reached by its end, drawing up to a year early). The tax year we are in is read on today
- * instead of its 6 April, since what has passed of it is history: someone who has reached the age draws from now, and someone
- * who has not waits for the next year. Null without an age.
+ * a year was open when the age was reached by its end, drawing up to a year early). (7.36.0, one date) The tax year we are in
+ * is read on its 6 April too, as every other: until then it was read on today, so the year the pension opens moved a year
+ * earlier on the day the age was reached, to a tax year already begun (the plan document as locked kept the later one). Null
+ * without an age.
  * @returns {null | { accessAge: number, opensTaxYear: number }}
  */
 export function pensionOpensOf(settings, fromTaxYear, now = new Date()) {
   const accessAge = accessAgeOf(settings, now);
   if (accessAge == null || !Number.isFinite(+fromTaxYear)) return null;
-  const thisTY = taxYearStartOf(now);
   for (let Y = +fromTaxYear; Y < +fromTaxYear + 100; Y++) {
-    const a = ageOnDate(settings, Y === thisTY ? now : new Date(Y, 3, 6), now);
+    const a = ageOnDate(settings, new Date(Y, 3, 6), now);
     if (a == null) return null;
     if (a >= accessAge) return { accessAge, opensTaxYear: Y };
   }

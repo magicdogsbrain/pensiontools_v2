@@ -163,10 +163,10 @@ describe('2. the first State Pension year is its share, and one with no date is 
     expect(f.at(5)).toBe(other + YEAR);
   });
 
-  it('a saved date late in the tax year: the floor counts that year’s month, not the whole year', () => {
+  it('a saved date late in the tax year: the floor counts that year’s weeks, not the whole year', () => {
     const f = floorOf({ spStartDate: '2 March 2030', spWeeklyAmount: WEEK, statePension: YEAR });
     const other = f.at(0);
-    expect(f.at(3)).toBe(Math.round(other + YEAR / 12));
+    expect(f.at(3)).toBe(Math.round(other + YEAR * 34 / 364));   // (7.36.0, one clock) 2 March to 5 April: 34 days
     expect(f.at(4)).toBe(other + YEAR);
   });
 
@@ -175,7 +175,7 @@ describe('2. the first State Pension year is its share, and one with no date is 
     const s = settingsOf(plan);
     const p = engineOf(plan);
     const o = (k) => p.otherIncomeByYear[k] || 0;
-    expect(floorAt(s, p, 3, NOW)).toBe(Math.round(grossToNet(o(3) + YEAR / 12, 12570, 50270, 125140)));
+    expect(floorAt(s, p, 3, NOW)).toBe(Math.round(grossToNet(o(3) + YEAR * 34 / 364, 12570, 50270, 125140)));
     expect(floorAt(s, p, 4, NOW)).toBe(Math.round(grossToNet(o(4) + YEAR, 12570, 50270, 125140)));
   });
 

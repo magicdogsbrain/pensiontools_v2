@@ -35,9 +35,10 @@ import { createReferenceBandSolver, weightedThresholdReference } from '../shared
 import { toHousehold } from './toHousehold.js';
 import { sentencesFor, sentencesWithoutPots, sentencesOnLives, assumedFor, warningsFor, finishTexts } from './sentences.js';
 import { usesLives, answerOnLives, stressCaseOnLives, takeShaped } from './onLives.js';
-import { payInTotalOf, statePensionAgeOf } from '../shared/schemaParts.js';
+import { payInTotalOf, statePensionLawOf } from '../shared/schemaParts.js';
 import { before2028, payKeepsPensions } from '../shared/apart.js';
 import { shapeOfAnswer, markShapeMoves } from '../shared/shapeAnswer.js';
+import { spAgeWords } from '../../services/StatePensionStart.js';
 
 const UNITS = { money: 'todays-prices', tax: 'after-tax', period: 'month', who: 'household' };
 
@@ -147,8 +148,8 @@ function factsOf(plan, checked, household, fullSp, env) {
     const accessAge = lock ? lock.untilAge : firstOpenAge(p.ageToday, env.today);
     return {
       who: p.who, pot: p.pension > 0, savings: p.isa > 0,
-      sp: p.statePension.amount > 0, spPaidAtStart: p.statePension.inPayment, spPaidToday: p.statePension.amount > 0 && p.statePension.startAge <= p.ageToday,
-      spAge: p.statePension.startAge, spDefault: (raw.statePension || {}).kind === 'full',
+      sp: p.statePension.amount > 0, spPaidAtStart: p.statePension.inPayment, spPaidToday: p.statePension.amount > 0 && p.statePension.startAge * 12 + (p.statePension.startMonths || 0) <= p.ageToday * 12,
+      spAge: p.statePension.startAge, spAgeWords: spAgeWords(p.statePension.startAge, p.statePension.startMonths || 0), spDefault: (raw.statePension || {}).kind === 'full',
       fs: fs.length > 0, fsPaidAtStart: fs.some((f) => f.startAge <= p.ageAtStart), fsAge: fs.length ? fs[0].startAge : null,
       fsDefault: used.includes(p.who + '.finalSalary.has'), potDefault: used.includes(p.who + '.pot'),
       pensionOverLimit: p.pension > RULES.taxFreeLimit / RULES.taxFreeShare,
@@ -255,7 +256,7 @@ function finishOnLives(result, plan, checked, household, env, more) {
   // anything they take before then is not counted (both start together — said, not hidden; the reviewers' finding).
   // Not when their own stop was answered: then it is theirs (couples-different-years.md 5.1)
   facts.partnerRetired = Boolean(facts.couple && inputs.partner && result.basis.yearsSaving > 0 && !inputs.partner.stop
-    && inputs.partner.age >= statePensionAgeOf(inputs.partner.age, env.today));
+    && inputs.partner.age >= statePensionLawOf(inputs.partner.age, env.today).at);
   const totalMid = mid.reduce((s, q) => s + q.pension, 0);
   facts.oneName = plan.people.length === 2 && totalMid > 0 && plan.people.some((p, i) => mid[i].pension / totalMid > ONE_NAME_SHARE
     && plan.periods[0].byPerson[1 - i].gross < BANDS.pa);

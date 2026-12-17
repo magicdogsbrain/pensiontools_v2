@@ -84,8 +84,13 @@ export function firstStepText(d, steps = null) {
   const s0 = d && Array.isArray(d.steps) ? d.steps[0] : null;
   if (!s0) return '—';
   const read = Array.isArray(steps) && steps.length === d.steps.length ? steps[0] : null;
-  return read ? money(read.beforeTax) + ' a year before tax, from age ' + esc(String(s0.fromAge))
-    : gbp(s0.amount) + ' a year from age ' + esc(String(s0.fromAge)) + ', as locked, counted as if every pound were taxed';
+  // (7.36.0) a document locked in a later plan year runs from the age it was locked at: the step is said from then, never from
+  // the age the plan first began at (walk D21), while no later step has begun by then
+  const lockAge = d.pots && +d.pots.asOfPlanYear > 0 && d.strategy && d.strategy.p && +d.strategy.p.startAge > 0 ? Math.round(+d.strategy.p.startAge) : null;
+  const later = lockAge != null && d.steps.slice(1).some((st) => st && +st.fromAge <= lockAge);
+  const from = lockAge != null && lockAge > +s0.fromAge && !later ? lockAge + ', when the plan was locked' : String(s0.fromAge);
+  return read ? money(read.beforeTax) + ' a year before tax, from age ' + esc(from)
+    : gbp(s0.amount) + ' a year from age ' + esc(from) + ', as locked, counted as if every pound were taxed';
 }
 
 /** ', from your record for March 2057' after the pots a document was priced on (7.26.0, `pots.from`); '' on a document written before. */
@@ -433,13 +438,12 @@ function pricesText(P) {
   const basis = !pr.entered ? a + ' assumed' : pr.entered >= pr.years ? 'the CPI entered in the Decision tool' : 'the CPI entered in the Decision tool, ' + a + ' where none was entered';
   return ' Prices are ' + (pr.factor >= 1 ? 'up ' : 'down ') + pctText(Math.abs(pr.factor - 1)) + ' since ' + (pr.since ? whenText(pr.since) : 'the plan began') + ': ' + basis + '.';
 }
-/** "Your pension figure is from April 2028: enter this month's values in the Decision tool for a closer reading." */
+/** "Your pension figure is from April 2028. This month's values, entered in the Decision tool, would give a closer reading." */
 function staleText(stale) {
   if (!Array.isArray(stale) || !stale.length) return '';
   const items = stale.map((x, i) => (i === 0 ? 'Your ' : 'your ') + (PART_NAME[x.key] || 'pot') + ' figure ' + (i === 0 ? 'is ' : '') + 'from ' + esc(whenText(x.asOf)));
-  const fromRecord = stale.some((x) => x.source === 'record'), fromHoldings = stale.some((x) => x.source === 'holdings');
-  const todo = [fromRecord ? 'enter this month\'s values in the Decision tool' : '', fromHoldings ? 'enter this month\'s values in the Decision tool' : ''].filter(Boolean).join(' and ');
-  return ' ' + items.join(' and ') + ': ' + todo + ' for a closer reading.';
+  // (7.36.0) from a record or from holdings alike: this month's values, once entered, are the closer reading; told, never asked
+  return ' ' + items.join(' and ') + '. This month\'s values, entered in the Decision tool, would give a closer reading.';
 }
 const VERDICT = {
   'below p10': (P) => '<strong>below the plan\'s 1-in-10 bad line</strong> (' + markFact('pot.planLow', money(P.p10)) + ')',
@@ -469,14 +473,14 @@ export function whereAmIPotText(pot) {
   const parts = Array.isArray(P.parts) ? P.parts : [];
   const pension = parts.find((x) => x.key === 'pension');
   const leftOut = P.isaLeftOut ? ' Your ISA is held aside, outside this plan, so neither the pot nor the plan\'s band counts it.' : '';
-  if (missing.includes('pension')) return 'No pension pot on record yet to set against the plan\'s band. Enter this month\'s values in the Decision tool to compare.';
+  if (missing.includes('pension')) return 'No pension pot on record yet to set against the plan\'s band. You can enter this month\'s values in the Decision tool, and the pot is set against it then.';
   if (missing.length) {
     const head = pension ? 'Pension pot ' + markFact('pot.today', money(pension.value)) + ' (' + esc(sourceText(pension)) + '). ' : '';
-    if (missing.includes('diversifiers')) return head + 'The plan\'s band counts your diversifiers as well, and your monthly record was made before records kept their value, so the pot is not set against the band. A month recorded now keeps them; or you can list what you hold, diversifiers included, under What you hold, to compare.';
+    if (missing.includes('diversifiers')) return head + 'The plan\'s band counts your diversifiers as well, and your monthly record was made before records kept their value, so the pot is not set against the band. A month recorded now keeps them; or you can list what you hold, diversifiers included, under What you hold, and the pot is set against it then.';
     const names = missing.filter((k) => ADD_NAME[k]);
     // the ISA alone (7.12.0): the simple view's words, the box it can be typed in and the page it can be added on
     if (names.length === 1 && names[0] === 'isa') return head + 'Your plan counts your ISA too, and we have no figure for it. You can type it in the ISA box when you next record a month, or add it under What you hold.' + heldTestedText(P);
-    return head + 'The plan\'s band counts ' + names.map((k) => (k === 'isa' ? 'your ISA' : 'your taxable account')).join(' and ') + ' as well, and there is no figure on record for ' + (names.length > 1 ? 'either' : 'it') + ', so the pot is not set against the band. Add ' + names.map((k) => ADD_NAME[k]).join(' and ') + ' under What you hold, to compare.';
+    return head + 'The plan\'s band counts ' + names.map((k) => (k === 'isa' ? 'your ISA' : 'your taxable account')).join(' and ') + ' as well, and there is no figure on record for ' + (names.length > 1 ? 'either' : 'it') + ', so the pot is not set against the band. You can add ' + names.map((k) => ADD_NAME[k]).join(' and ') + ' under What you hold, and the pot is set against it then.';
   }
   // (7.36.0) a document that records what was held when it was locked and keeps no range of pots (its ladder cost more than the
   // pension): the pot held, and what the plan was tested on, with nothing set against a band
@@ -562,8 +566,8 @@ export function saverReadingText(s) {
   // where the pension is from, dated, in the one wording (src/reading/money.js pensionFromWords; lead4.md R4), the month marked
   if (s.pathMissing) return PATH_MISSING + (s.actual != null ? ' Your pension today is ' + markFact('pot.today', money(s.actual)) + ' (' + markWithin(esc(pensionFromWords({ from: s.actualSource, asOf: s.recordedAt })), [[POT_FROM_FIND, 'pot.today.asOf']]) + ').' : '') + ' ' + PATH_NEW;
   const missing = Array.isArray(s.missing) ? s.missing : [];
-  if (missing.includes('pension') || (s.actual == null && !missing.length)) return s.expected != null ? 'The locked path expects about ' + gbp(s.expected) + (s.version === 3 ? (s.isaCounted ? ' in your pension and ISA now, in pounds of the day' : ' in the pension pot now, in pounds of the day') : ' in the pension pot now') + '. Record this month\'s pot on the Saving tab to compare.' : '';
-  if (missing.includes('isa')) return 'Pension pot ' + gbp(s.pension) + from + '. The locked path counts your ISA as well, and there is no ISA figure with it, so the pot is not set against the path. Add your ISA to the monthly record on the Saving tab to compare.';
+  if (missing.includes('pension') || (s.actual == null && !missing.length)) return s.expected != null ? 'The locked path expects about ' + gbp(s.expected) + (s.version === 3 ? (s.isaCounted ? ' in your pension and ISA now, in pounds of the day' : ' in the pension pot now, in pounds of the day') : ' in the pension pot now') + '. You can record this month\'s pot on the Saving tab, and it is set against the path then.' : '';
+  if (missing.includes('isa')) return 'Pension pot ' + gbp(s.pension) + from + '. The locked path counts your ISA as well, and there is no ISA figure with it, so the pot is not set against the path. You can add your ISA to the monthly record on the Saving tab, and the pot is set against the path then.';
   if (s.version === 3) {
     const what = s.isaCounted ? 'Pension and ISA ' + markFact('pot.againstPlan', money(s.actual)) + ' (' + (src ? src + ': ' : '') + 'pension ' + markFact('pot.today', money(s.pension)) + ', ISA ' + markFact('isa.today', money(s.isa)) + ')' : 'Pension pot ' + markFact('pot.today', money(s.actual)) + from;
     if (s.band === 'start') return what + ', in pounds of the day, against ' + gbp(s.expected) + ' the locked path starts from; its lines open as the months go on.';

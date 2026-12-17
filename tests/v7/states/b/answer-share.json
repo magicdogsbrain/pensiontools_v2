@@ -166,7 +166,7 @@
         "level": "balanced",
         "levels": {
           "careful": {
-            "pot": 405000
+            "pot": 406000
           },
           "balanced": {
             "pot": 361000,
@@ -177,17 +177,17 @@
                 "pot": 361000
               }
             ],
-            "weighted": 0.9018223881209269,
-            "fixedAge": 0.811,
-            "potFixedAge": 0.778
+            "weighted": 0.9009900223053992,
+            "fixedAge": 0.81,
+            "potFixedAge": 0.774
           },
           "bold": {
-            "pot": 288000
+            "pot": 289000
           }
         },
         "already": false,
         "chance": {
-          "weighted": 0.44000303989648815,
+          "weighted": 0.4373136068405583,
           "fixedAge": 0.253,
           "fails": 747,
           "n": 1000,
@@ -204,7 +204,7 @@
             "only": true,
             "count": 3
           },
-          "weighted": 0.44000303989648815
+          "weighted": 0.4373136068405583
         },
         "income": {
           "bad": 1350
@@ -281,7 +281,7 @@
             },
             "verdict": "yes",
             "runOutAge": 92,
-            "weighted": 0.9042678755251691,
+            "weighted": 0.9031712923459708,
             "potAtStop": {
               "careful": 293659,
               "middling": 435157,
@@ -320,7 +320,7 @@
             "count": 3
           },
           "runOutAge": 72,
-          "weighted": 0.44000303989648815
+          "weighted": 0.4373136068405583
         },
         "outside": null,
         "levers": {
@@ -333,19 +333,19 @@
             "payIn": 886.67,
             "savingsIn": null,
             "lasted": 0.815,
-            "weighted": 0.9042678755251691,
+            "weighted": 0.9031712923459708,
             "ownPct": 24,
             "totalPct": 28
           },
           "spendLess": {
             "spend": 1350,
-            "lasted": 0.831,
-            "weighted": 0.9027005038484931
+            "lasted": 0.825,
+            "weighted": 0.9004630904756487
           },
           "oneOff": {
-            "amount": 131000,
+            "amount": 132000,
             "lasted": 0.816,
-            "weighted": 0.9005576076805591,
+            "weighted": 0.901066092967987,
             "overAllowance": true,
             "over": [
               "you"
@@ -358,13 +358,13 @@
           "moreRisk": {
             "level": "adventurous",
             "payIn": 850,
-            "lasted": 0.817,
-            "weighted": 0.9024875400001183,
+            "lasted": 0.815,
+            "weighted": 0.9013861324070022,
             "helps": true
           },
           "accept": {
             "lasted": 0.253,
-            "weighted": 0.44000303989648815,
+            "weighted": 0.4373136068405583,
             "short": 213493,
             "monthlyIfShort": 1350
           }
@@ -435,7 +435,7 @@
               }
             },
             "months": 396,
-            "waitMonths": 5,
+            "waitMonths": 6,
             "takeHome": 1810,
             "fromPension": 898.82,
             "fromSavings": 0,
@@ -868,7 +868,7 @@
           },
           "line": {
             "id": "b.line",
-            "text": "At Balanced, to spend £1,810 a month from 63, you would want a pot of about £361,000 by then (Careful £405,000, Bold £288,000). Counting how long people your age live, with exactly that at 63 the money lasts as long as you do 18 times in 20.",
+            "text": "At Balanced, to spend £1,810 a month from 63, you would want a pot of about £361,000 by then (Careful £406,000, Bold £289,000). Counting how long people your age live, with exactly that at 63 the money lasts as long as you do 18 times in 20.",
             "parts": [
               "At ",
               "Balanced",
@@ -1323,7 +1323,7 @@
             },
             "oneOff": {
               "id": "b.lever.oneOff",
-              "text": "Put £131,000 into your pension now (what lands, with the tax the government adds back) and keep paying in as now: your money lasts as long as you do 18 times in 20. With what goes in now, that is more than £60,000 in one year: the most that gets the tax the government adds back (less for the highest earners). Allowance not used in the three years before can add to it; that is not counted here. The tax is added back only on what you pay in up to your pay in a year, and with what goes in now this is more than that.",
+              "text": "Put £132,000 into your pension now (what lands, with the tax the government adds back) and keep paying in as now: your money lasts as long as you do 18 times in 20. With what goes in now, that is more than £60,000 in one year: the most that gets the tax the government adds back (less for the highest earners). Allowance not used in the three years before can add to it; that is not counted here. The tax is added back only on what you pay in up to your pay in a year, and with what goes in now this is more than that.",
               "parts": [
                 "Put ",
                 {
@@ -1509,7 +1509,7 @@
             },
             "oneOffFixed": {
               "id": "b.lever.oneOff.fixed",
-              "text": "With £131,000 put in now: if you live to 101, the money lasts that long in 16 of 20 futures we tried.",
+              "text": "With £132,000 put in now: if you live to 101, the money lasts that long in 16 of 20 futures we tried.",
               "parts": [
                 "With ",
                 {
@@ -1900,7 +1900,7 @@
           },
           "guideFixed": {
             "id": "b.guide.fixed",
-            "text": "With exactly that at 63: if you live to 101, the money lasts that long in 16 of 20 futures we tried.",
+            "text": "With exactly that at 63: if you live to 101, the money lasts that long in 15 of 20 futures we tried.",
             "parts": [
               "With exactly that at ",
               {
@@ -1914,7 +1914,7 @@
               },
               ", the money lasts that long in ",
               {
-                "fixed": "16"
+                "fixed": "15"
               },
               " of ",
               {

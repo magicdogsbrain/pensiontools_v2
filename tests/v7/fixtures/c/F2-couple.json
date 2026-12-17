@@ -86,26 +86,26 @@
     "level": "balanced",
     "levels": {
       "careful": {
-        "monthly": 3390,
-        "yearly": 40680,
-        "weighted": 0.950476035173051,
+        "monthly": 3380,
+        "yearly": 40560,
+        "weighted": 0.9545316260075196,
         "fixedAge": 0.9
       },
       "balanced": {
         "monthly": 3470,
         "yearly": 41640,
-        "weighted": 0.9041597965871915,
+        "weighted": 0.9012510718544945,
         "fixedAge": 0.8
       },
       "bold": {
         "monthly": 3740,
         "yearly": 44880,
-        "weighted": 0.707350276154466,
+        "weighted": 0.7041734495898708,
         "fixedAge": 0.575
       }
     },
     "chance": {
-      "weighted": 0.9041597965871915,
+      "weighted": 0.9012510718544945,
       "fixedAge": 0.8,
       "fails": 8,
       "n": 40,
@@ -114,11 +114,11 @@
       "horizonRule": "survival"
     },
     "whose": "partner",
-    "floorAge": 93,
+    "floorAge": 92,
     "left": {
       "age": 100,
-      "typical": 387185,
-      "best": 1342091
+      "typical": 376145,
+      "best": 1329811
     },
     "guaranteed": {
       "monthlyAfterTax": 2691.64
@@ -342,7 +342,7 @@
       "lasted": 0.675,
       "runOutAge": 89,
       "covered": false,
-      "weighted": 0.8154134586453438,
+      "weighted": 0.8141964288661256,
       "verdict": "no",
       "phases": [
         {
@@ -946,7 +946,7 @@
       },
       "bad": {
         "id": "c.when",
-        "text": "We follow each future on to when the younger of you is 104. In the futures where the money runs out before then, it typically runs out when the younger of you is 93. In the worst 1 in 10 of all the futures, by the time the younger of you is 93.",
+        "text": "We follow each future on to when the younger of you is 104. In the futures where the money runs out before then, it typically runs out when the younger of you is 92. In the worst 1 in 10 of all the futures, by the time the younger of you is 92.",
         "parts": [
           "We follow each future on to ",
           "when the younger of you is ",
@@ -957,7 +957,7 @@
           ", it typically runs out ",
           "when the younger of you is ",
           {
-            "fixed": "93"
+            "fixed": "92"
           },
           ". ",
           "In the worst ",
@@ -971,14 +971,14 @@
           " of all the futures, ",
           "by the time the younger of you is ",
           {
-            "fixed": "93"
+            "fixed": "92"
           },
           "."
         ]
       },
       "range": {
         "id": "c.range",
-        "text": "You could take: Careful £3,390, Balanced £3,470, Bold £3,740 a month.",
+        "text": "You could take: Careful £3,380, Balanced £3,470, Bold £3,740 a month.",
         "parts": [
           "You could take: Careful ",
           {
@@ -1303,12 +1303,12 @@
       },
       "floor": {
         "id": "c.floor",
-        "text": "If the money ran out when the younger of you is 93, you would still have £32,300 a year after tax between you, from your pensions; if one of you has died by then, about £12,548 at least.",
+        "text": "If the money ran out when the younger of you is 92, you would still have £32,300 a year after tax between you, from your pensions; if one of you has died by then, about £12,548 at least.",
         "parts": [
           "If the money ran out ",
           "when the younger of you is ",
           {
-            "fixed": "93"
+            "fixed": "92"
           },
           ", ",
           "you would still have ",
@@ -1329,7 +1329,7 @@
       },
       "left": {
         "id": "c.left",
-        "text": "If one of you is still alive when the younger of you is 100, what is typically left then is £387,000 at today's prices. In the best 1 in 10 futures it is £1,342,000 or more.",
+        "text": "If one of you is still alive when the younger of you is 100, what is typically left then is £376,000 at today's prices. In the best 1 in 10 futures it is £1,330,000 or more.",
         "parts": [
           "If one of you is still alive when the younger of you is ",
           {
@@ -1337,7 +1337,7 @@
           },
           ", what is typically left then is ",
           {
-            "fixed": "£387,000"
+            "fixed": "£376,000"
           },
           " at today's prices. In the best ",
           {
@@ -1349,18 +1349,18 @@
           },
           " futures it is ",
           {
-            "fixed": "£1,342,000"
+            "fixed": "£1,330,000"
           },
           " or more."
         ]
       },
       "cost": {
         "id": "c.cost",
-        "text": "Careful asks for £80 a month less than Balanced. Bold would let you take £270 a month more.",
+        "text": "Careful asks for £90 a month less than Balanced. Bold would let you take £270 a month more.",
         "parts": [
           "Careful asks for ",
           {
-            "fixed": "£80"
+            "fixed": "£90"
           },
           " a month less than Balanced.",
           " ",
@@ -1812,7 +1812,7 @@
       },
       "takeLeft": {
         "id": "c.take.left",
-        "text": "If one of you is still alive when the younger of you is 100, what is typically left then is £208,000 at today's prices. In the best 1 in 10 futures it is £1,145,000 or more.",
+        "text": "If one of you is still alive when the younger of you is 100, what is typically left then is £205,000 at today's prices. In the best 1 in 10 futures it is £1,137,000 or more.",
         "parts": [
           "If one of you is still alive when the younger of you is ",
           {
@@ -1820,7 +1820,7 @@
           },
           ", what is typically left then is ",
           {
-            "fixed": "£208,000"
+            "fixed": "£205,000"
           },
           " at today's prices. In the best ",
           {
@@ -1832,7 +1832,7 @@
           },
           " futures it is ",
           {
-            "fixed": "£1,145,000"
+            "fixed": "£1,137,000"
           },
           " or more."
         ]

@@ -6,10 +6,11 @@
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
 import {
-  statePensionAge, wholeStatePensionAge, pensionAccessAge, bornFromAge, ageOn, householdStart, startWhenPensionsOpen,
+  statePensionAge, pensionAccessAge, bornFromAge, ageOn, householdStart, startWhenPensionsOpen,
   expandHousehold, validateHousehold, HOUSEHOLD_LIMITS, stopsOf, startAsGiven, firstOpenAge, APART, PAY_COVERS
 } from '../../src/answers/shared/household.js';
 import { accessAgeOn } from '../../src/answers/shared/rules.js';
+import { spLawOf } from '../../src/services/StatePensionStart.js';
 import { enginePlan, configsAt, breakdownAt, mixOf, savingsTargetFor, BANDS } from '../../src/answers/shared/toEngine.js';
 import { fullStatePensionYearly, RULES } from '../../src/answers/shared/rules.js';
 import { toHousehold } from '../../src/answers/c/toHousehold.js';
@@ -52,13 +53,14 @@ describe('State Pension age by date of birth', () => {
     expect(statePensionAge({ year: 1978, month: 4 })).toEqual({ years: 68, months: 0 });
   });
 
-  it('as a whole year for a person known by age alone: 66 and some months is 66 (already receiving it); 67 and some months is 68', () => {
-    expect(wholeStatePensionAge(bornFromAge(66, TODAY))).toBe(66);
-    expect(wholeStatePensionAge(bornFromAge(65, TODAY))).toBe(67);
-    expect(wholeStatePensionAge(bornFromAge(58, TODAY))).toBe(67);
-    expect(wholeStatePensionAge(bornFromAge(49, TODAY))).toBe(68);      // born 30 Sep 1977: 67 and 6 months → the later age
-    expect(wholeStatePensionAge(bornFromAge(48, TODAY))).toBe(68);
-    expect(wholeStatePensionAge(bornFromAge(70, TODAY))).toBe(66);
+  // (7.36.0, one clock) never rounded to a whole year: the law's years and months, as the plan's own reader counts them
+  it('for a person known by age alone (the birthday taken as today): the law\'s years and months, never a whole year', () => {
+    expect(spLawOf(66, TODAY)).toMatchObject({ years: 66, months: 6, words: '66 and 6 months', firstWholeAge: 67 });
+    expect(spLawOf(65, TODAY)).toMatchObject({ years: 67, months: 0, firstWholeAge: 67 });
+    expect(spLawOf(49, TODAY)).toMatchObject({ years: 67, months: 6, firstWholeAge: 68 });   // born 30 Sep 1977
+    expect(spLawOf(70, TODAY)).toMatchObject({ years: 66, months: 0, firstWholeAge: 66 });
+    const h = expandHousehold({ people: [{ who: 'you', age: 66, pots: { pension: 1000 } }], planToAge: 95, spending: { kind: 'amount', perMonthTakeHome: 1000 } }, TODAY).household;
+    expect(h.people[0].statePension.startAge).toEqual({ years: 66, months: 6 });
   });
 });
 

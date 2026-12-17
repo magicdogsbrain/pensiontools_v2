@@ -1,6 +1,6 @@
 {
   "id": "B5",
-  "name": "a couple: you 52 with £200,000 paying in £600, your partner 50 with £80,000 paying in £300, both stop when you are 60, the moderate level for a couple",
+  "name": "a couple: you 52 with £200,000 paying in £600, your partner 50 with £81,000 paying in £300, both stop when you are 60, the moderate level for a couple",
   "inputs": {
     "household": "couple",
     "you": {
@@ -12,7 +12,7 @@
     },
     "partner": {
       "age": 50,
-      "pot": 80000,
+      "pot": 81000,
       "payIn": {
         "total": 300
       }
@@ -79,7 +79,7 @@
       },
       "partner": {
         "age": 50,
-        "pot": 80000,
+        "pot": 81000,
         "statePension": {
           "kind": "full"
         },
@@ -172,7 +172,7 @@
         "stopAge": 58,
         "yearsSaving": 8,
         "potToday": {
-          "pension": 80000,
+          "pension": 81000,
           "savings": 0
         },
         "payIn": {
@@ -183,9 +183,9 @@
         },
         "potAtStop": {
           "pension": {
-            "careful": 92046,
-            "middling": 133557,
-            "good": 181125
+            "careful": 92888,
+            "middling": 134777,
+            "good": 182930
           },
           "savings": {
             "careful": 0,
@@ -193,9 +193,9 @@
             "good": 0
           },
           "total": {
-            "careful": 92046,
-            "middling": 133557,
-            "good": 181125
+            "careful": 92888,
+            "middling": 134777,
+            "good": 182930
           }
         },
         "paidIn": {
@@ -212,19 +212,19 @@
     "level": "balanced",
     "levels": {
       "careful": {
-        "pot": 880000
+        "pot": 882000
       },
       "balanced": {
-        "pot": 806000,
-        "payIn": 5040,
+        "pot": 807000,
+        "payIn": 5050,
         "byPerson": [
           {
             "who": "you",
-            "pot": 566839
+            "pot": 566007
           },
           {
             "who": "partner",
-            "pot": 239161
+            "pot": 240993
           }
         ],
         "weighted": 0.9004919880535454,
@@ -232,7 +232,7 @@
         "potFixedAge": 0.8
       },
       "bold": {
-        "pot": 700000
+        "pot": 701000
       }
     },
     "already": false,
@@ -279,20 +279,20 @@
       "level": "balanced",
       "closeNow": false,
       "atLevel": {
-        "payIn": 5040,
-        "extra": 4140,
+        "payIn": 5050,
+        "extra": 4150,
         "savingsIn": null,
         "parts": [
           {
             "who": "you",
-            "payIn": 3360,
+            "payIn": 3366.67,
             "own": null,
             "employer": null,
             "atStop": {
               "pension": {
-                "careful": 444461,
-                "middling": 617086,
-                "good": 772333
+                "careful": 445008,
+                "middling": 617755,
+                "good": 773149
               },
               "savings": {
                 "careful": 0,
@@ -303,14 +303,14 @@
           },
           {
             "who": "partner",
-            "payIn": 1680,
+            "payIn": 1683.33,
             "own": null,
             "employer": null,
             "atStop": {
               "pension": {
-                "careful": 205378,
-                "middling": 281625,
-                "good": 350067
+                "careful": 206494,
+                "middling": 283251,
+                "good": 352279
               },
               "savings": {
                 "careful": 0,
@@ -331,9 +331,9 @@
         "runOutAge": 95,
         "weighted": 0.9004919880535454,
         "potAtStop": {
-          "careful": 649839,
-          "middling": 897624,
-          "good": 1122399
+          "careful": 651503,
+          "middling": 900028,
+          "good": 1125429
         }
       }
     },
@@ -341,24 +341,24 @@
       "now": 900,
       "own": null,
       "employer": null,
-      "needed": 5040,
-      "extra": 4140,
+      "needed": 5050,
+      "extra": 4150,
       "outside": null,
       "savingsNow": 0
     },
     "potAtStop": {
       "now": {
-        "careful": 309840,
-        "middling": 449485,
-        "good": 615573
+        "careful": 310683,
+        "middling": 450705,
+        "good": 617378
       },
       "needed": {
-        "careful": 649839,
-        "middling": 897624,
-        "good": 1122399
+        "careful": 651503,
+        "middling": 900028,
+        "good": 1125429
       }
     },
-    "short": 496160,
+    "short": 496317,
     "monthlyIfShort": 2530,
     "wholeLife": {
       "lasted": 0.075,
@@ -378,7 +378,7 @@
         "weighted": 0.9147082909010351
       },
       "payMore": {
-        "payIn": 5040,
+        "payIn": 5050,
         "savingsIn": null,
         "lasted": 0.85,
         "weighted": 0.9004919880535454
@@ -386,20 +386,20 @@
       "spendLess": {
         "spend": 2530,
         "lasted": 0.875,
-        "weighted": 0.9014897964894771
+        "weighted": 0.9014104207511991
       },
       "oneOff": null,
       "moreRisk": {
         "level": "adventurous",
-        "payIn": 5070,
+        "payIn": 5080,
         "lasted": 0.85,
-        "weighted": 0.9004002943867817,
+        "weighted": 0.9024648583959788,
         "helps": false
       },
       "accept": {
         "lasted": 0.075,
         "weighted": 0.13499049725942314,
-        "short": 496160,
+        "short": 496317,
         "monthlyIfShort": 2530
       }
     },
@@ -429,12 +429,12 @@
         },
         "months": 79,
         "takeHome": 3592,
-        "fromPension": 3791.32,
+        "fromPension": 3790.12,
         "fromSavings": 0,
-        "fromPots": 3791.32,
+        "fromPots": 3790.12,
         "statePension": 0,
         "finalSalary": 0,
-        "tax": 199.32,
+        "tax": 198.12,
         "work": 0,
         "fromWork": 0,
         "byPerson": [
@@ -444,10 +444,10 @@
             "finalSalary": 0,
             "work": 0,
             "fromWork": 0,
-            "fromPension": 2725.48,
+            "fromPension": 2717.45,
             "fromSavings": 0,
-            "tax": 199.32,
-            "takeHome": 2526.16,
+            "tax": 198.12,
+            "takeHome": 2519.33,
             "higherRate": false,
             "locked": false,
             "pensionOpen": true
@@ -458,10 +458,10 @@
             "finalSalary": 0,
             "work": 0,
             "fromWork": 0,
-            "fromPension": 1065.84,
+            "fromPension": 1072.67,
             "fromSavings": 0,
             "tax": 0,
-            "takeHome": 1065.84,
+            "takeHome": 1072.67,
             "higherRate": false,
             "locked": false,
             "pensionOpen": true
@@ -491,14 +491,14 @@
           }
         },
         "months": 24,
-        "waitMonths": 5,
+        "waitMonths": 6,
         "takeHome": 3592,
-        "fromPension": 2861.95,
+        "fromPension": 2861.09,
         "fromSavings": 0,
-        "fromPots": 2861.95,
+        "fromPots": 2861.09,
         "statePension": 1045.63,
         "finalSalary": 0,
-        "tax": 315.58,
+        "tax": 314.73,
         "work": 0,
         "fromWork": 0,
         "byPerson": [
@@ -508,10 +508,10 @@
             "finalSalary": 0,
             "work": 0,
             "fromWork": 0,
-            "fromPension": 2106.38,
+            "fromPension": 2100.67,
             "fromSavings": 0,
-            "tax": 315.58,
-            "takeHome": 2836.43,
+            "tax": 314.73,
+            "takeHome": 2831.58,
             "higherRate": false,
             "locked": false,
             "pensionOpen": true
@@ -522,10 +522,10 @@
             "finalSalary": 0,
             "work": 0,
             "fromWork": 0,
-            "fromPension": 755.57,
+            "fromPension": 760.42,
             "fromSavings": 0,
             "tax": 0,
-            "takeHome": 755.57,
+            "takeHome": 760.42,
             "higherRate": false,
             "locked": false,
             "pensionOpen": true
@@ -571,10 +571,10 @@
             "finalSalary": 0,
             "work": 0,
             "fromWork": 0,
-            "fromPension": 1241.24,
+            "fromPension": 1237.89,
             "fromSavings": 0,
-            "tax": 185.81,
-            "takeHome": 2101.06,
+            "tax": 185.31,
+            "takeHome": 2098.21,
             "higherRate": false,
             "locked": false,
             "pensionOpen": true
@@ -585,10 +585,10 @@
             "finalSalary": 0,
             "work": 0,
             "fromWork": 0,
-            "fromPension": 523.45,
+            "fromPension": 526.8,
             "fromSavings": 0,
-            "tax": 78.14,
-            "takeHome": 1490.94,
+            "tax": 78.65,
+            "takeHome": 1493.79,
             "higherRate": false,
             "locked": false,
             "pensionOpen": true
@@ -1055,7 +1055,7 @@
     "sentences": {
       "head": {
         "id": "b.head.couple",
-        "text": "About £806,000 between you by the time you are 60",
+        "text": "About £807,000 between you by the time you are 60",
         "parts": [
           "About ",
           {
@@ -1107,7 +1107,7 @@
       },
       "line": {
         "id": "b.line.couple",
-        "text": "At Balanced, to spend £3,592 a month from 60, the two of you would want pots of about £806,000 between you by then (Careful £880,000, Bold £700,000). Counting how long people your ages live, with exactly that at 60 the money lasts as long as one of you is alive 18 times in 20.",
+        "text": "At Balanced, to spend £3,592 a month from 60, the two of you would want pots of about £807,000 between you by then (Careful £882,000, Bold £701,000). Counting how long people your ages live, with exactly that at 60 the money lasts as long as one of you is alive 18 times in 20.",
         "parts": [
           "At ",
           "Balanced",
@@ -1166,7 +1166,7 @@
       },
       "bad": {
         "id": "b.bad",
-        "text": "In a bad case (the worst 1 in 10), £900 a month as now gets your pensions to about £310,000 by 60. Paying in as now, about £2,530 a month from 60 lasts as long as one of you is alive 18 times in 20.",
+        "text": "In a bad case (the worst 1 in 10), £900 a month as now gets your pensions to about £311,000 by 60. Paying in as now, about £2,530 a month from 60 lasts as long as one of you is alive 18 times in 20.",
         "parts": [
           "In a bad case (the worst ",
           {
@@ -1234,7 +1234,7 @@
       },
       "payInHead": {
         "id": "b.payIn.head",
-        "text": "About £5,040 a month into your pensions between you",
+        "text": "About £5,050 a month into your pensions between you",
         "parts": [
           "About ",
           {
@@ -1259,7 +1259,7 @@
       },
       "payInLine": {
         "id": "b.payIn.line",
-        "text": "Paying in about £5,040 a month and then spending £3,592 a month, your money lasts as long as one of you is alive 18 times in 20. That is £4,140 a month more than now.",
+        "text": "Paying in about £5,050 a month and then spending £3,592 a month, your money lasts as long as one of you is alive 18 times in 20. That is £4,150 a month more than now.",
         "parts": [
           "Paying in about ",
           {
@@ -1293,7 +1293,7 @@
       },
       "payInBad": {
         "id": "b.payIn.bad",
-        "text": "In a bad case (the worst 1 in 10), £5,040 a month gets your pensions to about £650,000 by 60. In a middling case it reaches £898,000.",
+        "text": "In a bad case (the worst 1 in 10), £5,050 a month gets your pensions to about £652,000 by 60. In a middling case it reaches £900,000.",
         "parts": [
           "In a bad case (the worst ",
           {
@@ -1331,7 +1331,7 @@
       },
       "potsNow": {
         "id": "b.pots.now",
-        "text": "Paying in £900 a month as now, your pensions at 60: £310,000 in a bad case (the worst 1 in 10), £449,000 in a middling case, £616,000 in a good case (the best 1 in 10).",
+        "text": "Paying in £900 a month as now, your pensions at 60: £311,000 in a bad case (the worst 1 in 10), £451,000 in a middling case, £617,000 in a good case (the best 1 in 10).",
         "parts": [
           "Paying in ",
           {
@@ -1385,7 +1385,7 @@
       },
       "potsNeeded": {
         "id": "b.pots.needed",
-        "text": "Paying in £5,040 a month: £650,000 in a bad case, £898,000 in a middling case, £1,122,000 in a good case.",
+        "text": "Paying in £5,050 a month: £652,000 in a bad case, £900,000 in a middling case, £1,125,000 in a good case.",
         "parts": [
           "Paying in ",
           {
@@ -1481,7 +1481,7 @@
         },
         "payMore": {
           "id": "b.lever.payMore",
-          "text": "Pay in £5,040 a month: your money lasts as long as one of you is alive 18 times in 20.",
+          "text": "Pay in £5,050 a month: your money lasts as long as one of you is alive 18 times in 20.",
           "parts": [
             "Pay in ",
             {
@@ -1541,7 +1541,7 @@
         },
         "moreRisk": {
           "id": "b.lever.moreRisk.no",
-          "text": "More risk while saving, about two thirds in shares, does not lower what goes in: it would take £5,070 a month.",
+          "text": "More risk while saving, about two thirds in shares, does not lower what goes in: it would take £5,080 a month.",
           "parts": [
             "More risk while saving, ",
             "about two thirds in shares",
@@ -1627,7 +1627,7 @@
         },
         "payMoreFixed": {
           "id": "b.lever.payMore.fixed",
-          "text": "Paying in £5,040 a month from now: if one of you is still alive when the younger of you is 101, the money lasts that long in 17 of 20 futures we tried.",
+          "text": "Paying in £5,050 a month from now: if one of you is still alive when the younger of you is 101, the money lasts that long in 17 of 20 futures we tried.",
           "parts": [
             "Paying in ",
             {
@@ -1760,7 +1760,7 @@
       },
       "verdictEnough": {
         "id": "b.verdict.enough.no",
-        "text": "£5,040 a month between you (you £3,360 a month, your partner £1,680 a month) would put you on course, which is Balanced: 18 times in 20.",
+        "text": "£5,050 a month between you (you £3,367 a month, your partner £1,683 a month) would put you on course, which is Balanced: 18 times in 20.",
         "parts": [
           {
             "key": "enough.atLevel.payIn",
@@ -1875,7 +1875,7 @@
       },
       "enoughHead": {
         "id": "b.enough.head",
-        "text": "To be on course: £5,040 a month into your pensions between you",
+        "text": "To be on course: £5,050 a month into your pensions between you",
         "parts": [
           "To be on course: ",
           {
@@ -1888,7 +1888,7 @@
       },
       "enoughLine": {
         "id": "b.enough.line",
-        "text": "You £3,360 a month and your partner £1,680 a month, from now until you stop at 60, going up with prices. Counting how long people your ages live, your money lasts as long as one of you is alive 18 times in 20. That is £4,140 a month more than now.",
+        "text": "You £3,367 a month and your partner £1,683 a month, from now until you stop at 60, going up with prices. Counting how long people your ages live, your money lasts as long as one of you is alive 18 times in 20. That is £4,150 a month more than now.",
         "parts": [
           "You",
           " ",
@@ -1985,7 +1985,7 @@
       },
       "enoughFixed": {
         "id": "b.enough.fixed",
-        "text": "Paying in £5,040 a month: if one of you is still alive when the younger of you is 101, the money lasts that long in 17 of 20 futures we tried.",
+        "text": "Paying in £5,050 a month: if one of you is still alive when the younger of you is 101, the money lasts that long in 17 of 20 futures we tried.",
         "parts": [
           "Paying in ",
           {
@@ -2113,11 +2113,11 @@
       "split": [
         {
           "who": "you",
-          "share": 0.704888
+          "share": 0.702873
         },
         {
           "who": "partner",
-          "share": 0.295112
+          "share": 0.297127
         }
       ],
       "potStep": 1000,

@@ -768,7 +768,7 @@
         "phases": null,
         "oneMoreYear": {
           "toAge": 57,
-          "extraMonthly": 80,
+          "extraMonthly": 70,
           "lastedFrom": 0.85,
           "lastedTo": 0.875,
           "runOutFrom": 97,
@@ -797,23 +797,23 @@
           "careful": {
             "monthly": 2170,
             "yearly": 26040,
-            "weighted": 0.9516108082840219,
+            "weighted": 0.9504328285576775,
             "fixedAge": 0.9
           },
           "balanced": {
-            "monthly": 2370,
-            "yearly": 28440,
-            "weighted": 0.9006033995188772,
+            "monthly": 2360,
+            "yearly": 28320,
+            "weighted": 0.9017094113864005,
             "fixedAge": 0.8
           },
           "bold": {
-            "monthly": 3000,
-            "yearly": 36000,
+            "monthly": 2990,
+            "yearly": 35880,
             "weighted": 0.7003974413499237,
             "fixedAge": 0.55
           }
         },
-        "spare": 170,
+        "spare": 160,
         "potAtStop": {
           "careful": 646805,
           "middling": 865730,
@@ -870,9 +870,9 @@
             "fixedAge": 0.8
           },
           "bold": {
-            "monthly": 3690,
-            "yearly": 44280,
-            "weighted": 0.7010515122441575,
+            "monthly": 3680,
+            "yearly": 44160,
+            "weighted": 0.7018601892516017,
             "fixedAge": 0.55
           }
         },
@@ -1846,7 +1846,7 @@
         },
         {
           "id": "a.chart.row",
-          "text": "At 57, you could spend about £2,370 a month; £2,200 a month lasted in just under 9 futures out of 10.",
+          "text": "At 57, you could spend about £2,360 a month; £2,200 a month lasted in just under 9 futures out of 10.",
           "parts": [
             "At ",
             {

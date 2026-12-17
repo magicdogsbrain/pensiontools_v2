@@ -1,0 +1,82 @@
+{
+ "why": "When the pension opens, one date (7.36.0): the first tax year that starts with its holder at the pension age, the same on every day, where the tax year the page was opened in read the age on that day; and B's \"no amount a month lasts\" says why when a pension cannot be touched at the stop.",
+ "sameYear": {
+  "24": {
+   "hash": "438c4286cdf49d306c08c90d"
+  },
+  "58": {
+   "hash": "f770e4b45d363b50ec586952"
+  },
+  "75": {
+   "hash": "d349b6e6c90c428dc1d3d8d7"
+  },
+  "102": {
+   "hash": "0eab1e07891a2c490848463a"
+  },
+  "124": {
+   "hash": "a5b4feea547d6d902d208a38"
+  }
+ },
+ "flat": {
+  "24": {
+   "hash": "3eb0130296db98ed3b5c0f62"
+  },
+  "58": {
+   "hash": "c246a57697e7756b33466260"
+  },
+  "75": {
+   "hash": "a2602f635a755f84a587b97c"
+  },
+  "102": {
+   "hash": "38ef5cc3eb287ce1845f9fba"
+  },
+  "124": {
+   "hash": "714cbfbf35bba4ce8cf78661"
+  },
+  "175": {
+   "hash": "7e4e2510a162a57dc894adc3"
+  },
+  "176": {
+   "hash": "31ee72f78bcee71773918248"
+  },
+  "192": {
+   "hash": "0ab6be0a1fd528a1d3f92eae"
+  },
+  "195": {
+   "hash": "be6590d1bf1a6a4bcf7f3200"
+  },
+  "204": {
+   "hash": "1a8340ab4a02229961c8c24f"
+  },
+  "207": {
+   "hash": "0f3dcf1b5c8275d583d3f13a"
+  },
+  "215": {
+   "hash": "ad9cc870b27e0f0918992a92"
+  },
+  "216": {
+   "hash": "b8d8456cd03c44c776240d35"
+  },
+  "218": {
+   "hash": "297db92f281a3e54a8d76b26"
+  },
+  "219": {
+   "hash": "ec6f6308918638f560039fa6"
+  },
+  "221": {
+   "hash": "af14d647fe22d5144f5ed22c"
+  },
+  "222": {
+   "hash": "c6fcae2fcb0163637e5b302d"
+  },
+  "229": {
+   "hash": "205bb59b2708ca6f43265a05"
+  },
+  "236": {
+   "hash": "f43a787fded118f234aa4db9"
+  },
+  "238": {
+   "hash": "6296369e48edb588e65289cd"
+  }
+ }
+}

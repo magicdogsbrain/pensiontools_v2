@@ -14,11 +14,10 @@
  */
 import { describe, it, expect } from 'vitest';
 import { JO_OPEN, asRead, at } from './helpers/joOneAnswer.js';
-import { alexPlan, buildAlex, ALEX_NOVEMBER, ALEX_FILE, ALEX_BUCKETS_FILE } from './helpers/alexPots.js';
+import { alexPlan, ALEX_NOVEMBER } from './helpers/alexPots.js';
 import { reviewPage } from './helpers/joHeld.js';
 import { thisPeriodPage } from './helpers/thisPeriodPage.js';
 import { readFileSync } from 'node:fs';
-import { buildAsStamped } from './helpers/fixtureStamp.js';
 import { recordPensionOf, recordSleeveOf, monthRecordCandidates, drawingPensionOf } from '../src/services/DrawingPot.js';
 import { potsAsRecorded, whereAmI } from '../src/services/PlanDocument.js';
 import { whereAmIPotText } from '../src/ui/components/PlanDocumentView.js';
@@ -217,12 +216,8 @@ describe('5. Alex\'s first tax year, set up as the planner sets it up', () => {
     expect(t).not.toContain('£28,662');
   }, 600_000);
 
-  it('the fixtures are what buildAlex makes today', () => {
-    // (the fixtures keep the version they were locked under: tests/helpers/fixtureStamp.js)
-    const pots = JSON.parse(readFileSync(ALEX_FILE, 'utf8')), buckets = JSON.parse(readFileSync(ALEX_BUCKETS_FILE, 'utf8'));
-    expect(pots).toEqual(buildAsStamped(buildAlex(), pots));
-    expect(buckets).toEqual(buildAsStamped(buildAlex({ way: 'buckets-in-order' }), buckets));
-  }, 120_000);
+  // (7.36.0, one clock) "the fixtures are what buildAlex makes today" is tests/sleeveInPension.fixtures.test.js: it reads the
+  // build with the State Pension's first-year share counted as the fixtures were locked with
 });
 
 describe('nothing stored moves', () => {

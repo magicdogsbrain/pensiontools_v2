@@ -231,7 +231,7 @@ export function boldConsequenceOf(a) {
  *   words        { headline, fixed, floor, left, assumed[], why }: the sentences, by failKind (both apps say these)
  * @param {object} opts { life, rW, wYears, level, floorAt(runYear) → £ a year after tax, capped, stored: { chance }|null, table }
  */
-export function weightedPartOf(r, p, a, { life, rW = null, wYears = null, level = 'balanced', floorAt = null, capped = false, stored = null, table = undefined } = {}) {
+export function weightedPartOf(r, p, a, { life, rW = null, wYears = null, level = 'balanced', floorAt = null, capped = false, stored = null, table = undefined, spAgeWords = null } = {}) {
   const lvl = levelOf(level);
   const t = LEVEL_FAILS20[lvl];
   const startAge = num(p && p.startAge);
@@ -266,8 +266,10 @@ export function weightedPartOf(r, p, a, { life, rW = null, wYears = null, level 
     const mid = ys[Math.floor((ys.length - 1) / 2)];
     const yearly = typeof floorAt === 'function' ? floorAt(mid) : null;
     const spAge = num(p && p.spAnnual) > 0 && isNum(p && p.spStartYear) && p.spStartYear > mid ? Math.round(startAge + p.spStartYear) : null;
-    // (7.36.0) the age said with it: the run's words where they say it otherwise (a saved date's age on its day, the law's months)
-    floor = { age: Math.round(startAge + mid), yearly: isNum(yearly) ? Math.round(yearly) : null, spAge, ...(spAge && p && typeof p.spAgeWords === 'string' && p.spAgeWords ? { spAgeWords: p.spAgeWords } : {}), ...(p && p.spAssumed && !spAge && num(p.spAnnual) > 0 ? { spAssumed: true } : {}) };
+    // (7.36.0, one clock) the age said with it, from the hub where the caller hands it (`spAgeWords`: StatePensionStart.spAgeSaidOf,
+    // a saved date's age on its day), else the run's words (the law's months, with no date saved); `spAge` stays the number
+    const said = typeof spAgeWords === 'string' && spAgeWords ? spAgeWords : p && typeof p.spAgeWords === 'string' && p.spAgeWords ? p.spAgeWords : null;
+    floor = { age: Math.round(startAge + mid), yearly: isNum(yearly) ? Math.round(yearly) : null, spAge, ...(spAge && said ? { spAgeWords: said } : {}), ...(p && p.spAssumed && !spAge && num(p.spAnnual) > 0 ? { spAssumed: true } : {}) };
   }
   const left = { age: planToAge, typical: Math.round(a.typicalLeft), best: Math.round(a.goodCaseLeft), mostNone: a.share < 0.5 };
   const weightToAge = Math.min(life.weightToAge, Math.round(startAge + (isNum(wYears) ? wYears : num(p && p.durationYears))));

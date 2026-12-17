@@ -16,7 +16,10 @@
  *   - the two readers that now take the newest by date (the pension today, the mix today): each plan they move is named too.
  * Every person and figure is made up.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+// (7.36.0, one clock) the State Pension's first-year share counted as before (tests/helpers/spShareAsBefore.js): this test
+// holds what it held before; the share itself and what it moves are held to tests/oneClock.identity.test.js
+vi.mock('../src/utils/StatePensionUtils.js', async (orig) => (await import('./helpers/spShareAsBefore.js')).spShareAsBefore(await orig()));
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';

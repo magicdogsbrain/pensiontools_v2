@@ -50,7 +50,9 @@ describe('Jo’s saved date, 9 June 2029: the age on the day on every page', () 
   }));
 });
 
-describe('a saver’s saved date: “Are you paying in enough?” says the age on the day; its figures as before', () => {
+// (7.36.0, one clock) its figures from the day too: the run's State Pension age is the age on the day, years and months, where
+// it was the whole year after (68)
+describe('a saver’s saved date: “Are you paying in enough?” says the age on the day and counts from it', () => {
   const TODAY = '2026-09-30';
   const PAT = { household: 'single', you: { age: 60, pot: 200000, statePension: { kind: 'full' }, finalSalary: { has: true, yearly: 9000, fromAge: 63 }, payIn: { kind: 'total', total: 600 } },
     savings: 20000, isaGrowth: 'invested', savingsIn: 0, savingRisk: 'balanced', risk: 'balanced', charge: 0.5, endAge: 95, stop: { age: 63 }, confidence: 'balanced' };
@@ -59,7 +61,7 @@ describe('a saver’s saved date: “Are you paying in enough?” says the age o
     const kept = { ...keptPlansOf('b', answerB({ ...PAT, spend: { kind: 'amount', amount: 2300 } }, { ...ENV, detail: 'answer' }), ENV).yours, id: 'p1' };
     const plan = withSettings(kept, { spStartDate: '15 January 2034' });
     const v = saverVerdictOf([{ plan }], plan.id, { today: TODAY });
-    expect(v.env.statePensionAge).toMatchObject({ years: 68, from: 'date', words: '67 and 3 months' });
+    expect(v.env.statePensionAge).toMatchObject({ years: 67, months: 3, from: 'date', words: '67 and 3 months' });
     const b = await answerFor('b', v.inputs, { ...ENV, detail: 'answer', ...(v.env || {}) });
     const said = JSON.stringify(b.sentences);
     expect(said).toContain('67 and 3 months');

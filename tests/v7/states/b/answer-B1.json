@@ -164,20 +164,20 @@
         "level": "balanced",
         "levels": {
           "careful": {
-            "pot": 539000
+            "pot": 540000
           },
           "balanced": {
-            "pot": 481000,
+            "pot": 482000,
             "payIn": 2630,
             "byPerson": [
               {
                 "who": "you",
-                "pot": 481000
+                "pot": 482000
               }
             ],
-            "weighted": 0.9011838022340088,
-            "fixedAge": 0.801,
-            "potFixedAge": 0.781
+            "weighted": 0.900326378852129,
+            "fixedAge": 0.799,
+            "potFixedAge": 0.783
           },
           "bold": {
             "pot": 379000
@@ -185,9 +185,9 @@
         },
         "already": false,
         "chance": {
-          "weighted": 0.27154981041699644,
-          "fixedAge": 0.102,
-          "fails": 898,
+          "weighted": 0.27024392573349176,
+          "fixedAge": 0.101,
+          "fails": 899,
           "n": 1000,
           "planToAge": 100,
           "weightToAge": 104,
@@ -196,13 +196,13 @@
         "onCourse": false,
         "verdict": {
           "band": "no",
-          "lasted": 0.102,
+          "lasted": 0.101,
           "outOfTen": {
             "words": "in only 1 future out of 10",
             "only": true,
             "count": 1
           },
-          "weighted": 0.27154981041699644
+          "weighted": 0.27024392573349176
         },
         "income": {
           "bad": 1380
@@ -259,8 +259,8 @@
                 }
               }
             ],
-            "fails": 199,
-            "lasted": 0.801,
+            "fails": 201,
+            "lasted": 0.799,
             "outOfTen": {
               "words": "in only 8 futures out of 10",
               "only": true,
@@ -268,7 +268,7 @@
             },
             "verdict": "yes",
             "runOutAge": 91,
-            "weighted": 0.9011838022340088,
+            "weighted": 0.900326378852129,
             "potAtStop": {
               "careful": 400324,
               "middling": 523184,
@@ -297,17 +297,17 @@
             "good": 674009
           }
         },
-        "short": 292746,
+        "short": 293746,
         "monthlyIfShort": 1380,
         "wholeLife": {
-          "lasted": 0.102,
+          "lasted": 0.101,
           "outOfTen": {
             "words": "in only 1 future out of 10",
             "only": true,
             "count": 1
           },
           "runOutAge": 69,
-          "weighted": 0.27154981041699644
+          "weighted": 0.27024392573349176
         },
         "outside": null,
         "levers": {
@@ -319,18 +319,18 @@
           "payMore": {
             "payIn": 2630,
             "savingsIn": null,
-            "lasted": 0.801,
-            "weighted": 0.9011838022340088
+            "lasted": 0.799,
+            "weighted": 0.900326378852129
           },
           "spendLess": {
             "spend": 1380,
-            "lasted": 0.842,
-            "weighted": 0.9088261356493458
+            "lasted": 0.838,
+            "weighted": 0.9069280299600214
           },
           "oneOff": {
-            "amount": 220000,
-            "lasted": 0.809,
-            "weighted": 0.9001821948047728,
+            "amount": 221000,
+            "lasted": 0.812,
+            "weighted": 0.9005053176544606,
             "overAllowance": true,
             "over": [
               "you"
@@ -340,15 +340,15 @@
           },
           "moreRisk": {
             "level": "adventurous",
-            "payIn": 2590,
-            "lasted": 0.801,
-            "weighted": 0.9006615734742954,
+            "payIn": 2600,
+            "lasted": 0.802,
+            "weighted": 0.9011331892237067,
             "helps": true
           },
           "accept": {
-            "lasted": 0.102,
-            "weighted": 0.27154981041699644,
-            "short": 292746,
+            "lasted": 0.101,
+            "weighted": 0.27024392573349176,
+            "short": 293746,
             "monthlyIfShort": 1380
           }
         },
@@ -418,7 +418,7 @@
               }
             },
             "months": 396,
-            "waitMonths": 5,
+            "waitMonths": 6,
             "takeHome": 2000,
             "fromPension": 1122.35,
             "fromSavings": 0,
@@ -797,7 +797,7 @@
         "sentences": {
           "head": {
             "id": "b.head",
-            "text": "About £481,000 by age 60",
+            "text": "About £482,000 by age 60",
             "parts": [
               "About ",
               {
@@ -851,7 +851,7 @@
           },
           "line": {
             "id": "b.line",
-            "text": "At Balanced, to spend £2,000 a month from 60, you would want a pot of about £481,000 by then (Careful £539,000, Bold £379,000). Counting how long people your age live, with exactly that at 60 the money lasts as long as you do 18 times in 20.",
+            "text": "At Balanced, to spend £2,000 a month from 60, you would want a pot of about £482,000 by then (Careful £540,000, Bold £379,000). Counting how long people your age live, with exactly that at 60 the money lasts as long as you do 18 times in 20.",
             "parts": [
               "At ",
               "Balanced",
@@ -1291,7 +1291,7 @@
             },
             "oneOff": {
               "id": "b.lever.oneOff",
-              "text": "Put £220,000 into your pension now (what lands, with the tax the government adds back) and keep paying in as now: your money lasts as long as you do 18 times in 20. With what goes in now, that is more than £60,000 in one year: the most that gets the tax the government adds back (less for the highest earners). Allowance not used in the three years before can add to it; that is not counted here.",
+              "text": "Put £221,000 into your pension now (what lands, with the tax the government adds back) and keep paying in as now: your money lasts as long as you do 18 times in 20. With what goes in now, that is more than £60,000 in one year: the most that gets the tax the government adds back (less for the highest earners). Allowance not used in the three years before can add to it; that is not counted here.",
               "parts": [
                 "Put ",
                 {
@@ -1323,7 +1323,7 @@
             },
             "moreRisk": {
               "id": "b.lever.moreRisk",
-              "text": "More risk while saving, about two thirds in shares: paying in £2,590 a month, your money lasts as long as you do 18 times in 20.",
+              "text": "More risk while saving, about two thirds in shares: paying in £2,600 a month, your money lasts as long as you do 18 times in 20.",
               "parts": [
                 "More risk while saving, ",
                 "about two thirds in shares",
@@ -1474,7 +1474,7 @@
             },
             "oneOffFixed": {
               "id": "b.lever.oneOff.fixed",
-              "text": "With £220,000 put in now: if you live to 100, the money lasts that long in 16 of 20 futures we tried.",
+              "text": "With £221,000 put in now: if you live to 100, the money lasts that long in 16 of 20 futures we tried.",
               "parts": [
                 "With ",
                 {
@@ -1521,7 +1521,7 @@
             },
             "moreRiskFixed": {
               "id": "b.lever.moreRisk.fixed",
-              "text": "With more risk, paying in £2,590 a month: if you live to 100, the money lasts that long in 16 of 20 futures we tried.",
+              "text": "With more risk, paying in £2,600 a month: if you live to 100, the money lasts that long in 16 of 20 futures we tried.",
               "parts": [
                 "With more risk, paying in ",
                 {

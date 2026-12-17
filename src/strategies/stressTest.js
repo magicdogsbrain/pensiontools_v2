@@ -23,7 +23,7 @@ import { HIST_KEY } from '../services/OwnHolding.js';
 import { deriveCompareConfigs, compareAll } from './compareRunner.js';
 import { taxYearStartOf } from '../services/PlanTiming.js';
 import { spIn, otherIn, monthsOf, needAtK, paidYearOf } from '../services/PaidYear.js';
-import { spPaidBefore, ladderAsSeenFromToday } from '../services/PlanFromToday.js';
+import { ladderAsSeenFromToday } from '../services/PlanFromToday.js';
 import { grossToNet, netToGross } from '../services/TaxCalculator.js';
 import { takenBeforeTax } from '../services/BeforeTax.js';
 import { taxFreeFractionOf, LUMP_SUM_ALLOWANCE } from '../services/FlexibleAccess.js';
@@ -35,7 +35,7 @@ import { LEVEL_FAILS20, levelOf, passes as passesLevel } from '../answers/shared
 import { planToAgeOf } from '../services/AgeConvention.js';   // the income cuts, counted from the same futures (6.24.0: one answer)
 import { pensionLockOf, pensionPotOf } from '../services/PensionLock.js';
 import { planNeedOf, lockOfNeed } from '../services/PlanNeed.js';
-import { spStartOf, spPlanYearsOf } from '../services/StatePensionStart.js';
+import { spStartOf, spPlanYearsOf, spPaidBefore } from '../services/StatePensionStart.js';
 import { stopPotsByLife } from '../services/SavingPath.js';
 import { withIncomeAnyway, worstTwelveOf, incomeAnywayWords, NO_INCOME_ANYWAY, notYetMonthsOf } from './incomeAnyway.js';
 // the closed years as a plan's run sees them, with no test run (services/PlanNeed.js): re-exported, as both apps read it here
@@ -202,6 +202,8 @@ export function planFromSettings(settings, cfg, { essentialsAnnual, startAge, no
     spFirstYearRatioTaxYear,
     firstTaxYear: timing.firstTaxYear,   // saved with the plan (6.4.0) — it no longer slides each January
     yearsToStart: timing.yearsToStart, timingMode: timing.mode,
+    // (7.36.0) work stops later in the tax year the plan starts in: nothing the plan's first year pays is paid yet (the words)
+    ...(timing.mode === 'future' && !(timing.yearsToStart > 0) && +timing.monthsToStop > 0 ? { firstPaymentAhead: true } : {}),
     // a first year that starts in the month work stops (7.12.0): the months it has, only when fewer than twelve
     ...(y0 < 12 ? { year0Months: y0 } : {}),
     ...(lived > 0 ? { yearOffset: lived, monthsIntoYear: monthsGone, runFirstTaxYear: timing.firstTaxYear + lived } : {}),

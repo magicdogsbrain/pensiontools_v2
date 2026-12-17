@@ -13,7 +13,10 @@
  * Every person and figure is made up.
  */
 import * as F1B from './helpers/oneFigureMoves.js';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+// (7.36.0, one clock) the State Pension's first-year share counted as before (tests/helpers/spShareAsBefore.js): this test
+// holds what it held before; the share itself and what it moves are held to tests/oneClock.identity.test.js
+vi.mock('../src/utils/StatePensionUtils.js', async (orig) => (await import('./helpers/spShareAsBefore.js')).spShareAsBefore(await orig()));
 import { spDayAgeAsBefore } from './helpers/spDayAgeAsBefore.js';
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -23,6 +26,7 @@ import { upToDateSeed } from './helpers/upToDateSeed.js';
 import { effectiveStressSettings, whereAmIFor } from '../src/services/PlanReading.js';
 import { reviewBaseOf } from '../src/services/Review.js';
 import { sectionsOf } from '../src/ui/reviewView.js';
+import { toldAsBefore } from './helpers/toldAsBefore.js';   // (7.36.0) the Review's and the strip's new words, put back
 import { contextFor } from '../src/reading/context.js';
 import { lifeTimelineOf } from '../src/services/LifeTimeline.js';
 import { savedIncome } from '../src/answers/plan/income.js';
@@ -67,7 +71,7 @@ function readingsOf(plan) {
   const timelineThen = asThen(out.timeline);
   out.review = safe(() => {
     const base = reviewBaseOf(plan, ctx, { settings });
-    return sectionsOf({ ...base, timeline: out.timeline && !out.timeline.threw ? out.timeline : null }).map((x) => ({ id: x.id, text: text(x.html) }));
+    return sectionsOf({ ...base, timeline: out.timeline && !out.timeline.threw ? out.timeline : null }).map((x) => ({ id: x.id, text: toldAsBefore(text(x.html)) }));
   });
   out.comingUp = safe(() => reviewBaseOf(plan, ctx, { settings }).comingUp);
   // (F1c) where a State Pension's age comes from, the law's age and its day are facts added beside the ones 7.28.1 read, not

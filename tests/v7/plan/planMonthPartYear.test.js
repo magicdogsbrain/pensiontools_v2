@@ -34,15 +34,19 @@ describe('a plan locked in November: the month is the first row over its five mo
   it('the document says year 0 has 5 months, and its row is for those months', () => {
     expect(doc.strategy.p.year0Months).toBe(5);
     expect(row0.market + row0.contract).toBeGreaterThan(0);
-    // a whole year's row is about 12 ÷ 5 of the part year's (the same draw, before prices move it)
-    expect((row1.market + row1.contract) / (row0.market + row0.contract)).toBeGreaterThan(2);
+    // a whole year's row is far more than the part year's: 12 months against 5, less what the State Pension pays of the
+    // whole year (7.36.0, one clock: Kim's law age is 66 and 8 months; the kept plan holds the next birthday, 67, in 2027/28,
+    // where the answers' whole-year rounding took it as 66, already paid; the pots pay all of the five months and part of
+    // the next year)
+    expect((row1.market + row1.contract) / (row0.market + row0.contract)).toBeGreaterThan(1.5);
   });
 
-  it('November: the row over 5 months, about a twelfth of the next whole year', () => {
+  it('November: the row over 5 months, more than a twelfth of the next whole year (which the State Pension pays part of)', () => {
     const m = planMonthOf(plan, '26/27', '2026-11');
     expect(m.amount).toBe(pounds((row0.market + row0.contract) / 5));
     const amount = +m.amount.replace(/[£,]/g, '');
-    expect(Math.abs(amount - (row1.market + row1.contract) / 12) / amount).toBeLessThan(0.06);
+    expect(amount).toBeGreaterThan((row1.market + row1.contract) / 12);
+    expect(amount).toBeLessThan((row1.market + row1.contract) / 12 + 12547.6 / 12);   // at most a month of the State Pension more
   });
 
   it('a whole year later: the row over 12, in that year\'s money (7.36.0: raised by the rise for 2026/27, assumed as none is entered)', () => {

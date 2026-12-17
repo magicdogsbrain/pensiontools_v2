@@ -192,6 +192,15 @@ export function livedYearRowHtml(y, recs, plan, gbp) {
   return '<tr><td>Year ' + y + ' <span class="hint">(' + recs.length + ' mo; lived before the plan was locked)</span></td><td>' + gbp(Math.round(pm)) + '/mo</td><td>' + gbp(Math.round(avg)) + '/mo <span class="hint">(' + (dd >= 0 ? '+' : '−') + gbp(Math.round(Math.abs(dd))) + ')</span></td><td>—</td><td>—</td><td>—</td></tr>';
 }
 
+/**
+ * (7.36.0) Plan vs actual's row for a plan year after the plan's last (its length, `duration`): the plan sets out nothing for
+ * it, so no planned figure, only what was taken. The yardstick ran a year on past the plan; that year was said as planned.
+ */
+export function afterPlanRowHtml(y, recs, gbp) {
+  const avg = recs.reduce((t, h) => t + (h.sipp || 0), 0) / recs.length;
+  return '<tr><td>Year ' + y + ' <span class="hint">(' + recs.length + ' mo; after your plan’s last year)</span></td><td>—</td><td>' + gbp(Math.round(avg)) + '/mo</td><td>—</td><td>—</td><td>—</td></tr>';
+}
+
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /**

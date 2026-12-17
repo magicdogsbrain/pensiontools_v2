@@ -133,11 +133,11 @@ describe('the locked accumulation path in the plan document, and the saver\'s wh
     expect(h).toContain('£380,000');
     expect(h).toContain('locked path');
   });
-  it('without a record it asks for one; today\'s holdings record stands in when passed', () => {
+  it('without a record it says one can be recorded; today\'s holdings record stands in when passed', () => {
     const doc = buildPlanDocument({ planName: 'Sam Example', settings, accumulation, holdings, lockedAt: NOW.toISOString(), now: NOW });
     const w = whereAmI(doc, { today: new Date(2027, 0, 10) });
     expect(w.saving.actual).toBeNull();
-    expect(whereAmIHtml(w)).toMatch(/Record this month's pot/);
+    expect(whereAmIHtml(w)).toMatch(/You can record this month's pot on the Saving tab, and it is set against the path then\./);   // (7.36.0) told, never asked
     const w2 = whereAmI(doc, { today: new Date(2027, 0, 10), holdings: { ...holdings, updatedAt: '2027-01-05', lines: [{ ticker: 'VLS80', value: 350000, wrapper: 'SIPP' }] } });
     expect(w2.saving.actual).toBe(350000);
     expect(w2.saving.actualSource).toBe('holdings');

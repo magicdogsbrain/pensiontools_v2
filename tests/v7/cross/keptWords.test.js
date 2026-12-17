@@ -25,7 +25,7 @@ const ENV = { today: TODAY, futures: 40, seed: 0, trace: false };
 const pounds = (v) => '£' + Math.round(v).toLocaleString('en-GB');
 
 describe('ruling D on "Will it last?": a level lifted to what comes in anyway is said as that, never as headroom', () => {
-  // Alex (made up), 66, the full State Pension (£12,547.60 a year) and a final-salary pension of £15,000 a year being paid,
+  // Alex (made up), 67, the full State Pension (£12,547.60 a year) and a final-salary pension of £15,000 a year being paid,
   // its rises capped at 5%; £1,000 in a pension; spends £1,800 a month. What comes in anyway: £27,547.60 a year before tax,
   // £14,977.60 of it above the £12,570 allowance at 20% = £2,995.52 tax, £24,552.08 after = £2,046.01 a month, said in whole
   // £10s: £2,040. Every level is lifted to £2,040, with its own chance (about 3 in 20 at 40 futures), while £1,800 is "Not"
@@ -33,7 +33,8 @@ describe('ruling D on "Will it last?": a level lifted to what comes in anyway is
   // about what Balanced allows: 3 times in 20, as long as you do." (£240 more than a spend that already fails), and no
   // sentence said why. The lead's ruling I (20 Nov 2026): where the floor lifted the level, the sentence says so plainly —
   // what comes in anyway and its own chance — instead of offering it as headroom.
-  const ALEX = { you: { age: 66, pot: 1000, taxFreeTaken: 'no', finalSalary: { has: true, yearly: 15000, fromAge: 60 } }, spend: { kind: 'amount', amount: 1800 } };
+  // (7.36.0, one clock: 67, whose State Pension is paid already; at 66 on this day the law's age is 66 and 6 months)
+  const ALEX = { you: { age: 67, pot: 1000, taxFreeTaken: 'no', finalSalary: { has: true, yearly: 15000, fromAge: 60 } }, spend: { kind: 'amount', amount: 1800 } };
   it('Alex at £1,800: the headroom says what comes in anyway and its own chance, and the capped-rise note is there', () => {
     const d = answerD(ALEX, ENV);
     expect(d.verdict).not.toBe('yes');
@@ -41,7 +42,8 @@ describe('ruling D on "Will it last?": a level lifted to what comes in anyway is
     expect(d.headroom.kind).toBe('anyway');
     const text = d.sentences.headroom.text;
     expect(text).not.toMatch(/about what/);
-    expect(text).toBe('About £2,040 a month comes in anyway; it keeps its buying power as long as you do 3 times in 20.');
+    // (4 times in 20 at 67, a year older than the 66 this was worked for: 3 times in 20 then)
+    expect(text).toBe('About £2,040 a month comes in anyway; it keeps its buying power as long as you do 4 times in 20.');
     expect(d.warnings.find((w) => w.id === 'final-salary-capped').text).toBe('Your pension from your final-salary scheme rises by at most 5% a year; in years when prices rise faster it buys less.');
   }, 60000);
 });

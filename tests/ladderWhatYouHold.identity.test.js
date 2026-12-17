@@ -15,7 +15,11 @@
  * Every person and figure is made up.
  */
 import * as F1B from './helpers/oneFigureMoves.js';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+// (7.36.0, one clock) the State Pension's first-year share counted as before (tests/helpers/spShareAsBefore.js): this test
+// holds what it held before; the share itself and what it moves are held to tests/oneClock.identity.test.js
+// and the State Pension in a tax year as before (tests/helpers/spMoneyAsBefore.js): the one reader now gives it in the year's money
+vi.mock('../src/utils/StatePensionUtils.js', async (orig) => (await import('./helpers/spMoneyAsBefore.js')).spMoneyAsBefore((await import('./helpers/spShareAsBefore.js')).spShareAsBefore(await orig())));
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -29,6 +33,7 @@ import { heldTodayOf } from '../src/services/HeldToday.js';
 import { defaultTaxYearConfig } from '../src/models/TaxYear.js';
 import { reviewBaseOf } from '../src/services/Review.js';
 import { sectionsOf } from '../src/ui/reviewView.js';
+import { toldAsBefore } from './helpers/toldAsBefore.js';   // (7.36.0) the Review's new line on what its income step counts, put back
 import { contextFor } from '../src/reading/context.js';
 import { movingOf } from '../src/services/MovingByClass.js';
 import { movingHtml } from '../src/ui/movingByClassView.js';
@@ -115,7 +120,7 @@ function pagesOf(plan) {
     const ctx = contextFor(plan, { now: NOW, plans: [plan] });
     const base = reviewBaseOf(plan, ctx, { settings });
     const V = vs(base.phase);
-    return sectionsOf({ ...base, ...(V ? { heldVsPlan: V } : {}) }).map((x) => ({ id: x.id, text: text(x.html) }));
+    return sectionsOf({ ...base, ...(V ? { heldVsPlan: V } : {}) }).map((x) => ({ id: x.id, text: toldAsBefore(text(x.html)) }));
   });
   out.moving = safe(() => {
     const M = movingOf(plan, { now: NOW, settings });

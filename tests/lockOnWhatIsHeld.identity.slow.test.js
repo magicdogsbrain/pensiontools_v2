@@ -15,7 +15,10 @@
  *     (NOW_LOCKED names each, and why).
  * The app's own version stamps are read as one, so a release alone moves no digest. Every person and figure is made up.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+// (7.36.0, one clock) the State Pension's first-year share as it was counted when these were written (whole months; the one
+// count, its weeks to 5 April over 52, moves every lock with a State Pension still to come: tests/oneClock.identity.test.js)
+vi.mock('../src/utils/StatePensionUtils.js', async (orig) => (await import('./helpers/spShareAsBefore.js')).spShareAsBefore(await orig()));
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -72,6 +75,12 @@ export const NOW_LOCKED = Object.freeze({
  * document written", and their figures to that change's own identity test (tests/knownList.identity.test.js).
  */
 const RISE = 'still saving, stopping part-way through a year, with a yearly rise in what goes in of its own: the rise now steps on the plan’s own years (answers/shared/saving.js riseYearOf), so the pot its lock tests moves';
+/**
+ * (7.36.0, one clock) The plan whose plan of record (the lock's write, outside the document) moves: with no State Pension date
+ * saved, the record counts it from the day the plan's test counts it from (as tests/planFromToday.identity.test.js names it).
+ * Its document is the same, byte for byte.
+ */
+const ONE_CLOCK_RECORD = Object.freeze({ 'corpus 08-dotted-keys.json': 'the plan of record counts its State Pension (no date saved) from the day the plan\'s test counts it from' });
 export const MOVED_SINCE = Object.freeze({
   'corpus 05-saver-committed.json': RISE,
   'stored saver-from-answer.json': RISE
@@ -119,11 +128,12 @@ if (process.env.UPDATE_LOCK_HELD === '1') {
     });
     for (const c of CASES) {
       const why = NOW_LOCKED[c.name];
-      it(c.name + (why ? ' (now locked: ' + why + ')' : '') + (MOVED_SINCE[c.name] ? ' (moved since: ' + MOVED_SINCE[c.name] + ')' : ''), () => {
+      it(c.name + (why ? ' (now locked: ' + why + ')' : '') + (MOVED_SINCE[c.name] ? ' (moved since: ' + MOVED_SINCE[c.name] + ')' : '') + (ONE_CLOCK_RECORD[c.name] ? ' (moves: ' + ONE_CLOCK_RECORD[c.name] + ')' : ''), () => {
         const was = MAIN[c.name];
         const now = lockedOnce(c.raw);
         expect(now.held, 'tested on what is held, as on main').toBe(was.held);
         if (MOVED_SINCE[c.name]) { expect(was.held).toBe(false); expect(now.block || false, 'no block').toBe(false); expect(!!now.doc, 'a document is written, as on main').toBe(!!was.doc); expect(now.refused || null).toBe(was.refused || null); return; }
+        if (!was.held && ONE_CLOCK_RECORD[c.name]) { const { block, write, ...same } = now; const { write: w0, ...same0 } = was; expect(block || false, 'no block').toBe(false); expect(same).toEqual(same0); expect(write).not.toBe(w0); return; }
         if (!was.held) { const { block, ...same } = now; expect(block || false, 'no block').toBe(false); expect(same).toEqual(was); return; }
         if (why) { expect(was.refused).toBe('unaffordable'); expect(now.block).toBe(true); expect(now.doc).toBeTruthy(); return; }
         expect(now.block, 'the document carries what was held').toBe(!!was.doc);

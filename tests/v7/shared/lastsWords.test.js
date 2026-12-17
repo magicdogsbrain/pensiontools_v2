@@ -46,7 +46,8 @@ describe('the runs go on to the later of the plan-to age and the weighting age; 
     const none = answerC(ALEX_C, ENV);
     const short = answerC({ ...ALEX_C, endAge: 85 }, ENV);
     expect(short.chance.weightToAge).toBe(none.chance.weightToAge);
-    expect([short.levels.careful.monthly, none.levels.careful.monthly]).toEqual([2080, 2110]);
+    // (7.36.0, one clock) Alex's State Pension age has months: from its day, with that year's share, never taken as paid at 66
+    expect([short.levels.careful.monthly, none.levels.careful.monthly]).toEqual([2050, 2070]);
     expect(short.basis.endAge).toBe(85);
     expect(short.chance.planToAge).toBe(85);
     expect(short.chance.horizonRule).toBe('chosen');

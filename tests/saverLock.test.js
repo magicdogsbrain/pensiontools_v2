@@ -278,7 +278,7 @@ describe('reading a version-3 document: pension + ISA on both sides, in pounds o
     const w = whereAmI(doc, { today: new Date(2028, 7, 1), accHistory: [{ date: '2028-07', sipp: 400000, total: 400000 }] });
     expect(w.saving.missing).toEqual(['isa']);
     expect(w.saving.band).toBeNull();
-    expect(plain(whereAmIHtml(w))).toMatch(/The locked path counts your ISA as well, and there is no ISA figure with it, so the pot is not set against the path\. Add your ISA to the monthly record on the Saving tab to compare\./);
+    expect(plain(whereAmIHtml(w))).toMatch(/The locked path counts your ISA as well, and there is no ISA figure with it, so the pot is not set against the path\. You can add your ISA to the monthly record on the Saving tab, and the pot is set against the path then\./);
     // from What you hold, when nothing is recorded: the SIPP and ISA lines
     const h = { updatedAt: '2028-07-02', lines: [{ ticker: 'VWRP', value: 400000, wrapper: 'SIPP' }, { ticker: 'VWRP', value: 60000, wrapper: 'ISA' }] };
     const w2 = whereAmI(doc, { today: new Date(2028, 7, 1), holdings: h });
@@ -396,7 +396,7 @@ describe('a blank ISA box is no figure, not £0', () => {
     expect(w.saving.missing).toEqual(['isa']);
     expect(w.saving.band).toBeNull();
     const t = plain(whereAmIHtml(w));
-    expect(t).toMatch(/Add your ISA to the monthly record on the Saving tab to compare\./);
+    expect(t).toMatch(/You can add your ISA to the monthly record on the Saving tab, and the pot is set against the path then\./);
     expect(t).not.toMatch(/1-in-10 bad line/);
   });
   it('a record saved before 6.22.0 cannot tell a blank box from £0: its £0 is read as no ISA figure; a £0 typed from 6.22.0 is £0', () => {

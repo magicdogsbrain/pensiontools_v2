@@ -1,0 +1,533 @@
+{
+ "corpus 01-fresh-default.json": {
+  "lasts": "9eca1c1cef7dd865",
+  "engine": "6e7b628c50811f3a",
+  "years": "0a6a4b8244774a6f",
+  "table": "13ce475d916c9e81",
+  "floor": "967a415b2680b72e",
+  "household": "c430f0b487ee05c8",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "corpus 02-pnv-draft.json": {
+  "lasts": "34d491c44d0e8e11",
+  "engine": "55004a72558c6954",
+  "years": "cfc24599415399a0",
+  "table": "4d216d50c35f20dc",
+  "floor": "1db152bc0cb35bad",
+  "household": "69572c2268aabe6c",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "corpus 03-gilt-ladder-locked.json": {
+  "lasts": "0da9f15bbd4f9540",
+  "engine": "a347727d1c1e237d",
+  "years": "fb54d1332b655fcf",
+  "table": "1ee64bd0e7f439e0",
+  "floor": "7d48804e1cd0aad8",
+  "household": "2ff9851318c45473",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "corpus 04-buckets-running.json": {
+  "lasts": "8518d47097446414",
+  "engine": "460a30bf7c41f8cb",
+  "years": "57af543411275576",
+  "table": "8a05967ea3c82096",
+  "floor": "72a41d4590659046",
+  "household": "54ee8f029d92fc9a",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "corpus 05-saver-committed.json": {
+  "lasts": "f4737258b718ff1d",
+  "engine": "62f35e2a646c6241",
+  "years": "fd6b97f86b1b96c7",
+  "table": "5286fa32d6158749",
+  "floor": "03c5c44623905c41",
+  "household": "fa476a3f7b62e5d7",
+  "when": "4c545a2dc44b2eb9"
+ },
+ "corpus 06-pre-6.4-no-timing.json": {
+  "lasts": "5be4ae809c97eb83",
+  "engine": "c50c5c35a8a2666c",
+  "years": "069a31f00db64f76",
+  "table": "96f73aa334c4415f",
+  "floor": "cbac5552045f789f",
+  "household": "0e52078331881fb6",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "corpus 07-pre-6.13-flat-params.json": {
+  "lasts": "4dca14ce7384a8c6",
+  "engine": "29136c182756cdf9",
+  "years": "49b7ca11640dde79",
+  "table": "072278da5a9f18a9",
+  "floor": "447dd0ff41c7b7c6",
+  "household": "be58075f90c3b479",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "corpus 08-dotted-keys.json": {
+  "lasts": "59c0ce954f07a69c",
+  "engine": "9655b4ca72446989",
+  "years": "c5fa304265a1fa16",
+  "table": "a89043e8e5e6b051",
+  "floor": "e5eed7ba889fbca5",
+  "household": "c723bb1a5957bd6b",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "corpus 09-couple-a.json": {
+  "lasts": "b66e05b2cfd1c0a6",
+  "engine": "cb9813d574b13d27",
+  "years": "cb6f9a70f0209cb4",
+  "table": "f789b38a50cb2d02",
+  "floor": "7dddd552a0751c7c",
+  "household": "f7b6cd884ac6b12e",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "corpus 10-couple-b.json": {
+  "lasts": "b3be459c8073911b",
+  "engine": "ae1aac4f664f5c0b",
+  "years": "08e689609b65ff37",
+  "table": "3c2ea129a7973718",
+  "floor": "c823c99043e45eb1",
+  "household": "78033b6b37954e28",
+  "when": "2870dc44e529e14d"
+ },
+ "corpus 11-guest-demo.json": {
+  "lasts": "f2849ebfc2a10826",
+  "engine": "30ef46240176f5a7",
+  "years": "2814ca27004ffb50",
+  "table": "144d691726914e50",
+  "floor": "51cd542eb83ac292",
+  "household": "d3dcac267fe12c8d",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "corpus 12-lumpy-db-gia.json": {
+  "lasts": "bac72f4944dacf89",
+  "engine": "70be00217bc2a6d6",
+  "years": "a5b1506a01856be2",
+  "table": "81223d1ce68dd193",
+  "floor": "bd871887c656b472",
+  "household": "d54df5fdbad9e409",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "corpus 13-stopped-drawing-since.json": {
+  "lasts": "e2c73d466875ccef",
+  "engine": "898151da8a1d5b9e",
+  "years": "bc5bd8fa90f2bf97",
+  "table": "909c548cc4366bd5",
+  "floor": "18ff8bf8bad13b4a",
+  "household": "2d2c7ba0d76686af",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "corpus 18-moved-to-new-plan-next.json": {
+  "lasts": "fb749a8d62b126ab",
+  "engine": "ccdeeea516a78ce4",
+  "years": "49820c3b7bb12315",
+  "table": "e790281e4507e07b",
+  "floor": "d313ed794f73f1d3",
+  "household": "6599ec8451f78f22",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "corpus 18-moved-to-new-plan.json": {
+  "lasts": "a08787afbde1d7fa",
+  "engine": "03ee7a61d3b8ae17",
+  "years": "2420420c9981bc8f",
+  "table": "3f3d7269fa2ff7e7",
+  "floor": "a5b1007d215f77d2",
+  "household": "1d39c16d62ddfcc7",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "corpus 19-back-to-work-saving.json": {
+  "lasts": "02f309a99516c2a6",
+  "engine": "8aff8a13450661d2",
+  "years": "8fd04efc974c8556",
+  "table": "51b023726e5d95ab",
+  "floor": "731b2bd78fa6813b",
+  "household": "144cf022a0530836",
+  "when": "278f8d38de1b79ac"
+ },
+ "corpus 19-back-to-work.json": {
+  "lasts": "89f178dfc4a84bdc",
+  "engine": "05942767415759ad",
+  "years": "515a3adee739569b",
+  "table": "47c395393f04d8fc",
+  "floor": "6098c2e02a51597a",
+  "household": "04832ceea93db187",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "corpus 20-locked-start-after-stop.json": {
+  "lasts": "385b44b4b18a7116",
+  "engine": "9c974cf8f1889940",
+  "years": "d595204c8809f604",
+  "table": "c9c4fa8ae082a20b",
+  "floor": "1e1f9f9eb4de66c2",
+  "household": "2ff9851318c45473",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "stored closed.json": {
+  "lasts": "a08787afbde1d7fa",
+  "engine": "03ee7a61d3b8ae17",
+  "years": "2420420c9981bc8f",
+  "table": "3f3d7269fa2ff7e7",
+  "floor": "a5b1007d215f77d2",
+  "household": "1d39c16d62ddfcc7",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "stored linked-a.json": {
+  "lasts": "b66e05b2cfd1c0a6",
+  "engine": "cb9813d574b13d27",
+  "years": "cb6f9a70f0209cb4",
+  "table": "f789b38a50cb2d02",
+  "floor": "7dddd552a0751c7c",
+  "household": "f7b6cd884ac6b12e",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "stored linked-b.json": {
+  "lasts": "b3be459c8073911b",
+  "engine": "ae1aac4f664f5c0b",
+  "years": "08e689609b65ff37",
+  "table": "3c2ea129a7973718",
+  "floor": "c823c99043e45eb1",
+  "household": "78033b6b37954e28",
+  "when": "2870dc44e529e14d"
+ },
+ "stored locked-before-charges.json": {
+  "lasts": "5be4ae809c97eb83",
+  "engine": "c50c5c35a8a2666c",
+  "years": "069a31f00db64f76",
+  "table": "96f73aa334c4415f",
+  "floor": "cbac5552045f789f",
+  "household": "0e52078331881fb6",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "stored locked-ladder-before-kept-yield.json": {
+  "lasts": "4d57029d4a43c1e0",
+  "engine": "9c974cf8f1889940",
+  "years": "d595204c8809f604",
+  "table": "c9c4fa8ae082a20b",
+  "floor": "1e1f9f9eb4de66c2",
+  "household": "2ff9851318c45473",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "stored locked-with-months.json": {
+  "lasts": "8518d47097446414",
+  "engine": "460a30bf7c41f8cb",
+  "years": "57af543411275576",
+  "table": "8a05967ea3c82096",
+  "floor": "72a41d4590659046",
+  "household": "54ee8f029d92fc9a",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "stored open-pots-and-valves.json": {
+  "lasts": "87119b16bff4fa48",
+  "engine": "55004a72558c6954",
+  "years": "cfc24599415399a0",
+  "table": "4d216d50c35f20dc",
+  "floor": "1db152bc0cb35bad",
+  "household": "69572c2268aabe6c",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "stored saved-list.json": {
+  "lasts": "bac72f4944dacf89",
+  "engine": "70be00217bc2a6d6",
+  "years": "a5b1506a01856be2",
+  "table": "81223d1ce68dd193",
+  "floor": "bd871887c656b472",
+  "household": "d54df5fdbad9e409",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "stored saver-from-answer.json": {
+  "lasts": "f4737258b718ff1d",
+  "engine": "62f35e2a646c6241",
+  "years": "fd6b97f86b1b96c7",
+  "table": "5286fa32d6158749",
+  "floor": "03c5c44623905c41",
+  "household": "fa476a3f7b62e5d7",
+  "when": "4c545a2dc44b2eb9"
+ },
+ "stored successor.json": {
+  "lasts": "fb749a8d62b126ab",
+  "engine": "ccdeeea516a78ce4",
+  "years": "49820c3b7bb12315",
+  "table": "e790281e4507e07b",
+  "floor": "d313ed794f73f1d3",
+  "household": "6599ec8451f78f22",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "walk households-a.json same 0": {
+  "lasts": "d55483bee8a53587",
+  "engine": "252e2cdc4b15dfe1",
+  "years": "77b69b58cf297ba9",
+  "table": "2b5b23e664efa116",
+  "floor": "1573f6d23a60b1f0",
+  "household": "3455d80b9a411706",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "walk households-a.json same 1": {
+  "lasts": "c192877048450838",
+  "engine": "4d1f3db3b2bf0b1f",
+  "years": "0b4da914c31ff1cb",
+  "table": "a4af3b481235a5f1",
+  "floor": "9b33810eb3bf0d9b",
+  "household": "5c4f4fda8671dfa8",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "walk households-a.json apart 0": {
+  "lasts": "a94187d7f753310b",
+  "engine": "345da1b573002f4f",
+  "years": "b07c9dce8edb6a6c",
+  "table": "fa89ddfe960c7939",
+  "floor": "7b156cfc00830bdf",
+  "household": "5855287ef8d96ffe",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "walk households-a.json apart 1": {
+  "lasts": "6dc8e33d85910830",
+  "engine": "86f2781596f9d28e",
+  "years": "dad745e1f829f1ba",
+  "table": "e7e26efb9a26de01",
+  "floor": "1197018bbe3005aa",
+  "household": "f075ddf74775798f",
+  "when": "63558809723ea23f"
+ },
+ "walk households-a.json finalsalary 0": {
+  "lasts": "6385d6dce8ea629a",
+  "engine": "f59d923a7cb859c4",
+  "years": "d0e3da8ff0fa8807",
+  "table": "9206e93bea87c08a",
+  "floor": "58c554f4dcacc183",
+  "household": "4b2af41031ae7073",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "walk households-a.json finalsalary 1": {
+  "lasts": "0dd26d8cf44dc261",
+  "engine": "c122dc97944f589c",
+  "years": "3ac5716b6f9d56b8",
+  "table": "24abdc4b38a2eb53",
+  "floor": "ab34b995cce2a3ee",
+  "household": "01118dce525e650e",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "walk households-a.json bigsmall 0": {
+  "lasts": "311b1ce6383c7741",
+  "engine": "5f2de9da27f4183f",
+  "years": "e60179d2fd941bf3",
+  "table": "b6e1fc5a0ae27796",
+  "floor": "09763a2dfa43b38e",
+  "household": "09a692b840a59f5f",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "walk households-a.json bigsmall 1": {
+  "lasts": "df53aa0a71d32b2f",
+  "engine": "cd2b61e5c64ad38d",
+  "years": "a6c1bfd94a7048ef",
+  "table": "2f31d7b585480b29",
+  "floor": "d576a7a1a2275247",
+  "household": "5043d54a7a2b7275",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "walk households-a.json locked 0": {
+  "lasts": "c3382797528fe3cc",
+  "engine": "898151da8a1d5b9e",
+  "years": "bc5bd8fa90f2bf97",
+  "table": "909c548cc4366bd5",
+  "floor": "18ff8bf8bad13b4a",
+  "household": "2d2c7ba0d76686af",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "walk households-a.json locked 1": {
+  "lasts": "b3be459c8073911b",
+  "engine": "ae1aac4f664f5c0b",
+  "years": "08e689609b65ff37",
+  "table": "3c2ea129a7973718",
+  "floor": "c823c99043e45eb1",
+  "household": "78033b6b37954e28",
+  "when": "2870dc44e529e14d"
+ },
+ "walk households-a.json unmarried 0": {
+  "lasts": "eef73d0ec4a6faf9",
+  "engine": "345da1b573002f4f",
+  "years": "b07c9dce8edb6a6c",
+  "table": "fa89ddfe960c7939",
+  "floor": "7b156cfc00830bdf",
+  "household": "5855287ef8d96ffe",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "walk households-a.json unmarried 1": {
+  "lasts": "a946762fd19c4d20",
+  "engine": "86f2781596f9d28e",
+  "years": "dad745e1f829f1ba",
+  "table": "e7e26efb9a26de01",
+  "floor": "1197018bbe3005aa",
+  "household": "f075ddf74775798f",
+  "when": "63558809723ea23f"
+ },
+ "walk households-a.json home 0": {
+  "lasts": "b562edafac3ff9a6",
+  "engine": "f59d923a7cb859c4",
+  "years": "d0e3da8ff0fa8807",
+  "table": "9206e93bea87c08a",
+  "floor": "58c554f4dcacc183",
+  "household": "4b2af41031ae7073",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "walk households-a.json home 1": {
+  "lasts": "15f0e1b31d094664",
+  "engine": "c122dc97944f589c",
+  "years": "3ac5716b6f9d56b8",
+  "table": "24abdc4b38a2eb53",
+  "floor": "ab34b995cce2a3ee",
+  "household": "01118dce525e650e",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "walk households-a.json single 0": {
+  "lasts": "a7c5ef753a268d2d",
+  "engine": "345da1b573002f4f",
+  "years": "b07c9dce8edb6a6c",
+  "table": "6cf2c3b24849c945",
+  "floor": "731e6fc39fb7147d",
+  "household": "72e26e651c983f35",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "walk households-b.json sameYear 0": {
+  "lasts": "604b2d10d672cff8",
+  "engine": "97db0a72884e71f1",
+  "years": "640b1cb719f748ba",
+  "table": "0fac4d151ae77165",
+  "floor": "dbb387fed24badb3",
+  "household": "5d9cb1d2b1a0071e",
+  "when": "336b60a90e832cfe"
+ },
+ "walk households-b.json sameYear 1": {
+  "lasts": "acafbda6d256f223",
+  "engine": "34f4f2e43ede5582",
+  "years": "b5dc3e00cd6d9afb",
+  "table": "019d22272767cb42",
+  "floor": "559ab65a32d51418",
+  "household": "ff148487e44c9769",
+  "when": "30603f6a3031bd5c"
+ },
+ "walk households-b.json apart 0": {
+  "lasts": "b1fc6fc67746a70f",
+  "engine": "feb3e2d590f0f7e3",
+  "years": "cdf04f7e6c4de706",
+  "table": "3b864ebbc4ed25ea",
+  "floor": "6d7f0c2cdbcf474a",
+  "household": "48bb6f8456db938f",
+  "when": "198b946ac592e3dd"
+ },
+ "walk households-b.json apart 1": {
+  "lasts": "24a17a3ca7e320b4",
+  "engine": "d47fcbd430c1a473",
+  "years": "ae9fa75839f68bab",
+  "table": "746507a54e9b8cea",
+  "floor": "b62fa3dd66a54ca8",
+  "household": "98fe533a1b682a63",
+  "when": "7e10d954265ebc58"
+ },
+ "walk households-b.json oneDrawing 0": {
+  "lasts": "4e84114ccc139060",
+  "engine": "ebc88a51675594d5",
+  "years": "ffd620145bdfd2cb",
+  "table": "f0b84c83e9c0d7f6",
+  "floor": "d080c4cdacbba498",
+  "household": "d06b60db1ce5b8f5",
+  "when": "8255bd1c1c984d4f"
+ },
+ "walk households-b.json oneDrawing 1": {
+  "lasts": "9a8204ba67764743",
+  "engine": "ebc88a51675594d5",
+  "years": "ffd620145bdfd2cb",
+  "table": "f0b84c83e9c0d7f6",
+  "floor": "d080c4cdacbba498",
+  "household": "af9c7435bf7dff52",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "walk households-b.json ladder 0": {
+  "lasts": "b3be459c8073911b",
+  "engine": "ae1aac4f664f5c0b",
+  "years": "08e689609b65ff37",
+  "table": "3c2ea129a7973718",
+  "floor": "c823c99043e45eb1",
+  "household": "78033b6b37954e28",
+  "when": "2870dc44e529e14d"
+ },
+ "walk households-b.json ladder 1": {
+  "lasts": "c3382797528fe3cc",
+  "engine": "898151da8a1d5b9e",
+  "years": "bc5bd8fa90f2bf97",
+  "table": "909c548cc4366bd5",
+  "floor": "18ff8bf8bad13b4a",
+  "household": "2d2c7ba0d76686af",
+  "when": "9cd7fcc58d65fb00"
+ },
+ "walk households-b.json small 0": {
+  "lasts": "b090559b6be45df0",
+  "engine": "879e4e1689c4dea7",
+  "years": "15ae1717edf79580",
+  "table": "db2d7130ed0eb8f3",
+  "floor": "46ef2095e345d0ad",
+  "household": "64bb3f65d0b0e5dd",
+  "when": "6860d2db5120093a"
+ },
+ "walk households-b.json small 1": {
+  "lasts": "679be661a10cd20a",
+  "engine": "879e4e1689c4dea7",
+  "years": "15ae1717edf79580",
+  "table": "db2d7130ed0eb8f3",
+  "floor": "46ef2095e345d0ad",
+  "household": "20a28d63383b0d8f",
+  "when": "b7fc414176fc6cad"
+ },
+ "walk households-b.json large 0": {
+  "lasts": "164a5f3f9c0e5410",
+  "engine": "feb3e2d590f0f7e3",
+  "years": "cdf04f7e6c4de706",
+  "table": "3b864ebbc4ed25ea",
+  "floor": "6d7f0c2cdbcf474a",
+  "household": "ff148487e44c9769",
+  "when": "6859038a763a9c61"
+ },
+ "walk households-b.json large 1": {
+  "lasts": "664747f5fe5f0f8a",
+  "engine": "feb3e2d590f0f7e3",
+  "years": "cdf04f7e6c4de706",
+  "table": "3b864ebbc4ed25ea",
+  "floor": "6d7f0c2cdbcf474a",
+  "household": "48bb6f8456db938f",
+  "when": "9e256894dbba6307"
+ },
+ "walk households-b.json single 0": {
+  "lasts": "24a17a3ca7e320b4",
+  "engine": "d47fcbd430c1a473",
+  "years": "ae9fa75839f68bab",
+  "table": "746507a54e9b8cea",
+  "floor": "b62fa3dd66a54ca8",
+  "household": "98fe533a1b682a63",
+  "when": "7e10d954265ebc58"
+ },
+ "walk savers.json onCourse 0": {
+  "lasts": "868af25c11b24fa3",
+  "engine": "34f4f2e43ede5582",
+  "years": "b5dc3e00cd6d9afb",
+  "table": "5e3f93922e04cc0b",
+  "floor": "f5c7a10b042f5e5b",
+  "household": "a12216af2fc292df",
+  "when": "6e5d5f44409bacb9"
+ },
+ "walk savers.json ahead 0": {
+  "lasts": "7f185107f9d277f7",
+  "engine": "97db0a72884e71f1",
+  "years": "640b1cb719f748ba",
+  "table": "437d874daaa59ce4",
+  "floor": "92469725acb71aa7",
+  "household": "287a5830d2b9ecfa",
+  "when": "04b7c78a7d3a6287"
+ },
+ "walk savers.json large3 0": {
+  "lasts": "a5d22d7618bbafa4",
+  "engine": "a743d451ba1510cb",
+  "years": "480a7c1b197ea7b8",
+  "table": "2a37aee3b8867830",
+  "floor": "555099bdf414773c",
+  "household": "ff148487e44c9769",
+  "when": "0c73389e300f73eb"
+ }
+}

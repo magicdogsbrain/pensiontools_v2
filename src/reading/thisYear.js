@@ -35,7 +35,7 @@
 import { yearPlanOf, addMonths } from '../services/YearPlan.js';
 import { monthInputsOf } from '../services/MonthDecision.js';
 import { wizardDataFrom, suggestedIncomeFor } from '../services/TaxYearSetUp.js';
-import { statePensionInfoFor } from '../utils/StatePensionUtils.js';
+import { planStatePensionInfo } from './setUpStatePension.js';
 import { storedStressSettings } from '../services/PlanReading.js';
 import { takenBeforeTax } from '../services/BeforeTax.js';
 import { taxFreeFractionOf } from '../services/FlexibleAccess.js';
@@ -64,7 +64,7 @@ function asTaken(stored, cfg, I) {
 function planStoredFor(plan, key, cfg, I, now) {
   const ctx = wizardDataFrom(aprilOf(key, nearOf(plan, now)), {
     settings: I.settings, stressSettings: storedStressSettings(plan), existingConfig: cfg, allTaxYears: I.taxYears,
-    statePensionInfo: statePensionInfoFor(I.settings, I.taxYears, key, now), now, history: I.history
+    statePensionInfo: planStatePensionInfo(plan, I.taxYears, key, { now }, I.settings), now, history: I.history   // (7.36.0) the one reader, as the set-up
   });
   const v = suggestedIncomeFor(ctx, num(cfg.cpi));
   return Number.isFinite(v) && v > 0 ? v : null;

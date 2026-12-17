@@ -81,7 +81,7 @@ describe('the saving level the person chose decides the saving mix; nothing deri
     // 7.12.0: how the tax is added back, so take-home pay is said exactly; and the plan itself, whose drawing years the
     // verdict runs on (the lead's ruling 10): its stop, the amount read at it and its charge. The mixes are the levels'.
     // (F1c) and the plan's own State Pension age, from the date the plan saved (the law's for Sam's age)
-    expect(r0.env).toEqual({ scheme: { kind: 'ras', salary: 0 }, fromPlan: { plan, stopAge: 63, monthly: 1810, charge: 0.5 }, statePensionAge: { years: 68, from: 'date' } });
+    expect(r0.env).toEqual({ scheme: { kind: 'ras', salary: 0 }, fromPlan: { plan, stopAge: 63, monthly: 1810, charge: 0.5 }, statePensionAge: { years: 68, months: 0, from: 'date' } });
     const chose = { ...plan, ...phasesPatch(plan, 'saving.level', 'adventurous', { at: KEPT_ON + 'T12:00:00.000Z' }) };
     const r1 = saverInputsOf(chose, { today: KEPT_ON });
     expect(r1.inputs.savingRisk).toBe('adventurous');

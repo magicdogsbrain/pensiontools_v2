@@ -35,9 +35,18 @@ export function yearsPaidWords(d) {
   return 'just under ' + N + ' of the ' + N + ' years';
 }
 
-/** The one sentence: "Of 1,000 futures, 873 pay in full for all 20 years; 127 fall short." */
+/**
+ * The one sentence: "Of 1,000 futures, 873 pay in full for all 20 years; 127 fall short." (7.36.0) A plan whose years before
+ * the pension opens leave income unpaid (`closedShort`) pays no future in full: the count is then said of the pension, "for
+ * all 40 years" never said of a future that leaves years unpaid (closedShortWords says which years and how much).
+ */
 export function countSentenceOf(d) {
   const all = d.years === 1 ? 'the 1 year' : 'all ' + d.years + ' years';
+  if (d.closedShort) {
+    const kept = !d.short ? 'every one keeps' : !d.full ? 'none keeps' : n0(d.full) + (d.full === 1 ? ' keeps' : ' keep');
+    return 'Of ' + n0(d.futures) + ' futures, none pays in full for ' + all + ', as none pays the years before your pension opens in full. Leaving those years aside, '
+      + kept + ' paying from your pension to the end' + (d.short && d.full ? '; ' + n0(d.short) + (d.short === 1 ? ' falls' : ' fall') + ' short' : '') + '.';
+  }
   if (!d.short) return 'Of ' + n0(d.futures) + ' futures, every one pays in full for ' + all + '.';
   if (!d.full) return 'Of ' + n0(d.futures) + ' futures, none pays in full for ' + all + '; every one falls short.';
   // one future is said as one: "1 pays in full", "1 falls short"
@@ -46,13 +55,13 @@ export function countSentenceOf(d) {
 
 /**
  * Beside the count, for a plan whose closed years leave income unpaid: how much a year and in which years (the plan home's
- * words), and that the count is of the pension not running out — so "paid in full" is never said of those years unread.
+ * words). (7.36.0) The count beside it says no future pays in full and counts the rest leaving those years aside.
  */
 export function closedShortWords(d) {
   const c = d && d.closedShort;
   if (!c) return '';
   return 'Before ' + c.age + ' your plan can’t take money from your pension, and your other savings run short by £' + Math.round(c.amount).toLocaleString('en-GB')
-    + ' a year in ' + c.years + ': this count is of your pension not running out, so it does not count that unpaid income as falling short.';
+    + ' a year in ' + c.years + ': those years are not paid in full in any future.';
 }
 
 /**

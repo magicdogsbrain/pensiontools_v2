@@ -84,28 +84,28 @@
     "level": "balanced",
     "levels": {
       "careful": {
-        "monthly": 2260,
-        "yearly": 27120,
-        "weighted": 0.9505412784172222,
+        "monthly": 2250,
+        "yearly": 27000,
+        "weighted": 0.9517070863163098,
         "fixedAge": 0.875
       },
       "balanced": {
         "monthly": 2410,
         "yearly": 28920,
-        "weighted": 0.9040821787435561,
-        "fixedAge": 0.725
+        "weighted": 0.9027014780789614,
+        "fixedAge": 0.7
       },
       "bold": {
         "monthly": 2920,
         "yearly": 35040,
-        "weighted": 0.7008091213181615,
+        "weighted": 0.7003297033486888,
         "fixedAge": 0.45
       }
     },
     "chance": {
-      "weighted": 0.9040821787435561,
-      "fixedAge": 0.725,
-      "fails": 11,
+      "weighted": 0.9027014780789614,
+      "fixedAge": 0.7,
+      "fails": 12,
       "n": 40,
       "planToAge": 100,
       "weightToAge": 104,
@@ -565,7 +565,7 @@
       },
       "bad": {
         "id": "c.when",
-        "text": "We follow each future on to 104. In the futures where the money runs out before then, it typically runs out at 98. In the worst 1 in 10 of all the futures, by 93.",
+        "text": "We follow each future on to 104. In the futures where the money runs out before then, it typically runs out at 99. In the worst 1 in 10 of all the futures, by 93.",
         "parts": [
           "We follow each future on to ",
           {
@@ -575,7 +575,7 @@
           ", it typically runs out ",
           "at ",
           {
-            "fixed": "98"
+            "fixed": "99"
           },
           ". ",
           "In the worst ",
@@ -596,7 +596,7 @@
       },
       "range": {
         "id": "c.range",
-        "text": "You could take: Careful £2,260, Balanced £2,410, Bold £2,920 a month.",
+        "text": "You could take: Careful £2,250, Balanced £2,410, Bold £2,920 a month.",
         "parts": [
           "You could take: Careful ",
           {
@@ -654,7 +654,7 @@
       ],
       "fixed": {
         "id": "c.fixed",
-        "text": "If you live to 100, the money lasts that long in 15 of 20 futures we tried.",
+        "text": "If you live to 100, the money lasts that long in 14 of 20 futures we tried.",
         "parts": [
           "If you live to ",
           {
@@ -662,7 +662,7 @@
           },
           ", the money lasts that long in ",
           {
-            "fixed": "15"
+            "fixed": "14"
           },
           " of ",
           {
@@ -712,12 +712,12 @@
       },
       "floor": {
         "id": "c.floor",
-        "text": "If the money ran out at 98, you would still have £12,548 a year after tax, from your State Pension.",
+        "text": "If the money ran out at 99, you would still have £12,548 a year after tax, from your State Pension.",
         "parts": [
           "If the money ran out ",
           "at ",
           {
-            "fixed": "98"
+            "fixed": "99"
           },
           ", ",
           "you would still have ",
@@ -732,7 +732,7 @@
       },
       "left": {
         "id": "c.left",
-        "text": "If you live to 100, what is typically left then is £300,000 at today's prices. In the best 1 in 10 futures it is £1,196,000 or more.",
+        "text": "If you live to 100, what is typically left then is £298,000 at today's prices. In the best 1 in 10 futures it is £1,192,000 or more.",
         "parts": [
           "If you live to ",
           {
@@ -740,7 +740,7 @@
           },
           ", what is typically left then is ",
           {
-            "fixed": "£300,000"
+            "fixed": "£298,000"
           },
           " at today's prices. In the best ",
           {
@@ -752,18 +752,18 @@
           },
           " futures it is ",
           {
-            "fixed": "£1,196,000"
+            "fixed": "£1,192,000"
           },
           " or more."
         ]
       },
       "cost": {
         "id": "c.cost",
-        "text": "Careful asks for £150 a month less than Balanced. Bold would let you take £510 a month more.",
+        "text": "Careful asks for £160 a month less than Balanced. Bold would let you take £510 a month more.",
         "parts": [
           "Careful asks for ",
           {
-            "fixed": "£150"
+            "fixed": "£160"
           },
           " a month less than Balanced.",
           " ",

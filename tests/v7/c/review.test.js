@@ -73,10 +73,11 @@ describe('2 a couple with one partner under the earliest pension age', () => {
     expect(a.basis.startAge).toBe(50);                       // the younger person's age at the start
     expect(a.phases[0].ages.you.from).toBe(60);
     // (step P4, fix round 2: a couple with someone under the access age today runs on the two plans keeping it writes, as
-    // every couple from now does.) The careful amount is £2,120 a month, above the two State Pensions (£2,091 a month from
+    // every couple from now does.) The careful amount is £2,110 a month (£2,120 before 7.36.0, when the kept plans paid a State
+    // Pension's first tax year in whole months, not its weeks to 5 April), above the two State Pensions (£2,091 a month from
     // when your partner is 67), so the amount is said for the whole plan, to the kept plans' end (the younger 50 + the
     // keep's 45 years). On the household model's own run it was £1,760, under them, and was said only until then (spans.js).
-    expect(a.levels.careful.monthly).toBe(2120);
+    expect(a.levels.careful.monthly).toBe(2110);
     expect(a.sentences.sub.text).toBe('after tax, for the two of you, from now until the younger of you is 95, going up each year with prices');
     expect(assumed(a, 'start').text).toBe('The money is taken from now, when you are 60.');
     expect(warning(a, 'pension-locked')).toBeUndefined();
@@ -333,8 +334,10 @@ describe('5 savings', () => {
 });
 
 describe('6 the guaranteed floor', () => {
-  it('£1,000 at 66: the careful amount is the State Pension rounded down to £10, a whole £10 like every other amount', () => {
-    const a = ok(answerC({ you: { pot: 1000, age: 66 } }, { ...ENV, trace: true }));
+  // (7.36.0, one clock) 67: a State Pension paid already. At 66 on this day the law's age is 66 and 6 months: the £1,000
+  // pays the months before it, and the State Pension is said from then (tests/oneClock/spStart.test.js)
+  it('£1,000 at 67: the careful amount is the State Pension rounded down to £10, a whole £10 like every other amount', () => {
+    const a = ok(answerC({ you: { pot: 1000, age: 67 } }, { ...ENV, trace: true }));
     expect(a.levels.balanced.monthly).toBe(1040);
     for (const k of ['careful', 'balanced', 'bold']) expect(a.levels[k].monthly % 10).toBe(0);
     expect(a.phases[0].takeHome).toBeCloseTo(1045.63, 2);
@@ -405,8 +408,9 @@ describe('9 money as people write it', () => {
 });
 
 describe('10 a State Pension already being paid', () => {
-  it('66 with £180,000: "check what you are paid", not a forecast', () => {
-    const a = ok(answerC({ you: { pot: 180000, age: 66 } }, ENV));
+  // (7.36.0, one clock) 67: at 66 on this day the law's age is 66 and 6 months, still to come: a forecast
+  it('67 with £180,000: "check what you are paid", not a forecast', () => {
+    const a = ok(answerC({ you: { pot: 180000, age: 67 } }, ENV));
     expect(assumed(a, 'state-pension-full').text).toBe('The full State Pension of £1,046 a month. Yours may be different — check what you are paid.');
     expect(texts(a)).not.toMatch(/forecast/);
   });

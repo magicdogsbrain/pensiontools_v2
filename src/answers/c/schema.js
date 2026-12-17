@@ -13,7 +13,7 @@
  * gives today's checked inputs, key for key and in today's order.
  */
 import { RULES, accessAgeOn, firstAccessAge } from '../shared/rules.js';
-import { payingInFields, statePensionAgeOf, earliestPensionStart, peopleFromValues, chargeField, partnerStopFields, untilBothStopField,
+import { payingInFields, statePensionLawOf, earliestPensionStart, peopleFromValues, chargeField, partnerStopFields, untilBothStopField,
   taxFreeFields, shapeFields, isaGrowthField, savingsGrowthDefault, payInParts, levelField, horizonEndAge, sexField } from '../shared/schemaParts.js';
 
 const POT = [0, 1, 10_000, 30_000, 250_000, 1_073_100, 3_000_000, 10_000_000];
@@ -138,7 +138,7 @@ export const SCHEMA_C = {
     startKind(values, env) {
       const age = values['you.age'];
       if (typeof age !== 'number') return 'now';
-      if (payingIn(values) && age < Math.min(RULES.stopAgeMax, statePensionAgeOf(age, env.today))) return 'age';
+      if (payingIn(values) && age < Math.min(RULES.stopAgeMax, statePensionLawOf(age, env.today).firstWholeAge)) return 'age';
       if (values['you.pot'] === 0 && values['you.payIn.has'] !== 'yes') return 'now';
       return age >= accessAgeOn(env.today) ? 'now' : 'age';
     },
@@ -151,7 +151,7 @@ export const SCHEMA_C = {
       const age = values['you.age'];
       if (typeof age !== 'number') return accessAgeOn(env.today);
       const open = Math.max(age, firstAccessAge(age, env.today));
-      return payingIn(values) ? Math.max(open, Math.min(RULES.stopAgeMax, statePensionAgeOf(age, env.today))) : open;
+      return payingIn(values) ? Math.max(open, Math.min(RULES.stopAgeMax, statePensionLawOf(age, env.today).firstWholeAge)) : open;
     },
     /** How the savings grow (6.22.0; schemaParts.js): "Mostly cash" once the savings box is above £0; otherwise none. */
     isaGrowth: savingsGrowthDefault

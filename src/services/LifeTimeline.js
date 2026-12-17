@@ -214,7 +214,8 @@ export function lifeTimelineOf(plan, { now = new Date(), settings = null, partne
     const Y = db ? db.Y : runY + y, age = db ? db.age : startAge + y;
     const amount = '£' + r0(cfg.dbAmount).toLocaleString('en-GB') + ' a year before tax, as entered.';
     const atStop = own && own.stopAge === age && (own.saving || (own.stopMonth && taxYearOfMonth(own.stopMonth) === Y));
-    if (Y <= thisY) add({ kind: 'finalSalary', Y: Math.max(Y, firstY), age, who: 'you', amount: r0(cfg.dbAmount), words: 'Your final-salary pension has been paid since ' + age + ' (' + taxYearLabel(Y) + '): ' + amount });
+    // (7.36.0) work still to stop this tax year: the plan's first year has not paid anything yet, so it starts, never "has been paid"
+    if (Y < thisY || (Y === thisY && !saving)) add({ kind: 'finalSalary', Y: Math.max(Y, firstY), age, who: 'you', amount: r0(cfg.dbAmount), words: 'Your final-salary pension has been paid since ' + age + ' (' + taxYearLabel(Y) + '): ' + amount });
     else add({ kind: 'finalSalary', Y, age, who: 'you', amount: r0(cfg.dbAmount), words: 'Your final-salary pension starts ' + (atStop ? 'when you stop work, at ' : 'at ') + age + ': ' + amount });
   }
   const sp = (() => { try { return statePensionOf(plan, { now }); } catch { return null; } })();

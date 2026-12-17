@@ -1426,9 +1426,9 @@
         "weighted": 0.9994606478605419,
         "levels": {
           "careful": {
-            "monthly": 3100,
-            "yearly": 37200,
-            "weighted": 0.9502881842199713,
+            "monthly": 3090,
+            "yearly": 37080,
+            "weighted": 0.9518133960897103,
             "fixedAge": 0.925
           },
           "balanced": {
@@ -1438,9 +1438,9 @@
             "fixedAge": 0.85
           },
           "bold": {
-            "monthly": 3530,
-            "yearly": 42360,
-            "weighted": 0.703488222649321,
+            "monthly": 3520,
+            "yearly": 42240,
+            "weighted": 0.7097536322893575,
             "fixedAge": 0.55
           }
         },
@@ -1499,15 +1499,15 @@
         "weighted": 1,
         "levels": {
           "careful": {
-            "monthly": 4100,
-            "yearly": 49200,
-            "weighted": 0.9504566787742078,
+            "monthly": 4090,
+            "yearly": 49080,
+            "weighted": 0.9520289229229093,
             "fixedAge": 0.9
           },
           "balanced": {
             "monthly": 4360,
             "yearly": 52320,
-            "weighted": 0.9032532039331272,
+            "weighted": 0.9008063945686444,
             "fixedAge": 0.825
           },
           "bold": {

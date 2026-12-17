@@ -95,26 +95,26 @@
           "careful": {
             "monthly": 1340,
             "yearly": 16080,
-            "weighted": 0.9545528692007065,
+            "weighted": 0.9524972154945135,
             "fixedAge": 0.91
           },
           "balanced": {
-            "monthly": 1400,
-            "yearly": 16800,
-            "weighted": 0.9015258770622313,
-            "fixedAge": 0.81
+            "monthly": 1390,
+            "yearly": 16680,
+            "weighted": 0.9112712756264955,
+            "fixedAge": 0.82
           },
           "bold": {
-            "monthly": 1520,
-            "yearly": 18240,
-            "weighted": 0.7013234305847436,
-            "fixedAge": 0.52
+            "monthly": 1510,
+            "yearly": 18120,
+            "weighted": 0.713386857835576,
+            "fixedAge": 0.55
           }
         },
         "chance": {
-          "weighted": 0.9015258770622313,
-          "fixedAge": 0.81,
-          "fails": 19,
+          "weighted": 0.9112712756264955,
+          "fixedAge": 0.82,
+          "fails": 18,
           "n": 100,
           "planToAge": 99,
           "weightToAge": 104,
@@ -124,8 +124,8 @@
         "floorAge": 94,
         "left": {
           "age": 99,
-          "typical": 112835,
-          "best": 660391
+          "typical": 120610,
+          "best": 681317
         },
         "guaranteed": {
           "monthlyAfterTax": 1045.63
@@ -141,30 +141,30 @@
               }
             },
             "months": 103,
-            "takeHome": 1400,
-            "fromPension": 1400.59,
+            "takeHome": 1390,
+            "fromPension": 1390,
             "fromSavings": 0,
-            "fromPots": 1400.59,
+            "fromPots": 1390,
             "statePension": 0,
             "finalSalary": 0,
-            "tax": 0.59,
+            "tax": 0,
             "byPerson": [
               {
                 "who": "you",
                 "statePension": 0,
                 "finalSalary": 0,
-                "fromPension": 1400.59,
+                "fromPension": 1390,
                 "fromSavings": 0,
-                "tax": 0.59,
-                "takeHome": 1400,
+                "tax": 0,
+                "takeHome": 1390,
                 "higherRate": false,
                 "locked": false
               }
             ],
             "beforeStatePension": true,
             "shown": {
-              "takeHome": 1400,
-              "fromPots": 1400,
+              "takeHome": 1390,
+              "fromPots": 1390,
               "statePension": 0,
               "finalSalary": 0
             }
@@ -179,31 +179,31 @@
               }
             },
             "months": 384,
-            "waitMonths": 5,
-            "takeHome": 1400,
-            "fromPension": 416.46,
+            "waitMonths": 6,
+            "takeHome": 1390,
+            "fromPension": 404.7,
             "fromSavings": 0,
-            "fromPots": 416.46,
+            "fromPots": 404.7,
             "statePension": 1045.63,
             "finalSalary": 0,
-            "tax": 62.1,
+            "tax": 60.33,
             "byPerson": [
               {
                 "who": "you",
                 "statePension": 1045.63,
                 "finalSalary": 0,
-                "fromPension": 416.46,
+                "fromPension": 404.7,
                 "fromSavings": 0,
-                "tax": 62.1,
-                "takeHome": 1400,
+                "tax": 60.33,
+                "takeHome": 1390,
                 "higherRate": false,
                 "locked": false
               }
             ],
             "beforeStatePension": false,
             "shown": {
-              "takeHome": 1400,
-              "fromPots": 354,
+              "takeHome": 1390,
+              "fromPots": 344,
               "statePension": 1046,
               "finalSalary": 0
             }
@@ -436,7 +436,7 @@
         "sentences": {
           "head": {
             "id": "c.head",
-            "text": "About £1,400 a month",
+            "text": "About £1,390 a month",
             "parts": [
               "About ",
               {
@@ -463,7 +463,7 @@
           },
           "line": {
             "id": "c.line",
-            "text": "With a pot of £250,000 and your State Pension, at Balanced you could have about £1,400 a month after tax, from now until you are 99. Counting how long people your age live, the money lasts as long as you do 18 times in 20.",
+            "text": "With a pot of £250,000 and your State Pension, at Balanced you could have about £1,390 a month after tax, from now until you are 99. Counting how long people your age live, the money lasts as long as you do 18 times in 20.",
             "parts": [
               "With ",
               "a pot of ",
@@ -508,7 +508,7 @@
           },
           "bad": {
             "id": "c.when",
-            "text": "We follow each future on to 104. In the futures where the money runs out before then, it typically runs out at 94. In the worst 1 in 10 of all the futures, by 91.",
+            "text": "We follow each future on to 104. In the futures where the money runs out before then, it typically runs out at 94. In the worst 1 in 10 of all the futures, by 92.",
             "parts": [
               "We follow each future on to ",
               {
@@ -532,14 +532,14 @@
               " of all the futures, ",
               "by ",
               {
-                "fixed": "91"
+                "fixed": "92"
               },
               "."
             ]
           },
           "range": {
             "id": "c.range",
-            "text": "You could take: Careful £1,340, Balanced £1,400, Bold £1,520 a month.",
+            "text": "You could take: Careful £1,340, Balanced £1,390, Bold £1,510 a month.",
             "parts": [
               "You could take: Careful ",
               {
@@ -562,7 +562,7 @@
           "madeOf": [
             {
               "id": "c.madeOf.pots",
-              "text": "Until 67: £1,400 a month, all from your pot.",
+              "text": "Until 67: £1,390 a month, all from your pot.",
               "parts": [
                 "Until ",
                 {
@@ -580,20 +580,8 @@
               ]
             },
             {
-              "id": "c.madeOf.tax",
-              "text": "Tax of £1 a month is already taken off.",
-              "parts": [
-                "Tax of ",
-                {
-                  "key": "phases.0.tax",
-                  "kind": "money"
-                },
-                " a month is already taken off."
-              ]
-            },
-            {
               "id": "c.madeOf.mixed",
-              "text": "From 67: £1,046 State Pension + £354 from your pot.",
+              "text": "From 67: £1,046 State Pension + £344 from your pot.",
               "parts": [
                 "From ",
                 {
@@ -619,7 +607,7 @@
             },
             {
               "id": "c.madeOf.tax",
-              "text": "Tax of £62 a month is already taken off.",
+              "text": "Tax of £60 a month is already taken off.",
               "parts": [
                 "Tax of ",
                 {
@@ -632,7 +620,7 @@
           ],
           "bridge": {
             "id": "c.bridge",
-            "text": "From 58 to 67 all of it comes from your pot: 9 years, about £151,000 at today's prices. From 67 your State Pension pays £1,046 of it.",
+            "text": "From 58 to 67 all of it comes from your pot: 9 years and 1 month, about £152,000 at today's prices. From 67 your State Pension pays £1,046 of it.",
             "parts": [
               "From ",
               {
@@ -651,9 +639,14 @@
                 "fixed": "9"
               },
               " years",
+              " and ",
+              {
+                "fixed": "1"
+              },
+              " month",
               ", about ",
               {
-                "fixed": "£151,000"
+                "fixed": "£152,000"
               },
               " at today's prices. ",
               "From ",
@@ -752,7 +745,7 @@
           },
           "left": {
             "id": "c.left",
-            "text": "If you live to 99, what is typically left then is £113,000 at today's prices. In the best 1 in 10 futures it is £660,000 or more.",
+            "text": "If you live to 99, what is typically left then is £121,000 at today's prices. In the best 1 in 10 futures it is £681,000 or more.",
             "parts": [
               "If you live to ",
               {
@@ -760,7 +753,7 @@
               },
               ", what is typically left then is ",
               {
-                "fixed": "£113,000"
+                "fixed": "£121,000"
               },
               " at today's prices. In the best ",
               {
@@ -772,18 +765,18 @@
               },
               " futures it is ",
               {
-                "fixed": "£660,000"
+                "fixed": "£681,000"
               },
               " or more."
             ]
           },
           "cost": {
             "id": "c.cost",
-            "text": "Careful asks for £60 a month less than Balanced. Bold would let you take £120 a month more.",
+            "text": "Careful asks for £50 a month less than Balanced. Bold would let you take £120 a month more.",
             "parts": [
               "Careful asks for ",
               {
-                "fixed": "£60"
+                "fixed": "£50"
               },
               " a month less than Balanced.",
               " ",

@@ -6,10 +6,11 @@
  * but a whole year's spending, so they took too much from the pension.
  *
  * A fictional plan (tests/partYearOneSum.test.js's Jo): Jo stops work in November 2027; the plan pays £28,000 a year
- * before tax, every pound taxed; Jo's State Pension is £12,000 a year from 6 January 2028. Bands £12,570 / £50,270.
+ * before tax, every pound taxed; Jo's State Pension is £12,000 a year from 5 January 2028. Bands £12,570 / £50,270.
  * Worked by hand:
  *   the months year 0 has               November to March = 5
- *   the State Pension in them           January to March = 3 months: 12,000 × 3 ÷ 12 = 3,000
+ *   the State Pension in them           5 January to 5 April = 13 weeks: 12,000 × 13 ÷ 52 = 3,000 (7.36.0, one clock: its
+ *                                       weeks to 5 April; the day is chosen so the whole months counted before agree)
  *   as a rate a year                    3,000 × 12 ÷ 5 = 7,200
  *   from the pension, a rate a year     28,000 − 7,200 = 20,800 (the year's figure, all of it taxed)
  *   tax, a rate a year                  (28,000 − 12,570) × 20% = 3,086
@@ -35,7 +36,7 @@ const NOW = new Date(2026, 8, 30, 12);
 const jo = {
   configured: true, duration: 30, other: 0, pa: 12570, brl: 50270, hrl: 125140, taxMode: 'frozen',
   protectionMult: 0.8, consecutiveLimit: 3, disableProtection: true, recoveryBuffer: 0,
-  hodlEnabled: false, hodlValue: 0, isaReturn: 0.03, spStartDate: '2028-01-06', spWeeklyAmount: 12000 / 52, statePension: 0,
+  hodlEnabled: false, hodlValue: 0, isaReturn: 0.03, spStartDate: '2028-01-05', spWeeklyAmount: 12000 / 52, statePension: 0,
   dbAmount: 0, dbStartYear: 0, dbIndexation: 'cpi', accessMethod: 'drawdown',
   equityMin: 950000, bondMin: 200000, cashTarget: 100000, isaBalance: 0, isaStart: 0, baseSalary: 28000,
   incomeShape: 'phases', incomeSteps: [{ fromAge: 65, amount: 28000 }],
@@ -111,10 +112,11 @@ describe('the projection frozen at the lock, and History', () => {
  * The walk's case, made up from scratch: Pat is retired at 66 with the State Pension (£12,548 a year) from 25 November
  * 2026, a quarter of each pension payment tax-free, and wants £26,400 a year after tax (£2,200 a month; held as the
  * engines read it, £29,858 a year as if every pound were taxed). On 25 November 2026 the plan's year 0 has November to
- * March, 5 months. By hand: to spend 26,400 × 5 ÷ 12 = 11,000; the State Pension 12,548 × 5 ÷ 12 = 5,228.33; a year
- * before tax as taken with the State Pension as it comes, 28,840 (BeforeTax.takenOfTarget), so the pension pays
- * 28,840 − 12,548 = 16,292 a year, for 5 months 6,788 — £1,358 a month, what the month's own page asks. Before the fix the
- * row said: from the pension £23,181, State Pension £5,228, to spend £26,400.
+ * March, 5 months. By hand: to spend 26,400 × 5 ÷ 12 = 11,000; the State Pension its weeks from 25 November to 5 April,
+ * 131 days: 12,548 × 131 ÷ 364 = 4,515.86 (7.36.0, one clock; it was 5 of 12 months, 5,228.33, the first month whole); the
+ * pension pays the rest as taken, about 7,459 for the 5 months — £1,492 a month, what the month's own page asks, on the year
+ * table and on the projection frozen at the lock alike (6,788, £1,358 a month, on the months' count). Before the fix of
+ * year 0 the row said: from the pension £23,181, State Pension £5,228, to spend £26,400.
  */
 describe('a retired plan whose year 0 has 5 months (the walk)', () => {
   const day = new Date(2026, 10, 25, 12);
@@ -129,15 +131,15 @@ describe('a retired plan whose year 0 has 5 months (the walk)', () => {
     strategyId: 'pots-and-valves', shapeAgeNow: 66
   };
   const pp = planFromSettings(pat, createSimulationConfigFromSettings({}, pat, day), { now: day });
-  it('year 0: to spend £11,000, State Pension £5,228, from the pension about £6,788 (£1,358 a month)', () => {
+  it('year 0: to spend £11,000, State Pension £4,516, from the pension about £7,459 (£1,492 a month)', () => {
     expect(pp.year0Months).toBe(5);
     const t = yearTablesOf({ settings: pat, strategyId: 'pots-and-valves', p: pp, now: day });
     const y0 = t.schedule[0];
-    expect(y0).toMatchObject({ months: 5, state: 5228, spendable: 11000 });
-    expect(Math.abs(y0.pension - 6788)).toBeLessThanOrEqual(2);
-    expect(Math.abs(y0.pension / 5 - 1358)).toBeLessThanOrEqual(1);
+    expect(y0).toMatchObject({ months: 5, state: 4516, spendable: 11000 });
+    expect(Math.abs(y0.pension - 7459)).toBeLessThanOrEqual(2);
+    expect(Math.abs(y0.pension / 5 - 1492)).toBeLessThanOrEqual(1);
     const por = planOfRecordFor({ ...seedDecisionFromStress(pat, {}) }, day, { stress: pat, ...recordPartYear(pat, day) });
     expect(por.drawdown[0].months).toBe(5);
-    expect(Math.abs(por.drawdown[0].sippDraw / 5 - 1358)).toBeLessThanOrEqual(1);
+    expect(Math.abs(por.drawdown[0].sippDraw / 5 - 1492)).toBeLessThanOrEqual(1);
   });
 });

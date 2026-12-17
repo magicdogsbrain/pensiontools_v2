@@ -8,7 +8,10 @@
  * digest of each reading (written by this file with UPDATE_KNOWN_BEFORE=1 on that tree). A reading may move only for the
  * reason named in MOVES; every other reading is identical. Every person and figure is made up.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+// (7.36.0, one clock) the State Pension's first-year share counted as before (tests/helpers/spShareAsBefore.js): this test
+// holds what it held before; the share itself and what it moves are held to tests/oneClock.identity.test.js
+vi.mock('../src/utils/StatePensionUtils.js', async (orig) => (await import('./helpers/spShareAsBefore.js')).spShareAsBefore(await orig()));
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { corpus } from './helpers/heldCorpus.js';
@@ -39,7 +42,7 @@ function readingsOf(plan) {
     const saver = safe(() => { const v = saverVerdictOf([{ plan }], plan.id, { today: TODAY }); return v ? JSON.parse(JSON.stringify(v)) : null; });
     const life = safe(() => (lifeTimelineOf(plan, { now: NOW }).marks || []).filter((m) => m.kind === 'statePension' || m.kind === 'finalSalary').map((m) => m.Y + ' ' + m.words));
     const anyway = safe(() => incomeAnywayWords(enginePlanOf({ settings: s, now: NOW.toISOString() })));
-    const take = safe(() => (sectionsOf(reviewBaseOf(plan, contextFor(plan, { now: NOW, plans: [plan] }), { settings: s })).find((x) => x.id === 'take') || {}).html || '');
+    const take = safe(() => toldAsBefore((sectionsOf(reviewBaseOf(plan, contextFor(plan, { now: NOW, plans: [plan] }), { settings: s })).find((x) => x.id === 'take') || {}).html || ''));   // (7.36.0) the Review's new line put back
     return { lasts, saver, life, anyway, take };
   });
 }
@@ -109,6 +112,7 @@ describe('the known list: every other reading of every made-up plan as before', 
 // tests/fixtures/knownList2-before.json holds what the code before (commit d94e7ba4) gave, written with UPDATE_KNOWN2_BEFORE=1
 import { whereAmIFor } from '../src/services/PlanReading.js';
 import { whereAmIHtml } from '../src/ui/components/PlanDocumentView.js';
+import { toldAsBefore } from './helpers/toldAsBefore.js';
 import { ladderMonthsOf } from '../src/ui/planStartUi.js';
 import { movingOf } from '../src/services/MovingByClass.js';
 import { movingReadsOf } from '../src/services/MovingInputs.js';
@@ -120,7 +124,8 @@ const thisTY = 2026, TY_KEY = '26/27';
 function readings2Of(plan) {
   return at(NOW, () => {
     const s = safe(() => effectiveStressSettings(plan, { now: NOW }));
-    const strip = safe(() => whereAmIHtml(whereAmIFor(plan, { now: NOW })));
+    // (7.36.0) the strip's words that now tell where they asked, put back as they were said (their own test: whereAmIBand)
+    const strip = safe(() => toldAsBefore(whereAmIHtml(whereAmIFor(plan, { now: NOW }))));
     const history = safe(() => ladderMonthsOf(plan, { 0: [{ taxYear: TY_KEY }] }).hint);
     // Moving's ladder table on a plan not locked whose way is the ladder with rotation (its draft ladder, as the page builds it)
     const moving = isLocked(plan) || !s || s.strategyId !== 'gilt-rotation' ? null : safe(() => {

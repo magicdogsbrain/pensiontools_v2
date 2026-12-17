@@ -128,26 +128,26 @@
           "careful": {
             "monthly": 3460,
             "yearly": 41520,
-            "weighted": 0.9511301886970177,
+            "weighted": 0.9506296617109329,
             "fixedAge": 0.92
           },
           "balanced": {
             "monthly": 3660,
             "yearly": 43920,
-            "weighted": 0.9035467458786443,
-            "fixedAge": 0.844
+            "weighted": 0.9025861880052835,
+            "fixedAge": 0.842
           },
           "bold": {
             "monthly": 4140,
             "yearly": 49680,
-            "weighted": 0.7051889278516174,
-            "fixedAge": 0.585
+            "weighted": 0.7029413268091157,
+            "fixedAge": 0.582
           }
         },
         "chance": {
-          "weighted": 0.9035467458786443,
-          "fixedAge": 0.844,
-          "fails": 156,
+          "weighted": 0.9025861880052835,
+          "fixedAge": 0.842,
+          "fails": 158,
           "n": 1000,
           "planToAge": 100,
           "weightToAge": 105,
@@ -1025,7 +1025,7 @@
           },
           "bad": {
             "id": "c.when",
-            "text": "We follow each future on to when the younger of you is 100. In the futures where the money runs out before then, it typically runs out when the younger of you is 96. In the worst 1 in 10 of all the futures, by the time the younger of you is 95.",
+            "text": "We follow each future on to when the younger of you is 100. In the futures where the money runs out before then, it typically runs out when the younger of you is 95. In the worst 1 in 10 of all the futures, by the time the younger of you is 95.",
             "parts": [
               "We follow each future on to ",
               "when the younger of you is ",
@@ -1036,7 +1036,7 @@
               ", it typically runs out ",
               "when the younger of you is ",
               {
-                "fixed": "96"
+                "fixed": "95"
               },
               ". ",
               "In the worst ",
@@ -1290,12 +1290,12 @@
           },
           "floor": {
             "id": "c.floor",
-            "text": "If the money ran out when the younger of you is 96, you would still have £25,095 a year after tax between you, from your State Pensions; if one of you has died by then, about £12,548 at least.",
+            "text": "If the money ran out when the younger of you is 95, you would still have £25,095 a year after tax between you, from your State Pensions; if one of you has died by then, about £12,548 at least.",
             "parts": [
               "If the money ran out ",
               "when the younger of you is ",
               {
-                "fixed": "96"
+                "fixed": "95"
               },
               ", ",
               "you would still have ",
@@ -1316,7 +1316,7 @@
           },
           "left": {
             "id": "c.left",
-            "text": "If one of you is still alive when the younger of you is 100, what is typically left then is £790,000 at today's prices. In the best 1 in 10 futures it is £5,230,000 or more.",
+            "text": "If one of you is still alive when the younger of you is 100, what is typically left then is £784,000 at today's prices. In the best 1 in 10 futures it is £5,202,000 or more.",
             "parts": [
               "If one of you is still alive when the younger of you is ",
               {
@@ -1324,7 +1324,7 @@
               },
               ", what is typically left then is ",
               {
-                "fixed": "£790,000"
+                "fixed": "£784,000"
               },
               " at today's prices. In the best ",
               {
@@ -1336,7 +1336,7 @@
               },
               " futures it is ",
               {
-                "fixed": "£5,230,000"
+                "fixed": "£5,202,000"
               },
               " or more."
             ]

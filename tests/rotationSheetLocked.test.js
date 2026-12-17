@@ -15,7 +15,7 @@ describe('the rotation page on a locked plan', () => {
     expect(page).toMatch(/const undialled = !Object\.values\(d \|\| \{\}\)\.some\(\(v\) => v != null\); const docOwn = id === 'gilt-rotation' && settings\.strategyId === id && undialled && !T \? await lockedPlanLadder\(settings\)/);
   });
   it('then its result card points to the plan document instead of printing a priced sheet', () => {
-    expect(page).toMatch(/strategyResultCard\(r, p, \{ title: '5 · The honest numbers', docSheet: !!docOwn \}\)/);
+    expect(page).toMatch(/strategyResultCard\(r, p, \{ title: '5 · The honest numbers', docSheet: !!docOwn, settings: over \}\)/);   // (7.36.0, with the dialled settings)
     expect(html).toMatch(/giltOrderSheetHtml\(r\.plan, \{ p, locked: !!opts\.docSheet, on: opts\.on \|\| '' \}\)/);   // (`on`: a plan document names the day its costs were worked out)
   });
 });

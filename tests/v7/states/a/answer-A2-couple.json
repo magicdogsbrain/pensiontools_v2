@@ -124,18 +124,18 @@
         "levels": {
           "careful": {
             "stopAge": 65,
-            "weighted": 0.9580987699804827,
-            "fixedAge": 0.919
+            "weighted": 0.9578657788308338,
+            "fixedAge": 0.918
           },
           "balanced": {
             "stopAge": 63,
-            "weighted": 0.904475032158196,
-            "fixedAge": 0.831
+            "weighted": 0.903243649260141,
+            "fixedAge": 0.83
           },
           "bold": {
             "stopAge": 60,
-            "weighted": 0.7385008951602503,
-            "fixedAge": 0.619
+            "weighted": 0.7363632335364818,
+            "fixedAge": 0.615
           }
         },
         "chance": {
@@ -500,32 +500,32 @@
             "stopYear": "2026",
             "status": "final",
             "verdict": "no",
-            "lasted": 0.179,
+            "lasted": 0.208,
             "outOfTen": {
               "words": "in only 2 futures out of 10",
               "only": true,
               "count": 2
             },
             "runOutAge": 67,
-            "weighted": 0.24216819038894033,
+            "weighted": 0.2693325421363115,
             "levels": {
               "careful": {
-                "monthly": 2600,
-                "yearly": 31200,
-                "weighted": 0.9531491128420457,
-                "fixedAge": 0.937
+                "monthly": 2610,
+                "yearly": 31320,
+                "weighted": 0.9507832706226036,
+                "fixedAge": 0.933
               },
               "balanced": {
-                "monthly": 2700,
-                "yearly": 32400,
-                "weighted": 0.9044835077030584,
-                "fixedAge": 0.874
+                "monthly": 2710,
+                "yearly": 32520,
+                "weighted": 0.9027908148113638,
+                "fixedAge": 0.875
               },
               "bold": {
-                "monthly": 2950,
-                "yearly": 35400,
-                "weighted": 0.7046962437229232,
-                "fixedAge": 0.639
+                "monthly": 2970,
+                "yearly": 35640,
+                "weighted": 0.7041392791578547,
+                "fixedAge": 0.643
               }
             },
             "spare": 0,
@@ -564,8 +564,8 @@
             "phases": null,
             "oneMoreYear": {
               "toAge": 56,
-              "extraMonthly": -30,
-              "lastedFrom": 0.179,
+              "extraMonthly": -40,
+              "lastedFrom": 0.208,
               "lastedTo": 0.125,
               "runOutFrom": 67,
               "runOutTo": 66,
@@ -1068,32 +1068,32 @@
             "stopYear": "2032",
             "status": "final",
             "verdict": "no",
-            "lasted": 0.703,
+            "lasted": 0.701,
             "outOfTen": {
               "words": "in only 7 futures out of 10",
               "only": true,
               "count": 7
             },
             "runOutAge": 86,
-            "weighted": 0.8041811815081165,
+            "weighted": 0.8027663411898538,
             "levels": {
               "careful": {
-                "monthly": 3160,
-                "yearly": 37920,
-                "weighted": 0.9501834811447188,
+                "monthly": 3150,
+                "yearly": 37800,
+                "weighted": 0.9511723914472386,
                 "fixedAge": 0.912
               },
               "balanced": {
                 "monthly": 3340,
                 "yearly": 40080,
-                "weighted": 0.9024387243930251,
+                "weighted": 0.9013823407329619,
                 "fixedAge": 0.836
               },
               "bold": {
                 "monthly": 3820,
                 "yearly": 45840,
-                "weighted": 0.7018519146693871,
-                "fixedAge": 0.576
+                "weighted": 0.7000811051120981,
+                "fixedAge": 0.575
               }
             },
             "spare": 0,
@@ -1141,32 +1141,32 @@
             "stopYear": "2034",
             "status": "final",
             "verdict": "yes",
-            "lasted": 0.831,
+            "lasted": 0.83,
             "outOfTen": {
               "words": "in only 8 futures out of 10",
               "only": true,
               "count": 8
             },
             "runOutAge": 94,
-            "weighted": 0.904475032158196,
+            "weighted": 0.903243649260141,
             "levels": {
               "careful": {
-                "monthly": 3380,
-                "yearly": 40560,
-                "weighted": 0.9504303267030045,
+                "monthly": 3370,
+                "yearly": 40440,
+                "weighted": 0.9513614371744916,
                 "fixedAge": 0.91
               },
               "balanced": {
                 "monthly": 3600,
                 "yearly": 43200,
-                "weighted": 0.9022323626577854,
-                "fixedAge": 0.826
+                "weighted": 0.901066800297238,
+                "fixedAge": 0.825
               },
               "bold": {
                 "monthly": 4190,
                 "yearly": 50280,
-                "weighted": 0.7018158919056878,
-                "fixedAge": 0.568
+                "weighted": 0.7004745461707935,
+                "fixedAge": 0.567
               }
             },
             "spare": 8,
@@ -1221,25 +1221,25 @@
               "count": 9
             },
             "runOutAge": 101,
-            "weighted": 0.9824437323641032,
+            "weighted": 0.9823770175622776,
             "levels": {
               "careful": {
                 "monthly": 3910,
                 "yearly": 46920,
-                "weighted": 0.9513102997234091,
-                "fixedAge": 0.901
+                "weighted": 0.9507435091128573,
+                "fixedAge": 0.899
               },
               "balanced": {
                 "monthly": 4230,
                 "yearly": 50760,
-                "weighted": 0.9016815428892151,
+                "weighted": 0.9007148052817211,
                 "fixedAge": 0.825
               },
               "bold": {
                 "monthly": 5040,
                 "yearly": 60480,
-                "weighted": 0.7031312418058515,
-                "fixedAge": 0.561
+                "weighted": 0.7011607086397708,
+                "fixedAge": 0.56
               }
             },
             "spare": 638,
@@ -2223,7 +2223,7 @@
           "chart": [
             {
               "id": "a.chart.row",
-              "text": "At 55, you could spend about £2,700 a month; £3,592 a month lasted in only 2 futures out of 10.",
+              "text": "At 55, you could spend about £2,710 a month; £3,592 a month lasted in only 2 futures out of 10.",
               "parts": [
                 "At ",
                 {

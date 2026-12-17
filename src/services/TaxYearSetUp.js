@@ -218,16 +218,20 @@ export function hasOtherIncomePlan(ss) {
   return (+ss.other > 0) || (+ss.dbAmount > 0) || ((ss.extraIncomes || []).some((i) => +i.annual > 0));
 }
 
-export function otherIncomeFromStress(ss, taxYear, baseline) {
+export function otherIncomeFromStress(ss, taxYear, baseline, prices = 1) {
   if (!ss) return 0;
+  // (7.36.0, one clock) `prices`: the rise in prices from the plan's own to this tax year's (the chain the year's income step is
+  // raised by): every source that rises with prices is said in this tax year's money, as the plan counts it; a final-salary
+  // pension that does not rise ('level') stays at its figure
+  const k = Number.isFinite(+prices) && +prices > 0 ? +prices : 1;
   // (F1d) the key read by today's year (DateUtils.taxKeyYear), never 20xx guessed; never by the plan's first year, which for a
   // saver is decades after the years it reads
   const Y = yearOfTaxKey(taxYear);
   const base = baseline != null ? baseline : Y;
   const y = Math.max(0, Y - base);
-  let t = +ss.other || 0;
-  if ((ss.dbAmount || 0) > 0 && y >= (ss.dbStartYear || 0)) t += +ss.dbAmount;
-  for (const inc of ss.extraIncomes || []) if (inc.annual > 0 && y >= (inc.startYear || 0) && (inc.endYear == null || y <= inc.endYear)) t += +inc.annual;
+  let t = (+ss.other || 0) * k;
+  if ((ss.dbAmount || 0) > 0 && y >= (ss.dbStartYear || 0)) t += +ss.dbAmount * (ss.dbIndexation === 'level' ? 1 : k);
+  for (const inc of ss.extraIncomes || []) if (inc.annual > 0 && y >= (inc.startYear || 0) && (inc.endYear == null || y <= inc.endYear)) t += +inc.annual * k;
   return Math.round(t);
 }
 
@@ -280,6 +284,10 @@ export function wizardDataFrom(selectedMonth, { settings, stressSettings = null,
   // the SAME cpi chain the decision engine compounds (entered CPI per year, 4% assumption for
   // unentered years), and apply the spending profile the stress engine applies on top.
   let scheduleSuggestedSalary = null, schedulePrevCpiAssumed = false, scheduleSuggestedBase = null;
+  // the rise in prices from the plan's start to this tax year: the CPI entered for each tax year, else the assumption (the chain
+  // the schedule's figure and, 7.36.0, the other income are raised by)
+  let pricesToYear = 1;
+  for (let i = 0; i < planYear; i++) pricesToYear *= 1 + ((allTaxYears[taxYearKey(planStartYear + i)] || {}).cpi || DECISION_ASSUMED_CPI);
   try {
     const stress = stressSettings;
     // the plan's income a year as every engine reads it: a stored schedule, else the steps compiled (IncomeSchedule.js), else
@@ -356,7 +364,7 @@ export function wizardDataFrom(selectedMonth, { settings, stressSettings = null,
       // figure being inherited for ever. Only when the plan has no other-income at all do we fall
       // back to carrying the previous year forward (a purely hand-entered figure).
       other: hasOtherIncomePlan(stressSettings)
-        ? otherIncomeFromStress(stressSettings, taxYear, planStartYear)
+        ? otherIncomeFromStress(stressSettings, taxYear, planStartYear, pricesToYear)
         : (prevYearConfig?.other || 0)
     },
 

@@ -45,7 +45,7 @@
 import { isIsaGrowth } from '../../services/IsaGrowth.js';
 import { expandHousehold } from '../shared/household.js';
 import { fullStatePensionYearly, RULES } from '../shared/rules.js';
-import { askedAbout, stopYearsOf, stopWorksOf, savingsInShares, untilBothStopOf, shapeOfInputs, spendLevelAMonth, payInParts } from '../shared/schemaParts.js';
+import { askedAbout, stopYearsOf, stopWorksOf, savingsInShares, untilBothStopOf, shapeOfInputs, spendLevelAMonth, payInParts, planSpAgeOf } from '../shared/schemaParts.js';
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 
@@ -71,7 +71,7 @@ export function namedStopAge(inputs) {
   return stop.kind === 'age' && isNum(stop.age) ? stop.age : inputs.you.age;
 }
 
-function person(who, p, inputs, stopWork, savingsInShare, later = 0) {
+function person(who, p, inputs, stopWork, savingsInShare, later = 0, spAge = null) {
   const sp = p.statePension || { kind: 'full' };
   const fs = p.finalSalary || { has: false };
   return {
@@ -79,7 +79,7 @@ function person(who, p, inputs, stopWork, savingsInShare, later = 0) {
     age: p.age,
     ...(typeof p.sex === 'string' ? { sex: p.sex } : {}),   // 7.8.0: which life tables (weigh.js), only when given
     pots: { pension: p.pot || 0 },
-    statePension: { ...(sp.kind === 'full' ? {} : { amountPerYear: sp.kind === 'none' ? 0 : sp.yearly }), ...(later > 0 ? { laterYears: later } : {}) },
+    statePension: { ...(sp.kind === 'full' ? {} : { amountPerYear: sp.kind === 'none' ? 0 : sp.yearly }), ...(spAge ? { startAge: spAge } : {}), ...(later > 0 ? { laterYears: later } : {}) },
     finalSalary: fs.has ? [{ amountPerYear: fs.yearly, startAge: fs.fromAge, increases: 'pricesCapped5' }] : [],
     // Each stops on their own date; not answered, the partner stops in your year (step 4 brief, conflict 17).
     stopWork,
@@ -98,7 +98,9 @@ export function toHousehold(inputs, env, stopAge = namedStopAge(inputs)) {
   const stopWork = stopWorksOf(inputs, stops);
   // (7.16.0, "what matters most": env.statePensionLater) every State Pension that many whole years later; none when not asked
   const later = env && Number.isFinite(env.statePensionLater) ? env.statePensionLater : 0;
-  const people = [person('you', inputs.you, inputs, stopWork[0], shares[0], later)];
+  // (7.36.0, one clock) a saved plan read as A ("When could I retire?", the four numbers): the plan's own State Pension age,
+  // as B reads it (schemaParts.planSpAgeOf), never the law's worked out again from the age alone
+  const people = [person('you', inputs.you, inputs, stopWork[0], shares[0], later, planSpAgeOf(env))];
   if (couple) people.push(person('partner', inputs.partner, inputs, stopWork[1], shares[1], later));
 
   // Part-time work: the first person only, from your stop, for a whole number of years (conflict 22).

@@ -275,10 +275,10 @@
     "level": "balanced",
     "levels": {
       "careful": {
-        "pot": 418000
+        "pot": 419000
       },
       "balanced": {
-        "pot": 356000,
+        "pot": 357000,
         "payIn": 0,
         "byPerson": [
           {
@@ -287,15 +287,15 @@
           },
           {
             "who": "partner",
-            "pot": 356000
+            "pot": 357000
           }
         ],
-        "weighted": 0.9619599333498627,
-        "fixedAge": 0.925,
+        "weighted": 0.9607775798998773,
+        "fixedAge": 0.9,
         "potFixedAge": 0.825
       },
       "bold": {
-        "pot": 222000
+        "pot": 224000
       }
     },
     "already": true,
@@ -362,8 +362,8 @@
             "employer": null
           }
         ],
-        "fails": 3,
-        "lasted": 0.925,
+        "fails": 4,
+        "lasted": 0.9,
         "outOfTen": {
           "words": "in 9 futures out of 10",
           "only": false,
@@ -371,7 +371,7 @@
         },
         "verdict": "yes",
         "runOutAge": 100,
-        "weighted": 0.9619599333498627
+        "weighted": 0.9607775798998773
       }
     },
     "payIn": {
@@ -512,12 +512,12 @@
           }
         },
         "takeHome": 3500,
-        "fromPension": 3630.25,
+        "fromPension": 3629.84,
         "fromSavings": 0,
-        "fromPots": 3630.25,
+        "fromPots": 3629.84,
         "statePension": 0,
         "finalSalary": 0,
-        "tax": 130.25,
+        "tax": 129.84,
         "work": 0,
         "fromWork": 0,
         "byPerson": [
@@ -527,10 +527,10 @@
             "finalSalary": 0,
             "work": 0,
             "fromWork": 0,
-            "fromPension": 2265.01,
+            "fromPension": 2262.26,
             "fromSavings": 0,
-            "tax": 130.25,
-            "takeHome": 2134.76,
+            "tax": 129.84,
+            "takeHome": 2132.42,
             "higherRate": false,
             "locked": false,
             "pensionOpen": true
@@ -541,10 +541,10 @@
             "finalSalary": 0,
             "work": 0,
             "fromWork": 0,
-            "fromPension": 1365.24,
+            "fromPension": 1367.58,
             "fromSavings": 0,
             "tax": 0,
-            "takeHome": 1365.24,
+            "takeHome": 1367.58,
             "higherRate": false,
             "locked": false,
             "pensionOpen": true
@@ -574,12 +574,12 @@
           }
         },
         "takeHome": 3500,
-        "fromPension": 2718.1,
+        "fromPension": 2717.81,
         "fromSavings": 0,
-        "fromPots": 2718.1,
+        "fromPots": 2717.81,
         "statePension": 1045.63,
         "finalSalary": 0,
-        "tax": 263.74,
+        "tax": 263.45,
         "work": 0,
         "fromWork": 0,
         "byPerson": [
@@ -589,10 +589,10 @@
             "finalSalary": 0,
             "work": 0,
             "fromWork": 0,
-            "fromPension": 1760.73,
+            "fromPension": 1758.8,
             "fromSavings": 0,
-            "tax": 263.74,
-            "takeHome": 2542.63,
+            "tax": 263.45,
+            "takeHome": 2540.99,
             "higherRate": false,
             "locked": false,
             "pensionOpen": true
@@ -603,10 +603,10 @@
             "finalSalary": 0,
             "work": 0,
             "fromWork": 0,
-            "fromPension": 957.37,
+            "fromPension": 959.01,
             "fromSavings": 0,
             "tax": 0,
-            "takeHome": 957.37,
+            "takeHome": 959.01,
             "higherRate": false,
             "locked": false,
             "pensionOpen": true
@@ -651,10 +651,10 @@
             "finalSalary": 0,
             "work": 0,
             "fromWork": 0,
-            "fromPension": 1010.42,
+            "fromPension": 1009.31,
             "fromSavings": 0,
-            "tax": 151.19,
-            "takeHome": 1904.86,
+            "tax": 151.02,
+            "takeHome": 1903.92,
             "higherRate": false,
             "locked": false,
             "pensionOpen": true
@@ -665,10 +665,10 @@
             "finalSalary": 0,
             "work": 0,
             "fromWork": 0,
-            "fromPension": 646.04,
+            "fromPension": 647.14,
             "fromSavings": 0,
-            "tax": 96.53,
-            "takeHome": 1595.14,
+            "tax": 96.7,
+            "takeHome": 1596.08,
             "higherRate": false,
             "locked": false,
             "pensionOpen": true
@@ -1448,7 +1448,7 @@
     "sentences": {
       "head": {
         "id": "b.head.partner",
-        "text": "About £356,000 by the time your partner is 56",
+        "text": "About £357,000 by the time your partner is 56",
         "parts": [
           "About ",
           {
@@ -1500,7 +1500,7 @@
       },
       "line": {
         "id": "b.line.partner",
-        "text": "Your partner needs about £356,000 in their pension when they stop at 56, with your money as you gave it. With exactly that, the money lasts as long as one of you is alive 18 times in 20.",
+        "text": "Your partner needs about £357,000 in their pension when they stop at 56, with your money as you gave it. With exactly that, the money lasts as long as one of you is alive 18 times in 20.",
         "parts": [
           "Your partner needs about ",
           {
@@ -1569,7 +1569,7 @@
       },
       "have": {
         "id": "b.have",
-        "text": "Your partner already has more than £356,000 in their pension. Paying in nothing more: if one of you is still alive when the younger of you is 100, the money lasts that long in 19 of 20 futures we tried.",
+        "text": "Your partner already has more than £357,000 in their pension. Paying in nothing more: if one of you is still alive when the younger of you is 100, the money lasts that long in 18 of 20 futures we tried.",
         "parts": [
           "Your partner already has more than ",
           {
@@ -1583,7 +1583,7 @@
           },
           ", the money lasts that long in ",
           {
-            "fixed": "19"
+            "fixed": "18"
           },
           " of ",
           {
@@ -1924,7 +1924,7 @@
       },
       "howLong": {
         "id": "b.howLong",
-        "text": "In the futures where it runs out before 100, it still pays for 38 of the 45 years to 100.",
+        "text": "In the futures where it runs out before 100, it still pays for 37 of the 45 years to 100.",
         "parts": [
           "In the futures where it runs out before ",
           {
@@ -1932,7 +1932,7 @@
           },
           ", it still pays for ",
           {
-            "fixed": "38"
+            "fixed": "37"
           },
           " of the ",
           {
@@ -1988,7 +1988,7 @@
       },
       "left": {
         "id": "b.left",
-        "text": "If one of you is still alive when the younger of you is 100, what is typically left then is £1,217,000 at today's prices. In the best 1 in 10 futures it is £3,613,000 or more.",
+        "text": "If one of you is still alive when the younger of you is 100, what is typically left then is £1,213,000 at today's prices. In the best 1 in 10 futures it is £3,600,000 or more.",
         "parts": [
           "If one of you is still alive when the younger of you is ",
           {
@@ -1996,7 +1996,7 @@
           },
           ", what is typically left then is ",
           {
-            "fixed": "£1,217,000"
+            "fixed": "£1,213,000"
           },
           " at today's prices. In the best ",
           {
@@ -2008,7 +2008,7 @@
           },
           " futures it is ",
           {
-            "fixed": "£3,613,000"
+            "fixed": "£3,600,000"
           },
           " or more."
         ]

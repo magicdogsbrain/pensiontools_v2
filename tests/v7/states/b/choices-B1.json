@@ -164,20 +164,20 @@
         "level": "balanced",
         "levels": {
           "careful": {
-            "pot": 539000
+            "pot": 540000
           },
           "balanced": {
-            "pot": 481000,
+            "pot": 482000,
             "payIn": 2630,
             "byPerson": [
               {
                 "who": "you",
-                "pot": 481000
+                "pot": 482000
               }
             ],
-            "weighted": 0.9011838022340088,
-            "fixedAge": 0.801,
-            "potFixedAge": 0.781
+            "weighted": 0.900326378852129,
+            "fixedAge": 0.799,
+            "potFixedAge": 0.783
           },
           "bold": {
             "pot": 379000
@@ -185,9 +185,9 @@
         },
         "already": false,
         "chance": {
-          "weighted": 0.27154981041699644,
-          "fixedAge": 0.102,
-          "fails": 898,
+          "weighted": 0.27024392573349176,
+          "fixedAge": 0.101,
+          "fails": 899,
           "n": 1000,
           "planToAge": 100,
           "weightToAge": 104,
@@ -196,13 +196,13 @@
         "onCourse": false,
         "verdict": {
           "band": "no",
-          "lasted": 0.102,
+          "lasted": 0.101,
           "outOfTen": {
             "words": "in only 1 future out of 10",
             "only": true,
             "count": 1
           },
-          "weighted": 0.27154981041699644
+          "weighted": 0.27024392573349176
         },
         "income": {
           "bad": 1380
@@ -259,8 +259,8 @@
                 }
               }
             ],
-            "fails": 199,
-            "lasted": 0.801,
+            "fails": 201,
+            "lasted": 0.799,
             "outOfTen": {
               "words": "in only 8 futures out of 10",
               "only": true,
@@ -268,7 +268,7 @@
             },
             "verdict": "yes",
             "runOutAge": 91,
-            "weighted": 0.9011838022340088,
+            "weighted": 0.900326378852129,
             "potAtStop": {
               "careful": 400324,
               "middling": 523184,
@@ -297,17 +297,17 @@
             "good": 674009
           }
         },
-        "short": 292746,
+        "short": 293746,
         "monthlyIfShort": 1380,
         "wholeLife": {
-          "lasted": 0.102,
+          "lasted": 0.101,
           "outOfTen": {
             "words": "in only 1 future out of 10",
             "only": true,
             "count": 1
           },
           "runOutAge": 69,
-          "weighted": 0.27154981041699644
+          "weighted": 0.27024392573349176
         },
         "outside": null,
         "levers": {
@@ -319,18 +319,18 @@
           "payMore": {
             "payIn": 2630,
             "savingsIn": null,
-            "lasted": 0.801,
-            "weighted": 0.9011838022340088
+            "lasted": 0.799,
+            "weighted": 0.900326378852129
           },
           "spendLess": {
             "spend": 1380,
-            "lasted": 0.842,
-            "weighted": 0.9088261356493458
+            "lasted": 0.838,
+            "weighted": 0.9069280299600214
           },
           "oneOff": {
-            "amount": 220000,
-            "lasted": 0.809,
-            "weighted": 0.9001821948047728,
+            "amount": 221000,
+            "lasted": 0.812,
+            "weighted": 0.9005053176544606,
             "overAllowance": true,
             "over": [
               "you"
@@ -340,15 +340,15 @@
           },
           "moreRisk": {
             "level": "adventurous",
-            "payIn": 2590,
-            "lasted": 0.801,
-            "weighted": 0.9006615734742954,
+            "payIn": 2600,
+            "lasted": 0.802,
+            "weighted": 0.9011331892237067,
             "helps": true
           },
           "accept": {
-            "lasted": 0.102,
-            "weighted": 0.27154981041699644,
-            "short": 292746,
+            "lasted": 0.101,
+            "weighted": 0.27024392573349176,
+            "short": 293746,
             "monthlyIfShort": 1380
           }
         },
@@ -365,12 +365,12 @@
           "ages": [
             {
               "age": 58,
-              "number": 600000,
+              "number": 602000,
               "cells": [
                 {
                   "payIn": 700,
                   "lasted": 0.03,
-                  "weighted": 0.1300922116702422,
+                  "weighted": 0.12928664972260595,
                   "outOfTen": {
                     "words": "in fewer than 1 future out of 10",
                     "only": true,
@@ -380,8 +380,8 @@
                 },
                 {
                   "payIn": 1190,
-                  "lasted": 0.099,
-                  "weighted": 0.2552622200930491,
+                  "lasted": 0.098,
+                  "weighted": 0.25384896742738783,
                   "outOfTen": {
                     "words": "in only 1 future out of 10",
                     "only": true,
@@ -391,8 +391,8 @@
                 },
                 {
                   "payIn": 1680,
-                  "lasted": 0.208,
-                  "weighted": 0.41931466854084287,
+                  "lasted": 0.207,
+                  "weighted": 0.4175174598554149,
                   "outOfTen": {
                     "words": "in only 2 futures out of 10",
                     "only": true,
@@ -402,8 +402,8 @@
                 },
                 {
                   "payIn": 2170,
-                  "lasted": 0.389,
-                  "weighted": 0.5923991488562896,
+                  "lasted": 0.388,
+                  "weighted": 0.590296945582144,
                   "outOfTen": {
                     "words": "in only 4 futures out of 10",
                     "only": true,
@@ -413,8 +413,8 @@
                 },
                 {
                   "payIn": 2630,
-                  "lasted": 0.541,
-                  "weighted": 0.7169998494284228,
+                  "lasted": 0.539,
+                  "weighted": 0.715496832641773,
                   "outOfTen": {
                     "words": "in only 5 futures out of 10",
                     "only": true,
@@ -426,12 +426,12 @@
             },
             {
               "age": 59,
-              "number": 580000,
+              "number": 581000,
               "cells": [
                 {
                   "payIn": 700,
                   "lasted": 0.055,
-                  "weighted": 0.1894897253140807,
+                  "weighted": 0.1883964337147772,
                   "outOfTen": {
                     "words": "in only 1 future out of 10",
                     "only": true,
@@ -442,7 +442,7 @@
                 {
                   "payIn": 1190,
                   "lasted": 0.162,
-                  "weighted": 0.359390810390003,
+                  "weighted": 0.35731385185010733,
                   "outOfTen": {
                     "words": "in only 2 futures out of 10",
                     "only": true,
@@ -453,7 +453,7 @@
                 {
                   "payIn": 1680,
                   "lasted": 0.332,
-                  "weighted": 0.5591702214162797,
+                  "weighted": 0.5573510568952188,
                   "outOfTen": {
                     "words": "in only 3 futures out of 10",
                     "only": true,
@@ -464,7 +464,7 @@
                 {
                   "payIn": 2170,
                   "lasted": 0.541,
-                  "weighted": 0.7228209532750771,
+                  "weighted": 0.7215490874964744,
                   "outOfTen": {
                     "words": "in only 5 futures out of 10",
                     "only": true,
@@ -474,8 +474,8 @@
                 },
                 {
                   "payIn": 2630,
-                  "lasted": 0.689,
-                  "weighted": 0.8270619235737249,
+                  "lasted": 0.688,
+                  "weighted": 0.8255742391096428,
                   "outOfTen": {
                     "words": "in only 7 futures out of 10",
                     "only": true,
@@ -491,8 +491,8 @@
               "cells": [
                 {
                   "payIn": 700,
-                  "lasted": 0.102,
-                  "weighted": 0.27154981041699644,
+                  "lasted": 0.101,
+                  "weighted": 0.27024392573349176,
                   "outOfTen": {
                     "words": "in only 1 future out of 10",
                     "only": true,
@@ -502,8 +502,8 @@
                 },
                 {
                   "payIn": 1190,
-                  "lasted": 0.264,
-                  "weighted": 0.4916272493842989,
+                  "lasted": 0.262,
+                  "weighted": 0.4898136352179572,
                   "outOfTen": {
                     "words": "in only 3 futures out of 10",
                     "only": true,
@@ -513,8 +513,8 @@
                 },
                 {
                   "payIn": 1680,
-                  "lasted": 0.507,
-                  "weighted": 0.6912824200466275,
+                  "lasted": 0.504,
+                  "weighted": 0.6892398585062474,
                   "outOfTen": {
                     "words": "in only 5 futures out of 10",
                     "only": true,
@@ -524,8 +524,8 @@
                 },
                 {
                   "payIn": 2170,
-                  "lasted": 0.676,
-                  "weighted": 0.8229956595273689,
+                  "lasted": 0.675,
+                  "weighted": 0.821819322376512,
                   "outOfTen": {
                     "words": "in only 7 futures out of 10",
                     "only": true,
@@ -535,8 +535,8 @@
                 },
                 {
                   "payIn": 2630,
-                  "lasted": 0.801,
-                  "weighted": 0.9011838022340088,
+                  "lasted": 0.799,
+                  "weighted": 0.900326378852129,
                   "outOfTen": {
                     "words": "in only 8 futures out of 10",
                     "only": true,
@@ -548,12 +548,12 @@
             },
             {
               "age": 61,
-              "number": 542000,
+              "number": 543000,
               "cells": [
                 {
                   "payIn": 700,
-                  "lasted": 0.152,
-                  "weighted": 0.36179681099951266,
+                  "lasted": 0.15,
+                  "weighted": 0.35995863592159005,
                   "outOfTen": {
                     "words": "in only 2 futures out of 10",
                     "only": true,
@@ -564,7 +564,7 @@
                 {
                   "payIn": 1190,
                   "lasted": 0.398,
-                  "weighted": 0.6115112872663886,
+                  "weighted": 0.6093181251483037,
                   "outOfTen": {
                     "words": "in only 4 futures out of 10",
                     "only": true,
@@ -574,8 +574,8 @@
                 },
                 {
                   "payIn": 1680,
-                  "lasted": 0.619,
-                  "weighted": 0.7855919405156746,
+                  "lasted": 0.617,
+                  "weighted": 0.7838112017456442,
                   "outOfTen": {
                     "words": "in only 6 futures out of 10",
                     "only": true,
@@ -585,8 +585,8 @@
                 },
                 {
                   "payIn": 2170,
-                  "lasted": 0.781,
-                  "weighted": 0.8928168301787227,
+                  "lasted": 0.78,
+                  "weighted": 0.8921571106361226,
                   "outOfTen": {
                     "words": "in only 8 futures out of 10",
                     "only": true,
@@ -596,8 +596,8 @@
                 },
                 {
                   "payIn": 2630,
-                  "lasted": 0.878,
-                  "weighted": 0.9448949412945657,
+                  "lasted": 0.877,
+                  "weighted": 0.9443387453276664,
                   "outOfTen": {
                     "words": "in 9 futures out of 10",
                     "only": false,
@@ -613,8 +613,8 @@
               "cells": [
                 {
                   "payIn": 700,
-                  "lasted": 0.233,
-                  "weighted": 0.4683496260438115,
+                  "lasted": 0.232,
+                  "weighted": 0.46653039904870097,
                   "outOfTen": {
                     "words": "in only 2 futures out of 10",
                     "only": true,
@@ -624,8 +624,8 @@
                 },
                 {
                   "payIn": 1190,
-                  "lasted": 0.525,
-                  "weighted": 0.7145614513438194,
+                  "lasted": 0.524,
+                  "weighted": 0.7129680763771757,
                   "outOfTen": {
                     "words": "in only 5 futures out of 10",
                     "only": true,
@@ -635,8 +635,8 @@
                 },
                 {
                   "payIn": 1680,
-                  "lasted": 0.734,
-                  "weighted": 0.8648268245747313,
+                  "lasted": 0.733,
+                  "weighted": 0.8638005445804446,
                   "outOfTen": {
                     "words": "in only 7 futures out of 10",
                     "only": true,
@@ -646,8 +646,8 @@
                 },
                 {
                   "payIn": 2170,
-                  "lasted": 0.864,
-                  "weighted": 0.93755070877634,
+                  "lasted": 0.863,
+                  "weighted": 0.93702455868572,
                   "outOfTen": {
                     "words": "in 9 futures out of 10",
                     "only": false,
@@ -658,7 +658,7 @@
                 {
                   "payIn": 2630,
                   "lasted": 0.932,
-                  "weighted": 0.970121331686154,
+                  "weighted": 0.9699048928879201,
                   "outOfTen": {
                     "words": "in 9 futures out of 10",
                     "only": false,
@@ -670,12 +670,12 @@
             },
             {
               "age": 63,
-              "number": 497000,
+              "number": 498000,
               "cells": [
                 {
                   "payIn": 700,
-                  "lasted": 0.341,
-                  "weighted": 0.5756137945922092,
+                  "lasted": 0.339,
+                  "weighted": 0.5735571986315772,
                   "outOfTen": {
                     "words": "in only 3 futures out of 10",
                     "only": true,
@@ -685,8 +685,8 @@
                 },
                 {
                   "payIn": 1190,
-                  "lasted": 0.629,
-                  "weighted": 0.8006057343678549,
+                  "lasted": 0.628,
+                  "weighted": 0.7988044281685724,
                   "outOfTen": {
                     "words": "in only 6 futures out of 10",
                     "only": true,
@@ -697,7 +697,7 @@
                 {
                   "payIn": 1680,
                   "lasted": 0.824,
-                  "weighted": 0.9177225438999013,
+                  "weighted": 0.9170053131347522,
                   "outOfTen": {
                     "words": "in only 8 futures out of 10",
                     "only": true,
@@ -707,8 +707,8 @@
                 },
                 {
                   "payIn": 2170,
-                  "lasted": 0.923,
-                  "weighted": 0.9663845530850813,
+                  "lasted": 0.921,
+                  "weighted": 0.9660162579314783,
                   "outOfTen": {
                     "words": "in 9 futures out of 10",
                     "only": false,
@@ -719,7 +719,7 @@
                 {
                   "payIn": 2630,
                   "lasted": 0.965,
-                  "weighted": 0.9845551237910986,
+                  "weighted": 0.9843292409470304,
                   "outOfTen": {
                     "words": "in more than 9 futures out of 10",
                     "only": false,
@@ -731,12 +731,12 @@
             },
             {
               "age": 64,
-              "number": 474000,
+              "number": 475000,
               "cells": [
                 {
                   "payIn": 700,
-                  "lasted": 0.453,
-                  "weighted": 0.6744344547595829,
+                  "lasted": 0.451,
+                  "weighted": 0.6726595558291302,
                   "outOfTen": {
                     "words": "in only 5 futures out of 10",
                     "only": true,
@@ -746,8 +746,8 @@
                 },
                 {
                   "payIn": 1190,
-                  "lasted": 0.728,
-                  "weighted": 0.8671146841142326,
+                  "lasted": 0.725,
+                  "weighted": 0.8656198939140887,
                   "outOfTen": {
                     "words": "in only 7 futures out of 10",
                     "only": true,
@@ -758,7 +758,7 @@
                 {
                   "payIn": 1680,
                   "lasted": 0.884,
-                  "weighted": 0.951182558436878,
+                  "weighted": 0.9508208899572491,
                   "outOfTen": {
                     "words": "in 9 futures out of 10",
                     "only": false,
@@ -769,7 +769,7 @@
                 {
                   "payIn": 2170,
                   "lasted": 0.956,
-                  "weighted": 0.9820857643727213,
+                  "weighted": 0.9819680036734789,
                   "outOfTen": {
                     "words": "in more than 9 futures out of 10",
                     "only": false,
@@ -779,8 +779,8 @@
                 },
                 {
                   "payIn": 2630,
-                  "lasted": 0.984,
-                  "weighted": 0.9927284765448421,
+                  "lasted": 0.983,
+                  "weighted": 0.9926272604176775,
                   "outOfTen": {
                     "words": "in more than 9 futures out of 10",
                     "only": false,
@@ -792,12 +792,12 @@
             },
             {
               "age": 65,
-              "number": 446000,
+              "number": 447000,
               "cells": [
                 {
                   "payIn": 700,
-                  "lasted": 0.565,
-                  "weighted": 0.7568787140185014,
+                  "lasted": 0.562,
+                  "weighted": 0.7555327207837254,
                   "outOfTen": {
                     "words": "in only 6 futures out of 10",
                     "only": true,
@@ -808,7 +808,7 @@
                 {
                   "payIn": 1190,
                   "lasted": 0.81,
-                  "weighted": 0.9135485826916993,
+                  "weighted": 0.9129630792997777,
                   "outOfTen": {
                     "words": "in only 8 futures out of 10",
                     "only": true,
@@ -819,7 +819,7 @@
                 {
                   "payIn": 1680,
                   "lasted": 0.932,
-                  "weighted": 0.9706487121358514,
+                  "weighted": 0.9703975391639397,
                   "outOfTen": {
                     "words": "in 9 futures out of 10",
                     "only": false,
@@ -829,8 +829,8 @@
                 },
                 {
                   "payIn": 2170,
-                  "lasted": 0.975,
-                  "weighted": 0.9894023083243519,
+                  "lasted": 0.974,
+                  "weighted": 0.9892916043605655,
                   "outOfTen": {
                     "words": "in more than 9 futures out of 10",
                     "only": false,
@@ -979,7 +979,7 @@
               }
             },
             "months": 396,
-            "waitMonths": 5,
+            "waitMonths": 6,
             "takeHome": 2000,
             "fromPension": 1122.35,
             "fromSavings": 0,
@@ -1358,7 +1358,7 @@
         "sentences": {
           "head": {
             "id": "b.head",
-            "text": "About £481,000 by age 60",
+            "text": "About £482,000 by age 60",
             "parts": [
               "About ",
               {
@@ -1412,7 +1412,7 @@
           },
           "line": {
             "id": "b.line",
-            "text": "At Balanced, to spend £2,000 a month from 60, you would want a pot of about £481,000 by then (Careful £539,000, Bold £379,000). Counting how long people your age live, with exactly that at 60 the money lasts as long as you do 18 times in 20.",
+            "text": "At Balanced, to spend £2,000 a month from 60, you would want a pot of about £482,000 by then (Careful £540,000, Bold £379,000). Counting how long people your age live, with exactly that at 60 the money lasts as long as you do 18 times in 20.",
             "parts": [
               "At ",
               "Balanced",
@@ -1852,7 +1852,7 @@
             },
             "oneOff": {
               "id": "b.lever.oneOff",
-              "text": "Put £220,000 into your pension now (what lands, with the tax the government adds back) and keep paying in as now: your money lasts as long as you do 18 times in 20. With what goes in now, that is more than £60,000 in one year: the most that gets the tax the government adds back (less for the highest earners). Allowance not used in the three years before can add to it; that is not counted here.",
+              "text": "Put £221,000 into your pension now (what lands, with the tax the government adds back) and keep paying in as now: your money lasts as long as you do 18 times in 20. With what goes in now, that is more than £60,000 in one year: the most that gets the tax the government adds back (less for the highest earners). Allowance not used in the three years before can add to it; that is not counted here.",
               "parts": [
                 "Put ",
                 {
@@ -1884,7 +1884,7 @@
             },
             "moreRisk": {
               "id": "b.lever.moreRisk",
-              "text": "More risk while saving, about two thirds in shares: paying in £2,590 a month, your money lasts as long as you do 18 times in 20.",
+              "text": "More risk while saving, about two thirds in shares: paying in £2,600 a month, your money lasts as long as you do 18 times in 20.",
               "parts": [
                 "More risk while saving, ",
                 "about two thirds in shares",
@@ -2035,7 +2035,7 @@
             },
             "oneOffFixed": {
               "id": "b.lever.oneOff.fixed",
-              "text": "With £220,000 put in now: if you live to 100, the money lasts that long in 16 of 20 futures we tried.",
+              "text": "With £221,000 put in now: if you live to 100, the money lasts that long in 16 of 20 futures we tried.",
               "parts": [
                 "With ",
                 {
@@ -2082,7 +2082,7 @@
             },
             "moreRiskFixed": {
               "id": "b.lever.moreRisk.fixed",
-              "text": "With more risk, paying in £2,590 a month: if you live to 100, the money lasts that long in 16 of 20 futures we tried.",
+              "text": "With more risk, paying in £2,600 a month: if you live to 100, the money lasts that long in 16 of 20 futures we tried.",
               "parts": [
                 "With more risk, paying in ",
                 {

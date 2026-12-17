@@ -13,8 +13,7 @@ import { calculateTax, grossToNet, calculateBRLHeadroom } from './TaxCalculator.
 import { getRemainingTaxYearMonths } from '../utils/DateUtils.js';
 import { cappedInflation as calculateCappedInflation, OTHER_INCOME_CAP } from './InflationModel.js';
 import { planDrawdown } from './DrawdownStrategy.js';
-import { spSimConfigFromSettings, spTaxYearConfigFromSettings } from '../utils/StatePensionUtils.js';
-import { spYearlyOf } from './StatePensionStart.js';
+import { spPlanYearsOf } from './StatePensionStart.js';
 import { spendingSmileFactor } from './SpendingModel.js';
 import { chargesPctOf, yearlyChargeFactor } from './Charges.js';
 import { isaTodayOrAtRetirement } from './PotsAtRetirement.js';
@@ -67,13 +66,13 @@ export function generateDrawdownSchedule(settings, duration, assumedInflation = 
   // the ISA each year after its growth. opts.chargesPct, when given, wins — the Decision tool's plan of record passes 0.
   const isaKeep = yearlyChargeFactor(opts && opts.chargesPct !== undefined ? chargesPctOf({ chargesPct: opts.chargesPct }) : chargesPctOf(settings), 1);
 
-  // Same SP derivation as the Monte-Carlo config (shared helper): date-based when a real SP
-  // date is set, legacy statePension/statePensionYear fields otherwise.
-  // Tax-year indexed: the Decision tool's plan years are tax years (see spTaxYearConfigFromSettings).
-  const spCfg = spTaxYearConfigFromSettings(settings, now);
-  const spStartYear = spCfg ? spCfg.spStartYear : (settings.statePensionYear ?? Infinity);
-  const spAnnualBase = spCfg ? spCfg.spWeeklyAmount * 52 : spYearlyOf(settings).yearly;   // (F1d) the one amount
-  const spFirstYearRatio = spCfg ? spCfg.spFirstYearRatio : 1;
+  // (7.36.0, one clock) the State Pension as the plan's test counts it, from the one reader (StatePensionStart.spPlanYearsOf):
+  // its day (a saved date, else the day the person reaches its age), the plan year that falls in, that year's share by its
+  // weeks (the whole year when it began before the plan's first), the one amount — never the planner's old default plan year
+  const spPlan = spPlanYearsOf(settings, now);
+  const spStartYear = spPlan.startYear;
+  const spAnnualBase = spPlan.annual;
+  const spFirstYearRatio = spPlan.firstRatio ?? 1;
 
   // UFPLS/phased access — the same treatment as both live engines: 25% of each withdrawal
   // tax-free during the UFPLS phase, until the lifetime Lump Sum Allowance runs out.

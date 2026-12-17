@@ -4258,7 +4258,7 @@
     import { ladderPosition, taxYearOf, borrowedFloorStatus, documentLadder, ladderForDisplay, firstRungOf, ladderMonthAdvice, ladderCheckWords, startsOnOf, setUpAgainstPlanWords } from './src/services/LadderPosition.js'; import { TAKEN_LABELS } from './src/reading/takenThisYear.js';
     import { workStoppedOf, deriveTiming, migrateTiming, describeTiming, taxYearLabel, planYearOf, taxYearStartOf, decisionAnchorYear, staleDraft, staleDraftMessage, startYearChoices, stoppedWorkOf, taxYearOfMonth } from './src/services/PlanTiming.js';
     import { recordMovesOf, RECORD_MOVE_WORDS } from './src/services/PlanRuleWords.js';   // History: what the plan's rule did, as the live month reads it (step F5)
-    import { installStopMonth, stopMonthFromForm, paintStopMonth, wizardSettingsOf, partnerPlanSettingsOf, WIZARD_END_AGE, recordBeforeStart, recordYearLabel as recordYearLabelFor, recordSourceWords, yearRowHtml, ladderMonthsOf, firstSetUpPlanYear, potsDayOf, planVsActualWords } from './src/ui/planStartUi.js';   // when the plan's income starts (6.51.0)
+    import { installStopMonth, stopMonthFromForm, paintStopMonth, wizardSettingsOf, partnerPlanSettingsOf, WIZARD_END_AGE, recordBeforeStart, recordYearLabel as recordYearLabelFor, recordSourceWords, yearRowHtml, afterPlanRowHtml, ladderMonthsOf, firstSetUpPlanYear, potsDayOf, planVsActualWords } from './src/ui/planStartUi.js';   // when the plan's income starts (6.51.0)
     import { installLockedStart, startLaterOfActive, fillPlanStart, fillPlanBounds, decisionPotsYear, stressLockBannerHtml, plansInListOrder, planListDesc, decisionLockBannerHtml, planDocumentMay, planDocumentEmptyHtml, paintPlanDocumentTools, planNoticeHtml, drawClosedTransition, taxYearTabsFor, closedTimingSummary } from './src/ui/lockedStartUi.js';   // a locked plan's stop month (6.53.0); "Move to a new plan" and a closed plan (6.56.0, src/ui/planCloseUi.js)
     import { planExportFileName, planExportJson } from './src/services/PlanExport.js'; import { installDownloadEverything } from './src/ui/downloadEverything.js';   // one plan, or every plan and the settings
     import { guardrailOf, potRecordOf, recordIsaOf, guaranteeSaid } from './src/services/PlanDocument.js';
@@ -11481,8 +11481,8 @@
         // Plan year from the record's TAX YEAR against the plan's saved start (6.4.0) — not the yearNum
         // stamped at the time, which older records counted from a hard-coded 2026. A month before year 0 (a plan stored
         // the old way, with a later start) is not compared with a later year's figure: it is skipped.
-        let anchor = null, lockedAt = null;
-        try { const ds = await getDecisionSettingsAsync(); lockedAt = ds.lockedAt || null; let ss = null; try { ss = await getStressSettingsAsync(); } catch (e) { ss = null; } anchor = decisionAnchorYear(ds, taxYears, null, ss); } catch (e) { anchor = null; }
+        let anchor = null, lockedAt = null, planYears = null;
+        try { const ds = await getDecisionSettingsAsync(); lockedAt = ds.lockedAt || null; let ss = null; try { ss = await getStressSettingsAsync(); } catch (e) { ss = null; } anchor = decisionAnchorYear(ds, taxYears, null, ss); planYears = +((ss && ss.duration) || ds.duration) || null; } catch (e) { anchor = null; }
         if (anchor > 0) window._decisionAnchor = anchor;   // read by recordYearLabel / the record view
         const byYear = {};
         for (const h of historyForEngine(history, taxYears)) {   // less a month filled in from its tax year's set-up figures: a part-year first year is measured from its set-up on, as planned
@@ -11494,6 +11494,8 @@
         const lad = ladderMonthsOf(await getActiveScenarioAsync().catch(() => null), byYear);   // (F1b) a gilt ladder's month a year (planStartUi.js)
         let rows = '';
         for (const y of Object.keys(byYear).map(Number).sort((a, b) => a - b)) {
+          // (7.36.0) a year after the plan's last: the plan sets out nothing for it, so no planned figure (the yardstick ran on)
+          if (planYears > 0 && y >= planYears) { rows += afterPlanRowHtml(y, byYear[y], gbp); continue; }
           const plan = por.drawdown[y];   // a year lived before the lock: the draw only (6.51.0); a part year on its own months (planStartUi.yearRowHtml)
           if (plan) rows += yearRowHtml(y, byYear[y], plan, taxYears[byYear[y][0].taxYear] || null, firstSetUpYear, gbp, lad.of(y));
         }

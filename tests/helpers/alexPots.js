@@ -4,7 +4,9 @@
  * Alex is Jo's age (tests/helpers/joOneAnswer.js: the same draft, income and State Pension) and draws on Pots & Valves with a
  * small sleeve of gold and trend funds. The plan was locked on 14 September 2026 on that day's pots; October was recorded much
  * as the plan holds, and November from a platform that shows far more in shares and in gold and trend, and less in bonds and
- * cash, than the plan's pots. Alex opens the pages on 11 December 2026.
+ * cash, than the plan's pots. Alex opens the pages on 11 December 2026. The tax year 2026/27, the plan's first, is set up the
+ * day the plan is locked by the planner's own set-up (answers/plan/month.js taxYearPatch, its figures as suggested): the plan's
+ * own first income step, no year of prices laid on it.
  *
  *   buildAlex({ way })     the plan, made through the app's own lock and month code (writes nothing); `way` 'pots-and-valves'
  *                          (the default) or 'buckets-in-order'
@@ -19,6 +21,8 @@ import { joDraft, asRead, lockOn, at, JO_LOCK, JO_LOCK_DAY, JO_OPEN } from './jo
 import { monthInputsOf, decideMonth, recordOf } from '../../src/services/MonthDecision.js';
 import { splitFromPlatform, enteredBlock } from '../../src/services/MonthlyEntry.js';
 import { defaultTaxYearConfig } from '../../src/models/TaxYear.js';
+import { taxYearPatch } from '../../src/answers/plan/month.js';
+import { applyPatch } from '../../src/answers/plan/about.js';
 
 export const ALEX_FILE = join(process.cwd(), 'tests', 'fixtures', 'one-answer', 'alex-pots-with-shares.json');
 export const ALEX_BUCKETS_FILE = join(process.cwd(), 'tests', 'fixtures', 'one-answer', 'alex-buckets-with-shares.json');
@@ -35,7 +39,18 @@ export function alexDraft(way = 'pots-and-valves') {
   s.strategyId = way;
   s.diversifierStart = P.diversifiers;
   s.strategyParams = way === 'buckets-in-order' ? { bucketBand: 10 } : {};
+  // no tax year carried from another plan: the first is set up on the plan's own figures once it is locked (buildAlex)
+  p.decisionTool.taxYears = {};
   return p;
+}
+
+/** The plan's first tax year set up on the day, by the planner's own set-up with every box as it suggests. */
+export function setUpFirstYear(plan, { now, today }) {
+  return at(now, () => {
+    const P = taxYearPatch(plan, {}, { today });
+    if (!P.ok) throw new Error('the tax year could not be set up: ' + P.problem);
+    return applyPatch(plan, P.patch);
+  });
 }
 
 /** A month recorded from the platform view (the gold and trend box shown: the plan holds a sleeve), as Calculate and Save keep it. */
@@ -62,6 +77,7 @@ export function buildAlex({ way = 'pots-and-valves' } = {}) {
   const P = ALEX_POTS.pension;
   const total = P.equity + P.bond + P.cash + P.diversifiers;
   let p = lockOn(asRead(alexDraft(way), JO_LOCK), JO_LOCK, JO_LOCK_DAY);
+  p = setUpFirstYear(p, { now: JO_LOCK, today: JO_LOCK_DAY });
   p = recordPotsMonth(p, { total: total - 2600, cash: P.cash - 1800, bonds: P.bond - 300, diversifiers: P.diversifiers, isa: ALEX_POTS.isa + 50 }, { now: new Date(2026, 9, 29, 12, 0, 0), month: '2026-10' });
   return alexWithNovember(p);
 }

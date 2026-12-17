@@ -130,7 +130,9 @@ export async function recordBeforeOf(sc, plans, box, run) {
 /**
  * (7.32.0) The same figure at the record before the latest, for a plan whose test today runs on what is held: the plan read as
  * it was on that record's day (its records to that month, and no statement of what is held dated after it), its test today
- * (src/reading/testToday.js) run on what was held then. Null as recordBeforeOf, and when that day's test is not on what is held.
+ * (src/reading/testToday.js) as it ran that day: on what was held then, or, where what was held then matched the plan's own
+ * holdings (or said nothing by kind), the plan's own test from that record (7.35.0: before, nothing, and the row went
+ * missing). Null as recordBeforeOf, and when that day was not in the plan's drawing years.
  */
 export async function recordBeforeHeldOf(sc, plans, run) {
   const entries = potEntriesOf(historyAscending(sc));
@@ -142,7 +144,7 @@ export async function recordBeforeHeldOf(sc, plans, run) {
   if (sc0.heldNow && String(sc0.heldNow.asOf || '').slice(0, 7) > e0.month) delete sc0.heldNow;
   const ctx0 = contextFor(sc0, { now: then, plans });
   const T0 = testTodayOf(sc0, ctx0, { planOf: (x) => enginePlanOf({ settings: x, now: then.toISOString() }) });
-  if (!T0.drawing || !T0.held) return null;
+  if (!T0.drawing) return null;
   const res = await run(T0.settings, { now: then.toISOString(), ...runWithHeld(T0) });
   const dd = fromHereOf(res.r, res.p);
   return dd ? { chance: dd.chance, month: e0.month } : null;

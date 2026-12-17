@@ -384,7 +384,8 @@ describe('the pots as last recorded are read from dated candidates by one rule',
     const h = [rec('2026-08', 100, { gia: 5000, isaBalance: 9000 }), rec('2026-09', 200, { byClass: { shares: 200, bonds: 0, cash: 0, other: 30 } }), rec('2026-10', 200, { byClass: { shares: 200, bonds: 0, cash: 0, other: 30 } })];
     const c = monthRecordCandidates(h);
     expect(c.map((x) => [x.from, x.asOf, Object.keys(x.parts)])).toEqual([['record', '2026-09', ['pension']], ['record', '2026-08', ['isa']]]);
-    expect(c[0].parts.pension).toEqual({ value: 200, byClass: { shares: 200, bonds: 0, cash: 0, other: 30 } });
+    // (7.35.0) the gold and trend a record keeps are part of its pension (DrawingPot.recordPensionOf), said as `sleeveIn`
+    expect(c[0].parts.pension).toEqual({ value: 230, byClass: { shares: 200, bonds: 0, cash: 0, other: 30 }, sleeveIn: 30 });
   });
   it('What you hold: the plan\'s statement when it has been brought up to date; the saved list on a plan that has not', () => {
     const held = { asOf: '2026-11-20', from: 'saved-list', pension: { shares: 300000, bonds: 50000, cash: 10000, other: 5000 }, isa: { shares: 20000, bonds: 0, cash: 0, other: 0 }, taxable: null, all: {}, lines: 3, ladderYears: null };

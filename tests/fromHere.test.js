@@ -48,7 +48,10 @@ describe('what From here says adds up', () => {
     expect(d.futures).toBe(r.survivedMc.length);
     expect(d.short).toBe(r.survivedMc.filter((x) => !x).length);
     expect(100 * d.full / d.futures).toBeCloseTo(100 - r.ruin.mc, 9);
-    expect(countSentenceOf(d)).toBe('Of ' + d.futures.toLocaleString('en-GB') + ' futures, ' + d.full + ' pay in full for all ' + d.years + ' years; ' + d.short + ' fall short.');
+    const verb = (n, one, many) => n + (n === 1 ? one : many);   // one future said as one (7.35.0)
+    expect(countSentenceOf(d)).toBe('Of ' + d.futures.toLocaleString('en-GB') + ' futures, ' + verb(d.full, ' pays', ' pay') + ' in full for all ' + d.years + ' years; ' + verb(d.short, ' falls', ' fall') + ' short.');
+    expect(countSentenceOf({ ...d, full: d.futures - 1, short: 1 })).toMatch(/; 1 falls short\.$/);
+    expect(countSentenceOf({ ...d, full: 1, short: d.futures - 1 })).toMatch(/, 1 pays in full for all /);
   });
   it('the bars of when futures fell short sum to the number that fell short; earliest and middle are among them', () => {
     expect(d.timing.byYear.length).toBe(d.years);

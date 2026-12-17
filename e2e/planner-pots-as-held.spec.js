@@ -66,7 +66,7 @@ async function walk(page, plan, firstLine) {
     expect(countOf(sentence)).not.toBeNull();
     const heldRow = await block.locator('[data-rv-held-test-row="held"]').innerText();
     const n = /([\d,]+) of ([\d,]+) \(/.exec(heldRow);
-    expect(sentence).toContain('of ' + n[2] + ' futures, ' + n[1] + ' pay in full');
+    expect(sentence).toContain('of ' + n[2] + ' futures, ' + n[1] + (n[1] === '1' ? ' pays' : ' pay') + ' in full');
     await expect(block.locator('[data-rv-counted="potsAsHeld"]')).toHaveText(firstLine);
     await expect(block.locator('[data-rv-counted="otherAs"]')).toHaveText('Other holdings are counted as diversifiers (gold and trend funds), in a pot of their own.');
     await expect(block.locator('[data-rv-otheras="gold"]')).toHaveText('as diversifiers');

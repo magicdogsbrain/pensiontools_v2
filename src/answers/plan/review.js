@@ -46,6 +46,7 @@
  * `entered` says which figures the person typed (a default saved untouched is false), so the words say "the figures you
  * entered" only of those.
  */
+import { recordPensionOf } from '../../services/DrawingPot.js';
 import { planPage, dateOf, monthWords, offCourseWordsOf } from './read.js';
 import { dayWords } from './dates.js';
 import { pounds } from './income.js';
@@ -100,7 +101,7 @@ export function reviewBoxesOf(plan, { today }) {
   const rec = lastPotRecordOf(plan);
   let pots, potsFrom, potsAsOf = null;
   if (rec) {
-    pots = { pension: r0(num(rec.equity) + num(rec.bond) + num(rec.cash) + num(rec.diversifiers)), isa: r0(rec.isa), other: r0(rec.gia) };
+    pots = { pension: r0(recordPensionOf(rec)), isa: r0(rec.isa), other: r0(rec.gia) };
     potsFrom = 'record';
     potsAsOf = String(rec.date).slice(0, 7);
   } else {

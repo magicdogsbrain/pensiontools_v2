@@ -109,7 +109,9 @@ export async function readingsOf(plan) {
 
 const FIXTURE = 'tests/fixtures/heldIsTheAnswer-before.json';
 const CASES = corpus();
-const sha = (x) => createHash('sha256').update(JSON.stringify(x === undefined ? null : x)).digest('hex').slice(0, 16);
+// a count of one future is said as one from 7.35.0 ("1 pays", "1 falls"): read as the tree these digests came from said it
+const asBefore = (t) => t.replace(/\b1 pays\b/g, '1 pay').replace(/\b1 falls\b/g, '1 fall');
+const sha = (x) => createHash('sha256').update(asBefore(JSON.stringify(x === undefined ? null : x))).digest('hex').slice(0, 16);
 const digestsOf = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, sha(v)]));
 
 if (process.env.UPDATE_HELD_BEFORE === '1') {

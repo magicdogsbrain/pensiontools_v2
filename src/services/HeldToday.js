@@ -14,9 +14,11 @@
  *              'checkIn', 'holdings' (What you hold: a saved list), 'typed' (typed into the plan, with its day), or 'plan' (the
  *              figures typed into the plan's settings, undated)
  *     asOf     the pension's month ('YYYY-MM') or day ('YYYY-MM-DD'); null for the plan's own
- *     pension  { value, byClass?: { shares, bonds, cash, other }, from, asOf }
+ *     pension  { value, byClass?: { shares, bonds, cash, other }, from, asOf, otherIn?, sleeveIn? } — `value` the whole pension
+ *              (a record's: DrawingPot.recordPensionOf, its own gold and trend in it as `sleeveIn`, 7.35.0)
  *     isa, gia { value, from, asOf } | null    — the ISA and the taxable account, each by the same rule; null with none dated
- *     diversifiers { value, from, asOf } | null — on a plan that holds a diversifier sleeve, what What you hold says of them
+ *     diversifiers { value, from, asOf } | null — on a plan that holds a diversifier sleeve, what What you hold says of them,
+ *              beside a record that keeps none of its own
  *   }
  *   heldPotsOf(settings, held)        → the settings' pots made what is held (in memory): the pension by class where the source
  *                                       holds classes, else in the plan's own shares; the ISA and taxable account; a bought
@@ -86,10 +88,12 @@ export function heldTodayOf(plan, { settings = null } = {}) {
       if (Math.abs(num(sp.value) - num(pen.value)) < 1 && day(sp.asOf !== undefined ? sp.asOf : heldNow.asOf) === day(pen.asOf)) byClass = { ...sp.byClass };
     }
     // (7.27.0) a contract way's record: its other holdings are inside the pension's value (`otherIn`), not a sleeve beside it
-    out.pension = { value: pen.value, from: pen.from, asOf: pen.asOf, ...(byClass ? { byClass } : {}), ...(pen.part && pen.part.otherIn ? { otherIn: true } : {}) };
-    // a month record keeps the pension without the sleeve (equity + bond + cash): on a plan holding one, the diversifiers What
-    // you hold says sit beside it (as the band counts them, PlanDocument.potsAsRecorded); a statement holds them in its "other"
-    if (sleeve && heldNow && heldNow.parts.diversifiers && (pen.from === 'record' || pen.from === 'saving' || pen.from === 'checkIn')) {
+    const sleeveIn = pen.part && pen.part.sleeveIn > 0 ? pen.part.sleeveIn : 0;
+    out.pension = { value: pen.value, from: pen.from, asOf: pen.asOf, ...(byClass ? { byClass } : {}), ...(pen.part && pen.part.otherIn ? { otherIn: true } : {}), ...(sleeveIn ? { sleeveIn } : {}) };
+    // a month record that keeps its gold and trend has them in its pension (7.35.0, `sleeveIn`); one that keeps none (made
+    // before 7.15.0, or none typed), and a saving record or check-in, on a plan holding a sleeve: the diversifiers What you hold
+    // says sit beside it (as the band counts them, PlanDocument.potsAsRecorded); a statement holds them in its "other"
+    if (sleeve && !sleeveIn && heldNow && heldNow.parts.diversifiers && (pen.from === 'record' || pen.from === 'saving' || pen.from === 'checkIn')) {
       const d = heldNow.parts.diversifiers;
       out.diversifiers = { value: d.value, from: heldNow.from, asOf: d.asOf !== undefined ? d.asOf : heldNow.asOf };
     }
@@ -101,7 +105,8 @@ export function heldTodayOf(plan, { settings = null } = {}) {
  * The settings' pots made what is held (`held`, heldTodayOf's), in memory only. The pension by class where the source holds
  * classes — a month record's amounts, a statement's (its "other" the diversifier sleeve on a plan that has one, else counted
  * with shares, as the way tests it) — else split in the plan's own shares, as the saver's box does (PlanReading.potsAs). A month
- * record's own diversifiers (its byClass.other), or What you hold's beside it, fill a sleeve the plan has. The ISA and the
+ * record's own gold and trend (7.35.0: in its pension, `sleeveIn`) are read as a statement's "other"; on a record that keeps
+ * none, What you hold's beside it fill a sleeve the plan has. The ISA and the
  * taxable account where one is dated. A bought way's own totals follow (strategyParams.sippTotal and isaTotal, when the way
  * keeps them: answers/plan/bought.js boughtSettings is the precedent). Settings with no dated pension are returned as they are.
  */
@@ -113,7 +118,7 @@ export function heldPotsOf(settings, held, { potsAs } = {}) {
   const c = held.pension.byClass;
   if (isObj(c)) {
     // (7.27.0) a record made on a way that pays by contract holds its other holdings inside the pension, as a statement does
-    const otherIn = held.pension.from === 'record' && held.pension.otherIn === true;
+    const otherIn = held.pension.from === 'record' && (held.pension.otherIn === true || +held.pension.sleeveIn > 0);
     const isRecord = held.pension.from === 'record' && !otherIn;
     // a record's pension is its shares, bonds and cash (the value read); a statement's is all four classes
     const other = num(c.other);

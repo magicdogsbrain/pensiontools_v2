@@ -2,7 +2,8 @@
  * Pots & Valves and Buckets in order tested on what is held: for a plan in its drawing years with a dated reading of the pension by
  * kind that differs from the plan's own pots, THE test today is the test on what is held (src/reading/testToday.js `held`), the
  * pension's pots started as held (services/HeldForTest.js, the engine's strategies/AsHeld.js heldPotsPlan), and every page gives
- * that one count: the Review, the Stress tester, From here and the plan document's today lead.
+ * that one count: the Review, the Stress tester, From here, the plan document's today lead and (7.35.0) This period on the
+ * Decision tool's page.
  *
  *   1. the mapping: each kind, each way of counting other holdings, gilts as bonds, the margin
  *   2. holdings that match the plan's pots: the plan's own result, figure for figure, and no block
@@ -22,6 +23,7 @@ import { JSDOM } from 'jsdom';
 import { JO_OPEN, asRead } from './helpers/joOneAnswer.js';
 import { alexPlan, alexWithNovember, ALEX_NOVEMBER } from './helpers/alexPots.js';
 import { reviewPage } from './helpers/joHeld.js';
+import { thisPeriodPage } from './helpers/thisPeriodPage.js';
 import { testTodayOf, runWithHeld, testTodayWords } from '../src/reading/testToday.js';
 import { contextFor } from '../src/reading/context.js';
 import { lastsInputOf, enginePlanOf } from '../src/reading/gather.js';
@@ -82,12 +84,13 @@ async function fromHerePage(plan) {
   return { text: text(doc.getElementById('fromHereResults').innerHTML), note: doc.getElementById('fhStartNote').textContent, win, doc };
 }
 
-/** Every page's reading of the one answer: the Stress tester's, the plan document's lead, the Review's and From here's. */
+/** Every page's reading of the one answer: the Stress tester's, the plan document's lead, the Review's, From here's and This period's. */
 async function pagesOf(plan) {
   const A = answerOf(plan);
   const R = await reviewPage(plan, { now: NOW, mcRuns: MC, stride: STRIDE });
   const F = await fromHerePage(plan);
-  return { ...A, R, F, lead: text(testTodayLeadHtml(A.a)) };
+  const TP = await thisPeriodPage(plan, { now: NOW, mcRuns: MC, stride: STRIDE });
+  return { ...A, R, F, TP, lead: text(testTodayLeadHtml(A.a)) };
 }
 
 /** The one count each page gives: "N of M". */
@@ -98,7 +101,8 @@ function countsOf(P) {
   expect(P.lead).toContain(P.a.sentence);                                                    // the plan document's today lead
   expect(P.R.text).toContain(P.a.sentence);                                                  // the Review leads with the same words
   expect(P.F.text).toContain(countSentenceOf(L));                                            // From here as it opens
-  return { stress: count(L), review: count(P.R.rv.lasts), lead: P.lead, fromHere: P.F.text.includes(countSentenceOf(L)) };
+  if (P.TP) expect(P.TP.text).toContain(P.a.sentence);                                       // This period (7.35.0)
+  return { stress: count(L), review: count(P.R.rv.lasts), lead: P.lead, fromHere: P.F.text.includes(countSentenceOf(L)), ...(P.TP ? { thisPeriod: count(P.TP.tp.lasts) } : {}) };
 }
 
 /** A reading of what is held, dated, by class (as HeldToday.heldTodayOf gives it). */
@@ -210,6 +214,7 @@ describe('3. Alex holds more shares and more gold and trend than the plan: one c
       expect(P.a.sentence).toMatch(/^On what you hold today, to age 92: of 120 futures, /);
       const C = countsOf(P);
       expect(C.review).toBe(C.stress);
+      expect(C.thisPeriod).toBe(C.stress);
       expect(C.fromHere).toBe(true);
       // the Review's row "As you hold it" is that count; "If you held what your plan holds" is the plan's own test today
       const own = run(P.T.settings);
@@ -217,7 +222,9 @@ describe('3. Alex holds more shares and more gold and trend than the plan: one c
       const cell = (k) => P.R.doc.querySelector('[data-rv-held-test-row="' + k + '"]').children[1].textContent;
       expect(cell('held')).toMatch(new RegExp('^' + P.lasts.full + ' of 120 '));
       expect(cell('plan')).toMatch(new RegExp('^' + ownLasts.full + ' of 120 '));
-      expect(P.lasts.full).not.toBe(ownLasts.full);
+      // the two rows are two tests: the count or what is left differs (the pots start differently, on the same whole pension)
+      const row = (k) => P.R.doc.querySelector('[data-rv-held-test-row="' + k + '"]').textContent;
+      expect(row('held').slice(row('held').indexOf(' of 120 '))).not.toBe(row('plan').slice(row('plan').indexOf(' of 120 ')));
       // From here says what its boxes test, as filled
       expect(P.F.note).toContain(FROM_HERE_HELD_NOTE_POTS);
     }, 600_000);
@@ -232,6 +239,7 @@ describe('4. more cash than the plan', () => {
     expect(P.T.held.pots.plan.cash).toBeLessThan(30000);
     const C = countsOf(P);
     expect(C.review).toBe(C.stress);
+    expect(C.thisPeriod).toBe(C.stress);
     const own = run(P.T.settings);
     expect(P.lasts.full).not.toBe(fromHereOf(own.r, own.p).full);
   }, 600_000);

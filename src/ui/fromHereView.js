@@ -40,7 +40,8 @@ export function countSentenceOf(d) {
   const all = d.years === 1 ? 'the 1 year' : 'all ' + d.years + ' years';
   if (!d.short) return 'Of ' + n0(d.futures) + ' futures, every one pays in full for ' + all + '.';
   if (!d.full) return 'Of ' + n0(d.futures) + ' futures, none pays in full for ' + all + '; every one falls short.';
-  return 'Of ' + n0(d.futures) + ' futures, ' + n0(d.full) + ' pay in full for ' + all + '; ' + n0(d.short) + ' fall short.';
+  // one future is said as one: "1 pays in full", "1 falls short"
+  return 'Of ' + n0(d.futures) + ' futures, ' + n0(d.full) + (d.full === 1 ? ' pays' : ' pay') + ' in full for ' + all + '; ' + n0(d.short) + (d.short === 1 ? ' falls' : ' fall') + ' short.';
 }
 
 /**

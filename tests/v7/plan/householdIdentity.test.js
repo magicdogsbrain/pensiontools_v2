@@ -16,7 +16,10 @@
  *      digit of some floats); delete the file to pin again — a diff there is a change to what the household runs and must be meant.
  * About twelve runs of the one test in all.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+// (7.36.0, one clock) the State Pension's first-year share counted as before (tests/helpers/spShareAsBefore.js): the pins
+// hold what they held; the share itself and what it moves are held to tests/oneClock.identity.test.js
+vi.mock('../../../src/utils/StatePensionUtils.js', async (orig) => (await import('../../helpers/spShareAsBefore.js')).spShareAsBefore(await orig()));
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';

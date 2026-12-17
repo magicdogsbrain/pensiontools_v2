@@ -4,12 +4,13 @@
  * them, and so the need from the pots or the contract. Every way reads it.
  *
  * A fictional plan: Jo is saving and stops work in November 2027; the plan pays £28,000 a year before tax; Jo's State
- * Pension is £12,000 a year from 6 January 2028. Jo's first plan year is the tax year 2027/28. Prices flat. Worked by hand,
- * in whole months (the State Pension's first month counts whole):
+ * Pension is £12,000 a year from 5 January 2028. Jo's first plan year is the tax year 2027/28. Prices flat. Worked by hand,
+ * the State Pension's first tax year by its weeks to 5 April (7.36.0, one clock: 5 January to 5 April 2028 is 91 days, 13 of
+ * 52 weeks; the day is chosen so the whole months counted before give the same 3 of 12):
  *   the months year 0 has          November to March = 5
  *   spending for them              28,000 × 5 ÷ 12 = 11,666.67
- *   the State Pension's months     January, February, March = 3
- *   the State Pension in them      12,000 × 3 ÷ 12 = 3,000
+ *   the State Pension's weeks      5 January to 5 April = 13
+ *   the State Pension in them      12,000 × 13 ÷ 52 = 3,000
  *   from the pots or the contract  11,666.67 − 3,000 = 8,666.67
  * Before this step three figures were in use for the same months: the gilt ladder 8,666.67; the floors, Bridge & engine
  * and Ladder & Ratchet (28,000 − 12,000) × 5 ÷ 12 = 6,666.67 (a whole year's State Pension taken off, then scaled); and
@@ -31,7 +32,7 @@ const NOW = new Date(2026, 8, 30, 12);
 const jo = {
   configured: true, duration: 30, other: 0, pa: 12570, brl: 50270, hrl: 125140, taxMode: 'inflates',
   protectionMult: 0.8, consecutiveLimit: 3, disableProtection: true, recoveryBuffer: 0,
-  hodlEnabled: false, hodlValue: 0, isaReturn: 0.03, spStartDate: '2028-01-06', spWeeklyAmount: 12000 / 52, statePension: 0,
+  hodlEnabled: false, hodlValue: 0, isaReturn: 0.03, spStartDate: '2028-01-05', spWeeklyAmount: 12000 / 52, statePension: 0,
   dbAmount: 0, dbStartYear: 0, dbIndexation: 'cpi',
   // pots large enough for every way to be bought
   equityMin: 950000, bondMin: 200000, cashTarget: 100000, isaBalance: 0, baseSalary: 28000,
@@ -148,7 +149,7 @@ describe('one axis for the current plan year: a plan two years in and the same p
 import { otherIn } from '../src/services/PaidYear.js';
 
 describe('money paid before the pots pays the months a part year 0 has, net of the State Pension (check of E8, fault 1)', () => {
-  // Jo again (stop November 2027; £28,000 a year; State Pension £12,000 a year from 6 January 2028). Year 0 asks the pots,
+  // Jo again (stop November 2027; £28,000 a year; State Pension £12,000 a year from 5 January 2028). Year 0 asks the pots,
   // or whatever pays before them, for 11,666.67 − 3,000 = 8,666.67; year 1 for 28,000 − 12,000 = 16,000 (as above).
   // Money paid before the pots pays THAT need, in its months: it was charged a whole year's need before the State Pension
   // (28,000), while the ways took only its five months (11,666.67) as arriving, so the rest of the year was lost.
@@ -207,9 +208,10 @@ describe('Floor & Flex\'s floor takes off the income that comes anyway, as every
   });
 });
 
-describe('the State Pension\'s first year is whole months in every year, not only a part year 0 (check of E8, fault 3)', () => {
-  // State Pension from 6 January 2028: its first tax year (2027/28) pays January, February and March, 3 × 1,000 = 3,000, the
-  // first month counted whole (ruling C). It was 91 ÷ 366 × 12,000 = 2,983.61 whenever 2027/28 was a whole year.
+describe('the State Pension\'s first year is counted one way in every year, not only a part year 0 (check of E8, fault 3)', () => {
+  // State Pension from 5 January 2028: its first tax year (2027/28) pays its 13 weeks to 5 April, 12,000 × 13 ÷ 52 = 3,000
+  // (7.36.0, one clock: the Decision tool's count; whole months before, the first month counted whole, ruling C). It was
+  // calendar days over the year's days whenever 2027/28 was a whole year.
   const planOf = (s) => planFromSettings(s, createSimulationConfigFromSettings({}, s), { now: NOW });
   it('stop May 2027 (11 months) and stop April 2027 (12): 3,000 of State Pension in 2027/28 both times', () => {
     expect(paidYearOf(planOf({ ...jo, stoppedWork: '2027-05' }), 0).sp).toBeCloseTo(3000, 6);

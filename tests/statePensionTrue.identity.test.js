@@ -16,7 +16,10 @@
  *     joNoDate      Jo, 63, no date saved: from 10 September 2030, not the whole tax year 2030/31
  *     samLaw        Sam, 47 (born after 5 April 1978), nothing of Sam's own for the age: from 68, the law's, not 67
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+// (7.36.0, one clock) the State Pension's first-year share counted as before (tests/helpers/spShareAsBefore.js): this test
+// holds what it held before; the share itself and what it moves are held to tests/oneClock.identity.test.js
+vi.mock('../src/utils/StatePensionUtils.js', async (orig) => (await import('./helpers/spShareAsBefore.js')).spShareAsBefore(await orig()));
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { joDraft, at, asRead } from './helpers/joOneAnswer.js';

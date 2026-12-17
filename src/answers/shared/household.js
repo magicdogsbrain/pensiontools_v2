@@ -153,17 +153,6 @@ export function statePensionAge(born) {
 }
 
 /**
- * The State Pension age as a whole year, for a person known by age alone (their birthday is taken to be today,
- * so months mean nothing). 66 and some months counts as 66 — a person of 66 today is treated as already
- * receiving it (answer-C-and-household.md 1.5); 67 and some months counts as 68, the later age.
- */
-export function wholeStatePensionAge(born) {
-  const a = statePensionAge(born);
-  if (a.months === 0 || a.years === 66) return a.years;
-  return a.years + 1;
-}
-
-/**
  * The earliest age a pension can be touched on a given day: 55 before 6 April 2028, 57 from that date.
  * `born` is accepted for the day protected pension ages are modelled; today it does not change the answer.
  */
@@ -331,7 +320,9 @@ export function expandHousehold(short, now) {
     if (!amountGiven) note('state-pension-full', who);
     let startAge = spIn.startAge;
     if (!startAge || !isNum(startAge.years)) {
-      startAge = bornGiven ? statePensionAge(born) : { years: wholeStatePensionAge(born), months: 0 };
+      // (7.36.0, one clock) the law's age in years and months, a person known by age alone too (the birthday taken as today, as
+      // the plan's own reader counts it: StatePensionStart.lawSpAgeOf), never rounded to a whole year
+      startAge = statePensionAge(born);
       if (amountPerYear > 0) note('state-pension-age', who);
     }
     // (7.16.0, "what matters most") the State Pension a whole number of years later than its age: only when asked

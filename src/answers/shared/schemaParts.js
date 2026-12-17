@@ -42,7 +42,8 @@
 import { RULES, SAVING, LEVEL_FAILS20, LEVEL_DEFAULT, LEGACY_LEVEL } from './rules.js';
 import { horizonEndAge as planToAgeFor, weightToAge as weightAgeFor } from '../../services/LongevityModel.js';
 import { weighs } from './weigh.js';
-import { bornFromAge, wholeStatePensionAge, firstOpenAge, APART, PAY_COVERS } from './household.js';
+import { firstOpenAge, APART, PAY_COVERS } from './household.js';
+import { spLawOf } from '../../services/StatePensionStart.js';
 import { CHARGES_LIMITS } from '../../services/Charges.js';
 import { ISA_GROWTH_VALUES } from '../../services/IsaGrowth.js';
 import { SHAPE_LIMITS, THEN, isTrivial } from './shape.js';
@@ -420,9 +421,24 @@ export function spendLevelAMonth(household, level) {
   return Math.round(table[level] / 12);
 }
 
-/** The State Pension age, whole years, of a person known by age alone (the birthday taken as today). */
-export function statePensionAgeOf(age, today) {
-  return wholeStatePensionAge(bornFromAge(age, today));
+/**
+ * (7.36.0, one clock) A saved plan's own State Pension age as an answer is handed it (env.statePensionAge, from the plan's one
+ * reader: answers/plan/saverInputs.js): { years, months } for the household, or null when the env carries none. A and B
+ * both read it here.
+ */
+export function planSpAgeOf(env) {
+  const a = env && env.statePensionAge;
+  if (!a || !Number.isFinite(a.years) || !(a.years > 0)) return null;
+  return { years: Math.round(a.years), months: Number.isFinite(a.months) && a.months > 0 ? Math.round(a.months) : 0 };
+}
+
+/**
+ * (7.36.0, one clock) The State Pension age of a person known by age alone (the birthday taken as today), as the hub reads it
+ * (StatePensionStart.spLawOf): { years, months, words, at, firstWholeAge }. Never rounded to a whole year here: a row of ages
+ * takes `firstWholeAge` (the first whole age it is being paid at), "is it paid by then?" takes `at`, the words take `words`.
+ */
+export function statePensionLawOf(age, today) {
+  return spLawOf(age, today) || { years: 67, months: 0, words: '67', at: 67, firstWholeAge: 67 };
 }
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -464,7 +480,7 @@ export function agesToShow(inputs, env, detail = 'chart', earliestYes = null) {
     for (let a = from; a <= hi; a++) all.push(a);
     return clipped(all, lo, hi);
   }
-  const spAge = statePensionAgeOf(you, env.today);
+  const spAge = statePensionLawOf(you, env.today).firstWholeAge;
   if (stop.kind === 'ages' || !isNum(stop.age)) {
     return clipped([you, 55, 57, 60, 62, 65, 67, spAge, ...yes], lo, hi);
   }
@@ -658,7 +674,7 @@ export function alreadyStopped(inputs, today) {
   const you = i.you && isNum(i.you.age) ? i.you.age : null;
   const stop = i.stop && isNum(i.stop.age) ? i.stop.age : null;
   if (you === null || stop === null || typeof today !== 'string') return false;
-  return stop <= you && you >= statePensionAgeOf(you, today) && !partnerWorking;
+  return stop <= you && you >= statePensionLawOf(you, today).at && !partnerWorking;
 }
 
 /**

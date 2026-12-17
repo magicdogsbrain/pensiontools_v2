@@ -39,6 +39,7 @@ import { flatCases, hashOf, whoIn2028, whoNamed2028 } from './flatCorpus.mjs';
 import { movesOf, holdsSavings, PIN_SAVINGS } from './savingsGrowthMoves.mjs';
 import { r1MovesOf, PIN_R1 } from './r1Moves.mjs';
 import { levelMovesOf, PIN_LEVELS } from './levelMoves.mjs';
+import { oneClockMovesOf, spMonthsCase, PIN_ONE_CLOCK } from './oneClockMoves.mjs';
 import { readsTake, withoutTakeReading } from './takeReading.mjs';
 
 const FILE = resolve(process.cwd(), 'tests/v7/shared/answers.flat.json');
@@ -84,6 +85,7 @@ describe('I-SS1: a flat spend is today\'s answer, byte for byte (the 2028 note t
   const MOVES = movesOf('flat');
   const R1 = r1MovesOf('flat');
   const LV = levelMovesOf('flat');
+  const OC = oneClockMovesOf('flat');
   for (const q of ['a', 'b', 'c']) {
     it(`question ${q.toUpperCase()}: every case hashes as pinned, the 2028 note aside, and only the listed cases gain it; how savings grow on the cases with savings`, () => {
       const moved = [];
@@ -104,7 +106,11 @@ describe('I-SS1: a flat spend is today\'s answer, byte for byte (the 2028 note t
         if (PIN_LEVELS) LV.record(k, h);
         if (LV.has(k)) {
           if (holdsSavings(q, r) && (q === 'b' || MOVES.has(k))) savings.push(k);
-          if (LV.holds(k) && h !== LV.wanted(k)) moved.push(`case ${k} (${x.from}, levels, gave ${h}): ${JSON.stringify(x.inputs)}`);
+          // (7.36.0, oneClockMoves.mjs) a case with a State Pension age with months moves to its one-clock pin; no other moves
+          const oc = spMonthsCase(x.inputs, x.env) && h !== LV.wanted(k);
+          if (PIN_ONE_CLOCK && oc) OC.record(k, h);
+          if (OC.has(k) && !spMonthsCase(x.inputs, x.env)) moved.push(`case ${k} is pinned for one clock without a State Pension age with months`);
+          if (LV.holds(k) && h !== (OC.has(k) ? OC.wanted(k) : LV.wanted(k))) moved.push(`case ${k} (${x.from}, levels, gave ${h}): ${JSON.stringify(x.inputs)}`);
         } else if (q === 'b') {
           // R1 (r1Moves.mjs): every B answer moved on purpose — said straight, with what would be enough — to its R1 pin
           if (holdsSavings(q, r)) savings.push(k);
@@ -125,6 +131,7 @@ describe('I-SS1: a flat spend is today\'s answer, byte for byte (the 2028 note t
       if (PIN_SAVINGS) MOVES.save();
       if (PIN_R1 && q === 'b') R1.save();
       if (PIN_LEVELS) LV.save();
+      if (PIN_ONE_CLOCK) OC.save();
       expect(moved).toEqual([]);
       // a case that moved with how savings grow may gain the note with it — its shown stop moved before 6 April 2028 (case
       // 237: "show me ages" at 54, £80,000 of savings, now 55); its new pin holds the rest, and `named` checks the note

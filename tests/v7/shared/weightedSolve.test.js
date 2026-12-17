@@ -126,9 +126,11 @@ describe('the weighted levels: the fast path is the reference', () => {
     // household that has not said its sex reads — 37 years where it was 33; Careful one step lower, the weights the same)
     expect(c.plan.years).toBe(37);
     expect(c.plan.endAge).toBe(99);
-    expect([r.careful.k, r.balanced.k, r.bold.k]).toEqual([211, 227, 266]);
+    // (7.36.0, one clock) Alex's State Pension age is 66 and some months: no longer taken as paid from 66, it starts on its
+    // day with that year's share by its weeks — a little less comes in that year, each level a step or three lower
+    expect([r.careful.k, r.balanced.k, r.bold.k]).toEqual([209, 224, 263]);
     expect([c.weigher.byMonth[100], c.weigher.byMonth[300]]).toEqual([929174634, 318114023]);
-    expect(s.weightedFailsAt(c.weigher, r.balanced.k)).toBe(21389793573);
+    expect(s.weightedFailsAt(c.weigher, r.balanced.k)).toBe(20925630211);   // (7.36.0, one clock: above)
   });
 
   it('one level alone is the same figure as all three at once; the same again on a fresh solver (deterministic)', () => {

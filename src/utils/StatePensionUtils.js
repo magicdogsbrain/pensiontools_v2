@@ -120,6 +120,44 @@ export function calendarDayNumber(d) {
   return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000;
 }
 
+/**
+ * (7.36.0, one clock) The ONE count of a State Pension's first year: the weeks it is paid for from its first day to the last
+ * day of the year (`lastDay`, a Date: 5 April for a tax year), as the Decision tool has always counted the money paid
+ * (calculateStatePensionForTaxYear). Never below nothing.
+ */
+export function spWeeksPaidTo(startDate, lastDay) {
+  return Math.max(0, (calendarDayNumber(lastDay) - calendarDayNumber(startDate)) / 7);
+}
+
+/**
+ * (7.36.0, one clock) The share of a year a State Pension starting on `startDate` is paid for: its weeks to the year's last
+ * day over the year's 52 (spWeeksPaidTo). Every page, every run and the Decision tool count a first year this one way.
+ */
+export function spShareOfYear(startDate, lastDay) {
+  return spWeeksPaidTo(startDate, lastDay) / 52;
+}
+
+/**
+ * (7.36.0, one clock) The months of a part year 0 (the last `months` of tax year `firstTaxYear`, fewer than 12) the State
+ * Pension pays, as a share of a year × 12: its weeks to 5 April (spShareOfYear) from its first day, never more than the
+ * year's own months. One already being paid when that tax year begins pays every month of it; one that starts after it pays
+ * none. Null for a whole year 0 or no State Pension date (the tax-year share stays: spTaxYearFirstRatio).
+ * @param {string|Date|null} spStartDate  the plan's State Pension date ('YYYY-MM-DD', a local day)
+ */
+export function spPartYearMonthsOf(spStartDate, firstTaxYear, months) {
+  if (!(months > 0 && months < 12) || !spStartDate || !(+firstTaxYear > 0)) return null;
+  const d = spStartDate instanceof Date ? spStartDate : (() => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(spStartDate)); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; })();
+  if (!d || !Number.isFinite(d.getTime())) return null;
+  const from = new Date(+firstTaxYear, 3, 6);
+  return Math.min(months, 12 * spShareOfYear(d < from ? from : d, new Date(+firstTaxYear + 1, 3, 5)));
+}
+
+/** (one clock) The last day (5 April) of the tax year a Date falls in. */
+export function taxYearLastDayOf(d) {
+  const ty = (d.getMonth() > 3 || (d.getMonth() === 3 && d.getDate() >= 6)) ? d.getFullYear() : d.getFullYear() - 1;
+  return new Date(ty + 1, 3, 5);
+}
+
 export function formatStatePensionDate(date) {
   const d = typeof date === 'string' ? parseStatePensionDate(date) : date;
   if (!d || isNaN(d.getTime())) return '';
@@ -252,7 +290,7 @@ export function calculateStatePensionForTaxYear(params) {
   if (isFirstYear) {
     // Calculate weeks from SP start to end of tax year
     // Whole calendar days (see calendarDayNumber) — not milliseconds, which are an hour short across a clock change.
-    const weeksInYear = Math.max(0, (calendarDayNumber(taxYearEnd) - calendarDayNumber(startDate)) / 7);
+    const weeksInYear = spWeeksPaidTo(startDate, taxYearEnd);   // (one clock) the one count of a first year's weeks
     const proRataAnnual = inflatedWeekly * weeksInYear;
 
     return {
@@ -419,12 +457,12 @@ export function spSimConfigFromSettings(settings, now = new Date()) {
     const yearsUntilSp = Math.max(0, (spDate.getTime() - now.getTime()) / msPerYear - yearsToStart);
     spStartYear = Math.floor((Math.round(yearsUntilSp * 12) + 1) / 12);
   }
-  const daysInYear = 365;
-  // Calendar days, not milliseconds: a summer date is an hour "short" of a whole number of days from
-  // 1 January wherever clocks change, and the old Math.floor of that lost a day (UK) or did not (UTC).
-  const dayOfYear = calendarDayNumber(spDate) - calendarDayNumber(new Date(spDate.getFullYear(), 0, 0));
-  const firstYearRatio = (daysInYear - dayOfYear) / daysInYear;
-  return { spStartYear, spWeeklyAmount: settings.spWeeklyAmount, spFirstYearRatio: firstYearRatio };
+  // (7.36.0, one clock) its first year's share counted the one way (spTaxYearFirstRatio: its weeks to 5 April), never the
+  // calendar days to 31 December over 365 it was counted in here before; one begun in a tax year before today's, already
+  // being paid when the plan's year 0 starts, is paid for the whole of it (as a plan with its first tax year counts it)
+  const tyOf = (d) => (d.getMonth() > 3 || (d.getMonth() === 3 && d.getDate() >= 6)) ? d.getFullYear() : d.getFullYear() - 1;
+  const begunBefore = spStartYear === 0 && tyOf(spDate) < tyOf(now);
+  return { spStartYear, spWeeklyAmount: settings.spWeeklyAmount, spFirstYearRatio: begunBefore ? 1 : (spTaxYearFirstRatio(settings) ?? 1) };
 }
 
 
@@ -434,20 +472,18 @@ export function spSimConfigFromSettings(settings, now = new Date()) {
  * years from today). Returns { spStartYear, spWeeklyAmount, spFirstYearRatio } like the sim config.
  */
 /**
- * Share of the State Pension paid in the TAX year it starts (6 April boundary), in whole months (7.12.0, ruling C: a plan
- * year is counted in whole months, the State Pension's first month counted whole). Gilt-ladder rungs are bought per tax
- * year, so the first-year share is measured against April, not January: one starting 6 May pays May to March, 11/12 of
- * that tax year (the calendar ratio would over-buy that rung); one starting 6 January pays January to March, 3/12. A date
- * of 1 to 5 April belongs to the tax year then ending but its first month is the next tax year's April: it pays nothing
- * in the year it is dated to and the whole of the next. Returns null when no SP date is set.
+ * Share of the State Pension paid in the TAX year it starts (6 April boundary). (7.36.0, one clock) Counted the one way the
+ * money is paid (spShareOfYear: its weeks from its first day to 5 April over 52, the Decision tool's count), no longer in
+ * whole months with its first month counted whole: one starting 20 May is paid for 45.9 weeks of that tax year, not 11 of
+ * its 12 months. Gilt-ladder rungs are bought per tax year, so the share is measured against April, not January. A date of
+ * 1 to 5 April belongs to the tax year then ending: it pays those few days in that year and the whole of the next. Returns
+ * null when no SP date is set.
  */
 export function spTaxYearFirstRatio(settings) {
   if (!settings || !settings.spStartDate) return null;
   const spDate = parseStatePensionDate(settings.spStartDate);
   if (!spDate) return null;
-  const ty = (spDate.getMonth() > 3 || (spDate.getMonth() === 3 && spDate.getDate() >= 6)) ? spDate.getFullYear() : spDate.getFullYear() - 1;
-  const at = (spDate.getFullYear() - ty) * 12 + spDate.getMonth() - 3;   // months from that tax year's April (April 0 … March 11)
-  return Math.max(0, Math.min(12, 12 - at)) / 12;
+  return spShareOfYear(spDate, taxYearLastDayOf(spDate));
 }
 
 export function spTaxYearConfigFromSettings(settings, now = new Date()) {

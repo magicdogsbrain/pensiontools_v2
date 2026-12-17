@@ -416,7 +416,7 @@ export function planCaseOf(source, ins, env, { lives = null, dragPct = 0, fromAg
     guaranteedAtStartAYear: 0, totalPots, shape: null, apart: null, runCapped: Boolean(w.capped && !reason), people: [{ who: 'you' }],
     // the search's ceiling (band.js bandRange) stands above the income that comes anyway, before tax, at its highest over the
     // plan's years: without it a small pot beside a State Pension already paid capped every level at the pot's own share
-    guaranteedCeilingAYear: Math.max(0, ...Array.from({ length: planYears }, (_, y) => (y >= (p0.spStartYear ?? Infinity) ? p0.spAnnual || 0 : 0) + ((p0.otherIncomeByYear && p0.otherIncomeByYear[y]) || 0)))
+    guaranteedCeilingAYear: Math.max(0, ...Array.from({ length: planYears }, (_, y) => spRateIn(p0, y) + ((p0.otherIncomeByYear && p0.otherIncomeByYear[y]) || 0)))   // (7.36.0, one clock) the State Pension as the run pays it
   };
   // (a stop part-way through a year, `saver.months`: the drawing years' market from the month it falls in, as the plan test
   // reads a life on from it — stressTest.js stopLifeOf; whole years, as always)

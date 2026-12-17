@@ -32,7 +32,8 @@ import { pensionOpensParts } from '../shared/opensWords.js';
 import { LEVEL_NAME, countingLead, asLongAs, chanceParts, asksForParts, fixedSentence, boldSentence, whenParts, howLongParts, howMuchParts, floorParts, leftParts, lifeAssumed, digits as digitsOf } from '../shared/lastsWords.js';
 import { shareCutPercent } from '../shared/futures.js';
 import { RULES, accessRiseAffects, firstAccessAge } from '../shared/rules.js';
-import { statePensionAgeOf } from '../shared/schemaParts.js';
+import { statePensionLawOf } from '../shared/schemaParts.js';
+import { spAgeWords } from '../../services/StatePensionStart.js';
 import { apartAssumed, apartWarnings, workerOf } from '../shared/apart.js';
 import { atTheStart, couldAtTheStart, shapeWarnings } from '../shared/shapeAnswer.js';
 import { savingsGrowthParts, mostlyCashParts } from '../shared/savingsGrowth.js';
@@ -92,6 +93,12 @@ export function factsOf(result, ctx = {}) {
   const own = (who) => (ap ? ap.stops[who].age - inputs[who].age : S);
   const used = new Set(ctx.usedDefault || []);
   const payIn = (who) => (result.saving.find((x) => x.who === who) || { payIn: { total: 0 } }).payIn;
+  // (7.36.0, one clock) the State Pension age the answer counted (result.statePensionAges: a saved plan's own, else the law's),
+  // in years and months; a result from before it carried none reads the law's for the age (StatePensionStart.spLawOf)
+  const spOf = (who, p) => {
+    const a = result.statePensionAges && result.statePensionAges[who];
+    return a ? { years: a.years, words: spAgeWords(a.years, a.months), at: a.years + (a.months || 0) / 12 } : statePensionLawOf(p.age, result.basis.today);
+  };
   const people = (couple ? ['you', 'partner'] : ['you']).map((who) => {
     const p = inputs[who];
     const sp = p.statePension || { kind: 'full' };
@@ -103,7 +110,7 @@ export function factsOf(result, ctx = {}) {
     return {
       who, age: p.age, S: own(who), ageAtStop, pot: (p.pot || 0) > 0, pension: pensionAtStop > 0,
       payIn: payIn(who), payInDefault: used.has(`${who}.payIn.total`),
-      sp: sp.kind !== 'none', spDefault: sp.kind === 'full', spAge: statePensionAgeOf(p.age, result.basis.today), spPaidAtStop: sp.kind !== 'none' && statePensionAgeOf(p.age, result.basis.today) <= ageAtStop,
+      sp: sp.kind !== 'none', spDefault: sp.kind === 'full', spAge: spOf(who, p).years, spAgeWords: spOf(who, p).words, spAt: spOf(who, p).at, spPaidAtStop: sp.kind !== 'none' && spOf(who, p).at <= ageAtStop,
       fs: Boolean(fs.has), fsAge: fs.has ? fs.fromAge : null, fsDefault: used.has(`${who}.finalSalary.has`), potDefault: used.has(`${who}.pot`),
       openAge, closedAtStop: pensionAtStop > 0 && ageAtStop < openAge, taxFreeTaken: p.taxFreeTaken === true,
       // open at the stop by its age, but the kept plan takes it from the first tax year that starts with you at or over the
@@ -125,7 +132,7 @@ export function factsOf(result, ctx = {}) {
   // a partner past their State Pension age, the stop later than now, their stop not given: they have most likely stopped
   // already — said, with how to say so (the reviewers' finding, 1 Oct 2026). Not when the partner's stop was answered.
   const partner = people.find((x) => x.who === 'partner');
-  const partnerRetired = Boolean(couple && partner && S > 0 && partner.spAge <= partner.age && !inputs.partner.stop);
+  const partnerRetired = Boolean(couple && partner && S > 0 && partner.spAt <= partner.age && !inputs.partner.stop);
   // the guaranteed incomes, each with the age it starts at in the younger person's years (the run-out ages' years)
   const incomes = people.flatMap((x) => [...(x.sp ? [{ who: x.who, age: x.spAge, at: x.spAge - x.age + younger }] : []), ...(x.fs ? [{ who: x.who, age: x.fsAge, at: x.fsAge - x.age + younger }] : [])]);
   // anyone still saving: the saving years' lines (one stop for both: the stop is later than now)
@@ -662,10 +669,10 @@ export function assumedFor(result, facts) {
     if (x.sp && x.spDefault) {
       const whose = x.who === 'you' ? 'The full State Pension' : 'For your partner, the full State Pension';
       const check = x.who === 'you' ? ' Yours may be different — check your forecast.' : ' Theirs may be different — check their forecast.';
-      line('state-pension-full' + suffix(x), kindField, src(kindField), facts.fullStatePensionAYear, x.spPaidAtStop ? [whose, ' of ', F(spMonthly), ' a month.', check] : [whose, ' of ', F(spMonthly), ' a month from age ', F(x.spAge), '.', check]);
+      line('state-pension-full' + suffix(x), kindField, src(kindField), facts.fullStatePensionAYear, x.spPaidAtStop ? [whose, ' of ', F(spMonthly), ' a month.', check] : [whose, ' of ', F(spMonthly), ' a month from age ', F(x.spAgeWords), '.', check]);
     }
     if (x.sp && !x.spPaidAtStop) {
-      line('state-pension-age' + suffix(x), null, 'rule', x.spAge, x.who === 'you' ? ['Your State Pension age of ', F(x.spAge), ' comes from your age.'] : ["Your partner's State Pension age of ", F(x.spAge), ' comes from their age.']);
+      line('state-pension-age' + suffix(x), null, 'rule', x.spAge, x.who === 'you' ? ['Your State Pension age of ', F(x.spAgeWords), ' comes from your age.'] : ["Your partner's State Pension age of ", F(x.spAgeWords), ' comes from their age.']);
     }
   }
   // the tax-free part (couples-different-years.md 2.3): asked only of someone who has stopped; already had, everything

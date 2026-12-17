@@ -84,7 +84,7 @@ export function payKeepsPensions(plan) {
   if (!plan || !plan.apart) return false;
   const w = plan.people.find((p) => p.join > 0);
   if (!w) return false;
-  return (w.statePension.amount > 0 && w.statePension.startAge < w.ageAtStop)
+  return (w.statePension.amount > 0 && w.statePension.startAge * 12 + (w.statePension.startMonths || 0) < w.ageAtStop * 12)
     || w.finalSalary.some((f) => f.amount > 0 && f.startAge < w.ageAtStop);
 }
 

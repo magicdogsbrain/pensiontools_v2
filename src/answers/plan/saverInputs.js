@@ -73,7 +73,7 @@ import { saverFacts, payInOf } from '../../services/SaverFacts.js';
 import { bandsOf, netOf } from './about.js';
 import { flexibleAccessAlong } from '../../services/FlexibleAccess.js';
 import { dateOf } from './dates.js';
-import { spYearlyOf } from '../../services/StatePensionStart.js';
+import { spYearlyOf, spStartOf, spAgeOnDayOf } from '../../services/StatePensionStart.js';
 
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -267,7 +267,11 @@ export function saverInputsOf(plan, { today, checkIn = null, plans = [] } = {}) 
   let spRead = null;
   try { spRead = statePensionOfPlan(plan, { now }); } catch { spRead = null; }
   // (F1d) where the law's age has months, its years and months ("66 and 9 months"), never rounded to a whole age
-  const spYM = spRead && spRead.startMonths > 0 && spRead.lawAge > 0 ? { years: spRead.lawAge, months: spRead.startMonths } : spRead ? { years: Math.round(spRead.startAge) } : null;
+  // (7.36.0, one clock) a saved date: the age on its day in years and months (StatePensionStart.spAgeOnDayOf, the age every
+  // page says it with), so the answers' runs start it on its day, never at the whole age reached in its tax year
+  const savedDay = spRead && spRead.startDate ? (() => { const st = spStartOf(ss, now); return st.from === 'date' ? spAgeOnDayOf(ss, st.day, now) : null; })() : null;
+  const spYM = savedDay ? { years: savedDay.years, months: savedDay.months }
+    : spRead && spRead.startMonths > 0 && spRead.lawAge > 0 ? { years: spRead.lawAge, months: spRead.startMonths } : spRead ? { years: Math.round(spRead.startAge) } : null;
   // (7.36.0) a saved date: the age on its day said in the words (`words`), the years the runs count left as they were
   const spDayWords = spRead && spRead.startDate && spRead.startAgeWords && spRead.startAgeWords !== String(spYM && spYM.years) ? { words: spRead.startAgeWords } : {};
   const spEnv = spRead && spRead.kind !== 'none' && spRead.startAge > 0 ? { statePensionAge: { ...spYM, from: spRead.ageFrom || null, ...spDayWords } } : {};

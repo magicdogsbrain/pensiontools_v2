@@ -65,6 +65,6 @@ describe('the plan year the State Pension lands in', () => {
       expect(spSimConfigFromSettings(alex, today).spStartYear).toBe(3);
       expect(spTaxYearConfigFromSettings(alex, today).spStartYear).toBe(3);
     }
-    expect(spSimConfigFromSettings(alex, SEPT_2026).spFirstYearRatio).toBe(10 / 12);   // measured against April, June to March in whole months (was 298/365 by days)
+    expect(spSimConfigFromSettings(alex, SEPT_2026).spFirstYearRatio).toBeCloseTo(297 / 364, 12);   // measured against April, its weeks to 5 April (7.36.0; 10/12 in whole months before, 298/365 by days before that)
   });
 });

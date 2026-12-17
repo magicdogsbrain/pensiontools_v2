@@ -266,9 +266,12 @@ describe('R10 — 85% to under 90% is "just under 9" everywhere', () => {
   // — a little more State Pension that year, so £1,360 lasts in 36 of 40 and £1,370 in 35)
   // (E8 fix round 2: April to August, before the pots' day, give the pots no return: £1,370 lasts in 34 of 40 and £1,350 and
   // £1,360 in 35)
-  it('C\'s take at 87.5% (58, £250,000, taking £1,360): "just under 9"', () => {
+  it('C\'s take at 85% to under 90% (58, £250,000, taking £1,360): "just under 9"', () => {
     const c = answerC({ you: { age: 58, pot: 250000 }, take: 1360 }, COUNT);
-    expect(c.take.lasted).toBe(0.875);
+    // (7.36.0, one clock: 0.85 since the kept plan pays a State Pension's first tax year by its weeks; 0.875 before) between
+    // 85% and under 90%, the words this test holds
+    expect(c.take.lasted).toBeGreaterThanOrEqual(0.85);
+    expect(c.take.lasted).toBeLessThan(0.9);
     expect(c.sentences.take.text).toContain('the money lasted to 95 in just under 9 futures out of 10.');
   });
 });

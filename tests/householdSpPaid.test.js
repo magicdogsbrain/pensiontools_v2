@@ -52,7 +52,7 @@ describe('the household split\'s years read the same', () => {
  * whose plan's year 0 is 2024/25 and runs as committed (no later position recorded), so this tax year (2026/27) is the
  * plan's row 0. Pat's State Pension has been paid since 6 June 2026: by the plan's own count it starts in plan year
  * 2026 − 2024 = 2. Worked by hand for row 0 (today, 18 November 2026):
- *   State Pension        paid now: 230.25 × 52 = £11,973 counted (as the row already does)
+ *   State Pension        paid since 6 June: 11,973 × 303 ÷ 364 = £9,966.54 this tax year (7.36.0: its weeks, as the run counts)
  *   years until it       0 (it said 2 − 0 = 2, so the longevity ISA was levelled over two years: at most ISA ÷ 2 a year)
  */
 describe('a State Pension paid now is not years away', () => {
@@ -62,7 +62,9 @@ describe('a State Pension paid now is not years away', () => {
     const p = personProfile(pat, { now: NOW, years: 3 });
     expect(p.sp.startYear).toBe(2);
     expect(p.sp.paidNow).toBe(true);
-    expect(p.rows[0].sp).toBeCloseTo(11973, 6);
+    // (7.36.0, one clock) this tax year pays it from 6 June: its 303 days to 5 April, 11,973 × 303 ÷ 364 = £9,966.54, as the
+    // plan's own run and the Decision tool count it (it said the whole year)
+    expect(p.rows[0].sp).toBeCloseTo(11973 * 303 / 364, 6);
     expect(p.rows[0].yearsUntilSp).toBe(0);
     expect(p.rows[1].yearsUntilSp).toBe(0);
   });

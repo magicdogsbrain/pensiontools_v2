@@ -11,8 +11,7 @@
  * Pure: no storage, no DOM, no clock.
  */
 import { deriveTiming, planYearOf } from './PlanTiming.js';
-import { spSimConfigFromSettings } from '../utils/StatePensionUtils.js';
-import { withSpDay, spPlanYearsOf, bridgeAgeDefaultOf } from './StatePensionStart.js';
+import { withSpDay, spPlanYearsOf, bridgeAgeDefaultOf, spStartMonthOf } from './StatePensionStart.js';
 import { ladderMonthAdvice, ladderPosition, documentLadder, firstRungOf, startsOnOf } from './LadderPosition.js';
 import { ladderYearsFromYear0, planYearsOf, potsDayOf } from './PlanFromToday.js';
 import { CONTRACT_IDS } from './ContractWays.js';
@@ -38,9 +37,11 @@ export function strategyOverlayOf(decision, dateStr, { strategy, stressSettings,
   const planYearSigned = planYearOf(dateStr, timing.firstTaxYear);
   const planYear = Math.max(0, planYearSigned);
   // (F1c) the State Pension as the plan's test counts it: with no date saved, from its day (StatePensionStart.withSpDay)
+  // (7.36.0, one clock) on in the month it is first paid in and after (StatePensionStart.spStartMonthOf), never from the 6 April
+  // of the plan year it starts in: a month before its day says none
   const spS = withSpDay(settings);
-  const spCfg = spSimConfigFromSettings(spS);
-  const spOn = spCfg && planYear >= spCfg.spStartYear;
+  const spFrom = spStartMonthOf(settings);
+  const spOn = !!spFrom && String(dateStr).slice(0, 7) >= spFrom;
   const spAnnual = spOn ? (spS.spWeeklyAmount || 0) * 52 : 0;
   const total = (decision.sippDraw || 0);
   let floorMonthly = 0, floorLabel = '', note = '';
@@ -61,7 +62,7 @@ export function strategyOverlayOf(decision, dateStr, { strategy, stressSettings,
     if (total > 0 && floorMonthly > total) floorMonthly = total;
   }
   else if (st.id === 'floor-to-age') { const A = (params.floorToAge || 80) - startAge; if (planYear < A) { floorMonthly = total; floorLabel = 'this year\'s matured rung'; note = 'Bought by contract to ' + (params.floorToAge || 80) + '; nothing to sell this year.'; } else { note = 'Past the floor age: the reserve now pays — this is a Pots & Valves-style draw on what is left.'; } }
-  else if (st.id === 'bridge-and-engine') { const B = (params.bridgeAge || bridgeAgeDefaultOf({ startAge, spStartYear: spCfg ? spCfg.spStartYear : spPlanYearsOf(settings).startYear, durationYears: settings.duration })) - startAge; /* (F1d) none chosen: the plan's own State Pension age, as the run reads it */ const cy = params.cashYears ?? 3; if (planYear < B) { floorMonthly = total; floorLabel = planYear < cy ? 'the cash years bucket' : 'this year\'s matured rung'; note = 'Before the State Pension: ' + (planYear < cy ? 'the cash pays' : 'the rung that matured before this April pays') + ' — the engine is untouched.'; } else { note = 'Past the gilts: the State Pension is in payment and the engine pays the rest by a standing withdrawal from the world-equity fund. Nothing to re-buy, nothing to trigger.'; floorLabel = 'the engine'; } }
+  else if (st.id === 'bridge-and-engine') { const B = (params.bridgeAge || bridgeAgeDefaultOf({ startAge, spStartYear: spPlanYearsOf(settings).startYear, durationYears: settings.duration })) - startAge; /* (F1d) none chosen: the plan's own State Pension age, as the run reads it */ const cy = params.cashYears ?? 3; if (planYear < B) { floorMonthly = total; floorLabel = planYear < cy ? 'the cash years bucket' : 'this year\'s matured rung'; note = 'Before the State Pension: ' + (planYear < cy ? 'the cash pays' : 'the rung that matured before this April pays') + ' — the engine is untouched.'; } else { note = 'Past the gilts: the State Pension is in payment and the engine pays the rest by a standing withdrawal from the world-equity fund. Nothing to re-buy, nothing to trigger.'; floorLabel = 'the engine'; } }
   else if (st.id === 'buckets-in-order') { return null; }
   else if (st.id === 'floor-and-flex') { const ess = Math.max(0, (params.essentialsAnnual || 0) - spAnnual) / 12; floorMonthly = Math.min(total, ess); floorLabel = 'the essentials rung'; note = 'Essentials come from the rung; the rest of this month\'s draw is treats from the flex sleeve (sell units for it).'; }
   else if (st.id === 'ladder-and-ratchet') { const yrs = ladderYearsFromYear0(params.ladderYears, planYearsOf(settings.duration)); if (planYear < yrs) { floorMonthly = total; floorLabel = 'this year\'s matured rung'; note = 'Inside the ladder years: the rung pays; the equity sleeve is untouched unless the ratchet fires.'; } else { note = 'Beyond the base ladder: pay from a ratcheted rung if one was secured, otherwise from the sleeve.'; } }

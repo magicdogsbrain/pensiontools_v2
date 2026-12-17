@@ -125,20 +125,6 @@ export function firstYearPaymentsOf(settings, taxYear, fromPots) {
   return Math.min(n, m >= 4 ? 16 - m : 4 - m);
 }
 /**
- * The months of a part year 0 (`months` of them, fewer than 12, year0MonthsOf) the State Pension pays, in whole months as
- * the year's own months are counted: a State Pension already being paid in the first of them (its date in that month or
- * before, an earlier tax year included) pays every one; one that starts later in the year pays from its month to March; one
- * that starts after year 0 pays none. Null for a whole year 0 or no State Pension date: the tax-year share by days stays.
- * @param {string|Date|null} spStartDate  the plan's State Pension date ('YYYY-MM-DD', a local day)
- */
-export function year0SpMonthsOf(spStartDate, firstTaxYear, months) {
-  if (!(months > 0 && months < 12) || !spStartDate || !(+firstTaxYear > 0)) return null;
-  const d = spStartDate instanceof Date ? spStartDate : (() => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(spStartDate)); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; })();
-  if (!d || !Number.isFinite(d.getTime())) return null;
-  const at = (d.getFullYear() - +firstTaxYear) * 12 + d.getMonth() - 3;   // months from April of year 0 (April 0 … March 11)
-  return Math.max(0, Math.min(months, 12 - Math.max(at, 12 - months)));
-}
-/**
  * (F1b) Has work stopped by `now`, as the plan's timing reads it? A plan that has stopped (timing mode 'retired', or one with
  * no age), and a plan still to start whose stop month is this month or behind it (a person at the stop who has not yet said
  * so: `retired` still false). The lock's refusal says "when you stop" only while this is false (PlanCommit.lockFitOf).

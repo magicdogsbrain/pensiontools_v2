@@ -66,8 +66,16 @@ export function recompute(traceAt, answer) {
       const spRows = rows.filter((r) => r.statePension > 0);
       if (spRows.length) {
         const yearly = person.statePension.kind === 'forecast' ? person.statePension.yearly : person.statePension.kind === 'none' ? 0 : 241.3 * 52;
-        for (const r of spRows) if (Math.abs(r.statePension - (yearly / 12) * r.priceIndex) > 0.01) say(`${who} m${r.m}: State Pension ${r.statePension.toFixed(2)} ≠ ${((yearly / 12) * r.priceIndex).toFixed(2)}`);
-        const firstSp = spRows[0].m;
+        // (7.36.0, one clock) the year it starts in pays its share of that year (its weeks to the year's end), spread over the
+        // year's months as every engine spreads it: one share, at most a whole year, in each of that year's months
+        const firstSp = spRows[0].m, firstYear = Math.floor(firstSp / 12);
+        const shareOf = (r) => r.statePension / ((yearly / 12) * r.priceIndex);
+        const firstShare = shareOf(spRows[0]);
+        for (const r of spRows) {
+          const inFirst = Math.floor(r.m / 12) === firstYear;
+          if (inFirst && firstShare > 0 && firstShare <= 1 + 1e-9 && Math.abs(shareOf(r) - firstShare) < 1e-6) continue;
+          if (Math.abs(r.statePension - (yearly / 12) * r.priceIndex) > 0.01) say(`${who} m${r.m}: State Pension ${r.statePension.toFixed(2)} ≠ ${((yearly / 12) * r.priceIndex).toFixed(2)}`);
+        }
         for (const r of rows) if (r.m >= firstSp && r.statePension <= 0) say(`${who} m${r.m}: State Pension stops`);
       }
     }

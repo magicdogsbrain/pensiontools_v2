@@ -96,26 +96,26 @@
           "careful": {
             "monthly": 1330,
             "yearly": 15960,
-            "weighted": 0.953637578795664,
-            "fixedAge": 0.904
+            "weighted": 0.9520653657680377,
+            "fixedAge": 0.9
           },
           "balanced": {
             "monthly": 1380,
             "yearly": 16560,
-            "weighted": 0.9075145567012951,
-            "fixedAge": 0.815
+            "weighted": 0.9051767483623698,
+            "fixedAge": 0.814
           },
           "bold": {
             "monthly": 1510,
             "yearly": 18120,
-            "weighted": 0.7052010028613731,
-            "fixedAge": 0.522
+            "weighted": 0.7017473199227825,
+            "fixedAge": 0.519
           }
         },
         "chance": {
-          "weighted": 0.9075145567012951,
-          "fixedAge": 0.815,
-          "fails": 185,
+          "weighted": 0.9051767483623698,
+          "fixedAge": 0.814,
+          "fails": 186,
           "n": 1000,
           "planToAge": 99,
           "weightToAge": 104,
@@ -125,8 +125,8 @@
         "floorAge": 93,
         "left": {
           "age": 99,
-          "typical": 141666,
-          "best": 850305
+          "typical": 138786,
+          "best": 845099
         },
         "guaranteed": {
           "monthlyAfterTax": 1045.63
@@ -180,7 +180,7 @@
               }
             },
             "months": 384,
-            "waitMonths": 5,
+            "waitMonths": 6,
             "takeHome": 1380,
             "fromPension": 392.93,
             "fromSavings": 0,
@@ -212,10 +212,10 @@
         ],
         "take": {
           "perMonth": 1500,
-          "lasted": 0.542,
+          "lasted": 0.537,
           "runOutAge": 80,
           "covered": false,
-          "weighted": 0.7233079221770167,
+          "weighted": 0.7195079657007009,
           "verdict": "no",
           "phases": [
             {
@@ -266,7 +266,7 @@
                 }
               },
               "months": 384,
-              "waitMonths": 5,
+              "waitMonths": 6,
               "takeHome": 1500,
               "fromPension": 534.11,
               "fromSavings": 0,
@@ -707,7 +707,7 @@
           ],
           "bridge": {
             "id": "c.bridge",
-            "text": "From 58 to 67 all of it comes from your pot: 9 years, about £149,000 at today's prices. From 67 your State Pension pays £1,046 of it.",
+            "text": "From 58 to 67 all of it comes from your pot: 9 years and 1 month, about £150,000 at today's prices. From 67 your State Pension pays £1,046 of it.",
             "parts": [
               "From ",
               {
@@ -726,9 +726,14 @@
                 "fixed": "9"
               },
               " years",
+              " and ",
+              {
+                "fixed": "1"
+              },
+              " month",
               ", about ",
               {
-                "fixed": "£149,000"
+                "fixed": "£150,000"
               },
               " at today's prices. ",
               "From ",
@@ -867,7 +872,7 @@
           },
           "left": {
             "id": "c.left",
-            "text": "If you live to 99, what is typically left then is £142,000 at today's prices. In the best 1 in 10 futures it is £850,000 or more.",
+            "text": "If you live to 99, what is typically left then is £139,000 at today's prices. In the best 1 in 10 futures it is £845,000 or more.",
             "parts": [
               "If you live to ",
               {
@@ -875,7 +880,7 @@
               },
               ", what is typically left then is ",
               {
-                "fixed": "£142,000"
+                "fixed": "£139,000"
               },
               " at today's prices. In the best ",
               {
@@ -887,7 +892,7 @@
               },
               " futures it is ",
               {
-                "fixed": "£850,000"
+                "fixed": "£845,000"
               },
               " or more."
             ]
@@ -1009,7 +1014,7 @@
           },
           "takeBridge": {
             "id": "c.take.bridge",
-            "text": "From 58 to 67 all of it comes from your pot: 9 years, about £162,000 at today's prices. From 67 your State Pension pays £1,046 of it.",
+            "text": "From 58 to 67 all of it comes from your pot: 9 years and 1 month, about £164,000 at today's prices. From 67 your State Pension pays £1,046 of it.",
             "parts": [
               "From ",
               {
@@ -1028,9 +1033,14 @@
                 "fixed": "9"
               },
               " years",
+              " and ",
+              {
+                "fixed": "1"
+              },
+              " month",
               ", about ",
               {
-                "fixed": "£162,000"
+                "fixed": "£164,000"
               },
               " at today's prices. ",
               "From ",
@@ -1243,7 +1253,7 @@
           },
           "takeLeft": {
             "id": "c.take.left",
-            "text": "If you live to 99, what is typically left then is £16,000 at today's prices. In the best 1 in 10 futures it is £531,000 or more.",
+            "text": "If you live to 99, what is typically left then is £16,000 at today's prices. In the best 1 in 10 futures it is £526,000 or more.",
             "parts": [
               "If you live to ",
               {
@@ -1263,7 +1273,7 @@
               },
               " futures it is ",
               {
-                "fixed": "£531,000"
+                "fixed": "£526,000"
               },
               " or more."
             ]

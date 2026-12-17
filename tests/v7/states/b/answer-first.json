@@ -164,18 +164,18 @@
         "level": "balanced",
         "levels": {
           "careful": {
-            "pot": 535000
+            "pot": 536000
           },
           "balanced": {
-            "pot": 475000,
-            "payIn": 2530,
+            "pot": 476000,
+            "payIn": 2540,
             "byPerson": [
               {
                 "who": "you",
-                "pot": 475000
+                "pot": 476000
               }
             ],
-            "weighted": 0.9015256276447325,
+            "weighted": 0.9019999267160892,
             "fixedAge": 0.78,
             "potFixedAge": 0.78
           },
@@ -185,7 +185,7 @@
         },
         "already": false,
         "chance": {
-          "weighted": 0.2848627796862274,
+          "weighted": 0.2833705586753785,
           "fixedAge": 0.12,
           "fails": 88,
           "n": 100,
@@ -202,7 +202,7 @@
             "only": true,
             "count": 1
           },
-          "weighted": 0.2848627796862274
+          "weighted": 0.2833705586753785
         },
         "income": {
           "bad": 1410
@@ -233,23 +233,23 @@
           "level": "balanced",
           "closeNow": false,
           "atLevel": {
-            "payIn": 2530,
-            "extra": 1830,
+            "payIn": 2540,
+            "extra": 1840,
             "savingsIn": null,
-            "own": 2280,
+            "own": 2290,
             "employer": 250,
-            "takeHome": 1824,
+            "takeHome": 1832,
             "parts": [
               {
                 "who": "you",
-                "payIn": 2530,
-                "own": 2280,
+                "payIn": 2540,
+                "own": 2290,
                 "employer": 250,
                 "atStop": {
                   "pension": {
-                    "careful": 394284,
-                    "middling": 511186,
-                    "good": 641142
+                    "careful": 395415,
+                    "middling": 512580,
+                    "good": 642789
                   },
                   "savings": {
                     "careful": 0,
@@ -268,11 +268,11 @@
             },
             "verdict": "yes",
             "runOutAge": 92,
-            "weighted": 0.9015256276447325,
+            "weighted": 0.9019999267160892,
             "potAtStop": {
-              "careful": 394284,
-              "middling": 511186,
-              "good": 641142
+              "careful": 395415,
+              "middling": 512580,
+              "good": 642789
             }
           }
         },
@@ -280,8 +280,8 @@
           "now": 700,
           "own": 450,
           "employer": 250,
-          "needed": 2530,
-          "extra": 1830,
+          "needed": 2540,
+          "extra": 1840,
           "outside": null,
           "savingsNow": 0
         },
@@ -292,12 +292,12 @@
             "good": 339245
           },
           "needed": {
-            "careful": 394284,
-            "middling": 511186,
-            "good": 641142
+            "careful": 395415,
+            "middling": 512580,
+            "good": 642789
           }
         },
-        "short": 283824,
+        "short": 284824,
         "monthlyIfShort": 1410,
         "wholeLife": {
           "lasted": 0.12,
@@ -307,7 +307,7 @@
             "count": 1
           },
           "runOutAge": 70,
-          "weighted": 0.2848627796862274
+          "weighted": 0.2833705586753785
         },
         "outside": null,
         "levers": {
@@ -317,20 +317,20 @@
             "weighted": 0.9185385480802506
           },
           "payMore": {
-            "payIn": 2530,
+            "payIn": 2540,
             "savingsIn": null,
             "lasted": 0.78,
-            "weighted": 0.9015256276447325
+            "weighted": 0.9019999267160892
           },
           "spendLess": {
             "spend": 1410,
             "lasted": 0.8,
-            "weighted": 0.9048051947262138
+            "weighted": 0.9027551093604416
           },
           "oneOff": {
-            "amount": 202000,
+            "amount": 203000,
             "lasted": 0.81,
-            "weighted": 0.900497306631878,
+            "weighted": 0.9011612249631434,
             "overAllowance": true,
             "over": [
               "you"
@@ -340,15 +340,15 @@
           },
           "moreRisk": {
             "level": "adventurous",
-            "payIn": 2480,
+            "payIn": 2490,
             "lasted": 0.78,
             "weighted": 0.9005277247261256,
             "helps": true
           },
           "accept": {
             "lasted": 0.12,
-            "weighted": 0.2848627796862274,
-            "short": 283824,
+            "weighted": 0.2833705586753785,
+            "short": 284824,
             "monthlyIfShort": 1410
           }
         },
@@ -418,7 +418,7 @@
               }
             },
             "months": 396,
-            "waitMonths": 5,
+            "waitMonths": 6,
             "takeHome": 2000,
             "fromPension": 1122.35,
             "fromSavings": 0,
@@ -797,7 +797,7 @@
         "sentences": {
           "head": {
             "id": "b.head",
-            "text": "About £475,000 by age 60",
+            "text": "About £476,000 by age 60",
             "parts": [
               "About ",
               {
@@ -851,7 +851,7 @@
           },
           "line": {
             "id": "b.line",
-            "text": "At Balanced, to spend £2,000 a month from 60, you would want a pot of about £475,000 by then (Careful £535,000, Bold £372,000). Counting how long people your age live, with exactly that at 60 the money lasts as long as you do 18 times in 20.",
+            "text": "At Balanced, to spend £2,000 a month from 60, you would want a pot of about £476,000 by then (Careful £536,000, Bold £372,000). Counting how long people your age live, with exactly that at 60 the money lasts as long as you do 18 times in 20.",
             "parts": [
               "At ",
               "Balanced",
@@ -978,7 +978,7 @@
           },
           "payInHead": {
             "id": "b.payIn.head",
-            "text": "About £2,530 a month into your pension",
+            "text": "About £2,540 a month into your pension",
             "parts": [
               "About ",
               {
@@ -1009,7 +1009,7 @@
           },
           "payInLine": {
             "id": "b.payIn.line",
-            "text": "Paying in about £2,530 a month and then spending £2,000 a month, your money lasts as long as you do 18 times in 20. That is £1,830 a month more than now.",
+            "text": "Paying in about £2,540 a month and then spending £2,000 a month, your money lasts as long as you do 18 times in 20. That is £1,840 a month more than now.",
             "parts": [
               "Paying in about ",
               {
@@ -1043,7 +1043,7 @@
           },
           "payInBad": {
             "id": "b.payIn.bad",
-            "text": "In a bad case (the worst 1 in 10), £2,530 a month gets your pension to about £394,000 by 60. In a middling case it reaches £511,000.",
+            "text": "In a bad case (the worst 1 in 10), £2,540 a month gets your pension to about £395,000 by 60. In a middling case it reaches £513,000.",
             "parts": [
               "In a bad case (the worst ",
               {
@@ -1135,7 +1135,7 @@
           },
           "potsNeeded": {
             "id": "b.pots.needed",
-            "text": "Paying in £2,530 a month: £394,000 in a bad case, £511,000 in a middling case, £641,000 in a good case.",
+            "text": "Paying in £2,540 a month: £395,000 in a bad case, £513,000 in a middling case, £643,000 in a good case.",
             "parts": [
               "Paying in ",
               {
@@ -1231,7 +1231,7 @@
             },
             "payMore": {
               "id": "b.lever.payMore",
-              "text": "Pay in £2,530 a month: your money lasts as long as you do 18 times in 20.",
+              "text": "Pay in £2,540 a month: your money lasts as long as you do 18 times in 20.",
               "parts": [
                 "Pay in ",
                 {
@@ -1291,7 +1291,7 @@
             },
             "oneOff": {
               "id": "b.lever.oneOff",
-              "text": "Put £202,000 into your pension now (what lands, with the tax the government adds back) and keep paying in as now: your money lasts as long as you do 18 times in 20. With what goes in now, that is more than £60,000 in one year: the most that gets the tax the government adds back (less for the highest earners). Allowance not used in the three years before can add to it; that is not counted here.",
+              "text": "Put £203,000 into your pension now (what lands, with the tax the government adds back) and keep paying in as now: your money lasts as long as you do 18 times in 20. With what goes in now, that is more than £60,000 in one year: the most that gets the tax the government adds back (less for the highest earners). Allowance not used in the three years before can add to it; that is not counted here.",
               "parts": [
                 "Put ",
                 {
@@ -1323,7 +1323,7 @@
             },
             "moreRisk": {
               "id": "b.lever.moreRisk",
-              "text": "More risk while saving, about two thirds in shares: paying in £2,480 a month, your money lasts as long as you do 18 times in 20.",
+              "text": "More risk while saving, about two thirds in shares: paying in £2,490 a month, your money lasts as long as you do 18 times in 20.",
               "parts": [
                 "More risk while saving, ",
                 "about two thirds in shares",
@@ -1421,7 +1421,7 @@
             },
             "payMoreFixed": {
               "id": "b.lever.payMore.fixed",
-              "text": "Paying in £2,530 a month from now: if you live to 100, the money lasts that long in 16 of 20 futures we tried.",
+              "text": "Paying in £2,540 a month from now: if you live to 100, the money lasts that long in 16 of 20 futures we tried.",
               "parts": [
                 "Paying in ",
                 {
@@ -1474,7 +1474,7 @@
             },
             "oneOffFixed": {
               "id": "b.lever.oneOff.fixed",
-              "text": "With £202,000 put in now: if you live to 100, the money lasts that long in 16 of 20 futures we tried.",
+              "text": "With £203,000 put in now: if you live to 100, the money lasts that long in 16 of 20 futures we tried.",
               "parts": [
                 "With ",
                 {
@@ -1521,7 +1521,7 @@
             },
             "moreRiskFixed": {
               "id": "b.lever.moreRisk.fixed",
-              "text": "With more risk, paying in £2,480 a month: if you live to 100, the money lasts that long in 16 of 20 futures we tried.",
+              "text": "With more risk, paying in £2,490 a month: if you live to 100, the money lasts that long in 16 of 20 futures we tried.",
               "parts": [
                 "With more risk, paying in ",
                 {
@@ -1622,7 +1622,7 @@
           },
           "verdictEnough": {
             "id": "b.verdict.enough.no",
-            "text": "£2,530 a month going into your pension (about £1,824 from your take-home pay) would put you on course, which is Balanced: 18 times in 20.",
+            "text": "£2,540 a month going into your pension (about £1,832 from your take-home pay) would put you on course, which is Balanced: 18 times in 20.",
             "parts": [
               {
                 "key": "enough.atLevel.payIn",
@@ -1732,7 +1732,7 @@
           },
           "enoughHead": {
             "id": "b.enough.head",
-            "text": "To be on course: £2,530 a month into your pension (about £1,824 a month from your take-home pay)",
+            "text": "To be on course: £2,540 a month into your pension (about £1,832 a month from your take-home pay)",
             "parts": [
               "To be on course: ",
               {
@@ -1754,7 +1754,7 @@
           },
           "enoughLine": {
             "id": "b.enough.line",
-            "text": "£2,280 from you with the tax added back (about £1,824 from your take-home pay) and your employer's £250 as now, from now until you stop at 60, going up with prices. Counting how long people your age live, your money lasts as long as you do 18 times in 20. That is £1,830 a month more than now.",
+            "text": "£2,290 from you with the tax added back (about £1,832 from your take-home pay) and your employer's £250 as now, from now until you stop at 60, going up with prices. Counting how long people your age live, your money lasts as long as you do 18 times in 20. That is £1,840 a month more than now.",
             "parts": [
               {
                 "key": "enough.atLevel.own",
@@ -1864,7 +1864,7 @@
           },
           "enoughFixed": {
             "id": "b.enough.fixed",
-            "text": "Paying in £2,530 a month: if you live to 100, the money lasts that long in 16 of 20 futures we tried.",
+            "text": "Paying in £2,540 a month: if you live to 100, the money lasts that long in 16 of 20 futures we tried.",
             "parts": [
               "Paying in ",
               {

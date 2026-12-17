@@ -33,7 +33,7 @@ import { validateHousehold, firstOpenAge } from '../shared/household.js';
 import { historyEnd, historyStartYear } from '../shared/futures.js';
 import { bandIndexes, STEP } from '../shared/band.js';
 import { outOfTen } from '../shared/format.js';
-import { agesToShow, spendLevelAMonth, handOverToC, askedAbout, stopYearsOf, shapeOfInputs } from '../shared/schemaParts.js';
+import { agesToShow, spendLevelAMonth, handOverToC, askedAbout, stopYearsOf, shapeOfInputs, planSpAgeOf } from '../shared/schemaParts.js';
 import { livesList } from '../shared/lives.js';
 import { savingRows } from '../shared/saving.js';
 import { stopAtPlan, createStopRunner, verdictAt, bandAt, phasesAt, coverAt, leftAtStop, weighingPlansOf, coversGapOf } from '../shared/stopAt.js';
@@ -161,7 +161,8 @@ const ownOf = (sp) => Object.fromEntries(sp.stops.map((s) => [s.who, s.S]));
  * spending shape, no pension at the stop or one still closed there, and the test devices env.mix and env.householdRoute.
  */
 function onPlanPath(inputs, household, sp, env) {
-  if (!(env.planPath && typeof env.planPath.planCaseOf === 'function') || env.mix || env.householdRoute) return false;
+  // (7.36.0, one clock) a saved plan's own mix, env.mix beside env.fromPlan, is the plan's: its drawing years are the plan itself
+  if (!(env.planPath && typeof env.planPath.planCaseOf === 'function') || (env.mix && !env.fromPlan) || env.householdRoute) return false;
   if (inputs.household === 'couple' || askedAbout(inputs) === 'partner' || household.shape) return false;
   // (a pension at the stop, in the middle of the lives: a kept plan with none draws its target untaxed from savings alone,
   // so it is no plan to put the pension the searches try into)
@@ -213,7 +214,11 @@ export function stopPlanOf(ins, env, age, lives) {
     const pc = env.planPath.coupleCaseOf('a', ins, env, { lives: longer, phasesAt: (H) => phasesAt(sp, H), H0: spendAYearOf(ins), saver: keptSaverOf(sp, age, ins, env), coversGap: coversGapOf(sp.plan) });
     return { sp: { ...sp, plan: env.planPath.coupleWordsOf(sp.plan, pc), couple: pc }, pc };
   }
-  const pc = onPlanPath(ins, household, sp, env) ? env.planPath.planCaseOf('a', ins, env, { lives, saver: keptSaverOf(sp, age, ins, env) }) : null;
+  // (7.36.0, one clock) a saved plan read as A (env.fromPlan: "When could I retire?", the four numbers' stop question): its
+  // drawing years are that plan's own at this stop (keep/planPath.js planAtStop), as B's are, so every row counts the plan's
+  // own State Pension day, its first year's share and the rest of the plan's figures, never a plan written afresh
+  const planAt = env.fromPlan && typeof env.planPath?.planAtStop === 'function' ? (H) => env.planPath.planAtStop(env.fromPlan, age, H, env.today) : null;
+  const pc = onPlanPath(ins, household, sp, env) ? env.planPath.planCaseOf('a', ins, env, { lives, saver: keptSaverOf(sp, age, ins, env), ...(planAt ? { planAt } : {}) }) : null;
   if (pc) sp.kept = pc;
   return { sp, pc };
 }
@@ -637,6 +642,10 @@ export function answerA(inputs, env) {
     ages: rows,
     earliest,
     pensionOpens: opensOf(ins, env.today, sc.own),
+    // (7.36.0, one clock) each person's State Pension age as this answer counted it (a saved plan's own, else the law's for
+    // their age, in years and months): the words say this one, never a whole year worked out again
+    // (only for a saved plan read as A, env.statePensionAge: without one the words read the law's for the age, as before)
+    ...(planSpAgeOf(env) ? { statePensionAges: Object.fromEntries(named.household.people.map((p) => [p.who, { years: p.statePension.startAge.years, months: p.statePension.startAge.months || 0 }])) } : {}),
     gapYears: shown.gapYears,
     // (a shape: year by year, so a fall or a rise inside a stretch is counted as it is)
     savingsNeeded: plan.apart ? savingsNeededOf(yearly || shown.phases, plan.startAge + checkYearOf(plan)) : savingsNeededOf(yearly || shown.phases),

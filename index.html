@@ -4308,7 +4308,7 @@
     import { emptyHoldings, normaliseHoldings, linesFromTaggedFunds, holdingsSummary, stampHoldings, holdingsWith } from './src/services/HoldingsRecord.js';
     import { switchStrategy, cleanParams, activeParams, sortLegacyParams } from './src/services/StrategyState.js';
     import { switchPatch, restoredParamsFor, dialParams } from './src/services/PlanCommit.js';   // the strategy switch as one pure patch (6.40.0)
-    import { compareAll, ladderYearsOfPlan, rankedWays, wayCostOf } from './src/strategies/compareRunner.js'; import { FACT, factId } from './src/reading/facts.js'; import { LOCK_WORDS, labelOf } from './src/reading/labels.js'; import { dayWords } from './src/answers/plan/dates.js'; import { wayFactIds, wayFiguresOf, wayNameOf, wayReasonOf, wayCannotText, boughtWhenOf, BOUGHT_WORDS } from './src/reading/ways.js';   // the nine ways through the one test, one loop (6.40.0); the Compare allocations cells (6.41.0)
+    import { compareAll, ladderYearsOfPlan, rankedWays, wayCostOf, drawNetOfPlan, essentialsNetOfPlan } from './src/strategies/compareRunner.js'; import { FACT, factId } from './src/reading/facts.js'; import { LOCK_WORDS, labelOf } from './src/reading/labels.js'; import { dayWords } from './src/answers/plan/dates.js'; import { wayFactIds, wayFiguresOf, wayNameOf, wayReasonOf, wayCannotText, boughtWhenOf, BOUGHT_WORDS } from './src/reading/ways.js';   // the nine ways through the one test, one loop (6.40.0); the Compare allocations cells (6.41.0)
     import { rotationBlock, rotationMarket, sellTicketRows } from './src/services/RotationStatus.js';
     import { loadMarket, marketStamp, marketLabel } from './src/reading/market.js'; import { marketFolderOf } from './src/reading/marketPlain.js'; import { LAYOUT } from './src/appLayout.js';
     import { enterGuestMode, isGuest, leaveGuestMode, clearGuestData } from './src/firebase/index.js';
@@ -5685,19 +5685,11 @@
       // the one builder of the engine's plan (src/reading/gather.js), on the page's one clock, as both views' workers build it
       return enginePlanOf({ settings, essentialsAnnual: essentialsOverride, now: todayOf().toISOString() });
     }
-    // The worker returns results through structured clone, which STRIPS the function-valued
-    // config fields (floorDraw, drawNetOfSp, amountAt). Rebuild the per-year draw from the plan's
-    // plain data — same formulas as compareRunner — so the example ladders render on both paths.
-    function drawNetFromPlan(p) {
-      const prm = p.params || {};
-      const base = prm.drawAnnual > 0 ? prm.drawAnnual : p.targetAnnual;
-      const sched = Array.isArray(p.targetSchedule) && p.targetSchedule.length ? p.targetSchedule : null;
-      const amountAt = (k) => (sched ? (sched[Math.min(k - 1, sched.length - 1)] ?? base) : base);
-      return (k) => Math.max(0, amountAt(k) - (k > (p.spStartYear ?? Infinity) ? (p.spAnnual || 0) : 0));
-    }
-    function essentialsDrawFromPlan(p) {
-      return (k) => Math.max(0, (p.essentialsAnnual || 0) - (k > (p.spStartYear ?? Infinity) ? (p.spAnnual || 0) : 0));
-    }
+    // The worker returns results through structured clone, which STRIPS the function-valued config fields (floorDraw,
+    // drawNetOfSp, amountAt). (7.36.0, one clock) The per-year draw is rebuilt from the plan's plain data by compareRunner's
+    // own readers (drawNetOfPlan, essentialsNetOfPlan: the State Pension in each year's months, its first year's share)
+    function drawNetFromPlan(p) { return drawNetOfPlan(p); }
+    function essentialsDrawFromPlan(p) { return essentialsNetOfPlan(p); }
 
     function exampleLadderHtml(rungYears, drawForYear, caption, p) { const yields = ladderYieldsOf({}); if (p && Number.isFinite(p.ladderYield)) { yields.real = p.ladderYield; yields.realFrom = p.ladderYieldFrom || 'plan'; } return exampleScheduleHtml(rungYears.map((k) => ({ yearsAway: k, amount: drawForYear(k) })), { y: yields.real, yields, caption: 'A ladder is not necessarily the best strategy; ' + (caption || '') }); }
     function giltOrderSheetHtml(plan, opts = {}) {

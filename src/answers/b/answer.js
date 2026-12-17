@@ -65,6 +65,7 @@ import { shapeOfAnswer, markShapeMoves } from '../shared/shapeAnswer.js';
 import { toHousehold, payInOf } from './toHousehold.js';
 import { sentencesFor, assumedFor, warningsFor, finishTexts, weighWords } from './sentences.js';
 import { enoughOf, oneOffSum, reachOf } from './enough.js';
+import { spAgeWords } from '../../services/StatePensionStart.js';
 
 const UNITS = { money: 'todays-prices', tax: 'after-tax', period: 'month', who: 'household' };
 const RISKS = ['cautious', 'balanced', 'adventurous'];
@@ -910,8 +911,9 @@ export function answerB(inputs, env) {
         // (F1d) the plan's own age in years and months where it has months: the age Settings and the plan's test say, never
         // the whole year after it the engine's yearly grid counts from
         ...(who === 'you' && env && env.statePensionAge && typeof env.statePensionAge.words === 'string' && env.statePensionAge.words && person.statePension.amount > 0 ? { spAgeWords: env.statePensionAge.words }   // (7.36.0) a saved date: its age on the day
-          : who === 'you' && env && env.statePensionAge && env.statePensionAge.months > 0 && person.statePension.amount > 0 ? { spAgeWords: env.statePensionAge.years + ' and ' + env.statePensionAge.months + (env.statePensionAge.months === 1 ? ' month' : ' months') } : {}),
-        spPaidAtStop: person.statePension.amount > 0 && person.statePension.startAge <= atStop,
+          // (7.36.0, one clock) the age in years and months as the run counted it (toEngine.js: StatePensionStart.spOnAgeGrid)
+          : person.statePension.amount > 0 && person.statePension.startMonths > 0 ? { spAgeWords: spAgeWords(person.statePension.startAge, person.statePension.startMonths) } : {}),
+        spPaidAtStop: person.statePension.amount > 0 && person.statePension.startAge * 12 + (person.statePension.startMonths || 0) <= atStop * 12,
         fs: fs.length > 0, fsAge: fs.length ? fs[0].startAge : null, fsPaidAtStop: fs.length > 0 && fs[0].startAge <= atStop,
         fsDefault: used.includes(who + '.finalSalary.has'), potDefault: used.includes(who + '.pot'),
         closedUntil: lock ? lock.untilAge : null,
@@ -935,7 +937,7 @@ export function answerB(inputs, env) {
     accessRises: whos.some((w) => accessRiseAffects(inp[w].age, env.today, inp[w].age + own[w])),
     // a partner past their State Pension age, their stop not given: most likely stopped already (said so)
     // (the State Pension age is the household plan's fact, as one person's: a couple's words plan holds when their plan pays it)
-    partnerRetired: couple && S > 0 && (plan.full || plan).people[1].statePension.startAge <= inp.partner.age && !inp.partner.stop,
+    partnerRetired: couple && S > 0 && (plan.full || plan).people[1].statePension.startAge * 12 + ((plan.full || plan).people[1].statePension.startMonths || 0) <= inp.partner.age * 12 && !inp.partner.stop,
     asked: partnerAsked ? 'partner' : 'you',
     // couples apart (shared/apart.js): who pays in, a pension paid to the one still working, money into drawdown before
     // 6 April 2028

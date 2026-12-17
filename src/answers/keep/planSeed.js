@@ -40,8 +40,9 @@ import { toHousehold as toHouseholdB } from '../b/toHousehold.js';
 import { toHousehold as toHouseholdD } from '../d/toHousehold.js';
 import { stopsOf } from '../shared/household.js';
 import { payInParts } from '../shared/schemaParts.js';
-import { firstAccessAge, addYears, RULES, LEVEL_DEFAULT } from '../shared/rules.js';
+import { firstAccessAge, RULES, LEVEL_DEFAULT } from '../shared/rules.js';
 import { OLDEST_PLAN_AGE } from '../../services/AgeConvention.js';
+import { spKeptDayOf } from '../../services/StatePensionStart.js';
 import { shownOf } from '../shared/levels.js';
 import { suggestedPlanName, checkPlanName } from '../shared/planName.js';
 import { checkSheet, sheetForSeed } from './budgetSheet.js';
@@ -278,9 +279,10 @@ function personOf({ source, result, today, who, index, stop, years, household, c
     : { careful: todayValue, middling: todayValue });
 
   const sp = hp.statePension || { amountPerYear: 0, startAge: { years: 0, months: 0 } };
-  const spAge = sp.startAge.years + (sp.startAge.months > 0 ? 1 : 0);
+  // (7.36.0, one clock) the date and age the kept plan holds, from the hub (StatePensionStart.spKeptDayOf: a birthday, as
+  // the plan reckons its ages from it)
   const statePension = sp.amountPerYear > 0
-    ? { yearly: round2(sp.amountPerYear), fromAge: spAge, fromDate: addYears(today, spAge - ageToday) }
+    ? { yearly: round2(sp.amountPerYear), ...spKeptDayOf(sp.startAge, { ageToday, today }) }
     : null;
 
   const fs = raw.finalSalary && raw.finalSalary.has ? raw.finalSalary : null;

@@ -40,7 +40,7 @@
 import { isIsaGrowth } from '../../services/IsaGrowth.js';
 import { expandHousehold } from '../shared/household.js';
 import { fullStatePensionYearly, RULES } from '../shared/rules.js';
-import { askedAbout, stopYearsOf, stopWorksOf, savingsInShares, untilBothStopOf, shapeOfInputs, spendLevelAMonth, payInParts } from '../shared/schemaParts.js';
+import { askedAbout, stopYearsOf, stopWorksOf, savingsInShares, untilBothStopOf, shapeOfInputs, spendLevelAMonth, payInParts, planSpAgeOf } from '../shared/schemaParts.js';
 
 /** What lands in `who`'s pension each month, as given — one figure, two parts, or a share of pay (payInParts, the one reader). */
 export function payInOf(p) {
@@ -76,8 +76,7 @@ export function toHousehold(inputs, env, stopAge) {
   // (7.16.0, "what matters most": env.statePensionLater) every State Pension that many whole years later; none when not asked
   const later = env && Number.isFinite(env.statePensionLater) ? env.statePensionLater : 0;
   // (F1c) a saved plan read as B (answers/plan/saverInputs.js): the plan's own State Pension age, never worked out again
-  const spAge = env && env.statePensionAge && Number.isFinite(env.statePensionAge.years) && env.statePensionAge.years > 0
-    ? { years: Math.round(env.statePensionAge.years), months: Number.isFinite(env.statePensionAge.months) && env.statePensionAge.months > 0 ? Math.round(env.statePensionAge.months) : 0 } : null;
+  const spAge = planSpAgeOf(env);
   const people = [person('you', you, stopWork[0], shares[0], later, spAge)];
   if (couple) people.push(person('partner', inputs.partner, stopWork[1], shares[1], later));
   const spending = inputs.spend.kind === 'level'

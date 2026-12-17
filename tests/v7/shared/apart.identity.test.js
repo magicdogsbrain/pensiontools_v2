@@ -82,6 +82,14 @@ const saverArb = fc.record({
  */
 const noChoice = (h) => { const { isaGrowth, ...rest } = h; void isaGrowth; return rest; };
 
+/**
+ * (7.36.0, one clock) A household in which someone's State Pension age has months (66 and 6 months, 67 and 6 months): the
+ * answers now start it in the year its day falls in with that year's share by its weeks (StatePensionStart.spOnAgeGrid),
+ * where 6.19.0 rounded the months up to the next whole year — a change of its own, held in tests/oneClock/spStart.test.js.
+ * The identity here is the code of stopping apart, so it compares only households whose State Pension ages are whole years.
+ */
+const wholeSpAges = (h) => h.people.every((p) => !(p.statePension && p.statePension.startAge && p.statePension.startAge.months > 0));
+
 /** Same-year households made by A's and B's own mappings from random inputs (the new questions answered or not). */
 function questionHouseholds(count) {
   const out = [];
@@ -89,7 +97,7 @@ function questionHouseholds(count) {
     for (const inputs of fc.sample(arbitraryInputs(schema, TEST_ENV), { seed: SEED, numRuns: count })) {
       let h;
       try { h = noChoice(map(inputs, TEST_ENV).household); } catch { continue; }
-      if (sameYear(h) && live.validateHousehold(h, TODAY).length === 0) out.push(h);
+      if (sameYear(h) && wholeSpAges(h) && live.validateHousehold(h, TODAY).length === 0) out.push(h);
     }
   }
   return out;
@@ -150,7 +158,7 @@ describe('I4 and I9: a same-year household through the new code is 6.19.0\'s, bi
     const env = { ...TEST_ENV, futures: 8 };
     let couples = 0, singles = 0, locked = 0;
     for (const h of fc.sample(saverArb, { seed: SEED, numRuns: 60 })) {
-      if (live.validateHousehold(h, TODAY).length) continue;
+      if (live.validateHousehold(h, TODAY).length || !wholeSpAges(h)) continue;
       const sp = compareStop(h, env);
       if (h.people.length > 1) couples++; else singles++;
       if (sp.plan.lockedUntil.length) locked++;
@@ -167,7 +175,7 @@ describe('I4 and I9: a same-year household through the new code is 6.19.0\'s, bi
       saver({ age: 50, pot: 50_000, isa: 80_000, payIn: 400, stopAge: 55, charge: 0 }),
       saver({ age: 40, pot: 200_000, payIn: 800, stopAge: 60, partner: { age: 42, pot: 60_000, payIn: 300 } }),
       saver({ age: 52, pot: 300_000, isa: 20_000, payIn: 300, stopAge: 54, partner: { age: 49, pot: 100_000, isa: 40_000, payIn: 500 }, charge: 0.005 })
-    ]) compareStop(h, env, { deep: true });
+    ].filter(wholeSpAges)) compareStop(h, env, { deep: true });
   }, 120_000);
 
   it('households from A\'s and B\'s own mappings (random inputs, the new questions answered or not), whenever the two stop in the same year', () => {
@@ -195,7 +203,7 @@ describe('I4 and I9: a same-year household through the new code is 6.19.0\'s, bi
       const checked = checkInputs(SCHEMA_C, inputs, env);
       if (!checked.ok) continue;
       const household = noChoice(toHouseholdC(checked.inputs, env).household);
-      if (!sameYear(household)) continue;
+      if (!sameYear(household) || !wholeSpAges(household)) continue;
       const a = live.enginePlan(household, env);
       const b = frozenEngine.enginePlan(household, env);
       expect(same(a, b)).toBe(true);

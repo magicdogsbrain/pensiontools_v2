@@ -48,7 +48,8 @@ describe('1. "Are you paying in enough?" counts the months to the stop, as the p
     const r = await both(pat(), KEPT_ON);
     expect(r.months).toBe(36);
     expect(r.saver).toEqual(r.test);
-    expect(r.saver).toEqual({ lasted: 24, weighted: 0.7305811529513448 });
+    // (7.36.0, one clock: the State Pension's first tax year by its weeks; 0.7305811529513448 on the months' count)
+    expect(r.saver).toEqual({ lasted: 24, weighted: 0.7269470004364849 });
   }, 120000);
 
   it('the saving kernel at a count of months is the saving years at those months, life by life', () => {

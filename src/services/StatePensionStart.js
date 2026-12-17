@@ -49,7 +49,9 @@
  */
 import { bornFromAge, statePensionAge } from '../answers/shared/household.js';
 import { addYears } from '../answers/shared/rules.js';
-import { parseStatePensionDate, spSimConfigFromSettings, spTaxYearFirstRatio } from '../utils/StatePensionUtils.js';
+import { parseStatePensionDate, spSimConfigFromSettings, spTaxYearFirstRatio, spShareOfYear } from '../utils/StatePensionUtils.js';
+// (7.36.0, one clock) the one count of a first year's share, for every reader that imports the State Pension's hub
+export { spShareOfYear, spTaxYearFirstRatio } from '../utils/StatePensionUtils.js';
 
 /** The age the planner counted the State Pension from before a recorded age could tell the law's (and still does without one). */
 export const USUAL_SP_AGE = 67;
@@ -98,6 +100,55 @@ export function addMonthsIso(iso, n) {
   const Y = Math.floor(t / 12), M = t - Y * 12 + 1;
   const last = new Date(Date.UTC(Y, M, 0)).getUTCDate();
   return String(Y).padStart(4, '0') + '-' + pad(M) + '-' + pad(Math.min(d, last));
+}
+
+/**
+ * (7.36.0, one clock) The State Pension age as the law stands for a person known by age alone on `today` (the birthday taken
+ * as today, lawSpAgeOf): { years, months, words, at, firstWholeAge } — `at` the age in years with its months as a fraction
+ * (for "is it paid by then?"), `firstWholeAge` the first whole age it is being paid at (66 and 9 months: 67). Every quick
+ * answer reads this, never a whole-year rounding of its own. null without an age or a day.
+ */
+export function spLawOf(age, today) {
+  const law = lawSpAgeOf(age, today);
+  if (!law) return null;
+  return { years: law.years, months: law.months, words: spAgeWords(law.years, law.months), at: law.years + law.months / 12, firstWholeAge: law.years + (law.months > 0 ? 1 : 0) };
+}
+
+/**
+ * (7.36.0, one clock) A State Pension on the quick answers' grid of whole years counted from a birthday (a person known by
+ * age, the birthday taken as `today`): its start age { years, months } read as the year of the run it starts in and that
+ * year's share, counted the one way (spShareOfYear: its weeks from its day to the year's last day over 52).
+ *   → { startAge (the age it starts at, whole years), months, words, startYear (from the run's start, never before it), share,
+ *       inPayment (paid already when the run starts: every year whole) }
+ * `ageToday` the person's age today, `ageAtStart` their age at the run's year 0.
+ */
+export function spOnAgeGrid(start, { ageToday, ageAtStart, today }) {
+  const years = Math.round(+(start && start.years) || 0), months = Math.max(0, Math.round(+(start && start.months) || 0));
+  const words = spAgeWords(years, months);
+  if (years * 12 + months <= ageAtStart * 12) return { startAge: years, months, words, startYear: 0, share: 1, inPayment: true };
+  let share = 1;
+  if (months > 0 && /^\d{4}-\d{2}-\d{2}$/.test(String(today || ''))) {
+    // the birthday that year of age begins on (the birthday taken as today), the day its months reach, the day before the next
+    const from = addYears(today, years - ageToday);
+    const [y, m, d] = addMonthsIso(from, months).split('-').map(Number);
+    const [Y, M, D] = from.split('-').map(Number);
+    share = spShareOfYear(new Date(y, m - 1, d), new Date(Y + 1, M - 1, D - 1));
+  }
+  return { startAge: years, months, words, startYear: Math.max(0, years - ageAtStart), share, inPayment: false };
+}
+
+/**
+ * (7.36.0, one clock) The State Pension date a plan kept from an answer holds, for an age { years, months } on the answers' age
+ * grid (the birthday taken as `today`, the person `ageToday` on it): the birthday of the first whole age it is paid at, and
+ * that age. A saved plan reckons every age from its State Pension date (PlanTiming.birthdayOf), so the date it keeps must be
+ * a birthday: the day the law's months reach would move every age in the plan. An age with months is so kept from the next
+ * birthday, up to 11 months after the answer counted it (a stored birthday would let the plan hold the day itself).
+ * @returns {{ fromAge: number, fromDate: string }}
+ */
+export function spKeptDayOf(start, { ageToday, today }) {
+  const years = Math.round(+(start && start.years) || 0), months = Math.max(0, Math.round(+(start && start.months) || 0));
+  const fromAge = years + (months > 0 ? 1 : 0);
+  return { fromAge, fromDate: addYears(today, fromAge - ageToday) };
 }
 
 /** "66 and 9 months", "67 and 1 month", "68". */
@@ -200,12 +251,49 @@ export function spPlanYearsOf(settings0, now = new Date()) {
   const dayText = settings.spStartDate || (st && st.dayFrom === 'age' ? st.day : null);
   const d = dayText ? parseStatePensionDate(String(dayText)) : null;
   const paidNow = !!d && d.getTime() <= now.getTime();
-  // `firstRatio`: the share paid in the tax year it starts, in whole months, as each plan's own pages count it
-  if (cfg) { const r = paidNow ? 1 : spTaxYearFirstRatio(settings); return { startYear: cfg.spStartYear, annual: cfg.spWeeklyAmount * 52, paidNow, firstRatio: r == null ? 1 : r }; }
+  // `firstRatio`: the share paid in the tax year it starts (7.36.0, one clock: its weeks to 5 April, the config's own share —
+  // the whole year when it began before the plan's first tax year), whether or not it is being paid today: the year it began
+  // in is paid from its day, as the plan's own test counts it, never a whole year because the day is now behind us
+  if (cfg) return { startYear: cfg.spStartYear, annual: cfg.spWeeklyAmount * 52, paidNow, firstRatio: cfg.spFirstYearRatio ?? 1 };
   // the same fallback as the simulation config (no date to count from): the plan year the age gives it
   const yearly = spYearlyOf(settings).yearly;   // (F1d) the one amount
   if (yearly > 0) return { startYear: spStartOf({ ...settings, spStartDate: null }, now).year, annual: yearly, ...(paidNow ? { paidNow: true, firstRatio: 1 } : {}) };
   return { startYear: Infinity, annual: 0 };
+}
+
+/** (7.36.0, one clock) The tax year a plan's saved State Pension date falls in (6 April starts it); null with no date. */
+export function spTaxYearOf(settings) {
+  const d = settings && settings.spStartDate ? parseStatePensionDate(String(settings.spStartDate)) : null;
+  return d && Number.isFinite(d.getTime()) ? (d.getMonth() > 3 || (d.getMonth() === 3 && d.getDate() >= 6) ? d.getFullYear() : d.getFullYear() - 1) : null;
+}
+
+/** True when the plan's State Pension (by date) was already being paid before tax year `taxYear`: a run from then counts a whole year of it. */
+export function spPaidBefore(settings, taxYear) {
+  const ty = spTaxYearOf(settings);
+  return ty != null && ty < taxYear;
+}
+
+/**
+ * (7.36.0, one clock) The month ('YYYY-MM') the plan's State Pension is first paid in, as the plan's test counts its day
+ * (withSpDay: a saved date, else the day the plan's count of the person's age reaches its age); null when there is none to
+ * count from. A month view (the Decision tool's month, its plan overlay) says the State Pension from this month on, as
+ * statePensionInfoFor's `startYm` does.
+ */
+export function spStartMonthOf(settings, now = new Date()) {
+  const sd = settings ? withSpDay(settings, now) : null;
+  const d = sd && sd.spStartDate && +sd.spWeeklyAmount > 0 ? parseStatePensionDate(String(sd.spStartDate)) : null;
+  return d && Number.isFinite(d.getTime()) ? d.getFullYear() + '-' + pad(d.getMonth() + 1) : null;
+}
+
+/**
+ * (7.36.0, one clock) The share of the State Pension's first tax year a run that starts in tax year `fromTaxYear` counts: the
+ * whole year when it began in an earlier tax year (the year it began in is behind the run), else its weeks to 5 April
+ * (spTaxYearFirstRatio). null with no date. Every run and every reading of "the first year" asks this.
+ */
+export function spFirstShareFrom(settings, fromTaxYear) {
+  const r = spTaxYearFirstRatio(settings);
+  if (r == null) return null;
+  return spPaidBefore(settings, fromTaxYear) ? 1 : r;
 }
 
 /**
@@ -223,11 +311,17 @@ export function spYearlyOf(settings) {
   return { yearly: 0, weekly: null, from: 'none', differs: false };
 }
 
-/** (F1d) A State Pension in a plan year: nothing before it starts, its first-year share in the year it starts, the whole after. */
+/**
+ * (F1d) A State Pension in a plan year: nothing before it starts, its first-year share in the year it starts, the whole after.
+ * (7.36.0, one clock) The same for every plan year, a year already lived included (HouseholdDraw's own rule for those is gone);
+ * one being paid today with no year to start from is paid whole.
+ */
 export function spInPlanYear(sp, y) {
   if (!sp || !(sp.annual > 0)) return 0;
-  if (sp.paidNow) return sp.annual;
-  if (y < sp.startYear) return 0;
+  if (sp.paidNow && !Number.isFinite(sp.startYear)) return sp.annual;
+  // a year before the plan's first, of one being paid today that began before the plan (its year 0 whole): paid; one that
+  // begins in a plan year: nothing before it
+  if (y < sp.startYear) return sp.paidNow && sp.startYear <= 0 && (sp.firstRatio ?? 1) >= 1 ? sp.annual : 0;
   return y === sp.startYear ? sp.annual * (sp.firstRatio ?? 1) : sp.annual;
 }
 

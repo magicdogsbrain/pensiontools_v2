@@ -179,7 +179,7 @@
               }
             },
             "months": 384,
-            "waitMonths": 5,
+            "waitMonths": 6,
             "takeHome": 1045.63,
             "fromPension": 0,
             "fromSavings": 0,
@@ -628,7 +628,7 @@
           ],
           "bridge": {
             "id": "c.bridge",
-            "text": "From 58 to 67 all of it comes from your pot: 9 years, about £11,000 at today's prices. From 67 your State Pension is more than £100 a month, so nothing more is taken from your pot.",
+            "text": "From 58 to 67 all of it comes from your pot: 9 years and 1 month, about £11,000 at today's prices. From 67 your State Pension is more than £100 a month, so nothing more is taken from your pot.",
             "parts": [
               "From ",
               {
@@ -647,6 +647,11 @@
                 "fixed": "9"
               },
               " years",
+              " and ",
+              {
+                "fixed": "1"
+              },
+              " month",
               ", about ",
               {
                 "fixed": "£11,000"

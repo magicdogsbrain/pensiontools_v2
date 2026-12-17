@@ -66,6 +66,7 @@ import { isChargesPct } from '../../services/Charges.js';
 import { isIsaGrowth } from '../../services/IsaGrowth.js';
 import { RULES, addYears, drawYearsCap } from './rules.js';
 import { runToAgeOf, weighs } from './weigh.js';
+import { spOnAgeGrid } from '../../services/StatePensionStart.js';
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 import { startWhenPensionsOpen, startAsGiven, stopsOf, APART, PAY_COVERS } from './household.js';
@@ -85,12 +86,6 @@ export function mixOf(portfolio) {
   if (portfolio && portfolio.kind === 'mix') return { equity: portfolio.equity, bond: portfolio.bond, cash: portfolio.cash };
   const p = RISK_PRESETS[(portfolio && portfolio.level) || 'balanced'];
   return { equity: p.equity, bond: p.bond, cash: p.cash };
-}
-
-/** A person's whole-year State Pension start age on the engine's yearly grid (months round up: the later year). */
-export function statePensionStartYears(person) {
-  const a = person.statePension.startAge;
-  return a.years + (a.months > 0 ? 1 : 0);
 }
 
 /**
@@ -184,7 +179,9 @@ export function enginePlan(household, env, opts = {}) {
   const people = household.people.map((p, index) => {
     const ageAtStart = p.age + d;
     const money = p.pots.pension + p.pots.isa;
-    const spYears = statePensionStartYears(p);
+    // (7.36.0, one clock) the State Pension on the run's years as the hub counts it (StatePensionStart.spOnAgeGrid): the year
+    // its day falls in and that year's share by its weeks, never its months rounded up to the next whole year
+    const spGrid = spOnAgeGrid(p.statePension.startAge, { ageToday: p.age, ageAtStart, today });
     const kind = p.pots.pension > 0 ? 'pension' : p.pots.isa > 0 ? 'savings' : 'none';
     const lock = start.lockedUntil.find((l) => l.who === p.who);
     const extra = asGiven ? { work: workOf(p, ageAtStart) } : {};
@@ -198,7 +195,8 @@ export function enginePlan(household, env, opts = {}) {
       // A pension still out of reach at the start: closed for `lockedYears` from the start, open from `untilAge`.
       lockedYears: lock ? lock.years : 0, untilAge: lock ? lock.untilAge : null,
       taxFreeQuarter: p.pensionTaxFreeCash !== 'alreadyTaken',
-      statePension: { amount: p.statePension.amountPerYear, startAge: spYears, startYear: Math.max(0, spYears - ageAtStart), inPayment: p.statePension.amountPerYear > 0 && spYears <= ageAtStart },
+      // (the months, their words and the first year's share only where the age has months: a whole age reads as it always has)
+      statePension: { amount: p.statePension.amountPerYear, startAge: spGrid.startAge, ...(spGrid.months > 0 ? { startMonths: spGrid.months } : {}), startYear: spGrid.startYear, ...(spGrid.share !== 1 ? { share: spGrid.share } : {}), inPayment: p.statePension.amountPerYear > 0 && spGrid.inPayment },
       finalSalary: p.finalSalary.map((f) => ({ amount: f.amountPerYear, startAge: f.startAge, startYear: Math.max(0, f.startAge - ageAtStart), increases: f.increases }))
     };
     // couples apart: the year (from the start) their money joins, and their age at their own stop
@@ -347,7 +345,7 @@ export function enginePlan(household, env, opts = {}) {
       equityMin: pension * mix.equity, bondMin: pension * mix.bond, cashTarget: pension * mix.cash,
       years: runYears, duration: runYears,
       baseSalary: 0, other: 0,
-      spStartYear: shift(p.statePension.startYear), spWeeklyAmount: run.role === 'pension' ? p.statePension.amount / 52 : 0, spFirstYearRatio: 1,
+      spStartYear: shift(p.statePension.startYear), spWeeklyAmount: run.role === 'pension' ? p.statePension.amount / 52 : 0, spFirstYearRatio: g > 0 && p.statePension.startYear < g ? 1 : (p.statePension.share ?? 1),
       pa: BANDS.pa, brl: BANDS.brl, hrl: BANDS.hrl, taxMode: 'inflates',
       protectionMult: SIMULATION_DEFAULTS.PROTECTION_MULTIPLIER, protectionEscalateMonths: 12,
       consecutiveLimit: DRAWDOWN_DEFAULTS.CONSECUTIVE_LIMIT, disableProtection: true,

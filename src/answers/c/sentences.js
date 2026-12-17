@@ -736,11 +736,11 @@ export function assumedFor(result, facts) {
         : (p.spPaidToday ? ' Theirs may be different — check what they are paid.' : ' Theirs may be different — check their forecast.');
       line('state-pension-full' + suffix(p), kindField, src(kindField), facts.fullStatePensionAYear,
         p.spPaidAtStart ? [whose, ' of ', F(spMonthly), ' a month.', check]
-          : [whose, ' of ', F(spMonthly), ' a month from age ', F(p.spAge), '.', check]);
+          : [whose, ' of ', F(spMonthly), ' a month from age ', F(p.spAgeWords || p.spAge), '.', check]);
     }
     if (p.sp && !p.spPaidAtStart) {
       line('state-pension-age' + suffix(p), null, 'rule', p.spAge,
-        p.who === 'you' ? ['Your State Pension age of ', F(p.spAge), ' comes from your age.'] : ["Your partner's State Pension age of ", F(p.spAge), ' comes from their age.']);
+        p.who === 'you' ? ['Your State Pension age of ', F(p.spAgeWords || p.spAge), ' comes from your age.'] : ["Your partner's State Pension age of ", F(p.spAgeWords || p.spAge), ' comes from their age.']);
     }
   }
   // the tax-free part (couples-different-years.md 2.3): asked only of someone who has stopped; already had, everything

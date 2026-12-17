@@ -83,6 +83,26 @@ export function runPnvMonteCarlo(cfg, { END, runs = 400 } = {}) {
 export const ladderYearsOfPlan = (ladderYears, duration) => ladderYearsFromYear0(ladderYears, planYearsOf(duration));
 
 /**
+ * (7.36.0, one clock) A plan's yearly draw net of what comes in anyway, for plan year k (1-based), from its plain data alone
+ * (so a plan back from a worker, its functions stripped, reads the same): the year's figure the way draws (the plan's
+ * drawAnnual, else its schedule or target) less the State Pension in the year's months, its first year's share included
+ * (PaidYear.needAtK, the one reading). The strategy cards' example ladders read this when the config's own was not cloned.
+ */
+export function drawNetOfPlan(p) {
+  const prm = p.params || {};
+  const base = prm.drawAnnual > 0 ? prm.drawAnnual : p.targetAnnual;
+  const sched = Array.isArray(p.targetSchedule) && p.targetSchedule.length ? p.targetSchedule : null;
+  const rateAt = (k) => (sched ? (sched[Math.min(k - 1, sched.length - 1)] ?? base) : base);
+  return (k) => needAtK(p, k, rateAt(k));
+}
+
+/** (7.36.0, one clock) The essentials floor's yearly draw for plan year k (1-based), net of what comes in anyway (needAtK). */
+export function essentialsNetOfPlan(p) {
+  const otherRate = (k) => (Array.isArray(p.otherIncomeByYear) && p.otherIncomeByYear[k - 1]) || 0;
+  return (k) => needAtK(p, k, Math.max(0, (p.essentialsAnnual || 0) - otherRate(k)));
+}
+
+/**
  * Derive per-strategy default configurations from the plan's own numbers (real terms).
  * @param {object} p { pot, isa, targetAnnual, essentialsAnnual, durationYears, startAge,
  *                     spAnnual, spStartYear, pnvCfg }
@@ -132,7 +152,7 @@ export function deriveCompareConfigs(p) {
   // the schedule is nothing in them and nothing is bought for them; the lowest year drawn is the lowest open one.
   const closedYears = p.pensionLock && p.pensionLock.years > 0 ? Math.min(p.pensionLock.years, p.durationYears - 1) : 0;
   const minDraw = Math.min(...Array.from({ length: p.durationYears - closedYears }, (_, i) => rateAt(closedYears + i + 1)));
-  const drawNet = (k) => needAtK(p, k, rateAt(k));
+  const drawNet = drawNetOfPlan(p);   // (7.36.0, one clock) the one reader the cards read too
   const baseLadderCost = (() => { let c = 0; for (let k = 1; k <= ladderYears; k++) c += drawNet(k) * Math.pow(1 + yf(k), -k); return c; })();
   const lrE0 = total - baseLadderCost;
   const lr = lrE0 > 0 ? {
@@ -155,8 +175,8 @@ export function deriveCompareConfigs(p) {
   // months, and the other income and money paid before the pots, p.otherIncomeByYear, as every other way's schedule is);
   // remainder is the flex sleeve.
   // Closed years (above): no floor is bought for them, and the sleeve pays no treats in them (cfg.closedYears).
-  const otherRate = (k) => (Array.isArray(p.otherIncomeByYear) && p.otherIncomeByYear[k - 1]) || 0;
-  const floorDraw = (k) => (closedYears > 0 && k <= closedYears ? 0 : needAtK(p, k, Math.max(0, p.essentialsAnnual - otherRate(k))));
+  const essentialsNet = essentialsNetOfPlan(p);
+  const floorDraw = (k) => (closedYears > 0 && k <= closedYears ? 0 : essentialsNet(k));
   const ffYears = prm.horizonAge > p.startAge ? Math.min(prm.horizonAge - p.startAge, p.durationYears) : p.durationYears;
   const ffFloorCost = floorCost({ drawForYear: floorDraw, years: ffYears, realYield, yieldForYear: p.yieldForYear });
   const ffE0 = total - ffFloorCost;

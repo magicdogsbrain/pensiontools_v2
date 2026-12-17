@@ -23,7 +23,7 @@ import { HIST_KEY } from '../services/OwnHolding.js';
 import { deriveCompareConfigs, compareAll } from './compareRunner.js';
 import { taxYearStartOf } from '../services/PlanTiming.js';
 import { spIn, otherIn, monthsOf, needAtK, paidYearOf } from '../services/PaidYear.js';
-import { spPaidBefore, ladderAsSeenFromToday } from '../services/PlanFromToday.js';
+import { ladderAsSeenFromToday } from '../services/PlanFromToday.js';
 import { grossToNet, netToGross } from '../services/TaxCalculator.js';
 import { takenBeforeTax } from '../services/BeforeTax.js';
 import { taxFreeFractionOf, LUMP_SUM_ALLOWANCE } from '../services/FlexibleAccess.js';
@@ -35,7 +35,7 @@ import { LEVEL_FAILS20, levelOf, passes as passesLevel } from '../answers/shared
 import { planToAgeOf } from '../services/AgeConvention.js';   // the income cuts, counted from the same futures (6.24.0: one answer)
 import { pensionLockOf, pensionPotOf } from '../services/PensionLock.js';
 import { planNeedOf, lockOfNeed } from '../services/PlanNeed.js';
-import { spStartOf, spPlanYearsOf, spAgeOnDayOf } from '../services/StatePensionStart.js';
+import { spStartOf, spPlanYearsOf, spAgeOnDayOf, spPaidBefore } from '../services/StatePensionStart.js';
 import { parseStatePensionDate } from '../utils/StatePensionUtils.js';
 import { stopPotsByLife } from '../services/SavingPath.js';
 import { withIncomeAnyway, worstTwelveOf, incomeAnywayWords, NO_INCOME_ANYWAY, notYetMonthsOf } from './incomeAnyway.js';

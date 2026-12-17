@@ -142,15 +142,15 @@
           "level": null
         },
         "verdict": "no",
-        "fails": 971,
-        "lasted": 0.029,
-        "runOutAge": 79,
+        "fails": 980,
+        "lasted": 0.02,
+        "runOutAge": 78,
         "outOfTen": {
           "words": "in fewer than 1 future out of 10",
           "only": true,
           "count": 1
         },
-        "floorAge": 83,
+        "floorAge": 82,
         "left": {
           "age": 99,
           "typical": 0,
@@ -159,28 +159,28 @@
         "level": "balanced",
         "levels": {
           "careful": {
-            "monthly": 1590,
-            "yearly": 19080,
-            "weighted": 0.952029729292728,
-            "fixedAge": 0.86
+            "monthly": 1560,
+            "yearly": 18720,
+            "weighted": 0.9516195724662393,
+            "fixedAge": 0.857
           },
           "balanced": {
-            "monthly": 1650,
-            "yearly": 19800,
-            "weighted": 0.9088054255871102,
-            "fixedAge": 0.748
+            "monthly": 1620,
+            "yearly": 19440,
+            "weighted": 0.9045586407752708,
+            "fixedAge": 0.737
           },
           "bold": {
-            "monthly": 1830,
-            "yearly": 21960,
-            "weighted": 0.7051706569343805,
-            "fixedAge": 0.345
+            "monthly": 1780,
+            "yearly": 21360,
+            "weighted": 0.7128770621903241,
+            "fixedAge": 0.36
           }
         },
         "chance": {
-          "weighted": 0.31628501815069465,
-          "fixedAge": 0.029,
-          "fails": 971,
+          "weighted": 0.2758616111297161,
+          "fixedAge": 0.02,
+          "fails": 980,
           "n": 1000,
           "planToAge": 99,
           "weightToAge": 103,
@@ -188,7 +188,7 @@
         },
         "headroom": {
           "kind": "less",
-          "perMonth": 550
+          "perMonth": 580
         },
         "guaranteed": {
           "monthlyAfterTax": 1045.63
@@ -196,14 +196,60 @@
         "phases": [
           {
             "fromAge": 66,
-            "toAge": 99,
+            "toAge": 67,
             "ages": {
               "you": {
                 "from": 66,
+                "to": 67
+              }
+            },
+            "months": 7,
+            "takeHome": 2200,
+            "fromPension": 2488.13,
+            "fromSavings": 0,
+            "fromPots": 2488.13,
+            "statePension": 0,
+            "finalSalary": 0,
+            "tax": 288.13,
+            "work": 0,
+            "fromWork": 0,
+            "byPerson": [
+              {
+                "who": "you",
+                "statePension": 0,
+                "finalSalary": 0,
+                "work": 0,
+                "fromWork": 0,
+                "fromPension": 2488.13,
+                "fromSavings": 0,
+                "tax": 288.13,
+                "takeHome": 2200,
+                "higherRate": false,
+                "locked": false,
+                "pensionOpen": true
+              }
+            ],
+            "beforeStatePension": true,
+            "pensionOpen": true,
+            "shown": {
+              "takeHome": 2200,
+              "fromPots": 2200,
+              "statePension": 0,
+              "finalSalary": 0,
+              "fromWork": 0
+            }
+          },
+          {
+            "fromAge": 67,
+            "toAge": 99,
+            "ages": {
+              "you": {
+                "from": 67,
                 "to": 99
               }
             },
-            "months": 391,
+            "months": 384,
+            "waitMonths": 6,
             "takeHome": 2200,
             "fromPension": 1442.49,
             "fromSavings": 0,
@@ -249,51 +295,51 @@
           "fromAge": 66,
           "toAge": 69,
           "verdict": "no",
-          "fails": 891,
-          "lasted": 0.109,
-          "runOutAge": 81,
-          "monthly": 1720,
+          "fails": 934,
+          "lasted": 0.066,
+          "runOutAge": 80,
+          "monthly": 1710,
           "extra": 0,
           "byYears": [
             {
               "years": 1,
               "toAge": 67,
               "verdict": "no",
-              "fails": 962,
-              "lasted": 0.038,
-              "runOutAge": 79
+              "fails": 975,
+              "lasted": 0.025,
+              "runOutAge": 78
             },
             {
               "years": 2,
               "toAge": 68,
+              "verdict": "no",
+              "fails": 960,
+              "lasted": 0.04,
+              "runOutAge": 79
+            },
+            {
+              "years": 3,
+              "toAge": 69,
               "verdict": "no",
               "fails": 934,
               "lasted": 0.066,
               "runOutAge": 80
             },
             {
-              "years": 3,
-              "toAge": 69,
-              "verdict": "no",
-              "fails": 891,
-              "lasted": 0.109,
-              "runOutAge": 81
-            },
-            {
               "years": 4,
               "toAge": 70,
               "verdict": "no",
-              "fails": 862,
-              "lasted": 0.138,
-              "runOutAge": 82
+              "fails": 893,
+              "lasted": 0.107,
+              "runOutAge": 81
             },
             {
               "years": 5,
               "toAge": 71,
               "verdict": "no",
-              "fails": 814,
-              "lasted": 0.186,
-              "runOutAge": 83
+              "fails": 865,
+              "lasted": 0.135,
+              "runOutAge": 82
             }
           ]
         },
@@ -345,15 +391,33 @@
             "field": "you.statePension.kind",
             "source": "default",
             "value": 12547.6,
-            "text": "The full State Pension of £1,046 a month. Yours may be different — check your forecast.",
+            "text": "The full State Pension of £1,046 a month from age 66 and 6 months. Yours may be different — check your forecast.",
             "parts": [
               "The full State Pension",
               " of ",
               {
                 "fixed": "£1,046"
               },
-              " a month.",
+              " a month from age ",
+              {
+                "fixed": "66 and 6 months"
+              },
+              ".",
               " Yours may be different — check your forecast."
+            ]
+          },
+          {
+            "id": "state-pension-age",
+            "field": null,
+            "source": "rule",
+            "value": 66,
+            "text": "Your State Pension age of 66 and 6 months comes from your age.",
+            "parts": [
+              "Your State Pension age of ",
+              {
+                "fixed": "66 and 6 months"
+              },
+              " comes from your age."
             ]
           },
           {
@@ -603,7 +667,7 @@
           },
           "bad": {
             "id": "d.when",
-            "text": "We follow each future on to 103. In the futures where the money runs out before then, it typically runs out at 83. In the worst 1 in 10 of all the futures, by 79.",
+            "text": "We follow each future on to 103. In the futures where the money runs out before then, it typically runs out at 82. In the worst 1 in 10 of all the futures, by 78.",
             "parts": [
               "We follow each future on to ",
               {
@@ -613,7 +677,7 @@
               ", it typically runs out ",
               "at ",
               {
-                "fixed": "83"
+                "fixed": "82"
               },
               ". ",
               "In the worst ",
@@ -627,14 +691,14 @@
               " of all the futures, ",
               "by ",
               {
-                "fixed": "79"
+                "fixed": "78"
               },
               "."
             ]
           },
           "headroom": {
             "id": "d.less",
-            "text": "At Balanced, about £1,650 a month lasts as long as you do 18 times in 20. That is £550 a month less than you spend now.",
+            "text": "At Balanced, about £1,620 a month lasts as long as you do 18 times in 20. That is £580 a month less than you spend now.",
             "parts": [
               "At ",
               "Balanced",
@@ -665,7 +729,7 @@
           },
           "levels": {
             "id": "d.levels",
-            "text": "At Careful, about £1,590 a month. At Bold, about £1,830 a month.",
+            "text": "At Careful, about £1,560 a month. At Bold, about £1,780 a month.",
             "parts": [
               "At Careful, about ",
               {
@@ -682,18 +746,60 @@
           },
           "madeOf": [
             {
-              "id": "d.madeOf.mixed",
-              "text": "£1,046 State Pension + £1,154 from your pot and savings.",
+              "id": "d.madeOf.pots",
+              "text": "From 66 until 67: £2,200 a month, all from your pot and savings.",
               "parts": [
+                "From ",
                 {
-                  "key": "phases.0.shown.statePension",
+                  "key": "phases.0.ages.you.from",
+                  "kind": "age"
+                },
+                " until ",
+                {
+                  "key": "phases.0.ages.you.to",
+                  "kind": "age"
+                },
+                ": ",
+                {
+                  "key": "phases.0.shown.takeHome",
+                  "kind": "money"
+                },
+                " a month, all from ",
+                "your pot and savings",
+                "."
+              ]
+            },
+            {
+              "id": "d.madeOf.tax",
+              "text": "Tax of £288 a month is already taken off.",
+              "parts": [
+                "Tax of ",
+                {
+                  "key": "phases.0.tax",
+                  "kind": "money"
+                },
+                " a month is already taken off."
+              ]
+            },
+            {
+              "id": "d.madeOf.mixed",
+              "text": "From 67: £1,046 State Pension + £1,154 from your pot and savings.",
+              "parts": [
+                "From ",
+                {
+                  "key": "phases.1.ages.you.from",
+                  "kind": "age"
+                },
+                ": ",
+                {
+                  "key": "phases.1.shown.statePension",
                   "kind": "money"
                 },
                 " ",
                 "State Pension",
                 " + ",
                 {
-                  "key": "phases.0.shown.fromPots",
+                  "key": "phases.1.shown.fromPots",
                   "kind": "money"
                 },
                 " from ",
@@ -707,7 +813,7 @@
               "parts": [
                 "Tax of ",
                 {
-                  "key": "phases.0.tax",
+                  "key": "phases.1.tax",
                   "kind": "money"
                 },
                 " a month is already taken off."
@@ -752,7 +858,7 @@
           },
           "workBad": {
             "id": "d.work.bad",
-            "text": "In a bad case (the worst 1 in 10) it would run out at age 81 instead of 79.",
+            "text": "In a bad case (the worst 1 in 10) it would run out at age 80 instead of 78.",
             "parts": [
               "In a bad case (the worst ",
               {
@@ -779,7 +885,7 @@
           },
           "workCareful": {
             "id": "d.work.careful",
-            "text": "With that work, Balanced allows about £1,720 a month.",
+            "text": "With that work, Balanced allows about £1,710 a month.",
             "parts": [
               "With that work, ",
               "Balanced",
@@ -794,7 +900,7 @@
           "workRows": [
             {
               "id": "d.work.row",
-              "text": "Until 67: lasted in fewer than 1 future out of 10; in a bad case (the worst 1 in 10) it would run out at age 79.",
+              "text": "Until 67: lasted in fewer than 1 future out of 10; in a bad case (the worst 1 in 10) it would run out at age 78.",
               "parts": [
                 "Until ",
                 {
@@ -830,7 +936,7 @@
             },
             {
               "id": "d.work.row",
-              "text": "Until 68: lasted in only 1 future out of 10; in a bad case (the worst 1 in 10) it would run out at age 80.",
+              "text": "Until 68: lasted in fewer than 1 future out of 10; in a bad case (the worst 1 in 10) it would run out at age 79.",
               "parts": [
                 "Until ",
                 {
@@ -838,7 +944,7 @@
                   "kind": "age"
                 },
                 ": lasted ",
-                "in only ",
+                "in fewer than ",
                 {
                   "fixed": "1"
                 },
@@ -866,7 +972,7 @@
             },
             {
               "id": "d.work.row",
-              "text": "Until 69: lasted in only 1 future out of 10; in a bad case (the worst 1 in 10) it would run out at age 81.",
+              "text": "Until 69: lasted in only 1 future out of 10; in a bad case (the worst 1 in 10) it would run out at age 80.",
               "parts": [
                 "Until ",
                 {
@@ -902,7 +1008,7 @@
             },
             {
               "id": "d.work.row",
-              "text": "Until 70: lasted in only 1 future out of 10; in a bad case (the worst 1 in 10) it would run out at age 82.",
+              "text": "Until 70: lasted in only 1 future out of 10; in a bad case (the worst 1 in 10) it would run out at age 81.",
               "parts": [
                 "Until ",
                 {
@@ -938,7 +1044,7 @@
             },
             {
               "id": "d.work.row",
-              "text": "Until 71: lasted in only 2 futures out of 10; in a bad case (the worst 1 in 10) it would run out at age 83.",
+              "text": "Until 71: lasted in only 1 future out of 10; in a bad case (the worst 1 in 10) it would run out at age 82.",
               "parts": [
                 "Until ",
                 {
@@ -948,9 +1054,9 @@
                 ": lasted ",
                 "in only ",
                 {
-                  "fixed": "2"
+                  "fixed": "1"
                 },
-                " futures out of ",
+                " future out of ",
                 {
                   "fixed": "10"
                 },
@@ -991,13 +1097,13 @@
           },
           "fixed": {
             "id": "d.fixed",
-            "text": "If you live to 99, the money lasts that long in 1 of 20 futures we tried.",
+            "text": "If you live to 99, the money lasts that long in fewer than 1 of 20 futures we tried.",
             "parts": [
               "If you live to ",
               {
                 "fixed": "99"
               },
-              ", the money lasts that long in ",
+              ", the money lasts that long in fewer than ",
               {
                 "fixed": "1"
               },
@@ -1011,7 +1117,7 @@
           },
           "howLong": {
             "id": "d.howLong",
-            "text": "In the futures where it runs out before 99, it still pays for 17 of the 33 years to 99.",
+            "text": "In the futures where it runs out before 99, it still pays for 16 of the 33 years to 99.",
             "parts": [
               "In the futures where it runs out before ",
               {
@@ -1019,7 +1125,7 @@
               },
               ", it still pays for ",
               {
-                "fixed": "17"
+                "fixed": "16"
               },
               " of the ",
               {
@@ -1049,12 +1155,12 @@
           },
           "floor": {
             "id": "d.floor",
-            "text": "If the money ran out at 83, you would still have £12,548 a year after tax, from your State Pension.",
+            "text": "If the money ran out at 82, you would still have £12,548 a year after tax, from your State Pension.",
             "parts": [
               "If the money ran out ",
               "at ",
               {
-                "fixed": "83"
+                "fixed": "82"
               },
               ", ",
               "you would still have ",
@@ -1081,7 +1187,7 @@
           },
           "cost": {
             "id": "d.cost",
-            "text": "Careful asks for £60 a month less than Balanced. Bold would let you take £180 a month more.",
+            "text": "Careful asks for £60 a month less than Balanced. Bold would let you take £160 a month more.",
             "parts": [
               "Careful asks for ",
               {
@@ -1091,14 +1197,14 @@
               " ",
               "Bold would let you take ",
               {
-                "fixed": "£180"
+                "fixed": "£160"
               },
               " a month more."
             ]
           },
           "headroomFixed": {
             "id": "d.more.fixed",
-            "text": "At £1,650 a month: if you live to 99, the money lasts that long in 15 of 20 futures we tried.",
+            "text": "At £1,620 a month: if you live to 99, the money lasts that long in 15 of 20 futures we tried.",
             "parts": [
               "At ",
               {

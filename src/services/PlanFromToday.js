@@ -50,7 +50,7 @@
 import { parseStatePensionDate } from '../utils/StatePensionUtils.js';
 import { taxYearStartOf, deriveTiming, stoppedWorkOf, monthKeyOf, taxYearMonthsGone } from './PlanTiming.js';
 import { beforeOf } from './PlanClosed.js';
-import { withSpDay } from './StatePensionStart.js';
+import { withSpDay, spTaxYearOf, spPaidBefore, spFirstShareFrom } from './StatePensionStart.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const wholeMonths = (v) => Math.max(0, Math.min(11, Math.round(+v || 0)));
@@ -246,18 +246,6 @@ export function withoutPotsAsOf(settings) {
   return rest;
 }
 
-/** The tax year the State Pension starts in (6 April boundary), or null without a date. */
-function spTaxYearOf(settings) {
-  const d = settings && settings.spStartDate ? parseStatePensionDate(settings.spStartDate) : null;
-  return d ? taxYearStartOf(d) : null;
-}
-
-/** True when the plan's State Pension (by date) was already being paid before tax year `taxYear`: a run from then counts a whole year of it. */
-export function spPaidBefore(settings, taxYear) {
-  const ty = spTaxYearOf(settings);
-  return ty != null && ty < taxYear;
-}
-
 /** A dated income stream ({ startYear, endYear }) moved `e` years earlier; null when it ended before today. */
 function shiftStream(s, e) {
   if (!s || typeof s !== 'object') return s;
@@ -311,7 +299,8 @@ export function planAsSeenFromToday(cfg, settings, timing) {
     if (ty != null && +s.firstTaxYear > 0) {
       const raw = ty - (+s.firstTaxYear);
       out.spStartYear = Math.max(0, raw - e);
-      if (raw < e) out.spFirstYearRatio = 1;
+      // (7.36.0, one clock) its first year's share as a run from this tax year counts it (the hub's spFirstShareFrom)
+      out.spFirstYearRatio = spFirstShareFrom(withSpDay(s), +s.firstTaxYear + e) ?? out.spFirstYearRatio;
     }
   } else if (cfg.statePensionYear !== undefined) out.statePensionYear = Math.max(0, +cfg.statePensionYear - e);
   out.dbStartYear = Math.max(0, (+cfg.dbStartYear || 0) - e);

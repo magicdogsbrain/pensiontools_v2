@@ -61,11 +61,14 @@ describe('the State Pension a week: one rule, pounds and pence', () => {
 });
 
 describe('the full view says the State Pension it counts in the simple view\'s words, marked', () => {
-  it('£241.30 a week: £12,548 a year before tax from age 66, and the week, each marked (by hand: 241.30 x 52 = 12,547.60)', () => {
+  // (7.36.0, one clock) Kim (made up) is 66 with a State Pension age of 66 and 8 months by law: the answer counts it from that
+  // day; the plan kept from it holds the next birthday, 67 (StatePensionStart.spKeptDayOf: the plan reckons its ages from its
+  // State Pension date), where the answers' whole-year rounding before took it as 66, already paid
+  it('£241.30 a week: £12,548 a year before tax from age 67, and the week, each marked (by hand: 241.30 x 52 = 12,547.60)', () => {
     const { plan } = fx('retired-draft');
     const html = spLineHtml(plan, contextFor(plan, { now: NOW, today: PARITY_DAY }));
     expect(marked(html, 'statePension.amount')).toEqual(['£12,548']);
-    expect(marked(html, 'statePension.age')).toEqual(['66']);
+    expect(marked(html, 'statePension.age')).toEqual(['67']);
     expect(marked(html, 'statePension.week')).toEqual(['£241.30']);
   });
   for (const f of FIXTURES) {

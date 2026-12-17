@@ -14,11 +14,10 @@
  */
 import { describe, it, expect } from 'vitest';
 import { JO_OPEN, asRead, at } from './helpers/joOneAnswer.js';
-import { alexPlan, buildAlex, ALEX_NOVEMBER, ALEX_FILE, ALEX_BUCKETS_FILE } from './helpers/alexPots.js';
+import { alexPlan, ALEX_NOVEMBER } from './helpers/alexPots.js';
 import { reviewPage } from './helpers/joHeld.js';
 import { thisPeriodPage } from './helpers/thisPeriodPage.js';
 import { readFileSync } from 'node:fs';
-import { spDayAgeAsBefore } from './helpers/spDayAgeAsBefore.js';
 import { recordPensionOf, recordSleeveOf, monthRecordCandidates, drawingPensionOf } from '../src/services/DrawingPot.js';
 import { potsAsRecorded, whereAmI } from '../src/services/PlanDocument.js';
 import { whereAmIPotText } from '../src/ui/components/PlanDocumentView.js';
@@ -217,13 +216,8 @@ describe('5. Alex\'s first tax year, set up as the planner sets it up', () => {
     expect(t).not.toContain('£28,662');
   }, 600_000);
 
-  it('the fixtures are what buildAlex makes today', () => {
-    // (7.36.0, not-fixed item 3) a document locked today says the State Pension's age on its saved day ("65 and 8 months") where
-    // the fixtures, locked before, say the age reached in its tax year: words only, read here as the code before said them
-    const asBefore = (plan) => spDayAgeAsBefore(plan, JO_OPEN)(JSON.parse(JSON.stringify(plan)));
-    expect(JSON.parse(readFileSync(ALEX_FILE, 'utf8'))).toEqual(asBefore(buildAlex()));
-    expect(JSON.parse(readFileSync(ALEX_BUCKETS_FILE, 'utf8'))).toEqual(asBefore(buildAlex({ way: 'buckets-in-order' })));
-  }, 120_000);
+  // (7.36.0, one clock) "the fixtures are what buildAlex makes today" is tests/sleeveInPension.fixtures.test.js: it reads the
+  // build with the State Pension's first-year share counted as the fixtures were locked with
 });
 
 describe('nothing stored moves', () => {

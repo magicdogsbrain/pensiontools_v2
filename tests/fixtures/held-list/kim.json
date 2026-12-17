@@ -41,30 +41,30 @@
     "strategyId": "gilt-rotation",
     "contract": true,
     "strategySource": "the cash years bucket",
-    "strategyNote": "Tax year 2026/27, age 60. The plan pays £3,167 a month before tax from your pension (£38,000 a year), £2,743 after tax. In 2026/27 that is 7 payments, September 2026 to March 2027: £22,167. The plan's cash years pay until the ladder's first gilt, from 2029/30. The plan sells nothing to pay it. Your plan pays the next 29 months from cash it sets aside: £91,833. You hold £2,900 in cash and £33,033 in shares.",
+    "strategyNote": "Tax year 2026/27, age 60. The plan pays £3,167 a month before tax from your pension (£38,000 a year), £2,743 after tax. In 2026/27 that is 7 payments, September 2026 to March 2027: £22,167. The plan's cash years pay until the ladder's first gilt, from 2029/30. The plan sells nothing to pay it. Your plan pays the next 29 months from cash it sets aside: £91,833. You hold £23,957 in cash and £33,033 in shares.",
     "entered": {
      "mode": "platform",
      "typed": {
       "total": 575653,
-      "cash": 2900,
+      "cash": 23957,
       "bonds": 0,
       "diversifiers": 0
      },
      "split": {
       "equity": 33033,
-      "bond": 539720,
-      "cash": 2900,
+      "bond": 518663,
+      "cash": 23957,
       "diversifier": 0
      }
     },
     "equity": 33033,
-    "bond": 539720,
-    "cash": 2900,
+    "bond": 518663,
+    "cash": 23957,
     "total": 575653,
     "byClass": {
      "shares": 33033,
-     "bonds": 539720,
-     "cash": 2900,
+     "bonds": 518663,
+     "cash": 23957,
      "other": 0
     },
     "mix": {
@@ -76,10 +76,10 @@
     "adjEquity": 33000,
     "adjBond": 560000,
     "adjCash": 31000,
-    "source": "Growth",
+    "source": "Cash",
     "dEquity": 0,
-    "dBond": 2388.5,
-    "dCash": 0,
+    "dBond": 0,
+    "dCash": 2388.5,
     "sipp": 2388.5,
     "stdSipp": 2388.5,
     "isa": 0,
@@ -177,7 +177,7 @@
     "belowTrack": false,
     "belowGlide": true,
     "reason": "",
-    "consecutiveDraws": 0,
+    "consecutiveDraws": 1,
     "boostAmount": 0,
     "boostEligible": false,
     "rebal": "",
@@ -897,7 +897,7 @@
  "planDocument": {
   "version": 3,
   "createdAt": "2026-09-15T11:00:00.000Z",
-  "appVersion": "7.35.0",
+  "appVersion": "7.36.0",
   "engineVersion": "6.44.0",
   "planName": "Kim’s plan",
   "lockedAt": "2026-09-15T11:00:00.000Z",

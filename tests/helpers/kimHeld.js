@@ -4,7 +4,8 @@
  * have:
  *   - the plan keeps its ISA aside (it is never drawn): the plan's ISA figure is £21,000; the newest month record has the ISA
  *     typed at £12,400, and the list holds one ISA line of £12,400 in one company's shares;
- *   - the pension holds next to no cash (£4); a fixed-interest gilt on the list ends in January of the tax year in progress;
+ *   - the pension holds next to no cash (£4); a fixed-interest gilt on the list ends in January of the tax year in progress,
+ *     counted in the cash of the November record (made before the list);
  *   - the newest record was made with "this month's payment has already been made" (dated a month on);
  *   - the other holdings are too small to pay the years before the plan's first rung year: a true shortfall of some tens of
  *     thousands in the last cash year;
@@ -134,8 +135,10 @@ export function buildKim() {
   const lines = kimLines(p);
   const gilts = lines.filter((l) => l.kind === 'gilt').reduce((t, l) => t + l.value, 0);
   const shares = lines.filter((l) => l.wrapper === 'SIPP' && l.countAs).reduce((t, l) => t + l.value, 0);
-  // November, recorded on the 26th, before the list: a little more cash and the shares a little higher
-  p = recordMonth(p, { total: Math.round(gilts + 2900 + shares + 1500), cash: 2900, shares: shares + 1500, isa: 12900 }, { now: KIM_NOVEMBER_DAY, month: '2026-11' });
+  // November, recorded on the 26th, before the list: a little more cash and the shares a little higher; the fixed-interest gilt
+  // ending in January counted in its cash, as money due within weeks (the total the same, its bonds less by that gilt)
+  const shortValue = lines.find((l) => l.kind === 'gilt' && l.sedol === sedolOf(kimShortGilt())).value;
+  p = recordMonth(p, { total: Math.round(gilts + 2900 + shares + 1500), cash: 2900 + shortValue, shares: shares + 1500, isa: 12900 }, { now: KIM_NOVEMBER_DAY, month: '2026-11' });
   const holdings = stampHoldings({ lines, source: 'paste' }, KIM_LIST_DAY, 'paste');
   p = { ...p, holdings, heldNow: heldStatementOf(holdings, KIM_LIST_DAY) || null };
   // December, recorded on the 12th with "this month's payment has already been made": dated January 2027, a month on; the

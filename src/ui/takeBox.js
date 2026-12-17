@@ -53,3 +53,19 @@ export function keepOfChoice(box, typed, choice) {
   const k = box.kept || null;
   return { monthly: t, rises: k && k.rises ? k.rises : 'prices', untilTaxYear: k && Number.isFinite(+k.untilTaxYear) ? +k.untilTaxYear : box.thisTaxYear };
 }
+
+/**
+ * The card at the top of This period on a gilt ladder plan (index.html ladderDecisionCardHtml), when the one reader has the
+ * year: the income step as all income together, in this tax year's money, and what makes it up (`TY.planYear`); and what is
+ * taken a month, labelled by where it comes from. `g` formats pounds.
+ */
+export function takeStepHtml(TY, g) {
+  const P = TY.planYear;
+  const parts = [P.sp >= 1 ? 'State Pension ' + g(P.sp) : '', P.other >= 1 ? 'other income ' + g(P.other) : '', 'from your pension ' + g(P.monthly * 12)].filter(Boolean);
+  return '<div><div class="hint">Income step this year, all income together</div><div style="font-size:20px;font-weight:600;" id="ladStepAll">' + g(P.all) + '</div>'
+    + '<div class="hint">' + parts.join(' + ') + ' a year</div></div>';
+}
+const TAKE_LABELS = Object.freeze({ kept: 'You take, before tax from your pension', setUp: 'This tax year is set up to take, before tax from your pension', plan: 'Your plan sets out, before tax from your pension' });
+export function takeMonthHtml(TY, g) {
+  return '<div><div class="hint">' + (TAKE_LABELS[TY.from] || TAKE_LABELS.plan) + '</div><div style="font-size:20px;font-weight:600;color:var(--accent);" id="ladTakeMonthly">' + g(TY.monthly) + ' / month</div>';
+}

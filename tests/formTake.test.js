@@ -190,3 +190,14 @@ describe('3. one reader: nothing kept, the tax year’s set-up is the year as se
     expect('setUpTakeOf' in TFP).toBe(false);
   });
 });
+
+describe('1. the card’s columns from the one reader', () => {
+  it('the step as all income together, what makes it up, and what Jo takes, labelled', () => {
+    const t = take();
+    const g = (v) => '£' + Math.round(v).toLocaleString('en-GB');
+    const TY = { taxYear: t.taxYear, ...TFP.takeLeadWords(t), planYear: t.planYear, monthly: t.monthly, from: t.from };
+    const strip = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    expect(strip(BOX.takeStepHtml(TY, g))).toBe('Income step this year, all income together £24,000 other income £3,000 + from your pension £21,000 a year');
+    expect(strip(BOX.takeMonthHtml(TY, g))).toBe('You take, before tax from your pension £1,900 / month');
+  });
+});

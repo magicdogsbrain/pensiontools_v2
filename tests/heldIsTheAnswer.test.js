@@ -319,7 +319,7 @@ describe('7. reading saves nothing; nothing stored moves', () => {
     expect(JSON.stringify(plan)).toBe(before);
   }, 300_000);
   it('the engine and the saved-plan versions do not move', () => {
-    expect(ENGINE_VERSION).toBe('6.42.0');
+    expect(ENGINE_VERSION).toBe('6.43.0');   // 6.43.0 came with 7.34.0 (src/strategies/version.js), not with this change
     expect(SCHEMA_VERSION).toBe(4);
   });
 });

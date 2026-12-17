@@ -30,6 +30,8 @@ import { heldTodayOf } from './services/HeldToday.js';
 import { drawingToday } from './reading/drawingToday.js';
 import { effectiveStressSettings } from './services/PlanReading.js';
 import { todayOf } from './reading/clock.js';
+import { taxFreeShareOf } from './services/BeforeTax.js';
+import { spStartOf, spYearlyOf, spPlanYearsOf } from './services/StatePensionStart.js';
 
 export const TOOL_IDS = ['budget', 'stress', 'strategies', 'decision', 'accumulation', 'household'];
 export const TOOL_LABELS = {
@@ -55,6 +57,8 @@ function ownTotalApart(sc) {
 
 /** (7.27.0) A plan on a way that pays by contract (a gilt ladder, the ladder with rotation, the whole schedule bought up front) with months recorded. */
 const CONTRACT_WAYS = ['full-il-gilt', 'gilt-rotation', 'floor-the-schedule'];
+/** (7.34.0) The ways that draw from the pots as they go: every other way buys its income (strategies/stressTest.js takenForBought). */
+const DRAWN_WAYS = ['pots-and-valves', 'buckets-in-order'];
 function contractWithMonths(sc) {
   const ss = sc.stressTool && sc.stressTool.settings && typeof sc.stressTool.settings === 'object' ? sc.stressTool.settings : {};
   const h = sc.decisionTool && Array.isArray(sc.decisionTool.history) ? sc.decisionTool.history : [];
@@ -82,7 +86,101 @@ function inDrawingYears(sc) {
 
 export const RELEASES = [
   {
-    version: '7.33.0', date: '2026-12-17', engineVersion: ENGINE_VERSION,
+    version: '7.34.0', date: '2026-12-17', engineVersion: ENGINE_VERSION,
+    title: 'One figure for an income step, the State Pension from its own day, and the months left before you stop',
+    summary: 'An income step is now one figure on every page, before tax and after. Your State Pension is counted from the age the law gives you and from its own day, not from the start of a tax year. If you stop work part-way through a year, only the months left are counted. Some plans’ figures move because of this: the notes below say which plans, and which way.',
+    changes: [
+      'Each income step is one figure on every page, before tax and after tax, and every page names the prices it is in the same way (“at April 2026 prices”).',
+      'On a way that buys its income, such as a gilt ladder, with a quarter of each pension payment tax-free: the step before tax is what you take from your pension to get your income after tax, and that is what is bought. Pots & Valves already drew it this way.',
+      'Monthly Entry, the Review and History give your plan’s month from your pension before tax, in each tax year’s money, with the same labels.',
+      'A gilt ladder plan locked before this release says so when its ladder pays more than its income step takes, and by how much.',
+      'With no State Pension age of your own, your plan uses the age the law gives for when you were born, in years and months. It was 67 for everyone.',
+      'With no State Pension date saved, it is counted from the day you reach that age, so its first tax year is part of a year on every page.',
+      'If you stop work part-way through a year, your pot when you stop, the year-by-year table and every test of the years after count only the months left.',
+      'Moving starts from your latest record, lists the years your plan document pays by contract, each priced at its own date, and counts gilts you hold the way the Review does.',
+      'Once work has stopped, Moving says what applies now.',
+      'What goes in each month is said the same way on the Review, Saving and Moving, with where the figure came from.',
+      'A figure you typed is said “as you entered it”; “recorded” is kept for your records.',
+      'The spending walk-through stays at the top only until you put it away, and never once your spending is set. After that the top line is your next milestone or check-in.',
+      'On a gilt ladder with rotation, the Review gives the rotation rule in the plan document’s own words.'
+    ],
+    corrections: [
+      'A gilt ladder plan that takes a quarter of each payment tax-free bought more income than its step needed, and could show one figure before tax in Settings and another in the plan document.',
+      'A list of what you hold dated before today could count payments for months already gone, or go back over a tax year that had ended.',
+      'Saving could give a State Pension age of 68 where the rest of the plan said 67.',
+      'A stop 7 months away was counted as a whole year, and a stop 16 months away as one year.',
+      'Moving showed the mix typed when the plan was made, not your latest record, and priced every year past the longest gilt at the same date.',
+      'Your plan’s age and the Budget page’s age could differ unnoticed. The later one given is used, and both are named when they do not fit.',
+      'Taking less from your pension in a month when other income came in was shown as a shortfall.',
+      'Where you are now could read an older figure when a record and what you said you hold carried the same date.',
+      'Locking did not copy your income steps to History’s plan, so History could plan the first step for every year.',
+      'A month on a gilt ladder could keep a move between shares and bonds that a ladder never asks for.',
+      'Gilt prices older than today were called the day’s prices. They are now said as the latest we hold, with their date.',
+      'A lock refused on the day’s figures now says what is missing and where to enter it.',
+      'With “Gilts to State Pension, then shares” and no age chosen for the gilts, the box started at 67 whatever your State Pension age.',
+      'Household could say a State Pension was still to come when it was already being paid with no date saved.',
+      'With no State Pension date saved, Settings could show one yearly amount while the plan counted another, and a plan holding only a weekly figure counted none.',
+      'A tax year from 2050/51 on could be read as a year in the 1900s, so it was set up with no State Pension.',
+      'Small wording: “when you stop” after you had stopped; “still saving” on a plan that is moving; a broken sentence on the Stress tester about where the chance starts from; “nothing recorded yet” after a figure had been typed.'
+    ],
+    effects: {
+      budget: [],
+      stress: [
+        'Plans on a way that buys its income (a gilt ladder, a floor, gilts to State Pension) that take a quarter of each payment tax-free: the step before tax is lower for the same income after tax, so less is bought. The chance the money lasts and what is left can rise. Plans that pay tax on every payment do not move.',
+        'Plans with no State Pension date saved, where it is still to come: its first tax year counts from the day you reach State Pension age, not the whole tax year. The chance can fall a little.',
+        'Plans with no State Pension age of your own: the law’s age for when you were born is used. Born after 5 April 1977, it starts up to a year later than before and the chance can fall. Born before 6 March 1961, it starts earlier than before.',
+        'Plans still saving that stop part-way through a year: the pot when you stop counts the months left. It is lower where a part year was counted as whole and higher where one was dropped, and every test of the years after moves with it.',
+        'Plans priced on a list of what you hold dated before today: only the payments left in this tax year are counted.',
+        'Every other plan: no figure changes.'
+      ],
+      strategies: ['Gilts to State Pension, then shares: with no age chosen for the gilts, they are bought to your own State Pension age.'],
+      decision: [
+        'No recorded month changes. On a gilt ladder, your plan’s month is the ladder’s, in each tax year’s money, and new months keep no move between pots.',
+        'Locking copies your income steps to History’s plan. A plan already locked keeps History’s plan as it is until it is locked again.',
+        'A tax year from 2050/51 on is set up with its State Pension.'
+      ],
+      accumulation: [
+        'No pay-in figure changes. Saving, Moving and the Review now give the same one, with where it came from.',
+        'If you stop part-way through a year, your pot when you stop and the year-by-year table count the months left.'
+      ],
+      household: [
+        'A State Pension already being paid with no date saved is read as being paid.',
+        'A linked plan that moves for one of the reasons above moves the household’s figures with it.'
+      ]
+    },
+    actions: [
+      'If you have a State Pension forecast, you can add its date under Settings, so your plan counts from your own day and not the law’s age.',
+      'If your plan buys its income and you take a quarter of each payment tax-free, you can open the Review to see the step before tax and the test on the new figure.'
+    ],
+    notes: [
+      'The arithmetic of the ways that buy their income, of the saving years and of the State Pension changed, so the engine version is now 6.43.0. A plan document locked earlier keeps the version and the figures it was locked with.',
+      'Still being put right: “Are you paying in enough?” still counts whole years to your stop, so it can differ slightly from your plan’s own test when you stop part-way through a year. Pots & Valves and Buckets are still tested from their pots as a whole, not from what is held by kind. A plan that is unlocked and locked again is still priced as if its gilts were bought that day. On Pots & Valves, History’s plan still raises its month by a set yearly rise, not by the price rises you entered.'
+    ],
+    affects(scenario) {
+      const sc = scenario && typeof scenario === 'object' ? scenario : {};
+      const out = [];
+      let ss = {};
+      const now = todayOf();
+      try { ss = effectiveStressSettings(sc, { now }) || {}; } catch { ss = sc.stressTool && sc.stressTool.settings && typeof sc.stressTool.settings === 'object' ? sc.stressTool.settings : {}; }
+      try {
+        if (ss.strategyId && !DRAWN_WAYS.includes(ss.strategyId) && taxFreeShareOf(ss) > 0) out.push('This plan buys its income and takes part of each payment tax-free: its income step before tax is now lower for the same income after tax, and its test moves with it.');
+      } catch { /* not said */ }
+      try {
+        const t = deriveTiming(ss, now);
+        if (t && t.mode === 'future' && Number.isInteger(t.monthsToStop) && t.monthsToStop >= 0 && t.monthsToStop !== 12 * Math.max(0, Math.round(t.shapeAgeNow - t.currentAge))) out.push('This plan stops work part-way through a year: its pot when you stop, and every test of the years after, now count the months left.');
+      } catch { /* not said */ }
+      try {
+        const sp = spStartOf(ss, now);
+        const y = spYearlyOf(ss);
+        if (sp && sp.dayFrom === 'age' && y && y.yearly > 0 && !spPlanYearsOf(ss, now).paidNow) out.push(sp.from === 'law'
+          ? 'This plan has no State Pension age or date of your own: it is now counted from the law’s age for you (' + sp.ageWords + '), from the day you reach it.'
+          : 'This plan has no State Pension date saved: its first tax year is now counted from the day you reach its age, not the whole tax year.');
+      } catch { /* not said */ }
+      return out;
+    }
+  },
+  {
+    version: '7.33.0', date: '2026-12-17', engineVersion: '6.42.0',
     title: 'Your drawing years read true, and the old question pages are retired',
     summary: 'If you set a tax year up on what you take, every page now calls it what you take, with your plan’s figure beside it. A month’s figures say whether they are before or after tax. From here opens with your answer. The older question pages are retired: their links open the planner, and “Download everything” is now in the planner.',
     changes: [
@@ -128,7 +226,7 @@ export const RELEASES = [
     }
   },
   {
-    version: '7.32.0', date: '2026-12-16', engineVersion: ENGINE_VERSION,
+    version: '7.32.0', date: '2026-12-16', engineVersion: '6.42.0',
     title: 'Your plan is tested on what you hold, and the Decision tool’s figures agree',
     summary: 'On a gilt ladder plan you are living on, every page now tests what you actually hold, from your latest record or statement. Gilts you already hold are no longer priced as if bought again that day, so a move in gilt prices alone does not change the answer, and where futures fall short the page says how short. A locked plan can be told what its pension holds today without unlocking it. In the Decision tool, what you have taken this tax year has one meaning and one label wherever it shows.',
     changes: [
@@ -189,7 +287,7 @@ export const RELEASES = [
     }
   },
   {
-    version: '7.31.0', date: '2026-12-16', engineVersion: ENGINE_VERSION,
+    version: '7.31.0', date: '2026-12-16', engineVersion: '6.42.0',
     title: 'Put a fact right on a locked plan without unlocking it',
     summary: 'A locked plan keeps your income, your start and your way of drawing as you set them. The facts it is tested on can still be wrong, or change: a final-salary pension that is already being paid, a new State Pension forecast, money you expect later, other income. You can now put those right on a locked plan without unlocking it. Each change is dated and listed under your plan document, which is kept as it was, and your recorded months are untouched.',
     changes: [
@@ -220,7 +318,7 @@ export const RELEASES = [
     }
   },
   {
-    version: '7.30.0', date: '2026-12-16', engineVersion: ENGINE_VERSION,
+    version: '7.30.0', date: '2026-12-16', engineVersion: '6.42.0',
     title: 'The Review: say what you take from your pension, and try a sale after a fall',
     summary: 'A plan sets out what to take; what you take can differ. On a gilt ladder plan you are living on, the Review can now be told what you take from your pension: how much a month before tax, whether it rises with prices or stays the same in pounds, and until which tax year. It is tested beside your plan, row by row, and if you keep it, it is tested each time you open the Review. Nothing in your plan changes, and you can change it or stop using it at any time.',
     changes: [
@@ -250,7 +348,7 @@ export const RELEASES = [
     }
   },
   {
-    version: '7.29.0', date: '2026-12-16', engineVersion: ENGINE_VERSION,
+    version: '7.29.0', date: '2026-12-16', engineVersion: '6.42.0',
     title: 'One answer from today’s figures, on every page',
     summary: 'For a plan you are living on, the Review, the Stress tester, From here, Strategies and the plan document now all test it the same way: from the pension as last recorded, for the years left, on your plan’s own income, so they give the same chance. Before, the Stress tester and the plan document tested the plan from its first day, against pots read part-way through its first tax year, so the months already drawn were counted twice; on a gilt ladder that could call a plan that lasts unaffordable and tell you to unlock it and lower the income. Pages other than Household no longer show a linked partner’s dates or plans.',
     changes: [
@@ -285,7 +383,7 @@ export const RELEASES = [
     }
   },
   {
-    version: '7.28.0', date: '2026-12-16', engineVersion: ENGINE_VERSION,
+    version: '7.28.0', date: '2026-12-16', engineVersion: '6.42.0',
     title: 'On a gilt ladder plan, the Review tests what you hold beside what your plan holds',
     summary: 'A way of drawing is a plan; what you hold is a fact, and the risk can differ. Until now, when your record said you hold shares or other holdings where your gilt ladder plan holds gilts and cash, the Review said only that its figures were worked out on what your plan holds. It now runs the same test a second time on what you hold, over the same futures, and sets the two side by side: how many futures pay in full to the end, what is left in the middle future, and, where some fall short, in which tax years they first do. It tells you what the difference does; it does not tell you what to hold.',
     changes: [
@@ -316,7 +414,7 @@ export const RELEASES = [
     }
   },
   {
-    version: '7.27.0', date: '2026-12-16', engineVersion: ENGINE_VERSION,
+    version: '7.27.0', date: '2026-12-16', engineVersion: '6.42.0',
     title: 'On a gilt ladder plan, your month’s record can say what you hold',
     summary: 'A way of drawing is a plan; what you hold is a fact, and the two can differ. On a gilt ladder plan the month’s record asked only the total and the cash, and counted everything else as gilts, so shares were written down as gilts and every page read them so. The record now has two more boxes, both optional: shares, and other holdings such as gold. The gilts are the rest. Your saved month, the Review, Moving and a later lock all read the same figures. When what you hold differs from what your plan holds today, the Review shows the two side by side and says that its figures are worked out on what your plan holds.',
     changes: [
@@ -351,7 +449,7 @@ export const RELEASES = [
     }
   },
   {
-    version: '7.26.2', date: '2026-12-16', engineVersion: ENGINE_VERSION,
+    version: '7.26.2', date: '2026-12-16', engineVersion: '6.42.0',
     title: 'A gilt ladder chosen while still saving is bought from the pots you will have',
     summary: 'On a plan still saving, a way of drawing that buys its income when work stops (a gilt ladder, or the whole schedule bought up front) saves your pension total on the day you choose it. When that total differed from the pots typed in Settings, as it does when you keep a saving record, the pages grew it as if it were the typed pots, so the way could be bought from a pot far too large or too small: the test could say every future lasts, and “Are you paying in enough?” could not be worked out. The saved total now follows your pension today, and every page buys the way from the same pots when work stops that Settings and Saving show. The Review no longer says futures that fell short lasted “0 years on average” when their pots could not buy the way, and the lock’s refusal reads correctly.',
     changes: [
@@ -392,7 +490,7 @@ export const RELEASES = [
     }
   },
   {
-    version: '7.26.1', date: '2026-12-15', engineVersion: ENGINE_VERSION,
+    version: '7.26.1', date: '2026-12-15', engineVersion: '6.42.0',
     title: 'A gilt ladder on a plan still saving gets a figure, and a plan locked part-way through a year reads true',
     summary: 'On a plan still saving with a way of drawing that buys all of its income when work stops (a gilt ladder, or the whole schedule bought up front), “Does it last?” gave no figure when the pots you would have in the middle case when work stops were not enough to buy it, though in many futures your pots then would be. We now test every future with its own pots when work stops: a future whose pots cannot buy the way counts as not lasting, and the page says once that in the middle case the pots do not buy it, and in how many futures they do. On the day a plan is locked part-way through a tax year, four statements were wrong; they now agree with the plan.',
     changes: [
@@ -425,7 +523,7 @@ export const RELEASES = [
     }
   },
   {
-    version: '7.26.0', date: '2026-12-15', engineVersion: ENGINE_VERSION,
+    version: '7.26.0', date: '2026-12-15', engineVersion: '6.42.0',
     title: 'A plan you draw from starts from what you hold',
     summary: 'A plan that had stopped and was not yet locked was tested on the figures first typed into it, even when you had since recorded a month, saved a record or check-in, or said what you hold. We now start it from the newest dated figure you have given, and every page that tests or prices it says where that figure came from and when: “from your record for March 2027”, “from what you said you hold on 4 March 2027”, or “the figures typed into this plan” when nothing is dated. Locking writes those figures down with the plan. On a plan this touches, its chance and the pots it is priced on can differ from before.',
     changes: [
@@ -463,7 +561,7 @@ export const RELEASES = [
     }
   },
   {
-    version: '7.25.1', date: '2026-12-15', engineVersion: ENGINE_VERSION,
+    version: '7.25.1', date: '2026-12-15', engineVersion: '6.42.0',
     title: 'A locked plan with months recorded is read from your latest record',
     summary: 'On some locked plans the Review said no pot had been recorded since the plan was locked, though the months were listed on the same page, and every test from today’s figures started from the plan’s own starting figures instead. We now read your latest record on every locked plan. The Review says which record its figures are from, and This period, From here and Try a strategy start from it. On a plan this touched, a chance shown from today’s figures can differ from the one shown before, because it now starts from your money as you last recorded it.',
     changes: [],
@@ -484,7 +582,7 @@ export const RELEASES = [
     notes: []
   },
   {
-    version: '7.25.0', date: '2026-12-15', engineVersion: ENGINE_VERSION,
+    version: '7.25.0', date: '2026-12-15', engineVersion: '6.42.0',
     title: 'Your plans now keep what they are tested with',
     summary: 'Some of what each saved plan is tested with was worked out again every time it was opened: from the day it was made, from settings it never saved, from a saved list of investments. We now write those values into the plan once, as they are today, so the plan reads the same whichever release of the planner opens it. The first time you sign in after this release, a page lists your plans and what will be written into each, offers you a copy of them as they are, and brings them up to date with one press. No figure moves.',
     changes: [
@@ -515,7 +613,7 @@ export const RELEASES = [
     ]
   },
   {
-    version: '7.24.0', date: '2026-12-15', engineVersion: ENGINE_VERSION,
+    version: '7.24.0', date: '2026-12-15', engineVersion: '6.42.0',
     title: 'Saving together: two linked plans read as one household while you still save',
     summary: 'When your plan is linked to a partner’s on the Household tab and one or both of you are still saving, a new section, Saving together, reads the two plans as one household. It lists the years that matter for you both, with both ages. On a press it shows how sure each plan is on its own and how sure the two are together, what one change would do (a year later, £100 a month more, spending 10% less), and what would be enough together. Nothing there changes either plan.',
     changes: [
@@ -544,7 +642,7 @@ export const RELEASES = [
     ]
   },
   {
-    version: '7.23.0', date: '2026-12-14', engineVersion: ENGINE_VERSION,
+    version: '7.23.0', date: '2026-12-14', engineVersion: '6.42.0',
     title: 'A Tools tab: test an annuity quote, price a gilt ladder, and the kinds of investment',
     summary: 'The planner has a new Tools tab, last in the row, for every plan and also from the front page. You can type an annuity quote and see what it pays for each £100,000, when it pays back in today’s money, and how many people your age live that long. You can price a gilt ladder for the years you choose. For a plan drawing by Pots & Valves or Buckets in order, either one is then tested in your plan, beside your plan as it is, on the same futures. A page sets out the kinds of investment the planner knows. Nothing you try there changes your plan.',
     changes: [
@@ -572,7 +670,7 @@ export const RELEASES = [
     ]
   },
   {
-    version: '7.22.0', date: '2026-12-14', engineVersion: ENGINE_VERSION,
+    version: '7.22.0', date: '2026-12-14', engineVersion: '6.42.0',
     title: 'Saving: your mix side by side, and how much risk for how long',
     summary: 'The Saving tab now sets your plan beside itself with only the mix you save in changed, on the same futures: your pension when you stop in a poor, a middle and a good future, how sure your whole plan is, and the earliest age you could stop. You can save your plan in Cautious, Balanced or Adventurous from there. A new grid, How much risk for how long, shows how often your money lasts for different shares in shares while you draw and different numbers of years. Looking changes nothing in your plan. We also corrected the simple view’s “Are you paying in enough?” and “When could I retire?”, asked from a plan, which moved your mix over ten years whatever the plan chose.',
     changes: [
@@ -611,7 +709,7 @@ export const RELEASES = [
     }
   },
   {
-    version: '7.21.0', date: '2026-12-14', engineVersion: ENGINE_VERSION,
+    version: '7.21.0', date: '2026-12-14', engineVersion: '6.42.0',
     title: 'Your household: if one of you dies first, counted future by future, and what you could leave after you both',
     summary: 'If one of you dies first now keeps the money of the one who dies invested as their plan has it and hands it to the one who is left, in every future the check counts, and shows what the one left lives on each year, how often their money lasts beside the household’s chance with both of you alive, and the same for a death every five years. A new part, After you both, shows what the two of you could typically leave and a rough inheritance tax figure after the second death, from the rules as we read them on gov.uk today. Neither plan changes.',
     changes: [
@@ -644,7 +742,7 @@ export const RELEASES = [
     ]
   },
   {
-    version: '7.20.0', date: '2026-12-13', engineVersion: ENGINE_VERSION,
+    version: '7.20.0', date: '2026-12-13', engineVersion: '6.42.0',
     title: 'Your household: one figure for what you need, and who draws what each year',
     summary: 'Your household now starts from one figure for what the two of you need after tax a year, at today’s prices: your shared budget if the two plans share one, else what the two plans as written pay. You can keep your own figure, and keeping it changes neither plan. Who draws what now shows every year: what each of you draws before tax, the tax each of you pays both ways and the tax saved, with the total over those years as its headline. Each person’s years now match their own plan.',
     changes: [
@@ -684,7 +782,7 @@ export const RELEASES = [
     ]
   },
   {
-    version: '7.19.0', date: '2026-12-13', engineVersion: ENGINE_VERSION,
+    version: '7.19.0', date: '2026-12-13', engineVersion: '6.42.0',
     title: 'A locked plan: change the way of drawing or your mix without unlocking',
     summary: 'On a locked plan you can now change the way of drawing and your mix without unlocking it. A step on the page says what changes and what does not, and tests your plan from today’s figures as it is and with the change, side by side. Your recorded months, your income, your dates and the day the plan was locked stay as they are. Each change is dated and listed, and can be changed back.',
     changes: [
@@ -713,7 +811,7 @@ export const RELEASES = [
     ]
   },
   {
-    version: '7.18.0', date: '2026-12-13', engineVersion: ENGINE_VERSION,
+    version: '7.18.0', date: '2026-12-13', engineVersion: '6.42.0',
     title: 'Living on your plan: this period beside each month, and your years so far',
     summary: 'When you record a month on a plan you are drawing on, a new part beside it, This period, says what has changed since your record before, where you stand from today’s figures, and what other amounts would do, with none chosen for you. History now opens with your years so far: your pots at each record and a row for each tax year. Notes on the month’s card can be put away. Nothing here changes what a month pays or what is saved in a record.',
     changes: [
@@ -750,7 +848,7 @@ export const RELEASES = [
     ]
   },
   {
-    version: '7.17.0', date: '2026-12-13', engineVersion: ENGINE_VERSION,
+    version: '7.17.0', date: '2026-12-13', engineVersion: '6.42.0',
     title: 'Moving: your life on one line, the years before your State Pension, and when to start moving your mix',
     summary: 'The Transition tab is now called Moving. It opens with your life on one line: the dates that matter, what pays each year and what each stretch needs from your pots. It then shows the years before your State Pension, with what they need, what is on course to pay them and ways to cover a gap, each with your plan’s chance. How many years before you stop your mix starts to move is now one setting that every figure reads, and a short list of facts to know before you stop sits at the end. Saved plans keep their figures unless you had chosen how many years the move takes and it was not ten.',
     changes: [
@@ -793,7 +891,7 @@ export const RELEASES = [
     }
   },
   {
-    version: '7.16.0', date: '2026-12-13', engineVersion: ENGINE_VERSION,
+    version: '7.16.0', date: '2026-12-13', engineVersion: '6.42.0',
     title: 'Saving: the four numbers, your number and quick questions',
     summary: 'The Accumulation tab is now called Saving, and it opens with the four numbers: when you stop, what you spend, what you pay in and how sure you want to be. Fill in three and it works out the fourth, says what would change the answer most, and shows the pot that would be enough. Five quick questions on the front page give the same answers without an account. We also corrected how tax relief is worked out for pay over £100,000 and for large payments, so what lands in your pension can move if you pay in through net pay or salary sacrifice.',
     changes: [
@@ -838,7 +936,7 @@ export const RELEASES = [
     }
   },
   {
-    version: '7.15.0', date: '2026-12-13', engineVersion: ENGINE_VERSION,
+    version: '7.15.0', date: '2026-12-13', engineVersion: '6.41.0',
     title: 'Your money by class, and a gilt ladder priced from one yield',
     summary: 'The planner now works with your money by class (shares, bonds, cash and other) rather than fund by fund, and it no longer fetches gilt or share prices. A gilt ladder is now income by year, costed from one yield that you can see and change. We made this change because the test never used individual funds, and naming funds and gilts comes close to telling you what to buy. Saved plans keep their figures, with the few exceptions listed under Effects.',
     changes: [

@@ -167,5 +167,20 @@
  *           on pay between £100,000 and £125,140), and a payment that reaches below a band's line gets that band's rate
  *           on the part below it. Moves net pay and salary sacrifice where either applies, and the relief-at-source claim
  *           shown. Nothing in the drawing years changes.
+ *   6.43.0  (app 7.34.0) A way that buys its income (the gilt ladders, the floors, gilts to State Pension) buys each year
+ *           as it is taken: with part of each pension payment tax-free (accessMethod 'ufpls') the smaller withdrawal that
+ *           gives the plan's income after tax (BeforeTax.takenBeforeTax on the year's bands, State Pension and other
+ *           income), as Pots & Valves and Buckets already drew it; the tax-free part stops at the Lump Sum Allowance;
+ *           `heldSchedule` keeps the figure as held. Every payment taxed: as before. A plan priced on a list of what is held
+ *           dated before today counts the payments left in today's tax year (PlanTiming.firstYearPaymentsOf).
+ *           The saving years count the months to the stop (answers/shared/saving.js savingYearsByLife `months`): the last
+ *           year runs only the months left, and the drawing years start from that month of the same futures; a whole number
+ *           of years: as before.
+ *           The State Pension (services/StatePensionStart.js): with no age of the person's own, the law's age for when they
+ *           were born, in years and months (it was 67 for everyone); with no date saved, counted from the day the plan's
+ *           count of the person's age reaches that age, its first tax year that day's share on every path (the floor of
+ *           income that comes in anyway, the yearly line beside the results, how long a future that runs out is still
+ *           paid); one amount for the words and the figures. Gilts to State Pension buys to that age, never a set 67.
+ *           A locked plan's document and its recorded months are read as locked.
  */
-export const ENGINE_VERSION = '6.42.0';
+export const ENGINE_VERSION = '6.43.0';

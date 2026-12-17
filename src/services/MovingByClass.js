@@ -433,6 +433,6 @@ export function movingOf(plan, { now, settings = null, ladder = null, yields = n
     today, target, targetFrom, boughtAt, boughtCost: ladderWay && !stopped && bought && num(bought.cost) > 0 ? { cost: num(bought.cost), pot: num(bought.pot) } : null,
     from: fromMix, sameMix: !stopped && !!target && sameMixes(fromMix, target),
     window, windowChosen: windowChosenOf(plan), stop, yearsToStop, path, aim, drift, keep,
-    newMoney, newMoneyFrom, planPayIn: payInYear, payInMonths, payInNow: !stopped && payIn ? payIn : null, step, rungMoney, rungMoneyFrom, funding, stopped
+    newMoney, newMoneyFrom, planPayIn: payInYear, payInMonths, ...(!stopped && payIn ? { payInNow: payIn } : {}), step, rungMoney, rungMoneyFrom, funding, stopped
   };
 }

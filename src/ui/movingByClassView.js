@@ -120,7 +120,7 @@ function compareBlockHtml() {
 
 /** Where today sits against the path now. */
 function driftHtml(M) {
-  if (!M.drift) return '<p style="margin-top:8px;"><strong>Against the path today:</strong> not known, as the figure for your pension today is a total.</p>';
+  if (!M.drift) return M.today && M.today.split ? '<p style="margin-top:8px;"><strong>Against the path today:</strong> not known, as the figure for your pension today is a total.</p>' : '';
   const off = CLASSES.filter((c) => Math.abs(M.drift.by[c]) >= 2);
   return '<p style="margin-top:8px;"><strong>Against the path today:</strong> ' + (off.length
     ? off.map((c) => CLASS_WORDS[c] + ' ' + Math.round(Math.abs(M.drift.by[c])) + ' points ' + (M.drift.by[c] > 0 ? 'above' : 'below')).join('; ') + '.'

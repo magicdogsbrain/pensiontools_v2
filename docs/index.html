@@ -2225,7 +2225,7 @@
     .assump .assump-kv .note { color: var(--text-muted); font-size: 12px; grid-column: 2; }
     @media (max-width: 700px) { .assump .assump-kv > div { grid-template-columns: 1fr; } .assump .assump-kv .note { grid-column: 1; } }
     </style>
-  <script type="module" crossorigin src="./assets/main-DMt4cu8G.js"></script>
+  <script type="module" crossorigin src="./assets/main-CdMV-QqW.js"></script>
 </head>
 <body>
   <!-- Global Loading Overlay -->
@@ -2331,7 +2331,7 @@
       <div id="decision-content" class="tab-content active">
         <!-- Decision Tool Sub-tabs -->
         <div class="sub-tabs">
-          <button class="sub-tab active" data-decisiontab="entry">Monthly Entry</button>
+          <button class="sub-tab active" data-decisiontab="entry">This period</button>
           <button class="sub-tab" data-decisiontab="history">History</button>
           <button class="sub-tab" data-decisiontab="plandoc">Plan document</button>
           <button class="sub-tab" data-decisiontab="taxyears">Tax Years</button>
@@ -2345,7 +2345,7 @@
           <div class="grid-2">
             <!-- Input Panel -->
             <div class="card">
-              <h2>Monthly Entry</h2>
+              <h2>This period</h2>
               <form id="decisionForm" data-on-submit="handleDecisionSubmit(event)">
                 <div class="form-grid">
                   <div class="form-group">
@@ -2366,6 +2366,9 @@
                 </div>
 
                 <h3 style="margin-top: 24px;">This month's values — as your platform shows them</h3>
+                <!-- One entry a month: a paste fills the boxes and, on Save to History, is saved as the list with the record (src/ui/monthPasteUi.js). -->
+                <div class="row-flex" style="margin:0 0 8px;"><button type="button" class="secondary" id="entryPasteBtn" data-on-click="openPasteHoldings('month')">Paste from my platform</button></div>
+                <p class="hint" id="entryPasteNote" style="margin:0 0 8px;"></p>
                 <!-- The platform view (6.23, decision 10): pension total, of which cash, of which bond funds or gilts. Drawn by src/ui/monthlyEntry.js. -->
                 <div id="entryPlatform"></div>
                 <p class="hint" id="entryModeNote" style="margin:0 0 8px;"></p>
@@ -2403,10 +2406,30 @@
                   </div>
                 </div>
                 </div>
-                <div class="form-grid">
+                <!-- What you take (the form and what you take): filled from the one reader (src/reading/takeFromPension.js takeOfYear); what is typed is what is recorded; another sum offers "from now on" or "this period only" (src/ui/takeBox.js) -->
+                <div class="form-grid" id="entryTakeRow" hidden>
                   <div class="form-group">
+                    <label for="entryTake">From your pension this period, before tax (a month)
+                      <span class="hlp" tabindex="0" data-tip="What you take from your pension each month of this period, before tax. The month is worked out on it, its tax too, and the record keeps it.">?</span>
+                    </label>
+                    <div class="input-with-unit">
+                      <span class="unit">£</span>
+                      <input type="number" id="entryTake" value="" min="0" data-on-input="takeTypedChanged()">
+                    </div>
+                  </div>
+                </div>
+                <p class="hint" id="entryTakeHint" hidden></p>
+                <div class="hint" id="entryTakeChoice" hidden style="margin:6px 0 10px;">
+                  <label style="display:flex;gap:6px;align-items:flex-start;"><input type="radio" name="entryTakeKeep" value="now" style="width:auto;"> <span id="entryTakeNowWords"></span></label>
+                  <label style="display:flex;gap:6px;align-items:flex-start;"><input type="radio" name="entryTakeKeep" value="once" checked style="width:auto;"> <span id="entryTakeOnceWords"></span></label>
+                </div>
+                <!-- The ISA and the taxable account (the one-entry round): a box only where the plan draws from that pot or one is held; an ISA kept aside is one line (src/ui/monthlyEntry.js paintPotBoxes) -->
+                <p class="hint" id="entryIsaAside" hidden></p>
+                <p class="hint" id="entryGiaOffer" hidden><a href="#" class="itemise-link" data-on-click="showGiaBoxes(); return false;">I hold investments outside a pension or ISA</a></p>
+                <div class="form-grid">
+                  <div class="form-group" id="entryIsaGroup">
                     <label>ISA Balance
-                      <span class="hlp" tabindex="0" data-tip="Tax-free pot. When set, the plan draws SIPP up to the basic-rate limit and tops up income from the ISA tax-free (band management). Leave 0 to use the per-tax-year ISA allocation instead.">?</span>
+                      <span class="hlp" tabindex="0" id="entryIsaTip" data-tip="What your ISA (a tax-free savings account) is worth today. Your plan draws from it as well as from your pension: the pension up to the basic-rate tax band, the rest from the ISA, which is not taxed.">?</span>
                     </label>
                     <div class="input-with-unit">
                       <span class="unit">£</span>
@@ -2414,8 +2437,8 @@
                     </div>
                   </div>
                   <div class="form-group" id="entryGiaGroup">
-                    <label>Taxable account (GIA)
-                      <span class="hlp" tabindex="0" data-tip="Investments held OUTSIDE a pension or ISA — where a lump sum has to sit once the £20,000 ISA and the pension limits are used. Drawn before the ISA (least tax-efficient money first), net of CGT; gilts held here are CGT-free. Leave 0 if you have none.">?</span>
+                    <label>Taxable account
+                      <span class="hlp" tabindex="0" data-tip="Investments held outside a pension or ISA (a general investment account): where money sits once the yearly ISA and pension limits are used. Your plan draws from it before the ISA. Tax on gains (capital gains tax) is charged on the rise above what you paid, with £3,000 a year free of it; gilts held there are free of it.">?</span>
                     </label>
                     <div class="input-with-unit">
                       <span class="unit">£</span>
@@ -2424,7 +2447,7 @@
                   </div>
                   <div class="form-group" id="entryGiaBasisGroup">
                     <label>…of which cost (what you paid)
-                      <span class="hlp" tabindex="0" data-tip="The cost of what the taxable account holds — CGT is charged on the gain above it (£3,000 a year exempt). Pre-filled from your last saved month; add to it when you put new money in. Leave blank to assume no gain.">?</span>
+                      <span class="hlp" tabindex="0" data-tip="What you paid for what the taxable account holds: tax on gains is worked out on the rise above it, with £3,000 a year free of it. Filled from your last saved month. Left blank, no gain is counted.">?</span>
                     </label>
                     <div class="input-with-unit">
                       <span class="unit">£</span>
@@ -2524,7 +2547,7 @@
                 </div>
                 <div class="form-group">
                   <label>What your taxable account (GIA) holds
-                    <span class="hlp" tabindex="0" data-tip="Money outside a pension or ISA — entered each month on the Monthly Entry form. It is drawn before the ISA, net of CGT; gilts held there are CGT-free.">?</span>
+                    <span class="hlp" tabindex="0" data-tip="Money outside a pension or ISA — entered on This period. It is drawn before the ISA, after tax on gains (capital gains tax); gilts held there are free of that tax.">?</span>
                   </label>
                   <select id="dsTaxableMix" style="max-width:260px;">
                     <option value="equity">Shares (dividends taxed; CGT on gains)</option>

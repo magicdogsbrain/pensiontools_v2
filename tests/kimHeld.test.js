@@ -9,7 +9,7 @@
  *   6. the platform's export is read: each gilt by the SEDOL in its name, each share by its exchange's ticker
  * Every person and figure here is made up.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { buildKim, KIM_FILE, kimPlan, kimLines, kimCsv, kimShortGilt, KIM_OPEN, KIM_ISA, KIM_POTS, KIM_CASH, KIM_SHARES, KIM_TRACKER, KIM_PLATFORM } from './helpers/kimHeld.js';
@@ -66,8 +66,14 @@ const short = kimShortGilt();
 const shortEnds = '29 January 2027';
 
 describe('0. the fixture', () => {
-  it('is what the app’s own lock and month code make of Kim (KIM_WRITE=1 writes it again)', () => {
-    const built = JSON.stringify(buildKim(), null, 1) + '\n';
+  it('is what the app’s own lock and month code make of Kim (KIM_WRITE=1 writes it again)', async () => {
+    // (7.36.0, one clock) the fixture was locked when the State Pension's first-year share was counted in whole months: it is
+    // built again with that count put back (tests/helpers/spShareAsBefore.js), as it keeps the version it was locked under
+    vi.resetModules();
+    vi.doMock('../src/utils/StatePensionUtils.js', async (orig) => (await import('./helpers/spShareAsBefore.js')).spShareAsBefore(await orig()));
+    const built = JSON.stringify((await import('./helpers/kimHeld.js')).buildKim(), null, 1) + '\n';
+    vi.doUnmock('../src/utils/StatePensionUtils.js');
+    vi.resetModules();
     if (process.env.KIM_WRITE === '1') writeFileSync(KIM_FILE, built);
     const fixture = JSON.parse(readFileSync(KIM_FILE, 'utf8'));
     expect(buildAsStamped(JSON.parse(built), fixture)).toEqual(fixture);   // the fixture keeps the version it was locked under

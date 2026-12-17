@@ -10,7 +10,7 @@
  *   6. Pat without the list: the count as before (the pages' words: tests/heldList.identity.slow.test.js)
  * Every person and figure here is made up.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { buildPat, PAT_FILE, patPlan, patWithoutList, patLines, PAT_OPEN, PAT_ISA_LINE, PAT_POTS, PAT_DECEMBER } from './helpers/patHeld.js';
@@ -73,8 +73,14 @@ const rowOf = (y) => Y.rows.find((r) => r.Y === y);
 const F0 = 2026;   // the tax year Pat opens the pages in
 
 describe('0. the fixture', () => {
-  it('is what the app’s own lock and month code make of Pat (PAT_WRITE=1 writes it again)', () => {
-    const built = JSON.stringify(buildPat(), null, 1) + '\n';
+  it('is what the app’s own lock and month code make of Pat (PAT_WRITE=1 writes it again)', async () => {
+    // (7.36.0, one clock) the fixture was locked when the State Pension's first-year share was counted in whole months: it is
+    // built again with that count put back (tests/helpers/spShareAsBefore.js), as it keeps the version it was locked under
+    vi.resetModules();
+    vi.doMock('../src/utils/StatePensionUtils.js', async (orig) => (await import('./helpers/spShareAsBefore.js')).spShareAsBefore(await orig()));
+    const built = JSON.stringify((await import('./helpers/patHeld.js')).buildPat(), null, 1) + '\n';
+    vi.doUnmock('../src/utils/StatePensionUtils.js');
+    vi.resetModules();
     if (process.env.PAT_WRITE === '1') writeFileSync(PAT_FILE, built);
     const fixture = JSON.parse(readFileSync(PAT_FILE, 'utf8'));
     expect(buildAsStamped(JSON.parse(built), fixture)).toEqual(fixture);   // the fixture keeps the version it was locked under

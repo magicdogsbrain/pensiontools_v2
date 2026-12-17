@@ -12,14 +12,22 @@
  *   - the plans in MOVES, each with why: a ladder way on what is held whose list holds gilts. They are counted gilt by gilt.
  * Every person and figure is made up.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+// (7.36.0, one clock) the State Pension's first-year share by its weeks to 5 April and the State Pension in a tax year in that
+// year's money move these readings on plans with a State Pension starting in them: each put back as it was counted
+// (tests/helpers/spShareAsBefore.js, spMoneyAsBefore.js), so this test holds what it held; the moves themselves are held to
+// tests/oneClock.identity.test.js and tests/oneClock/spInYearMoney.test.js
+vi.mock('../src/utils/StatePensionUtils.js', async (orig) => (await import('./helpers/spMoneyAsBefore.js')).spMoneyAsBefore((await import('./helpers/spShareAsBefore.js')).spShareAsBefore(await orig())));
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { upgradeScenario } from '../src/firebase/scenarioMigration.js';
 import { upToDateSeed } from './helpers/upToDateSeed.js';
 import { alexPlan } from './helpers/alexPots.js';
-import { readingsOf } from './helpers/pageReadings.js';
+import { readingsOf as readingsNow } from './helpers/pageReadings.js';
+import { toldAsBefore } from './helpers/toldAsBefore.js';
+// (7.36.0) the sentences that now tell where they asked, and the Review's line on what its step counts, put back as they were
+const readingsOf = async (plan, now) => toldAsBefore(await readingsNow(plan, now));
 import { patPlan, patWithoutList, PAT_OPEN } from './helpers/patHeld.js';
 
 const NOW = new Date(2026, 11, 11, 12, 0, 0);

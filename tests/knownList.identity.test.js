@@ -1,0 +1,103 @@
+/**
+ * The known list after 7.34.0: nothing else moves.
+ *
+ * Every made-up plan under tests/ (tests/helpers/heldCorpus.js) read on one day through the readings the known list touches:
+ * the plan's own test ("Will it last?", a few futures, no histories), the Saving tab's "Are you paying in enough?" (a plan
+ * still saving), the life line's State Pension and final-salary marks, the income that comes anyway, and the Review's "What
+ * you can take out". tests/fixtures/knownList-before.json holds what the code before (commit db3b68fd) gave for each, as a
+ * digest of each reading (written by this file with UPDATE_KNOWN_BEFORE=1 on that tree). A reading may move only for the
+ * reason named in MOVES; every other reading is identical. Every person and figure is made up.
+ */
+import { describe, it, expect } from 'vitest';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { corpus } from './helpers/heldCorpus.js';
+import { at } from './helpers/joOneAnswer.js';
+import { lastsOf } from '../src/answers/plan/lastsRun.js';
+import { saverVerdictOf } from '../src/answers/plan/saving.js';
+import { lifeTimelineOf } from '../src/services/LifeTimeline.js';
+import { enginePlanOf } from '../src/reading/gather.js';
+import { incomeAnywayWords } from '../src/strategies/incomeAnyway.js';
+import { effectiveStressSettings } from '../src/services/PlanReading.js';
+import { deriveTiming } from '../src/services/PlanTiming.js';
+import { spPlanYearsOf } from '../src/services/StatePensionStart.js';
+import { contextFor } from '../src/reading/context.js';
+import { reviewBaseOf } from '../src/services/Review.js';
+import { sectionsOf } from '../src/ui/reviewView.js';
+
+const NOW = new Date(2026, 11, 11, 12, 0, 0);
+const TODAY = '2026-12-11';
+const FILE = 'tests/fixtures/knownList-before.json';
+const digest = (v) => createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0, 16);
+const safe = (fn) => { try { return fn(); } catch (e) { return { threw: String(e && e.message) }; } };
+
+function readingsOf(plan) {
+  return at(NOW, () => {
+    const s = safe(() => effectiveStressSettings(plan, { now: NOW }));
+    const lasts = safe(() => { const { a } = lastsOf(plan, { today: TODAY, futures: 20, histories: false }); return a ? JSON.parse(JSON.stringify(a)) : null; });
+    const saver = safe(() => { const v = saverVerdictOf([{ plan }], plan.id, { today: TODAY }); return v ? JSON.parse(JSON.stringify(v)) : null; });
+    const life = safe(() => (lifeTimelineOf(plan, { now: NOW }).marks || []).filter((m) => m.kind === 'statePension' || m.kind === 'finalSalary').map((m) => m.Y + ' ' + m.words));
+    const anyway = safe(() => incomeAnywayWords(enginePlanOf({ settings: s, now: NOW.toISOString() })));
+    const take = safe(() => (sectionsOf(reviewBaseOf(plan, contextFor(plan, { now: NOW, plans: [plan] }), { settings: s })).find((x) => x.id === 'take') || {}).html || '');
+    return { lasts, saver, life, anyway, take };
+  });
+}
+
+/** Why a reading may move. */
+const MOVES = {
+  // (1) a plan still saving whose months to the stop are not the whole years between its two ages: B counts the plan's months;
+  // (6) a plan's own rise in what goes in steps on its own years, counted back from a stop part-way through a year
+  lasts: (f) => f.partYear && f.ownRise,
+  saver: (f) => f.monthsToB,
+  // (4) a State Pension already being paid: "has been paid since", and marked when no date is saved
+  life: (f) => f.spPaid,
+  anyway: (f) => f.spPaid,
+  // (3) a ladder locked before the step was read as taken: its sentence beside the plan's month
+  take: (f) => f.apart
+};
+
+function factsOf(plan) {
+  return at(NOW, () => {
+    const s = safe(() => effectiveStressSettings(plan, { now: NOW }));
+    const t = safe(() => deriveTiming(s, NOW));
+    const acc = (plan.accumulationTool && plan.accumulationTool.settings) || {};
+    return {
+      partYear: !!(t && t.mode === 'future' && Number.isInteger(t.monthsToStop) && t.monthsToStop % 12 !== 0),
+      // the months to the stop handed to B: the plan's own count when it is not the whole years between the two ages
+      monthsToB: !!safe(() => { const v = saverVerdictOf([{ plan }], plan.id, { today: TODAY }); return v && v.env && v.env.fromPlan && Number.isInteger(v.env.fromPlan.monthsToStop); }),
+      ownRise: (+acc.escalationPct || 0) !== 0,
+      spPaid: !!safe(() => spPlanYearsOf(s, NOW).paidNow),
+      apart: /as if every pound were taxed/.test(readingsOf(plan).take || '')
+    };
+  });
+}
+
+describe('the known list: every other reading of every made-up plan as before', () => {
+  const plans = corpus();
+  if (process.env.UPDATE_KNOWN_BEFORE === '1') {
+    it('writes the readings before', () => {
+      const out = {};
+      for (const x of plans) out[x.name] = Object.fromEntries(Object.entries(readingsOf(x.plan)).map(([k, v]) => [k, digest(v)]));
+      writeFileSync(FILE, JSON.stringify(out, null, 1) + '\n');
+    }, 1800000);
+    return;
+  }
+  it('only the readings named move, each for its reason', () => {
+    expect(existsSync(FILE)).toBe(true);
+    const before = JSON.parse(readFileSync(FILE, 'utf8'));
+    const moved = [], wrong = [];
+    for (const x of plans) {
+      const now = readingsOf(x.plan);
+      const was = before[x.name];
+      expect(was, x.name).toBeTruthy();
+      let f = null;
+      for (const k of Object.keys(MOVES)) {
+        if (digest(now[k]) === was[k]) continue;
+        f = f || factsOf(x.plan);
+        (MOVES[k](f) ? moved : wrong).push(x.name + ': ' + k);
+      }
+    }
+    if (process.env.SHOW_KNOWN_MOVES === '1') console.log('MOVED\n' + moved.join('\n'));
+    expect(wrong).toEqual([]);
+  }, 1800000);
+});

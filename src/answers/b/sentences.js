@@ -31,6 +31,8 @@ const M = (key) => ({ key, kind: 'money' });
 const A = (key) => ({ key, kind: 'age' });
 const P = (key) => ({ key, kind: 'pot' });
 const F = (fixed) => ({ fixed: String(fixed) });
+/** (F1d) A State Pension age as said: a saved plan's own in years and months where it has months ("66 and 9 months"), else the age. */
+const spAgeSaid = (p) => (p && typeof p.spAgeWords === 'string' && p.spAgeWords ? p.spAgeWords : p.spAge);
 /** A share of pay, written "31%" (format.js pctText). */
 const PCT = (key) => ({ key, kind: 'pct' });
 
@@ -125,10 +127,10 @@ const until = (facts) => (facts.couple ? ['until the younger of you is ', A('bas
 function spFromParts(facts) {
   const later = facts.people.filter((p) => p.sp && !p.spPaidAtStop);
   if (!later.length) return [];
-  if (later.length === 1) return [', with ', later[0].who === 'you' ? 'your' : "your partner's", ' State Pension from ', F(later[0].spAge)];
-  if (later[0].spAge === later[1].spAge) return [', with your State Pensions from ', F(later[0].spAge)];
+  if (later.length === 1) return [', with ', later[0].who === 'you' ? 'your' : "your partner's", ' State Pension from ', F(spAgeSaid(later[0]))];
+  if (later[0].spAge === later[1].spAge) return [', with your State Pensions from ', F(spAgeSaid(later[0]))];
   // two ages: whose is whose (facts.people is you, then your partner)
-  return [', with your State Pension from ', F(later[0].spAge), " and your partner's from ", F(later[1].spAge)];
+  return [', with your State Pension from ', F(spAgeSaid(later[0])), " and your partner's from ", F(spAgeSaid(later[1]))];
 }
 
 const nowParts = (result) => (result.payIn.now > 0 ? [M('payIn.now'), ' a month'] : ['nothing more']);
@@ -888,15 +890,15 @@ function includesParts(facts) {
   const sps = facts.people.filter((x) => x.sp);
   if (sps.length === 1) {
     const x = sps[0];
-    items.push([whose(x), ' State Pension', x.spPaidAtStop ? '' : [' from ', F(x.spAge), SP_WHY_WORDS[x.spWhy] || ''], x.spDefault ? ' (the full amount, as assumed)' : '']);
+    items.push([whose(x), ' State Pension', x.spPaidAtStop ? '' : [' from ', F(spAgeSaid(x)), SP_WHY_WORDS[x.spWhy] || ''], x.spDefault ? ' (the full amount, as assumed)' : '']);
   } else if (sps.length === 2) {
     const later = sps.filter((x) => !x.spPaidAtStop);
     const assumed = sps.filter((x) => x.spDefault);
     const asAssumed = assumed.length === 2 ? ' (the full amounts, as assumed)'
       : assumed.length === 1 ? (assumed[0].who === 'you' ? ' (yours the full amount, as assumed)' : " (your partner's the full amount, as assumed)") : '';
     // two ages: whose is whose (sps is you, then your partner)
-    if (later.length && sps[0].spAge !== sps[1].spAge) items.push(['your State Pension from ', F(sps[0].spAge), " and your partner's from ", F(sps[1].spAge), asAssumed]);
-    else items.push(['your State Pensions', later.length ? [' from ', F(sps[0].spAge)] : '', asAssumed]);
+    if (later.length && sps[0].spAge !== sps[1].spAge) items.push(['your State Pension from ', F(spAgeSaid(sps[0])), " and your partner's from ", F(spAgeSaid(sps[1])), asAssumed]);
+    else items.push(['your State Pensions', later.length ? [' from ', F(spAgeSaid(sps[0]))] : '', asAssumed]);
   }
   const fss = facts.people.filter((x) => x.fs);
   if (fss.length === 1) items.push([whose(fss[0]), ' final-salary pension', fss[0].fsPaidAtStop ? '' : [' from ', F(fss[0].fsAge)]]);
@@ -992,15 +994,15 @@ export function assumedFor(result, facts) {
     if (p.sp && p.spDefault) {
       const whose = p.who === 'you' ? 'The full State Pension' : 'For your partner, the full State Pension';
       const check = p.who === 'you' ? ' Yours may be different — check your forecast.' : ' Theirs may be different — check their forecast.';
-      line('state-pension-full' + suffix(p), kindField, src(kindField), facts.fullStatePensionAYear, [whose, ' of ', F(spMonthly), ' a month from age ', F(p.spAge), '.', check]);
+      line('state-pension-full' + suffix(p), kindField, src(kindField), facts.fullStatePensionAYear, [whose, ' of ', F(spMonthly), ' a month from age ', F(spAgeSaid(p)), '.', check]);
     }
     if (p.sp) {
       // (F1c) a saved plan's own age: the law's for your age, the one the plan was given, or the date it holds
-      const own = p.spWhy === 'typed' ? ['Your State Pension age of ', F(p.spAge), ' is the one your plan was given.']
-        : p.spWhy === 'date' ? ['Your State Pension starts at ', F(p.spAge), ', from the date your plan holds.']
-        : p.spWhy === 'law' ? ['Your State Pension age of ', F(p.spAge), ' is the State Pension age for your age as the law stands.'] : null;
+      const own = p.spWhy === 'typed' ? ['Your State Pension age of ', F(spAgeSaid(p)), ' is the one your plan was given.']
+        : p.spWhy === 'date' ? ['Your State Pension starts at ', F(spAgeSaid(p)), ', from the date your plan holds.']
+        : p.spWhy === 'law' ? ['Your State Pension age of ', F(spAgeSaid(p)), ' is the State Pension age for your age as the law stands.'] : null;
       line('state-pension-age' + suffix(p), null, 'rule', p.spAge,
-        own || (p.who === 'you' ? ['Your State Pension age of ', F(p.spAge), ' comes from your age.'] : ["Your partner's State Pension age of ", F(p.spAge), ' comes from their age.']));
+        own || (p.who === 'you' ? ['Your State Pension age of ', F(spAgeSaid(p)), ' comes from your age.'] : ["Your partner's State Pension age of ", F(spAgeSaid(p)), ' comes from their age.']));
     }
   }
   // the tax-free part (couples-different-years.md 2.3): asked only of someone who has stopped; already had, everything

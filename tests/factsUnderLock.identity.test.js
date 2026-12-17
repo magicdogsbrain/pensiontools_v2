@@ -150,6 +150,9 @@ F_MOVES.push([F1C_DAY + ' (the Review says the age the plan was given and that d
 F_MOVES.push([F1B.PRICES, 'review', F1B.PRICES_ALL]);
 // (F1b) a plan read as what is held, dated before today, is priced from today: the payments left in today's tax year
 F_MOVES.push([F1B.PAYMENTS, 'income', F1B.PAYMENTS_HELD]);
+// (known list 4) a State Pension already being paid: the life line says "has been paid since" at the age on its day, never
+// "starts at" a day gone
+F_MOVES.push(['the life line says a State Pension already being paid "has been paid since" its day', 'timeline', ['walk households-a.json apart 0', 'walk households-a.json unmarried 0', 'walk households-a.json single 0']]);
 function movedOf() {
   const out = Object.fromEntries(Object.entries(MOVED_BEFORE).map(([k, v]) => [k, { ...v }]));
   for (const [why, key, names] of F_MOVES) for (const n of names) { out[n] = out[n] || {}; out[n][key] = out[n][key] ? out[n][key] + '; and ' + why : why; }

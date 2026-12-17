@@ -192,7 +192,8 @@ describe('"What you pay in" — the writes', () => {
     if (!pinned) writeFileSync(PINS, JSON.stringify(made, null, 1) + '\n');
     expect(Object.keys(pinned || made).sort()).toEqual(['05-reading', '05-record', '05-rise']);
     // (F2) 05-reading pinned again: the saver's stop is not a whole number of years away, and the table's last row (the pot
-    // at the stop) now counts the months left (tests/savingAndMovingTrue.test.js item 3)
+    // at the stop) now counts the months left (tests/savingAndMovingTrue.test.js item 3). Pinned again (known list 6): its
+    // own rise of 1% a year steps on the plan's own years, counted back from the stop, not from the day it is read
     if (pinned) expect(made['05-reading']).toBe(pinned['05-reading']);
   });
 });

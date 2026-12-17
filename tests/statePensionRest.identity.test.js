@@ -117,6 +117,12 @@ if (process.env.UPDATE_SP_REST_BEFORE === '1') {
   writeFileSync(FIXTURE, JSON.stringify(out, null, 1) + '\n');
 }
 export const BEFORE = existsSync(FIXTURE) ? JSON.parse(readFileSync(FIXTURE, 'utf8')) : {};
+/** (known list 4) the words that move, as they now read. */
+const KNOWN_LIST_SP = {
+  kimPaid: { lifeLine: 'Your State Pension has been paid since 66 (20 May 2024): £11,973 a year before tax.', anyway: 'State Pension (being paid now) and final-salary pension £5,400 a year (being paid now)' },
+  kimDated: { lifeLine: 'Your State Pension has been paid since 66 (20 May 2024): £11,973 a year before tax.' },
+  lateDated: { lifeLine: 'Your State Pension starts at 67 (2 March 2030): £11,973 a year before tax, in today\'s money.' }
+};
 const STILL = ['joLaw', 'samLaw', 'kimPaid', 'kimDated', 'patTyped', 'aprilDated'];
 
 describe('1. the law’s months: nothing else moves', () => {
@@ -132,6 +138,17 @@ describe('1. the law’s months: nothing else moves', () => {
         const { cfg, plan, run, ruinMc, coverage, medianLeft, ...sp } = counted(nowOf(name)); void cfg; void plan; void run; void ruinMc; void coverage; void medianLeft;
         const { cfg: c0, plan: p0, run: r0, ruinMc: m0, coverage: v0, medianLeft: l0, ...sp0 } = counted(BEFORE[name]); void c0; void p0; void r0; void m0; void v0; void l0;
         expect(sp, PART_YEAR).toEqual(sp0);
+        return;
+      }
+      // (known list 4) the State Pension's words, one age and one day: a State Pension already being paid says so on the life
+      // line ("has been paid since", the age on its day) and, with no date saved, in the income that comes anyway ("being paid
+      // now"; `plan` carries that flag, words only); a date ahead says the age Settings says (spStartOf's). Nothing else moves.
+      const SAID = KNOWN_LIST_SP[name];
+      if (SAID) {
+        const now = counted(nowOf(name)), was = counted(BEFORE[name]);
+        for (const [k, v] of Object.entries(SAID)) { expect(now[k], k).toBe(v); delete now[k]; delete was[k]; }
+        if (SAID.anyway) { delete now.plan; delete was.plan; }
+        expect(now).toEqual(was);
         return;
       }
       expect(counted(nowOf(name))).toEqual(counted(BEFORE[name]));

@@ -19,7 +19,8 @@
  * The list depends only on the seed, the count and T — never on any amount. Pure; no clock; no Math.random.
  */
 import { seededRng } from '../../utils/MathUtils.js';
-import { futureReturns, engineSeed } from './futures.js';
+import { futureReturns, engineSeed, marketSeed } from './futures.js';
+import { bootstrapPaths, annualNominal, shockPath } from '../../strategies/ladderEngine.js';
 import { calculateBondReturn, monthly } from './fastEngine.js';
 
 /** Yearly returns of life `i` for T years (question C's futureReturns, for the whole life). */
@@ -60,6 +61,18 @@ export function livesList(count, T, env = {}) {
     out[i] = { id: i, years: T, returns, seed: s, stream: drawStream(returns, T, s) };
   }
   return out;
+}
+
+/**
+ * The drawing years after a stop `months` from now, D years from the month it falls in (the plan test's own rule for a stop
+ * part-way through a year: stressTest.js stopLifeOf reads the market on from that month). Whole years are sliceReturns, to the
+ * bit; made-up futures (tests: no monthly path) and months that are not a count of months are the whole years `S` as before.
+ */
+export function sliceReturnsAtMonth(life, months, D, S, env = {}) {
+  if (!Number.isInteger(months) || months < 0 || months === 12 * S || typeof env.futureReturns === 'function') return sliceReturns(life, S, D);
+  if (months % 12 === 0) return sliceReturns(life, months / 12, D);
+  const path = shockPath(bootstrapPaths(marketSeed(life.id, env.seed || 0), months + 12 * D), env.shock);
+  return annualNominal(path.rtr, path.cpi, months, D);
 }
 
 /** Years S … S + D − 1 of a life, re-keyed from 0: the drawing years after a stop S years from now. */

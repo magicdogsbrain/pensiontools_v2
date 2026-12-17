@@ -42,7 +42,7 @@ export function lockCannotWords({ reason = '', wayName = '' } = {}) {
   const short = /(£[\d,]+) more than/.exec(r);
   return (wayName ? wayName + ' buys' : 'This way of drawing buys') + ' its income with the pension at the start. On these figures, ' + r + '. '
     + (short ? 'The pension is ' + short[1] + ' short of it. ' : '')
-    + 'You can enter what you hold under Settings, Your pot, if it is more than these figures; lower the income or the years under Your income shape; or choose another way of drawing under Income strategy. Then lock the plan.';
+    + 'You can enter what you hold under Settings, Your pot, if it is more than these figures; lower the income or the years under Your income shape; or choose another way of drawing under Income strategy. On figures that buy it, the plan can be locked.';
 }
 
 /** What a waiting change came to (settingsAutosave.js flush): these let the lock go on. */

@@ -23,7 +23,7 @@ import { deriveTiming, taxYearLabel, taxYearStartOf, earlyPensionDrawOf } from '
 import { potEntriesOf, potMoveOf, betweenOf, pricesBetween, comingUpOf, recordMonthsOf } from './WhatsChanged.js';
 import { DECISION_ASSUMED_CPI } from './InflationModel.js';
 import { rotationRuleOf, testedNotPriced } from './PlanDocument.js';
-import { pricesForTaxYear, planPricesOf } from '../reading/planPrices.js';
+import { pricesForTaxYear, planPricesOf, ladderStepApartOf } from '../reading/planPrices.js';
 import { LUMP_SUM_ALLOWANCE } from './FlexibleAccess.js';
 import { incomeStepsOf } from '../reading/income.js';
 import { statePensionOf, spLowerWords } from '../reading/statePension.js';
@@ -222,8 +222,18 @@ function paysOf(plan, ctx, { steps, ageNow, planAge, history, phase, firstTaxYea
     record, bands: steps.bands || null,
     year: started && phase === 'drawing' ? safe(() => yearMoneyOf(plan, ty, { stored: num(cur.stored), bands: steps.bands || null, firstTaxYear }), null) : null,
     // (F1) this tax year set up on the person's own figure: what they take and what the plan sets out, never one called the other
-    own: started && phase === 'drawing' ? safe(() => ownYearOf(ty, { bands: steps.bands || null, plan }), null) : null
+    own: started && phase === 'drawing' ? safe(() => ownYearOf(ty, { bands: steps.bands || null, plan }), null) : null,
+    // (F1b) a ladder locked to pay this tax year at a figure other than its income step takes: the one sentence every page
+    // that says the plan's month says after it (src/reading/planPrices.js ladderStepApartOf), said here with the year's month
+    ...apartOf(plan, ctx, ty, started && phase === 'drawing')
   };
+}
+
+/** { apart: words } for such a ladder in this tax year, else nothing. */
+function apartOf(plan, ctx, ty, drawing) {
+  const Y = drawing && ty ? parseInt(String(ty.year).slice(0, 4), 10) : NaN;
+  const A = Number.isFinite(Y) ? safe(() => ladderStepApartOf(plan, Y, { now: ctx && ctx.now }), null) : null;
+  return A && A.words ? { apart: A.words } : {};
 }
 
 /**

@@ -136,6 +136,20 @@ export function stopYearsFor(household, stopAge, today) {
 }
 
 /**
+ * The months to the stop of a saved plan read as an answer (env.fromPlan, answers/plan/saverInputs.js: the plan's own
+ * `monthsToStop` at its own `stopAge`, the timing's count every test of the plan reads — SavingPath.savingCoreFrom): at
+ * `stopAge` they are those months moved by the whole years between the two stops (the same month of the year). Null — whole
+ * years, as always — with no such plan, for a couple, when they are the S whole years, or when they would run past a year
+ * more than S (the lives are cut for S).
+ */
+function monthsAtStopOf(household, stopAge, env, S) {
+  const f = env && env.fromPlan;
+  if (!f || household.people.length !== 1 || !Number.isInteger(f.monthsToStop) || !Number.isInteger(f.stopAge)) return null;
+  const M = f.monthsToStop + 12 * (Math.round(stopAge) - f.stopAge);
+  return M > 0 && M !== 12 * S && M <= 12 * (S + 1) ? M : null;
+}
+
+/**
  * Everything about the saving years that does not depend on a life.
  * @param {import('./household.js').Household} household   the full form (expandHousehold), ages today
  * @param {number} stopAge   the stop the answer is about: the first person's age at it when both stop in the same year
@@ -145,6 +159,7 @@ export function stopYearsFor(household, stopAge, today) {
 export function savingPlan(household, stopAge, env = {}) {
   const stops = stopYearsFor(household, stopAge, env.today);
   const S = stops.S;
+  const M = monthsAtStopOf(household, stopAge, env, S);
   const { saving, drawing, savingLevel } = mixesOf(household, env);
   const { charge, chargesPct, chargeM } = chargeOf(household);
   const slide = slideYearsOr(env.slideYears);
@@ -157,7 +172,8 @@ export function savingPlan(household, stopAge, env = {}) {
       pot: (p.pots && p.pots.pension) || 0,
       savings: (p.pots && p.pots.isa) || 0,
       payIn: payInOf(p),
-      until: stops.own[index]
+      until: stops.own[index],
+      ...(M != null ? { months: M } : {})
     })),
     mixByYear, charge, chargesPct, chargeM,
     // how the savings grow (6.22.0): 'cash' gives them a kernel of their own; 'invested', the pension's. Only when the
@@ -223,10 +239,16 @@ const PASSES = new WeakMap();
 export function kernelPasses(plan) {
   return PASSES.get(plan) || 0;
 }
-function unitKernel(plan, lives, S = plan.S, kind = 'mix') {
+function unitKernel(plan, lives, S0 = plan.S, kind = 'mix', months = null) {
+  // (a saved plan's stop part-way through a year: `months` from today, the last of the S years cut short at the stop, its
+  // price the life's price level that far into that year — savingYearsByLife's `months`, the plan's own test's count)
+  const M = Number.isInteger(months) && months > 0 ? months : null;
+  const S = M === null ? S0 : Math.ceil(M / 12);
+  const Mx = M === null ? 12 * S : M;
   let byS = UNITS.get(plan);
   if (!byS) { byS = new Map(); UNITS.set(plan, byS); }
-  const key = kind === 'cash' ? `cash:${S}` : S;                  // "Mostly cash" savings: a pass of their own (6.22.0)
+  const at = M === null ? S : `${S}m${M}`;
+  const key = kind === 'cash' ? `cash:${at}` : at;                // "Mostly cash" savings: a pass of their own (6.22.0)
   let byLives = byS.get(key);
   if (!byLives) { byLives = new WeakMap(); byS.set(key, byLives); }
   let u = byLives.get(lives);
@@ -244,12 +266,12 @@ function unitKernel(plan, lives, S = plan.S, kind = 'mix') {
     const P = priceLevels(life.returns, S);
     growthFor(plan, life, g, S, kind, mixByYear);
     let G = 1;                                             // F(m → 12S), built from the stop backwards
-    for (let m = 12 * S - 1; m >= 0; m--) {
+    for (let m = Mx - 1; m >= 0; m--) {
       G *= g[m] * plan.chargeM;
       const y = (m / 12) | 0;
       b[i * S + y] += P[y] * G;
     }
-    const PS = P[S];
+    const PS = Mx === 12 * S ? P[S] : P[S - 1] * Math.pow(P[S] / P[S - 1], (Mx - 12 * (S - 1)) / 12);
     let sum = 0;
     for (let y = 0; y < S; y++) { b[i * S + y] /= PS; sum += b[i * S + y]; }
     F[i] = G / PS;
@@ -275,7 +297,7 @@ const personOf = (plan, person) => (typeof person === 'number' ? plan.people[per
 export function savingKernel(plan, person, lives, which = 'pension') {
   const p = personOf(plan, person);
   const S = p.until;
-  const u = unitKernel(plan, lives, S, kindOf(plan, which));
+  const u = unitKernel(plan, lives, S, kindOf(plan, which), p.months);
   const start = which === 'savings' ? p.savings : p.pot;
   const A = new Float64Array(u.n);
   for (let i = 0; i < u.n; i++) A[i] = S === 0 ? start : start * u.F[i];
@@ -297,6 +319,15 @@ export function potsByPerson(plan, lives) {
     }
     return { who: p.who, pension, savings };
   });
+}
+
+/**
+ * (known list 6) The year of the plan's own rise in what goes in that month m (0 = this month) falls in: the plan's years end
+ * at the stop and at each year before it, so with M months to the stop (not whole years) the first year is the short one.
+ * Whole years: the year from today, as before.
+ */
+export function riseYearOf(m, S, M) {
+  return Math.floor((m + 12 * S - M) / 12);
 }
 
 /**
@@ -350,10 +381,12 @@ export function savingYearsByLife(plan, person, lives, opts = {}) {
     const at = i * W;
     out.pension[at] = pot; out.savings[at] = sav; out.price[at] = P[0]; out.paidIn[at] = 0;
     for (let y = 0; y < S; y++) {
-      const f = esc === null ? P[y] : Math.pow(1 + esc, y);
-      const payP = p.payIn.total * f, payS = p.payIn.savings * f;
       const end = Math.min(12 * y + 12, M);
       for (let m = 12 * y; m < end; m++) {
+        // a plan's own rise (`escalation`) steps on the plan's own years, counted back from the stop (riseYearOf): the same
+        // months get the same rise whichever day the plan is read; prices (no `escalation`) rise with each year of the life
+        const f = esc === null ? P[y] : Math.pow(1 + esc, riseYearOf(m, S, M));
+        const payP = p.payIn.total * f, payS = p.payIn.savings * f;
         pot = (pot + payP) * g[m] * plan.chargeM;
         sav = (sav + payS) * gs[m] * plan.chargeM;
         paid += payP + payS;

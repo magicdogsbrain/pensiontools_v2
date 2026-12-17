@@ -1,0 +1,788 @@
+{
+ "corpus 01-fresh-default.json": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "corpus 02-pnv-draft.json": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "corpus 03-gilt-ladder-locked.json": {
+  "strip": "The plan pays £2,833 a month before tax from your pension (£34,000 a year), £2,476 after tax.",
+  "month": {
+   "floor": 2833,
+   "said": "The plan pays £2,833 a month before tax from your pension (£34,000 a year), £2,476 after tax."
+  },
+  "answer": "£2,833",
+  "history": {
+   "line": "The plan's month is its ladder's, from your pension before tax, in each tax year's money: the plan's figures are at April 2026 prices, raised with prices since.",
+   "months": [
+    2833
+   ]
+  }
+ },
+ "corpus 04-buckets-running.json": {
+  "strip": null,
+  "month": null,
+  "answer": "£2,500",
+  "history": {
+   "line": "The plan's month is what it takes from your pension before tax, in each tax year's money: the plan's figures are at April 2026 prices, raised with the price rises entered for each tax year.",
+   "months": [
+    2500
+   ]
+  }
+ },
+ "corpus 05-saver-committed.json": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "corpus 06-pre-6.4-no-timing.json": {
+  "strip": null,
+  "month": null,
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "corpus 07-pre-6.13-flat-params.json": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "corpus 08-dotted-keys.json": {
+  "strip": null,
+  "month": null,
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "corpus 09-couple-a.json": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "corpus 10-couple-b.json": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "corpus 11-guest-demo.json": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "corpus 12-lumpy-db-gia.json": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "corpus 13-stopped-drawing-since.json": {
+  "strip": "The plan pays £2,389 a month before tax from your pension, £2,120 after tax, for the 4 months to 5 April 2027.",
+  "month": {
+   "floor": 2389,
+   "said": "The plan pays £2,389 a month before tax from your pension, £2,120 after tax, for the 4 months to 5 April 2027."
+  },
+  "answer": "£2,389",
+  "history": {
+   "line": "The plan's month is its ladder's, from your pension before tax, in each tax year's money: the plan's figures are at April 2024 prices, raised with prices since.",
+   "months": [
+    2208,
+    2297,
+    2389
+   ]
+  }
+ },
+ "corpus 18-moved-to-new-plan-next.json": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "corpus 18-moved-to-new-plan.json": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": "£2,390",
+  "history": {
+   "line": "The plan's month is what it takes from your pension before tax, in each tax year's money: the plan's figures are at April 2023 prices, raised with the price rises entered for each tax year. The rise for 2025/26 is assumed at 4%, as none is entered for it.",
+   "months": [
+    2125,
+    2210,
+    2390
+   ]
+  }
+ },
+ "corpus 19-back-to-work-saving.json": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "corpus 19-back-to-work.json": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": "£2,029",
+  "history": {
+   "line": "The plan's month is what it takes from your pension before tax, in each tax year's money: the plan's figures are at April 2023 prices, raised with the price rises entered for each tax year.",
+   "months": [
+    1850,
+    1892,
+    1984,
+    2029
+   ]
+  }
+ },
+ "corpus 20-locked-start-after-stop.json": {
+  "strip": null,
+  "month": {
+   "floor": 2833,
+   "said": null
+  },
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "stored closed.json": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": "£2,390",
+  "history": {
+   "line": "The plan's month is what it takes from your pension before tax, in each tax year's money: the plan's figures are at April 2023 prices, raised with the price rises entered for each tax year. The rise for 2025/26 is assumed at 4%, as none is entered for it.",
+   "months": [
+    2125,
+    2210,
+    2390
+   ]
+  }
+ },
+ "stored linked-a.json": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "stored linked-b.json": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "stored locked-before-charges.json": {
+  "strip": null,
+  "month": null,
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "stored locked-ladder-before-kept-yield.json": {
+  "strip": null,
+  "month": {
+   "floor": 2833,
+   "said": null
+  },
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "stored locked-with-months.json": {
+  "strip": null,
+  "month": null,
+  "answer": "£2,500",
+  "history": {
+   "line": "The plan's month is what it takes from your pension before tax, in each tax year's money: the plan's figures are at April 2026 prices, raised with the price rises entered for each tax year.",
+   "months": [
+    2500
+   ]
+  }
+ },
+ "stored open-pots-and-valves.json": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "stored saved-list.json": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "stored saver-from-answer.json": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "stored successor.json": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "walk households-a.json same 0": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "walk households-a.json same 1": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "walk households-a.json apart 0": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "walk households-a.json apart 1": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "walk households-a.json finalsalary 0": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "walk households-a.json finalsalary 1": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "walk households-a.json bigsmall 0": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "walk households-a.json bigsmall 1": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "walk households-a.json locked 0": {
+  "strip": "The plan pays £2,389 a month before tax from your pension, £2,120 after tax, for the 4 months to 5 April 2027.",
+  "month": {
+   "floor": 2389,
+   "said": "The plan pays £2,389 a month before tax from your pension, £2,120 after tax, for the 4 months to 5 April 2027."
+  },
+  "answer": "£2,389",
+  "history": {
+   "line": "The plan's month is its ladder's, from your pension before tax, in each tax year's money: the plan's figures are at April 2024 prices, raised with prices since.",
+   "months": [
+    2208,
+    2297,
+    2389
+   ]
+  }
+ },
+ "walk households-a.json locked 1": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "walk households-a.json unmarried 0": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "walk households-a.json unmarried 1": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "walk households-a.json home 0": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "walk households-a.json home 1": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "walk households-a.json single 0": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "walk households-b.json sameYear 0": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "walk households-b.json sameYear 1": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "walk households-b.json apart 0": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "walk households-b.json apart 1": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "walk households-b.json oneDrawing 0": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "walk households-b.json oneDrawing 1": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "walk households-b.json ladder 0": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "walk households-b.json ladder 1": {
+  "strip": "The plan pays £2,389 a month before tax from your pension, £2,120 after tax, for the 4 months to 5 April 2027.",
+  "month": {
+   "floor": 2389,
+   "said": "The plan pays £2,389 a month before tax from your pension, £2,120 after tax, for the 4 months to 5 April 2027."
+  },
+  "answer": "£2,389",
+  "history": {
+   "line": "The plan's month is its ladder's, from your pension before tax, in each tax year's money: the plan's figures are at April 2024 prices, raised with prices since.",
+   "months": [
+    2208,
+    2297,
+    2389
+   ]
+  }
+ },
+ "walk households-b.json small 0": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "walk households-b.json small 1": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "walk households-b.json large 0": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "walk households-b.json large 1": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "walk households-b.json single 0": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "walk savers.json onCourse 0": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "walk savers.json ahead 0": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "walk savers.json large3 0": {
+  "strip": null,
+  "month": "threw: Tax year 26/27 is not configured. Please add it in the Settings tab before calcu",
+  "answer": null,
+  "history": {
+   "line": null,
+   "months": [
+    null
+   ]
+  }
+ },
+ "alex pots-and-valves": {
+  "strip": null,
+  "month": null,
+  "answer": "£1,867",
+  "history": {
+   "line": "The plan's month is what it takes from your pension before tax, in each tax year's money: the plan's figures are at April 2026 prices, raised with the price rises entered for each tax year.",
+   "months": [
+    1867
+   ]
+  }
+ },
+ "alex buckets-in-order": {
+  "strip": null,
+  "month": null,
+  "answer": "£1,867",
+  "history": {
+   "line": "The plan's month is what it takes from your pension before tax, in each tax year's money: the plan's figures are at April 2026 prices, raised with the price rises entered for each tax year.",
+   "months": [
+    1867
+   ]
+  }
+ },
+ "pat without the list": {
+  "strip": "The plan pays £2,275 a month before tax from your pension (£27,300 a year); with £517 a month of other income, that is £2,792 a month before tax and £2,443 after tax.",
+  "month": {
+   "floor": 2275,
+   "said": "The plan pays £2,275 a month before tax from your pension (£27,300 a year); with £517 a month of other income, that is £2,792 a month before tax and £2,443 after tax."
+  },
+  "answer": "£2,275",
+  "history": {
+   "line": "The plan's month is its ladder's, from your pension before tax, in each tax year's money: the plan's figures are at April 2026 prices, raised with prices since.",
+   "months": [
+    2275
+   ]
+  }
+ },
+ "pat with the list": {
+  "strip": "The plan pays £2,275 a month before tax from your pension (£27,300 a year); with £517 a month of other income, that is £2,792 a month before tax and £2,443 after tax.",
+  "month": {
+   "floor": 2275,
+   "said": "The plan pays £2,275 a month before tax from your pension (£27,300 a year); with £517 a month of other income, that is £2,792 a month before tax and £2,443 after tax."
+  },
+  "answer": "£2,275",
+  "history": {
+   "line": "The plan's month is its ladder's, from your pension before tax, in each tax year's money: the plan's figures are at April 2026 prices, raised with prices since.",
+   "months": [
+    2275
+   ]
+  }
+ },
+ "kim": {
+  "strip": "The plan pays £3,167 a month before tax from your pension (£38,000 a year), £2,743 after tax.",
+  "month": {
+   "floor": 2389,
+   "said": "The plan pays £3,167 a month before tax from your pension (£38,000 a year), £2,743 after tax."
+  },
+  "answer": "£3,167",
+  "history": {
+   "line": "The plan's month is its ladder's, from your pension before tax, in each tax year's money: the plan's figures are at April 2026 prices, raised with prices since.",
+   "months": [
+    3167
+   ]
+  }
+ },
+ "jo, nothing kept": {
+  "strip": "The plan pays £1,750 a month before tax from your pension (£21,000 a year); with £250 a month of other income, that is £2,000 a month before tax and £1,810 after tax.",
+  "month": {
+   "floor": 1750,
+   "said": "The plan pays £1,750 a month before tax from your pension (£21,000 a year); with £250 a month of other income, that is £2,000 a month before tax and £1,810 after tax."
+  },
+  "answer": "£1,750",
+  "history": {
+   "line": "The plan's month is its ladder's, from your pension before tax, in each tax year's money: the plan's figures are at April 2026 prices, raised with prices since.",
+   "months": [
+    1750
+   ]
+  }
+ },
+ "jo, what she takes kept": {
+  "strip": "The plan pays £1,750 a month before tax from your pension (£21,000 a year); with £250 a month of other income, that is £2,000 a month before tax and £1,810 after tax.",
+  "month": {
+   "floor": 1750,
+   "said": "The plan pays £1,750 a month before tax from your pension (£21,000 a year); with £250 a month of other income, that is £2,000 a month before tax and £1,810 after tax."
+  },
+  "answer": "£1,750",
+  "history": {
+   "line": "The plan's month is its ladder's, from your pension before tax, in each tax year's money: the plan's figures are at April 2026 prices, raised with prices since.",
+   "months": [
+    1750
+   ]
+  }
+ },
+ "jo, the old lock": {
+  "strip": "The plan pays £1,867 a month before tax from your pension (£22,400 a year); with £450 a month of other income, that is £2,317 a month before tax and £2,156 after tax.",
+  "month": {
+   "floor": 1867,
+   "said": "The plan pays £1,867 a month before tax from your pension (£22,400 a year); with £450 a month of other income, that is £2,317 a month before tax and £2,156 after tax."
+  },
+  "answer": "£1,867",
+  "history": {
+   "line": "The plan's month is its ladder's, from your pension before tax, in each tax year's money: the plan's figures are at April 2026 prices, raised with prices since. Your plan’s ladder was locked to pay £22,400 a year from your pension, as if every pound were taxed; with a quarter of each payment tax-free, your income step takes £21,082 of it, so the ladder pays £1,318 a year more than the step, £93 a month more after tax.",
+   "months": [
+    1867
+   ]
+  }
+ }
+}

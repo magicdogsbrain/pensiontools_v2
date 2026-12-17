@@ -82,6 +82,52 @@ function inDrawingYears(sc) {
 
 export const RELEASES = [
   {
+    version: '7.33.0', date: '2026-12-17', engineVersion: ENGINE_VERSION,
+    title: 'Your drawing years read true, and the old question pages are retired',
+    summary: 'If you set a tax year up on what you take, every page now calls it what you take, with your plan’s figure beside it. A month’s figures say whether they are before or after tax. From here opens with your answer. The older question pages are retired: their links open the planner, and “Download everything” is now in the planner.',
+    changes: [
+      'When a tax year is set up on what you take, the Review, the plan document, This period and History say “what you take”, and show how far it is from what your plan sets out, in pounds a month.',
+      'This tax year’s month is given three ways, each labelled: from your pension before tax, all your income before tax, and after tax.',
+      'From here opens on the same answer as the Review, the Stress tester and the plan document, and says where its figures come from. Change a box and it is a what-if, as before.',
+      'Your final-salary pension’s line on the life line gives its age, and says it has been paid since then once it has started.',
+      'With no date saved for your State Pension, the tax-year set-up names the tax year and your age, says that the whole tax year is counted, and says where you can add the date from your forecast.',
+      'The older question pages (the simple view) are retired. Their links and bookmarks open the planner.',
+      '“Download everything” is in the planner’s plan menu, and in the menu on a phone: one file with every plan and your settings.',
+      'The site no longer remembers a choice of view. Notes the old pages left in your browser are removed on your next visit.'
+    ],
+    corrections: [
+      'Pages called an amount you chose to take “what the plan pays”, and said your records matched your plan when they matched your own amount.',
+      'The plan document could show a month’s figure after tax under the words “before tax”.',
+      'On Moving, the income that comes in anyway over a stretch of years was shared over the tax years the stretch touches, not its months, so a steady pension could read about a ninth too low on a long stretch.',
+      'The life line could give the age you stopped work as a year younger than your settings say, and Moving your age at the start of the tax year as a year older.',
+      'The tax-year set-up showed 6 April as the day a State Pension starts when no date was saved.',
+      '“What has changed” could say an amount was taken “over 0 months”. It now names the months.',
+      'Small wording: “1 years”; the sentence for what you take; the step after your planned stop now points to Settings.',
+      'The old question pages could show figures and words the planner had already put right.'
+    ],
+    effects: {
+      budget: [],
+      stress: ['No figure changes. From here now runs its test as it opens for a plan in its drawing years.'],
+      strategies: [],
+      decision: [
+        'No recorded month changes, and no figure changes. A tax year set up on an amount of your own is now named as what you take on every page.',
+        'A tax year set up from now on keeps whether it was set up on what you take. One set up earlier on an amount different from your plan’s is read the same way.'
+      ],
+      accumulation: [],
+      household: []
+    },
+    actions: ['If you bookmarked the old question pages, the bookmark now opens the planner. You can save the planner’s own address in its place.'],
+    notes: [
+      'The arithmetic of each way of drawing is unchanged, so the engine version a plan is locked with stays the same.',
+      'A choice of view saved earlier stays, unused, in your account’s preferences until you delete your account.',
+      'Still being put right: after the way of drawing is changed, an income step can show one figure before tax in Settings and another in the plan document; the payments left in the tax year a plan starts in can be counted a month apart on two pages; with no State Pension date saved the whole of its first tax year is counted. Pots & Valves and Buckets are still tested from their pots as a whole, not from what is held by kind. A plan that is unlocked and locked again is still priced as if its gilts were bought that day.'
+    ],
+    affects(scenario) {
+      const sc = scenario && typeof scenario === 'object' ? scenario : {};
+      return inDrawingYears(sc) ? ['This plan is in its drawing years, so From here now opens with its answer, the same one the Review, the Stress tester and the plan document give.'] : [];
+    }
+  },
+  {
     version: '7.32.0', date: '2026-12-16', engineVersion: ENGINE_VERSION,
     title: 'Your plan is tested on what you hold, and the Decision tool’s figures agree',
     summary: 'On a gilt ladder plan you are living on, every page now tests what you actually hold, from your latest record or statement. Gilts you already hold are no longer priced as if bought again that day, so a move in gilt prices alone does not change the answer, and where futures fall short the page says how short. A locked plan can be told what its pension holds today without unlocking it. In the Decision tool, what you have taken this tax year has one meaning and one label wherever it shows.',

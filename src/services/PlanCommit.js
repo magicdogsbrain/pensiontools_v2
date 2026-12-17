@@ -160,6 +160,11 @@ export function seedDecisionFromStress(stressSettings, currentDecision = {}) {
     strategyParams: s.strategyParams ? { ...s.strategyParams } : (currentDecision.strategyParams || {}),
     incomeShape: s.incomeShape ?? currentDecision.incomeShape ?? null,
     incomeSteps: Array.isArray(s.incomeSteps) ? s.incomeSteps.map((x) => ({ ...x })) : (currentDecision.incomeSteps || null),
+    // (F1b) the income schedule the Stress settings hold (one figure a plan year), or none: the plan of record and History
+    // read it before baseSalary, so a schedule left from an earlier lock would be read after a re-lock. With none on either
+    // side the key is left unset, as before
+    targetSchedule: Array.isArray(s.targetSchedule) && s.targetSchedule.length ? s.targetSchedule.map((v) => +v || 0)
+      : (currentDecision.targetSchedule != null ? null : undefined),
     shapeAgeNow: s.shapeAgeNow ?? currentDecision.shapeAgeNow ?? null,
     // The plan's start (6.4.0): the Decision tool's plan year 0 is the Stress plan's first tax year,
     // derived from age today + retirement status. A legacy plan (no age today) leaves it unset and the

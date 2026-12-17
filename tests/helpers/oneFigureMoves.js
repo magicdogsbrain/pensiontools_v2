@@ -185,6 +185,37 @@ export function reviewMoveOf(name) {
   return r ? r.map((k) => REVIEW_REASONS[k]).join('; ') : null;
 }
 
+/**
+ * (item 4) The lock seeds the Decision tool's income schedule from the plan (PlanCommit.seedDecisionFromStress): the plan of
+ * record (History's plan, year by year) reads the plan's own steps where it read the first step raised with prices, or a
+ * schedule left from an earlier version of the plan. A month worked out on a plan not locked carries the schedule in the
+ * Decision settings it is stamped with.
+ */
+export const SCHEDULE = 'the plan of record reads the plan\'s own income schedule, seeded at the lock';
+/**
+ * The corpus plans whose plan of record moves, with the clocks it moves at: 06 holds income steps its Decision settings did
+ * not hold (the plan of record took the first step, raised with prices, for every year); 07's Decision copy of its schedule
+ * was a year shorter than the plan's, so its last year read the year before's figure (read after April, that year is past).
+ */
+export const SCHEDULE_OF_RECORD = Object.freeze({ '06-pre-6.4-no-timing': ['corpus', 'lastBeforeApril', 'afterApril'], '07-pre-6.13-flat-params': ['corpus', 'lastBeforeApril'] });
+/** The months whose record's stamp of the Decision settings moves with the schedule: [plan, reading]. */
+export const SCHEDULE_STAMP = Object.freeze([
+  ['corpus 07-pre-6.13-flat-params.json', 'own.month.record'],
+  ['corpus 07-pre-6.13-flat-params.json', 'ladder.month.record'],
+  ['corpus 09-couple-a.json', 'own.month.record'],
+  ['corpus 09-couple-a.json', 'ladder.month.record'],
+  ['corpus 10-couple-b.json', 'own.month.record'],
+  ['corpus 10-couple-b.json', 'ladder.month.record'],
+  ['stored linked-a.json', 'own.month.record'],
+  ['stored linked-a.json', 'ladder.month.record'],
+  ['stored linked-b.json', 'own.month.record'],
+  ['stored linked-b.json', 'ladder.month.record'],
+  ['walk households-a.json locked 1', 'own.month.record'],
+  ['walk households-a.json locked 1', 'ladder.month.record'],
+  ['walk households-b.json ladder 0', 'own.month.record'],
+  ['walk households-b.json ladder 0', 'ladder.month.record']
+]);
+
 /** Adds `why` to each plan's readings `keys` in `moved` ({ name: { key: why } }), joined to any reason already named. */
 export function nameMoves(moved, why, keys, names) {
   for (const n of names) {

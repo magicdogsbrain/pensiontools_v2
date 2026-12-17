@@ -368,7 +368,7 @@ export const DECISION_SEED_KEYS = Object.freeze([
   'giaTaxBand', 'glideEndgame', 'incomeShape', 'incomeSteps', 'isaBalance', 'isaDrawdownStrategy', 'isaMin', 'isaReturn',
   'protectionEscalateMonths', 'protectionFactor', 'recoveryBuffer', 'relevantEarnings', 'seededFrom', 'shapeAgeNow',
   'spStartDate', 'spWeeklyAmount', 'spendingProfile', 'statePension', 'statePensionYear', 'strategyId', 'strategyParams',
-  'subAsset', 'taggedFunds', 'taxableMix', 'taxableStart', 'ufplsThenPcls', 'ufplsYears', 'windfalls'
+  'subAsset', 'taggedFunds', 'targetSchedule', 'taxableMix', 'taxableStart', 'ufplsThenPcls', 'ufplsYears', 'windfalls'
 ]);
 
 /**

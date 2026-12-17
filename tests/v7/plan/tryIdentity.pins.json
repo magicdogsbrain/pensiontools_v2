@@ -1516,7 +1516,7 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "9fdf973f98c5270e"
+   "copy": "e4459f1bdee11f4a"
   },
   "way": {
    "boxes": {
@@ -1531,7 +1531,7 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "cd707a264f74e405"
+   "copy": "131ad35f133315cb"
   },
   "pot": {
    "boxes": {
@@ -1546,7 +1546,7 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "db011f025f5d08f2"
+   "copy": "01e26394a6a93ee9"
   },
   "isa": {
    "boxes": {
@@ -1561,7 +1561,7 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "5bb95bfcdfe7e20e"
+   "copy": "ec363ea68879897e"
   },
   "isaPolicy": {
    "boxes": {
@@ -1576,7 +1576,7 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "fb54bb6ff3af9f0c"
+   "copy": "26183d9ca29ed56a"
   },
   "income": {
    "boxes": {
@@ -1591,7 +1591,7 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "e5af3ac81a9ea89e"
+   "copy": "ac848a35a9a6b844"
   },
   "years": {
    "boxes": {
@@ -1606,7 +1606,7 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "cdc7d8203a74e99e"
+   "copy": "68c7e37557e29fe6"
   },
   "cuts": {
    "boxes": {
@@ -1621,7 +1621,7 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "975af9714848824c"
+   "copy": "06c60b886256d43a"
   },
   "cutPct": {
    "boxes": {
@@ -1636,7 +1636,7 @@
     "cutPct": "30",
     "cutEsc": ""
    },
-   "copy": "8f418980c78d2d26"
+   "copy": "f7c1886e100e4366"
   },
   "cutEsc": {
    "boxes": {
@@ -1651,7 +1651,7 @@
     "cutPct": "",
     "cutEsc": "6"
    },
-   "copy": "45bd4a8581675f06"
+   "copy": "b49897bb000c6543"
   },
   "all": {
    "boxes": {
@@ -1666,7 +1666,7 @@
     "cutPct": "30",
     "cutEsc": "6"
    },
-   "copy": "77460a8b11921448"
+   "copy": "856f3d454d995e88"
   }
  },
  "11-guest-demo": {
@@ -2518,7 +2518,7 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "2adea8731e46cf56"
+   "copy": "717b23656726f07f"
   },
   "way": {
    "boxes": {
@@ -2533,7 +2533,7 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "8838518ceb7f3a14"
+   "copy": "dba35e78ab3871bf"
   },
   "pot": {
    "boxes": {
@@ -2548,7 +2548,7 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "ca5239e8313dcc6b"
+   "copy": "c1544a4b4c96dfea"
   },
   "isa": {
    "boxes": {
@@ -2563,7 +2563,7 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "5cf7cb66c94d2538"
+   "copy": "ef53258a60397632"
   },
   "isaPolicy": {
    "boxes": {
@@ -2578,7 +2578,7 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "de4e2b72ab4375b6"
+   "copy": "0d5a058be61addb4"
   },
   "income": {
    "boxes": {
@@ -2593,7 +2593,7 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "0c79e16328b01be4"
+   "copy": "53f8285283c9c330"
   },
   "years": {
    "boxes": {
@@ -2608,7 +2608,7 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "aca9db46d5d37392"
+   "copy": "2ddd691f0430a5bf"
   },
   "cuts": {
    "boxes": {
@@ -2623,7 +2623,7 @@
     "cutPct": "",
     "cutEsc": ""
    },
-   "copy": "9b432031b670c06d"
+   "copy": "cff9c601007a4f6e"
   },
   "cutPct": {
    "boxes": {
@@ -2638,7 +2638,7 @@
     "cutPct": "30",
     "cutEsc": ""
    },
-   "copy": "b9638e4f316a5d93"
+   "copy": "77b016cb89f77599"
   },
   "cutEsc": {
    "boxes": {
@@ -2653,7 +2653,7 @@
     "cutPct": "",
     "cutEsc": "6"
    },
-   "copy": "1464b15155fc19b1"
+   "copy": "b5a28118a129d5f3"
   },
   "all": {
    "boxes": {
@@ -2668,7 +2668,7 @@
     "cutPct": "30",
     "cutEsc": "6"
    },
-   "copy": "6b32672f6cf63211"
+   "copy": "89c2f06205573e9f"
   }
  },
  "19-back-to-work": {

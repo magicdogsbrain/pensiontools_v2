@@ -42,6 +42,7 @@ import { heldTodayOf } from './HeldToday.js';
 import { CONTRACT_IDS } from './ContractWays.js';
 import { dbInPaymentOf } from './FactChange.js';
 import { factsOfReview } from './FactReview.js';
+import { payInThisYearOf } from '../reading/payInNow.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const num = (v) => (v == null || v === '' || !Number.isFinite(+v) ? null : +v);
@@ -150,7 +151,8 @@ function figuresOf(plan, ctx, { w, saving, locked = false, hasRecords = false, s
     const i = safe(() => isaToday(plan, ctx), { value: 0, from: 'none' });
     const pots = [{ key: 'pension', value: Math.round(+p.value || 0), source: p.from, month: p.asOf ? String(p.asOf).slice(0, 7) : null }];
     if (+i.value > 0) pots.push({ key: 'isa', value: Math.round(+i.value), source: i.from, month: i.asOf ? String(i.asOf).slice(0, 7) : i.from === p.from && (p.from === 'record' || p.from === 'checkIn') ? pots[0].month : null });
-    const from = p.from === 'plan' || p.from === 'none' ? 'plan' : p.from === 'record' || p.from === 'checkIn' ? 'potRecord' : p.from === 'holdings' ? 'holdings' : 'today';
+    // (F2) a figure typed into a box (a pot record marked `entered`) is the pots as entered, never a record
+    const from = p.from === 'plan' || p.from === 'none' ? 'plan' : p.from === 'record' && p.entered ? 'today' : p.from === 'record' || p.from === 'checkIn' ? 'potRecord' : p.from === 'holdings' ? 'holdings' : 'today';
     return { from, month: pots[0].month, pots, total: pots.reduce((t, x) => t + x.value, 0), ...(from === 'plan' ? { why: whyPlanOf({ locked, hasRecords, read }) } : {}) };
   }
   const st = safe(() => tryStartOf(plan, { today: dayKeyOf(ctx.now) }), null);
@@ -414,6 +416,26 @@ export function comingUpItemsOf(plan, ctx, { settings, timing, steps, sp, ageNow
   return items;
 }
 
+/**
+ * (F2) The next thing in the plan's own life within twelve months, as "Coming up" reads it (its first item that is not a new
+ * tax year, put-away items left out): { kind, on, short } in "In short"'s words, or null. The headline says it when nothing is
+ * due (ui/homeBannerUi.js). Pure.
+ */
+export function nextMilestoneOf(plan, ctx, { settings = null } = {}) {
+  const now = ctx.now;
+  const s = settings || {};
+  const stage = safe(() => planStage(plan, { now }), { key: 'unknown' });
+  const phase = phaseOf(stage.key);
+  if (phase === 'closed' || phase === 'new') return null;
+  const timing = safe(() => deriveTiming(s, now), null);
+  const steps = safe(() => incomeStepsOf(plan, ctx), null);
+  const sp = safe(() => statePensionOf(plan, ctx), null);
+  const ageNow = safe(() => ageToday(plan, { ...ctx, settings: s }), null);
+  const items = safe(() => comingUpOf(comingUpItemsOf(plan, ctx, { settings: s, timing, steps, sp, ageNow, phase }), { today: dayKeyOf(now), dismissed: dismissedOf(plan) }), []);
+  const it = items.find((x) => x.kind !== 'taxYear');
+  return it ? { kind: it.kind, on: it.on, short: comingUpWordsOf(it).short } : null;
+}
+
 /** An item's words: `text` for Coming up, `short` for In short. None is an instruction. */
 export function comingUpWordsOf(it) {
   const Y = String(it.on).slice(0, 4);
@@ -514,7 +536,9 @@ export function reviewBaseOf(plan, ctx, { settings = null, saver = null, strateg
     pricesWords: safe(() => { const pp = planPricesOf(plan, { firstTaxYear: timing ? num(timing.firstTaxYear) : null }); return pp ? pp.words : null; }, null),
     hasRecords: history.length > 0,
     figures, band, taken,
-    saver: phase === 'saving' ? { monthly: saver && num(saver.total), employer: saver && num(saver.employer), path: saverPath } : null,
+    // (F2) what goes in this year, from the one reader the Saving and Moving tabs read (src/reading/payInNow.js): the figure the
+    // plan's test counts, where it came from and in which money
+    saver: phase === 'saving' ? (() => { const pin = saver ? safe(() => payInThisYearOf(plan, s, { now }), null) : null; return { monthly: pin ? pin.monthly : saver && num(saver.total), employer: pin ? pin.employer : saver && num(saver.employer), payIn: pin, path: saverPath }; })() : null,
     pays: paysOf(plan, ctx, { steps, ageNow, planAge: w && Number.isFinite(+w.age) && !w.beforeStart ? +w.age : timing && num(timing.shapeAgeNow) != null && num(timing.firstTaxYear) != null ? num(timing.shapeAgeNow) + Math.max(0, taxYearStartOf(now) - num(timing.firstTaxYear)) : null, history, phase, firstTaxYear: timing ? num(timing.firstTaxYear) : null }),
     taxFree: taxFreeOf(history),
     changed: phase === 'saving' ? { saver: saverChangedOf(plan, { monthly: saver && num(saver.total) }), record: null, lock: null, plan: [] } : changedOf(plan, ctx, { history, settings: s }),

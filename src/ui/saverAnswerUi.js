@@ -24,6 +24,9 @@ import { SAVER_MARKS, saverSlotsOf, sentenceHtml } from '../reading/sentenceMark
 import { markFact } from '../reading/mark.js';
 import { fieldAttrOf } from '../reading/fields.js';
 import { SAVER_RUN } from '../reading/runs.js';
+import { payInThisYearOf, payInFromWords, payInBasisWords } from '../reading/payInNow.js';
+import { settingsForScreen } from '../services/PlanReading.js';
+import { dayOfContext } from '../reading/context.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fill = (text, slots) => String(text || '').replace(/\{(\w+)\}/g, (m, k) => (slots && slots[k] != null ? String(slots[k]) : m));
@@ -73,10 +76,29 @@ export async function savingChanceFor(plans, id, now, { family = true, run = und
 export async function saverAnswerBlock(entries, planId, { today, answer = null }) {
   const v = saverVerdictOf(entries, planId, { today });
   if (!v) return null;
-  if (!v.ok || typeof answer !== 'function') return saverBlockOf(v, v.ok ? { status: 'working', result: null } : null);
+  const pin = payInOfEntry(entries, planId, today);
+  const withPin = (b) => (b && pin ? { ...b, payIn: pin } : b);
+  if (!v.ok || typeof answer !== 'function') return withPin(saverBlockOf(v, v.ok ? { status: 'working', result: null } : null));
   let result = null;
-  try { result = await answer(v.inputs, { today, ...SAVER_ENV, ...(v.env || {}) }); } catch (e) { return saverBlockOf(v, { status: 'failed', result: null, reason: null }); }
-  return saverBlockOf(v, { status: 'final', result });
+  try { result = await answer(v.inputs, { today, ...SAVER_ENV, ...(v.env || {}) }); } catch (e) { return withPin(saverBlockOf(v, { status: 'failed', result: null, reason: null })); }
+  return withPin(saverBlockOf(v, { status: 'final', result }));
+}
+
+/** (F2) What goes in this year for the plan (src/reading/payInNow.js, the reader the Review and Moving read), or null. */
+function payInOfEntry(entries, planId, today) {
+  try {
+    const e = (entries || []).find((x) => x && x.plan && String(x.plan.id) === String(planId));
+    if (!e) return null;
+    const now = dayOfContext({ today });
+    return payInThisYearOf(e.plan, settingsForScreen(e.plan, { now }), { now });
+  } catch { return null; }
+}
+
+/** (F2) After the line of what goes in now: which year's figure it is, where it came from and in which money. */
+export function payInNoteOf(pin) {
+  if (!pin) return '';
+  const w = 'That is this year’s figure, ' + payInFromWords(pin) + ', ' + payInBasisWords(pin) + '.';
+  return w;
 }
 
 /** One line's words: one of the answer's sentences as it is, or the block's own words filled. */
@@ -131,7 +153,7 @@ export function saverBlockHtml(block, planId, form = '') {
   if (!block) return '';
   // no income yet: said, and the full view's own place to add one (7.12.0; the want boxes need a want to change)
   if (block.state === 'noAim') return '<div data-testid="ac.saver" data-why="noAim"><p>' + esc(W.noAim) + '</p><p>' + esc(FULL_VIEW.addIncome) + ' <button type="button" class="risk-btn" data-testid="ac.saver.addIncome" data-on-click="openStressSettingsTab()">' + esc(FULL_VIEW.openSettings) + '</button></p></div>';
-  const lines = block.lines.map((l) => '<p data-line="' + esc(l.id) + '"' + (l.id === 'head' ? ' style="font-weight:600;font-size:15px;"' : '') + '>' + saverLineHtml(l, block.result) + '</p>').join('');
+  const lines = block.lines.map((l) => '<p data-line="' + esc(l.id) + '"' + (l.id === 'head' ? ' style="font-weight:600;font-size:15px;"' : '') + '>' + saverLineHtml(l, block.result) + (l.id.startsWith('now.') && block.payIn ? ' ' + esc(payInNoteOf(block.payIn)) : '') + '</p>').join('');
   const tail = block.state === 'working' ? '<p role="status">' + esc(W.working) + '</p>'
     : block.state === 'failed' ? '<div class="alert alert-warning">' + esc(W.failed) + '</div>'
       : block.state === 'invalid' ? '<p>' + esc(W.invalid) + '</p>' : '';

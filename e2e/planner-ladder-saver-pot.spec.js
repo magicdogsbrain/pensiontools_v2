@@ -4,8 +4,8 @@
  * kept a Saving record every month since (£684,526 in December 2057); chose the gilt ladder + rotation that day, which saved
  * the pension today with the way.
  *
- *   - Settings: the pots when work stops, £820,000 in the middling case, from the pension today
- *   - Moving: the test buys out of that pot (£820,496), and what is left is that pot less the ladder and its cash years
+ *   - Settings: the pots when work stops, £798,000 in the middling case, from the pension today
+ *   - Moving: the test buys out of that pot (£798,110), and what is left is that pot less the ladder and its cash years
  *   - the Stress tester: its starting words say the same pot; its run gives one count
  *   - the Review: the drawing years on their own give the same count, and the futures whose pots cannot buy the way are said
  *     apart from those that fell short later
@@ -42,19 +42,19 @@ test.describe('7.26.2: a gilt ladder chosen while still saving, without an accou
 
     await test.step('Settings: the pots when work stops, from the pension today', async () => {
       await openPlanner(page, 'way');
-      await expect(page.locator('#mainApp')).toContainText('Pots when you stop, in today\'s money: pension £820,000 in a middling case', { timeout: 60_000 * CI_FACTOR });
+      await expect(page.locator('#mainApp')).toContainText('Pots when you stop, in today\'s money: pension £798,000 in a middling case', { timeout: 60_000 * CI_FACTOR });
       await expect(page.locator('#mainApp')).toContainText('Buys with £684,526.');
       await noSideways(page);
     });
 
-    await test.step('Moving: bought out of £820,496; what is left is that pot less the ladder and its cash years', async () => {
+    await test.step('Moving: bought out of £798,110; what is left is that pot less the ladder and its cash years', async () => {
       await openPlanner(page, 'move');
       const line = page.locator('#transitionPage').getByText(/^At the stop the test buys, out of the £[\d,]+ pot your plan projects/);
       await expect(line).toBeVisible({ timeout: 180_000 * CI_FACTOR });
       const m = /out of the £([\d,]+) pot your plan projects \(the middle one\): the ladder or floor at its cost at your plan’s yield, £([\d,]+) \(bonds\); its cash years, £([\d,]+) \(cash\); the £([\d,]+) left kept/.exec(await line.innerText());
       expect(m, 'the line names the pot, the ladder, its cash years and what is left').not.toBeNull();
       const [pot, ladder, cash, left] = m.slice(1).map(num);
-      expect(pot).toBe(820496);
+      expect(pot).toBe(798110);
       expect(Math.abs(left - (pot - ladder - cash))).toBeLessThanOrEqual(1);
       await noSideways(page);
     });
@@ -62,7 +62,7 @@ test.describe('7.26.2: a gilt ladder chosen while still saving, without an accou
     let chance = null;
     await test.step('the Stress tester: the same pot in its words; its run gives the count', async () => {
       await openPlanner(page, 'test');
-      await expect(page.locator('#mcStartSummary')).toContainText('every run buys the ladder when you stop, from £820,000 — your pension, £820,000 in the middling case', { timeout: 45_000 * CI_FACTOR });
+      await expect(page.locator('#mcStartSummary')).toContainText('every run buys the ladder when you stop, from £798,000 — your pension, £798,000 in the middling case', { timeout: 45_000 * CI_FACTOR });
       await page.locator('#stress-content button[data-on-click="runMonteCarloUI()"]').click();
       const card = page.locator('#stress-content .card').filter({ has: page.locator('[data-result-heroes]') }).first();
       await expect(card).toBeVisible({ timeout: 180_000 * CI_FACTOR });

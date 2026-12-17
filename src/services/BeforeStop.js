@@ -27,11 +27,12 @@ const Y = BEFORE_STOP_RULES_YEAR;
  * (7.32.0) "As the rules stand in 2026/27" in that tax year (or before it); read in a later year, the rules are said as they
  * stood, with when they were checked, never as if they were this year's.
  */
-export function rulesAsWords(now = new Date()) {
+export function rulesAsWords(now = new Date(), { short = false } = {}) {
   const d = now instanceof Date && !Number.isNaN(now.getTime()) ? now : null;
   if (!d) return 'As the rules stand in ' + Y;
   const ty = d.getMonth() > 3 || (d.getMonth() === 3 && d.getDate() >= 6) ? d.getFullYear() : d.getFullYear() - 1;
-  return ty <= +Y.slice(0, 4) ? 'As the rules stand in ' + Y : 'As the rules stood in ' + Y + ' (the last tax year we checked them; they may have changed since)';
+  // (F2) `short`: inside a block whose heading says when they were checked, once (Before you stop), the year alone
+  return ty <= +Y.slice(0, 4) ? 'As the rules stand in ' + Y : 'As the rules stood in ' + Y + (short ? '' : ' (the last tax year we checked them; they may have changed since)');
 }
 
 /** What the plan has saved for each fact: { ticked } or { gone }. */
@@ -39,7 +40,8 @@ const savedOf = (plan) => (plan && isObj(plan.transition) && isObj(plan.transiti
 
 export function beforeStopOf(plan, T, { now = new Date() } = {}) {
   const saved = savedOf(plan);
-  const R = rulesAsWords(now);
+  // (F2) each fact says the year its rule is for; when they were checked is said once, above the facts (beforeStopView.js)
+  const R = rulesAsWords(now, { short: true });
   const out = [];
   const add = (id, title, text, link = null) => {
     const s = isObj(saved[id]) ? saved[id] : {};

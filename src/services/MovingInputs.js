@@ -7,10 +7,23 @@
  *                                                spareInvested, affordable }, or null; `spareInvested` whatever the stage
  *   planPayInOf(plan, settings, { now })         the plan's own pay-in for a year, the person's and the employer's as they
  *                                                land (SaverFacts), or null when not saving
+ *   pensionNowOf(plan, { now })                  (F2) the pension today as the Review's "Where you are now" reads it
+ *                                                (reading/money.js pensionToday, on the plan's own context): { value, from, asOf }
+ *   movingReadsOf(plan, settings, { now, ladder })  (F2) the readings the tab shares with the Review and the plan document,
+ *                                                each null when it cannot be read: { pensionNow, payIn, contractYears,
+ *                                                heldGilts } (payIn: src/reading/payInNow.js payInThisYearOf; contractYears: the
+ *                                                years the locked plan's document pays by contract, PlanDocumentView
+ *                                                contractYearsOf; heldGilts: the gilts held against the plan's, as the Review's
+ *                                                "what you hold against your plan" reads them, src/ui/heldVsPlan.js)
  */
 import { stressTestStrategy, boughtCostOf } from '../strategies/stressTest.js';
 import { usesLadder } from './LadderYield.js';
-import { saverFacts } from './SaverFacts.js';
+import { payInThisYearOf } from '../reading/payInNow.js';
+import { pensionToday } from '../reading/money.js';
+import { contextFor } from '../reading/context.js';
+import { contractYearsOf } from '../ui/components/PlanDocumentView.js';
+import { heldVsPlanFor } from '../ui/heldVsPlan.js';
+import { CONTRACT_IDS } from './ContractWays.js';
 
 export function boughtForMoving(strategyId, p, { saving = false } = {}) {
   if (!usesLadder(strategyId) || !p) return { bought: null, spareInvested: false };
@@ -27,6 +40,28 @@ export function boughtForMoving(strategyId, p, { saving = false } = {}) {
 }
 
 export function planPayInOf(plan, settings, { now = new Date() } = {}) {
-  const f = saverFacts(plan, settings, { now });
-  return f && f.saving && f.payIn && +f.payIn.total > 0 ? Math.round(+f.payIn.total * 12) : null;
+  // (F2) the one reader of what goes in this year, as the Review and the Saving tab read it
+  const r = payInThisYearOf(plan, settings, { now });
+  return r ? Math.round(r.monthly * 12) : null;
+}
+
+export function pensionNowOf(plan, { now = new Date() } = {}) {
+  return pensionToday(plan, contextFor(plan, { now }));
+}
+
+export function movingReadsOf(plan, settings, { now = new Date(), ladder = null } = {}) {
+  let pensionNow = null, payIn = null, contractYears = null, heldGilts = null;
+  try { pensionNow = pensionNowOf(plan, { now }); } catch { pensionNow = null; }
+  try { payIn = payInThisYearOf(plan, settings, { now }); } catch { payIn = null; }
+  const sid = settings && settings.strategyId;
+  if (ladder && CONTRACT_IDS.includes(sid)) {
+    // a locked plan's ladder is its document's: the years its table pays by contract
+    const doc = plan && plan.planDocument && plan.planDocument.strategy && plan.planDocument.strategy.id === sid ? plan.planDocument : null;
+    try { contractYears = doc ? contractYearsOf(doc) : null; } catch { contractYears = null; }
+    try {
+      const V = heldVsPlanFor(plan, { now, settings, ladder });
+      heldGilts = V ? { held: V.held.amounts.bonds, plan: V.plan.gilts, margin: V.margin, from: V.held.from, asOf: V.held.asOf } : null;
+    } catch { heldGilts = null; }
+  }
+  return { pensionNow, payIn, contractYears, heldGilts };
 }

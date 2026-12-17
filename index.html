@@ -4296,7 +4296,7 @@
     import { proportions as holdingsProportions } from './src/services/Holdings.js';
     import { tickMove, untickMove } from './src/services/TransitionPlanner.js';   // the move's target, diff and schedule are the one reading's (step F6: keepHoldingsUi.transitionHeld → moveOf)
     import { transitionHtml, heldMixLineHtml } from './src/ui/components/TransitionView.js';
-    import { movingOf, heldListByClass } from './src/services/MovingByClass.js'; import { heldListCsv } from './src/ui/movingByClassView.js'; import { movingPageHtml, installMovingPage } from './src/ui/movingPageUi.js'; import { installBridgeWays } from './src/ui/bridgeUi.js'; import { installMixPathCompare } from './src/ui/mixPathUi.js'; import { usesLadder } from './src/services/LadderYield.js'; import { boughtForMoving, planPayInOf } from './src/services/MovingInputs.js';
+    import { movingOf, heldListByClass } from './src/services/MovingByClass.js'; import { heldListCsv } from './src/ui/movingByClassView.js'; import { movingPageHtml, installMovingPage } from './src/ui/movingPageUi.js'; import { installBridgeWays } from './src/ui/bridgeUi.js'; import { installMixPathCompare } from './src/ui/mixPathUi.js'; import { usesLadder } from './src/services/LadderYield.js'; import { boughtForMoving, planPayInOf, movingReadsOf } from './src/services/MovingInputs.js';
     import { typedLineOf, ordersOf as holdOrdersOf } from './src/answers/plan/hold.js';   // "Add a line" and the paste's orders: the simple view's readers (step F6)
     import { installKeepHandlers, transitionHeld, nameTransitionTab, installKeepTestHandlers, transitionKeepTest, keepLineHtml } from './src/ui/keepHoldingsUi.js'; import { installStressPanel } from './src/ui/stressPanelUi.js'; import { markFact, markWithin, tableAttr, cellAttr, asWhatIf } from './src/reading/mark.js'; import { markFieldBoxes, fieldAttrOf } from './src/reading/fields.js'; import { trackBusy } from './src/reading/busy.js';   // "Try the bad years" on the Scenarios page (7.9.0)
     import { parsePaste, matchRows, mergeLedger, categorise, applyPaste } from './src/services/HoldingsPaste.js';
@@ -7235,7 +7235,7 @@
         let B = { bought: null, spareInvested: false }, planPayIn = null;
         try { if (usesLadder(sid)) B = boughtForMoving(sid, strategyPlanFor(settings), { saving: deriveTiming(settings, now).mode === 'future' }); } catch (e) { console.error('transition bought', e); }
         try { planPayIn = planPayInOf(plan, settings, { now }); } catch (e) { planPayIn = null; }
-        const M = movingOf(plan, { now, settings, ladder, yields, bought: B.bought, planPayIn, spareInvested: B.spareInvested });
+        const M = movingOf(plan, { now, settings, ladder, yields, bought: B.bought, planPayIn, spareInvested: B.spareInvested, ...movingReadsOf(plan, settings, { now, ladder }) });   // (F2) the pension today and what goes in, as the Review reads them; a ladder's years as the plan document pays them, its gilts held as the Review counts them
         // (7.27.0) a way that pays by contract, work stopped: what is held against what the plan holds today (the Review's one sum)
         try { if (M.ladderWay && M.stopped) M.heldVsPlan = heldVsPlanFor(plan, { now, settings, ladder }); } catch (e) { M.heldVsPlan = null; }
         // (7.28.0) the one reading of what is held holds gilts and no rung is typed: the ladder's table says why every year is a gap
@@ -7350,7 +7350,7 @@
         const hist = await getActiveAccumulationHistory();
         const m = document.getElementById('acRecMonth'); if (m && !m.value) m.value = getCurrentMonth();
         el.innerHTML = hist.length ? '<div class="table-scroll-container"><table><thead><tr><th>Month</th><th>Pension pot</th><th>ISA</th><th>Taxable / other</th><th>Total</th><th></th></tr></thead><tbody>'
-          + hist.slice().reverse().slice(0, 36).map((r) => '<tr><td>' + budEsc(ukMonth(r.date)) + '</td><td>' + gbp(r.sipp || 0) + '</td><td>' + (recordIsaOf(r) == null ? '—' : gbp(r.isa)) + '</td><td>' + gbp(r.gia || 0) + '</td><td><strong>' + gbp(r.total || 0) + '</strong></td><td><button type="button" class="risk-btn" style="padding:2px 8px;" data-on-click="deleteAccumulationRecord(\'' + budEsc(r.date) + '\')">&times;</button></td></tr>').join('')
+          + hist.slice().reverse().slice(0, 36).map((r) => '<tr><td>' + budEsc(ukMonth(r.date)) + (r.entered ? ' <span class="hint">as entered</span>' : '') + '</td><td>' + gbp(r.sipp || 0) + '</td><td>' + (recordIsaOf(r) == null ? '—' : gbp(r.isa)) + '</td><td>' + gbp(r.gia || 0) + '</td><td><strong>' + gbp(r.total || 0) + '</strong></td><td><button type="button" class="risk-btn" style="padding:2px 8px;" data-on-click="deleteAccumulationRecord(\'' + budEsc(r.date) + '\')">&times;</button></td></tr>').join('')
           + '</tbody></table></div>' : '<p class="hint">Nothing recorded yet. One line a month is enough — the plan document reads it against the locked path once the plan is locked.</p>';
         if (strip) {
           const doc = await getActivePlanDocument();
@@ -9307,7 +9307,7 @@
       afterSave: async () => { await repaintAfterWrite('save'); window.runOnTrackCheck(); await window.refreshAccumulationReading(); } });
     // (step F1) the tab's figures read from the plan just saved: the pension today's line and the pot at the stop with its table
     // (the boxes themselves are left as typed)
-    window.refreshAccumulationReading = async () => { try { const box = accumulationBoxes(await getActiveScenarioAsync(), null, todayOf()); const el = document.getElementById('acPotLine'); if (el) el.innerHTML = box.potLine; } catch (e) { /* the line is optional */ } await window.recalcAccumulation(); };    // the answer on the card follows the boxes; Settings reads the new ages
+    window.refreshAccumulationReading = async () => { try { const box = accumulationBoxes(await getActiveScenarioAsync(), null, todayOf()); const el = document.getElementById('acPotLine'); if (el) el.innerHTML = box.potLine; } catch (e) { /* the line is optional */ } renderAccumulationRecords().catch(() => {}); await window.recalcAccumulation(); };    // the answer on the card follows the boxes; Settings reads the new ages
     const savesWaiting = () => !!(window._ssAutosave && window._ssAutosave.waiting()) || !!(window._acAutosave && window._acAutosave.waiting());   // a person's own change on its way (the budget's save also starts on a redraw, so it is sent, never held for)
     installLeaveSafely(window, document, { flush: flushSettings, waiting: savesWaiting });   // closing, reloading or hiding the page sends what is typed; a save still on its way holds the page
 

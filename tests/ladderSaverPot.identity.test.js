@@ -30,6 +30,7 @@ import { lockFitWords } from '../src/ui/plannerWords.js';
 import { whyShortHtml } from '../src/ui/stressResultView.js';
 import * as fromHereView from '../src/ui/fromHereView.js';
 import { withoutPotsAsOf } from '../src/services/PlanFromToday.js';
+import { partYearOf, onlyStopPotMoves, PART_YEAR } from './helpers/partYearMoves.js';
 
 const NOW = new Date(2026, 11, 12, 12, 0, 0);
 const TODAY = '2026-12-12';
@@ -139,6 +140,8 @@ describe('the corpus', () => {
   it('every plan here was read on 7.26.1 too', () => { expect(Object.keys(BEFORE).sort()).toEqual(CASES.map((c) => c.name).sort()); });
 });
 
+/** (F2) What moves on a plan whose months to the stop are not whole years (tests/helpers/partYearMoves.js): built on the pot at the stop. */
+const PY_MOVES = ['own.settings', 'own.engine', 'own.lasts', 'own.shortWords', 'own.why', 'own.fit', 'ladder.settings', 'ladder.engine', 'ladder.lasts', 'ladder.shortWords', 'ladder.why', 'ladder.fit'];
 describe('7.26.2: every reading 7.26.1 gave, on every plan, except the moves named', () => {
   for (const c of CASES) {
     const named = MOVED[c.name] || {};
@@ -147,6 +150,8 @@ describe('7.26.2: every reading 7.26.1 gave, on every plan, except the moves nam
       const was = BEFORE[c.name];
       for (const k of Object.keys(named)) expect(now[k], k + ' moves').not.toBe(was[k]);
       const keep = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => !(k in named)));
+      // (F2) a saver whose months to the stop are not whole years: only what is built on the pot at the stop moves
+      if (partYearOf(c.plan, NOW)) { onlyStopPotMoves(expect, keep(now), keep(was), PY_MOVES); return; }
       expect(keep(now)).toEqual(keep(was));
     }, 300000);
   }

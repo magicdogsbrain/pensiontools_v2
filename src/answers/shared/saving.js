@@ -313,7 +313,12 @@ export function potsByPerson(plan, lives) {
  * year, on the same factors as the pension (the life's own shares, bond stream and cash: no new draw), whatever the plan's
  * choice says — an ISA made of the ISA funds in the planner's list of funds to test, which its runs follow. Absent: as above.
  *
- * @param {{ escalation?: number, savingsMix?: { equity: number, bond: number, cash: number } }} [opts]
+ * `months` (F2, today's planner only): the stop is that many months from now, inside the last of the S years (12S − 11 to
+ * 12S − 1): the last year runs only its first months, and the row at y = S is the stop — its pots after those months, its
+ * price the life's price level that far into the year (P(S − 1) raised by the year's rise for the share of it gone). The
+ * months before are the same months as before, factor for factor. Absent, or 12S: whole years, as always.
+ *
+ * @param {{ escalation?: number, savingsMix?: { equity: number, bond: number, cash: number }, months?: number }} [opts]
  * @returns {{ S: number, n: number, pension: Float64Array, savings: Float64Array, price: Float64Array, paidIn: Float64Array }}
  *   each n × (S + 1), by life then year: [i × (S + 1) + y] is at the start of year y (y = S: the stop), pounds of the day;
  *   price is the life's price level P(y) (1 today); paidIn is what had gone in by then (pension and savings, pounds of the day).
@@ -325,6 +330,8 @@ export function savingYearsByLife(plan, person, lives, opts = {}) {
   const n = lives.length;
   const W = S + 1;
   const esc = Number.isFinite(opts.escalation) ? opts.escalation : null;
+  // (F2) the months to the stop when they are not whole years: the last year is cut short at the stop
+  const M = Number.isInteger(opts.months) && opts.months > 12 * (S - 1) && opts.months < 12 * S ? opts.months : 12 * S;
   const own = isIsaGrowthMix(opts.savingsMix) ? plainMix(opts.savingsMix) : null;   // the ISA funds' own mix (see above)
   const cash = !own && kindOf(plan, 'savings') === 'cash';
   const mixByYear = mixesTo(plan, S);
@@ -345,12 +352,15 @@ export function savingYearsByLife(plan, person, lives, opts = {}) {
     for (let y = 0; y < S; y++) {
       const f = esc === null ? P[y] : Math.pow(1 + esc, y);
       const payP = p.payIn.total * f, payS = p.payIn.savings * f;
-      for (let m = 12 * y; m < 12 * y + 12; m++) {
+      const end = Math.min(12 * y + 12, M);
+      for (let m = 12 * y; m < end; m++) {
         pot = (pot + payP) * g[m] * plan.chargeM;
         sav = (sav + payS) * gs[m] * plan.chargeM;
         paid += payP + payS;
       }
-      out.pension[at + y + 1] = pot; out.savings[at + y + 1] = sav; out.price[at + y + 1] = P[y + 1]; out.paidIn[at + y + 1] = paid;
+      // the stop inside the year: the price level that far into it (the year's rise for the share of it gone)
+      const price = end - 12 * y === 12 ? P[y + 1] : P[y] * Math.pow(P[y + 1] / P[y], (end - 12 * y) / 12);
+      out.pension[at + y + 1] = pot; out.savings[at + y + 1] = sav; out.price[at + y + 1] = price; out.paidIn[at + y + 1] = paid;
     }
   }
   return out;

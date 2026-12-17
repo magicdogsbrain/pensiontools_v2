@@ -26,6 +26,7 @@ import { cannotRowsAsBefore } from './helpers/cannotRows.js';
 import { testTodayOf } from '../src/reading/testToday.js';
 import { contextFor } from '../src/reading/context.js';
 import { enginePlanOf } from '../src/reading/gather.js';
+import { partYearOf, PART_YEAR } from './helpers/partYearMoves.js';
 
 const FIXTURE = 'tests/fixtures/whatYouTake-before.json';
 const sha = (x) => createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 16);
@@ -91,7 +92,9 @@ if (process.env.UPDATE_7300_BEFORE !== '1') describe('7.30.0: every page 7.28.0 
   for (const c of CASES) {
     const held = onHeld(c);
     const f1b = held || CANNOT.includes(c.name) || PUT_RIGHT[c.name] ? null : reviewMoveOf(c.name);   // (F1b) one figure for the step, and the words named
-    it(c.name + (held ? ' (moves: ' + HELD_732 + ')' : f1b ? ' (moves: ' + f1b + ')' : ''), async () => {
+    // (F2) a saver whose months to the stop are not whole years: the Review's test starts from the pot at the stop counted to the month
+    const py = !held && partYearOf(c.plan, c.now);
+    it(c.name + (held ? ' (moves: ' + HELD_732 + ')' : f1b ? ' (moves: ' + f1b + ')' : py ? ' (may move: ' + PART_YEAR + ')' : ''), async () => {
       const P = await pageOf(c);
       expect(P.threw, P.threw).toBeUndefined();
       const was = BEFORE[c.name];
@@ -100,7 +103,7 @@ if (process.env.UPDATE_7300_BEFORE !== '1') describe('7.30.0: every page 7.28.0 
         if (CANNOT.includes(c.name)) { expect(P.text).toContain('So it cannot be bought, and there is no chance to show.'); expect(P.rv.lastsState).toBe('failed'); }
         else if (PUT_RIGHT[c.name]) expect(sha(P.text), 'moves: ' + PUT_RIGHT[c.name]).not.toBe(was.page);
         else if (f1b) expect(sha(P.text), 'moves: ' + f1b).not.toBe(was.page);
-        else expect(sha(P.text)).toBe(was.page);
+        else if (!py) expect(sha(P.text)).toBe(was.page);
         expect(P.heldJobs).toBe(was.heldJobs);
       }
       expect(P.drawJobs).toBe(0);

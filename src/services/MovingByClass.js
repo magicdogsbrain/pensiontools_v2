@@ -158,13 +158,24 @@ export function heldStatementOf(holdings, writtenAt) {
   return { asOf: b.asOf || null, writtenAt: String(writtenAt), from: 'saved-list', pension: b.pension, isa: b.isa, taxable: b.taxable, all: b.all, lines: b.lines, ladderYears: null };
 }
 
+/** The sources of the pension today (reading/money.js pensionToday `from`) that the mix today takes as a figure of their own. */
+const PENSION_NOW_FROM = Object.freeze({ record: 'potRecord', checkIn: 'potRecord', saved: 'entered', answer: 'entered' });
+
 /**
  * The mix today in pounds by class: what the person typed on the Transition tab (`transition.mixToday`), else the latest
  * record's pots (its amounts by class where it holds them), else a saved line-by-line list summed by class (the pension's
  * lines), else the plan's own starting figures.
- * @returns {{ amounts, total, shares, source: 'typed'|'record'|'list'|'plan', month: string|null }}
+ *
+ * (F2) `pensionNow`: the pension today as the Review's "Where you are now" reads it (reading/money.js pensionToday, the one
+ * reader: a saver's pot record or check-in, a drawn plan's month, what was entered). When it is newer than every figure by
+ * class above (a saver's pot records hold a total only), the mix today is that figure: source 'potRecord' (a pot record or a
+ * check-in, with its month) or 'entered' (the pension today as entered, undated, read only when nothing else is), its total
+ * split in `splitIn` (shares of the whole: where the plan's own path holds the pension now), with `split: true`. A figure by
+ * class of the same month keeps the place it had (it holds the classes). Only a plan with none of these falls back to the
+ * plan's own starting figures.
+ * @returns {{ amounts, total, shares, source: 'typed'|'record'|'list'|'plan'|'potRecord'|'entered', month: string|null, split?: true }}
  */
-export function mixTodayOf(plan, { settings = null } = {}) {
+export function mixTodayOf(plan, { settings = null, pensionNow = null, splitIn = null } = {}) {
   // (7.26.0) the newest by date, not a fixed order: a mix typed (transition.mixToday), the newest month recorded, What you hold
   // (heldNow, on the day its list was saved: DrawingPot.heldDayOf), else, on a plan not yet brought up to date, the saved list.
   // Compared by month; a tie of months keeps the order before (typed, then a record, then the list). A typed mix with no day
@@ -188,6 +199,23 @@ export function mixTodayOf(plan, { settings = null } = {}) {
     // a plan not yet brought up to date: the saved list itself, summed by class (the fallback, counted)
     const listed = heldListByClass(plan && plan.holdings);
     if (listed && CLASSES.some((k) => listed.pension[k] > 0)) found.push({ rank: 2, month: listed.asOf ? listed.asOf.slice(0, 7) : null, fallback: true, mix: () => ({ ...mixOfAmounts(listed.pension), source: 'list', month: listed.asOf ? listed.asOf.slice(0, 7) : null }) });
+  }
+  // (F2) the pension today as the Review reads it: a total, split in the shares the plan's path holds now
+  const pn = isObj(pensionNow) && PENSION_NOW_FROM[pensionNow.from] && Number.isFinite(+pensionNow.value) && +pensionNow.value > 0 ? pensionNow : null;
+  if (pn) {
+    const source = pn.from === 'record' && pn.entered ? 'entered' : PENSION_NOW_FROM[pn.from];   // (F2) typed into a box: as entered
+    const m = (source === 'potRecord' || pn.entered) && typeof pn.asOf === 'string' ? pn.asOf.slice(0, 7) : null;
+    const sh = isObj(splitIn) && CLASSES.some((k) => num(splitIn[k]) > 0) ? splitIn : targetMixOf(settings || (plan && plan.stressTool && plan.stressTool.settings) || {});
+    const w = CLASSES.reduce((t, k) => t + Math.max(0, num(sh[k])), 0);
+    const amounts = zero();
+    for (const k of CLASSES) amounts[k] = w > 0 ? +pn.value * Math.max(0, num(sh[k])) / w : (k === 'shares' ? +pn.value : 0);
+    // the classes sum to the figure read, to the penny (the largest class takes what the division leaves)
+    const big = CLASSES.reduce((b, k) => (amounts[k] > amounts[b] ? k : b), 'shares');
+    amounts[big] += +pn.value - CLASSES.reduce((t, k) => t + amounts[k], 0);
+    // a figure with a month is weighed with the others by month (a figure by class of the same month keeps its place); an
+    // undated one only fills a page that has nothing else
+    if (m) found.push({ rank: 1.5, month: m, mix: () => ({ ...mixOfAmounts(amounts), source, month: m, split: true }) });
+    else if (!found.length) return { ...mixOfAmounts(amounts), source, month: null, split: true };
   }
   if (!found.length) return planMix(plan, settings);
   const undatedTyped = found.find((f) => f.rank === 0 && !f.month);
@@ -308,6 +336,19 @@ export function fundingOrders(unfunded, budget) {
   return { budget: B, nearest, even: { share: evenShare, years: list.map((r) => r.Y) }, allAtOnce: { cost: all, covered: B >= all - 0.5 } };
 }
 
+/**
+ * (F2) The gilts held against the plan's ladder, as the Review's test on what is held counts them (HeldForTest.heldForTestOf):
+ * `heldGilts` { held, plan, margin, from, asOf } — the gilts held, the plan's gilts today, the margin in pounds (HeldAgainstPlan:
+ * a twentieth of the pension held). → { share (1 within the margin or above, else held ÷ plan), how: 'asPlan'|'share'|'over',
+ * amount, from, asOf } or null with no gilts held.
+ */
+export function heldSharesOf(heldGilts) {
+  const G = isObj(heldGilts) ? num(heldGilts.held) : 0, P = isObj(heldGilts) ? num(heldGilts.plan) : 0;
+  if (!(G >= 0.5) || !(P > 0)) return null;
+  const how = Math.abs(G - P) <= num(heldGilts.margin) ? 'asPlan' : G < P ? 'share' : 'over';
+  return { share: how === 'share' ? G / P : 1, how, amount: G, from: heldGilts.from || null, asOf: heldGilts.asOf || null };
+}
+
 /** A month 'YYYY-MM' from a Date (local time, as the planner's one clock reads it). */
 const monthOfDate = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
 const monthIndex = (ym) => { const m = /^(\d{4})-(\d{2})/.exec(String(ym || '')); return m ? +m[1] * 12 + (+m[2] - 1) : null; };
@@ -343,14 +384,14 @@ const sameMixes = (a, b) => !!a && !!b && CLASSES.every((k) => Math.abs(num(a[k]
  * @param {object} plan  the stored plan
  * @param {{ now: Date, settings?: object, ladder?: object|null, yields?: { real: number }|null,
  *   bought?: { pot: number, cost: number, cash?: number, spareInvested?: boolean, affordable?: boolean }|null,
- *   planPayIn?: number|null, spareInvested?: boolean }} o
+ *   planPayIn?: number|null, spareInvested?: boolean, pensionNow?: object|null, payIn?: object|null }} o  `payIn`: (F2) what goes in
+ *   this year (src/reading/payInNow.js payInThisYearOf), for the words beside the plan's pay-in
  */
-export function movingOf(plan, { now, settings = null, ladder = null, yields = null, bought = null, planPayIn = null, spareInvested = false } = {}) {
+export function movingOf(plan, { now, settings = null, ladder = null, yields = null, bought = null, planPayIn = null, spareInvested = false, pensionNow = null, payIn = null, contractYears = null, heldGilts = null } = {}) {
   const s = settings || (plan && plan.stressTool && plan.stressTool.settings) || {};
   const tr = plan && isObj(plan.transition) ? plan.transition : {};
   const strategyId = s.strategyId || 'pots-and-valves';
   const ladderWay = !readsSplit(strategyId);
-  const today = mixTodayOf(plan, { settings: s });
   const stop = stopMonthOf(plan, { now, settings: s });
   const monthsToStop = stop && monthIndex(stop) != null ? monthIndex(stop) - monthIndex(monthOfDate(now)) : null;
   // stopped: the stop month has come, or the plan says work has stopped without saying when (deriveTiming's 'retired')
@@ -370,16 +411,19 @@ export function movingOf(plan, { now, settings = null, ladder = null, yields = n
   const window = windowOfPlan(plan);
   const path = target ? pathOf({ from: fromMix, target, yearsToStop, window }) : null;
   const aim = path ? path.years[0].mix : null;
-  const drift = path ? driftOf(today.shares, path.now) : null;
+  // (F2) the mix today, from the newest figure the Review reads too; a total alone is split where the plan's path is now
+  const today = mixTodayOf(plan, { settings: s, pensionNow, splitIn: path ? path.now : fromMix });
+  // a total split in the path's own shares says nothing of how far the pension is from the path: no drift is worked out
+  const drift = path && !today.split ? driftOf(today.shares, path.now) : null;
   const keep = target && isObj(tr.keepMix) && typeof tr.keepMix.at === 'string' ? { at: tr.keepMix.at.slice(0, 10) } : null;
   // new money this year: what the person typed (0 included), else the plan's own pay-in for a year while saving
   const typedNew = tr.newMoney != null && Number.isFinite(+tr.newMoney);
   // the plan's pay-in for this year, over the months left before the stop when fewer than twelve (NOT-FIXED 7.12.0 #11:
   // a stop in the year counted a whole year's pay-in)
   const payInMonths = !stopped && monthsToStop != null ? Math.max(0, Math.min(12, monthsToStop)) : 12;
-  const payIn = !stopped && num(planPayIn) > 0 ? num(planPayIn) * payInMonths / 12 : 0;
-  const newMoney = typedNew ? Math.max(0, num(tr.newMoney)) : payIn;
-  const newMoneyFrom = typedNew ? 'typed' : payIn > 0 ? 'plan' : null;
+  const payInYear = !stopped && num(planPayIn) > 0 ? num(planPayIn) * payInMonths / 12 : 0;
+  const newMoney = typedNew ? Math.max(0, num(tr.newMoney)) : payInYear;
+  const newMoneyFrom = typedNew ? 'typed' : payInYear > 0 ? 'plan' : null;
   const step = target && !keep ? stepThisYear({ amounts: today.amounts, aim, newMoney }) : null;
   const bondsRow = step ? step.rows.find((r) => r.cls === 'bonds') : null;
   const stepToBonds = bondsRow ? bondsRow.fromNewMoney + bondsRow.bought : 0;
@@ -390,11 +434,20 @@ export function movingOf(plan, { now, settings = null, ladder = null, yields = n
   const cashYears = ladder && Array.isArray(ladder.years) ? ladder.years.filter((r) => r && r.from === 'cash').map((r) => +r.Y).filter(Number.isFinite) : [];
   if (ladder && yields && Number.isFinite(+yields.real)) {
     const todayIso = monthOfDate(now) + '-' + String(now.getDate()).padStart(2, '0');
-    const rows = ladderYearsOf(ladder, { todayIso });
+    // (F2) the years the plan pays by contract, as its document's year-by-year table has them (`contractYears`, when there is
+    // one), each priced at its own year: a year beyond the longest gilt used to take that gilt's end date, so every such gap
+    // cost the same today
+    const by = Array.isArray(contractYears) ? new Set(contractYears.map(Number)) : null;
+    const rows = ladderYearsOf(ladder, { todayIso }).filter((r) => !by || by.has(r.Y)).map((r) => ({ ...r, yearsAway: Math.max(0, yearsBetween(todayIso, r.Y + '-03-31')) }));
     if (rows.length) {
-      const f = ladderFunding(rows, isObj(tr.funded) ? tr.funded : {}, { y: +yields.real });
+      const typed = isObj(tr.funded) && Object.keys(tr.funded).length > 0;
+      // (F2) nothing typed: the gilts held count as the Review counts them (HeldForTest.heldForTestOf, the margin of
+      // HeldAgainstPlan.js): within the margin of the plan's gilts, or above them, every year paid; below, each year that share
+      const held = heldSharesOf(heldGilts);
+      const pays = typed ? tr.funded : held ? Object.fromEntries(rows.map((r) => [r.Y, r.need * held.share])) : {};
+      const f = ladderFunding(rows, pays, { y: +yields.real });
       const budget = rungMoney || 0;
-      funding = { ...f, y: +yields.real, budget, orders: fundingOrders(f.rows.filter((r) => !r.funded), budget), cashYears, typed: isObj(tr.funded) && Object.keys(tr.funded).length > 0 };
+      funding = { ...f, y: +yields.real, budget, orders: fundingOrders(f.rows.filter((r) => !r.funded), budget), cashYears, typed, ...(!typed && held ? { held } : {}) };
     }
   }
   return {
@@ -402,6 +455,6 @@ export function movingOf(plan, { now, settings = null, ladder = null, yields = n
     today, target, targetFrom, boughtAt, boughtCost: ladderWay && !stopped && bought && num(bought.cost) > 0 ? { cost: num(bought.cost), pot: num(bought.pot) } : null,
     from: fromMix, sameMix: !stopped && !!target && sameMixes(fromMix, target),
     window, windowChosen: windowChosenOf(plan), stop, yearsToStop, path, aim, drift, keep,
-    newMoney, newMoneyFrom, planPayIn: payIn, payInMonths, step, rungMoney, rungMoneyFrom, funding, stopped
+    newMoney, newMoneyFrom, planPayIn: payInYear, payInMonths, ...(!stopped && payIn ? { payInNow: payIn } : {}), step, rungMoney, rungMoneyFrom, funding, stopped
   };
 }

@@ -738,7 +738,7 @@
    "firstTaxYear": 2029,
    "startAge": 62,
    "decisionChecksum": "-376bce2",
-   "stressChecksum": "45e65897",
+   "stressChecksum": "-ee6f097",
    "historyMonths": 0,
    "taxYearsSetUp": [],
    "hasPlanDocument": false,
@@ -755,14 +755,14 @@
    "headline": {
     "affordable": true,
     "ruinHist": 0,
-    "ruinMc": 1.7,
-    "coverage": 99.65,
+    "ruinMc": 1.9,
+    "coverage": 99.69,
     "worst12Min": 14400,
-    "worst12Median": 16249,
-    "terminalP10": 74813,
-    "terminalP50": 409170,
-    "terminalP90": 1607166,
-    "spentMedian": 577800,
+    "worst12Median": 16050,
+    "terminalP10": 65735,
+    "terminalP50": 374531,
+    "terminalP90": 1484877,
+    "spentMedian": 577173,
     "guaranteedToAge": "State Pension (from age 67)",
     "cone": {
      "years": [
@@ -773,25 +773,25 @@
       32
      ],
      "wealthP10": [
-      220755,
-      164126,
-      140578,
-      116172,
-      75315
+      220758,
+      159885,
+      142269,
+      117892,
+      67857
      ],
      "wealthP50": [
-      304561,
-      269181,
-      279717,
-      320578,
-      414282
+      293976,
+      259023,
+      265090,
+      294874,
+      378522
      ],
      "wealthP90": [
-      388117,
-      429275,
-      526526,
-      851058,
-      1622281
+      355452,
+      396783,
+      469599,
+      813341,
+      1522040
      ],
      "incomeP50": [
       4500,
@@ -1311,7 +1311,7 @@
    "firstTaxYear": 2028,
    "startAge": 63,
    "decisionChecksum": "-3e7fc580",
-   "stressChecksum": "-6d7bfa10",
+   "stressChecksum": "-5323e4a9",
    "historyMonths": 0,
    "taxYearsSetUp": [],
    "hasPlanDocument": false,
@@ -1332,10 +1332,10 @@
     "coverage": 100,
     "worst12Min": 14905,
     "worst12Median": 17400,
-    "terminalP10": 224476,
-    "terminalP50": 593379,
-    "terminalP90": 1738752,
-    "spentMedian": 503265,
+    "terminalP10": 222151,
+    "terminalP50": 574467,
+    "terminalP90": 1695973,
+    "spentMedian": 502834,
     "guaranteedToAge": "State Pension (from age 67)",
     "cone": {
      "years": [
@@ -1346,25 +1346,25 @@
       28
      ],
      "wealthP10": [
-      330311,
-      250962,
-      248352,
-      236165,
-      227223
+      322258,
+      250262,
+      246530,
+      231671,
+      226843
      ],
      "wealthP50": [
-      416972,
-      386679,
-      419908,
-      494018,
-      595800
+      404041,
+      374509,
+      405533,
+      479526,
+      582684
      ],
      "wealthP90": [
-      496672,
-      555935,
-      695538,
-      1182159,
-      1738941
+      476481,
+      535727,
+      672153,
+      1100482,
+      1694126
      ],
      "incomeP50": [
       1850,

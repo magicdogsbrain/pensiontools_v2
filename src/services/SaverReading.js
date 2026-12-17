@@ -93,11 +93,26 @@ export function pathCountsIsa(doc) {
   return !!(acc && acc.version === SAVING_PATH_V3 && ((+acc.isaNow || 0) > 0 || (+acc.isaMonthly || 0) > 0));
 }
 
+/**
+ * Where `months` after a path's start falls among its rows: row i and the share f of the way to row i + 1. Rows are a year
+ * apart, but (F2) a last row that is the stop itself, fewer than twelve months after the row before, carries its `months`
+ * from the start: that last stretch is read over its own months.
+ */
+function rowAt(path, months) {
+  const n = path.length;
+  const last = path[n - 1];
+  const end = last && Number.isFinite(+last.months) ? +last.months : 12 * (n - 1);
+  const m = Math.max(0, Math.min(end, months));
+  const i = Math.min(n - 1, Math.floor(m / 12));
+  if (i >= n - 1) return { i: n - 1, f: 0 };
+  const from = 12 * i, to = i + 1 === n - 1 ? end : 12 * (i + 1);
+  return { i, f: to > from ? (m - from) / (to - from) : 0 };
+}
+
 /** A version-3 path's three lines (pounds of the day) `months` after its start; straight lines within a year. */
 function v3LinesAt(path, months) {
   const n = path.length;
-  const y = Math.max(0, Math.min(n - 1, months / 12));
-  const i = Math.floor(y), f = y - i;
+  const { i, f } = rowAt(path, months);
   const a = path[i], b = path[Math.min(n - 1, i + 1)];
   const at = (k) => { const va = +a.nominal[k], vb = +b.nominal[k]; return va + (vb - va) * f; };
   return { low: at('careful'), expected: at('middling'), high: at('good') };
@@ -115,8 +130,7 @@ export function v3PensionLineAt(doc, at) {
   const start = pathStart(doc).at, m = monthOf(at);
   const months = start && m ? Math.max(0, monthsBetween(start, m)) : 0;
   const n = path.length;
-  const y = Math.max(0, Math.min(n - 1, months / 12));
-  const i = Math.floor(y), f = y - i;
+  const { i, f } = rowAt(path, months);
   const va = +path[i].pension.middling, vb = +path[Math.min(n - 1, i + 1)].pension.middling;
   return va + (vb - va) * f;
 }
@@ -212,7 +226,7 @@ export function saverPotOf({ accHistory = [], potsToday = null, holdingsPension 
   const last = (accHistory || []).filter((r) => r && monthOf(r.date)).slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).pop() || null;
   if (last) {
     const pension = isNum(+last.sipp) && last.sipp != null ? +last.sipp : (isNum(+last.total) ? +last.total : null);
-    return { source: 'record', at: key(monthOf(last.date)), recordedAt: last.date, pension, isa: recordIsaOf(last) };
+    return { source: 'record', at: key(monthOf(last.date)), recordedAt: last.date, pension, isa: recordIsaOf(last), ...(last.entered === true ? { entered: true } : {}) };
   }
   if (potsToday != null && isNum(+potsToday)) return { source: 'today', at: key(monthOf(today)), recordedAt: null, pension: +potsToday, isa: null };
   if (holdingsPension > 0) return { source: 'holdings', at: key(monthOf(holdingsAsOf) || monthOf(today)), recordedAt: holdingsAsOf || null, pension: holdingsPension, isa: isNum(holdingsIsa) ? holdingsIsa : null };

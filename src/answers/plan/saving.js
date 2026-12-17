@@ -436,6 +436,8 @@ export function potLineOf(pot) {
   const p = pot || {};
   if (p.from === 'none' || !(p.pension > 0)) return { id: 'none', slots: {} };
   const value = pounds(p.pension);
+  // (F2) a figure typed into a box (stored as that month's pot record, marked `entered`) is said as entered, never recorded
+  if (p.from === 'record' && p.entered) return { id: p.at ? 'entered' : 'saved', slots: { value, month: p.at ? monthWords(p.at) : '' } };
   if (p.from === 'record' || p.from === 'checkIn') return { id: p.at ? 'record' : 'recordUndated', slots: { value, month: p.at ? monthWords(p.at) : '' } };
   if (p.from === 'answer') return { id: 'answer', slots: { value } };
   if (p.from === 'holdings' || p.from === 'plan') return { id: p.from, slots: { value } };

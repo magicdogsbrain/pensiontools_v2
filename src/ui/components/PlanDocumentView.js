@@ -170,6 +170,18 @@ export function rotationRowsOf(doc) {
 }
 
 /**
+ * (F2) The tax years the document's year-by-year table pays "By contract" (its rows, with a rotation's rungs where they pay in
+ * the middle future: rotationRowsOf), as their first calendar year (2061 for 2061/62); null without a table. Moving's ladder
+ * table lists these years only, so the two never disagree.
+ */
+export function contractYearsOf(doc) {
+  const tl = doc && Array.isArray(doc.timeline) ? doc.timeline : null;
+  if (!tl || !tl.length) return null;
+  const rot = rotationRowsOf(doc);
+  return tl.map((x0) => (rot ? rot.row(x0) : x0)).filter((x) => x && +x.contract > 0 && /^\d{4}\//.test(String(x.taxYear || ''))).map((x) => +String(x.taxYear).slice(0, 4));
+}
+
+/**
  * The whole document.
  * @param {object} doc
  * @param {object} r  { strategyCard(r, p, opts) → html, staircaseSvg(layersArgs) → svg, whereAmI: html to place at the top,

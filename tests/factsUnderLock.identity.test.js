@@ -26,6 +26,7 @@ import { contextFor } from '../src/reading/context.js';
 import { lifeTimelineOf } from '../src/services/LifeTimeline.js';
 import { savedIncome } from '../src/answers/plan/income.js';
 import { statePensionOf } from '../src/reading/statePension.js';
+import { partYearOf, onlyStopPotMoves, PART_YEAR } from './helpers/partYearMoves.js';
 
 // this work's list under the plan document; absent on 7.28.1
 const LIST = '../src/ui/factChangeView.js';
@@ -165,14 +166,19 @@ describe('the corpus', () => {
   });
 });
 
+/** (F2) What moves on a plan whose months to the stop are not whole years (tests/helpers/partYearMoves.js): built on the pot at the stop. */
+const PY_MOVES = ['timeline', 'income'];
 describe('a plan with nothing put right reads as 7.28.1 read it, the quiet links aside, except the moves named', () => {
   for (const c of CASES) {
     const named = MOVED[c.name] || {};
     it(c.name + (Object.keys(named).length ? ' (moves: ' + Object.entries(named).map(([k, v]) => k + ', ' + v).join('; ') + ')' : ''), () => {
       const now = digestsOf(readingsOf(c.plan));
       const was = BEFORE[c.name];
+      // (F2) a saver whose months to the stop are not whole years: only what is built on the pot at the stop moves
+      if (partYearOf(c.plan, NOW)) { const keep = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => !named[k])); onlyStopPotMoves(expect, keep(now), keep(was), PY_MOVES); }
       for (const k of Object.keys(was)) {
         if (named[k]) { expect(now[k], k + ' was named as moving').not.toBe(was[k]); continue; }
+        if (partYearOf(c.plan, NOW)) continue;
         expect(now[k], k).toBe(was[k]);
       }
     });

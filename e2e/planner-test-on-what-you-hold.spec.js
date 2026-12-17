@@ -127,7 +127,7 @@ test.describe('7.28.0: the Review tests what Jo holds beside what her plan holds
     await test.step('Moving: the record holds gilts, said above the ladder\'s table', async () => {
       await openPlanner(page, 'move');
       const tp = page.locator('#transitionPage');
-      await expect(tp.locator('[data-mv-held-gilts="1"]')).toHaveText('Your record says you hold £260,000 in gilts. This table counts a year as funded only where you type what its rung will pay.', { timeout: 120_000 * CI_FACTOR });
+      await expect(tp.locator('[data-mv-held-gilts="1"]')).toHaveText('Your record says you hold £260,000 in gilts. That is 91% of what your plan’s ladder costs today, so each year here counts as 91% paid, as the Review counts it. Type what a rung will pay to count that instead.', { timeout: 120_000 * CI_FACTOR });
       await noSideways(page);
     });
   });

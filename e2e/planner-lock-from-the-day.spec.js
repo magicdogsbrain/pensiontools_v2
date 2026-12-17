@@ -20,7 +20,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, PROD, REPO, CLASSIC_PATH, plannerDrawn, CI_FACTOR, plant } from './helpers/app.js';
 import { OPEN_PLACE_KEY, makeRequest } from '../src/services/OpenPlace.js';
-import { fromHereCannotWords } from '../src/ui/fromHereUi.js';
+import { lockCannotWords } from '../src/ui/lockFromStressUi.js';
 
 test.use({ outside: 'block' });
 
@@ -134,7 +134,7 @@ test.describe('A lock priced from the day it is made; what you hold said on a lo
       await page.locator('#decisionForm button[type="submit"]').click();
       await expect(page.locator('#saveBtn')).toBeEnabled({ timeout: 60_000 * CI_FACTOR });
       const out = page.locator('#decisionOutput');
-      await expect(out).toContainText('The plan pays £2,000 a month (£24,000 a year before tax).');
+      await expect(out).toContainText('The plan pays £2,000 a month before tax from your pension (£24,000 a year), £1,810 after tax.');
       await expect(out).toContainText('In 2026/27 that is 4 payments, December 2026 to March 2027: £8,000.');
       await expect(out).toContainText('The plan\'s cash years pay until the ladder\'s first gilt, from 2028/29.');
       await save(page, 'kim-december', out);
@@ -157,7 +157,7 @@ test.describe('A lock priced from the day it is made; what you hold said on a lo
     await expect(page.locator('#ssLockBtn')).toBeVisible({ timeout: 45_000 });
     await page.locator('#ssLockBtn').click();
     await page.getByRole('button', { name: 'Lock the plan', exact: true }).click();
-    const words = 'Your plan was not locked. ' + fromHereCannotWords({ reason: 'it costs £534,602 — £14,602 more than the pot' });
+    const words = 'Your plan was not locked. ' + lockCannotWords({ reason: 'it costs £534,602 — £14,602 more than the pot' });   // 7.34.0: what is missing and where to enter it
     await expect(page.getByText(words)).toBeVisible({ timeout: 120_000 * CI_FACTOR });
     await save(page, 'kim-short-refused');
     await noSideways(page);

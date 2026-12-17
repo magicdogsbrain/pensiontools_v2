@@ -80,7 +80,8 @@ test.describe('7.26.2: a gilt ladder chosen while still saving, without an accou
       const wide = page.viewportSize().width >= 900;
       await (wide ? page.locator('nav.tabs .tab[data-tab="review"]') : page.locator('#mobileTabBar [data-mtab="review"]')).click();
       const body = page.locator('#reviewBody');
-      await expect(body).toContainText('That is ' + chance.toLocaleString('en-GB', { maximumFractionDigits: 1 }) + '% of the futures', { timeout: 180_000 * CI_FACTOR });
+      // the Review gives the share to one decimal place (81.0%); the Stress tester's headline may drop a final .0
+      await expect(body).toContainText(new RegExp('That is ' + String(chance).replace('.', '\\.') + '(?:\\.0)?% of the futures'), { timeout: 180_000 * CI_FACTOR });
       await expect(body).toContainText(`pays in full to 95 in ${Math.round(chance * 10)} of 1,000 futures`);
       await expect(body).toContainText('the pots when work stops are not enough to buy this way of drawing, so nothing is bought and they count as short from the start, at 58.');
       await expect(body).not.toContainText('the test above is');

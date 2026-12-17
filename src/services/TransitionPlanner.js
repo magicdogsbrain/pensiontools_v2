@@ -21,6 +21,8 @@ import { taxYearLabel, taxYearStartOf } from './PlanTiming.js';
 // the old ledger's gilt list (7.15.0: the planner's screens no longer read the ledger; it goes in the clean-up release)
 import bundledGilts from '../data/giltsSnapshot.js';
 const activeGiltsFile = () => bundledGilts;
+/** The day of the gilt prices a listed gilt is valued at here (giltOfLine): the bundled public list's. */
+export const GILT_PRICES_AS_OF = (bundledGilts && bundledGilts.as_of) || null;
 
 const num = (v) => (Number.isFinite(+v) ? +v : 0);
 const up = (s) => String(s || '').toUpperCase().trim();

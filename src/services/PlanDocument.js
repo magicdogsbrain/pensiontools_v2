@@ -538,7 +538,8 @@ function potLikeTheBand(doc, { today, history, potsToday, holdings, held }) {
  * hold wins a tie for the pension and the taxable account too. A record that keeps its classes keeps its gold and trend, in
  * its pension (7.35.0: DrawingPot.recordPensionOf, `sleeveIn`); when a record made before records kept them wins the pension,
  * the diversifiers held are added beside it with their own date. A figure the plan counts and nobody has given is listed in `missing`.
- * @returns {{ source: 'record'|'holdings'|null, asOf, at, pension, parts: [{ key, value, source, asOf }], missing, measure }}
+ * An ISA the plan keeps aside is no part of the pots set against the band; its newest dated figure is `isaAside` (absent with none).
+ * @returns {{ source: 'record'|'holdings'|null, asOf, at, pension, parts: [{ key, value, source, asOf }], missing, measure, isaAside? }}
  */
 export function potsAsRecorded(of, { today, history, holdings, held = undefined, more = [], recordsWrittenBy = null }) {
   const measureAt = (at) => bandMeasure(of, { planYear: planYearAt(at, +of.timing.firstTaxYear) });
@@ -566,11 +567,15 @@ export function potsAsRecorded(of, { today, history, holdings, held = undefined,
     if (x) parts.push({ key, value: x.value, source: x.from, asOf: x.asOf });
     else missing.push(key);
   }
+  // an ISA the plan keeps aside (bandMeasure `isaLeftOut`): no part of the pot set against the band, but still what the person
+  // holds — its newest dated figure by the same rule, said beside the pots and counted in the test's own start (`isaAside`)
+  let isaAside = null;
+  if (measure.isaLeftOut) { const x = newestPart(candidates, 'isa', isaTie); if (x && x.asOf) isaAside = { value: x.value, source: x.from, asOf: x.asOf }; }
   // (7.27.0) a ladder held to pay whose newest figure says the pension holds shares or other holdings beside the gilts and the
   // cash (a record or a statement by class): said by the pot's words, which then speak of the plan's gilts, not the figure's
   const k = pen.part && pen.part.byClass && typeof pen.part.byClass === 'object' ? pen.part.byClass : null;
   const beyondGilts = !!k && RUNGS_HELD_TO_PAY.includes(measure.strategyId) && ((+k.shares || 0) >= 0.5 || (+k.other || 0) >= 0.5);
-  return { source, asOf, at, pension: Math.round(pen.value), parts, missing, measure, ...(beyondGilts ? { beyondGilts: true } : {}) };
+  return { source, asOf, at, pension: Math.round(pen.value), parts, missing, measure, ...(beyondGilts ? { beyondGilts: true } : {}), ...(isaAside ? { isaAside } : {}) };
 }
 
 /**

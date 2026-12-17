@@ -71,7 +71,7 @@ export function installFromHere(win, doc, deps) {
     // document read.
     const T = testTodayOf(sc, ctx, { planOf: d.strategyPlanFor });
     if (!T.box) throw new Error('The test could not run on these figures.');
-    return { sc, ctx, s: T.base, start: T.tried, today: T.box.today, lived: T.box.lived, yearsLeft: T.box.years, startAge: T.start.startAge, T };
+    return { sc, ctx, s: T.base, start: T.tried, today: T.box.today, lived: T.box.lived, potsAt: T.box.potsAt || null, yearsLeft: T.box.years, startAge: T.start.startAge, T };
   }
   win.fromHereModeChanged = (v) => { const w = $('fhAmountWrap'); if (w) w.style.display = v === 'steps' ? 'none' : ''; };
   // (F7) a plan in its drawing years opens with the answer: the boxes as filled are the test today every page runs, so the page
@@ -127,7 +127,7 @@ export function installFromHere(win, doc, deps) {
     if (!b) { out.innerHTML = '<div class="alert alert-info">Open a plan first.</div>'; return; }
     const val = (id) => +$(id).value || 0;
     const mode = $('fhIncomeMode').value === 'steps' ? 'steps' : 'flat';
-    const box = { way: $('fhStrategy').value || 'pots-and-valves', pot: val('fhPot'), isa: val('fhIsa'), years: Math.max(1, Math.min(45, Math.round(val('fhYears')))), lived: b.lived, mode, today: b.today };
+    const box = { way: $('fhStrategy').value || 'pots-and-valves', pot: val('fhPot'), isa: val('fhIsa'), years: Math.max(1, Math.min(45, Math.round(val('fhYears')))), lived: b.lived, mode, today: b.today, ...(b.potsAt ? { potsAt: b.potsAt } : {}) };
     const amount = val('fhAmount');
     if (!(box.pot + box.isa > 0)) { out.innerHTML = '<div class="alert alert-info">Put in the money you have today to test from.</div>'; return; }
     if (mode === 'flat' && !(amount > 0)) { out.innerHTML = '<div class="alert alert-info">Put in the amount a year you want to test, or choose the plan’s own steps.</div>'; return; }

@@ -619,11 +619,18 @@ export function tryPotFromRecord(plan, { today }) {
   const parts = Array.isArray(P.parts) ? P.parts : [];
   const pension = parts.find((x) => x && x.key === 'pension' && Number.isFinite(+x.value) && x.asOf);
   if (!pension) return null;
-  const isa = parts.find((x) => x && x.key === 'isa' && Number.isFinite(+x.value) && x.asOf) || null;
+  // an ISA the plan keeps aside (PlanDocument.potsAsRecorded `isaAside`): its newest dated figure all the same, said as kept aside
+  const aside = !parts.some((x) => x && x.key === 'isa') && P.isaAside && Number.isFinite(+P.isaAside.value) && P.isaAside.asOf ? P.isaAside : null;
+  const isa = parts.find((x) => x && x.key === 'isa' && Number.isFinite(+x.value) && x.asOf) || aside;
   // (7.32.0) a figure said or typed as held (`typed`: a statement, or what a lock was priced on when it was one) is what you hold,
   // never "your record": only a month recorded on the Decision tool is a record
   const whence = (x) => ({ source: x.source === 'holdings' || x.source === 'typed' ? 'hold' : 'record', month: monthWordsOf(x.asOf) });
-  return { pension: { value: r0(+pension.value), ...whence(pension) }, isa: isa ? { value: r0(+isa.value), ...whence(isa) } : null };
+  // a record dated after today's month (made with "this month's payment has already been made"): the year in progress pays
+  // from that record's month (`ahead`, 'YYYY-MM'; services/FromHere.js fromHereStartOf)
+  const d = dateOf(today);
+  const ym = String(pension.asOf).slice(0, 7), todayYm = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  const ahead = pension.source === 'record' && /^\d{4}-\d{2}$/.test(ym) && ym > todayYm ? ym : null;
+  return { pension: { value: r0(+pension.value), ...whence(pension), ...(ahead ? { ahead } : {}) }, isa: isa ? { value: r0(+isa.value), ...whence(isa), ...(isa === aside ? { keptAside: true } : {}) } : null };
 }
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 function monthWordsOf(at) {

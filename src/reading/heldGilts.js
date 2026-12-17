@@ -5,7 +5,8 @@
  * nothing else works a listed gilt's payments out again.
  *
  *   heldListOf(scenario, { today, needs, firstYear, lastYear, firstRung })
- *     → { gilts: [gilt], rows, counted, valueCounted, valueOutside, valueBeyond, valueForCash, cashYears, valueGilts, others, accounts, listedTotal, any }
+ *     → { gilts: [gilt], rows, counted, valueCounted, valueOutside, valueBeyond, valueForCash, cashYears, valueGilts, others, accounts, listedTotal, any, pricesAsOf }
+ *       (`pricesAsOf` the day of the gilt prices each listed gilt is counted at: the public list's)
  *       gilt   { index, name, account, ends, nominal, type: 'indexLinked'|'conventional'|null, status, valueToday,
  *                paysByTaxYear: { [Y]: £ }, from: [{ year, amount, kind: 'interest'|'redeemed' }], keptFor: [Y]|null,
  *                countsFor: { year, why: 'after'|'firstRung'|'cashYears' }|null, cash (status 'cashYears') }
@@ -40,7 +41,7 @@
  * Pure: no storage, no clock (`today` is handed in).
  */
 import { normaliseHoldings, COUNT_AS } from '../services/HoldingsRecord.js';
-import { giltOfLine, standInPays } from '../services/TransitionPlanner.js';
+import { giltOfLine, standInPays, GILT_PRICES_AS_OF } from '../services/TransitionPlanner.js';
 import { taxYearStartOf } from '../services/PlanTiming.js';
 import { isGiltLine } from '../services/HoldingsPaste.js';
 import { SUB_ASSET_PROFILES, FUND_TAG_MAP } from '../services/SubAssetModel.js';
@@ -191,7 +192,7 @@ export function heldListOf(scenario, { today, needs = null, firstYear = null, la
   return {
     gilts, rows: heldLadderByYearOf(gilts), counted: counted.length + forCash.length, valueCounted, valueGilts, valueBeyond, valueOutside: valueGilts - valueCounted - valueForCash - valueBeyond,
     valueForCash, cashYears: forCash.reduce((t, g) => t + num(g.cash), 0),
-    others, accounts: [...accounts], listedTotal, any: gilts.length > 0, asOf: rec.updatedAt || null,
+    others, accounts: [...accounts], listedTotal, any: gilts.length > 0, asOf: rec.updatedAt || null, pricesAsOf: GILT_PRICES_AS_OF,
     isa: accountsOut.ISA.total > 0 ? accountsOut.ISA : null, gia: accountsOut.GIA.total > 0 ? accountsOut.GIA : null
   };
 }

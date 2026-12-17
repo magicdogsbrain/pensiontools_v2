@@ -99,6 +99,21 @@ export function bandWords(b) {
 
 const SAVER_BAND = (band) => (/below p10|below the cautious/.test(band) ? 'below' : /above p90|above the strong/.test(band) ? 'above' : band === 'start' ? 'start' : 'within');
 
+/**
+ * A fixed-interest gilt on the list ending before the plan's first rung year (HeldForTest `fromList.forCash`): counted with the cash
+ * for the cash years, and the payments before the day it ends come from what else is held — never "cash from the day it ends"
+ * where the test counts it with the cash from the start.
+ */
+function forCashWords(FL) {
+  const G = Array.isArray(FL.forCash) ? FL.forCash : [];
+  const one = G.length === 1 ? G[0] : null;
+  return (one ? 'A fixed-interest gilt on your list that ends before your plan’s first rung year is' : 'Fixed-interest gilts on your list that end before your plan’s first rung year are') + ' counted with your cash for the cash years (' + pounds(FL.cashYears) + ' with ' + (one ? 'its' : 'their') + ' interest)'
+    + (one ? ': ' + one.name + ' ends on ' + dayWords(one.ends) + ', and payments before that day come from what else you hold.' : G.length ? ': ' + G.map((g) => g.name + ' ends on ' + dayWords(g.ends)).join('; ') + '. Payments before each day come from what else you hold.' : '.');
+}
+
+/** An ISA the plan keeps aside, said beside its figure: it is held, and the plan does not draw it. */
+export const KEPT_ASIDE = ', kept aside: your plan does not draw it';
+
 function whereSection(rv) {
   const text = figuresLead(rv);
   if (!text) return '';
@@ -109,7 +124,7 @@ function whereSection(rv) {
   const planFig = (x) => !x.month && (F.from === 'plan' || x.source === 'plan');
   const listIsa = (x) => !!L && x.key === 'isa' && planFig(x);
   const total = F.total + F.pots.reduce((t, x) => t + (listIsa(x) ? L.amount - x.value : 0), 0);
-  h += table(['Pot', 'Value', 'As of'], [...F.pots.map((x) => '<tr><td>' + esc(POT_NAMES[x.key] || x.key) + '</td><td>' + pounds(listIsa(x) ? L.amount : x.value) + '</td><td>' + esc(listIsa(x) ? 'from your list' : x.month ? monthWords(x.month) : (planFig(x) ? 'the plan\'s figure' : 'today')) + '</td></tr>'),
+  h += table(['Pot', 'Value', 'As of'], [...F.pots.map((x) => '<tr><td>' + esc(POT_NAMES[x.key] || x.key) + '</td><td>' + pounds(listIsa(x) ? L.amount : x.value) + '</td><td>' + esc((listIsa(x) ? 'from your list' : x.month ? monthWords(x.month) : (planFig(x) ? 'the plan\'s figure' : 'today')) + (x.keptAside ? KEPT_ASIDE : '')) + '</td></tr>'),
     F.pots.length > 1 ? '<tr class="rv-total"><td>Total</td><td>' + pounds(total) + '</td><td></td></tr>' : '']);
   // the pension by class (7.15.0), where the latest record holds it; (7.27.0) a statement newer than it on a contract way
   if (F.byClass) h += '<p data-rv-byclass="1">' + esc((F.byClass.from ? 'Your pension by class, ' + potsFromWords({ from: F.byClass.from, asOf: F.byClass.asOf }).said + ': ' : 'Your pension by class in ' + monthWords(F.byClass.month) + ': ') + [['shares', 'shares'], ['bonds', 'bonds'], ['cash', 'cash'], ['other', 'other']].filter(([k]) => +F.byClass[k] > 0).map(([k, w]) => w + ' ' + pounds(F.byClass[k])).join(', ') + '.') + '</p>';
@@ -350,9 +365,13 @@ export function heldCountedLines(T, today = null) {
   if (said.has('rungsTyped')) out.push({ k: 'rungsTyped', text: 'A year you typed a rung for on Moving is paid by what you typed for it; every other year is counted as below.' });
   if (said.has('giltsFromList')) out.push({ k: 'giltsFromList', text: GILTS_FROM_LIST });
   const FL = T.fromList || null;
-  if (said.has('giltsForCashYears') && FL) out.push({ k: 'giltsForCashYears', text: 'A fixed-interest gilt on your list that ends before your plan’s first rung year is counted as cash for the cash years from the day it ends (' + pounds(FL.cashYears) + ' with its interest).' });
+  if (said.has('giltsForCashYears') && FL) out.push({ k: 'giltsForCashYears', text: forCashWords(FL) });
   if (FL && FL.valueBeyond >= 0.5) out.push({ k: 'giltsListBeyond', text: 'Gilts on your list that end after your plan does (' + pounds(FL.valueBeyond) + ' today) are counted in your plan’s last year, as money left at the end: never spent before.' });
   if (FL && FL.valueOutside >= 0.5) out.push({ k: 'giltsListOutside', text: 'Gilts on your list that have ended, or are not on the public list of gilts (' + pounds(FL.valueOutside) + ') are counted at their value with your bonds outside the ladder.' });
+  // the record's bonds above the list's gilts: within the margin, a platform's prices against ours; beyond it, bonds outside
+  const over = FL ? Math.max(0, (+FL.recordBonds || 0) - (+FL.valueGilts || 0)) : 0;
+  if (FL && (+FL.atOtherPrices || 0) >= 0.5) out.push({ k: 'giltsAtOtherPrices', text: 'Your record says ' + pounds(FL.recordBonds) + ' in gilts and bonds, ' + pounds(FL.atOtherPrices) + ' more than your list’s gilts at the gilt prices we hold: every bond on your list is a gilt, so that is a difference in prices, not more bonds, and it is not counted apart.' });
+  else if (FL && over >= 0.5) out.push({ k: 'recordOverList', text: 'Your record says ' + pounds(FL.recordBonds) + ' in gilts and bonds, ' + pounds(over) + ' more than your list’s gilts: that is counted as bonds outside the ladder.' });
   if (said.has('giltsListOverRecord') && FL) out.push({ k: 'giltsListOverRecord', text: 'Your list’s gilts come to ' + pounds(FL.valueGilts) + ' today; your record says ' + pounds(FL.recordBonds) + ' in gilts and bonds. The test counts the list’s gilts.' });
   if (said.has('listDiffersFromRecord') && FL) out.push({ k: 'listDiffersFromRecord', text: 'Your list’s pension lines come to ' + pounds(FL.listedTotal) + '; your record says your pension is ' + pounds(FL.recordTotal) + '. Cash, shares and other holdings are counted at the record’s figures.' });
   if (said.has('countedAsSaid') && T.groups) out.push({ k: 'countedAsSaid', text: countedAsWords(T.groups) });
@@ -977,7 +996,7 @@ function basisSection(rv) {
   const B = rv.basis || {};
   const rows = [];
   const F = rv.figures;
-  if (F && F.pots.length) rows.push(['Starting figures', F.pots.map((x) => (POT_NAMES[x.key] || x.key) + ' ' + pounds(x.value) + (x.month ? ' (' + monthWords(x.month) + ')' : '')).join(', ')]);
+  if (F && F.pots.length) rows.push(['Starting figures', F.pots.map((x) => (POT_NAMES[x.key] || x.key) + ' ' + pounds(x.value) + (x.month ? ' (' + monthWords(x.month) + ')' : '') + (x.keptAside ? KEPT_ASIDE : '')).join(', ')]);
   if (rv.lasts) rows.push(['Years tested', 'From age ' + rv.lasts.startAge + ' to ' + rv.lasts.endAge + ' (' + rv.lasts.years + ' years)']);
   if (rv.strategyName) rows.push(['Strategy', rv.strategyName]);
   if (Array.isArray(rv.stepsWords) && rv.stepsWords.length) rows.push(['Income', rv.stepsWords.join('; ')]);

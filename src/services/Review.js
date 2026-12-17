@@ -136,6 +136,10 @@ function figuresOf(plan, ctx, { w, saving, locked = false, hasRecords = false, s
   if (parts.length && parts.some((x) => x.key === 'pension' && x.source)) {
     const pots = parts.map((x) => ({ key: x.key, value: Math.round(+x.value), source: x.source, month: x.asOf ? String(x.asOf).slice(0, 7) : null }));
     const pen = pots.find((x) => x.key === 'pension');
+    // an ISA the plan keeps aside: its newest dated figure (PlanDocument.potsAsRecorded `isaAside`), said as kept aside — the
+    // figure the test starts from too (lasts.js tryPotFromRecord)
+    const A = !pots.some((x) => x.key === 'isa') && read.isaAside && Number.isFinite(+read.isaAside.value) ? read.isaAside : null;
+    if (A) pots.splice(1, 0, { key: 'isa', value: Math.round(+A.value), source: A.source, month: A.asOf ? String(A.asOf).slice(0, 7) : null, keptAside: true });
     // an ISA the reading leaves out (no record or holding of it) is still in the test's start: the plan's own figure
     if (!pots.some((x) => x.key === 'isa')) {
       const st = safe(() => tryStartOf(plan, { today: dayKeyOf(ctx.now) }), null);
@@ -341,6 +345,8 @@ function changedOf(plan, ctx, { history, settings }) {
     const e0 = entries[entries.length - 2], e1 = entries[entries.length - 1];
     const keys = keysBoth(e0, e1);
     record = span(e0.month, e1.month, total(e0, keys), total(e1, keys), keys);
+    // a record dated after today's month (made with this month's payment already made): its figures are said as of its date
+    if (ctx && ctx.now && e1.month > monthKeyOf(ctx.now)) record.toAhead = true;
   }
   if (doc && entries.length >= 1 && isObj(doc.pots)) {
     const e1 = entries[entries.length - 1];
@@ -654,7 +660,9 @@ export function inShortOf(rv) {
   }
   const C = rv.changed || {};
   if (C.record && C.record.move) {
-    out.push({ id: 'moved', text: 'Your ' + (C.record.keys.length > 1 ? 'pots are ' : 'pension is ') + moveWords(C.record.move.moved) + ' at your record for ' + monthWords(C.record.from) + '.' });
+    // (a record dated after today: the two records compared as they are dated, never today against the older one)
+    const now = C.record.toAhead ? ' at your record for ' + monthWords(C.record.to) : '';
+    out.push({ id: 'moved', text: 'Your ' + (C.record.keys.length > 1 ? 'pots' : 'pension') + now + (C.record.keys.length > 1 ? ' are ' : ' is ') + moveWords(C.record.move.moved) + ' at your record for ' + monthWords(C.record.from) + '.' });
   } else if (C.lock && C.lock.move) {
     out.push({ id: 'moved', text: 'Your ' + (C.lock.keys.length > 1 ? 'pots are ' : 'pension is ') + moveWords(C.lock.move.moved) + ' when the plan was locked in ' + monthWords(C.lock.from) + '.' });
   } else if (C.saver) {

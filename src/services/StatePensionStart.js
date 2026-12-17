@@ -46,7 +46,7 @@ const finite = (v) => v != null && v !== '' && Number.isFinite(+v);
 function asOfOf(s, now) {
   const m = /^(\d{4}-\d{2}-\d{2})/.exec(String(s.currentAgeAsOf || ''));
   if (m) return m[1];
-  return isoOf(now instanceof Date && Number.isFinite(now.getTime()) ? now : new Date());
+  return now instanceof Date && Number.isFinite(now.getTime()) ? isoOf(now) : null;   // the clock arrives as `now`, never read here
 }
 
 /** The saved date the runs count from: a date that reads, with a weekly amount (spSimConfigFromSettings's own test). */
@@ -73,15 +73,15 @@ export function spStartOf(settings, now = new Date()) {
   const s = settings || {};
   const ageRec = Math.floor(+s.currentAge || 0);
   const asOf = ageRec > 0 ? asOfOf(s, now) : null;
-  const lawAge = ageRec > 0 ? lawSpAgeOf(ageRec, asOf) : null;
+  const lawAge = ageRec > 0 && asOf ? lawSpAgeOf(ageRec, asOf) : null;
   const start = +s.shapeAgeNow > 0 ? Math.round(+s.shapeAgeNow) : null;
   const saved = savedDayOf(s);
-  const dayOfAge = (age) => (ageRec > 0 && age != null ? addYears(asOf, age - ageRec) : null);
+  const dayOfAge = (age) => (ageRec > 0 && asOf && age != null ? addYears(asOf, age - ageRec) : null);
   if (saved) return { age: null, lawAge, from: 'date', day: saved, dayFrom: 'saved', year: null, lower: false };
   const typed = typedYearOf(s);
   if (typed != null) {
     const age = start != null ? start + typed : null;
-    return { age, lawAge, from: 'typed', day: dayOfAge(age), dayFrom: ageRec > 0 && age != null ? 'age' : null, year: typed, lower: age != null && lawAge != null && age < lawAge };
+    return { age, lawAge, from: 'typed', day: dayOfAge(age), dayFrom: dayOfAge(age) ? 'age' : null, year: typed, lower: age != null && lawAge != null && age < lawAge };
   }
   if (lawAge != null) {
     return { age: lawAge, lawAge, from: 'law', day: dayOfAge(lawAge), dayFrom: 'age', year: start != null ? Math.max(0, lawAge - start) : null, lower: false };

@@ -80,7 +80,9 @@ describe('"Are you paying in enough?" opened from a plan moved the mix over ten 
       const s = opened(entries, e);
       const parsed = parsedDraft(s, 'b');
       expect(parsed.ok).toBe(true);
-      const { scheme, fromPlan, ...mixEnv } = read.env; void scheme; void fromPlan;
+      // (F1c) and the plan's own State Pension age (env.statePensionAge), which B's boxes do not hold either: B works the same
+      // age out from the person's age, the law's for it, so the answer is the same (held below)
+      const { scheme, fromPlan, statePensionAge, ...mixEnv } = read.env; void scheme; void fromPlan; void statePensionAge;
       expect(planMixOf(s, 'b')).toEqual(mixEnv);
       const inB = answerB(parsed.inputs, { ...RUN, ...planMixOf(s, 'b') });
       expect(inB.saving[0].mix.slideYears, e.plan.id).toBe(own.saving[0].mix.slideYears);

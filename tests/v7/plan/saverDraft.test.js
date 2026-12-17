@@ -245,7 +245,9 @@ describe('a saver\'s plan whose mixes are not a level\'s: B opened from its rail
       expect(parsed.ok).toBe(true);
       // 7.12.0: the plan's verdict also carries how the tax is added back (env.scheme), which B's boxes do not hold
       // (and the plan itself, env.fromPlan, whose drawing years the verdict runs on: the lead's ruling 10)
-      const { scheme, fromPlan, ...mixEnv } = read.env; void scheme; void fromPlan;
+      // (F1c) and the plan's own State Pension age (env.statePensionAge), which B's boxes do not hold either: B works the same
+      // age out from the person's age, the law's for it, so the answer is the same (held below)
+      const { scheme, fromPlan, statePensionAge, ...mixEnv } = read.env; void scheme; void fromPlan; void statePensionAge;
       expect(planMixOf(s, 'b')).toEqual(mixEnv);
       const inB = answerB(parsed.inputs, { ...RUN, ...planMixOf(s, 'b') });
       expect(inB.chance.fails, e.plan.id).toBe(own.chance.fails);

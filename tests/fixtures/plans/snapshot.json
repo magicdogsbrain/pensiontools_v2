@@ -831,14 +831,14 @@
    "headline": {
     "affordable": true,
     "ruinHist": 0,
-    "ruinMc": 4.5,
-    "coverage": 99.17,
+    "ruinMc": 4.6,
+    "coverage": 99.14,
     "worst12Min": 30118,
-    "worst12Median": 33569,
-    "terminalP10": 88020,
-    "terminalP50": 1418309,
-    "terminalP90": 7889785,
-    "spentMedian": 1523398,
+    "worst12Median": 33381,
+    "terminalP10": 85622,
+    "terminalP50": 1393184,
+    "terminalP90": 7840949,
+    "spentMedian": 1523242,
     "guaranteedToAge": "State Pension (from age 67, assumed — none entered)",
     "cone": {
      "years": [
@@ -852,22 +852,22 @@
       1000000,
       705644,
       596601,
-      469459,
-      89417
+      466792,
+      86989
      ],
      "wealthP50": [
       1000000,
       1018676,
       1008997,
-      1071086,
-      1412692
+      1063730,
+      1392468
      ],
      "wealthP90": [
       1000000,
       1395004,
       1781843,
-      2936786,
-      7868795
+      2926864,
+      7847877
      ],
      "incomeP50": [
       21961,

@@ -56,8 +56,9 @@ function endsHereWords(r) {
 function soldSentence(Y, years) {
   if (!years.length || !Y.shortFutures || !(Y.futures > 0) || typeof Y.firstShortIn !== 'function') return '';
   const n = Y.firstShortIn(years);
-  const span = years.length === 1 ? ty(years[0]) : ty(years[0]) + ' to ' + ty(years[years.length - 1]);
-  return 'In the years that sell something (' + span + '), ' + n0(n) + ' of the ' + n0(Y.shortFutures) + ' futures in ' + n0(Y.futures) + ' that fall short first fall short.';
+  const fs = (k) => (k === 1 ? 'falls' : 'fall');
+  if (Y.shortFutures === 1) return 'The one future in ' + n0(Y.futures) + ' that falls short ' + (n === 1 ? 'first falls short in a year that sells something.' : 'first falls short in a year that sells nothing.');
+  return 'Of the ' + n0(Y.shortFutures) + ' futures in ' + n0(Y.futures) + ' that fall short, ' + n0(n) + ' first ' + fs(n) + ' short in a year that sells something.';
 }
 
 export function heldYearsHtml(Y, { moving = false, typedYears = null } = {}) {
@@ -121,8 +122,8 @@ function reconcileHtml(Y) {
   if (has(S.own)) lines.push('Other holdings: ' + gbp(S.own) + ' held; ' + gbp(T.own) + ' sold, ' + gbp(C.own) + ' in charges, ' + gbp(E.own) + ' left at the end.');
   if (has(S.shares)) lines.push('Shares: ' + gbp(S.shares) + ' held; ' + gbp(T.shares) + ' sold, ' + gbp(C.shares) + ' in charges, ' + gbp(E.shares) + ' left at the end.');
   for (const g of Y.forCash || []) lines.push(g.name + ' is a fixed-interest gilt ending ' + dayWords(g.ends) + ', before your plan’s first rung year: it is counted as cash for the cash years from the day it ends, ' + gbp(g.amount) + ' with its interest, in the cash above.');
-  if (Y.list) lines.push('Your gilts on your list are worth ' + gbp(Y.list.valueCounted) + ' today and pay ' + gbp(T.byGilts + T.carriedOn) + ' over these years, in today’s money' + (has(Y.list.valueBeyond) ? '; ' + gbp(Y.list.valueBeyond) + ' more of them, ending after your plan, counts in its last year as money left at the end' : '') + (has(Y.list.valueOutside) ? '; ' + gbp(Y.list.valueOutside) + ' more is counted with the bonds outside the ladder' : '') + '.');
-  if (Y.isa && has(Y.isa.amount)) lines.push(Y.isa.in === 'list' ? 'Your ISA (' + gbp(Y.isa.amount) + ', from your list) is in the holdings above, each line as your list counts it.' : 'Your ISA (' + gbp(Y.isa.amount) + ') is in the ' + (Y.isa.in === 'shares' ? 'shares' : 'cash') + ' above, as your plan has it.');
+  if (Y.list) lines.push('Your gilts on your list are worth ' + gbp(Y.list.valueCounted) + ' today and pay ' + gbp(T.byGilts + T.carriedOn - (+Y.list.valueBeyond || 0)) + ' over these years, in today’s money' + (has(Y.list.valueBeyond) ? '; ' + gbp(Y.list.valueBeyond) + ' more of them, ending after your plan, counts in its last year as money left at the end' : '') + (has(Y.list.valueOutside) ? '; ' + gbp(Y.list.valueOutside) + ' more is counted with the bonds outside the ladder' : '') + '.');
+  if (Y.isa && has(Y.isa.amount)) lines.push(Y.isa.in === 'list' ? 'Your ISA (' + gbp(Y.isa.amount) + ') is in the holdings above, held as your list holds it.' : 'Your ISA (' + gbp(Y.isa.amount) + ') is in the ' + (Y.isa.in === 'shares' ? 'shares' : 'cash') + ' above, as your plan has it.');
   if (!lines.length) return '';
   return '<ul class="hint" data-held-years-sums="1" style="margin:4px 0 0 18px;">' + lines.map((l) => '<li>' + esc(l) + '</li>').join('') + '</ul>';
 }

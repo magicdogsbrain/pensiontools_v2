@@ -11,6 +11,8 @@
  *   - Change, kept level in pounds; the try of a sale after a fall gives one more row and saves nothing; Stop using this
  *     removes it, and the take row goes
  *   - nothing said and nothing differing: the two quiet lines only, no block
+ *   - (7.38.0) a lump sum expected in a year what she takes covers: kept, how it was counted says it is cash she holds from
+ *     that year
  * No sideways scroll. Firebase is never reached (`outside: 'block'`).
  */
 import { readFileSync } from 'node:fs';
@@ -25,7 +27,7 @@ const ID = 'JoTakes7300a';
 const read = (name) => JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'plans', name + '.json'), 'utf8'));
 
 /** Jo: stopped, drawing, on the gilt ladder with rotation; not locked yet, nothing recorded, 2026/27 set up. */
-function jo() {
+function jo(tweak = null) {
   const p = read('13-stopped-drawing-since');
   p.id = ID;
   p.name = 'Jo';
@@ -38,6 +40,7 @@ function jo() {
   p.decisionTool.history = [];
   delete p.holdings; delete p.heldNow;
   p.decisionTool.taxYears = { '26/27': p.decisionTool.taxYears['26/27'] };
+  if (tweak) tweak(p);
   return p;
 }
 const storedText = (page) => page.evaluate(([k, id]) => JSON.stringify(JSON.parse(sessionStorage.getItem(k)).find((p) => p.id === id)), [GUEST_KEY, ID]);
@@ -51,9 +54,9 @@ async function openPlanner(page, place) {
   await expect(page.locator('#mainApp')).toBeVisible({ timeout: 45_000 });
   await plannerDrawn(page);
 }
-async function plantAndLock(page) {
+async function plantAndLock(page, tweak = null) {
   await page.clock.setFixedTime(new Date(FIXED_NOW));
-  await plant(page, { session: { [GUEST_KEY]: JSON.stringify([jo()]) } });
+  await plant(page, { session: { [GUEST_KEY]: JSON.stringify([jo(tweak)]) } });
   await openPlanner(page, 'about');
   await expect(page.locator('#ssLockBtn')).toBeVisible({ timeout: 45_000 });
   await page.locator('#ssLockBtn').click();
@@ -200,6 +203,24 @@ test.describe('7.30.0: what Jo takes from her pension, tested beside her plan, w
       await expect(block(page).locator('[data-rv-held-test-row="take"]')).toHaveCount(0);
       expect((await stored(page)).takingNow).toBe(null);
     });
+  });
+
+  test('a lump sum expected in a year what she takes covers: how it was counted says it is cash she holds from that year', async ({ page }) => {
+    test.setTimeout(600_000);
+    await plantAndLock(page, (p) => { p.stressTool.settings.windfalls = [{ label: 'Lump sum', year: 3, amount: 12000, wrapper: 'cash' }]; });   // plan year 3 = 2027/28 (its first is 2024/25)
+    await recordMonth(page, { total: 430000, cash: 20000, shares: 150000 });
+    await toReview(page);
+    await expect(block(page).locator('[data-rv-held-test="1"]')).toBeVisible(WAIT);
+    await settled(page);
+    await fill(page, { monthly: 3000, rises: 'prices', until: 2029 });
+    await take(page).locator('[data-rv-take-keep="1"]').click();
+    await expect(take(page).locator('[data-rv-take-kept-on="1"]')).toBeVisible(WAIT);
+    await openPlanner(page, 'about');
+    await toReview(page);
+    await expect(block(page).locator('[data-rv-held-test-row="take"]')).toContainText('If you took what your plan sets out', WAIT);
+    await settled(page);
+    await expect(block(page).locator('[data-rv-counted="lumpInDrawYearsAsCash"]')).toHaveText('A lump sum you expect in a year your amount covers is counted as cash you hold from that year.');
+    await noSideways(page);
   });
 
   test('nothing said, nothing differing: the two quiet lines only, no block', async ({ page }) => {

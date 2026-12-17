@@ -44,15 +44,20 @@ describe('1. the mapping from what is held to the test\'s input', () => {
     expect(planLadderYearsOf(LADDER, LP)).toEqual([{ year: 2028, pays: 26000 }, { year: 2029, pays: 26000 }, { year: 2030, pays: 20000 }, { year: 2032, pays: 18000 }]);
     expect(planLadderYearsOf(LADDER, { taxYear: 2028 })).toEqual([{ year: 2029, pays: 26000 }, { year: 2030, pays: 20000 }, { year: 2032, pays: 18000 }]);
   });
-  it('typed rungs win over the gilts\' value: those years at those amounts, a year not typed pays nothing', () => {
+  it('a typed rung replaces its own year alone: every other year is counted by the gilts rule, so no gilt is dropped', () => {
     const funded = { 2028: 26000, 2030: 10000, 2026: 5000, 2029: 0 };
     expect(typedRungsOf(funded, LP)).toEqual([{ year: 2028, pays: 26000 }, { year: 2030, pays: 10000 }]);
     for (const bonds of [10000, 80000, 300000]) {
       const M = of({ shares: 50000, bonds, cash: 20000, other: 0 }, { funded });
-      expect(M.held.ladder).toEqual([{ year: 2028, pays: 26000 }, { year: 2030, pays: 10000 }]);
+      const N = of({ shares: 50000, bonds, cash: 20000, other: 0 });
+      const typed = new Map([[2028, 26000], [2030, 10000]]);
+      const want = new Map(N.held.ladder.map((r) => [r.year, r.pays]));
+      for (const [Y, v] of typed) want.set(Y, v);
+      expect(M.held.ladder).toEqual([...want.entries()].map(([year, pays]) => ({ year, pays })).sort((a, b) => a.year - b.year));
       expect(M.said[0]).toBe('rungsTyped');
-      expect(M.held.outside.bonds).toBeUndefined();
-      expect(M.ladderShare).toBeNull();
+      expect(M.said[1]).toBe(N.said[0]);
+      expect(M.held.outside.bonds).toBe(N.held.outside.bonds);
+      expect(M.ladderShare).toBe(N.ladderShare);
     }
     expect(of({ shares: 50000, bonds: 80000, cash: 20000, other: 0 }, { funded: {} }).said[0]).toBe('giltsAsPlanLadder');   // nothing typed: the gilts rule
   });
@@ -118,7 +123,8 @@ describe('1. the mapping from what is held to the test\'s input', () => {
     Object.defineProperty(W, 'basis', { value: { ladder: LADDER, lp: LP, reading: reading({ shares: 50000, bonds: 80000, cash: 70000, other: 0 }) }, enumerable: false });
     const plan = { transition: { funded: { 2028: 1000 } } };
     const M = heldTestInputOf(plan, { heldVsPlan: W, settings: { strategyId: 'full-il-gilt' }, phase: 'drawing', runPlan: { isa: 7000, isaHold: false } });
-    expect(M.said).toEqual(['rungsTyped', 'isaAsPlanned']);
+    expect(M.said[0]).toBe('rungsTyped');
+    expect(M.said.slice(2)).toEqual(['isaAsPlanned']);
     expect(M.held.outside.cash).toBe(77000);
     expect(heldTestInputOf(plan, { heldVsPlan: W, settings: { strategyId: 'full-il-gilt' }, phase: 'drawing', runPlan: { isa: 7000, isaHold: true } }).held.outside.cash).toBe(70000);
     expect(heldTestInputOf(plan, { heldVsPlan: W, settings: { strategyId: 'floor-the-schedule' } })).toEqual({ no: 'wayNotHeld' });
@@ -178,9 +184,9 @@ describe('2. what the Review shows', () => {
       'Your ISA is counted as your plan has it.'
     ]);
     expect(lines(T0({}, {}, { said: ['giltsAsPlanLadder'] }))[0]).toBe('Your gilts are counted as your plan’s ladder: they pay the years it pays.');
-    expect(lines(T0({}, {}, { said: ['rungsTyped'] }))[0]).toBe('Your gilts are counted from what you typed for each rung on Moving: a year you typed nothing for is not paid from them.');
+    expect(lines(T0({}, {}, { said: ['rungsTyped'] }))[0]).toBe('A year you typed a rung for on Moving is paid by what you typed for it; every other year is counted as below.');
     expect(lines(T0({}, {}, { said: ['giltsOverLadder'], assumes: ['bondsHoldValue', 'drawnMonthly'], outside: { cash: 1, bonds: 2, shares: 3 } }))).toEqual([
-      'Your gilts are counted as your plan’s ladder, and what they come to above its cost today as bonds outside it. If only their price has moved, you can type what each rung will pay on Moving, and they are counted from that.',
+      'Your gilts are counted as your plan’s ladder, and what they come to above its cost today as bonds outside it: money that can be spent now, from the years your plan pays from its cash, before any shares are sold. A gilt’s money comes in the years it pays; a list of your gilts, line by line, on Moving, lets each be counted in those years. If only their price has moved, you can type what each rung will pay on Moving, and they are counted from that.',
       'The years your plan pays from its cash are paid from your money outside the ladder, as any year your gilts do not pay.',
       'Bonds outside the ladder keep their value against prices.',
       'A year your gilts do not pay is paid from your cash first, then from your bonds outside the ladder, then from your shares.'

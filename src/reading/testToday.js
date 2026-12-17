@@ -65,6 +65,7 @@ import { heldForTestOf, OTHER_AS_DEFAULT } from '../services/HeldForTest.js';
 import { ladderAtDayPricesOf } from '../services/LadderAtDayPrices.js';
 import { prescribedHeldOf, AS_HELD_LADDER_WAYS, AS_HELD_POT_WAYS, HELD_REASONS } from '../services/AsHeldInput.js';
 import { heldTodayOf } from '../services/HeldToday.js';
+import { heldListOf } from './heldGilts.js';
 
 /** The ways whose plan document holds a ladder bought by contract (PlanCommit.lockedShortOf reads their documents). */
 const LADDER_WAYS = Object.freeze(['full-il-gilt', 'gilt-rotation']);
@@ -81,7 +82,7 @@ export const lastsFromWords = (start, settings = null) => (start && start.rec ? 
  */
 export function fromTodayRunOf(s, start, planOf) {
   const at = fromHereStartOf(s, start, planOf);
-  const box = { way: s.strategyId || 'pots-and-valves', pot: start && start.pot != null ? +start.pot : 0, isa: start ? +start.isa || 0 : 0, years: Math.max(1, Math.min(45, Math.round(+at.yearsLeft || 1))), lived: at.lived, mode: 'steps', today: at.today };
+  const box = { way: s.strategyId || 'pots-and-valves', pot: start && start.pot != null ? +start.pot : 0, isa: start ? +start.isa || 0 : 0, years: Math.max(1, Math.min(45, Math.round(+at.yearsLeft || 1))), lived: at.lived, mode: 'steps', today: at.today, ...(at.potsAt ? { potsAt: at.potsAt } : {}) };
   return { box, settings: fromHereSettingsOf(s, box), at };
 }
 
@@ -120,9 +121,14 @@ export function heldInputOf(plan, ctx, { base, run, build, otherAs = OTHER_AS_DE
   const isa = p && !p.isaHold ? Math.max(0, num(p.isa)) : 0;
   const atDay = ladderAtDayPricesOf(B.ladder, B.lp, dayIsoOf(ctx.now), curve ? { curve } : {});
   const funded = plan && plan.transition && typeof plan.transition.funded === 'object' && !Array.isArray(plan.transition.funded) ? plan.transition.funded : null;
-  const input = heldForTestOf({ strategyId: s.strategyId, held: B.reading, planHolds: V.plan, ladder: B.ladder, lp: B.lp, funded, otherAs, phase: 'drawing', isa, atDay });
+  // (holdings as held) the person's own list, read against the run's years: each listed gilt pays what it pays, when it pays it
+  let rp = null; try { rp = ladderPlanOf(p); } catch { rp = null; }
+  const list = heldListFor(plan, ctx.now, rp, B.lp);
+  const input = heldForTestOf({ strategyId: s.strategyId, held: B.reading, planHolds: V.plan, ladder: B.ladder, lp: B.lp, funded, otherAs, phase: 'drawing', isa, isaPlan: num(s.isaBalance), atDay, list, lastYear: list ? list.lastYear : null });
   if (!input || !input.held) return input || { no: HELD_REASONS.noHeld };
   const reading = { from: V.held.from, asOf: V.held.asOf };
+  // the list is read: what the test starts from is the list's (its gilts year by year), never what the plan holds
+  if (input.fromList) return { ...input, V, reading, differs: true, otherAs, planDay: planAtDayOf(V, atDay), list };
   // what is held differs from what the plan holds (7.27.0's rule), with the plan's gilts at the day's prices as they are set
   // against what is held (HeldAgainstPlan.planAtDayOf: the one sum the Review's table shows too)
   let differs = !!V.differs;
@@ -131,7 +137,7 @@ export function heldInputOf(plan, ctx, { base, run, build, otherAs = OTHER_AS_DE
   const extra = { V, reading, differs, otherAs, planDay };
   // what is held is what the run from today's figures holds, to the pound: the way's own input
   try {
-    const rp = ladderPlanOf(p);
+    if (input.groups || input.isaFromList) throw new Error('said line by line');
     const grows = !!(p.params && p.params.spareGrowth);
     if (rp && rp.spare >= 0) {
       const c = B.reading.pension.byClass;
@@ -144,6 +150,23 @@ export function heldInputOf(plan, ctx, { base, run, build, otherAs = OTHER_AS_DE
     }
   } catch { /* the plan's run cannot be read: the input as mapped */ }
   return { ...input, ...extra };
+}
+
+/**
+ * (holdings as held) The person's own list read against the run's years (src/reading/heldGilts.js): `needs` the run's own need
+ * by tax year, `firstYear` the tax year the plan is in, `lastYear` its last. Null with no list or no year to read against.
+ */
+export function heldListFor(plan, now, rp, lp) {
+  if (!plan || !plan.holdings || !rp || !Array.isArray(rp.years) || !rp.years.length) return null;
+  const needs = {};
+  for (const y of rp.years) if (y && Number.isFinite(+y.Y)) needs[+y.Y] = (needs[+y.Y] || 0) + num(y.need);
+  const ys = Object.keys(needs).map(Number);
+  const lastYear = Math.max(...ys);
+  // the plan's first rung year: no gilt's repayment counts for a year the plan pays from its cash years (heldGilts.js)
+  const rungs = rp.years.filter((y) => y && y.from !== 'cash' && y.from !== 'none' && Number.isFinite(+y.Y)).map((y) => +y.Y);
+  const firstRung = rungs.length ? Math.min(...rungs) : null;
+  const L = heldListOf(plan, { today: now, needs, firstYear: lp && Number.isFinite(+lp.taxYear) ? Math.round(+lp.taxYear) : Math.min(...ys), lastYear, firstRung });
+  return L ? { ...L, lastYear, needs, firstRung } : null;
 }
 
 /**
@@ -177,7 +200,8 @@ const GILT_WORDS = {
   rungsTyped: () => 'the rungs you typed on Moving pay their years',
   giltsAsPlanLadder: () => 'your gilts pay the years of your plan’s ladder as they were bought to',
   giltsShareOfLadder: (H) => (num(H.ladderShare) > 0 ? 'your gilts pay ' + Math.round(num(H.ladderShare) * 100) + '% of each year of your plan’s ladder' : 'you hold no gilts, so no year is paid by them'),
-  giltsOverLadder: () => 'your gilts pay the years of your plan’s ladder as they were bought to (what they are worth above it counts as other bonds)'
+  giltsOverLadder: () => 'your gilts pay the years of your plan’s ladder as they were bought to (what they are worth above it counts as other bonds)',
+  giltsFromList: () => 'your gilts, as your list has them, each pay their interest and what they repay in the years they pay it'
 };
 
 /** The money outside the ladder, in words: "your cash and shares" (null with none). */
@@ -206,7 +230,9 @@ export function testTodayHeldWords(start, H) {
     return 'Tested on what you hold, ' + from + ': your pension’s ' + (kinds || 'pots') + ' as you hold them, drawn by your plan’s own rules for the plan’s own income for ' + yearsWords(start.yearsLeft) + ', from age ' + start.startAge + ' to ' + start.endAge + '.';
   }
   const key = (H.said || []).find((k) => GILT_WORDS[k]);
-  const gilts = key ? GILT_WORDS[key](H) : 'your gilts pay the years they were bought for';
+  // (holdings as held) a rung typed for a year says that year alone: the other years are counted as the next key says
+  const other = key === 'rungsTyped' ? (H.said || []).find((k) => k !== 'rungsTyped' && GILT_WORDS[k]) : null;
+  const gilts = key ? GILT_WORDS[key](H) + (other ? ', and for the other years ' + GILT_WORDS[other](H) : '') : 'your gilts pay the years they were bought for';
   const out = key === 'asPlanHolds' ? null : outsideWords(H.held.outside);
   const rest = 'the plan’s own income for ' + yearsWords(start.yearsLeft) + ', from age ' + start.startAge + ' to ' + start.endAge;
   return 'Tested on what you hold, ' + from + ': ' + gilts + (out ? ', and ' + out + ' pay the rest of ' : (key === 'asPlanHolds' ? ', for ' : ', and nothing else is held to pay the rest of ')) + rest + '.';

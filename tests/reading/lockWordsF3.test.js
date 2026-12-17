@@ -32,6 +32,7 @@ describe('the lock\'s words and day, one each', () => {
     expect(h).toMatch(/data-fact="lock\.date">12 November 2024</);
   });
   it('a rung\'s end on the ladder\'s schedule: its day in words (7.15.0: src/ui/ladderScheduleView.js, no gilt named)', () => {
-    expect(read('src/ui/ladderScheduleView.js')).toContain("'A rung ending by ' + esc(dayWords(r.ends || (r.Y + '-03-31')))");
+    // (holdings as held) said as the plan's rung where the plan's ladder is shown beside what is held: the same day in words
+    expect(read('src/ui/ladderScheduleView.js')).toContain("(plan ? 'The plan’s rung, ending by ' : 'A rung ending by ') + esc(dayWords(r.ends || (r.Y + '-03-31')))");
   });
 });

@@ -21,6 +21,8 @@ import { taxYearLabel, taxYearStartOf } from './PlanTiming.js';
 // the old ledger's gilt list (7.15.0: the planner's screens no longer read the ledger; it goes in the clean-up release)
 import bundledGilts from '../data/giltsSnapshot.js';
 const activeGiltsFile = () => bundledGilts;
+/** The day of the gilt prices a listed gilt is valued at here (giltOfLine): the bundled public list's. */
+export const GILT_PRICES_AS_OF = (bundledGilts && bundledGilts.as_of) || null;
 
 const num = (v) => (Number.isFinite(+v) ? +v : 0);
 const up = (s) => String(s || '').toUpperCase().trim();
@@ -221,41 +223,73 @@ export function inTodaysMoney(amount, when, today) {
  * interest that comes before that day (`before`, on `couponDates`): `amount` is the two together, never all "on" one day.
  * @returns {{ amount: number, real: number, payKind: 'conventional'|'indexLinked'|'value', fixed: boolean, matures: string|null, coupon: number|null, nominal: number|null, atMaturity?: number, before?: number, couponDates?: string[] }}
  */
-export function standInPays(h, { today = null, from = null } = {}) {
+export function standInPays(h, { today = null, from = null, schedule = false } = {}) {
   const g = giltOfLine(h);
   const units = num(h && h.units) > 0 ? num(h.units) : null;
   const value = num(h && h.value);
+  const now = today instanceof Date && !Number.isNaN(today.getTime()) ? today : null;
   if (isConventional(h)) {
     const gc = g && g.type === 'conventional' ? g : null;
     const nominal = units != null ? units : (gc && num(gc.cleanPrice) > 0 ? value / (num(gc.cleanPrice) / 100) : value);
     const coupon = gc && Number.isFinite(+gc.coupon) ? +gc.coupon : null;
     const matures = gc && gc.maturity ? String(gc.maturity).slice(0, 10) : (maturityOfName(h && h.name) || null);
     // coupons still to come: every six months back from maturity, while after today; with no day to read against, the last one
-    let couponsLeft = 1;
-    const couponDates = [];   // the coupons still to come BEFORE the day it matures (7.12.0, walks3 W5-M2), oldest first
-    const now = today instanceof Date && !Number.isNaN(today.getTime()) ? today : null;
-    if (matures && now) {
-      const [y, m, d] = matures.split('-').map(Number);
-      couponsLeft = 0;
-      for (let k = 0; k < 200; k++) {
-        const at = Date.UTC(y, m - 1 - 6 * k, d); if (at <= now.getTime()) break; couponsLeft++;
-        if (k > 0) couponDates.unshift(new Date(at).toISOString().slice(0, 10));
-      }
-      couponsLeft = Math.max(1, couponsLeft);   // the last coupon is paid with the nominal, even on a line kept past maturity
-    }
+    const { couponsLeft, couponDates } = couponsStillToCome(matures, now);
     const each = coupon ? nominal * coupon / 200 : 0;
     const amount = nominal + each * couponsLeft;
     // what it pays on the day it matures (the nominal and the last coupon), and the interest that comes before that day
     const atMaturity = nominal + each, before = each * couponDates.length;
     const when = matures ? new Date(matures + 'T12:00:00') : (+from > 2000 ? new Date(+from, 3, 6, 12) : null);
     const real = now && when ? inTodaysMoney(amount, when, now) : amount;
+    // (holdings as held) each payment still to come, in today's money: a fixed pound paid later is worth less today
+    const real1 = (a, on) => (now ? inTodaysMoney(a, new Date(on + 'T12:00:00'), now) : a);
+    const payments = schedule && matures ? scheduleOf(matures, couponDates, each, nominal, real1) : null;
     return { amount: Math.round(amount), real: Math.round(real), payKind: 'conventional', fixed: true, matures, coupon, nominal: Math.round(nominal),
-      atMaturity: Math.round(atMaturity), before: Math.round(before), couponDates };
+      atMaturity: Math.round(atMaturity), before: Math.round(before), couponDates, ...(payments ? { payments } : {}) };
   }
   const il = ilWords(h && h.name) || (!!g && g.type !== 'conventional');
   // the index ratio is a ratio (1.4…): a rung of N units pays N × the ratio (the ladder sizes its nominal so)
-  if (il && units != null && g && g.type !== 'conventional' && num(g.indexRatio) > 0) { const a = Math.round(units * num(g.indexRatio)); return { amount: a, real: a, payKind: 'indexLinked', fixed: false, matures: g.maturity ? String(g.maturity).slice(0, 10) : null, coupon: null, nominal: Math.round(units) }; }
+  if (il && units != null && g && g.type !== 'conventional' && num(g.indexRatio) > 0) {
+    const a = Math.round(units * num(g.indexRatio));
+    const matures = g.maturity ? String(g.maturity).slice(0, 10) : null;
+    // (holdings as held) its interest rises with prices too: each coupon is the nominal × the coupon × today's index ratio
+    let payments = null;
+    if (schedule && matures) {
+      const { couponDates } = couponsStillToCome(matures, now);
+      const each = Number.isFinite(+g.coupon) ? units * +g.coupon / 200 * num(g.indexRatio) : 0;
+      payments = scheduleOf(matures, couponDates, each, units * num(g.indexRatio), (x) => x);
+    }
+    return { amount: a, real: a, payKind: 'indexLinked', fixed: false, matures, coupon: null, nominal: Math.round(units), ...(payments ? { payments } : {}) };
+  }
   return { amount: Math.round(value), real: Math.round(value), payKind: 'value', fixed: false, matures: g && g.maturity ? String(g.maturity).slice(0, 10) : null, coupon: null, nominal: null };
+}
+
+/**
+ * The coupons of a gilt still to come on `now`: every six months back from the day it matures, while after `now`.
+ * `couponsLeft` counts the one paid with the nominal (at least one, even on a line kept past maturity); `couponDates` are those
+ * BEFORE the day it matures (7.12.0, walks3 W5-M2), oldest first. With no day to read against, the last one alone.
+ */
+function couponsStillToCome(matures, now) {
+  const couponDates = [];
+  if (!matures || !now) return { couponsLeft: 1, couponDates };
+  const [y, m, d] = matures.split('-').map(Number);
+  let couponsLeft = 0;
+  for (let k = 0; k < 200; k++) {
+    const at = Date.UTC(y, m - 1 - 6 * k, d); if (at <= now.getTime()) break; couponsLeft++;
+    if (k > 0) couponDates.unshift(new Date(at).toISOString().slice(0, 10));
+  }
+  return { couponsLeft: Math.max(1, couponsLeft), couponDates };
+}
+
+/**
+ * (holdings as held) Each payment still to come, oldest first: { on, kind: 'interest'|'redeemed', amount } — `amount` in today's
+ * money (`real(pounds, on)`). The coupon paid on the day it matures is interest; the nominal repaid that day is the redemption.
+ */
+function scheduleOf(matures, couponDates, each, redemption, real) {
+  const out = couponDates.map((on) => ({ on, kind: 'interest', amount: real(each, on) }));
+  if (each > 0) out.push({ on: matures, kind: 'interest', amount: real(each, matures) });
+  out.push({ on: matures, kind: 'redeemed', amount: real(redemption, matures) });
+  return out.filter((p) => p.amount > 0);
 }
 
 /**

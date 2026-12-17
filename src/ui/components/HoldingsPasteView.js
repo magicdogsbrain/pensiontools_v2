@@ -6,19 +6,19 @@
  * applyPasteHoldings().
  */
 import { esc } from './ReleaseNotesView.js';
-import { CATEGORY_CHOICES, pasteSummary } from '../../services/HoldingsPaste.js';
+import { CATEGORY_CHOICES, categoryChoicesFor, pasteSummary } from '../../services/HoldingsPaste.js';
 
 const gbp = (v) => '£' + Math.round(+v || 0).toLocaleString('en-GB');
 
-/** The "What is this?" dropdown for row i (or a ledger line, with a different handler). */
-export function categorySelectHtml(handler, chosen) {
+/** The "What is this?" dropdown for row i (or a ledger line, with a different handler); `choices` the row's (categoryChoicesFor). */
+export function categorySelectHtml(handler, chosen, choices = CATEGORY_CHOICES) {
   return '<select data-on-change="' + handler + '" style="width:auto;" title="What is this?"><option value=""' + (chosen ? '' : ' selected') + '>What is this?</option>'
-    + CATEGORY_CHOICES.map((c) => '<option value="' + c.key + '"' + (chosen === c.key ? ' selected' : '') + '>' + esc(c.label) + '</option>').join('') + '</select>';
+    + choices.map((c) => '<option value="' + c.key + '"' + (chosen === c.key ? ' selected' : '') + '>' + esc(c.label) + '</option>').join('') + '</select>';
 }
 
 function readAs(m) {
   const k = m.match ? m.match.kind : 'none';
-  if (m.category) { const c = CATEGORY_CHOICES.find((x) => x.key === m.category); return c ? (c.key === 'unknown' ? 'Don\'t know — on the record, not in the mix' : c.label + ' (your answer)') : ''; }
+  if (m.category) { const c = categoryChoicesFor(m).find((x) => x.key === m.category); return c ? (c.key === 'unknown' ? 'Don\'t know — on the record, not in the mix' : c.label + ' (your answer)') : ''; }
   if (k === 'gilt') return 'gilt rung (' + esc(m.match.confidence) + ')';
   if (k === 'cash') return 'money market / cash';
   if (k === 'catalogue') return 'fund (' + esc(m.match.confidence) + ')';
@@ -34,7 +34,7 @@ export function pastePreviewHtml({ parsed, matched = [], merged, wrapper = 'SIPP
   matched.forEach((m, i) => {
     const unrecognised = m.match && m.match.kind === 'none' && !m.category;
     const matchCell = unrecognised || m.category
-      ? '<span style="color:' + (unrecognised ? 'var(--danger,#f87171)' : 'var(--text-muted)') + ';">' + (unrecognised ? 'not recognised' : esc(readAs(m))) + '</span> ' + categorySelectHtml('setPasteCategory(' + i + ',this.value)', m.category || '')
+      ? '<span style="color:' + (unrecognised ? 'var(--danger,#f87171)' : 'var(--text-muted)') + ';">' + (unrecognised ? 'not recognised' : esc(readAs(m))) + '</span> ' + categorySelectHtml('setPasteCategory(' + i + ',this.value)', m.category || '', categoryChoicesFor(m))
       : esc(readAs(m));
     h += '<tr><td>' + esc(m.name || m.ticker || m.sedol || '') + '</td><td>' + esc((m.match && (m.match.name || m.match.ticker)) || '—') + (m.match && m.match.ticker ? ' <span class="hint">' + esc(m.match.ticker) + '</span>' : '')
       + '</td><td>' + (m.units != null ? Math.round(m.units).toLocaleString('en-GB') : '—') + '</td><td>' + (m.value != null ? gbp(m.value) : '—') + '</td><td>' + matchCell + '</td></tr>';

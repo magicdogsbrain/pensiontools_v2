@@ -197,9 +197,13 @@ describe('Ladder & ratchet: its ladder years are the years left of them from tod
 // at the one yield that keeps the full ladder's cost, no longer at a yield worked out for each way. Bridge & engine costs
 // 92,026 -> 91,484, runs out 0.27% and 5.0% (unchanged), leaves 828,629 -> 830,800; the base ladder 147,343 -> 147,402,
 // Ladder & Ratchet runs out 22.4% and 25.0% (unchanged), leaves 390,236 -> 390,074.
+// Retaken in 7.36.0 (one clock): the State Pension's first tax year is its weeks from 11 May 2030 to 5 April over 52, 47 / 52,
+// where it was whole months, 11 / 12: a little less State Pension that year. Bridge & engine leaves 830,800 -> 830,334; the
+// base ladder 147,402 -> 147,537 (its sleeve 317,598 -> 317,463) and Ladder & Ratchet leaves 390,074 -> 389,700. With only
+// the old share put back (tests/helpers/spShareAsBefore.js) every pin before holds.
 const PINS = {
-  'bridge-and-engine': { dials: { cashYears: 3 }, cost: 91484, E0: 373516, ruinHist: 0.27, ruinMc: 5.0, terminalP50: 830800 },
-  'ladder-and-ratchet': { dials: { ladderYears: 10 }, cost: 147402, E0: 317598, ruinHist: 22.4, ruinMc: 25.0, terminalP50: 390074 }
+  'bridge-and-engine': { dials: { cashYears: 3 }, cost: 91484, E0: 373516, ruinHist: 0.27, ruinMc: 5.0, terminalP50: 830334 },
+  'ladder-and-ratchet': { dials: { ladderYears: 10 }, cost: 147537, E0: 317463, ruinHist: 22.4, ruinMc: 25.0, terminalP50: 389700 }
 };
 describe('the pins: Alex two years in, for both ways', () => {
   for (const [id, pin] of Object.entries(PINS)) {

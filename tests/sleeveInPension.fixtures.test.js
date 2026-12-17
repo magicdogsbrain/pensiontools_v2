@@ -8,11 +8,13 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('../src/utils/StatePensionUtils.js', async (orig) => (await import('./helpers/spShareAsBefore.js')).spShareAsBefore(await orig()));
 import { readFileSync } from 'node:fs';
 import { buildAlex, ALEX_FILE, ALEX_BUCKETS_FILE } from './helpers/alexPots.js';
+import { buildAsStamped } from './helpers/fixtureStamp.js';
 
 describe('Alex\'s first tax year, set up as the planner sets it up', () => {
   it('the fixtures are what buildAlex makes today', () => {
-    const asBefore = (plan) => JSON.parse(JSON.stringify(plan));
-    expect(JSON.parse(readFileSync(ALEX_FILE, 'utf8'))).toEqual(asBefore(buildAlex()));
-    expect(JSON.parse(readFileSync(ALEX_BUCKETS_FILE, 'utf8'))).toEqual(asBefore(buildAlex({ way: 'buckets-in-order' })));
+    // (the fixtures keep the version they were locked under: tests/helpers/fixtureStamp.js)
+    const pots = JSON.parse(readFileSync(ALEX_FILE, 'utf8')), buckets = JSON.parse(readFileSync(ALEX_BUCKETS_FILE, 'utf8'));
+    expect(pots).toEqual(buildAsStamped(buildAlex(), pots));
+    expect(buckets).toEqual(buildAsStamped(buildAlex({ way: 'buckets-in-order' }), buckets));
   }, 120_000);
 });

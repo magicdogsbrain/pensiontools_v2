@@ -29,6 +29,7 @@ import { payInFromWords, payInBasisWords } from '../reading/payInNow.js';
 const dateOfDay = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3], 12) : null; };
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+import { heldListFoldedHtml } from './heldListView.js';
 const pounds = (v) => '£' + Math.round(Math.abs(+v || 0)).toLocaleString('en-GB');
 /** A range's figure: to the nearest £1,000 (£100 under £10,000), never to the pound. */
 const rounded = (v) => pounds(roundMoney(v));
@@ -98,13 +99,33 @@ export function bandWords(b) {
 
 const SAVER_BAND = (band) => (/below p10|below the cautious/.test(band) ? 'below' : /above p90|above the strong/.test(band) ? 'above' : band === 'start' ? 'start' : 'within');
 
+/**
+ * A fixed-interest gilt on the list ending before the plan's first rung year (HeldForTest `fromList.forCash`): counted with the cash
+ * for the cash years, and the payments before the day it ends come from what else is held — never "cash from the day it ends"
+ * where the test counts it with the cash from the start.
+ */
+function forCashWords(FL) {
+  const G = Array.isArray(FL.forCash) ? FL.forCash : [];
+  const one = G.length === 1 ? G[0] : null;
+  return (one ? 'A fixed-interest gilt on your list that ends before your plan’s first rung year is' : 'Fixed-interest gilts on your list that end before your plan’s first rung year are') + ' counted with your cash for the cash years (' + pounds(FL.cashYears) + ' with ' + (one ? 'its' : 'their') + ' interest)'
+    + (one ? ': ' + one.name + ' ends on ' + dayWords(one.ends) + ', and payments before that day come from what else you hold.' : G.length ? ': ' + G.map((g) => g.name + ' ends on ' + dayWords(g.ends)).join('; ') + '. Payments before each day come from what else you hold.' : '.');
+}
+
+/** An ISA the plan keeps aside, said beside its figure: it is held, and the plan does not draw it. */
+export const KEPT_ASIDE = ', kept aside: your plan does not draw it';
+
 function whereSection(rv) {
   const text = figuresLead(rv);
   if (!text) return '';
   let h = lead(text, ' data-rv-figures="1"');
   const F = rv.figures;
-  h += table(['Pot', 'Value', 'As of'], [...F.pots.map((x) => '<tr><td>' + esc(POT_NAMES[x.key] || x.key) + '</td><td>' + pounds(x.value) + '</td><td>' + esc(x.month ? monthWords(x.month) : (F.from === 'plan' || x.source === 'plan' ? 'the plan\'s figure' : 'today')) + '</td></tr>'),
-    F.pots.length > 1 ? '<tr class="rv-total"><td>Total</td><td>' + pounds(F.total) + '</td><td></td></tr>' : '']);
+  // (G) an ISA the test counts from the list, where the row would say the plan's figure: the list's figure, said so
+  const L = rv.isaFromList && +rv.isaFromList.amount >= 0 ? rv.isaFromList : null;
+  const planFig = (x) => !x.month && (F.from === 'plan' || x.source === 'plan');
+  const listIsa = (x) => !!L && x.key === 'isa' && planFig(x);
+  const total = F.total + F.pots.reduce((t, x) => t + (listIsa(x) ? L.amount - x.value : 0), 0);
+  h += table(['Pot', 'Value', 'As of'], [...F.pots.map((x) => '<tr><td>' + esc(POT_NAMES[x.key] || x.key) + '</td><td>' + pounds(listIsa(x) ? L.amount : x.value) + '</td><td>' + esc((listIsa(x) ? 'from your list' : x.month ? monthWords(x.month) : (planFig(x) ? 'the plan\'s figure' : 'today')) + (x.keptAside ? KEPT_ASIDE : '')) + '</td></tr>'),
+    F.pots.length > 1 ? '<tr class="rv-total"><td>Total</td><td>' + pounds(total) + '</td><td></td></tr>' : '']);
   // the pension by class (7.15.0), where the latest record holds it; (7.27.0) a statement newer than it on a contract way
   if (F.byClass) h += '<p data-rv-byclass="1">' + esc((F.byClass.from ? 'Your pension by class, ' + potsFromWords({ from: F.byClass.from, asOf: F.byClass.asOf }).said + ': ' : 'Your pension by class in ' + monthWords(F.byClass.month) + ': ') + [['shares', 'shares'], ['bonds', 'bonds'], ['cash', 'cash'], ['other', 'other']].filter(([k]) => +F.byClass[k] > 0).map(([k, w]) => w + ' ' + pounds(F.byClass[k])).join(', ') + '.') + '</p>';
   // (7.28.0) the schedule bought up front holds no ladder to set what is held against, so its test cannot be run on what is held
@@ -209,6 +230,8 @@ export function heldSection(rv) {
   let h = lead('What you hold differs from what your plan holds today' + (when ? ' (what you hold is ' + when + ')' : '') + '.', ' data-rv-held="1"');
   h += table(['', 'Your plan holds today', 'You hold'], rows, ' data-rv-held-table="1"');
   h += '<p class="hint">' + esc(planHoldsWords(P, rv.today, rv.rotationRule)) + '</p>';
+  // (holdings as held) the person's own list, folded, with the way to Moving where it can be changed
+  if (rv.holdings && !V.pots) h += heldListFoldedHtml(rv.heldList, rv.holdings);
   // (7.32.0) a locked plan that is not closed: the card "What you hold today" on Stress tester → Settings (src/ui/heldSayUi.js)
   if (rv.facts && rv.facts.canPutRight) h += '<p class="rv-noprint rv-fact-link" style="margin:4px 0 0;"><a href="#" class="rv-fact-link" data-held-link="1" data-on-click="openHeldCard(); return false;">' + esc(HELD_SAY_LINK) + '</a></p>';
   // (7.28.0) on a gilt ladder plan, the test run a second time on what is held, beside the plan's own (src/ui/heldTest.js)
@@ -317,6 +340,16 @@ export function giltsValuedWords(G, today = null) {
   return 'Your gilts, ' + pounds(G.held) + ', were set against what your plan’s ladder for the years left costs at the yield your plan keeps, ' + pounds(G.plan) + ': the day’s gilt prices could not be read, so a move in gilt prices can show as gilts missing or over.';
 }
 
+/** (holdings as held) The gilts counted from the person's own list, in one sentence. */
+export const GILTS_FROM_LIST = 'Your gilts are counted from your list: each pays its interest in the years it is paid, and what it repays for the first tax year that starts after it ends (not before your plan’s first rung year), what it repays above that year’s need carried on as cash.';
+/** The words for each way a line can be counted (HoldingsRecord.COUNT_AS). */
+export const COUNT_AS_WORDS = Object.freeze({ shares: 'like shares in the world as a whole', singleCompany: 'like one company’s shares', veryVolatile: 'as very volatile', gold: 'like gold' });
+/** "Your shares and other holdings are counted as you said: £x like shares …; £y like one company’s shares." */
+export function countedAsWords(groups) {
+  const parts = Object.keys(COUNT_AS_WORDS).filter((k) => +groups[k] >= 0.5).map((k) => pounds(groups[k]) + ' ' + COUNT_AS_WORDS[k]);
+  return 'Your shares and other holdings are counted as you said on your list: ' + parts.join('; ') + '.';
+}
+
 /** One plain line for each thing assumed: the mapping's `said`, then the run's `assumes`. */
 export function heldCountedLines(T, today = null) {
   const said = new Set(T.said || []), as = new Set(T.assumes || []);
@@ -329,15 +362,31 @@ export function heldCountedLines(T, today = null) {
     if (said.has('isaAsPlanned')) out.push({ k: 'isaAsPlanned', text: POTS_COUNTED.isaAsPlanned });
     return out;
   }
-  if (said.has('rungsTyped')) out.push({ k: 'rungsTyped', text: 'Your gilts are counted from what you typed for each rung on Moving: a year you typed nothing for is not paid from them.' });
+  if (said.has('rungsTyped')) out.push({ k: 'rungsTyped', text: 'A year you typed a rung for on Moving is paid by what you typed for it; every other year is counted as below.' });
+  if (said.has('giltsFromList')) out.push({ k: 'giltsFromList', text: GILTS_FROM_LIST });
+  const FL = T.fromList || null;
+  if (said.has('giltsForCashYears') && FL) out.push({ k: 'giltsForCashYears', text: forCashWords(FL) });
+  if (FL && FL.valueBeyond >= 0.5) out.push({ k: 'giltsListBeyond', text: 'Gilts on your list that end after your plan does (' + pounds(FL.valueBeyond) + ' today) are counted in your plan’s last year, as money left at the end: never spent before.' });
+  if (FL && FL.valueOutside >= 0.5) out.push({ k: 'giltsListOutside', text: 'Gilts on your list that have ended, or are not on the public list of gilts (' + pounds(FL.valueOutside) + ') are counted at their value with your bonds outside the ladder.' });
+  // the record's bonds above the list's gilts: within the margin, a platform's prices against ours; beyond it, bonds outside
+  const over = FL ? Math.max(0, (+FL.recordBonds || 0) - (+FL.valueGilts || 0)) : 0;
+  if (FL && (+FL.atOtherPrices || 0) >= 0.5) out.push({ k: 'giltsAtOtherPrices', text: 'Your record says ' + pounds(FL.recordBonds) + ' in gilts and bonds, ' + pounds(FL.atOtherPrices) + ' more than your list’s gilts at the gilt prices we hold: every bond on your list is a gilt, so that is a difference in prices, not more bonds, and it is not counted apart.' });
+  else if (FL && over >= 0.5) out.push({ k: 'recordOverList', text: 'Your record says ' + pounds(FL.recordBonds) + ' in gilts and bonds, ' + pounds(over) + ' more than your list’s gilts: that is counted as bonds outside the ladder.' });
+  if (said.has('giltsListOverRecord') && FL) out.push({ k: 'giltsListOverRecord', text: 'Your list’s gilts come to ' + pounds(FL.valueGilts) + ' today; your record says ' + pounds(FL.recordBonds) + ' in gilts and bonds. The test counts the list’s gilts.' });
+  if (said.has('listDiffersFromRecord') && FL) out.push({ k: 'listDiffersFromRecord', text: 'Your list’s pension lines come to ' + pounds(FL.listedTotal) + '; your record says your pension is ' + pounds(FL.recordTotal) + '. Cash, shares and other holdings are counted at the record’s figures.' });
+  if (said.has('countedAsSaid') && T.groups) out.push({ k: 'countedAsSaid', text: countedAsWords(T.groups) });
   if (said.has('giltsAsPlanLadder')) out.push({ k: 'giltsAsPlanLadder', text: 'Your gilts are counted as your plan’s ladder: they pay the years it pays.' });
   if (said.has('giltsShareOfLadder')) {
     const p = Math.round((+T.ladderShare || 0) * 100);
     out.push({ k: 'giltsShareOfLadder', text: 'Your gilts come to ' + p + '% of what your plan’s ladder costs today, so each of its years is counted as paying ' + p + '%.' + HELD_TYPE_RUNGS });
   }
-  if (said.has('giltsOverLadder')) out.push({ k: 'giltsOverLadder', text: 'Your gilts are counted as your plan’s ladder, and what they come to above its cost today as bonds outside it.' + HELD_TYPE_RUNGS });
+  // (H) with totals only, the gilts' value above the ladder's cost is counted as money that can be spent now: said plainly
+  if (said.has('giltsOverLadder')) {
+    const over = T.gilts ? Math.max(0, (+T.gilts.held || 0) - (+T.gilts.plan || 0)) : 0;
+    out.push({ k: 'giltsOverLadder', text: 'Your gilts are counted as your plan’s ladder, and what they come to above its cost today' + (over >= 0.5 ? ' (' + pounds(over) + ')' : '') + ' as bonds outside it: money that can be spent now, from the years your plan pays from its cash, before any shares are sold. A gilt’s money comes in the years it pays; a list of your gilts, line by line, on Moving, lets each be counted in those years.' + HELD_TYPE_RUNGS });
+  }
   // (7.32.0) which value of the plan's ladder the gilts were set against, and the date of the tool's prices
-  if (T.gilts && !said.has('rungsTyped')) out.push({ k: 'giltsValuedAt', text: giltsValuedWords(T.gilts, today) });
+  if (T.gilts && !said.has('giltsFromList')) out.push({ k: 'giltsValuedAt', text: giltsValuedWords(T.gilts, today) });
   if (T.cashYears) out.push({ k: 'cashYears', text: 'The years your plan pays from its cash are paid from your money outside the ladder, as any year your gilts do not pay.' });
   if (as.has('ladderYearsOutsidePlan')) out.push({ k: 'ladderYearsOutsidePlan', text: 'Rungs for years before this tax year or after your plan ends are left out.' });
   if (as.has('rungSurplusToCash')) out.push({ k: 'rungSurplusToCash', text: 'A year your gilts pay more than it needs puts the rest in cash.' });
@@ -345,9 +394,11 @@ export function heldCountedLines(T, today = null) {
   if (as.has('bondsHoldValue')) out.push({ k: 'bondsHoldValue', text: 'Bonds outside the ladder keep their value against prices.' });
   if (as.has('sharesOnShareSeries')) out.push({ k: 'sharesOnShareSeries', text: 'Shares follow the same futures as the rest of the test, after charges.' });
   if (as.has('drawnMonthly')) { const w = orderWords(T, T.outside); if (w) out.push({ k: 'drawnMonthly', text: w }); }
-  if (as.has('ownByFigures')) out.push({ k: 'otherAs', text: 'Other holdings are counted ' + (T.otherAs === 'veryVolatile' ? 'as ' : '') + (OTHER_AS_WORDS[T.otherAs] || OTHER_AS_WORDS.gold) + '.' });
+  // (holdings as held) where the list says how each holding is counted, that is said above and the one choice is not offered
+  if (as.has('ownByFigures') && !said.has('countedAsSaid')) out.push({ k: 'otherAs', text: 'Other holdings are counted ' + (T.otherAs === 'veryVolatile' ? 'as ' : '') + (OTHER_AS_WORDS[T.otherAs] || OTHER_AS_WORDS.gold) + '.' });
   if (said.has('rotationAsWay')) out.push({ k: 'rotationAsWay', text: 'Your plan’s rotation rule is applied to the gilts you hold.' });
   if (said.has('isaAsPlanned')) out.push({ k: 'isaAsPlanned', text: 'Your ISA is counted as your plan has it.' });
+  if (said.has('isaFromList') && T.isaFromList) { const I = T.isaFromList; out.push({ k: 'isaFromList', text: 'Your ISA, ' + pounds(I.amount) + (Math.abs(I.amount - I.list) >= 0.5 ? ' (your latest figure; your list says ' + pounds(I.list) + ')' : ' (from your list)') + ', is counted as your list holds it, each line as the list says' + (Math.abs(I.plan - I.amount) >= 0.5 ? ', not as your plan’s figure of ' + pounds(I.plan) : '') + '. It is spent when your plan spends it.' }); }
   return out;
 }
 
@@ -401,7 +452,7 @@ export function heldTestHtml(T, tryHtml = '', today = null) {
   const lines = [...heldCountedLines(T, today), ...takeCountedLines(T)];
   if (lines.length) {
     h += '<h3 class="rv-sub">' + esc(K || Fa ? COUNTED_HEAD : HELD_COUNTED_HEAD) + '</h3><ul class="rv-list" data-rv-held-counted="1">' + lines.map((l) => '<li data-rv-counted="' + esc(l.k) + '">' + esc(l.text) + '</li>').join('') + '</ul>';
-    if (T.hasOther) h += otherAsChoice(T) + otherAsDetails(T);
+    if (T.hasOther && !T.groups && !(Array.isArray(T.said) && T.said.includes('countedAsSaid'))) h += otherAsChoice(T) + otherAsDetails(T);   // (holdings as held) not where the list says how each is counted
   }
   h += tryHtml;
   if (T.rerunning) h += working(T.workingText || HELD_WORKING);
@@ -948,7 +999,7 @@ function basisSection(rv) {
   const B = rv.basis || {};
   const rows = [];
   const F = rv.figures;
-  if (F && F.pots.length) rows.push(['Starting figures', F.pots.map((x) => (POT_NAMES[x.key] || x.key) + ' ' + pounds(x.value) + (x.month ? ' (' + monthWords(x.month) + ')' : '')).join(', ')]);
+  if (F && F.pots.length) rows.push(['Starting figures', F.pots.map((x) => (POT_NAMES[x.key] || x.key) + ' ' + pounds(x.value) + (x.month ? ' (' + monthWords(x.month) + ')' : '') + (x.keptAside ? KEPT_ASIDE : '')).join(', ')]);
   if (rv.lasts) rows.push(['Years tested', 'From age ' + rv.lasts.startAge + ' to ' + rv.lasts.endAge + ' (' + rv.lasts.years + ' years)']);
   if (rv.strategyName) rows.push(['Strategy', rv.strategyName]);
   if (Array.isArray(rv.stepsWords) && rv.stepsWords.length) rows.push(['Income', rv.stepsWords.join('; ')]);

@@ -89,7 +89,7 @@ function keepCellHtml(i, L, keep) {
     const years = k.map(taxYearWords).join(', ');
     return '<label class="hint" style="display:block;margin-top:4px;">' + esc(HELD.forYearsLabel) + '<br><input type="text" value="' + esc(years) + '" placeholder="' + esc(HELD.forYearsPlaceholder) + '" style="width:150px;" data-on-change="keepHoldingFor(' + i + ',this.value)"></label>'
       + (years ? '<span class="hint" style="display:block;">' + esc(HELD.forYears.replace('{years}', years)) + '</span>' : '')
-      + '<span class="hint" style="display:block;">' + esc(HELD.forYearsHelp) + '</span>';
+      + '<span class="hint" style="display:block;">' + esc(keep.help || HELD.forYearsHelp) + '</span>';
   }
   const k = L && L.keep;
   const cur = !k ? '' : k.as === 'rung' ? 'rung' : k.fundsGaps ? 'mineGaps' : 'mine';
@@ -296,7 +296,18 @@ export function sheetHtml(held) {
  *   ladder (7.12.0) it is { held: true, at, summary }: the gilts held and the cash years in "Your plan's mix"'s words, and the
  *   one optional box on the lines `at` names
  */
-export function holdingsCardHtml({ holdings = null, offer = null, keep = null } = {}) {
+/**
+ * (holdings as held) A line's own boxes on Moving's list: the pension account it is in (a label of the person's own, when they
+ * have more than one) and, for a line that is not a gilt or cash, how the test counts it (HoldingsRecord.COUNT_AS).
+ */
+function asHeldCells(i, L, A) {
+  const acc = String(L.wrapper || 'SIPP').toUpperCase() === 'SIPP' ? '<input type="text" value="' + esc(L.account || '') + '" placeholder="Pension" style="width:120px;" aria-label="Which pension account" data-on-change="updHolding(' + i + ',\'account\',this.value)">' : '';
+  const counted = !A.gilts.has(i) && L.kind !== 'cash' && String(L.wrapper || '').toUpperCase() !== 'CASH'
+    ? '<select style="width:auto;" aria-label="Counted as" data-on-change="updHolding(' + i + ',\'countAs\',this.value)"><option value=""' + (L.countAs ? '' : ' selected') + '>As its kind</option>' + A.countAs.map((k) => '<option value="' + k + '"' + (L.countAs === k ? ' selected' : '') + '>' + esc(A.words[k]) + '</option>').join('') + '</select>' : '';
+  return [acc, counted];
+}
+
+export function holdingsCardHtml({ holdings = null, offer = null, keep = null, asHeld = null } = {}) {
   const rec = holdings || {};
   const lines = Array.isArray(rec.lines) ? rec.lines : [];
   let h = '<div class="card" id="holdingsCard"><h2>What you hold</h2>';   // the shell scrolls here from "what you hold" links elsewhere
@@ -321,10 +332,11 @@ export function holdingsCardHtml({ holdings = null, offer = null, keep = null } 
         '<input type="number" step="any" value="' + numAttr(L.units) + '" placeholder="units" style="width:110px;" data-on-change="updHolding(' + i + ',\'units\',this.value)">',
         '<input type="number" step="any" value="' + numAttr(L.value) + '" placeholder="£" style="width:120px;" data-on-change="updHolding(' + i + ',\'value\',this.value)">',
         whatItIsHtml(i, L),
+        ...(asHeld ? asHeldCells(i, L, asHeld) : []),
         '<button type="button" class="risk-btn" title="Remove this line" data-on-click="removeHolding(' + i + ')">Remove</button>'
       ];
     });
-    h += table(['Wrapper', 'Ticker / gilt code', 'Name', 'Units', 'Value', 'What it is', ''], rows);
+    h += table(['Wrapper', 'Ticker / gilt code', 'Name', 'Units', 'Value', 'What it is', ...(asHeld ? ['Account', 'Counted as'] : []), ''], rows);
     // the record's totals and the mix held: one reader each (src/reading/holdings.js; step F6), as the simple view's What you hold says them
     const sum = holdingsTotalsOf({ holdings: rec }), byW = sum.byWrapper;
     h += '<p class="hint" style="margin-top:6px;">Total ' + markFact('holdings.total', gbp(sum.total)) + ' — ' + HOLDING_WRAPPERS.filter((w) => byW[w] > 0).map((w) => w + ' ' + markFact('holdings.' + w.toLowerCase(), gbp(byW[w]))).join(' · ') + '. Units matter for gilts (the nominal); value is enough for a fund.</p>';

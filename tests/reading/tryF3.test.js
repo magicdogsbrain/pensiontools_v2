@@ -54,7 +54,7 @@ describe('a what-if never carries the plan\'s marks', () => {
   });
   it('the full view\'s Try a strategy and a way\'s own page run on its dials draw through it', () => {
     const html = read('index.html');
-    expect(html).toMatch(/asWhatIf\(strategyResultCard\(r, p\)\)/);
+    expect(html).toMatch(/asWhatIf\(strategyResultCard\(r, p, \{ settings: c \}\)\)/);   // (7.36.0) the try's own settings handed in for the State Pension's age
     expect(html).toMatch(/\(docOwn \? card : asWhatIf\(card\)\)/);
     expect(html).toMatch(/\(fromDoc \? vb : asWhatIf\(vb\)\)/);
   });

@@ -173,6 +173,8 @@ describe('the words in src/v7/copy/', () => {
       .replace(/\{label\}/g, 'Rental flat').replace(/\{name\}/g, 'Sam').replace(/\{rises\}/g, 'going up with prices').replace(/\{what\}/g, 'a cash lump sum').replace(/\{sp\}/g, 'none')
       // (F1c) where the State Pension's age comes from, and the age the plan's count of the person's age reaches on its day
       .replace(/\{why\}/g, 'the State Pension age for your age as the law stands').replace(/\{reach\}/g, '67')
+      // (7.36.0) a State Pension already being paid, or with a date saved: the age on its day, in words
+      .replace(/\{ageWords\}/g, '66 and 10 months')
       // where a lump sum lands (road-to-7.md step 11b): the parts in pounds, the taxable mix in words
       .replace(/\{(isa|pension|taxable)\}/g, '£20,000').replace(/\{mix\}/g, 'shares');
     const hits = [];

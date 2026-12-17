@@ -6,7 +6,7 @@
  *     two rows (as your plan holds it, as you hold it today), the sentence reading the two counts, the list of how what is
  *     held was counted, and the choice for other holdings; the plan's row is the page's own "From today's figures"
  *   - each choice runs the held row again in the engine worker and saves nothing (the stored plan is byte for byte the same)
- *   - Moving says the record holds gilts above the ladder's table, where no rung is typed
+ *   - Moving shows what is held year by year, on the gilts the test itself counts (7.36.0)
  *   - with shares and other left empty: none of it shows
  * No sideways scroll. Firebase is never reached (`outside: 'block'`).
  */
@@ -124,10 +124,15 @@ test.describe('7.28.0: the Review tests what Jo holds beside what her plan holds
       await noSideways(page);
     });
 
-    await test.step('Moving: the record holds gilts, said above the ladder\'s table', async () => {
+    await test.step('Moving: what Jo holds, year by year, on the gilts the test itself counts', async () => {
       await openPlanner(page, 'move');
       const tp = page.locator('#transitionPage');
-      await expect(tp.locator('[data-mv-held-gilts="1"]')).toHaveText('Your record says you hold £260,000 in gilts. That is 91% of what your plan’s ladder costs today, so each year here counts as 91% paid, as the Review counts it. Type what a rung will pay to count that instead.', { timeout: 120_000 * CI_FACTOR });
+      // (7.36.0) the table is the test's own count of the gilts held (here within the margin of the plan's ladder, so each rung
+      // year is paid in full, as the Review counts it); the page's old line worked a share out again from another cost
+      await expect(tp.locator('[data-held-years-assumed="1"]')).toHaveText('Your gilts are counted from a total, as if they were your plan’s ladder: which years they pay is assumed, not known. A list of what you hold, line by line, on Moving, is counted gilt by gilt in its place.', { timeout: 120_000 * CI_FACTOR });
+      await expect(tp.locator('[data-mv-held-gilts="1"]')).toHaveCount(0);
+      await expect(tp).toContainText('Your gilts, counted as your plan’s ladder: £26,500');
+      await expect(tp).not.toContainText('91% paid');
       await noSideways(page);
     });
   });

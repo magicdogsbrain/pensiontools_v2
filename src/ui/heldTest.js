@@ -53,6 +53,8 @@ export function heldTestOf({ lasts, heldLasts, input, otherAs = OTHER_AS_DEFAULT
     said: (input && input.said) || [], assumes: Array.isArray(assumes) ? assumes : [], ladderShare: input ? input.ladderShare : null,
     cashYears: !!(input && input.cashYears > 0.5), outside: input && input.held ? input.held.outside : null,
     gilts: input && input.gilts ? input.gilts : null, onHeld: true,
+    // (holdings as held) the list the gilts were counted from, and the groups the person said each other line is counted as
+    ...(input && input.fromList ? { fromList: input.fromList } : {}), ...(input && input.groups ? { groups: input.groups } : {}), ...(input && input.isaFromList ? { isaFromList: input.isaFromList } : {}),
     // Pots & Valves and Buckets in order: the pots held, counted by the way's own rules (src/ui/reviewView.js words them)
     ...(input && input.pots ? { pots: true, way: input.way || null } : {})
   };

@@ -123,9 +123,25 @@ export function giltFromName(name) {
   return { year, il };
 }
 
+/** An exchange's ticker written in a name, "(LSE:ABCD)" or "(NASDAQ:ABCD)"; a SEDOL, "(SEDOL:B3Y1JG8)". */
+const IN_NAME_SEDOL = /\(\s*SEDOL\s*:\s*([0-9A-Z]{7})\s*\)/i;
+const IN_NAME_TICKER = /\(\s*([A-Z]{2,8})\s*:\s*([A-Z0-9][A-Z0-9.\-]{0,9})\s*\)/;
+/** The SEDOL and the exchange's ticker a name carries, and the name without them. */
+export function codesInName(text) {
+  let name = String(text || '');
+  const s = IN_NAME_SEDOL.exec(name);
+  if (s) name = name.replace(s[0], ' ');
+  const t = IN_NAME_TICKER.exec(name);
+  const ticker = t && !/^(SEDOL|ISIN)$/i.test(t[1]) ? t : null;
+  if (ticker) name = name.replace(ticker[0], ' ');
+  name = s || ticker ? name.replace(/\s+/g, ' ').trim() : String(text || '');
+  return { name, sedol: s ? up(s[1]) : '', ticker: ticker ? up(ticker[2]) : '', exchange: ticker ? up(ticker[1]) : null };
+}
+
 /**
  * Parse pasted text into rows with the fields we understand.
- * @returns {{ rows: [{ line, name, ticker, sedol, isin, units, value, price }], columns, sep, hasHeader, warnings: [] }}
+ * @returns {{ rows: [{ line, name, ticker, sedol, isin, units, value, price, exchange? }], columns, sep, hasHeader, warnings: [] }}
+ *   `exchange`: the exchange a ticker written in the name was given with ("Some Company Inc (NASDAQ:ABCD)"), present only then
  */
 export function parsePaste(text) {
   const { rows, sep } = splitRows(text);
@@ -136,10 +152,16 @@ export function parsePaste(text) {
   const leftOut = [];   // every line that did not become a row, with the reason (6.23: nothing drops out silently)
   data.forEach((r, i) => {
     const cell = (k) => (map[k] != null ? (r[map[k]] || '').trim() : '');
-    const name = cell('name') || r.find((c) => /[A-Za-z]{3,}/.test(c) && !SEDOL_RE.test(c)) || '';
-    const sedol = [cell('sedol'), ...r].map((c) => c.trim()).find((c) => SEDOL_RE.test(c) && /\d/.test(c) && !/^[A-Z]+$/.test(c)) || '';
+    const named = cell('name') || r.find((c) => /[A-Za-z]{3,}/.test(c) && !SEDOL_RE.test(c)) || '';
+    // a SEDOL or an exchange's ticker written inside the name, as a platform's export writes them: "... (SEDOL:B3Y1JG8)",
+    // "Some Company Inc (NASDAQ:ABCD)" — read, and taken out of the name
+    const inName = codesInName(named);
+    const name = inName.name;
+    const sedol = [cell('sedol'), inName.sedol, ...r].map((c) => String(c || '').trim()).find((c) => SEDOL_RE.test(c) && /\d/.test(c) && !/^[A-Z]+$/.test(c)) || '';
     const isin = [cell('isin'), ...r].map((c) => c.trim()).find((c) => ISIN_RE.test(c)) || '';
     let ticker = cell('ticker'); if (!TICKER_RE.test(up(ticker)) || up(ticker) === up(sedol)) ticker = '';
+    if (!ticker && inName.ticker) ticker = inName.ticker;
+    const exchange = inName.ticker && up(ticker) === up(inName.ticker) ? inName.exchange : null;
     const units = map.units != null ? parseMoney(cell('units')) : null;
     // a cash line with its amount in the units column alone (a platform lists cash as so many pounds): that is its value
     const value = parseMoney(cell('value')) ?? (/^cash\b/i.test(name) && units != null ? units : null);
@@ -148,7 +170,7 @@ export function parsePaste(text) {
     if (!name && !ticker && !sedol) { skip('no name, ticker or SEDOL'); return; }
     if (/^total/i.test(name) || /^cash$/i.test(name) && value == null) { leftOut.push({ line: i + 1, text: name.slice(0, 60), why: /^total/i.test(name) ? 'a total line, not a holding' : 'a cash heading with no value' }); return; }
     if (value == null && units == null && !ticker && !sedol) { skip('no units or value found'); return; }
-    out.push({ line: i + 1, name, ticker: up(ticker), sedol: up(sedol) || null, isin: up(isin) || null, units: units != null ? units : null, value: value != null ? Math.round(value) : null, price });
+    out.push({ line: i + 1, name, ticker: up(ticker), sedol: up(sedol) || null, isin: up(isin) || null, units: units != null ? units : null, value: value != null ? Math.round(value) : null, price, ...(exchange ? { exchange } : {}) });
   });
   if (!out.length) warnings.push('Nothing recognisable was pasted — copy the holdings table from your platform page (name, units, value) and try again.');
   return { rows: out, columns: map, sep, hasHeader, warnings, leftOut };
@@ -165,10 +187,26 @@ export const CATEGORY_CHOICES = [
   { key: 'unknown', label: 'Don\'t know', subClass: null, kind: null }
 ];
 
+/**
+ * The answers offered first for a line named with an exchange's ticker that is no fund we know ("Some Company Inc (NASDAQ:ABCD)"):
+ * one company's shares, or something very volatile (a tracker of a crypto coin). Each is counted in the test as the person says
+ * (the line's `countAs`, HoldingsRecord.COUNT_AS), in the shares bucket.
+ */
+export const SHARE_CHOICES = [
+  { key: 'singleCompany', label: 'One company’s shares', subClass: 'worldGrowth', kind: null, countAs: 'singleCompany' },
+  { key: 'veryVolatile', label: 'Very volatile (such as a crypto tracker)', subClass: 'worldGrowth', kind: null, countAs: 'veryVolatile' }
+];
+const ALL_CHOICES = [...SHARE_CHOICES, ...CATEGORY_CHOICES];
+/** The answers "What is this?" offers for a row: one company's shares first for a row named with an exchange's ticker. */
+export function categoryChoicesFor(row) {
+  return row && row.exchange ? ALL_CHOICES : CATEGORY_CHOICES;
+}
+
 /** A matched row (or a ledger line) with the person's answer applied: the bucket chosen, or none for "don't know". No undefined. */
 export function categorise(row, key) {
-  const c = CATEGORY_CHOICES.find((x) => x.key === key) || CATEGORY_CHOICES[CATEGORY_CHOICES.length - 1];
+  const c = ALL_CHOICES.find((x) => x.key === key) || CATEGORY_CHOICES[CATEGORY_CHOICES.length - 1];
   const out = { ...(row || {}), subClass: c.subClass, kind: c.kind, category: c.key };
+  if (c.countAs) out.countAs = c.countAs; else delete out.countAs;
   if (out.match) out.match = { ...out.match, kind: c.kind === 'cash' ? 'cash' : (c.subClass ? 'chosen' : 'none'), subClass: c.subClass, confidence: 'chosen', ticker: out.match.ticker || '', name: out.match.name || out.name || '' };
   return out;
 }
@@ -284,6 +322,12 @@ export function matchRows(rows, { catalogue = FUND_CATALOGUE, orders = [], wrapp
       }
       if (c) match = { kind: 'catalogue', ticker: up(c.ticker), name: c.name, subClass: c.subClass, confidence: r.ticker && byTicker.has(r.ticker) ? 'ticker' : 'name' };
     }
+    // a row whose own SEDOL is a gilt's on the public list, under a name we cannot read as a gilt's (a platform's export:
+    // "UK(GOVT OF) IDX/LKD SNR 22/03/2040 GBP (SEDOL:…)"): that gilt, under its name on the list
+    if (!match && r.sedol && !giltFromName(r.name) && GILT_BY_SEDOL.has(up(r.sedol))) {
+      const g = GILT_BY_SEDOL.get(up(r.sedol));
+      match = { kind: 'gilt', ticker: up(g.tidm || ''), name: g.name || r.name, sedol: up(r.sedol), confidence: 'sedol', subClass: g.type === 'conventional' ? 'longGilts' : 'indexLinked' };
+    }
     if (!match && giltFromName(r.name)) {
       const g = giltFromName(r.name);
       // The ticker column is kept only when it IS a gilt code (TR31, T31, TG54). Anything else there — a statement's
@@ -391,6 +435,7 @@ export function mergeLedger(ledger, matched, { wrapper = 'SIPP' } = {}) {
     const line = { ticker: (cash || !ticker) && idx >= 0 ? (out[idx].ticker ?? null) : ticker, name: m.match.name || m.name || '', wrapper, value: m.value != null ? m.value : (idx >= 0 ? out[idx].value : 0), units: m.units != null ? m.units : (idx >= 0 ? (out[idx].units ?? null) : null), sedol: m.match.sedol || m.sedol || null };
     const sc = m.match.subClass || (idx >= 0 ? out[idx].subClass : null); line.subClass = sc || null;   // null, never missing: a "don't know" line is on the record, unplaced (6.23)
     const kind = m.match.kind === 'gilt' ? 'gilt' : m.match.kind === 'cash' ? 'cash' : null; if (kind) line.kind = kind;
+    if (m.countAs) line.countAs = m.countAs;   // how the person said the line is counted (one company's shares, say)
     if (idx >= 0) { out[idx] = { ...out[idx], ...line }; updated.push(line); seen.add(out[idx]); }
     else { out.push(line); added.push(line); seen.add(out[out.length - 1]); }
   }
@@ -406,6 +451,7 @@ export function mergeLedger(ledger, matched, { wrapper = 'SIPP' } = {}) {
  * @param {object} record   the holdings record (any shape normaliseHoldings takes)
  * @param {Array} rows      parsePaste(text).rows
  * @param {object} answers  { [line number]: 'shares' | 'bonds' | 'cash' | 'diversifiers' | 'unknown' } for lines not recognised
+ *                          (a line named with an exchange's ticker also 'singleCompany' | 'veryVolatile': SHARE_CHOICES)
  * @param {string} wrapper  'SIPP' | 'ISA' | 'GIA' | 'CASH' — where these lines are held
  * @param {{ today: string|Date, orders?: Array }} o   the day of the write; the plan document's order sheet to match gilts against
  * @returns {{ record, matched, added, updated, unseen, skipped }}  `unseen`: lines of that wrapper the paste did not mention (sold?) — never removed here
@@ -413,7 +459,7 @@ export function mergeLedger(ledger, matched, { wrapper = 'SIPP' } = {}) {
 export function applyPaste(record, rows, answers = {}, wrapper = 'SIPP', { today, orders = [] } = {}) {
   const matched = matchRows(Array.isArray(rows) ? rows : [], { orders: Array.isArray(orders) ? orders : [], wrapper }).map((r) => {
     const key = answers && answers[r.line];
-    return r.match && r.match.kind === 'none' && key && CATEGORY_CHOICES.some((c) => c.key === key) ? categorise(r, key) : r;
+    return r.match && r.match.kind === 'none' && key && categoryChoicesFor(r).some((c) => c.key === key) ? categorise(r, key) : r;
   });
   const merged = mergeLedger(holdingsLines(record), matched, { wrapper });
   return { record: holdingsWith(record, { kind: 'merge', lines: merged.ledger, source: 'paste' }, { today }), matched, added: merged.added, updated: merged.updated, unseen: merged.unseen, skipped: merged.skipped };

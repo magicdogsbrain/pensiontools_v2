@@ -115,7 +115,7 @@ export function heldLadderHtml(doc, { yields = null } = {}) {
   if (!B || !plan) return '';
   const day = dayOf(B, doc);
   let h = '<div data-held-at-lock-ladder="1">';
-  h += ladderScheduleHtml(plan, { yields, on: day, title: 'Your plan’s ladder, year by year', lockedNote: esc('What your plan’s ladder costs at your plan’s yield, worked out on ' + day + '. Nothing was bought by locking the plan.') });
+  h += ladderScheduleHtml(plan, { yields, on: day, title: 'Your plan’s ladder, year by year', planWords: true, lockedNote: esc('What your plan’s ladder costs at your plan’s yield, worked out on ' + day + '. Nothing was bought by locking the plan.') });
   const G = B.ladder && B.ladder.gilts;
   const from = fromOf(B);
   h += '<div class="section-title" style="font-size:13px;margin-top:10px;">What you held against it</div>';

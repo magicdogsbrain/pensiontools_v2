@@ -315,7 +315,7 @@ export function installReview(win, doc, deps) {
       try {
         timeline = lifeTimelineOf(sc, { now: ctx.now, settings: s });
       } catch (e) { console.warn('review: the timeline', e); timeline = null; }
-      rv = { ...base, names, stepsWords, timeline, lastsState: 'working', lastsFrom: T.held ? lastsFromOf(T) : lastsFromWords(start, s), onHeld: !!T.held, ladder, levels: levelsWorking(), hurts: [], choices: [], compare: null, saverWanted };
+      rv = { ...base, names, stepsWords, timeline, lastsState: 'working', lastsFrom: T.held ? lastsFromOf(T) : lastsFromWords(start, s), onHeld: !!T.held, ladder, levels: levelsWorking(), hurts: [], choices: [], compare: null, saverWanted, heldList: T.held && T.held.list ? T.held.list : null, holdings: sc && sc.holdings ? sc.holdings : null, isaFromList: T.held && T.held.isaFromList ? T.held.isaFromList : null };   // (holdings as held) the list the test counted
       // (7.27.0) a way that pays by contract, drawing: what is held against what the plan holds today (no run of the test; a
       // plan not locked reads the ladder its own settings would buy, as the Decision tool does). Shown only when they differ.
       // (7.32.0) on what is held: whether it differs reads the plan's gilts at the day's prices (testToday.heldInputOf)

@@ -72,6 +72,15 @@ function lockedOnce(raw) {
 
 const CASES = corpus();
 
+/**
+ * (F1b, one figure for an income step: tests/oneFigureForTheStep.test.js) Two plans not yet drawing, on Pots & Valves, whose
+ * tax-free cash is still to take, so a quarter of each payment is tax-free: the run the document keeps now holds the income
+ * step as taken (the smaller withdrawal that gives the plan's income after tax, which Pots & Valves already drew), with the
+ * figure as held beside it and the tax-free share. Their test's result is as it was; only the run's stored inputs move.
+ */
+const STEP_AS_TAKEN = 'the run the document keeps holds the income step as taken, the figure as held beside it';
+export const MOVED = Object.freeze({ 'corpus 06-pre-6.4-no-timing.json': STEP_AS_TAKEN, 'stored locked-before-charges.json': STEP_AS_TAKEN });
+
 if (process.env.UPDATE_LOCK_BEFORE === '1') {
   describe('writing the digests of this tree', () => {
     it('every plan, locked on the day', () => {
@@ -90,10 +99,11 @@ if (process.env.UPDATE_LOCK_BEFORE === '1') {
       expect(vals.filter((v) => v.drawing === true).length).toBeGreaterThanOrEqual(3);
     });
     for (const c of CASES) {
-      it(c.name, () => {
+      it(c.name + (MOVED[c.name] ? ' (moves: ' + MOVED[c.name] + ')' : ''), () => {
         const was = BEFORE[c.name];
         const now = lockedOnce(c.raw);
         if (!was || was.drawing !== false) { expect(now.drawing, 'drawing as on the base commit').toBe(was ? was.drawing : undefined); return; }
+        if (MOVED[c.name]) { expect(now.drawing).toBe(was.drawing); expect(now.doc).not.toBe(was.doc); expect(now.write).not.toBe(was.write); return; }
         expect(now).toEqual(was);
       }, 120_000);
     }

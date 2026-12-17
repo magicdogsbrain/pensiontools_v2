@@ -239,7 +239,8 @@ export function setUpAgainstPlanWords(lp, cfg, { planFirstTaxYear = null } = {})
   if (om > 0 && Math.abs(Math.round(em + om) - Math.round(plan)) < 1) {
     return 'This tax year was set up to take ' + fmt(em) + ' a month from your pension: with the ' + fmt(om) + ' a month of other income you gave, that makes the ' + fmt(plan) + ' the plan pays.';
   }
-  const head = 'This tax year was set up to take ' + fmt(em) + ' a month from your pension' + (om > 0 ? ' (and ' + fmt(om) + ' a month of other income)' : '');
+  // (7.36.0) the set-up's other income leaves the State Pension out, where the plan's month counts both as other income: named
+  const head = 'This tax year was set up to take ' + fmt(em) + ' a month from your pension' + (om > 0 ? ' (and ' + fmt(om) + ' a month of other income besides the State Pension)' : '');
   const said = +cfg.planSaid, set = +cfg.confirmedSalary;
   const later = Number.isFinite(+planFirstTaxYear) && lp.taxYear > +planFirstTaxYear;
   if (Number.isFinite(said) && said > 0 && Number.isFinite(set) && Math.abs(said - set) < 1 && later) {

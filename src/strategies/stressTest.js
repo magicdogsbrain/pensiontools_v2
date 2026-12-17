@@ -202,6 +202,8 @@ export function planFromSettings(settings, cfg, { essentialsAnnual, startAge, no
     spFirstYearRatioTaxYear,
     firstTaxYear: timing.firstTaxYear,   // saved with the plan (6.4.0) — it no longer slides each January
     yearsToStart: timing.yearsToStart, timingMode: timing.mode,
+    // (7.36.0) work stops later in the tax year the plan starts in: nothing the plan's first year pays is paid yet (the words)
+    ...(timing.mode === 'future' && !(timing.yearsToStart > 0) && +timing.monthsToStop > 0 ? { firstPaymentAhead: true } : {}),
     // a first year that starts in the month work stops (7.12.0): the months it has, only when fewer than twelve
     ...(y0 < 12 ? { year0Months: y0 } : {}),
     ...(lived > 0 ? { yearOffset: lived, monthsIntoYear: monthsGone, runFirstTaxYear: timing.firstTaxYear + lived } : {}),

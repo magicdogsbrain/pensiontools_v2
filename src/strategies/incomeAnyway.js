@@ -59,7 +59,8 @@ export function withSpAgeSaid(text, words) {
 
 export function incomeAnywayWords(p) {
   const cfg = p.pnvCfg || {};
-  const startsNow = !(p.yearsToStart > 0);
+  // (7.36.0) a plan whose first payment is later this tax year (work stops then) pays nothing yet: never "being paid now"
+  const startsNow = !(p.yearsToStart > 0) && !p.firstPaymentAhead;
   const when = (year) => (year <= 0 && startsNow ? 'being paid now' : 'from age ' + (p.startAge + Math.max(0, year || 0)));
   const parts = [];
   if (p.spAnnual > 0) {

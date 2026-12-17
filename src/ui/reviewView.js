@@ -137,14 +137,25 @@ export const HELD_PLAN_SENTENCE = 'The chance and the figures on this page are w
 /** (7.32.0) The same, where the page's figures are worked out on what is held (the test is waiting for, or could not run, the comparison). */
 export const HELD_ON_HELD_SENTENCE = 'The chance and the figures on this page are worked out on what you hold.';
 
+/**
+ * (F1b) The gilt prices a figure is counted at: the day's, with the date of their real-yield curve, when they are of the day
+ * the page is read (`today`, 'YYYY-MM-DD'); else the latest the tool holds, with their date — never "the day's" on a later day.
+ */
+export function giltPricesWords(asOf, today = null) {
+  const a = asOf ? String(asOf).slice(0, 10) : null, t = today ? String(today).slice(0, 10) : null;
+  if (a && t && a < t) return 'at the latest gilt prices we hold (' + dayWords(a) + ')';
+  return 'at the day’s gilt prices' + (a ? ' (the real-yield curve of ' + dayWords(a) + ')' : '');
+}
+const pricesOlder = (asOf, today) => !!(asOf && today && String(asOf).slice(0, 10) < String(today).slice(0, 10));
+
 /** Where the plan's column comes from, in words: its gilts, the cash for its cash years and the money left over, kept in shares or cash. */
-export function planHoldsWords(P) {
+export function planHoldsWords(P, today = null) {
   const day = P.at === 'day';
-  const parts = [day ? 'its gilts, ' + pounds(P.gilts) + ' at the day’s gilt prices' + (P.asOf ? ' (the real-yield curve of ' + dayWords(P.asOf) + ')' : '') : 'its gilts at its yield, ' + pounds(P.gilts)];
+  const parts = [day ? 'its gilts, ' + pounds(P.gilts) + ' ' + giltPricesWords(P.asOf, today) : 'its gilts at its yield, ' + pounds(P.gilts)];
   if (P.cash >= 0.5) parts.push('the cash for its cash years, ' + pounds(P.cash));
   if (P.left >= 0.5) parts.push('the ' + pounds(P.left) + ' left over, kept in ' + (P.invested ? 'shares' : 'cash'));
   const list = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0];
-  if (day) return 'Today your plan holds ' + list + '. Its gilts are counted at the day’s prices, as a platform shows yours, so a move in gilt prices alone shows no difference here.';
+  if (day) return 'Today your plan holds ' + list + '. Its gilts are counted at ' + (pricesOlder(P.asOf, today) ? 'those prices' : 'the day’s prices') + ', as a platform shows yours, so a move in gilt prices alone shows no difference here.';
   return 'Today your plan holds ' + list + '. A platform shows gilts at the day’s price, so the two can differ even when you hold the plan’s gilts.';
 }
 
@@ -174,12 +185,12 @@ export function heldSection(rv) {
   const when = V.held.asOf ? potsFromWords({ from: V.held.from, asOf: V.held.asOf }).said : '';
   let h = lead('What you hold differs from what your plan holds today' + (when ? ' (what you hold is ' + when + ')' : '') + '.', ' data-rv-held="1"');
   h += table(['', 'Your plan holds today', 'You hold'], rows, ' data-rv-held-table="1"');
-  h += '<p class="hint">' + esc(planHoldsWords(P)) + '</p>';
+  h += '<p class="hint">' + esc(planHoldsWords(P, rv.today)) + '</p>';
   // (7.32.0) a locked plan that is not closed: the card "What you hold today" on Stress tester → Settings (src/ui/heldSayUi.js)
   if (rv.facts && rv.facts.canPutRight) h += '<p class="rv-noprint rv-fact-link" style="margin:4px 0 0;"><a href="#" class="rv-fact-link" data-held-link="1" data-on-click="openHeldCard(); return false;">' + esc(HELD_SAY_LINK) + '</a></p>';
   // (7.28.0) on a gilt ladder plan, the test run a second time on what is held, beside the plan's own (src/ui/heldTest.js)
   const T = rv.heldTest;
-  if (T && T.state === 'done' && T.plan && T.held) return h + heldTestHtml(T, rv.tryFall ? tryFormHtml(rv) : '');
+  if (T && T.state === 'done' && T.plan && T.held) return h + heldTestHtml(T, rv.tryFall ? tryFormHtml(rv) : '', rv.today);
   if (T && T.state === 'working') h += working(T.workingText || HELD_WORKING);
   h += '<p data-rv-held-sentence="1">' + esc(rv.onHeld ? HELD_ON_HELD_SENTENCE : HELD_PLAN_SENTENCE) + '</p>';
   if (T && T.state === 'no' && T.no === 'wayNotHeld') h += '<p data-rv-held-cannot="1">' + esc(HELD_CANNOT) + '</p>';
@@ -192,7 +203,7 @@ function saidSection(rv) {
   const T = rv.heldTest;
   const take = !!(T && (T.take || T.takeAsked));
   let h = lead(take ? TAKE_LEAD : FALL_LEAD, ' data-rv-said="1"');
-  if (T && T.state === 'done' && T.plan && (T.take || T.fall)) return h + heldTestHtml(T, rv.tryFall ? tryFormHtml(rv) : '');
+  if (T && T.state === 'done' && T.plan && (T.take || T.fall)) return h + heldTestHtml(T, rv.tryFall ? tryFormHtml(rv) : '', rv.today);
   if (T && T.state === 'working') h += working(T.workingText || TAKE_WORKING);
   if (T && T.state === 'failed') h += '<p class="hint">' + esc(ROW_FAILED) + '</p>';
   return h + (rv.tryFall ? tryFormHtml(rv) : '');
@@ -264,13 +275,14 @@ function orderWords(T, outside) {
 }
 
 /** (7.32.0) What the gilts held were set against: the plan's ladder at the day's prices (with their date), or at its own yield. */
-export function giltsValuedWords(G) {
+export function giltsValuedWords(G, today = null) {
+  if (G.at === 'day' && pricesOlder(G.asOf, today)) return 'Your gilts, ' + pounds(G.held) + ', were set against what your plan’s ladder for the years left is worth ' + giltPricesWords(G.asOf, today) + ', ' + pounds(G.plan) + ', so a move in gilt prices alone does not count as gilts missing.';
   if (G.at === 'day') return 'Your gilts, ' + pounds(G.held) + ', were set against what your plan’s ladder for the years left is worth at the day’s gilt prices, ' + pounds(G.plan) + ' (the real-yield curve of ' + dayWords(G.asOf) + '), so a move in gilt prices alone does not count as gilts missing.';
   return 'Your gilts, ' + pounds(G.held) + ', were set against what your plan’s ladder for the years left costs at the yield your plan keeps, ' + pounds(G.plan) + ': the day’s gilt prices could not be read, so a move in gilt prices can show as gilts missing or over.';
 }
 
 /** One plain line for each thing assumed: the mapping's `said`, then the run's `assumes`. */
-export function heldCountedLines(T) {
+export function heldCountedLines(T, today = null) {
   const said = new Set(T.said || []), as = new Set(T.assumes || []);
   const out = [];
   if (said.has('rungsTyped')) out.push({ k: 'rungsTyped', text: 'Your gilts are counted from what you typed for each rung on Moving: a year you typed nothing for is not paid from them.' });
@@ -281,7 +293,7 @@ export function heldCountedLines(T) {
   }
   if (said.has('giltsOverLadder')) out.push({ k: 'giltsOverLadder', text: 'Your gilts are counted as your plan’s ladder, and what they come to above its cost today as bonds outside it.' + HELD_TYPE_RUNGS });
   // (7.32.0) which value of the plan's ladder the gilts were set against, and the date of the tool's prices
-  if (T.gilts && !said.has('rungsTyped')) out.push({ k: 'giltsValuedAt', text: giltsValuedWords(T.gilts) });
+  if (T.gilts && !said.has('rungsTyped')) out.push({ k: 'giltsValuedAt', text: giltsValuedWords(T.gilts, today) });
   if (T.cashYears) out.push({ k: 'cashYears', text: 'The years your plan pays from its cash are paid from your money outside the ladder, as any year your gilts do not pay.' });
   if (as.has('ladderYearsOutsidePlan')) out.push({ k: 'ladderYearsOutsidePlan', text: 'Rungs for years before this tax year or after your plan ends are left out.' });
   if (as.has('rungSurplusToCash')) out.push({ k: 'rungSurplusToCash', text: 'A year your gilts pay more than it needs puts the rest in cash.' });
@@ -311,7 +323,7 @@ function otherAsChoice(T) {
  * a fall, where a try is run), the sentences, when the futures fall short, what was counted and how, then the page's sentence.
  * `tryHtml` (7.30.0): the try's line, drawn under the rows.
  */
-export function heldTestHtml(T, tryHtml = '') {
+export function heldTestHtml(T, tryHtml = '', today = null) {
   const K = T.take || null, Fa = T.fall || null;
   const sides = [T.held, K && K.side, Fa && Fa.side].filter(Boolean);
   const F = (sides.find((S) => !S.one) || sides[0] || T.plan).futures;
@@ -338,7 +350,7 @@ export function heldTestHtml(T, tryHtml = '') {
     h += '<p data-rv-fall-does="1">' + esc(fallDoesSentence(Fa, F)) + '</p>';
     if (Fa.rotation) h += '<p data-rv-fall-rule="1">' + esc(FALL_RULE_LINE) + '</p>';
   }
-  const lines = [...heldCountedLines(T), ...takeCountedLines(T)];
+  const lines = [...heldCountedLines(T, today), ...takeCountedLines(T)];
   if (lines.length) {
     h += '<h3 class="rv-sub">' + esc(K || Fa ? COUNTED_HEAD : HELD_COUNTED_HEAD) + '</h3><ul class="rv-list" data-rv-held-counted="1">' + lines.map((l) => '<li data-rv-counted="' + esc(l.k) + '">' + esc(l.text) + '</li>').join('') + '</ul>';
     if (T.hasOther) h += otherAsChoice(T) + otherAsDetails();

@@ -191,14 +191,16 @@ describe('The Review\'s table sets the plan\'s gilts beside what is held like fo
     const R = await reviewPage(plan, { now: NOW, mcRuns: MC, stride: STRIDE });
     const V = R.rv.heldVsPlan, P = V.planDay;
     expect(P && P.at).toBe('day');
-    expect(R.text).toContain('is worth at the day’s gilt prices, £' + Math.round(P.gilts).toLocaleString('en-GB') + ' (the real-yield curve of 10 December 2026)');   // the one value: the counting line's and the table's
+    // (F1b) read on 11 December, the tool's prices are the day before's: said as the latest it holds, with their date
+    expect(R.text).toContain('is worth at the latest gilt prices we hold (10 December 2026), £' + Math.round(P.gilts).toLocaleString('en-GB') + ',');   // the one value: the counting line's and the table's
     expect(P.gilts).not.toBe(V.plan.gilts);                // not the plan's cost at its own yield
     const cell = (k, i) => R.doc.querySelector('[data-rv-held-row="' + k + '"]').children[i].textContent.replace(/[^0-9]/g, '');
     expect(cell('bonds', 1)).toBe(String(Math.round(P.amounts.bonds)));
     expect(cell('bonds', 2)).toBe(String(Math.round(V.held.amounts.bonds)));
     expect(cell('cash', 1)).toBe(String(Math.round(P.amounts.cash)));
     expect(text(planHoldsWords(P))).toMatch(/its gilts, £[\d,]+ at the day’s gilt prices \(the real-yield curve of 10 December 2026\)/);
-    expect(R.text).toContain('Its gilts are counted at the day’s prices, as a platform shows yours, so a move in gilt prices alone shows no difference here.');
+    expect(R.text).toMatch(/its gilts, £[\d,]+ at the latest gilt prices we hold \(10 December 2026\)/);
+    expect(R.text).toContain('Its gilts are counted at those prices, as a platform shows yours, so a move in gilt prices alone shows no difference here.');
     expect(R.text).not.toContain('holds its gilts at its yield');
     // a plan with no day-priced side keeps 7.27.0's words
     expect(planHoldsWords(V.plan)).toContain('its gilts at its yield, ');

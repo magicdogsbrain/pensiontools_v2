@@ -102,7 +102,7 @@ export const RELEASES = [
       'The Review says why a gilt ladder locked earlier pays more than the income step wherever it gives the plan’s month.',
       'In a year when a lump sum pays part of your income, the pages say where the rest comes from (your pension, the lump sum, the State Pension and other income, in pounds) beside the month paid from your pension.',
       'Moving, for a gilt ladder with rotation that is not locked yet, lists the years up to the rotation’s age as paid by their rungs. Later years are said separately, because the rotation may sell those rungs after a fall, and they are no longer counted in the page’s totals.',
-      'A chance of being paid in full is said the same way on every page, to one decimal place.',
+      'A chance of being paid in full is said the same way on every page: to one decimal place, and a full 100% as 100%.',
       'Plans that hold pots say they were tested on them, not priced on them.'
     ],
     corrections: [

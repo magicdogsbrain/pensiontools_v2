@@ -179,12 +179,12 @@ async function walkPages(page, plan, way) {
       // "What can go wrong": the share of futures cut, to one place; the rest is the share that pays in full
       const m = /([\d.]+)%\s+chance of (?:a cut|running out)/.exec(t);
       expect(m, t).not.toBeNull();
-      expect(Math.round((100 - parseFloat(m[1])) * 10) / 10 + '%').toBe(F0.pct);
-      // the ranking above it rounds the same share to a whole percent
+      expect(Math.round((100 - parseFloat(m[1])) * 10) / 10).toBe(parseFloat(F0.pct));
+      // the ranking above it says the same share in the same words as the Review (7.35.0: a chance is said one way on every page)
       const esc = way.replace(/[+]/g, '\\+');
-      const ranked = new RegExp(esc + ' read →\\s+lasts in [^(]*\\((\\d+)%(?:, else cut)?\\)').exec(await page.locator('#stratPage').innerText());
+      const ranked = new RegExp(esc + ' read →\\s+lasts in [^(]*\\((\\d+(?:\\.\\d)?%)(?:, else cut)?\\)').exec(await page.locator('#stratPage').innerText());
       expect(ranked).not.toBeNull();
-      expect(+ranked[1]).toBe(Math.round(parseFloat(F0.pct)));
+      expect(ranked[1]).toBe(F0.pct);
       expect(await page.locator('#stratPage').innerText()).toContain(HELD_WORDS);
       await save(page, 'strategies', '#stratPage');
     });

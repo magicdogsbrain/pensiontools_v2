@@ -93,7 +93,7 @@ describe('Kim locks in December, part-way through her first tax year', () => {
     expect(M.record.sipp).toBe(perMonth);
     expect(M.decision.strategyOverlay.floorMonthly).toBe(perMonth);
     const note = M.decision.strategyOverlay.note;
-    expect(note).toContain('The plan pays £2,000 a month (£24,000 a year before tax).');
+    expect(note).toContain('The plan pays £2,000 a month before tax from your pension (£24,000 a year)');
     expect(note).toContain('In 2026/27 that is 4 payments, December 2026 to March 2027: £8,000.');
     // the cash years: the document's first rung is 2028/29 (its rows 0 and 1 are cash years); the month says the same
     const firstRung = DOC.timeline.find((x) => !x.cashYear);

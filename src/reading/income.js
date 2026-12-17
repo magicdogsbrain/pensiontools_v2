@@ -6,8 +6,8 @@
  * what is wanted after tax). What a person reads is:
  *   beforeTax       what is TAKEN in that year before tax (services/BeforeTax.js takenOfTarget): with a quarter of each
  *                   pension payment tax-free (the plan's access method) less is taken for the same income; the income that
- *                   comes in anyway that year (State Pension, final-salary, other) is counted as it is. Only for a way
- *                   that draws (ruling Z1a): a way that buys its income (a ladder, a floor) pays the figure held
+ *                   comes in anyway that year (State Pension, final-salary, other) is counted as it is. The same for every
+ *                   way (F1b): a way that buys its income buys the year as taken (stressTest.planFromSettings)
  *   monthAfterTax   what reaches the bank a month: the stored figure after tax on the plan's own bands, over twelve
  *
  * Bands: a locked plan's are its document's (assumptions.pa/brl/hrl), every other plan's its own settings' (about.js
@@ -18,8 +18,8 @@
  *     notSet: nobody gave the plan an income (`incomeNotSet`): no steps at all, never the planner's default
  *     the steps as the plan reads them today (the step in force and the later ones, from the plan's own start: spend.js
  *     stepLines; a locked plan's are its document's)
- *     each step also carries `drawn`: what a way that draws takes for it (the plan's own way may buy its income)
- *   stepBeforeTaxFor(step, strategyId)  a step as that way takes it (ruling Z1b: the Strategies panels, side by side)
+ *     each step also carries `drawn`: the same figure (kept for the readers that set the ways side by side)
+ *   stepBeforeTaxFor(step, strategyId)  a step as that way takes it: one figure for every way (F1b)
  *   stepFiguresOf(stored, { settings, bands, fixed }) → { beforeTax, monthAfterTax }
  *     the two figures of one stored step: what the simple view's spend page draws for the rows as typed, and what
  *     incomeStepsOf gives for the rows as saved (the same function, so a step says one figure until it is changed)
@@ -35,7 +35,7 @@
  *
  * Pure (the settings are read once, by PlanReading, on ctx.now).
  */
-import { takenOfTarget, taxFreeShareOf, yearTakenOf, takesAsDrawn } from '../services/BeforeTax.js';
+import { takenOfTarget, taxFreeShareOf, yearTakenOf } from '../services/BeforeTax.js';
 
 export { yearTakenOf };
 import { bandsOf, netOf, safeTiming } from '../answers/plan/about.js';
@@ -116,8 +116,8 @@ export function incomeStepsOf(plan, ctx = {}) {
     let fixed = 0;
     if (ageNow != null && s.fromAge != null) { try { fixed = guaranteedAtYear(ss, timing, ageNow, Math.max(0, s.fromAge - ageNow), now); } catch { fixed = 0; } }
     const f = stepFiguresOf(s.amount, { settings, bands, fixed });
-    // (ruling Z1b) what a way that draws takes for this step: a page that sets the ways side by side reads each its own
-    const drawn = takesAsDrawn(settings.strategyId) ? f.beforeTax : takenOfTarget(s.amount, { ...settings, strategyId: 'pots-and-valves' }, { fixed, bands });
+    // (F1b) one rule for every way: what a way that draws takes is what a way that buys takes
+    const drawn = f.beforeTax;
     const taxYear = s.taxYear || (ageNow != null && s.fromAge != null && num(timing.firstTaxYear) ? taxYearLabel(timing.firstTaxYear + (s.fromAge - ageNow)) : null);
     return { fromAge: s.fromAge, stored: s.amount, beforeTax: f.beforeTax, drawn, monthAfterTax: f.monthAfterTax, taxYear, decline: s.decline, glideToNext: s.glideToNext };
   });
@@ -125,11 +125,12 @@ export function incomeStepsOf(plan, ctx = {}) {
 }
 
 /**
- * (ruling Z1b) A step of incomeStepsOf a year before tax as a given way takes it: a way that draws (BeforeTax.takesAsDrawn)
- * the figure it draws, a way that buys its income the figure held. For pages that set the ways side by side (the full
- * view's Strategies panels); the plan's own way gives the step's own beforeTax. null with no step.
+ * A step of incomeStepsOf a year before tax as a given way takes it, for pages that set the ways side by side (the full
+ * view's Strategies panels). (F1b) One figure for every way: the plan's tax-free cash choice decides what is taken, and a
+ * way that buys its income buys that (stressTest.planFromSettings takenForBought). null with no step.
  */
 export function stepBeforeTaxFor(step, strategyId) {
+  void strategyId;
   if (!step) return null;
-  return takesAsDrawn(strategyId) ? (step.drawn != null ? step.drawn : step.beforeTax) : step.stored;
+  return step.beforeTax;
 }

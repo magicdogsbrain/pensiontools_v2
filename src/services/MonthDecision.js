@@ -36,6 +36,7 @@ import { spendingSmileFactor } from './SpendingModel.js';
 import { effectiveStressSettings } from './PlanReading.js';
 import { decisionSettingsAsRead } from './DraftDecision.js';
 import { strategyOverlayOf, ladderFromDocument, ladderFromPlan, CONTRACT_IDS, monthDayOf } from './DecisionOverlay.js';
+import { ladderMonthContextOf } from '../reading/planPrices.js';
 import { cadenceMonths, cadenceOf } from './DrawCadence.js';
 import { nextMoneyIn } from '../answers/plan/held.js';
 import { beforeOf, closedAtOf, BEFORE_KINDS } from './PlanClosed.js';
@@ -206,8 +207,10 @@ export function decideMonth(I, ym, pots, { history = I.history, taxYears = I.tax
   try {
     // the one ladder overlay (step F5, lead4.md D17): the plan document's ladder; a ladder plan with no document yet, the
     // ladder its own run would buy (draftLadder, when the caller has that run: the full view's)
-    let ladder = I.contract ? ladderFromDocument(I.plan.planDocument, I.stressSettings, ym, I.now, history) : null;
-    if (I.contract && !ladder && typeof draftLadder === 'function') ladder = ladderFromPlan(draftLadder(), I.stressSettings, ym, I.now, history, I.settings && I.settings.lockedAt);
+    // (F1b) the plan's month in this tax year's money with its labels (src/reading/planPrices.js), the Review's own reader
+    let month = null; if (I.contract) { try { const ty = getTaxYearFromDate(ym); month = ladderMonthContextOf({ ...I.plan, decisionTool: { ...(I.plan.decisionTool || {}), taxYears, history } }, 2000 + parseInt(ty.slice(0, 2), 10)); } catch { month = null; } }
+    let ladder = I.contract ? ladderFromDocument(I.plan.planDocument, I.stressSettings, ym, I.now, history, month) : null;
+    if (I.contract && !ladder && typeof draftLadder === 'function') ladder = ladderFromPlan(draftLadder(), I.stressSettings, ym, I.now, history, I.settings && I.settings.lockedAt, month);
     // the next money into the pension (7.12.0 round 3): from "Your plan's mix"'s one dated reading, as the full view reads it
     let nextIn = null; if (ladder && I.plan) { try { nextIn = nextMoneyIn(I.plan, { today: monthDayOf(ym, I.now) }); } catch { nextIn = null; } }
     d.strategyOverlay = strategyOverlayOf(d, ym, { strategy: I.strategy, stressSettings: I.stressSettings, name: STRATEGY_NAME[I.strategy.id] || I.strategy.id, ladder, nextIn, byKind: heldKinds });

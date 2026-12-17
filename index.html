@@ -4218,7 +4218,7 @@
 
     // Simulation access for optimisation — THROUGH the strategy registry (Phase B rule:
     // no tool reaches around the interface). The optimiser runs the plan's own strategy.
-    import { getStrategy } from './src/strategies/registry.js'; import { monthReadingOf } from './src/reading/month.js'; import { strategyOf as planStrategyOf } from './src/storage/ScenarioRepository.js';   // this month, the one gatherer both views use (step F5, lead4.md D17)
+    import { getStrategy } from './src/strategies/registry.js'; import { monthReadingOf } from './src/reading/month.js'; import { ladderMonthContextOf } from './src/reading/planPrices.js'; import { strategyOf as planStrategyOf } from './src/storage/ScenarioRepository.js';   // this month, the one gatherer both views use (step F5, lead4.md D17)
     import { tagPortfolio, allocationFromTags, mixFromFunds } from './src/services/PortfolioTagger.js';   // the mix a funds list makes, lifted pure (6.41.0)
     import { searchFunds as searchFundsIn } from './src/services/FundCatalogue.js';   // the fuzzy fund search, lifted pure (6.41.0)
     import { documentRunOf, lockWrite, unlockWrite, documentWrite, lockReadingOf, LOCK_REFUSALS } from './src/ui/lockWrite.js'; import { momentOf } from './src/reading/clock.js';   // the one lock and unlock (step F5, lead4.md D18); stamped with the moment
@@ -7835,7 +7835,10 @@
           if (!shown.plan) return null;
           planState.ladderPos = { key, plan: shown.plan, source: shown.source };
         }
+        // (F1b) the month in this tax year's money with its labels (src/reading/planPrices.js), as the Review and the month say it
+        let month = null; try { const sc = await getActiveScenarioAsync(); month = sc ? ladderMonthContextOf(sc, taxYearOf(today)) : null; } catch (e) { month = null; }
         return ladderPosition(planState.ladderPos.plan, {
+          ...(month ? { month } : {}),
           today, potsDay: potsDayOf(settings, { lockedAt: locked ? locked.doc.lockedAt : ((await getDecisionSettingsAsync().catch(() => ({}))) || {}).lockedAt, now: todayOf() }),   // a first year begun before the pots' day: over twelve months (6.51.0)
           cashBalance: extra && extra.cashBalance != null ? extra.cashBalance : null,
           drawnThisYear: extra && extra.drawnThisYear != null ? extra.drawnThisYear : null, records: await getHistoryAsync({ sortDesc: false, limit: 500 }).catch(() => []),   // with nothing typed, the months recorded this tax year (7.12.0)
@@ -7877,11 +7880,11 @@
         + '<div class="row-flex" style="gap:18px;flex-wrap:wrap;align-items:flex-start;">'
         + '<div><div class="hint">Income step this year</div><div style="font-size:20px;font-weight:600;">' + g(lp.gross) + '</div>'
         + '<div class="hint">' + (lp.statePension > 0 ? 'State Pension ' + g(lp.statePension) + (lp.source === 'cash' ? ' + the plan’s cash years ' : ' + ladder ') + g(lp.fromLadder) + (lp.months < 12 ? ' in its ' + lp.months + ' months to March ' + (lp.taxYear + 1) : '') : (lp.source === 'cash' ? 'all from the plan’s cash years' : 'all from the ladder')) + '</div></div>'
-        + '<div><div class="hint">The plan pays</div><div style="font-size:20px;font-weight:600;color:var(--accent);">' + g(lp.monthly) + ' / month</div>'
+        + '<div><div class="hint">The plan pays, before tax from your pension</div><div style="font-size:20px;font-weight:600;color:var(--accent);">' + g(lp.monthlyNow != null ? lp.monthlyNow : lp.monthly) + ' / month</div>'
         + '<div class="hint">for the ' + lp.monthsLeft + ' month' + (lp.monthsLeft === 1 ? '' : 's') + ' to 5 April ' + (lp.taxYear + 1) + '</div></div>'
         + '<div><div class="hint">Paid by</div><div style="font-size:14px;">' + src + '</div></div>'
         + '</div>';
-      h += '<p class="hint" style="margin-top:8px;">Figures are in today\'s money' + (lp.source === 'cash' ? '.' : ' — scale by the RPI uplift the rung actually paid.') + '</p>' + (why ? '<p class="hint" id="ladSetUpWhy" style="margin-top:4px;">' + budEsc(why) + '</p>' : '');
+      h += '<p class="hint" style="margin-top:8px;">' + (lp.prices && Math.abs(lp.prices - 1) > 0.0005 ? 'What the plan pays is in ' + budEsc(lp.taxYearLabel) + '\'s money, the plan\'s figures raised with prices since they were set; the income step is in the plan\'s own prices.' : 'Figures are in the plan\'s own prices.') + (lp.source === 'cash' ? '' : ' A gilt pays what its rung was bought for, raised by the RPI uplift it actually paid.') + '</p>' + (why ? '<p class="hint" id="ladSetUpWhy" style="margin-top:4px;">' + budEsc(why) + '</p>' : '');
       if (lp.next) {
         h += '<p style="font-size:14px;margin-top:8px;"><strong>Next rung:</strong> an index-linked gilt maturing in ' + new Date(lp.next.matures).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
           + ' — about ' + g(lp.next.pays) + ' for ' + budEsc((lp.next.taxYears || []).map((Y) => Y + '/' + String(Y + 1).slice(2)).join(' + '))

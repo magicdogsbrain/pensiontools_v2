@@ -25,6 +25,8 @@ import { taxYearStartOf } from '../services/PlanTiming.js';
 import { spIn, otherIn, monthsOf, needAtK, paidYearOf } from '../services/PaidYear.js';
 import { spPaidBefore, ladderAsSeenFromToday } from '../services/PlanFromToday.js';
 import { grossToNet, netToGross } from '../services/TaxCalculator.js';
+import { takenBeforeTax } from '../services/BeforeTax.js';
+import { taxFreeFractionOf, LUMP_SUM_ALLOWANCE } from '../services/FlexibleAccess.js';
 import { cashCostFactor, buildGiltLadder, ladderWealthByYear } from './GiltLadderPlan.js';
 import { isYield, ladderYieldsOf } from '../services/LadderYield.js';
 import { chargesPctOf, monthlyCostFactor } from '../services/Charges.js';
@@ -157,7 +159,7 @@ export function planFromSettings(settings, cfg, { essentialsAnnual, startAge, no
     : windfallUse ? windfallUse.carryByYear : null;
   const stopLives = stopLivesOf(settings);
   const pnvLock = cfg.pensionLockedMonths === undefined ? pensionLockOf(settings, { now, fromTaxYear: timing.firstTaxYear + lived, pensionPot: pensionPotOf(cfg) }) : null;
-  return {
+  const out = {
     pot, isa: closedPay ? closedPay.left : isa, targetAnnual: target,
     otherIncomeByYear, extraNeedByYear, needByYear, rawSchedule, windfallByYear,
     windfallCarryByYear: carryByYear,   // unspent windfall (and ISA set aside for a closed year) parked at each year end (bought strategies only)
@@ -205,6 +207,39 @@ export function planFromSettings(settings, cfg, { essentialsAnnual, startAge, no
     ...(stopLives ? { stopLives } : {}),
     ...(now ? { now } : {})   // only when injected: the plan object is otherwise byte-identical to before
   };
+  return takenForBought(out, cfg, lived);
+}
+
+/**
+ * (F1b) ONE rule for how a withdrawal is taxed, whatever the way: the plan's own tax-free cash choice (FlexibleAccess
+ * taxFreeFractionOf on the run's config: its access method, its phased years). Pots & Valves and Buckets in order draw
+ * from the pension what planDrawdown works out for the year's income after tax (SimulationEngine). The ways that buy their
+ * income read `targetSchedule` (net of the other income: PaidYear.js); until now they bought it as held, counted as if
+ * every pound were taxed, so with a quarter of each payment tax-free they bought more than the plan's income after tax
+ * while the Decision tool took their payments a quarter tax-free. Here their schedule is the year as TAKEN
+ * (BeforeTax.takenBeforeTax on the plan's bands, the State Pension and other income in the year counted as they come), so
+ * every way pays the one figure before tax that gives the plan's income after tax. The tax-free part stops once it would
+ * pass the Lump Sum Allowance, as the month's own rule does. `heldSchedule` keeps the figure as held, `taxFreeShare` the run's
+ * first year's share (a page reading a saved run, whose `pnvCfg` is not kept, reads it). With no tax-free share the plan
+ * object is returned as it was.
+ */
+function takenForBought(p, cfg, lived) {
+  const sched = Array.isArray(p.targetSchedule) && p.targetSchedule.length ? p.targetSchedule : null;
+  if (!sched || !cfg || !(taxFreeFractionOf(cfg, [], lived) > 0 || taxFreeFractionOf(cfg, [], lived + 1) > 0)) return p;
+  const bands = { pa: cfg.pa, brl: cfg.brl, hrl: cfg.hrl };
+  let used = 0;
+  const taken = sched.map((rate, y) => {
+    const v = +rate || 0;
+    const f = used < LUMP_SUM_ALLOWANCE ? taxFreeFractionOf(cfg, [], lived + y) : 0;
+    if (!(f > 0) || !(v > 0)) return v;
+    const m = monthsOf(p, y) / 12;
+    const other = (p.otherIncomeByYear && +p.otherIncomeByYear[y]) || 0;
+    const sp = m > 0 ? spIn(p, y) / m : 0;
+    const t = takenBeforeTax(v + other, { taxFreeFraction: f, fixed: other + sp, ...bands });
+    used += f * Math.max(0, t - other - sp) * m;
+    return Math.max(0, t - other);
+  });
+  return { ...p, targetSchedule: taken, heldSchedule: sched, taxFreeShare: taxFreeFractionOf(cfg, [], lived) };
 }
 
 /**

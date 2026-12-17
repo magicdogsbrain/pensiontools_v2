@@ -1,4 +1,7 @@
 /**
+ * (F1b) One figure for every way: a way that buys its income buys the year as taken, so stepBeforeTaxFor gives the step's
+ * own figure (£22,455 below) for every way. The rest of this note is ruling Z1b's, as it was:
+ *
  * Ruling Z1b: the full view's Decision report header and the Strategies page's dashed "your first step" line read the one
  * income reader, per way: what a way that draws takes before tax, the figure held for a way that buys its income.
  *
@@ -18,10 +21,10 @@ import { FIXTURES, PARITY_DAY } from '../../e2e/parity/fixtures/plans.js';
 const step = { fromAge: 60, stored: 23858, drawn: 22455, beforeTax: 22455, monthAfterTax: 1800 };
 
 describe('a step said per way', () => {
-  it('a way that draws: £22,455; a way that buys: £23,858', () => {
+  it('every way: £22,455 (F1b; a way that buys said £23,858 before)', () => {
     expect(stepBeforeTaxFor(step, 'pots-and-valves')).toBe(22455);
     expect(stepBeforeTaxFor(step, 'buckets-in-order')).toBe(22455);
-    expect(stepBeforeTaxFor(step, 'full-il-gilt')).toBe(23858);
+    expect(stepBeforeTaxFor(step, 'full-il-gilt')).toBe(22455);
     expect(stepBeforeTaxFor(null, 'full-il-gilt')).toBe(null);
   });
   it('on a plan, the plan\'s own way gives the reader\'s own figure', () => {
@@ -30,8 +33,8 @@ describe('a step said per way', () => {
     plan.stressTool.settings.accessMethod = 'ufpls';
     const st = incomeStepsOf(plan, contextFor(plan, { today: PARITY_DAY, plans })).steps[0];
     expect(stepBeforeTaxFor(st, 'full-il-gilt')).toBe(st.beforeTax);
-    expect(stepBeforeTaxFor(st, 'full-il-gilt')).toBe(st.stored);
-    expect(stepBeforeTaxFor(st, 'pots-and-valves')).toBeLessThan(st.stored);
+    expect(stepBeforeTaxFor(st, 'full-il-gilt')).toBeLessThan(st.stored);
+    expect(stepBeforeTaxFor(st, 'pots-and-valves')).toBe(st.beforeTax);
   });
 });
 

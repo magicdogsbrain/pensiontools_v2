@@ -32,6 +32,7 @@ import { isLockedSettings } from './LockedPlanGuard.js';
 import { deriveStage } from './LifeStage.js';
 import { whereAmI, buildTargetMix, CONTRACT_STRATEGIES, potsAsRecorded, measureDocOf } from './PlanDocument.js';
 import { documentLadder, ladderPosition, startsOnOf } from './LadderPosition.js';
+import { ladderMonthContextOf } from '../reading/planPrices.js';
 import { targetHoldings, diffHoldings, progress, yearNeedsOf } from './TransitionPlanner.js';
 import { normaliseHoldings } from './HoldingsRecord.js';
 import { potsAsOfFor, withoutPotsAsOf, lockedPotsAsOf, potsDayOf } from './PlanFromToday.js';
@@ -476,7 +477,9 @@ export function whereAmIInputs(scenario, { now = new Date() } = {}) {
     // a first year begun before the pots' day is paid over twelve months from it, as the planner's reading does (6.51.0)
     const potsDay = potsDayOf({ potsAsOf: lockedPotsAsOf(sc) }, { lockedAt: doc.lockedAt || null, now });
     // year 0 pays for the months it has: from the month work stops (startsOnOf, the document's timing)
-    ladderPos = plan ? ladderPosition(plan, { today: now, potsDay, records: history, startsOn: startsOnOf(doc.timing) }) : null;   // the months recorded this tax year (7.12.0)
+    // (F1b) the month in this tax year's money with its labels (src/reading/planPrices.js), as the Decision tool says it
+    let month = null; try { month = ladderMonthContextOf(sc, now.getMonth() >= 3 && !(now.getMonth() === 3 && now.getDate() < 6) ? now.getFullYear() : now.getFullYear() - 1); } catch { month = null; }
+    ladderPos = plan ? ladderPosition(plan, { today: now, potsDay, records: history, startsOn: startsOnOf(doc.timing), ...(month ? { month } : {}) }) : null;   // the months recorded this tax year (7.12.0)
   }
   const accHistory = doc && doc.accumulation && Array.isArray(sc.accumulationTool && sc.accumulationTool.history) ? sc.accumulationTool.history : [];
   const holdings = normaliseHoldings(sc.holdings);

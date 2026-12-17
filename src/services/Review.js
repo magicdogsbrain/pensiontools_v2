@@ -22,6 +22,7 @@ import { historyAscending, planStage, whereAmIFor, potsAsRecordedFor } from './P
 import { deriveTiming, taxYearLabel, taxYearStartOf, earlyPensionDrawOf } from './PlanTiming.js';
 import { potEntriesOf, potMoveOf, betweenOf, pricesBetween, comingUpOf, recordMonthsOf } from './WhatsChanged.js';
 import { DECISION_ASSUMED_CPI } from './InflationModel.js';
+import { pricesForTaxYear, planPricesOf } from '../reading/planPrices.js';
 import { LUMP_SUM_ALLOWANCE } from './FlexibleAccess.js';
 import { incomeStepsOf } from '../reading/income.js';
 import { statePensionOf } from '../reading/statePension.js';
@@ -258,21 +259,16 @@ function yearMoneyOf(plan, ty, { stored, bands, firstTaxYear }) {
 }
 
 /**
- * (7.30.0, lifted from yearMoneyOf) How much prices have risen from the plan's first tax year to tax year `taxYear`: the
- * price rise entered for each tax year since the first (the plan's assumption where none was entered), multiplied. The
- * plan's steps, and its engine runs, are in the prices of its first year; a sum in this tax year's money divided by this is
- * in the plan's money. 1 for the first year itself; null when either year is not known.
+ * (7.30.0, lifted from yearMoneyOf) How much prices have risen from the prices the plan's figures are in to tax year
+ * `taxYear`. (F1b) The one reader of it (src/reading/planPrices.js pricesForTaxYear): the plan's figures are in the prices of
+ * April of its first tax year, or of the month it was locked when it was locked in a later plan year (its plan document
+ * says so: "at <month> prices"), and a tax year's payments in that tax year's prices, the chain the Decision tool compounds.
+ * A sum in this tax year's money divided by this is in the plan's money. 1 for the first year itself; null when either
+ * year is not known.
  */
 export function pricesSinceFirstYearOf(plan, { taxYear, firstTaxYear } = {}) {
   if (!Number.isFinite(+taxYear) || !Number.isFinite(+firstTaxYear) || taxYear == null || firstTaxYear == null) return null;
-  const T = plan && plan.decisionTool && isObj(plan.decisionTool.taxYears) ? plan.decisionTool.taxYears : {};
-  let factor = 1;
-  for (let y = +firstTaxYear + 1; y <= +taxYear; y++) {
-    const key = String(y % 100).padStart(2, '0') + '/' + String((y + 1) % 100).padStart(2, '0');
-    const c = num(T[key] && T[key].cpi);
-    factor *= 1 + (c != null && c > 0 ? c : DECISION_ASSUMED_CPI);
-  }
-  return factor;
+  return pricesForTaxYear(plan, +taxYear, { firstTaxYear: +firstTaxYear });
 }
 
 /**
@@ -506,6 +502,8 @@ export function reviewBaseOf(plan, ctx, { settings = null, saver = null, strateg
     today, phase, stageKey: stage.key, locked, strategyId: s.strategyId || 'pots-and-valves', strategyName,
     ageNow, endAge, firstTaxYear: timing ? num(timing.firstTaxYear) : null,
     firstTaxYearLabel: timing && num(timing.firstTaxYear) != null ? taxYearLabel(num(timing.firstTaxYear)) : null,
+    // (F1b) the prices the plan's figures are in, in the words every page says them (src/reading/planPrices.js)
+    pricesWords: safe(() => { const pp = planPricesOf(plan, { firstTaxYear: timing ? num(timing.firstTaxYear) : null }); return pp ? pp.words : null; }, null),
     hasRecords: history.length > 0,
     figures, band, taken,
     saver: phase === 'saving' ? { monthly: saver && num(saver.total), employer: saver && num(saver.employer), path: saverPath } : null,

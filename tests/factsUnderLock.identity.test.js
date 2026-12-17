@@ -12,6 +12,7 @@
  * (written by this file with UPDATE_FACTS_BEFORE=1 on that tree). Each plan that moves is named in MOVED with why.
  * Every person and figure is made up.
  */
+import * as F1B from './helpers/oneFigureMoves.js';
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -134,6 +135,8 @@ F_MOVES.push([F5, 'review', ['corpus 12-lumpy-db-gia.json', 'stored saved-list.j
 const F6 = 'the final-salary pension is said with its age, and as paid since then once its year has begun';
 F_MOVES.push([F6, 'timeline', ['walk households-a.json finalsalary 0', 'walk households-a.json home 0']]);
 F_MOVES.push([F6, 'review', ['walk households-a.json finalsalary 0', 'walk households-a.json home 0']]);
+// (F1b) the income step names the prices it is in, in the same words on every page
+F_MOVES.push([F1B.PRICES, 'review', F1B.PRICES_ALL]);
 function movedOf() {
   const out = Object.fromEntries(Object.entries(MOVED_BEFORE).map(([k, v]) => [k, { ...v }]));
   for (const [why, key, names] of F_MOVES) for (const n of names) { out[n] = out[n] || {}; out[n][key] = out[n][key] ? out[n][key] + '; and ' + why : why; }

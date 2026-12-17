@@ -13,6 +13,7 @@
  * this file with UPDATE_7262_BEFORE=1 on that release's tree). Each plan that moves is named in MOVED with why.
  * Every person and figure is made up.
  */
+import * as F1B from './helpers/oneFigureMoves.js';
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -115,7 +116,7 @@ const BEFORE = read(FIXTURE);
 const FIT = 'the lock\'s refusal on a gilt ladder: the plan draws from now, so it says "Your pension (and ISA) come(s) to", not "when you stop", and "comes" for the pension alone';
 const CANNOT = 'futures whose pots when work stops cannot buy the ladder: said as short from the start, apart from the rest, never as "lasted 0 years on average" or "a fall in markets in the early years"';
 const BOTH = { 'ladder.shortWords': CANNOT, 'ladder.why': CANNOT };
-export const MOVED = Object.freeze({
+const MOVED_BEFORE_F1B = ({
   'corpus 01-fresh-default.json': { 'ladder.fit': FIT },
   'walk households-a.json home 1': { 'ladder.fit': FIT },
   'walk households-a.json apart 1': BOTH,
@@ -127,6 +128,9 @@ export const MOVED = Object.freeze({
   'walk households-b.json large 1': BOTH,
   'walk savers.json large3 0': BOTH
 });
+
+// (F1b) a quarter of each payment tax-free: the ladder buys the smaller withdrawal, so it costs less and more is left over
+export const MOVED = Object.freeze(F1B.nameMoves({ ...MOVED_BEFORE_F1B }, F1B.TAX_FREE, ['ladder.lasts'], F1B.TAX_FREE_LASTS));
 
 describe('the corpus', () => {
   it('every plan here was read on 7.26.1 too', () => { expect(Object.keys(BEFORE).sort()).toEqual(CASES.map((c) => c.name).sort()); });

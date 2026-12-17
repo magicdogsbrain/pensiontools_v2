@@ -55,7 +55,7 @@ describe('the month\'s figure with the months recorded', () => {
     expect(lp.drawnThisYear).toBe(5000);
     expect(lp.monthsLeft).toBe(10);
     expect(lp.monthly).toBe(2500);
-    expect(lp.instruction).toContain('£2,500 a month for the 10 months to 5 April 2027');
+    expect(lp.instruction).toContain('£2,500 a month before tax from your pension, for the 10 months to 5 April 2027');
   });
   it('29 May with April recorded, and 30 April with nothing recorded: £2,500', () => {
     expect(ladderPosition(plan, { today: day('2026-05-29'), records }).monthly).toBe(2500);
@@ -73,6 +73,6 @@ describe('the month\'s figure with the months recorded', () => {
     const sc = { planDocument: { lockedAt: '2026-04-10', strategy: { id: 'full-il-gilt', contract: true, r: { plan } } }, decisionTool: { history: records } };
     const { ladderPos } = whereAmIInputs(sc, { now: day('2026-06-20') });
     expect(ladderPos.monthly).toBe(2500);
-    expect(ladderPos.instruction).toContain('£2,500 a month for the 10 months');
+    expect(ladderPos.instruction).toContain('£2,500 a month before tax from your pension, for the 10 months');
   });
 });

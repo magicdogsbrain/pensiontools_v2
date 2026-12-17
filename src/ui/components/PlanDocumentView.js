@@ -24,7 +24,6 @@ import { pensionFromWords } from '../../reading/money.js';
 import { potsFromWords } from '../../reading/potsFrom.js';
 import { LABELS } from '../../reading/labels.js';
 import { yearTakenOf } from '../../reading/income.js';
-import { takesAsDrawn } from '../../services/BeforeTax.js';
 import { monthsOf } from '../../services/PaidYear.js';
 import { potsAsOfWords, startedAtLock, pricedWholeFirstYear } from '../../reading/drawingToday.js';
 import { pricedWords, pricedTableWords } from '../../reading/lockFromToday.js';
@@ -230,8 +229,9 @@ export function planDocumentHtml(doc, r = {}) {
     // each year's income before tax as it is taken (ruling Z1, src/reading/income.js yearTakenOf): the record's own figure
     // (held as the engines read it, every pound taxed) converted as it is drawn, with the record's plan, bands and the
     // plan's tax-free share (`r.taxFreeShare`); a version without the share (archived) says the figure as locked, labelled so
-    // (a way that buys its income pays the figure as held: that is what is taken, BeforeTax.takesAsDrawn)
-    const share = r.taxFreeShare == null || !Number.isFinite(+r.taxFreeShare) ? null : takesAsDrawn(d.strategy && d.strategy.id) ? +r.taxFreeShare : 0;
+    // (F1b) the same for every way: the row's figure is the plan's need as held (PlanDocument buildTimeline: needByYear), and
+    // a way that buys its income buys it as taken, so it is converted for every way alike
+    const share = r.taxFreeShare == null || !Number.isFinite(+r.taxFreeShare) ? null : +r.taxFreeShare;
     const P = (d.strategy && d.strategy.p) || null, lived = P && +P.yearOffset > 0 ? +P.yearOffset : 0;
     const grossOf = (x) => { const k = x.y - lived; return share == null ? x.gross : Math.round(yearTakenOf(x.gross, { p: k < 0 ? null : P, k: Math.max(0, k), share, bands: d.assumptions, fixed: (+x.sp || 0) + (+x.other || 0) })); };
     const head = ['Plan year', 'Tax year', 'Age', share == null ? 'Income as locked (every pound counted as taxed)' : 'Income before tax', 'State Pension', 'Other / DB', ...(anyLumpUse ? ['From a lump sum'] : []), anyContract ? 'By contract' : 'From the pot', 'From the market'];

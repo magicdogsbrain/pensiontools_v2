@@ -14,6 +14,7 @@
  * new on every plan whose way reports it, and tests/heldIsTheAnswer.test.js holds it to the pound.
  * Every person and figure is made up.
  */
+import * as F1B from './helpers/oneFigureMoves.js';
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -160,6 +161,9 @@ if (process.env.UPDATE_HELD_BEFORE === '1') {
       'corpus 13-stopped-drawing-since.json', 'corpus 18-moved-to-new-plan.json', 'corpus 19-back-to-work.json', 'corpus 20-locked-start-after-stop.json',
       'stored closed.json', 'stored locked-before-charges.json', 'stored locked-ladder-before-kept-yield.json', 'stored locked-with-months.json',
       'walk households-a.json locked 0', 'walk households-b.json ladder 1']);
+
+  // (F1b) the income step names the prices it is in, in the same words on every page
+  nameMove(F1B.PRICES, 'review', F1B.PRICES_ALL);
 
   describe('a plan whose test today is not on what is held reads exactly as 7.31.0 read it', () => {
     for (const c of CASES) {

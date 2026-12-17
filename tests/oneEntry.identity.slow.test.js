@@ -60,6 +60,7 @@ const digestsOf = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k
 const PAID_AHEAD = 'its newest record was made with “this month’s payment has already been made”: the cash its plan holds for this tax year’s months is counted for the months from that record’s month (three, not four), as the test counts them';
 /** Moved again by the round after this one (the form and what you take): proven there, plan by plan (tests/formTake.identity.slow.test.js). */
 const CASH_WORDS = 'the round after this one: how it was counted says “the years before your first gilt pays, which your plan set cash aside for”, where it said “the years your plan pays from its cash”';
+const LIST_WORTH_738 = '(7.38.0) the ladder years her list holds are worth what its gilts are worth today, so a sale on a fall sells them for that: what is left at the end and how short a future that sold falls (tests/lumpAndLeft.identity.slow.test.js)';
 export const MOVES = Object.freeze({
   'corpus 03-gilt-ladder-locked.json': { review: CASH_WORDS },
   'corpus 13-stopped-drawing-since.json': { review: CASH_WORDS },
@@ -67,7 +68,7 @@ export const MOVES = Object.freeze({
   'walk households-b.json ladder 1': { review: CASH_WORDS },
   'pat without the list': { review: PAID_AHEAD },
   'pat with the list': { review: PAID_AHEAD, ladder: 'the round after this one: a gilt ending before the first rung year is said to count “after the years before your first gilt pays”' },
-  kim: { review: PAID_AHEAD + '; and “At your record for November 2026” reads that record with no list (the list was saved after it), so the short gilt in its cash is counted once' }
+  kim: { stress: LIST_WORTH_738, lead: LIST_WORTH_738, fromHere: LIST_WORTH_738, review: PAID_AHEAD + '; ' + LIST_WORTH_738 + '; and “At your record for November 2026” reads that record with no list (the list was saved after it), so the short gilt in its cash is counted once' }
 });
 
 if (process.env.UPDATE_ONE_ENTRY_BEFORE === '1') {

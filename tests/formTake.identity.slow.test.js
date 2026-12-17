@@ -55,6 +55,7 @@ const digestsOf = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k
 /** The readings that move, by plan, each with why. */
 const CASH_WORDS = 'how it was counted says “the years before your first gilt pays, which your plan set cash aside for”, where it said “the years your plan pays from its cash”';
 const LIST_WORDS = 'a short gilt on the list is “counted with your cash for the years before your first gilt pays”, where it said “for the cash years”';
+const LIST_WORTH_738 = '(7.38.0) the ladder years her list holds are worth what its gilts are worth today, so a sale on a fall sells them for that: what is left at the end and how short a future that sold falls (tests/lumpAndLeft.identity.slow.test.js)';
 export const MOVES = Object.freeze({
   'corpus 03-gilt-ladder-locked.json': { review: CASH_WORDS },
   'corpus 13-stopped-drawing-since.json': { review: CASH_WORDS },
@@ -62,7 +63,7 @@ export const MOVES = Object.freeze({
   'walk households-b.json ladder 1': { review: CASH_WORDS },
   'pat without the list': { review: CASH_WORDS },
   'pat with the list': { review: CASH_WORDS + '; ' + LIST_WORDS + '; the first rung year “your plan set cash aside for the years before it”', ladder: 'a gilt ending before the first rung year: “what it repays counts from this year, after the years before your first gilt pays”' },
-  kim: { review: CASH_WORDS + '; ' + LIST_WORDS },
+  kim: { stress: LIST_WORTH_738, lead: LIST_WORTH_738, fromHere: LIST_WORTH_738, review: CASH_WORDS + '; ' + LIST_WORDS + '; ' + LIST_WORTH_738 },
   'jo, what she takes kept': { ladder: '(7.37.0) “What you hold, year by year” counts what she takes for the years it covers and the plan’s amounts after, as the count above it does, and its lead says so; its years were the plan’s amounts', review: 'the take kept: the one sentence of the count, then “In this tax year, before tax, your plan sets out £1,750 a month from your pension (£24,000 a year in all, less £3,000 of other income): the row …”' }
 });
 

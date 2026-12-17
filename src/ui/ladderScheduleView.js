@@ -79,26 +79,32 @@ export function ladderRowsOfPlan(plan) {
   });
 }
 
-const paidByWords = (r) => r.kind === 'cash' ? 'Cash set aside'
+const paidByWords = (r, plan = false) => r.kind === 'cash' ? (plan ? 'The plan sets cash aside' : 'Cash set aside')
   : r.kind === 'none' ? 'Not covered'
     : !(r.need > 0) ? 'Nothing needed from the pot'
-      : 'A rung ending by ' + esc(dayWords(r.ends || (r.Y + '-03-31'))) + (r.held ? ' <span class="hint">(no index-linked gilt runs later: held until the year)</span>' : '');
+      : (plan ? 'The plan’s rung, ending by ' : 'A rung ending by ') + esc(dayWords(r.ends || (r.Y + '-03-31'))) + (r.held ? ' <span class="hint">(no index-linked gilt runs later: held until the year)</span>' : '');
+
+/** (holdings as held) The title the plan's own ladder carries wherever what is held is shown beside it, or the test is on it. */
+export const PLAN_LADDER_TITLE = 'Your plan’s ladder, year by year';
+export const PLAN_LADDER_LEAD = 'What your plan sets out: the years it sets cash aside for, and a rung for each later year, costed at one yield. It is the plan’s, not a list of what you hold.';
 
 /**
  * The table for a built ladder. `yields` is the plan's (LadderYield.ladderYieldsOf); a ladder built from one yield is also
  * costed at half a point lower and higher. A ladder locked before 7.15.0 shows its years and costs as locked. `on`: the day
  * the costs were worked out, in words, on a page read later (a plan document): its cost is said on that day, never "today".
  */
-export function ladderScheduleHtml(plan, { yields = null, title = 'Your ladder, year by year', lockedNote = '', on = '' } = {}) {
+export function ladderScheduleHtml(plan, { yields = null, title = 'Your ladder, year by year', lockedNote = '', on = '', planWords = false, planLead = false } = {}) {
   const rows = ladderRowsOfPlan(plan);
   if (!rows.length) return '';
   const fromYield = plan && Number.isFinite(+plan.realYield);
   const y = fromYield ? +plan.realYield : null;
-  let h = '<div class="section-title" style="font-size:13px;margin-top:10px;">' + esc(title) + '</div>';
+  // (holdings as held) `planWords`: the plan's own ladder, said as the plan's, never as what is held
+  let h = '<div class="section-title" style="font-size:13px;margin-top:10px;">' + esc(planWords && title === 'Your ladder, year by year' ? PLAN_LADDER_TITLE : title) + '</div>';
+  if (planLead) h += '<p class="hint" data-plan-ladder-lead="1">' + esc(PLAN_LADDER_LEAD) + '</p>';
   if (lockedNote) h += '<p class="hint">' + lockedNote + '</p>';
   h += '<div class="table-scroll-container"><table><thead><tr><th>Tax year</th><th>Age</th><th>From the pot <span class="hint">(today’s money)</span></th><th>Paid by</th><th>' + (on ? 'Cost on ' + esc(on) : 'Cost today') + '</th></tr></thead><tbody>';
   for (const r of rows) {
-    h += '<tr><td>' + ty(r.Y) + '</td><td>' + esc(r.age) + '</td><td>' + gbp(r.need) + (r.gross - r.need > 1 ? ' <span class="hint">+ State Pension ' + gbp(r.gross - r.need) + '</span>' : '') + '</td><td>' + paidByWords(r) + '</td><td>' + gbp(r.cost) + '</td></tr>';
+    h += '<tr><td>' + ty(r.Y) + '</td><td>' + esc(r.age) + '</td><td>' + gbp(r.need) + (r.gross - r.need > 1 ? ' <span class="hint">+ State Pension ' + gbp(r.gross - r.need) + '</span>' : '') + '</td><td>' + paidByWords(r, planWords) + '</td><td>' + gbp(r.cost) + '</td></tr>';
   }
   // (7.29.0) the total is the ladder's own price (plan.total, the figure every sentence about the ladder says): a ladder priced
   // before 7.15.0 can hold a small sum in its price that no year carries, said on a row of its own so the column adds up

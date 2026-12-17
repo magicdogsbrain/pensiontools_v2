@@ -12,6 +12,7 @@ import { yieldWords, GILTS_IN_ISSUE_URL, discount } from '../services/LadderYiel
 import { yieldFromWords } from './ladderScheduleView.js';
 import { potsFromWords } from '../reading/potsFrom.js';
 import { payInFromWords, payInBasisWords } from '../reading/payInNow.js';
+import { heldYearsHtml } from './heldYearsView.js';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const gbp = (v) => '£' + Math.round(+v || 0).toLocaleString('en-GB');
@@ -238,6 +239,19 @@ function fundingHtml(M, { yields, ladderKind }) {
   return h + '</div>';
 }
 
+/**
+ * (holdings as held) A ladder tested on what is held: the ladder's years are the one table of what pays each year as held
+ * (src/reading/heldYears.js, the Stress tester's too). A year counts as paid only by a listed gilt, money one paid earlier, a
+ * rung typed here, or cash held; the box beside each year is what its rung will pay, as typed (saveFunded).
+ */
+function heldFundingHtml(Y, typed) {
+  let h = '<div class="settings-section" id="mvLadder"><div class="section-title">Your ladder’s years, as you hold them</div>';
+  h += '<p class="hint" style="margin:0 0 8px;">' + esc('A year counts as paid only by a gilt you hold, money one paid earlier, a rung you typed or cash you hold; anything else is paid by selling, as the table says. You can type what a year’s rung will pay to count that for the year instead.') + '</p>';
+  h += heldYearsHtml(Y, { moving: true, typedYears: typed || {} });
+  if (typed && Object.keys(typed).length) h += '<div class="row-flex" style="gap:8px;margin-top:8px;"><button type="button" class="risk-btn" data-on-click="clearFunded()">Clear what I typed</button></div>';
+  return h + '</div>';
+}
+
 function listedHtml(listed) {
   if (!listed) return '';
   return '<div class="settings-section" id="mvList"><div class="section-title">Your saved list of investments</div><p class="hint" style="margin:0 0 8px;">The planner now works by class, not by fund. The list you saved before (' + listed.lines + ' line' + (listed.lines === 1 ? '' : 's') + ') is kept as it was and is no longer shown or changed here; it is read only to fill the mix today when nothing newer says it.</p>'
@@ -252,12 +266,13 @@ export const MOVING_STOPPED_WORDS = 'Work has stopped: your pension by class (sh
  * @param {object} M  MovingByClass.movingOf's reading
  * @param {{ listed?: object|null, yields?: object|null, ladderKind?: string|null, locked?: boolean }} o
  */
-export function movingHtml(M, { listed = null, yields = null, ladderKind = null, locked = false } = {}) {
+export function movingHtml(M, { listed = null, yields = null, ladderKind = null, locked = false, heldYears = null, heldList = null, typed = null } = {}) {
   let h = '<h2 style="margin-top:0;">Moving between mixes</h2>';
   h += '<p class="hint">' + esc(M.stopped ? MOVING_STOPPED_WORDS : 'Your pension by class (shares, bonds, cash, other), your plan’s mix, and the path between them before you stop.') + ' No fund, share or gilt is named: which ones, if any, is your decision.</p>';
   M = { ...M, locked: !!locked };
   const middle = !M.ladderWay ? pathHtml(M) + stepHtml(M) : M.stopped ? ladderStoppedHtml(M) : M.target ? pathHtml(M) + stepHtml(M) : ladderNoTargetHtml(M);
-  h += mixTodayHtml(M, { locked }) + middle + fundingHtml(M, { yields, ladderKind }) + listedHtml(listed);
+  // (holdings as held) on what is held: the ladder's years as held; the list itself in place of the old note about it
+  h += mixTodayHtml(M, { locked }) + middle + (heldYears ? heldFundingHtml(heldYears, typed) : fundingHtml(M, { yields, ladderKind })) + (heldList != null ? heldList : listedHtml(listed));
   return h;
 }
 

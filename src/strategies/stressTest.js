@@ -934,6 +934,31 @@ export function heldReplay(strategyId, p, startYear) {
 }
 
 /**
+ * (holdings as held) One walk AS HELD with prices that only keep pace with inflation (every month's real return nil): the
+ * context the held test counts with (heldLadderCtx), the one walker (runRotationPath), and its per-year report of what each
+ * year drew from each kind (`trace`). No figure of the test is read from it or changed by it: it is the table of what pays each
+ * year, as held (src/reading/heldYears.js). Null when there is nothing held.
+ *   → { years: [{ y, Y, age, months, need, contract, surplus, start, drawn, paid, short }], end, outside0, N, firstTaxYear }
+ */
+export function heldYearsWalk(strategyId, p) {
+  if (!p || !p.held || !AS_HELD_LADDER_WAYS.includes(strategyId)) return null;
+  const base = fullGiltTest(p, {}, { spareRuns: false });
+  if (!base.plan) return null;
+  const H = normaliseHeld(p.held);
+  if (!H) return null;
+  const rotate = strategyId === 'gilt-rotation' || !!H.sale;
+  const { ctx } = heldLadderCtx(base.plan, p, H, { rotate, cutAge: rotationCutAgeOf(p), trigger: (p.params?.rotateTrigger > 0 ? p.params.rotateTrigger : 30) / 100, pensionDraw: normalisePensionDraw(p.pensionDraw) });
+  const months = (ctx.N + 1) * 12 + 2;
+  const flat = new Array(months + 1).fill(1);
+  const own = ctx.held.own.map(() => flat);
+  const trace = [];
+  runRotationPath(flat, 0, ctx, own.length ? own : null, trace);
+  const plan = base.plan;
+  const years = trace.map((t) => { const yr = plan.years[Math.min(t.y, plan.years.length - 1)] || {}; return { ...t, Y: yr.Y, age: yr.age, months: yr.months || 12 }; });
+  return { years, end: trace.end || null, outside0: ctx.held.outside0, start: { ...ctx.held.pots, own: ctx.held.pots.own.reduce((a, v) => a + v, 0) }, N: ctx.N, firstTaxYear: plan.firstTaxYear };
+}
+
+/**
  * Per future, the first run year a pension draw said in pounds (P5) could not be paid in full, within the years it covers:
  * { years: how many run years it covers, futures: how many futures fell short in them, firstYear: per future, or null }.
  * `shorts` are per-future lists of what each year left unpaid (the ladder ways' walker) or, for Pots & Valves and Buckets,

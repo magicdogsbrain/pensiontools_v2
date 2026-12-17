@@ -133,6 +133,7 @@ const HELD_WHY = 'tested from today on what is held: This period now reads the o
  */
 // (7.36.0, not-fixed item 1, held to tests/planMonthOneFigure.test.js and tests/knownList.identity.test.js)
 const MONTH_7360_WHY = 'a gilt ladder with months of this tax year gone by with no record: the Review’s strip says the plan’s month as the year over its twelve payments';
+const LISTED_WHY = 'its own list holds gilts, each now counted for the years it pays';
 const SP_PAID_WHY = 'a State Pension already being paid is said "has been paid since" on the Review’s life line, with the age it started';
 export const MOVES = Object.freeze({
   'alex pots-and-valves': { why: ALEX_WHY, readings: SLEEVE, sleeve: true },
@@ -141,10 +142,10 @@ export const MOVES = Object.freeze({
   'walk households-a.json same 1': { why: ONE_WHY, readings: ['review', 'stress', 'lead', 'fromHere'], one: true },
   'walk households-a.json unmarried 1': { why: ONE_WHY, readings: ['review', 'fromHere'], one: true },
   'walk savers.json onCourse 0': { why: ONE_WHY, readings: ['review', 'fromHere'], one: true },
-  'corpus 03-gilt-ladder-locked.json': { why: HELD_WHY, readings: ['thisPeriod'], held: true },
-  'corpus 13-stopped-drawing-since.json': { why: HELD_WHY + '; ' + MONTH_7360_WHY, readings: ['thisPeriod', 'review'], held: true },
-  'walk households-a.json locked 0': { why: HELD_WHY + '; ' + MONTH_7360_WHY, readings: ['thisPeriod', 'review'], held: true },
-  'walk households-b.json ladder 1': { why: HELD_WHY + '; ' + MONTH_7360_WHY, readings: ['thisPeriod', 'review'], held: true },
+  'corpus 03-gilt-ladder-locked.json': { why: HELD_WHY + '; and (a later change of the same release, held to tests/heldList.identity.slow.test.js) ' + LISTED_WHY, readings: ['thisPeriod', 'review', 'stress', 'opening', 'lead', 'fromHere'], held: true },
+  'corpus 13-stopped-drawing-since.json': { why: HELD_WHY + '; ' + MONTH_7360_WHY + '; and (a later change of the same release, held to tests/heldList.identity.slow.test.js) ' + LISTED_WHY, readings: ['thisPeriod', 'review', 'stress', 'opening', 'lead', 'fromHere'], held: true },
+  'walk households-a.json locked 0': { why: HELD_WHY + '; ' + MONTH_7360_WHY + '; and (a later change of the same release, held to tests/heldList.identity.slow.test.js) ' + LISTED_WHY, readings: ['thisPeriod', 'review', 'stress', 'opening', 'lead', 'fromHere'], held: true },
+  'walk households-b.json ladder 1': { why: HELD_WHY + '; ' + MONTH_7360_WHY + '; and (a later change of the same release, held to tests/heldList.identity.slow.test.js) ' + LISTED_WHY, readings: ['thisPeriod', 'review', 'stress', 'opening', 'lead', 'fromHere'], held: true },
   // moved by a later change of the same release (held to tests/knownList.identity.test.js): the Review's life line
   'walk households-a.json apart 0': { why: SP_PAID_WHY, readings: ['review'] },
   'walk households-a.json unmarried 0': { why: SP_PAID_WHY, readings: ['review'] },

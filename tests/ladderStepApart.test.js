@@ -122,9 +122,9 @@ describe('every page that says the plan’s month from the ladder says the one s
   });
   it('the Review: after “Your plan sets out”', () => {
     const { B, said } = reviewOf(oldLock());
-    // the Review's month is its run from today's figures, which buys the step as taken: £21,082 a year, as the sentence says
-    expect(Math.round(B.planMonthly)).toBe(1757);
-    expect(said).toMatch(/^Your plan sets out £1,757 a month before tax from your pension this tax year; this row takes .*, then your plan’s amounts\. /);
+    // the Review's month is the locked plan's own: its document's ladder's, the figure every other page says, then the sentence
+    expect(Math.round(B.planMonthly)).toBe(1867);   // (7.34.0) the document's ladder's month, as the strip, Monthly Entry and History say it
+    expect(said).toMatch(/^Your plan sets out £1,867 a month before tax from your pension this tax year; this row takes .*, then your plan’s amounts\. /);
     expect(said.endsWith(' ' + SAID)).toBe(true);
   });
   it('History’s Plan vs actual: the line over the table, the row’s month the ladder’s as before', () => {

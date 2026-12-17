@@ -18,7 +18,7 @@ import { heldForTestOf, OTHER_AS_DEFAULT } from '../services/HeldForTest.js';
 import { fromHereOf } from '../services/FromHere.js';
 import { AS_HELD_LADDER_WAYS, prescribedHeldOf } from '../services/AsHeldInput.js';
 import { pricesSinceFirstYearOf } from '../services/Review.js';
-import { planPricesOf, ladderStepApartOf } from '../reading/planPrices.js';
+import { planPricesOf, ladderStepApartOf, ladderMonthOfYear } from '../reading/planPrices.js';
 import { takingNowOf, taxYearOfDay, takingYearsOf, pensionDrawOf } from '../services/TakingNow.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -106,7 +106,10 @@ export function takeBasisOf({ plan = null, settings = null, phase = null, today 
   if (!years.length || !(factor > 0)) return null;
   const y0 = runR.plan.years.find((y) => y && y.Y === thisTaxYear);
   const months = y0 && y0.months > 0 && y0.months < 12 ? y0.months : 12;
-  const planMonthly = y0 && (+y0.need || 0) > 0 ? (+y0.need / months) * factor : null;
+  // (7.34.0) a locked plan's month is its plan document's ladder's (reading/planPrices.js ladderMonthOfYear: the figure Monthly
+  // Entry, the where-you-are strip and History say), so the Review says the same; with no such ladder, the page's own run's
+  let docMonthly = null; try { const m = ladderMonthOfYear(plan, thisTaxYear); docMonthly = m && m.monthly > 0 ? m.monthly : null; } catch { docMonthly = null; }
+  const planMonthly = docMonthly != null ? docMonthly : y0 && (+y0.need || 0) > 0 ? (+y0.need / months) * factor : null;
   const P = pays || {};
   const fill = P.record && Number.isFinite(+P.record.pension) && +P.record.pension > 0 ? String(Math.round(+P.record.pension))
     : P.setUp && Number.isFinite(+P.setUp.pension) && +P.setUp.pension > 0 ? String(Math.round(+P.setUp.pension)) : '';

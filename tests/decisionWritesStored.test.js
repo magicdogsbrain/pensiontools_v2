@@ -93,10 +93,15 @@ describe('a Decision write on a draft stores only the keys given', () => {
   it('the reading after a write is the plan read again: the figure given, and the Stress settings for the rest', async () => {
     await openDraft(undefined);
     const ss = await getStressSettingsAsync();
-    await saveDecisionSettings({ targetSchedule: [1, 2, 3] });
+    expect(ss.ufplsYears == null).toBe(true);
+    await saveDecisionSettings({ ufplsYears: 3, targetSchedule: [1, 2, 3] });
     const read = await getDecisionSettingsAsync();
-    expect(read.targetSchedule).toEqual([1, 2, 3]);
+    expect(read.ufplsYears).toBe(3);
     expect(read.equityMin).toBe(ss.equityMin);
+    // (F1b) the income schedule is the plan's (PlanCommit.seedDecisionFromStress), as every other income setting is: the
+    // write is stored, and the plan reads its own
+    expect(storedPlan().decisionTool.settings.targetSchedule).toEqual([1, 2, 3]);
+    expect(read.targetSchedule).toEqual(ss.targetSchedule);
   });
 
   it('a Stress write with a key given as undefined takes that key out', async () => {

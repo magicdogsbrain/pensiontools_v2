@@ -28,6 +28,7 @@ import { withLadderYield } from '../../../src/reading/ladderYield.js';
 import { oneAnswer } from '../../../src/services/OneAnswer.js';
 import { WAY_IDS } from '../../../src/answers/plan/schema.js';
 import { corpus, entryOf, TODAY, noon } from './_plans.js';
+import * as F1B from '../../helpers/oneFigureMoves.js';
 
 const C = corpus();
 const now = noon(TODAY);
@@ -97,7 +98,13 @@ describe('gate 8b — Try a change equals the planner\'s what-if on every fixtur
         // pinned without it; the verdict below still runs on the copy with it, to the pound
         const { readStated: _mark, ...unmarked } = c;
         made[name][row.id] = { boxes: row.boxes, copy: sha(unmarked) };
-        if (pinned) expect(made[name][row.id], `${name} ${row.id}: the copy Try runs has changed`).toEqual(pinned[name][row.id]);
+        // (F1b, item 2) a What you hold list dated before today is priced from today: the copy says its pots are as of today
+        // (potsAsOf 'today'), so its first year counts the payments left in today's tax year; the boxes are as pinned
+        if (pinned && F1B.PAYMENTS_HELD.includes('corpus ' + name + '.json')) {
+          expect(made[name][row.id].boxes, `${name} ${row.id}: the boxes`).toEqual(pinned[name][row.id].boxes);
+          expect(made[name][row.id].copy, `${name} ${row.id}: moves: ${F1B.PAYMENTS}`).not.toBe(pinned[name][row.id].copy);
+          expect(c.potsAsOf).toBe('today');
+        } else if (pinned) expect(made[name][row.id], `${name} ${row.id}: the copy Try runs has changed`).toEqual(pinned[name][row.id]);
         // the verdict
         const mine = runTry(plan, { today: TODAY, boxes: row.boxes });
         const theirs = plannerTry(c);

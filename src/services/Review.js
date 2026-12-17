@@ -416,6 +416,26 @@ export function comingUpItemsOf(plan, ctx, { settings, timing, steps, sp, ageNow
   return items;
 }
 
+/**
+ * (F2) The next thing in the plan's own life within twelve months, as "Coming up" reads it (its first item that is not a new
+ * tax year, put-away items left out): { kind, on, short } in "In short"'s words, or null. The headline says it when nothing is
+ * due (ui/homeBannerUi.js). Pure.
+ */
+export function nextMilestoneOf(plan, ctx, { settings = null } = {}) {
+  const now = ctx.now;
+  const s = settings || {};
+  const stage = safe(() => planStage(plan, { now }), { key: 'unknown' });
+  const phase = phaseOf(stage.key);
+  if (phase === 'closed' || phase === 'new') return null;
+  const timing = safe(() => deriveTiming(s, now), null);
+  const steps = safe(() => incomeStepsOf(plan, ctx), null);
+  const sp = safe(() => statePensionOf(plan, ctx), null);
+  const ageNow = safe(() => ageToday(plan, { ...ctx, settings: s }), null);
+  const items = safe(() => comingUpOf(comingUpItemsOf(plan, ctx, { settings: s, timing, steps, sp, ageNow, phase }), { today: dayKeyOf(now), dismissed: dismissedOf(plan) }), []);
+  const it = items.find((x) => x.kind !== 'taxYear');
+  return it ? { kind: it.kind, on: it.on, short: comingUpWordsOf(it).short } : null;
+}
+
 /** An item's words: `text` for Coming up, `short` for In short. None is an instruction. */
 export function comingUpWordsOf(it) {
   const Y = String(it.on).slice(0, 4);

@@ -133,8 +133,7 @@ describe('words elsewhere say "on course", not "on track"', () => {
   it('the life stage, the next step and the landing page (the tour is gone, 6.23.0)', () => {
     expect(STAGES.saving.banner.text).toMatch(/on course/);
     expect(STAGES.saving.banner.text).not.toMatch(/on track/);
-    expect(NEXT_STEP_WORDS.savingFromAnswer).toMatch(/on course/);
-    expect(NEXT_STEP_WORDS.savingFromAnswer).not.toMatch(/on track/);
+    for (const w of Object.values(NEXT_STEP_WORDS)) expect(w).not.toMatch(/on track/);
     for (const f of ['src/ui/components/LandingPage.js']) {
       const t = read(f);
       expect(t, f).not.toMatch(/on track/);

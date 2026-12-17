@@ -86,7 +86,8 @@ describe('the classic banner is the new app\'s home, on the whole corpus list, a
     const stage = deriveStage(draft, noon(TODAY));
     // (7.12.0) the next review's month, as the home says it, follows the line when the home names one
     const withReview = (step, id) => { const h = homeOf(entries, id, { today: TODAY }); return { ...step, html: step.html + (h.review && h.review.next ? ' Your next review is ' + h.review.next + '.' : '') }; };
-    expect(homeBannerOf(entries, draft.id, { today: TODAY, stage, budget: {}, stress: {}, decision: {} })).toEqual({ ...withReview(nextStepFor({ stage, budget: {}, stress: {}, decision: {} }), draft.id), dismiss: { kind: 'banner' }, id: null });
+    // (F2) no spending set: the walk-through, its ✕ putting it away for good on the plan
+    expect(homeBannerOf(entries, draft.id, { today: TODAY, stage, budget: {}, stress: {}, decision: {} })).toEqual({ ...withReview(nextStepFor({ stage, budget: {}, stress: {}, decision: {} }), draft.id), dismiss: { kind: 'task', key: 'guide.walkThrough', forGood: true }, id: null });
     const saver = C['05-saver-committed'];
     const st = deriveStage(saver, noon(TODAY));
     const b = homeBannerOf(entries, saver.id, { today: TODAY, stage: st });
@@ -160,7 +161,8 @@ describe('the banner on the page and its ✕', () => {
     const raws = Object.values(C);
     const id = C['02-pnv-draft'].id;
     const p = page();
-    const step = await showHomeBanner(p.win, p.doc, depsFor(raws, id, TODAY));
+    // (F2) the spending set (a budget line), so the chain's next step is not the walk-through
+    const step = await showHomeBanner(p.win, p.doc, depsFor(raws, id, TODAY, { getBudgetAsync: async () => ({ lines: [{ annual: 24000 }] }) }));
     expect(step).toMatchObject({ dismiss: { kind: 'banner' }, id: null });
     expect(p.els.nextStepBanner.style.display).toBe('flex');
     expect(p.x.title).toBe('Hide guidance for this plan');
@@ -170,7 +172,7 @@ describe('the banner on the page and its ✕', () => {
     expect(saved).toEqual([]);
     expect(p.mem.get(DISMISSED_KEY + id)).toBe('1');
     expect(p.els.nextStepBanner.style.display).toBe('none');
-    await showHomeBanner(p.win, p.doc, depsFor(raws, id, TODAY));
+    await showHomeBanner(p.win, p.doc, depsFor(raws, id, TODAY, { getBudgetAsync: async () => ({ lines: [{ annual: 24000 }] }) }));
     expect(p.els.nextStepBanner.style.display).toBe('none');
   });
   it('updateHomeBanner (7.11.0, index.html\'s updateNextStepBanner): the newer-plan banner, then the stage, then the plans are read; a stage that throws still draws the banner, with no stage', async () => {

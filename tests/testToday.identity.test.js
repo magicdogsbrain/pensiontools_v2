@@ -39,6 +39,7 @@ import { boughtBasis } from '../src/answers/plan/boughtRun.js';
 import { planPage } from '../src/answers/plan/read.js';
 import { homeBannerOf } from '../src/ui/homeBannerUi.js';
 import { partYearOf, onlyStopPotMoves, PART_YEAR } from './helpers/partYearMoves.js';
+import { bannerAsBefore } from './helpers/headlineBefore.js';
 
 const NOW = new Date(2026, 11, 11, 12, 0, 0);
 const TODAY = '2026-12-11';
@@ -109,7 +110,8 @@ export async function readingsOf(plan) {
     grid: await safe(() => gridFor(plan, { today: TODAY })),
     bought: await safe(() => boughtBasis(plan, { today: TODAY })),
     page: await safe(() => { const pg = planPage([{ plan }], plan.id, 'plan', { today: TODAY }); return pg.found ? { lockedShort: pg.lockedShort, stageKey: pg.stageKey } : null; }),
-    banner: await safe(() => homeBannerOf([{ plan }], plan.id, { today: TODAY }))
+    // (F2) the walk-through's ✕ now puts it away for good: put back as it was, so the rest of the headline is checked as before
+    banner: await safe(() => bannerAsBefore(homeBannerOf([{ plan }], plan.id, { today: TODAY })))
   };
 }
 

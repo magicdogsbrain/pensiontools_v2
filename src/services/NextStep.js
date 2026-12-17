@@ -11,7 +11,10 @@
  *    keeps that step.
  *  - A plan made from a V7 answer (scenario.fromAnswer): the budget is a guide (our rule, 1 Oct 2026), so it is
  *    never "Start here" and never offered as the target. With no budget yet, a line beside the stage's sentence offers
- *    the walk-through as a guide.
+ *    the walk-through as a guide, until it is put away.
+ *  - (F2) The walk-through is the headline only while the plan's spending is not set (no budget line, no income typed in
+ *    Settings, not made from an answer) and until it is put away for good; a saver whose spending is set gets no stage
+ *    sentence, and the banner says what is next for them (ui/homeBannerUi.js).
  *
  * 7.10.0: the banner shows the plan home's first thing due first (src/ui/homeBannerUi.js, answers/plan/home.js homeOf — one
  * reading for both apps); this chain is what it says when nothing is due. A plan's start is no longer a thing to do (it is
@@ -29,11 +32,6 @@ export const NEXT_STEP_WORDS = Object.freeze({
   stressBtn: 'Open Stress Tester settings',
   decisionText: 'Your target is set and the Stress Tester is ready — when the long-term picture looks right, set up the monthly Decision Tool (it tells you what to draw, from where, each month).',
   decisionBtn: 'Open the Decision Tool',
-  // A plan from a V7 answer: the saver's sentence without "set the income you will want (Budget)" — the income is the
-  // amount they chose; the budget is a guide beside it.
-  savingFromAnswer: 'You are saving. Check you are on course for the income you chose (the Saving tab). The Stress tester can price the plan on the pots you will have at retirement.',
-  guideAlone: 'Your budget is a guide: walk through what retirement costs (about 10 minutes) to see it beside the amount you chose. It changes nothing unless you choose to.',
-  guideBtn: 'Open the budget walk-through',
   // A closed plan whose successor is not here (deleted since, 6.56.0): kept to read, its months the way on.
   closedAlone: 'This plan is closed: it ran to the end of {closed}. Its months stay here to read.',
   closedAloneBtn: 'See its months'
@@ -45,9 +43,9 @@ const OPEN_GUIDE = "switchToTab('budget'); setTimeout(() => openBudgetWizard(), 
 /** The guide line beside a stage's sentence, with the walk-through as a link. */
 const GUIDE_LINE = 'Your budget is a guide: <a href="#" data-on-click="' + OPEN_GUIDE + '">walk through what retirement costs</a> (about 10 minutes) to see it beside the amount you chose. It changes nothing unless you choose to.';
 
-function stageStep(stage, fromAnswer, successorName = null) {
+function stageStep(stage, successorName = null) {
   const b = stage.banner;
-  const words = fromAnswer && stage.key === 'saving' ? NEXT_STEP_WORDS.savingFromAnswer : b.text;
+  const words = b.text;
   // a closed plan's button opens the plan that carries it on (PlanClosed.js), by its name — only when that plan is there
   // (the page found its name): one deleted since leaves the closed plan to read, with its months the way on
   if (stage.key === 'closed') {
@@ -57,19 +55,36 @@ function stageStep(stage, fromAnswer, successorName = null) {
   return { html: esc(words), btn: b.btn, action: { kind: 'tab', tab: b.tab, ...(b.sub ? { sub: b.sub } : {}) } };
 }
 
+/** (F2) The task key the budget walk-through is put away under, for good (answers/plan/tasks.js: the plan's dismissed tasks). */
+export const WALK_THROUGH_KEY = 'guide.walkThrough';
+
 /**
- * @param {{ stage: object|null, budget: object, stress: object, decision: object, fromAnswer?: boolean, successorName?: string|null }} plan
- *   `stage` from LifeStage.deriveStage; the Budget, Stress and Decision settings as loaded; whether the plan was made
- *   from a V7 answer; for a closed plan, the name of the plan that carries it on (when the page has it)
- * @returns {{ html: string, btn: string, action: object }|null}
+ * (F2) Whether the plan's spending is set: a budget with a line, the first step of the income shape typed in Settings, or the
+ * amount chosen when the plan was made from an answer. The walk-through is never the headline then.
  */
-export function nextStepFor({ stage, budget, stress, decision, fromAnswer = false, successorName = null }) {
-  if (stage && (stage.locked || stage.key === 'closed')) return stage.banner ? stageStep(stage, false, successorName) : null;
+export function spendingSetOf({ budget, stress, fromAnswer = false } = {}) {
+  return !!fromAnswer || ((budget || {}).lines || []).some((l) => +l.annual > 0) || (+((stress || {}).baseSalary) || 0) > 0;
+}
+
+/**
+ * @param {{ stage: object|null, budget: object, stress: object, decision: object, fromAnswer?: boolean, successorName?: string|null, walkPutAway?: boolean }} plan
+ *   `stage` from LifeStage.deriveStage; the Budget, Stress and Decision settings as loaded; whether the plan was made
+ *   from a V7 answer; for a closed plan, the name of the plan that carries it on (when the page has it); whether the
+ *   walk-through was put away for good (WALK_THROUGH_KEY in the plan's tasks)
+ * @returns {{ html: string, btn: string, action: object, walk?: true }|null}   `walk`: the step offers the walk-through, so the
+ *   × puts it away for good
+ *
+ * (F2) The walk-through is the headline only while the plan's spending is not set and it has not been put away; a saver whose
+ * spending is set gets no stage sentence (the banner says what is next for them instead: homeBannerUi.js).
+ */
+export function nextStepFor({ stage, budget, stress, decision, fromAnswer = false, successorName = null, walkPutAway = false }) {
+  if (stage && (stage.locked || stage.key === 'closed')) return stage.banner ? stageStep(stage, successorName) : null;
   const b = budget || {}, s = stress || {}, d = decision || {};
   const budgetDone = (b.lines || []).some((l) => +l.annual > 0);
+  const spendingSet = spendingSetOf({ budget: b, stress: s, fromAnswer });
   if (!fromAnswer) {
-    if (!budgetDone) return { html: esc(NEXT_STEP_WORDS.startHere), btn: NEXT_STEP_WORDS.startHereBtn, action: { kind: 'budget-wizard' } };
-    if (!((s.baseSalary || 0) > 0)) {
+    if (!spendingSet) { if (!walkPutAway) return { html: esc(NEXT_STEP_WORDS.startHere), btn: NEXT_STEP_WORDS.startHereBtn, action: { kind: 'budget-wizard' }, walk: true }; }
+    else if (budgetDone && !((s.baseSalary || 0) > 0)) {
       const m = b.derived && b.derived.allInComfortableMonthly;
       return {
         html: esc('Your budget adds up' + (m ? ' to about ' + gbp(m) + '/mo take-home' : '') + '. That is today\'s spending — use it as the first step of your income shape, then draw the later years and see if the pension can pay for them.'),
@@ -79,12 +94,12 @@ export function nextStepFor({ stage, budget, stress, decision, fromAnswer = fals
   }
   let step = null;
   if (!s.configured) step = { html: esc(NEXT_STEP_WORDS.stressText), btn: NEXT_STEP_WORDS.stressBtn, action: { kind: 'stress-settings' } };
-  else if (stage && stage.banner) step = stageStep(stage, fromAnswer);
+  else if (stage && stage.key === 'saving' && spendingSet) step = null;   // (F2) what is next for them is said instead
+  else if (stage && stage.banner) step = stageStep(stage);
   else if (!d.configured) step = { html: esc(NEXT_STEP_WORDS.decisionText), btn: NEXT_STEP_WORDS.decisionBtn, action: { kind: 'tab', tab: 'decision' } };
-  if (fromAnswer && !budgetDone) {
-    if (!step) return { html: esc(NEXT_STEP_WORDS.guideAlone), btn: NEXT_STEP_WORDS.guideBtn, action: { kind: 'budget-wizard' } };
-    step = { ...step, html: step.html + ' ' + GUIDE_LINE };
-  }
+  // a plan made from an answer, with no budget: the walk-through offered beside the step as a guide, until it is put away (its
+  // amount is set, so never as the headline on its own)
+  if (fromAnswer && !budgetDone && !walkPutAway && step) step = { ...step, html: step.html + ' ' + GUIDE_LINE, walk: true };
   return step;
 }
 

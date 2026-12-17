@@ -292,3 +292,64 @@ describe('5. Moving after the stop', () => {
     expect(text(movingPageHtml(saving, M2, { now: NOW, settings: s2, win: null }))).toContain('the path between them before you stop');
   });
 });
+
+
+describe('6. The headline is the next thing for this person', () => {
+  const homeAt = async (plan, today, { budget = {}, stress = null } = {}) => {
+    const { homeBannerOf } = await import('../src/ui/homeBannerUi.js');
+    const { deriveStage } = await import('../src/services/LifeStage.js');
+    const now = new Date(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10), 12);
+    const s = stress || plan.stressTool.settings;
+    // Sam's plan is linked with Kim's: both in the account, as they keep them
+    const kim = upgradeScenario(kimAndSam().kim, { now: NOW }).scenario;
+    return homeBannerOf(entriesOf([plan, kim], now), plan.id, { today, stage: deriveStage(plan, now), budget, stress: s, decision: {} });
+  };
+  const START = 'Start here: walk through what retirement will actually cost';
+
+  it('spending set in Settings, no budget: never "Start here"; what is next for them, or nothing', async () => {
+    const plan = samSaving();
+    expect(+plan.stressTool.settings.baseSalary).toBeGreaterThan(0);
+    for (const day of ['2026-11-16', '2027-03-20', '2028-01-10']) {
+      const b = await homeAt(plan, day);
+      if (b) {
+        expect(b.html).not.toContain(START);
+        expect(b.html).not.toContain('Set the income you will want');
+      }
+    }
+    // a final-salary pension that starts in the next twelve months is what is next, in the Review's "Coming up" words
+    const db = samSaving({ over: (p) => { Object.assign(p.stressTool.settings, { retireAge: 66, dbAmount: 9000, dbStartAge: 62 }); p.accumulationTool.settings.retirementAge = 66; } });
+    const b = await homeAt(db, '2026-11-16');
+    expect(b.html).toBe('Your final-salary pension starts in April 2027.');
+    // the Review's "Coming up" says the same thing first
+    const ctx = contextFor(db, { now: NOW });
+    expect(reviewBaseOf(db, ctx, { settings: lastsInputOf(db, ctx).settings }).comingUp.find((x) => x.kind !== 'taxYear').short).toBe(b.html);
+    expect(b.btn).toBe('');
+    expect(b.dismiss).toEqual({ kind: 'banner' });
+    // nothing in the next twelve months and no review month: nothing at all
+    expect(await homeAt(samSaving({ over: (p) => { p.stressTool.settings.retireAge = 66; p.accumulationTool.settings.retirementAge = 66; } }), '2026-11-16')).toBeNull();
+  });
+
+  it('no spending set: "Start here", once, and put away for good on the plan', async () => {
+    const { taskPatch } = await import('../src/answers/plan/tasks.js');
+    const { WALK_THROUGH_KEY } = await import('../src/services/NextStep.js');
+    const plan = samSaving({ over: (p) => { p.stressTool.settings.baseSalary = 0; } });
+    const b = await homeAt(plan, '2026-11-16');
+    expect(b.html).toContain(START);
+    expect(b.dismiss).toEqual({ kind: 'task', key: WALK_THROUGH_KEY, forGood: true });
+    const put = { ...plan, ...taskPatch(plan, WALK_THROUGH_KEY, 'done', { at: NOW }) };
+    for (const day of ['2026-11-16', '2027-06-01', '2031-01-01']) {
+      const c = await homeAt(put, day);
+      if (c) expect(c.html).not.toContain(START);
+    }
+  });
+
+  it('the ✕ on the walk-through stores it as done on the plan', async () => {
+    const { installHomeBanner } = await import('../src/ui/homeBannerUi.js');
+    const calls = [];
+    const win = { _nextStepDismiss: { kind: 'task', key: 'guide.walkThrough', forGood: true, planId: 'p' }, localStorage: { setItem() {} } };
+    const doc = { getElementById: () => ({ style: {} }) };
+    installHomeBanner(win, doc, { saveActivePlanTasks: async (k, o) => { calls.push([k, o]); }, getActiveScenarioId: async () => 'p' });
+    await win.dismissNextStep();
+    expect(calls).toEqual([['guide.walkThrough', { kind: 'done' }]]);
+  });
+});

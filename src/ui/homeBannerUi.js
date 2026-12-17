@@ -34,7 +34,11 @@
  */
 import { homeOf } from '../answers/plan/home.js';
 import { upgradeScenario } from '../firebase/scenarioMigration.js';
-import { nextStepFor, nextStepAction } from '../services/NextStep.js';
+import { nextStepFor, nextStepAction, WALK_THROUGH_KEY } from '../services/NextStep.js';
+import { isPutOff } from '../answers/plan/tasks.js';
+import { nextMilestoneOf } from '../services/Review.js';
+import { effectiveStressSettings } from '../services/PlanReading.js';
+import { contextFor, dayOfContext } from '../reading/context.js';
 import { openingTab } from '../services/LifeStage.js';
 import { holdingsSummary, normaliseHoldings } from '../services/HoldingsRecord.js';
 import { planHasFigures } from '../services/DraftDecision.js';
@@ -122,11 +126,25 @@ export function homeBannerOf(entries, activeId, { today, stage = null, budget = 
     const href = h.review && h.review.href ? h.review.href : '#/plan/' + h.id + '/review';
     return { html: esc(fill(HOME.moveWindow[mw.id], mw.slots)), btn: HOME.review.link, action: plannerActionOf(href), dismiss: { kind: 'banner' }, id: null };
   }
-  // nothing due: the onboarding chain on a plan not locked; a locked plan's stage, as information
-  const step = nextStepFor({ stage, budget, stress, decision, fromAnswer: !!fromAnswer });
+  // nothing due: the onboarding chain on a plan not locked; a locked plan's stage, as information. (F2) The walk-through is
+  // offered until it is put away for good (the plan's tasks), and never once the plan's spending is set
+  const entry = (entries || []).find((e) => e && e.plan && String(e.plan.id) === String(activeId)) || null;
+  const plan = entry ? entry.plan : null;
+  const now = /^\d{4}-\d{2}-\d{2}$/.test(String(today || '')) ? dayOfContext({ today }) : null;
+  let walkPutAway = false;
+  try { walkPutAway = !!(plan && now && isPutOff(plan, WALK_THROUGH_KEY, { now })); } catch (e) { walkPutAway = false; }
+  const step = nextStepFor({ stage, budget, stress, decision, fromAnswer: !!fromAnswer, walkPutAway });
   // (7.12.0) and, as the home says it, the month of the next review: what is due next is the same in both views
-  const next = h && h.found && h.review && h.review.next ? ' ' + esc(fill(HOME.quiet.review, { month: h.review.next }).replace(/^Nothing due\. /, '')) : '';
-  return step ? { ...step, html: step.html + next, dismiss: { kind: 'banner' }, id: null } : null;
+  const reviewWords = h && h.found && h.review && h.review.next ? esc(fill(HOME.quiet.review, { month: h.review.next }).replace(/^Nothing due\. /, '')) : '';
+  const next = reviewWords ? ' ' + reviewWords : '';
+  if (step) return { ...step, html: step.html + next, dismiss: step.walk ? { kind: 'task', key: WALK_THROUGH_KEY, forGood: true } : { kind: 'banner' }, id: null };
+  // (F2) nothing to do on a plan not locked: what is next for this person — the next thing in their plan's life within twelve
+  // months ("Coming up", as the Review reads it), then their next review — or nothing
+  if (!plan || !now || (stage && stage.locked)) return null;
+  let m = null;
+  try { m = nextMilestoneOf(plan, contextFor(plan, { now }), { settings: effectiveStressSettings(plan, { now }) }); } catch (e) { m = null; }
+  const words = [m && m.short ? esc(m.short) : '', reviewWords].filter(Boolean).join(' ');
+  return words ? { html: words, btn: '', action: { kind: 'none' }, dismiss: { kind: 'banner' }, id: null } : null;
 }
 
 /**
@@ -191,9 +209,10 @@ export async function showHomeBanner(win, doc, deps) {
     doc.getElementById('nextStepText').innerHTML = step.html;
     const b = doc.getElementById('nextStepBtn');
     b.textContent = step.btn;
+    b.style.display = step.btn ? '' : 'none';   // (F2) what is next, said with no button when there is nothing to press
     b.onclick = nextStepAction(step.action, win);
     const x = banner.querySelector('[data-on-click="dismissNextStep()"]');
-    if (x) x.title = step.dismiss.kind === 'task' ? HOME.dismiss.notNow : 'Hide guidance for this plan';
+    if (x) x.title = step.dismiss.kind === 'task' ? (step.dismiss.forGood ? 'Put the walk-through away for good' : HOME.dismiss.notNow) : 'Hide guidance for this plan';
     win._nextStepDismiss = { ...step.dismiss, planId: activeId };
     banner.style.display = 'flex';
     return step;
@@ -209,7 +228,7 @@ export function installHomeBanner(win, doc, deps) {
     const d = win._nextStepDismiss || null;
     const banner = doc.getElementById('nextStepBanner');
     if (d && d.kind === 'task' && d.key) {
-      try { await deps.saveActivePlanTasks(d.key); } catch (e) { return; }
+      try { await (d.forGood ? deps.saveActivePlanTasks(d.key, { kind: 'done' }) : deps.saveActivePlanTasks(d.key)); } catch (e) { return; }
       if (banner) banner.style.display = 'none';
       if (typeof win.updateNextStepBanner === 'function') win.updateNextStepBanner();
       return;

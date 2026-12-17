@@ -10,7 +10,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { nextStepFor, nextStepAction, NEXT_STEP_WORDS } from '../src/services/NextStep.js';
+import { nextStepFor, nextStepAction, NEXT_STEP_WORDS, spendingSetOf } from '../src/services/NextStep.js';
 import { STAGES } from '../src/services/LifeStage.js';
 import { parse } from '../src/ui/inlineHandlers.js';
 
@@ -23,11 +23,21 @@ const DONE = { budget: budgetWith(24000), stress: { baseSalary: 30000, configure
 const text = (step) => step.html.replace(/<[^>]+>/g, '');
 
 describe('the onboarding chain (a plan made in today\'s app): unchanged until its last step', () => {
-  it('no budget → "Start here" with the walk-through', () => {
-    const s = nextStepFor({ ...DONE, budget: budgetWith(0), stage: stage('saving') });
+  it('no spending set anywhere → "Start here" with the walk-through, until it is put away', () => {
+    const s = nextStepFor({ ...DONE, budget: budgetWith(0), stress: { baseSalary: 0, configured: true }, stage: stage('saving') });
     expect(text(s)).toBe(NEXT_STEP_WORDS.startHere);
     expect(s.btn).toBe('Start the budget walk-through');
     expect(s.action).toEqual({ kind: 'budget-wizard' });
+    expect(s.walk).toBe(true);
+    // put away for good: the chain goes on without it
+    expect(nextStepFor({ ...DONE, budget: budgetWith(0), stress: { baseSalary: 0, configured: true }, decision: { configured: false }, stage: stage('approaching'), walkPutAway: true }).html).not.toContain('Start here');
+  });
+  it('(F2) spending typed in Settings, no budget: never "Start here"', () => {
+    expect(spendingSetOf({ budget: budgetWith(0), stress: { baseSalary: 30000 } })).toBe(true);
+    expect(spendingSetOf({ budget: budgetWith(0), stress: {}, fromAnswer: true })).toBe(true);
+    expect(spendingSetOf({ budget: budgetWith(0), stress: {} })).toBe(false);
+    const s = nextStepFor({ ...DONE, budget: budgetWith(0), stage: stage('approaching') });
+    expect(text(s)).toBe(STAGES.approaching.banner.text);
   });
   it('a budget but no target → use it as the start of the income shape', () => {
     const s = nextStepFor({ ...DONE, stress: { baseSalary: 0 }, stage: stage('approaching') });
@@ -43,8 +53,11 @@ describe('the onboarding chain (a plan made in today\'s app): unchanged until it
 });
 
 describe('the last step follows the life stage, not "set up the Decision tool"', () => {
-  it('a saver is pointed at the Saving tab', () => {
-    const s = nextStepFor({ ...DONE, stage: stage('saving') });
+  it('(F2) a saver whose spending is set: no stage sentence and never the Decision tool (the banner says what is next for them)', () => {
+    expect(nextStepFor({ ...DONE, stage: stage('saving') })).toBeNull();
+  });
+  it('a saver with no spending set, the walk-through put away: pointed at the Saving tab', () => {
+    const s = nextStepFor({ ...DONE, budget: budgetWith(0), stress: { configured: true }, stage: stage('saving'), walkPutAway: true });
     expect(text(s)).toBe(STAGES.saving.banner.text);
     expect(s.btn).toBe('Open the Saving tab');
     expect(s.action).toEqual({ kind: 'tab', tab: 'accumulation' });
@@ -75,8 +88,8 @@ describe('the last step follows the life stage, not "set up the Decision tool"',
   it('everything done and no stage sentence: nothing to say', () => {
     expect(nextStepFor({ ...DONE, decision: { configured: true }, stage: stage('unknown') })).toBeNull();
   });
-  it('the stage still speaks once the Decision tool is set up (a saver who set it up anyway)', () => {
-    expect(nextStepFor({ ...DONE, decision: { configured: true }, stage: stage('saving') }).btn).toBe('Open the Saving tab');
+  it('the stage still speaks once the Decision tool is set up (someone within the window who set it up anyway)', () => {
+    expect(nextStepFor({ ...DONE, decision: { configured: true }, stage: stage('approaching') }).btn).toBe('Open the Stress tester');
   });
 });
 
@@ -94,14 +107,17 @@ describe('a locked plan: its stage speaks, or nothing (as before)', () => {
 });
 
 describe('a plan made from a V7 answer: the budget is a guide, never "Start here"', () => {
-  it('no budget: the stage speaks, with the budget offered as a guide beside it', () => {
-    const s = nextStepFor({ ...DONE, budget: budgetWith(0), stage: stage('saving'), fromAnswer: true });
+  it('no budget: the stage speaks, with the budget offered as a guide beside it until that is put away', () => {
+    const s = nextStepFor({ ...DONE, budget: budgetWith(0), stage: stage('approaching'), fromAnswer: true });
     expect(text(s)).not.toMatch(/Start here/);
-    expect(text(s)).toContain(NEXT_STEP_WORDS.savingFromAnswer);
+    expect(text(s)).toContain(STAGES.approaching.banner.text);
     expect(text(s)).toContain('Your budget is a guide');
-    expect(text(s)).not.toContain('Set the income you will want (Budget)');
-    expect(s.btn).toBe('Open the Saving tab');
+    expect(s.walk).toBe(true);
+    expect(s.btn).toBe('Open the Stress tester');
     expect(s.html).toContain('data-on-click="switchToTab(\'budget\'); setTimeout(() => openBudgetWizard(), 400); return false;"');
+    expect(text(nextStepFor({ ...DONE, budget: budgetWith(0), stage: stage('approaching'), fromAnswer: true, walkPutAway: true }))).not.toContain('Your budget is a guide');
+    // a saver: the amount chosen is their spending, so nothing here (what is next is said instead)
+    expect(nextStepFor({ ...DONE, budget: budgetWith(0), stage: stage('saving'), fromAnswer: true })).toBeNull();
   });
   it('the guide link is a handler the page can run', () => {
     expect(() => parse("switchToTab('budget'); setTimeout(() => openBudgetWizard(), 400); return false;")).not.toThrow();
@@ -111,15 +127,12 @@ describe('a plan made from a V7 answer: the budget is a guide, never "Start here
     expect(text(s)).toBe(STAGES.approaching.banner.text);
   });
   it('never offers to turn the budget into the target', () => {
-    const s = nextStepFor({ ...DONE, stress: { baseSalary: 0, configured: true }, stage: stage('saving'), fromAnswer: true });
+    const s = nextStepFor({ ...DONE, stress: { baseSalary: 0, configured: true }, stage: stage('approaching'), fromAnswer: true });
     expect(s.action).not.toEqual({ kind: 'apply-budget' });
     expect(text(s)).not.toMatch(/income shape/);
   });
-  it('no budget and nothing else to say: the guide on its own, still not "Start here"', () => {
-    const s = nextStepFor({ ...DONE, budget: budgetWith(0), decision: { configured: true }, stage: stage('unknown'), fromAnswer: true });
-    expect(text(s)).toBe(NEXT_STEP_WORDS.guideAlone);
-    expect(s.btn).toBe('Open the budget walk-through');
-    expect(s.action).toEqual({ kind: 'budget-wizard' });
+  it('(F2) no budget and nothing else to say: nothing, never the walk-through on its own (the amount chosen is the spending)', () => {
+    expect(nextStepFor({ ...DONE, budget: budgetWith(0), decision: { configured: true }, stage: stage('unknown'), fromAnswer: true })).toBeNull();
   });
   it('locked: its stage speaks; no guide line', () => {
     const s = nextStepFor({ ...DONE, budget: budgetWith(0), stage: stage('committed-saving'), fromAnswer: true });

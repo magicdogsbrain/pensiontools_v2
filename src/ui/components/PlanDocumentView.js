@@ -630,5 +630,5 @@ function undatedSpWords(A, p) {
   const wk = +(A && A.spWeeklyAmount) || 0;
   if (!(wk > 0) || !p || !(+p.spAnnual > 0) || !Number.isFinite(+p.spStartYear) || +p.spStartYear >= 99) return '';
   const age = (+p.startAge || 0) + Math.max(0, +p.spStartYear || 0);
-  return gbp(wk) + '/week (' + gbp(wk * 52) + '/yr)' + (age > 0 ? (p.spPaidNow ? ', being paid' : ' from age ' + age) : '') + ', no date saved';
+  return gbp(wk) + '/week (' + gbp(wk * 52) + '/yr)' + (age > 0 ? (p.spPaidNow ? ', being paid' : ' from age ' + (p.spAgeWords || age)) : '') + ', no date saved';
 }

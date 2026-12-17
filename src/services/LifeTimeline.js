@@ -224,10 +224,12 @@ export function lifeTimelineOf(plan, { now = new Date(), settings = null, partne
     const amount = r0(n.spAnnual);
     // (F1c) with no date saved, the day the plan's count of the person's age reaches it (statePension.js dayWords)
     const spDay = sp ? sp.startWords || sp.dayWords || '' : '';
-    if (y > 0) add({ kind: 'statePension', Y: runY + y, age, who: 'you', amount, words: 'Your State Pension starts at ' + age + (spDay ? ' (' + spDay + ')' : '') + ': £' + amount.toLocaleString('en-GB') + ' a year before tax, in today\'s money' + (sp && sp.assumed ? ', assumed as none was entered' : '') + '.' });
+    // (F1d) the law's age with its months ("66 and 9 months"), where it has them; the mark stays on the plan year it falls in
+    const spAt = (a) => (sp && sp.startMonths > 0 && sp.startAgeWords ? sp.startAgeWords : a);
+    if (y > 0) add({ kind: 'statePension', Y: runY + y, age, who: 'you', amount, words: 'Your State Pension starts at ' + spAt(age) + (spDay ? ' (' + spDay + ')' : '') + ': £' + amount.toLocaleString('en-GB') + ' a year before tax, in today\'s money' + (sp && sp.assumed ? ', assumed as none was entered' : '') + '.' });
     else if (sp && num(sp.startAge) > 0) {
       const at = Math.round(sp.startAge), Y = yOfAge(at), ahead = Y >= thisY;
-      add({ kind: 'statePension', Y, age: at, who: 'you', amount, words: 'Your State Pension ' + (ahead ? 'starts' : 'started') + ' at ' + at + (ahead && spDay ? ' (' + spDay + ')' : '') + ': £' + amount.toLocaleString('en-GB') + ' a year before tax' + (ahead ? ', in today\'s money' : '') + (sp.assumed ? ', assumed as none was entered' : '') + '.' });
+      add({ kind: 'statePension', Y, age: at, who: 'you', amount, words: 'Your State Pension ' + (ahead ? 'starts' : 'started') + ' at ' + spAt(at) + (ahead && spDay ? ' (' + spDay + ')' : '') + ': £' + amount.toLocaleString('en-GB') + ' a year before tax' + (ahead ? ', in today\'s money' : '') + (sp.assumed ? ', assumed as none was entered' : '') + '.' });
     }
   }
   // lump sums due: each one the plan counts, in the year it counts it (the taxable account at the start is not one)

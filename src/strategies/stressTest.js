@@ -33,6 +33,7 @@ import { LEVEL_FAILS20, levelOf, passes as passesLevel } from '../answers/shared
 import { planToAgeOf } from '../services/AgeConvention.js';   // the income cuts, counted from the same futures (6.24.0: one answer)
 import { pensionLockOf, pensionPotOf } from '../services/PensionLock.js';
 import { planNeedOf, lockOfNeed } from '../services/PlanNeed.js';
+import { spStartOf } from '../services/StatePensionStart.js';
 import { stopPotsByLife } from '../services/SavingPath.js';
 import { withIncomeAnyway, worstTwelveOf, incomeAnywayWords, NO_INCOME_ANYWAY, notYetMonthsOf } from './incomeAnyway.js';
 // the closed years as a plan's run sees them, with no test run (services/PlanNeed.js): re-exported, as both apps read it here
@@ -141,6 +142,14 @@ export { lumpyByYear, applyWindfallsToNeed } from '../services/PlanNeed.js';
  * `runFirstTaxYear` (the tax year the run starts in); `firstTaxYear` stays the plan's year 0. A plan in its year 0 or
  * before has none of the three and is the plan object it always was.
  */
+/** (F1d) { spAgeWords } for a State Pension with no date saved whose law age has months ("66 and 9 months"); {} otherwise. */
+function spAgeWordsOf(settings, now, spAnnual) {
+  if (!(spAnnual > 0) || (settings && settings.spStartDate)) return {};
+  let st = null;
+  try { st = spStartOf(settings, now instanceof Date ? now : now ? new Date(now) : undefined); } catch { st = null; }
+  return st && st.months > 0 && st.ageWords ? { spAgeWords: st.ageWords } : {};
+}
+
 export function planFromSettings(settings, cfg, { essentialsAnnual, startAge, now, maxYears } = {}) {
   // The plan's need year by year, what pays it before the pots, and the years the pension is closed: services/PlanNeed.js
   // (7.4.1 review: lifted out so the plan's home reads the closed years' shortfall without the engine), exactly as it was here.
@@ -164,6 +173,9 @@ export function planFromSettings(settings, cfg, { essentialsAnnual, startAge, no
     ...(closedPay ? { pensionLock: lockOfNeed(n) } : {}),
     essentialsAnnual: params.essentialsAnnual || essentialsAnnual || Math.round(target * 0.55),
     durationYears, startAge, spAnnual, spStartYear,
+    // (F1d) the law's State Pension age with its months, in words ("66 and 9 months"), where it has them and no date is saved:
+    // the words of the run say it so (incomeAnyway.js, the plan document, the assumed State Pension's sentence)
+    ...spAgeWordsOf(settings, now, spAnnual),
     incomeShape: settings.incomeShape, incomeSteps: settings.incomeSteps, shapeAgeNow: settings.shapeAgeNow,
     targetSchedule,
     params: {

@@ -53,7 +53,7 @@ export function incomeAnywayWords(p) {
   const when = (year) => (year <= 0 && startsNow ? 'being paid now' : 'from age ' + (p.startAge + Math.max(0, year || 0)));
   const parts = [];
   if (p.spAnnual > 0) {
-    parts.push('State Pension (' + (p.spPaidNow ? 'being paid now' : 'from age ' + (p.startAge + (p.spStartYear || 0))) + (p.spAssumed ? ', assumed — none entered' : '') + ')');
+    parts.push('State Pension (' + (p.spPaidNow ? 'being paid now' : 'from age ' + (p.spAgeWords || (p.startAge + (p.spStartYear || 0)))) + (p.spAssumed ? ', assumed — none entered' : '') + ')');
   }
   if (cfg.dbAmount > 0) {
     parts.push('final-salary pension ' + pounds(cfg.dbAmount) + ' a year' + (cfg.dbIndexation === 'level' ? ', not rising with prices' : '') + ' (' + when(cfg.dbStartYear || 0) + ')');

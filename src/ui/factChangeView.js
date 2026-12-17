@@ -105,7 +105,7 @@ function statePensionLine(s, ctx) {
   if (!sp || sp.kind === 'none' || !(+sp.year > 0)) return W.none;
   // a start already behind today reads "since": "from 2 March 2026" said in December would read as still to come
   const began = !!sp.startDate && String(sp.startDate) <= dayKeyOf(ctx.now instanceof Date ? ctx.now : todayOf());
-  const from = sp.startWords ? (began ? ' since ' : ' from ') + sp.startWords : sp.startAge != null ? ' from age ' + sp.startAge : '';
+  const from = sp.startWords ? (began ? ' since ' : ' from ') + sp.startWords : sp.startAge != null ? ' from age ' + (sp.startMonths > 0 && sp.startAgeWords ? sp.startAgeWords : sp.startAge) : '';
   return pounds(sp.year) + ' a year' + from + (sp.assumed ? ' (assumed: none was entered)' : '');
 }
 

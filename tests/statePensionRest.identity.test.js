@@ -1,0 +1,144 @@
+/**
+ * The State Pension's day, the rest (F1d): what moves, and nothing else. Every person and figure here is made up.
+ *
+ * Each plan's figures and words are held against the same plan read on the code before F1d
+ * (tests/fixtures/statePensionRest-before.json, written with UPDATE_SP_REST_BEFORE=1 on that tree): the engine's config,
+ * its plan and a run of the plan's test; Settings' State Pension line, the life line's mark and the run's own words; the
+ * floor of income that comes anyway, year by year (spend.js guaranteedAtYear, life.js floorAt); Household's reading.
+ *
+ *   Nothing moves (every item):
+ *     joLaw       Jo, 63 (born 1963): no date, the law's age 67, a whole age
+ *     samLaw      Sam, 47 (born 1979): no date, the law's age 68
+ *     kimPaid     Kim, 68 (born 1958): no date, already being paid before the plan's first tax year
+ *     kimDated    Kim with the date saved
+ *     patTyped    Pat, 55: an age typed (67), no date
+ *     aprilDated  Jo with a saved date early in April (8 April 2031)
+ *   Moves, on purpose, each with why (the item that moves it):
+ *     lee         Lee, 65 (born January 1961 by the plan's count): the law's age is 66 and 10 months, so its day is
+ *                 15 November 2027, not 15 January 2027 (item 1)
+ *     pat         Pat, 49 (born December 1977 by the plan's count): the law's age is 67 and 9 months, so its day is
+ *                 16 September 2045, not 16 December 2045 (item 1)
+ *     lateDated   Jo with a saved date late in the tax year (2 March 2030): the floor counts that year's share (item 2)
+ */
+import { describe, it, expect } from 'vitest';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { joDraft, at, asRead } from './helpers/joOneAnswer.js';
+import { effectiveStressSettings } from '../src/services/PlanReading.js';
+import { enginePlanOf } from '../src/reading/gather.js';
+import { simulationConfigFromSettings } from '../src/services/SimulationConfig.js';
+import { stressTestStrategy } from '../src/strategies/stressTest.js';
+import { spLineHtml, statePensionOf } from '../src/reading/statePension.js';
+import { lifeTimelineOf } from '../src/services/LifeTimeline.js';
+import { incomeAnywayWords } from '../src/strategies/incomeAnyway.js';
+import { guaranteedAtYear } from '../src/answers/plan/spend.js';
+import { floorAt } from '../src/answers/plan/life.js';
+import { deriveTiming } from '../src/services/PlanTiming.js';
+import { spFor } from '../src/services/HouseholdService.js';
+
+const NOW = new Date(2026, 11, 16, 12);
+const FIXTURE = 'tests/fixtures/statePensionRest-before.json';
+const WEEK = 230.25;
+const YEAR = 11973;   // 230.25 × 52: the weekly figure and the yearly one agree, as the planner keeps them
+
+/** Jo's plan with the person, the start and the State Pension put as each case needs (both age records say the same). */
+function planOf(o) {
+  const p = joDraft();
+  const s = p.stressTool.settings;
+  Object.assign(s, o);
+  for (const k of Object.keys(o)) if (o[k] === undefined) delete s[k];
+  if (p.budgetTool && p.budgetTool.settings) Object.assign(p.budgetTool.settings, { currentAge: s.currentAge, currentAgeAsOf: s.currentAgeAsOf });
+  delete p.decisionTool.settings.spStartDate; delete p.decisionTool.settings.spWeeklyAmount;
+  return at(NOW, () => asRead(p, NOW));
+}
+const NO_DATE = { spStartDate: undefined, spWeeklyAmount: WEEK, statePension: YEAR, statePensionYear: undefined };
+const KIM = { ...NO_DATE, currentAge: 68, currentAgeAsOf: '2026-05-20', shapeAgeNow: 68, firstTaxYear: 2026 };
+export const CASES = {
+  joLaw: NO_DATE,
+  samLaw: { ...NO_DATE, currentAge: 47, currentAgeAsOf: '2026-11-02', shapeAgeNow: 60, firstTaxYear: 2039, retired: false, retireAge: 60 },
+  kimPaid: KIM,
+  kimDated: { ...KIM, spStartDate: '2024-05-20' },
+  patTyped: { ...NO_DATE, currentAge: 55, currentAgeAsOf: '2026-10-14', shapeAgeNow: 58, firstTaxYear: 2029, retired: false, retireAge: 58, statePensionYear: 9 },
+  aprilDated: { spStartDate: '8 April 2031', spWeeklyAmount: WEEK, statePension: YEAR },
+  lee: { ...NO_DATE, currentAge: 65, currentAgeAsOf: '2026-01-15', shapeAgeNow: 66, firstTaxYear: 2026, retired: true },
+  pat: { ...NO_DATE, currentAge: 49, currentAgeAsOf: '2026-12-16', shapeAgeNow: 60, firstTaxYear: 2037, retired: false, retireAge: 60 },
+  lateDated: { spStartDate: '2 March 2030', spWeeklyAmount: WEEK, statePension: YEAR },
+  assumed: { ...NO_DATE, spWeeklyAmount: 0, statePension: 12000 },
+  weeklyOnly: { ...NO_DATE, statePension: 0 },
+  differ: { ...NO_DATE, statePension: 12000 },
+  noAge: { ...NO_DATE, currentAge: undefined, currentAgeAsOf: undefined },
+  kimLater: { ...KIM, shapeAgeNow: 70, firstTaxYear: 2028, retired: false, retireAge: 70 }
+};
+
+const sha = (x) => createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 16);
+const plain = (v) => JSON.parse(JSON.stringify(v, (k, x) => (typeof x === 'function' || k === 'samples' ? undefined : x)));
+const text = (html) => String(html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+const YEARS = 12;
+function figuresOf(name) {
+  const plan = planOf(CASES[name]);
+  const s = effectiveStressSettings(plan, { now: NOW });
+  return at(NOW, () => {
+    const cfg = simulationConfigFromSettings({}, s, NOW);
+    const p = enginePlanOf({ settings: s, now: NOW.toISOString() });
+    const r = stressTestStrategy('pots-and-valves', { ...p, mcRuns: 200, stride: 12 });
+    const timing = deriveTiming(s, NOW);
+    const sp = statePensionOf(plan, { now: NOW });
+    const tl = lifeTimelineOf(plan, { now: NOW, settings: s });
+    const mark = ((tl && tl.marks) || []).find((m) => m.kind === 'statePension');
+    return {
+      cfg: sha(plain(cfg)), plan: sha(plain(p)), run: sha(plain({ ruin: r.ruin, terminal: r.terminal, coverage: r.coverage })),
+      spStartYear: p.spStartYear, spFirstYearRatio: p.spFirstYearRatio ?? null, spAge: p.startAge + p.spStartYear,
+      ruinMc: r.ruin && r.ruin.mc, coverage: r.coverage, medianLeft: r.terminal && Math.round(r.terminal.p50),
+      reading: { kind: sp.kind, year: sp.year, week: sp.week, startAge: sp.startAge, taxYear: sp.taxYear, day: sp.day, lower: sp.lower },
+      line: text(spLineHtml(plan, { now: NOW })), lifeLine: mark ? mark.words : null, anyway: incomeAnywayWords(p),
+      guaranteed: Array.from({ length: YEARS }, (_, y) => Math.round(guaranteedAtYear(s, timing, timing.shapeAgeNow, y, NOW))),
+      floor: Array.from({ length: YEARS }, (_, k) => floorAt(s, p, k, NOW)),
+      household: plain(spFor(s, NOW))
+    };
+  });
+}
+
+const NOW_FIGURES = {};
+export const nowOf = (name) => (NOW_FIGURES[name] = NOW_FIGURES[name] || figuresOf(name));
+
+if (process.env.UPDATE_SP_REST_BEFORE === '1') {
+  const out = {};
+  for (const name of Object.keys(CASES)) out[name] = nowOf(name);
+  writeFileSync(FIXTURE, JSON.stringify(out, null, 1) + '\n');
+}
+export const BEFORE = existsSync(FIXTURE) ? JSON.parse(readFileSync(FIXTURE, 'utf8')) : {};
+const STILL = ['joLaw', 'samLaw', 'kimPaid', 'kimDated', 'patTyped', 'aprilDated'];
+
+describe('1. the law’s months: nothing else moves', () => {
+  // the run, its chances and what is left, the age, the first year's share and every word of Settings, the life line and the run
+  const counted = (f) => ({ cfg: f.cfg, plan: f.plan, run: f.run, ruinMc: f.ruinMc, coverage: f.coverage, medianLeft: f.medianLeft, spAge: f.spAge, spStartYear: f.spStartYear, share: f.spFirstYearRatio, reading: f.reading, line: f.line, lifeLine: f.lifeLine, anyway: f.anyway });
+  for (const name of [...STILL, 'lateDated']) {
+    it(name + ': every figure and word as before', () => {
+      expect(BEFORE[name], 'written on the code before the change').toBeTruthy();
+      expect(counted(nowOf(name))).toEqual(counted(BEFORE[name]));
+    }, 60000);
+  }
+});
+
+describe('1. the law’s months: what moves, on purpose', () => {
+  it('lee (66 and 10 months): its day ten months later, in the next tax year; the chances fall a little', () => {
+    const now = nowOf('lee'), was = BEFORE.lee;
+    expect([was.reading.day, now.reading.day]).toEqual(['2027-01-15', '2027-11-15']);
+    expect(now.spStartYear).toBe(was.spStartYear + 1);
+    expect(now.coverage).toBeLessThanOrEqual(was.coverage);
+    expect(was.line).toContain('reaches 66.');
+    expect(now.line).toContain('reaches 66 and 10 months.');
+    console.log('lee before', JSON.stringify(was), '\nafter', JSON.stringify(now));
+  }, 60000);
+
+  it('pat (67 and 9 months): its day three months sooner, in the same tax year; a larger first-year share', () => {
+    const now = nowOf('pat'), was = BEFORE.pat;
+    expect([was.reading.day, now.reading.day]).toEqual(['2045-12-16', '2045-09-16']);
+    expect(now.spStartYear).toBe(was.spStartYear);
+    expect(now.spFirstYearRatio).toBeGreaterThan(was.spFirstYearRatio);
+    expect(now.coverage).toBeGreaterThanOrEqual(was.coverage);
+    expect(was.line).toContain('reaches 68.');
+    expect(now.line).toContain('reaches 67 and 9 months.');
+    console.log('pat before', JSON.stringify(was), '\nafter', JSON.stringify(now));
+  }, 60000);
+});

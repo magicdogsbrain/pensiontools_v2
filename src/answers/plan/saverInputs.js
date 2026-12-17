@@ -262,7 +262,9 @@ export function saverInputsOf(plan, { today, checkIn = null, plans = [] } = {}) 
   // age typed, or the law's for the person's age), never one B works out again from the age alone
   let spRead = null;
   try { spRead = statePensionOfPlan(plan, { now }); } catch { spRead = null; }
-  const spEnv = spRead && spRead.kind !== 'none' && spRead.startAge > 0 ? { statePensionAge: { years: Math.round(spRead.startAge), from: spRead.ageFrom || null } } : {};
+  // (F1d) where the law's age has months, its years and months ("66 and 9 months"), never rounded to a whole age
+  const spYM = spRead && spRead.startMonths > 0 && spRead.lawAge > 0 ? { years: spRead.lawAge, months: spRead.startMonths } : spRead ? { years: Math.round(spRead.startAge) } : null;
+  const spEnv = spRead && spRead.kind !== 'none' && spRead.startAge > 0 ? { statePensionAge: { ...spYM, from: spRead.ageFrom || null } } : {};
   const env = { ...(exactLevels ? {} : { mix: mixes.drawing, savingMix: mixes.saving }), ...(scheme ? { scheme } : {}), ...taxEnv, ...slideEnv, ...spEnv, fromPlan };
 
   // the answer's own level (7.8.0): the person's only when they chose it (the kept answer row's `levelChosen`); a level

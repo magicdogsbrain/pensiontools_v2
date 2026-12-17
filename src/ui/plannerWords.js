@@ -45,7 +45,8 @@ export function paintStrategyCounts(doc, n = strategyCount()) {
 function assumedOf(p) {
   if (!p || !p.spAssumed || !(p.spAnnual > 0)) return null;
   const age = (+p.startAge || 0) + (+p.spStartYear || 0);
-  return { assumed: true, year: +p.spAnnual, startAge: age > 0 ? age : null };
+  // (F1d) the law's age with its months, where it has them ("66 and 9 months")
+  return { assumed: true, year: +p.spAnnual, startAge: age > 0 ? age : null, ...(p.spAgeWords ? { startMonths: 1, startAgeWords: p.spAgeWords } : {}) };
 }
 /** The sentence, unmarked; '' when one was entered. */
 export function assumedStatePensionWords(p) {

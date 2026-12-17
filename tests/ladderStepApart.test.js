@@ -1,9 +1,9 @@
 /**
- * (F1b follow-up) A gilt ladder plan locked before the step was read as taken: its document's ladder was bought on the step
- * as held (a year before tax counted as if every pound were taxed), so with a quarter of each payment tax-free the ladder
- * pays more than the income step takes. Both figures are true of that plan; every page that says the plan's month from the
- * ladder now says one sentence after it naming the two and why. No figure moves: the month stays the ladder's, the step
- * stays as taken.
+ * (F1b follow-up; the one-month round) A gilt ladder plan locked before the step was read as taken: its document's ladder was
+ * bought on the step as held (a year before tax counted as if every pound were taxed), so with a quarter of each payment
+ * tax-free the ladder repays more than the plan takes. Every page says the one figure, what the plan takes (£1,757 a month:
+ * src/reading/planMonth.js), and one sentence after it says what the ladder was built to repay and that the rest stays in the
+ * pension. On the base the card, the strip, the month and History said the ladder's £1,867 while the Review said £1,757.
  *
  * Made-up Jo (tests/helpers/joOneAnswer.js), locked 14 September 2026 on the code before the fix
  * (tests/fixtures/one-answer/jo-ladder-locked-before-the-step-fix.json), read on 11 December 2026. Every figure is invented.
@@ -20,7 +20,7 @@ import { monthInputsOf, decideMonth } from '../src/services/MonthDecision.js';
 import { ladderPosition, documentLadder } from '../src/services/LadderPosition.js';
 import { takeBasisOf } from '../src/ui/heldTest.js';
 import { takeBesideSentence } from '../src/ui/reviewView.js';
-import { ladderStepApartOf, ladderMonthContextOf, ladderMonthOfYear } from '../src/reading/planPrices.js';
+import { ladderApartOf, ladderMonthContextOf, planMonthOfYear } from '../src/reading/planMonth.js';
 import { ladderMonthsOf } from '../src/ui/planStartUi.js';
 import { testTodayOf } from '../src/reading/testToday.js';
 import { enginePlanOf } from '../src/reading/gather.js';
@@ -31,8 +31,8 @@ const DEC = new Date(2026, 11, 11, 12, 0, 0);
 const FILE = join(process.cwd(), 'tests', 'fixtures', 'one-answer', 'jo-ladder-locked-before-the-step-fix.json');
 const text = (h) => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, '\'').replace(/&amp;/g, '&').replace(/\s+/g, ' ').replace(/ ([,.;:)])/g, '$1').trim();
 
-const SAID = 'Your plan’s ladder was locked to pay £22,400 a year from your pension, as if every pound were taxed; with a quarter of each payment tax-free, your income step takes £21,082 of it, so the ladder pays £1,318 a year more than the step, £93 a month more after tax.';
-const MONTH = 'The plan pays £1,867 a month before tax from your pension (£22,400 a year); with £450 a month of other income, that is £2,317 a month before tax and £2,156 after tax. In 2026/27 that is 7 payments, September 2026 to March 2027: £13,067.';
+const SAID = 'In 2026/27, your ladder was built to repay £22,400 from your pension; your plan takes £21,082 from your pension that year: the £1,318 more stays in your pension. It was built as if every pound were taxed; with a quarter of each payment tax-free, the plan takes less before tax for the same income.';
+const MONTH = 'The plan pays £1,757 a month before tax from your pension (£21,082 a year); with £450 a month of other income, that is £2,207 a month before tax and £2,063 after tax. In 2026/27 that is 7 payments, September 2026 to March 2027: £12,298.';
 
 const oldLock = () => asRead(JSON.parse(readFileSync(FILE, 'utf8')), DEC);
 function draft(access) {
@@ -72,7 +72,7 @@ function cardOf(lp) {
 }
 const cardPositionOf = (L) => at(DEC, () => {
   const plan = documentLadder(L.planDocument, 'gilt-rotation');
-  const month = ladderMonthContextOf(L, 2026);
+  const month = ladderMonthContextOf(L, 2026, { now: DEC });
   return ladderPosition(plan, { today: DEC, month, startsOn: new Date(2026, 8, 1) });
 });
 /** The Review's take row beside the plan's month: its basis from the page's own run from today's figures (testTodayOf). */
@@ -85,73 +85,77 @@ const reviewOf = (L) => at(DEC, () => {
 });
 const historyOf = (L) => at(DEC, () => ladderMonthsOf(L, { 0: [{ taxYear: '26/27' }] }));
 
-describe('a ladder locked before the step was read as taken: one reader for the two figures', () => {
-  it('2026/27: the ladder pays £22,400 a year from the pension, the step takes £21,082, £1,318 apart, £93 a month after tax', () => {
-    const A = at(DEC, () => ladderStepApartOf(oldLock(), 2026));
-    expect(A).toMatchObject({ taxYear: 2026, ladder: 22400, step: 21082, year: 1318, month: 93, share: 0.25 });
+const ONE = 1757;   // the one figure: the step as taken (£26,482 a year in all) less the £5,400 of other income, over 12
+
+describe('a ladder locked before the step was read as taken: one figure, and the ladder’s repayment said as what it is', () => {
+  it('2026/27: the plan takes £21,082 a year from the pension (£1,757 a month); the ladder was built to repay £22,400', () => {
+    const P = at(DEC, () => planMonthOfYear(oldLock(), 2026, { now: DEC }));
+    expect(Math.round(P.monthly)).toBe(ONE);
+    expect(Math.round(P.all)).toBe(26482);
+    expect(Math.round(P.other)).toBe(5400);
+    const A = at(DEC, () => ladderApartOf(oldLock(), 2026, { now: DEC }));
+    expect(A).toMatchObject({ taxYear: 2026, ladder: 22400, plan: 21082, year: 1318 });
     expect(A.words).toBe(SAID);
   });
   it('2027/28: the same two figures in 2027/28’s money', () => {
-    const A = at(DEC, () => ladderStepApartOf(oldLock(), 2027));
-    expect(A).toMatchObject({ taxYear: 2027, ladder: 23296, step: 21926, year: 1370 });
-    expect(A.words).toContain('£23,296 a year from your pension in 2027/28’s money, as if every pound were taxed');
-  });
-  it('a year the ladder pays at another figure than the step as held (a rotation’s year bought in part) says nothing', () => {
-    const L = oldLock();
-    const y = L.planDocument.strategy.r.plan.years.find((r) => r.Y === 2031);
-    expect(y.need).toBeGreaterThan(0);
-    expect(at(DEC, () => ladderStepApartOf(L, 2031))).toBe(null);
+    expect(Math.round(at(DEC, () => planMonthOfYear(oldLock(), 2027, { now: DEC })).monthly)).toBe(1827);
+    const A = at(DEC, () => ladderApartOf(oldLock(), 2027, { now: DEC }));
+    expect(A).toMatchObject({ taxYear: 2027, ladder: 23296, plan: 21926, year: 1370 });
+    expect(A.words).toContain('In 2027/28, your ladder was built to repay £23,296 from your pension, in that year’s money; your plan takes £21,926');
   });
 });
 
-describe('every page that says the plan’s month from the ladder says the one sentence after it', () => {
-  it('the where-you-are strip: the month as it was, then the sentence', () => {
+describe('every page says £1,757, then the one sentence of the ladder apart', () => {
+  it('the where-you-are strip', () => {
     const strip = stripOf(oldLock());
     expect(strip).toContain(MONTH + ' ' + SAID);
     expect(strip).toContain('Income step 1 of 3: £26,482 a year before tax at April 2026 prices');
   });
-  it('This period: the month’s note and the gilt ladder card', () => {
+  it('This period: the figure the month is worked out on, its note, and the gilt ladder card', () => {
     const ov = monthNoteOf(oldLock());
+    expect(ov.floorMonthly).toBe(ONE);
     expect(ov.note).toContain(MONTH + ' ' + SAID);
-    expect(ov.floorMonthly).toBe(1867);
     const lp = cardPositionOf(oldLock());
+    expect(Math.round(lp.monthlyNow)).toBe(ONE);
     expect(lp.apart).toBe(SAID);
     const card = cardOf(lp);
-    expect(card).toContain('£1,867 / month');
+    expect(card).toContain('£1,757 / month');
     expect(card).toContain(SAID);
+    expect(card).not.toContain('£1,867');
   });
-  it('the Review: after “Your plan sets out”', () => {
+  it('the Review: “Your plan sets out” and the row’s run', () => {
     const { B, said } = reviewOf(oldLock());
-    // (the form and what you take) the Review's month is the one reader's (src/reading/takeFromPension.js planMonthOf): what the
-    // run its rows count takes from the pension this tax year, the figure its row "If you took what your plan sets out" runs on;
-    // the document's ladder's figure stays History's and This period's (said in the hand-back as a copy still to join)
-    expect(Math.round(B.planMonthly)).toBe(1757);
+    expect(Math.round(B.planMonthly)).toBe(ONE);
     expect(said).toMatch(/^In this tax year, before tax, your plan sets out £1,757 a month from your pension.*; this row takes .*, then your plan’s amounts\. /);
     expect(said.endsWith(' ' + SAID)).toBe(true);
   });
-  it('History’s Plan vs actual: the line over the table, the row’s month the ladder’s as before', () => {
+  it('History’s Plan vs actual: the row’s month and the line over the table', () => {
     const lad = historyOf(oldLock());
-    expect(text(lad.hint)).toContain('raised with prices since. ' + SAID);
-    expect(Math.round(lad.of(0).monthly)).toBe(1867);
-    expect(Math.round(ladderMonthOfYear(oldLock(), 2026).monthly)).toBe(1867);
+    expect(Math.round(lad.of(0).monthly)).toBe(ONE);
+    expect(text(lad.hint)).toContain('raised with the price rises entered for each tax year. ' + SAID);
   });
 });
 
-describe('a plan whose ladder pays what the step takes says nothing more', () => {
-  for (const [name, make] of [['locked on today’s code, a quarter tax-free', () => lockedNow('ufpls')], ['locked on today’s code, every payment taxed', () => lockedNow('drawdown')], ['locked before the fix, every payment taxed', oldLockAllTaxed]]) {
+describe('a plan whose ladder repays what the plan takes says nothing more', () => {
+  for (const [name, make, want] of [['locked on today’s code, a quarter tax-free', () => lockedNow('ufpls'), 1757], ['locked on today’s code, every payment taxed', () => lockedNow('drawdown'), 1867], ['locked before the fix, every payment taxed', oldLockAllTaxed, 1867]]) {
     it(name, () => {
       const L = make();
-      expect(at(DEC, () => [ladderStepApartOf(L, 2026), ladderStepApartOf(L, 2027)])).toEqual([null, null]);
-      expect(at(DEC, () => 'apart' in ladderMonthContextOf(L, 2026))).toBe(false);
-      expect(stripOf(L)).not.toContain('was locked to pay');
-      expect(monthNoteOf(L).note).not.toContain('was locked to pay');
+      expect(Math.round(at(DEC, () => planMonthOfYear(L, 2026, { now: DEC })).monthly)).toBe(want);
+      expect(at(DEC, () => [ladderApartOf(L, 2026, { now: DEC }), ladderApartOf(L, 2027, { now: DEC })])).toEqual([null, null]);
+      expect(at(DEC, () => 'apart' in ladderMonthContextOf(L, 2026, { now: DEC }))).toBe(false);
+      expect(stripOf(L)).not.toContain('was built to repay');
+      const ov = monthNoteOf(L);
+      expect(ov.note).not.toContain('was built to repay');
+      expect(ov.floorMonthly).toBe(want);
       const lp = cardPositionOf(L);
       expect('apart' in lp).toBe(false);
-      expect(cardOf(lp)).not.toContain('was locked to pay');
+      expect(Math.round(lp.monthlyNow)).toBe(want);
+      expect(cardOf(lp)).not.toContain('was built to repay');
       const { B, said } = reviewOf(L);
       expect('apart' in B).toBe(false);
-      expect(said).not.toContain('was locked to pay');
-      expect(historyOf(L).hint).not.toContain('was locked to pay');
+      expect(Math.round(B.planMonthly)).toBe(want);
+      expect(said).not.toContain('was built to repay');
+      expect(historyOf(L).hint).not.toContain('was built to repay');
     });
   }
 });

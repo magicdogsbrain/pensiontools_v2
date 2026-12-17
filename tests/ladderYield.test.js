@@ -2,7 +2,8 @@
  * A gilt ladder as income by year, priced from ONE yield (7.15.0): hand-worked costs, the yield that keeps a saved plan's
  * ladder cost, and a locked ladder plan's period figures unchanged. Made-up plans and a made-up price list only.
  */
-import { pricesForTaxYear, ladderMonthOfYear } from '../src/reading/planPrices.js';
+import { pricesForTaxYear } from '../src/reading/planPrices.js';
+import { planMonthOfYear as ladderMonthOfYear } from '../src/reading/planMonth.js';
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

@@ -40,7 +40,7 @@ import { takenBeforeTax, targetOfTaken } from '../../services/BeforeTax.js';
 import { monthFromOf, monthAfterTaxOf } from '../../reading/month.js';
 import { moveOfAlert } from '../../services/PlanRuleWords.js';
 import { monthsOf } from '../../services/PaidYear.js';
-import { planMonthOfYear } from '../../reading/planPrices.js';
+import { planMonthOfYear } from '../../reading/planMonth.js';
 import { shownPlanNameOn } from '../../services/PlanName.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -107,7 +107,7 @@ function monthChoices(I, mon, fp, wide = false, toRecord = null) {
  * draws from the pension's investments and what a ladder pays, shared over the months the row pays. Null without a document or a row, or when
  * the row takes nothing from the pension.
  */
-export function planMonthOf(plan, key, month) {
+export function planMonthOf(plan, key, month, now = null) {
   const doc = plan && plan.planDocument;
   const rows = doc && Array.isArray(doc.timeline) ? doc.timeline : [];
   // (F1d) the key read by the month it is for (MonthFill.yearWords), never 20xx guessed
@@ -116,9 +116,10 @@ export function planMonthOf(plan, key, month) {
   if (!row) return null;
   const year = (+row.market || 0) + (+row.contract || 0);
   if (!(year > 0)) return null;
-  // (7.36.0) the one month History and the Review say (reading/planPrices.planMonthOfYear): the row over the months it pays (a
-  // part first year its months), in the tax year's money by the price rises entered; the plan's own prices when not known
-  let M = null; try { M = planMonthOfYear(plan, +String(label).slice(0, 4)); } catch { M = null; }
+  // (the one-month round) the one month every page says (src/reading/planMonth.js planMonthOfYear): the year's income less the
+  // State Pension and other income as the facts stand today, over the months it pays, in the tax year's money; the row below
+  // only for a plan whose settings cannot be read
+  let M = null; try { M = planMonthOfYear(plan, +String(label).slice(0, 4), { now }); } catch { M = null; }
   if (M && M.monthly > 0) return { month: monthWords(month), amount: pounds(M.monthly) };
   // the row holds what the plan pays in that year's months: a part first year (the run's year 0, services/PaidYear.js) pays
   // for the months it has, so its month is the row over those months, never over twelve (a document from before has 12)
@@ -371,7 +372,7 @@ export function readMonth(plan, typed0, { today, nowIso = null, entries = null }
   // before the year is set up, what the locked plan takes this month (7.12.0): its document's row for the year, a twelfth a
   // month, from the pension (what it draws from investments, and what a ladder pays) — so the month's amount and where it
   // comes from are on the page before anything is typed
-  const planMonth = !setUpDone ? planMonthOf(plan, key, month) : null;
+  const planMonth = !setUpDone ? planMonthOf(plan, key, month, now) : null;
   const P = potsOf(I, plan, month, typed);
   Object.assign(errors, P.errors);
   // the months missed before this one (MonthFill.fillOffer, as the classic page offers them): the nudge at the top names every

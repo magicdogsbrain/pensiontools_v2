@@ -118,6 +118,8 @@ export function periodRowsOf(tp) {
   // (F1) the record took what the year was set up to take (within 1%): said on that row, not a row of its own
   const tookSetUp = !!(setUp && took && Math.abs(took.share - setUp.share) <= 0.01 + 1e-9);
   rows.push({ id: 'plan', f: 1, ...money(1), chance: tp.lasts ? tp.lasts.chance : null, took: tookPlanAmount(took) ? took : null });
+  // (the one-month round) a sum typed in the box for what is taken, run on what is held with that draw (src/ui/thisPeriodUi.js)
+  if (tp.typed) rows.push({ id: 'typed', f: null, typed: tp.typed, before: null, after: null, chance: tp.typed.chance != null ? tp.typed.chance : null });
   if (setUp) { const f = tookShareOf(setUp, pts); rows.push({ id: 'setUp', f, setUp, before: setUp.before, after: setUp.after, chance: chanceAt(f), ...cannotAt(f), took: tookSetUp ? took : null }); }
   if (took && !tookPlanAmount(took) && !tookSetUp) { const f = tookShareOf(took, pts); rows.push({ id: 'took', f, took, before: took.before, after: took.after, chance: chanceAt(f), ...cannotAt(f) }); }
   if (tp.noRise) rows.push({ id: 'norise', f: tp.noRise.f, ...money(tp.noRise.f), chance: chanceAt(tp.noRise.f), ...cannotAt(tp.noRise.f), noRise: tp.noRise });

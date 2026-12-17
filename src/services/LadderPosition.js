@@ -90,9 +90,15 @@ export function ladderPosition(plan, o = {}) {
   const perYear = (y, v) => (y && y.months > 0 ? v * 12 / y.months : v);
   const spOf = (y) => (y ? (Number.isFinite(+y.sp) ? +y.sp : Math.max(0, (+y.gross || 0) - (+y.need || 0))) : 0);
   const monthsOf = (y) => (y && y.months > 0 ? y.months : 12);
-  const need = cur ? cur.need : 0;
-  const gross = cur ? perYear(cur, cur.gross) : 0;
-  const sp = spOf(cur);
+  // (the one-month round) the plan's month for this tax year by the one reader (`o.month.plan`, src/reading/planMonth.js: the
+  // year's income less the State Pension and other income as the facts stand today, in this tax year's money): the year's
+  // need is that, over the year's months, in the plan's prices; never what the ladder was built to repay when that differs
+  const M0 = o.month && +o.month.prices > 0 ? o.month : null;
+  const one = M0 && M0.plan && +M0.plan.taxYear === Y && Number.isFinite(+M0.plan.monthly) ? M0.plan : null;
+  const need = cur ? (one ? (+one.monthly / +M0.prices) * monthsOf(cur) : cur.need) : 0;
+  // with the one figure, the year's income in all and its State Pension are its too (the facts as they stand today)
+  const gross = cur ? (one ? +one.all / +M0.prices : perYear(cur, cur.gross)) : 0;
+  const sp = one && cur ? (+one.sp / +M0.prices) * monthsOf(cur) / 12 : spOf(cur);
   // the payments still to come this tax year: the one count (src/reading/paymentsLeft.js), which knows a record made with "this
   // month's payment has already been made" — from that record's month, never a month it says is paid; with no records given,
   // from today's month
@@ -116,10 +122,10 @@ export function ladderPosition(plan, o = {}) {
   const startDay = monthStartOf(o.startsOn);
   const startsLate = !!startDay && taxYearOf(startDay) === first && startDay > new Date(first, 3, 6);
   const notYet = startsLate && Y === first && ymOf(today) < ymOf(startDay);
-  const rateOf = (y) => (y ? (+y.need || 0) / (y.months > 0 ? y.months : 12) : 0);
+  const rateOf = (y) => (y ? (y === cur ? need : (+y.need || 0)) / (y.months > 0 ? y.months : 12) : 0);
   const partYear = !!cur && Y === first && (spread || startsLate) && !notYet;
   // (7.36.0) the plan's month: the year's amount over its payments (its twelve, or the months a first year built for part of
-  // the year holds), the figure History's Plan vs actual and the Review say (planPrices.ladderMonthOfYear). Never what is
+  // the year holds), the figure History's Plan vs actual and the Review say (src/reading/planMonth.js). Never what is
   // left of the year spread over the months left: that is `leftEach` below, said apart and labelled.
   const monthly = notYet ? 0 : cur ? rateOf(cur) : 0;
   // what each month still to come would take to pay what is left of the year: the year less what a typed figure says was
@@ -176,13 +182,13 @@ export function ladderPosition(plan, o = {}) {
   const M = o.month && +o.month.prices > 0 ? o.month : null;
   const factor = M ? +M.prices : 1;
   const monthlyNow = monthly * factor;
-  const otherMonthly = !M ? 0 : M.otherInYear != null && Number.isFinite(+M.otherInYear) ? +M.otherInYear / monthsOf(cur)
+  const otherMonthly = !M ? 0 : one ? (+one.other + +one.sp) / 12 : M.otherInYear != null && Number.isFinite(+M.otherInYear) ? +M.otherInYear / monthsOf(cur)
     : M.other != null && Number.isFinite(+M.other) ? +M.other / 12 : sp * factor / monthsOf(cur);
   const monthAfter = M ? afterTaxMonth(monthlyNow, otherMonthly, M) : null;
-  // (F1b) a ladder locked to pay the year at a figure other than its income step takes (planPrices.ladderStepApartOf): the
-  // one sentence after the plan's month that says why; absent when the two agree
+  // a ladder built to repay a sum other than the plan takes this year (src/reading/planMonth.js ladderApartOf): the one
+  // sentence after the plan's month that says so; absent when the two agree
   const apart = M && M.apart && +M.apart.taxYear === Y && typeof M.apart.words === 'string' ? M.apart.words : null;
-  // (known list, item A) a year a lump sum pays part of the step (planPrices.ladderRestOfYear): where the rest comes from
+  // (known list, item A) a year a lump sum pays part of the step (src/reading/planMonth.js restOfYearOf): where the rest comes from
   const rest = M && M.rest && +M.rest.taxYear === Y && typeof M.rest.words === 'string' ? M.rest.words : null;
   // (the form and what you take) the one reader's words for this tax year, when the caller has them
   const lead = o.lead && +o.lead.taxYear === Y && (o.lead.take || o.lead.plan) ? { take: o.lead.take || null, plan: o.lead.plan || null } : null;

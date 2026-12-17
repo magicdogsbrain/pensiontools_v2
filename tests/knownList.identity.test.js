@@ -149,7 +149,8 @@ const MOVES2 = {
   history: (plan) => !!safe(() => at(NOW, () => ladderRestOfYearOf(plan))) || !!safe(() => at(NOW, () => { const m = planMonthOfYear(plan, thisTY); return m && !m.ladder; })),
   moving: (plan, now) => !!(now && now.rotated)
 };
-import { ladderRestOfYear, planMonthOfYear } from '../src/reading/planPrices.js';
+import { restOfYearOf, planMonthOfYear } from '../src/reading/planMonth.js';
+const ladderRestOfYear = (pl, ty) => restOfYearOf(planMonthOfYear(pl, ty));
 const ladderRestOfYearOf = (plan) => ladderRestOfYear(plan, thisTY);
 import { whereAmIInputs } from '../src/services/PlanReading.js';
 const monthsUnrecorded = (plan) => { const lp = whereAmIInputs(plan, { now: NOW }).ladderPos; return !!lp && Math.round(lp.leftEach) !== Math.round(lp.monthly); };

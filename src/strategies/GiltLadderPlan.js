@@ -115,21 +115,11 @@ export function buildGiltLadder(p) {
   let cash = 0;
   const cashYearsList = [];
   const orders = [];
-  // Year 0 pays for the months it has (7.12.0): a first year that starts in the month work stops (or the month of the pots'
-  // day) buys that share of the year (firstYearMonths, PlanTiming.year0MonthsOf) and says how many months it holds; absent
-  // or 12, a whole year. The State Pension a year holds is the one reading every way uses (services/PaidYear.js spIn): its
-  // first year's share of the tax year (spFirstYearRatio), never more than the year's own months.
-  const m0 = p.firstYearMonths > 0 && p.firstYearMonths < 12 ? Math.round(p.firstYearMonths) : 0;
-  const spPlan = { spAnnual: p.spAnnual, spStartYear: p.spStartAge - p.startAge, spFirstYearRatioTaxYear: p.spFirstYearRatio ?? 1, year0Months: m0 };
+  // the plan's own years (planYearsOf, below): each bought from cash or by one rung
   let rungsCost = 0;
-  for (let k = 1; k <= p.durationYears; k++) {
-    const age = p.startAge + k - 1;
-    const Y = p.firstTaxYear + k - 1;
-    const share = k === 1 && m0 ? m0 / 12 : 1;
-    const gross = p.amountAtAge(age) * share;
-    const sp = spInYear(spPlan, k - 1);   // the State Pension this year holds (its months), carried so no reader backs it out
-    const need = Math.max(0, gross - sp);
-    const part = k === 1 && m0 ? { months: m0 } : {};
+  for (const row of planYearsOf(p)) {
+    const { k, Y, age, gross, sp, need } = row;
+    const part = row.months ? { months: row.months } : {};
     if (k <= cashYears) { const cost = need * cashCostFactor(k, o.cashRealDrag, p.chargesPct, p.returnDragPct); cash += cost; cashYearsList.push({ Y, age, gross, sp, need, cost, ...part }); years.push({ Y, age, gross, sp, need, cost, from: 'cash', ...part }); continue; }
     // a year beyond the last index-linked gilt is bought with that one and its money held until the year (as before)
     const held = Y > lastYear;
@@ -155,6 +145,31 @@ export function buildGiltLadder(p) {
 }
 
 export { rungKeyOf };
+
+/**
+ * The plan's own years, before anything is bought (the one-month round): for each tax year, what the plan's income takes that
+ * year (`gross`: the schedule's year, for the months it pays), the State Pension in it (services/PaidYear.js spIn) and what is
+ * left for the pension to pay (`need`). buildGiltLadder buys these years; src/reading/planMonth.js reads them for every way,
+ * so the plan's month from the pension is known before any future is run. `p` is ladderInputsOf's.
+ * → [{ k, Y, age, gross, sp, need, months? }] (months only on a first year that pays for fewer than twelve)
+ */
+export function planYearsOf(p) {
+  // Year 0 pays for the months it has (7.12.0): a first year that starts in the month work stops (or the month of the pots'
+  // day) buys that share of the year (firstYearMonths, PlanTiming.year0MonthsOf) and says how many months it holds; absent
+  // or 12, a whole year. The State Pension a year holds is the one reading every way uses (services/PaidYear.js spIn): its
+  // first year's share of the tax year (spFirstYearRatio), never more than the year's own months.
+  const m0 = p.firstYearMonths > 0 && p.firstYearMonths < 12 ? Math.round(p.firstYearMonths) : 0;
+  const spPlan = { spAnnual: p.spAnnual, spStartYear: p.spStartAge - p.startAge, spFirstYearRatioTaxYear: p.spFirstYearRatio ?? 1, year0Months: m0 };
+  const out = [];
+  for (let k = 1; k <= p.durationYears; k++) {
+    const age = p.startAge + k - 1;
+    const share = k === 1 && m0 ? m0 / 12 : 1;
+    const gross = p.amountAtAge(age) * share;
+    const sp = spInYear(spPlan, k - 1);   // the State Pension this year holds (its months), carried so no reader backs it out
+    out.push({ k, Y: p.firstTaxYear + k - 1, age, gross, sp, need: Math.max(0, gross - sp), ...(k === 1 && m0 ? { months: m0 } : {}) });
+  }
+  return out;
+}
 
 /**
  * Years from the start of a rung's life to its maturity. Both ends in UTC: `matures` is an ISO date (midnight UTC). The start

@@ -11,7 +11,7 @@ import { enginePlanOf } from '../src/reading/gather.js';
 import { stressTestStrategy } from '../src/strategies/stressTest.js';
 import * as TFP from '../src/reading/takeFromPension.js';
 import { ladderPosition, documentLadder } from '../src/services/LadderPosition.js';
-import { ladderMonthContextOf } from '../src/reading/planPrices.js';
+import { ladderMonthContextOf } from '../src/reading/planMonth.js';
 import { takeBasisOf } from '../src/ui/heldTest.js';
 import * as RV from '../src/ui/reviewView.js';
 

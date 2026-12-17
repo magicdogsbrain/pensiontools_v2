@@ -240,17 +240,27 @@ export function testTodayHeldWords(start, H) {
   return 'Tested on what you hold, ' + from + ': ' + gilts + (out ? ', and ' + out + ' pay the rest of ' : (key === 'asPlanHolds' ? ', for ' : ', and nothing else is held to pay the rest of ')) + rest + '.';
 }
 
+/**
+ * (the one-month round) What the one test runs on today, and nothing more: no futures, no reading of what is held. `settings`
+ * is the copy from today on a plan drawing, else the plan's own reading (testTodayOf's `settings`). src/reading/planMonth.js
+ * reads the plan's years from it, so the plan's month is known before the test is run. Throws when the start cannot be read.
+ */
+export function testSettingsOf(plan, ctx, build) {
+  const base = lastsInputOf(plan, ctx).settings;
+  const tried = tryStartOf(plan, { today: ctx.today });
+  const R = fromTodayRunOf(base, tried, build);
+  const drawing = drawingToday(plan, ctx, base);
+  return { base, tried, R, drawing, settings: drawing ? R.settings : base };
+}
+
 export function testTodayOf(plan, ctx, { planOf = null, curve = null } = {}) {
   const base = lastsInputOf(plan, ctx).settings;
   const out = { settings: base, drawing: false, base, start: null, tried: null, box: null, run: null, words: null, held: null, heldNo: null };
   if (!plan) return out;
   const build = typeof planOf === 'function' ? planOf : (x) => enginePlanOf({ settings: x, now: ctx.now.toISOString() });
-  let tried = null, R = null;
-  try {
-    tried = tryStartOf(plan, { today: ctx.today });
-    R = fromTodayRunOf(base, tried, build);
-  } catch { return { ...out, tried }; }
-  const drawing = drawingToday(plan, ctx, base);
+  let S = null;
+  try { S = testSettingsOf(plan, ctx, build); } catch { let tried = null; try { tried = tryStartOf(plan, { today: ctx.today }); } catch { tried = null; } return { ...out, tried }; }
+  const { tried, R, drawing } = S;
   const start = {
     pot: R.box.pot, isa: R.box.isa, rec: (tried && tried.rec) || null, lived: R.box.lived, yearsLeft: R.box.years,
     startAge: R.at.startAge, endAge: R.at.startAge + R.box.years, today: !!R.at.today, from: lastsFromWords(tried, base)

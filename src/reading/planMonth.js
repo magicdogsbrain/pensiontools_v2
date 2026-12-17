@@ -1,0 +1,234 @@
+/**
+ * The plan's month from the pension (the one-month round): ONE figure for a tax year, the one every page says and the count is
+ * made on.
+ *
+ * For tax year Y, "what your plan sets out a month from your pension" is the year's income in all, less the State Pension and
+ * the other income that arrive that year as the facts stand today (a final-salary pension, the State Pension or other income
+ * put right under the lock included: they are in the plan's settings, FactChange.js), over the months the year pays, in that
+ * year's money. It is read from the plan's own years (GiltLadderPlan.planYearsOf on the engine's plan of the settings the one
+ * test runs on today: testToday.testSettingsOf), so it is known before any future is run, on every way.
+ *
+ * The plan document's own figure (as written when the plan was locked) is said only inside the plan document. A gilt ladder
+ * built to repay a different sum than the plan takes that year is said as that, after the one figure (ladderApartOf).
+ *
+ *   planMonthOfYear(plan, taxYear, { now, runP, planOf }) → { taxYear, monthly, months, prices, factor, all, other, sp, words,
+ *       assumed, cpi } | null
+ *       monthly  what the plan sets out a month from the pension before tax, in that year's money
+ *       all      the year's income in all, a year (monthly × 12 + sp + other + lump); sp the State Pension, other the other
+                income, lump what a lump sum pays of the year (each a year)
+ *       prices   (= factor) the prices of that year over the plan's (planPrices.pricesForTaxYear); words names the plan's prices
+ *       assumed, cpi  the tax years whose rise was assumed, none being entered, and the rise assumed (planPrices.assumedRisesOf)
+ *     `runP` the engine's plan when the caller has run it (the same settings); else it is built from the plan on the day
+ *     (`planOf(settings)`, else gather.enginePlanOf). Null when the year is not one of the plan's, or it takes nothing.
+ *   lastPlanYearOf(plan, { now }) → the last tax year of those years
+ *   ladderMonthContextOf(plan, taxYear, { now }) → { prices, otherInYear|other, share, bands, plan?, apart?, rest? }: what a
+ *       gilt ladder's month needs (LadderPosition `o.month`): `plan` the one figure above for the year
+ *   restOfYearOf(P) → { taxYear, step, pension, lump, sp, other, words } | null: a year a lump sum pays part of, in one sentence
+ *   ladderApartOf(plan, taxYear, { now }) → { taxYear, ladder, plan, year, words } | null: a locked ladder that repays a sum other
+ *       than the plan takes from the pension that year, in one sentence
+ *
+ * Pure: no storage; the day is handed in (else clock.todayOf).
+ */
+import { testSettingsOf } from './testToday.js';
+import { enginePlanOf } from './gather.js';
+import { contextFor } from './context.js';
+import { todayOf } from './clock.js';
+import { ladderInputsOf } from '../strategies/stressTest.js';
+import { planYearsOf } from '../strategies/GiltLadderPlan.js';
+import { pricesForTaxYear, planPricesOf, assumedRisesOf, monthContextOf, rowSpInYear } from './planPrices.js';
+import { monthsOf } from '../services/PaidYear.js';
+import { documentLadder } from '../services/LadderPosition.js';
+import { lockFactLogOf } from '../services/FactChange.js';
+
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const num = (v) => (Number.isFinite(+v) ? +v : 0);
+const gbp = (v) => '£' + Math.round(v).toLocaleString('en-GB');
+const labelOf = (Y) => Y + '/' + String((Y + 1) % 100).padStart(2, '0');
+const isLocked = (plan) => !!(plan && plan.decisionTool && plan.decisionTool.settings && plan.decisionTool.settings.locked);
+
+// one engine plan a plan and a day: pages read the month many times a paint (History reads it a year at a time)
+const CACHE = new WeakMap();
+const keyOf = (plan, day) => {
+  const dt = plan && isObj(plan.decisionTool) ? plan.decisionTool : {};
+  const h = Array.isArray(dt.history) ? dt.history : [];
+  return day + '|' + JSON.stringify(plan && plan.stressTool && plan.stressTool.settings || null) + '|' + JSON.stringify(dt.settings || null)
+    + '|' + h.length + '|' + (h.length ? String(h[h.length - 1] && h[h.length - 1].date) : '') + '|' + JSON.stringify(plan && plan.planDocument && plan.planDocument.writtenAt || null);
+};
+
+/** The engine's plan of the settings the one test runs on today, and the plan's years from it. Null when it cannot be read. */
+function runOf(plan, now, planOf) {
+  const day = todayOf(now);
+  const k = keyOf(plan, day.toISOString().slice(0, 10));
+  const was = CACHE.get(plan);
+  if (was && was.k === k && !planOf) return was.v;
+  const ctx = contextFor(plan, { now: day });
+  const build = typeof planOf === 'function' ? planOf : (x) => enginePlanOf({ settings: x, now: day.toISOString() });
+  let v = null;
+  try { const S = testSettingsOf(plan, ctx, build); v = yearsOfP(build(S.settings)); } catch { v = null; }
+  if (!planOf) CACHE.set(plan, { k, v });
+  return v;
+}
+
+/** The plan's years from an engine plan: [{ k, Y, gross, sp, need, months? }], with the plan's first tax year and its way. */
+function yearsOfP(p) {
+  if (!p) return null;
+  const inputs = ladderInputsOf(p);
+  return { p, years: planYearsOf(inputs), planFirst: Math.round(num(p.firstTaxYear || p.runFirstTaxYear)) || null };
+}
+
+/** The last tax year of the plan's years as the one test runs them today (null when they cannot be read). */
+export function lastPlanYearOf(plan, { now = null } = {}) {
+  const R = plan ? runOf(plan, now || todayOf(), null) : null;
+  return R && R.years.length ? +R.years[R.years.length - 1].Y : null;
+}
+
+const LADDER_WAYS = Object.freeze(['full-il-gilt', 'gilt-rotation']);
+const wayOf = (plan) => (plan && plan.stressTool && isObj(plan.stressTool.settings) && plan.stressTool.settings.strategyId) || 'pots-and-valves';
+
+export function planMonthOfYear(plan, taxYear, { now = null, runP = null, planOf = null } = {}) {
+  if (!plan || !Number.isFinite(+taxYear)) return null;
+  const Y = Math.round(+taxYear);
+  // a way that draws its pots by its own rules (Pots & Valves, Buckets in order, the floor ways) shares each year between the
+  // pension and the ISA as its run goes: what it takes from the pension is its plan document's row for the year, as before
+  if (!LADDER_WAYS.includes(wayOf(plan))) return documentMonthOf(plan, Y);
+  const R = runP ? yearsOfP(runP) : runOf(plan, now || todayOf(), planOf);
+  const y = R ? R.years.find((x) => x && +x.Y === Y) : null;
+  if (!y || !(num(y.need) > 0)) return null;
+  const factor = pricesForTaxYear(plan, Y, { firstTaxYear: R.planFirst });
+  if (!(factor > 0)) return null;
+  const months = num(y.months) > 0 && num(y.months) < 12 ? num(y.months) : 12;
+  // the year a year, in that year's money: what the pension pays for the months the year pays, the State Pension in it, and
+  // the other income the run counts that year (its own list, by the same year: the schedule's index)
+  // a lump sum spent on the year (PlanNeed.applyWindfallsToNeed: what it pays that year, read back as a rate a year) is said
+  // apart from the other income it is counted with
+  const i = y.k - 1;
+  const list = Array.isArray(R.p.otherIncomeByYear) ? R.p.otherIncomeByYear : null;
+  const W = Array.isArray(R.p.windfallByYear) ? R.p.windfallByYear : null, C = Array.isArray(R.p.windfallCarryByYear) ? R.p.windfallCarryByYear : null;
+  const used = W && C && !R.p.pensionLock ? Math.max(0, (i > 0 ? num(C[i - 1]) : 0) + num(W[i]) - num(C[i])) : 0;
+  const lumpYear = used / (months / 12);
+  const lump = lumpYear * factor;
+  const other = list ? Math.max(0, num(list[i]) - lumpYear) * factor : 0;
+  const sp = (num(y.sp) / (months / 12)) * factor;
+  const monthly = (num(y.need) / months) * factor;
+  const pp = planPricesOf(plan, { firstTaxYear: R.planFirst });
+  const A = assumedRisesOf(plan, Y, { firstTaxYear: R.planFirst });
+  return { taxYear: Y, monthly, months, prices: factor, factor, all: monthly * 12 + sp + other + lump, other, sp, lump, words: pp ? pp.words : null, ...A, fromRun: true };
+}
+
+/**
+ * (known list, item A) Where the rest of a year's income comes from when a lump sum pays part of it, from the one reader:
+ *   "In 2031/32 your plan’s income is £33,823 a year before tax, in that year’s money: £5,400 from your pension, £7,650 from
+ *    a lump sum, £13,994 from the State Pension and £6,570 from other income."
+ * → { taxYear, step, pension, lump, sp, other, words } | null (no lump sum that year: the plan's month and its other income say
+ * the year already).
+ */
+export function restOfYearOf(P) {
+  if (!P || !(Math.round(num(P.lump)) >= 1)) return null;
+  const r = (v) => Math.round(num(v));
+  const pension = r(P.monthly * 12), lump = r(P.lump), sp = r(P.sp), other = r(P.other);
+  const step = pension + lump + sp + other;
+  const parts = [gbp(pension) + ' from your pension', gbp(lump) + ' from a lump sum'];
+  if (sp >= 1) parts.push(gbp(sp) + ' from the State Pension');
+  if (other >= 1) parts.push(gbp(other) + ' from other income');
+  const list = parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1];
+  const inMoney = Math.abs(num(P.prices) - 1) > 0.0005 ? ', in that year’s money' : '';
+  return { taxYear: P.taxYear, step, pension, lump, sp, other, words: 'In ' + labelOf(P.taxYear) + ' your plan’s income is ' + gbp(step) + ' a year before tax' + inMoney + ': ' + list + '.' };
+}
+
+/**
+ * (F1b) What a gilt ladder's month needs to be said in the year's money with its labels (LadderPosition `o.month`): the prices,
+ * the share of each payment that is tax-free and the year's bands (planPrices.monthContextOf), the one figure for the year
+ * (`plan`, planMonthOfYear) with the income that comes in anyway as it counts it (`otherInYear`, for the months the year pays),
+ * the one sentence when the plan's ladder repays another sum (`apart`) and where the rest of a year a lump sum pays part of
+ * comes from (`rest`). Null when the prices are not known.
+ */
+export function ladderMonthContextOf(plan, taxYear, { now = null } = {}) {
+  const C = monthContextOf(plan, taxYear);
+  if (!C) return null;
+  let P = null; try { P = planMonthOfYear(plan, taxYear, { now }); } catch { P = null; }
+  const one = P ? { plan: P, otherInYear: (P.other + P.sp) * (P.months / 12) } : {};
+  let apart = null; try { apart = ladderApartOf(plan, taxYear, { now, P }); } catch { apart = null; }
+  const rest = restOfYearOf(P);
+  return { ...C, ...one, ...(apart ? { apart } : {}), ...(rest ? { rest } : {}) };
+}
+
+const shareWords = (f) => (Math.abs(f - 0.25) < 1e-9 ? 'a quarter' : Math.round(f * 100) + '%');
+const FACT_WORDS = Object.freeze({ finalSalary: 'a final-salary pension', statePension: 'the State Pension', otherIncome: 'other income' });
+
+/**
+ * A locked plan whose document holds a gilt ladder, in tax year `taxYear`: what the ladder was built to repay that year from the
+ * pension (its need, a year, in that year's money) and what the plan takes from the pension that year (planMonthOfYear, a
+ * year), when they differ by a pound or more, and the one sentence every page says after the plan's month. Why, where it is
+ * known: a ladder locked before the step was read as taken (bought as if every pound were taxed, with a share of each payment
+ * tax-free), or facts put right since it was locked. Null when they agree, either is unknown, or the plan holds no such ladder.
+ */
+export function ladderApartOf(plan, taxYear, { now = null, P = null } = {}) {
+  if (!isLocked(plan) || !isObj(plan.planDocument) || !Number.isFinite(+taxYear)) return null;
+  const Y = Math.round(+taxYear);
+  const ss = plan.stressTool && isObj(plan.stressTool.settings) ? plan.stressTool.settings : {};
+  const L = documentLadder(plan.planDocument, ss.strategyId || null);
+  const y = L ? L.years.find((r) => r && +r.Y === Y) : null;
+  const M = P || planMonthOfYear(plan, Y, { now });
+  const prices = pricesForTaxYear(plan, Y);
+  if (!y || !(num(y.need) > 0) || !M || !(prices > 0)) return null;
+  const months = num(y.months) > 0 && num(y.months) < 12 ? num(y.months) : 12;
+  const ladder = Math.round((num(y.need) / months) * 12 * prices);
+  const takes = Math.round(M.monthly * 12);
+  const year = ladder - takes;
+  if (Math.abs(year) < 1) return null;
+  const inMoney = Math.abs(prices - 1) > 0.0005 ? ', in that year’s money' : '';
+  const head = 'In ' + labelOf(Y) + ', your ladder was built to repay ' + gbp(ladder) + ' from your pension' + inMoney + '; your plan takes ' + gbp(takes) + ' from your pension that year';
+  const tail = year > 0 ? ': the ' + gbp(year) + ' more stays in your pension.' : ': the ' + gbp(-year) + ' more is paid from what else your pension holds.';
+  // why, where it is known
+  const why = [];
+  const docP = isObj(plan.planDocument.strategy) && isObj(plan.planDocument.strategy.p) ? plan.planDocument.strategy.p : null;
+  const C = monthContextOf(plan, Y);
+  const share = C ? num(C.share) : 0;
+  if (year > 0 && share > 0 && !(docP && Array.isArray(docP.heldSchedule) && docP.heldSchedule.length)) {
+    why.push('It was built as if every pound were taxed; with ' + shareWords(share) + ' of each payment tax-free, the plan takes less before tax for the same income.');
+  }
+  let kinds = [];
+  try { kinds = [...new Set(lockFactLogOf(plan).map((e) => e && e.kind).filter((k) => FACT_WORDS[k]))]; } catch { kinds = []; }
+  if (kinds.length) {
+    const names = kinds.map((k) => FACT_WORDS[k]);
+    why.push('Since it was built, ' + (names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1]) + (names.length === 1 ? ' was' : ' were') + ' put right, and your plan counts the facts as they stand today.');
+  }
+  return { taxYear: Y, ladder, plan: takes, year, words: head + tail + (why.length ? ' ' + why.join(' ') : '') };
+}
+
+/**
+ * (7.36.0, as before) On a way that is not a gilt ladder: a locked plan's month from its plan document's row for the year (what it
+ * takes from the pension's investments and what a contract pays, over the months the row pays), raised by pricesForTaxYear, with a
+ * State Pension put right since read by the one reader (the pension pays what it no longer does); a document ladder (a floor
+ * way's) its year's need over its months. Null unlocked, with no row, or nothing taken.
+ */
+function documentMonthOf(plan, Y) {
+  if (!isLocked(plan) || !isObj(plan.planDocument)) return null;
+  const doc = plan.planDocument;
+  const prices = pricesForTaxYear(plan, Y);
+  if (!(prices > 0)) return null;
+  const pp = planPricesOf(plan);
+  const A = assumedRisesOf(plan, Y);
+  const base = { taxYear: Y, prices, factor: prices, words: pp ? pp.words : null, lump: 0, ...A };
+  const L = documentLadder(doc, wayOf(plan));
+  const ly = L ? L.years.find((r) => r && +r.Y === Y) : null;
+  if (ly) {
+    const months = num(ly.months) > 0 && num(ly.months) < 12 ? num(ly.months) : 12;
+    const C = monthContextOf(plan, Y);
+    const otherYear = C && C.otherInYear != null ? num(C.otherInYear) * 12 / months : C && C.other != null ? num(C.other) : 0;
+    const monthly = (num(ly.need) / months) * prices;
+    return { ...base, monthly, months, other: otherYear, sp: 0, all: monthly * 12 + otherYear };
+  }
+  const label = labelOf(Y);
+  const row = Array.isArray(doc.timeline) ? doc.timeline.find((r) => r && r.taxYear === label && !r.lived) : null;
+  if (!row) return null;
+  const year = num(row.market) + num(row.contract);
+  if (!(year > 0)) return null;
+  const p = doc.strategy && doc.strategy.p;
+  const months = monthsOf(p, num(row.y) - (p && num(p.yearOffset) > 0 ? num(p.yearOffset) : 0));
+  const S = rowSpInYear(plan, Y, row, prices);
+  const fromPension = Math.max(0, year * prices + (S.moved ? num(row.sp) * prices - S.sp : 0));
+  const other = num(row.other) * prices * 12 / months, sp = S.sp * 12 / months;
+  const monthly = fromPension / months;
+  return { ...base, monthly, months, other, sp, all: monthly * 12 + other + sp };
+}

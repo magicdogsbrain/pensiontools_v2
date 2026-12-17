@@ -46,6 +46,11 @@ export function periodRowWords(row, tp) {
       const reused = Math.abs(row.f - t.share) > 1e-9;
       return { ...base, title: 'What ' + tookName(t) + ' took' + (t.months.length > 1 ? ', a month' : ''), what: Math.round(t.share * 100) + '% of what your plan set out for that month (' + pounds(t.before) + ' of ' + pounds(t.plan) + ' before tax), with ' + pounds(t.after) + ' reaching you after tax, as recorded. The chance is for that share kept up every year' + (reused ? ' (the run at ' + Math.round(row.f * 100) + '%, within 1% of it)' : '') + '.' };
     }
+    case 'typed': {
+      const t = row.typed;
+      const until = Number.isFinite(+t.untilTaxYear) ? ' until 5 April ' + (+t.untilTaxYear + 1) + ', then your plan’s amounts' : '';
+      return { ...base, ...(t.cannot ? { chance: t.cannot } : {}), title: 'What you typed: ' + pounds(t.monthly) + ' a month from your pension', what: 'The same test on what you hold, with ' + pounds(t.monthly) + ' a month before tax taken from your pension' + (t.rises === 'none' ? ', the same in pounds,' : '') + until + '. Nothing is saved until you save the month.' };
+    }
     case 'norise': return { ...base, title: 'This year\'s rise skipped', what: noRiseWords(row.noRise) };
     case 'less': return { ...base, title: '10% less', what: 'Every year\'s income 10% lower, from today' + (row.cut ? ': the size of your plan\'s own cut in a slump (' + cutWords(row.cut) + ').' : '.') };
     case 'cut': return { ...base, title: 'Your plan\'s own cut, ' + row.cut.pct + '% less', what: 'Every year\'s income ' + row.cut.pct + '% lower, from today: the full size of the cut your plan makes in a slump (' + cutWords(row.cut) + '). Here it is kept up every year, not only while a slump lasts.' };

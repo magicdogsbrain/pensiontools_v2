@@ -30,7 +30,9 @@ import { timingSettingsOf } from '../services/PlanFromSeed.js';
 import { derivedSpDate } from '../answers/plan/income.js';
 import { RULES, fullStatePensionYearly } from '../answers/shared/rules.js';
 import { setUpIsOwn } from '../reading/thisYear.js';
-import { planMonthOfYear, assumedRisesWords, ladderStepApartOf, ladderRestOfYear } from '../reading/planPrices.js';
+import { assumedRisesWords } from '../reading/planPrices.js';
+import { planMonthOfYear, ladderApartOf, restOfYearOf } from '../reading/planMonth.js';
+import { todayOf } from '../reading/clock.js';
 // The day of the run's pots, for the Decision tool's ladder month (index.html ladderPositionForPlan; LadderPosition potsDay).
 export { potsDayOf } from '../services/PlanFromToday.js';
 
@@ -204,39 +206,49 @@ export function afterPlanRowHtml(y, recs, gbp) {
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /**
- * (F1b) History's Plan vs actual on a gilt ladder: the plan's month for each plan year's records, its ladder's in that tax
- * year's money (src/reading/planPrices.js ladderMonthOfYear, the one reader This period and the Review say it from), and the
- * line that says so. `byYear`: { planYear: records }. (7.36.0) Any other locked plan: its document's month in the tax year's
- * money (planPrices.planMonthOfYear), with the line that says so and any rise assumed; with no document, no month (the plan of
- * record's draw) and no line.
+ * History's Plan vs actual: the plan's month for each plan year's records. This tax year and later ones: the one figure every
+ * page says (src/reading/planMonth.js planMonthOfYear: the year's income less the State Pension and other income as the facts
+ * stand today, over its months, in that year's money), with the line that says so, any rise assumed, and on a gilt ladder that
+ * repays another sum the sentence that says so (planMonth.ladderApartOf). An earlier tax year reads as its records say: the
+ * plan's month each was worked out on (the record's standard draw, `stdSipp`); with none, no month (the plan of record's draw).
+ * `byYear`: { planYear: records }.
  * @returns {{ of: (y) => object|null, hint: string }}
  */
-export function ladderMonthsOf(scenario, byYear) {
+export function ladderMonthsOf(scenario, byYear, { now = null } = {}) {
+  const day = now || todayOf();
+  const thisY = day.getMonth() > 3 || (day.getMonth() === 3 && day.getDate() >= 6) ? day.getFullYear() : day.getFullYear() - 1;
   const by = {};
   const apart = [];
   const rest = [];
-  let words = null, ladder = false;
+  let words = null, earlier = false, fromRun = false;
   const assumed = new Set();
   let cpi = null;
   for (const [y, recs] of Object.entries(byYear || {})) {
     const k = String((recs && recs[0] && recs[0].taxYear) || ''), ty = /^\d{2}\/\d{2}$/.test(k) ? 2000 + parseInt(k.slice(0, 2), 10) : null;
-    // (7.36.0) every locked plan's month is its plan document's, in the tax year's money (planPrices.planMonthOfYear): a ladder's
-    // as before; any other way's its document's row raised by the rises entered, never the plan of record's set rise
-    let lm = null; try { lm = scenario && ty != null ? planMonthOfYear(scenario, ty) : null; } catch (e) { lm = null; }
-    if (lm) { by[y] = lm; words = lm.words; ladder = ladder || !!lm.ladder; (lm.assumed || []).forEach((a) => assumed.add(a)); if (lm.cpi > 0) cpi = lm.cpi; }
-    if (lm && !lm.ladder) continue;
-    // (F1b) a ladder locked to pay the year at a figure other than its income step takes: the sentence that says why
-    let A = null; try { A = lm ? ladderStepApartOf(scenario, ty) : null; } catch (e) { A = null; }
+    if (ty == null || !scenario) continue;
+    if (ty < thisY) {
+      // an earlier year: what its records were worked out on
+      const std = (recs || []).map((r) => +(r && r.stdSipp)).filter((v) => Number.isFinite(v) && v > 0);
+      if (std.length) { by[y] = { monthly: std.reduce((t, v) => t + v, 0) / std.length, other: null, records: true }; earlier = true; }
+      continue;
+    }
+    let lm = null; try { lm = planMonthOfYear(scenario, ty, { now: day }); } catch (e) { lm = null; }
+    if (!lm) continue;
+    // History's row reads the income that comes in anyway a month (yearRowHtml's planMonth.other)
+    by[y] = { ...lm, other: ((+lm.other || 0) + (+lm.sp || 0)) / 12 }; words = lm.words; fromRun = fromRun || !!lm.fromRun; (lm.assumed || []).forEach((a) => assumed.add(a)); if (lm.cpi > 0) cpi = lm.cpi;
+    // a gilt ladder that repays another sum than the plan takes that year: the sentence that says so
+    let A = null; try { A = ladderApartOf(scenario, ty, { now: day, P: lm }); } catch (e) { A = null; }
     if (A) apart.push({ label: k ? '20' + k : '', words: A.words });
     // (known list, item A) a year a lump sum pays part of the step: where the rest comes from (its words name the year)
-    let R = null; try { R = lm ? ladderRestOfYear(scenario, ty) : null; } catch (e) { R = null; }
+    const R = restOfYearOf(lm);
     if (R) rest.push(R.words);
   }
-  const one = apart.length === 1;
   const A = assumedRisesWords({ assumed: [...assumed].sort(), cpi });
-  const hint = words ? '<p class="hint" style="margin:0 0 6px;">' + (ladder ? 'The plan\'s month is its ladder\'s, from your pension before tax, in each tax year\'s money: the plan\'s figures are ' + words + ', raised with prices since.'
-    : 'The plan\'s month is what it takes from your pension before tax, in each tax year\'s money: the plan\'s figures are ' + words + ', raised with the price rises entered for each tax year.') + (A ? ' ' + esc(A) : '')
-    + apart.map((a) => ' ' + esc(one ? a.words : 'In ' + a.label + ', ' + a.words.charAt(0).toLowerCase() + a.words.slice(1))).join('') + rest.map((w) => ' ' + esc(w)).join('') + '</p>' : '';
+  const head = !words ? '' : fromRun ? 'The plan\'s month is what it takes from your pension before tax: the year\'s income less the State Pension and other income, as the facts stand today, in each tax year\'s money. The plan\'s figures are ' + words + ', raised with the price rises entered for each tax year.'
+    : 'The plan\'s month is what it takes from your pension before tax, in each tax year\'s money: the plan\'s figures are ' + words + ', raised with the price rises entered for each tax year.';
+  const hint = words || earlier ? '<p class="hint" style="margin:0 0 6px;">' + head + (A ? ' ' + esc(A) : '')
+    + apart.map((a) => ' ' + esc(a.words)).join('') + rest.map((w) => ' ' + esc(w)).join('')
+    + (earlier ? (head ? ' ' : '') + 'A tax year before this one says the plan\'s month its records were worked out on.' : '') + '</p>' : '';
   return { of: (y) => by[y] || null, hint };
 }
 
@@ -247,8 +259,8 @@ export function ladderMonthsOf(scenario, byYear) {
  * `remainingMonths`): it is measured on its own months, not annualised — the wizard's expected tax over the months left
  * against the tax paid so far. It is "a 9-month first year" only when it is the plan's year 0: a plan whose year 0 is an
  * earlier tax year (6.51.0, or a start moved back under its lock, 6.53.0) has its part year later, in its own tax year.
- * `planMonth` (F1b, planPrices.ladderMonthOfYear): on a gilt ladder, the plan's month from the pension before tax in the year's
- * money, said in place of the yardstick's draw.
+ * `planMonth` (ladderMonthsOf): the plan's month from the pension before tax in the year's money, said in place of the
+ * yardstick's draw.
  */
 export function yearRowHtml(y, recs, plan, tyCfg, firstSetUpYear, gbp, planMonth = null) {
   if (plan.lived) return livedYearRowHtml(y, recs, plan, gbp);
@@ -260,8 +272,8 @@ export function yearRowHtml(y, recs, plan, tyCfg, firstSetUpYear, gbp, planMonth
   // a year of the record that pays for fewer than twelve months (its `months`, 7.12.0: the run's first year, PaidYear.js)
   // holds those months' draw and tax: a month of it is the draw over its months, as the month's own page asks
   const recMonths = plan.months > 0 && plan.months < 12 ? plan.months : 0;
-  // (F1b) on a gilt ladder the plan's month is its ladder's, in the tax year's money (src/reading/planPrices.js
-  // ladderMonthOfYear): the figure This period and the Review say, never the yardstick's own model of the draw
+  // the plan's month by the one reader (ladderMonthsOf: src/reading/planMonth.js, or an earlier year's records): the figure
+  // This period and the Review say, never the yardstick's own model of the draw
   const planMonthly = planMonth && Number.isFinite(+planMonth.monthly) ? +planMonth.monthly : plan.sippDraw / (recMonths || 12);
   const drawDelta = actAvgSipp - planMonthly;
   const fmtD = (d) => (d >= 0 || Math.round(Math.abs(d)) === 0 ? '+' : '−') + gbp(Math.round(Math.abs(d)));   // under half a pound: none

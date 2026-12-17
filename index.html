@@ -4243,7 +4243,7 @@
 
     // Simulation access for optimisation — THROUGH the strategy registry (Phase B rule:
     // no tool reaches around the interface). The optimiser runs the plan's own strategy.
-    import { getStrategy } from './src/strategies/registry.js'; import { monthReadingOf } from './src/reading/month.js'; import { ladderMonthContextOf } from './src/reading/planPrices.js'; import { paintAgeApart } from './src/ui/ageApart.js'; import { strategyOf as planStrategyOf } from './src/storage/ScenarioRepository.js';   // this month, the one gatherer both views use (step F5, lead4.md D17)
+    import { getStrategy } from './src/strategies/registry.js'; import { monthReadingOf } from './src/reading/month.js'; import { ladderMonthContextOf } from './src/reading/planMonth.js'; import { paintAgeApart } from './src/ui/ageApart.js'; import { strategyOf as planStrategyOf } from './src/storage/ScenarioRepository.js';   // this month, the one gatherer both views use (step F5, lead4.md D17)
     import { tagPortfolio, allocationFromTags, mixFromFunds } from './src/services/PortfolioTagger.js';   // the mix a funds list makes, lifted pure (6.41.0)
     import { searchFunds as searchFundsIn } from './src/services/FundCatalogue.js';   // the fuzzy fund search, lifted pure (6.41.0)
     import { documentRunOf, lockWrite, unlockWrite, documentWrite, lockReadingOf, LOCK_REFUSALS } from './src/ui/lockWrite.js'; import { momentOf } from './src/reading/clock.js';   // the one lock and unlock (step F5, lead4.md D18); stamped with the moment
@@ -7857,7 +7857,7 @@
           if (!shown.plan) return null;
           planState.ladderPos = { key, plan: shown.plan, source: shown.source };
         }
-        let month = null; try { const sc = await getActiveScenarioAsync(); month = sc ? ladderMonthContextOf(sc, taxYearOf(today)) : null; } catch (e) { month = null; } return ladderPosition(planState.ladderPos.plan, { ...(month ? { month } : {}), ...(extra && extra.lead ? { lead: extra.lead } : {}),
+        let month = null; try { const sc = await getActiveScenarioAsync(); month = sc ? ladderMonthContextOf(sc, taxYearOf(today), { now: today }) : null; } catch (e) { month = null; } return ladderPosition(planState.ladderPos.plan, { ...(month ? { month } : {}), ...(extra && extra.lead ? { lead: extra.lead } : {}),
           today, potsDay: potsDayOf(settings, { lockedAt: locked ? locked.doc.lockedAt : ((await getDecisionSettingsAsync().catch(() => ({}))) || {}).lockedAt, now: todayOf() }),   // a first year begun before the pots' day: over twelve months (6.51.0)
           cashBalance: extra && extra.cashBalance != null ? extra.cashBalance : null,
           drawnThisYear: extra && extra.drawnThisYear != null ? extra.drawnThisYear : null, records: await getHistoryAsync({ sortDesc: false, limit: 500 }).catch(() => []),   // with nothing typed, the months recorded this tax year (7.12.0)

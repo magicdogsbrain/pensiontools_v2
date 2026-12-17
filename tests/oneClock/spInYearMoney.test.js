@@ -14,7 +14,8 @@
 import { describe, it, expect } from 'vitest';
 import { joPlan, at } from '../helpers/joHeld.js';
 import { planStatePensionInfo, spFactInYear } from '../../src/reading/setUpStatePension.js';
-import { pricesForTaxYear, planMonthOfYear } from '../../src/reading/planPrices.js';
+import { pricesForTaxYear } from '../../src/reading/planPrices.js';
+import { planMonthOfYear } from '../../src/reading/planMonth.js';
 import { statePensionLine } from '../../src/services/TaxYearSetUp.js';
 import { monthInputsOf, decideMonth } from '../../src/services/MonthDecision.js';
 import { defaultTaxYearConfig } from '../../src/models/TaxYear.js';
@@ -85,7 +86,7 @@ describe('the State Pension in a tax year, in that year\'s money', () => {
     const spWas = planStatePensionInfo(jo, {}, '34/35', { now: DEC }).amount, spNow = planStatePensionInfo(jo2, {}, '34/35', { now: DEC }).amount;
     expect(spNow).toBeLessThan(spWas);
     // the year's income is the same; the pension pays the State Pension's fall
-    expect((now.monthly + now.other) * now.months).toBeCloseTo((was.monthly + was.other) * was.months, -1);
+    expect(now.monthly * 12 + now.other + now.sp).toBeCloseTo(was.monthly * 12 + was.other + was.sp, -1);   // (the one-month round) each a year
     expect(now.monthly).toBeGreaterThan(was.monthly);
     // a year before the change reads as before
     expect(planMonthOfYear(jo2, 2032)).toEqual(planMonthOfYear(jo, 2032));

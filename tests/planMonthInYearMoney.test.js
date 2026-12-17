@@ -13,7 +13,8 @@ import { describe, it, expect } from 'vitest';
 import { alexPlan } from './helpers/alexPots.js';
 import { planMonthOf } from '../src/answers/plan/month.js';
 import { ladderMonthsOf, yearRowHtml } from '../src/ui/planStartUi.js';
-import { planMonthOfYear, assumedRisesWords, pricesForTaxYear } from '../src/reading/planPrices.js';
+import { assumedRisesWords, pricesForTaxYear } from '../src/reading/planPrices.js';
+import { planMonthOfYear } from '../src/reading/planMonth.js';
 import { defaultTaxYearConfig } from '../src/models/TaxYear.js';
 import { corpus, isLocked } from './helpers/heldCorpus.js';
 

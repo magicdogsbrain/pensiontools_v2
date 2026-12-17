@@ -61,7 +61,7 @@ export function keepOfChoice(box, typed, choice) {
  */
 export function takeStepHtml(TY, g) {
   const P = TY.planYear;
-  const parts = [P.sp >= 1 ? 'State Pension ' + g(P.sp) : '', P.other >= 1 ? 'other income ' + g(P.other) : '', 'from your pension ' + g(P.monthly * 12)].filter(Boolean);
+  const parts = [P.sp >= 1 ? 'State Pension ' + g(P.sp) : '', P.other >= 1 ? 'other income ' + g(P.other) : '', +P.lump >= 1 ? 'a lump sum ' + g(P.lump) : '', 'from your pension ' + g(P.monthly * 12)].filter(Boolean);
   return '<div><div class="hint">Income step this year, all income together</div><div style="font-size:20px;font-weight:600;" id="ladStepAll">' + g(P.all) + '</div>'
     + '<div class="hint">' + parts.join(' + ') + ' a year</div></div>';
 }

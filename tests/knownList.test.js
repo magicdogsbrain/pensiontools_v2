@@ -82,7 +82,7 @@ import { joDraft, asRead, at } from './helpers/joOneAnswer.js';
 import { contextFor } from '../src/reading/context.js';
 import { reviewBaseOf } from '../src/services/Review.js';
 import { sectionsOf } from '../src/ui/reviewView.js';
-import { ladderStepApartOf } from '../src/reading/planPrices.js';
+import { ladderApartOf as ladderStepApartOf } from '../src/reading/planMonth.js';
 
 const DEC = new Date(2026, 11, 11, 12, 0, 0);
 const words = (h) => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, '\'').replace(/&amp;/g, '&').replace(/\s+/g, ' ').replace(/ ([,.;:)])/g, '$1').trim();
@@ -188,7 +188,8 @@ import { incomeStepsOf } from '../src/reading/income.js';
 import { whereAmIFor } from '../src/services/PlanReading.js';
 import { whereAmIHtml } from '../src/ui/components/PlanDocumentView.js';
 import { ladderPosition, documentLadder } from '../src/services/LadderPosition.js';
-import { ladderMonthContextOf, ladderRestOfYear } from '../src/reading/planPrices.js';
+import { ladderMonthContextOf, restOfYearOf, planMonthOfYear as oneMonthOf } from '../src/reading/planMonth.js';
+const ladderRestOfYear = (pl, ty) => restOfYearOf(oneMonthOf(pl, ty));
 import { ladderMonthsOf } from '../src/ui/planStartUi.js';
 import { takeBasisOf } from '../src/ui/heldTest.js';
 import { testTodayOf } from '../src/reading/testToday.js';
@@ -197,7 +198,9 @@ import { stressTestStrategy } from '../src/strategies/stressTest.js';
 describe('A. a year a lump sum pays part of the step: where the rest comes from, on every page that says the plan\'s month', () => {
   // made-up Jo (tests/helpers/joOneAnswer.js), her ladder locked in September 2026; in 2031/32 the ladder pays £4,610 of the year
   // from the pension (at the plan's prices) and £6,288 comes from money from a relative, held as cash outside the pension
-  const REST_2031 = 'In 2031/32 the plan’s income is £33,823 a year before tax, in that year’s money: £5,609 from your pension, £7,650 from a lump sum, £13,994 from the State Pension and £6,570 from other income.';
+  // (the one-month round) from the one reader of the plan's month (src/reading/planMonth.js), never the document's row: the year's
+  // income as the plan takes it, the lump sum as the run spends it
+  const REST_2031 = 'In 2031/32 your plan’s income is £33,485 a year before tax, in that year’s money: £5,399 from your pension, £7,522 from a lump sum, £13,994 from the State Pension and £6,570 from other income.';
   const pagesOn = (Y) => {
     const D = new Date(Y, 5, 11, 12, 0, 0);
     const L = asRead(JSON.parse(readFileSync(OLD_LOCK, 'utf8')), D);
@@ -214,10 +217,10 @@ describe('A. a year a lump sum pays part of the step: where the rest comes from,
     });
   };
 
-  it('2031/32: the one reader says the rest in pounds from the document\'s own row, in that year\'s money', () => {
+  it('2031/32: the one reader says the rest in pounds, in that year\'s money', () => {
     const { L, strip, card, history, review } = pagesOn(2031);
     const R = at(new Date(2031, 5, 11, 12), () => ladderRestOfYear(L, 2031));
-    expect(R).toMatchObject({ taxYear: 2031, pension: 5609, lump: 7650, sp: 13994, other: 6570, step: 33823 });
+    expect(R).toMatchObject({ taxYear: 2031, pension: 5399, lump: 7522, sp: 13994, other: 6570, step: 33485 });
     expect(R.words).toBe(REST_2031);
     // the plan's month is said as from the pension on This period's card and the strip, and the rest is said after it
     expect(card).toContain('a month before tax from your pension');

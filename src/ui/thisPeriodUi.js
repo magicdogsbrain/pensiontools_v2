@@ -25,6 +25,8 @@ import { thisPeriodHtml } from './thisPeriodView.js';
 import { bandWords, levelsWorking } from './reviewView.js';
 import { runnersOf, chanceAtOf, lockCompareOf, changeCompareOf, recordBeforeOf, recordBeforeHeldOf, levelsOf, AMOUNT_STEPS, lastsFromWords } from './periodRuns.js';
 import { lastsFromOf } from './testTodayView.js';
+import { drawOfSaid } from '../reading/takeFromPension.js';
+import { pricesSinceFirstYearOf } from '../services/Review.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -33,6 +35,7 @@ export function installThisPeriod(win, doc, deps) {
   const { run } = runnersOf(d);
   let tp = null;
   let token = null;
+  let typedRun = null;   // what a sum typed in the box is run on: the test today on what is held (set once its first run is done)
   const $ = (id) => doc.getElementById(id);
   const hide = (el) => { el.innerHTML = ''; el.hidden = true; };
 
@@ -79,6 +82,8 @@ export function installThisPeriod(win, doc, deps) {
       // the one test from today's figures, the plan's own steps for the years left (the Review's first run)
       const one = await runT(c);
       if (!alive()) return;
+      // a sum typed in the box for what is taken (src/ui/takeBoxUi.js): run on what is held with that draw, beside the rows
+      typedRun = Hd && one && one.p ? { my, c, Hd, sc, ty: +String(today).slice(0, 4) - (String(today).slice(5, 10) < '04-06' ? 1 : 0), first: Math.round(+one.p.firstTaxYear || 0) || null } : null;
       const lasts = fromHereOf(one.r, one.p);
       if (!lasts) { tp.lastsState = 'failed'; tp.lastsWhy = (one.r && one.r.reason) || 'The test could not run on these figures.'; paint(); return; }
       tp.lasts = lasts; tp.lastsState = 'done';
@@ -110,6 +115,25 @@ export function installThisPeriod(win, doc, deps) {
       el.innerHTML = '<div class="alert alert-warning">' + esc('This period could not be read: ' + (e && e.message ? e.message : e)) + '</div>';
     }
   };
-  win.stopThisPeriodUI = () => { token = null; tp = null; win._thisPeriodBand = null; if (typeof d.onPlan === 'function') d.onPlan(null); };
+  /**
+   * (the one-month round) Calculate with another sum in the box: the rows "What you can do" gain one at that sum, the test today
+   * on what is held with that draw from the pension (the engine's `pensionDraw`, as a take kept is run), the rest of the plan
+   * as it is. Nothing is chosen for the person and nothing is saved. `said`: { monthly, untilTaxYear, rises }.
+   */
+  win.thisPeriodTake = async function (said) {
+    const R = typedRun;
+    if (!R || token !== R.my || !tp || !said || !(+said.monthly > 0)) return;
+    const my = R.my;
+    tp.typed = { monthly: Math.round(+said.monthly), untilTaxYear: said.untilTaxYear, rises: said.rises || 'prices', chance: null };
+    if (token === my) { const el = $('thisPeriod'); if (el) el.innerHTML = thisPeriodHtml(tp); }
+    const pd = drawOfSaid({ monthly: +said.monthly, rises: said.rises || 'prices', untilTaxYear: said.untilTaxYear }, pricesSinceFirstYearOf(R.sc, { taxYear: R.ty, firstTaxYear: R.first }));
+    if (!pd) return;
+    const res = await run(R.c, { held: { ...R.Hd, pensionDraw: pd } });
+    if (token !== my || !tp || !tp.typed || tp.typed.monthly !== Math.round(+said.monthly)) return;
+    const dd = fromHereOf(res.r, res.p);
+    tp.typed = { ...tp.typed, chance: dd ? dd.chance : 0, ...(dd ? {} : { cannot: (res.r && res.r.reason) || 'The test could not run on this amount.' }) };
+    const el = $('thisPeriod'); if (el) el.innerHTML = thisPeriodHtml(tp);
+  };
+  win.stopThisPeriodUI = () => { typedRun = null; token = null; tp = null; win._thisPeriodBand = null; if (typeof d.onPlan === 'function') d.onPlan(null); };
   win._thisPeriodState = () => tp;
 }

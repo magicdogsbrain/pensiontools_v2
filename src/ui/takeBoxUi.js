@@ -1,28 +1,29 @@
 /**
  * The form and what you take, on the page (lifted out of index.html's inline script): what is taken this tax year by the one
- * reader (src/reading/takeFromPension.js takeOfYear) on the one test's run from today, the box on This period
+ * reader (src/reading/takeFromPension.js takeOfYear, the plan's month by src/reading/planMonth.js), the box on This period
  * (src/ui/takeBox.js), "from now on" after a save, a take kept since the plan document was written, and "What you hold, year by
  * year" for the plan document. `d`: { getActiveScenarioAsync, oneTestFor, todayOf, dayKeyOf,
  * saveActiveTakingNow, showToast, heldYearsOf, strategyPlanFor }.
  */
 import { takeOfYear, takeLeadWords } from '../reading/takeFromPension.js';
+import { lastPlanYearOf } from '../reading/planMonth.js';
 import { takeBoxOf, drawOfBox, takeChoiceOf, keepOfChoice } from './takeBox.js';
 import { takeSinceHtml } from './components/PlanDocumentView.js';
 
 export function installTakeBox(win, doc, d) {
   const $ = (id) => doc.getElementById(id);
-  async function takeOfYearFor(settings) {
+  // (the one-month round) the plan's month is known before any future is run (src/reading/planMonth.js): the card paints
+  // without waiting for the one test
+  async function takeOfYearFor() {
     const sc = await d.getActiveScenarioAsync().catch(() => null);
     if (!sc) return null;
-    const one = await d.oneTestFor(settings).catch(() => null);
-    if (!one || !one.today || !one.r || !one.p) return null;
-    const t = takeOfYear({ plan: sc, today: d.dayKeyOf(d.todayOf()), runP: one.p, runR: one.r });
-    const first = Math.round(+(one.p.runFirstTaxYear || one.p.firstTaxYear) || 0);
-    return t ? { ...t, lastTaxYear: first > 0 && +one.p.durationYears > 0 ? first + Math.round(+one.p.durationYears) - 1 : null } : null;
+    const now = d.todayOf();
+    const t = takeOfYear({ plan: sc, today: d.dayKeyOf(now) });
+    return t ? { ...t, lastTaxYear: lastPlanYearOf(sc, { now }) } : null;
   }
-  /** What is taken this tax year and the plan's own figure, said by the one reader; null with no run to read. */
-  async function takeLeadFor(settings) {
-    const t = await takeOfYearFor(settings).catch(() => null);
+  /** What is taken this tax year and the plan's own figure, said by the one reader; null when the plan's years cannot be read. */
+  async function takeLeadFor() {
+    const t = await takeOfYearFor().catch(() => null);
     return t ? { taxYear: t.taxYear, ...takeLeadWords(t), planYear: t.planYear || null, monthly: t.monthly, from: t.from, kept: t.kept || null, lastTaxYear: t.lastTaxYear } : null;
   }
   function takeTypedChanged() {
@@ -46,7 +47,16 @@ export function installTakeBox(win, doc, d) {
   /** The month's draw to hand the calculation for `dateStr`: the month in the form only, never a month filled in. */
   function takeDrawFor(dateStr) {
     const input = $('entryTake'), m = $('entryMonth'), row = $('entryTakeRow');
-    return input && m && m.value === dateStr && row && !row.hidden ? drawOfBox(win._takeBox, input.value) : null;
+    const draw = input && m && m.value === dateStr && row && !row.hidden ? drawOfBox(win._takeBox, input.value) : null;
+    // another sum than the box was filled with: This period's rows gain one at it (src/ui/thisPeriodUi.js thisPeriodTake)
+    const box = win._takeBox;
+    if (draw != null && box && draw !== box.value && typeof win.thisPeriodTake === 'function') {
+      const choice = doc.querySelector('input[name="entryTakeKeep"]:checked');
+      const keep = keepOfChoice(box, input.value, 'now');
+      const until = choice && choice.value === 'now' && keep ? keep.untilTaxYear : box.thisTaxYear;
+      Promise.resolve(win.thisPeriodTake({ monthly: draw, untilTaxYear: until, rises: keep && choice && choice.value === 'now' ? keep.rises : 'prices' })).catch(() => {});
+    }
+    return draw;
   }
   /** After the record is saved: "from now on" keeps the sum as what is taken. True when kept. */
   async function keepTakeIfChosen() {

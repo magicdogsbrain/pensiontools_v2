@@ -23,7 +23,8 @@ import { monthInputsOf, decideMonth } from '../src/services/MonthDecision.js';
 import { takenOfTarget } from '../src/services/BeforeTax.js';
 import { takeBasisOf } from '../src/ui/heldTest.js';
 import { reviewBaseOf } from '../src/services/Review.js';
-import { planPricesOf, pricesForTaxYear, ladderMonthOfYear } from '../src/reading/planPrices.js';
+import { planPricesOf, pricesForTaxYear } from '../src/reading/planPrices.js';
+import { planMonthOfYear as ladderMonthOfYear } from '../src/reading/planMonth.js';
 import { yearRowHtml, ladderMonthsOf } from '../src/ui/planStartUi.js';
 import { stressTestStrategy } from '../src/strategies/stressTest.js';
 
@@ -144,7 +145,7 @@ describe('History’s Plan vs actual: the plan’s month from the same reader, w
     // the page reads each plan year's month through ladderMonthsOf, with the line that says which prices
     const lad = ladderMonthsOf(L, { 0: [{ taxYear: '26/27' }], 1: [{ taxYear: '27/28' }] });
     expect(Math.round(lad.of(1).monthly)).toBe(1827);
-    expect(lad.hint).toContain('from your pension before tax, in each tax year');
+    expect(lad.hint).toContain('from your pension before tax: the year’s income less the State Pension and other income, as the facts stand today, in each tax year’s money'.replace(/’/g, '\''));
   });
   it('£100 less from the pension in a month when other income covered it is not said as a shortfall', () => {
     const L = locked();
@@ -162,9 +163,13 @@ describe('History’s Plan vs actual: the plan’s month from the same reader, w
     // no other income in the records: the pension's shortfall as before
     expect(text(yearRowHtml(0, rec(want - 100, 0), por.drawdown[0], null, 0, gbp, lm))).toContain('(−£100)');
   });
-  it('a plan not on a ladder keeps the plan of record’s draw', () => {
+  it('a plan not on a ladder reads its plan document’s row, as since 7.36.0 (its run shares the year between the pension and the ISA)', () => {
     const d = joDraft(); d.stressTool.settings.strategyId = 'pots-and-valves';
-    expect(ladderMonthOfYear(lockOn(asRead(d, LOCK), LOCK, '2026-09-14'), 2027)).toBe(null);
+    const P = lockOn(asRead(d, LOCK), LOCK, '2026-09-14');
+    const row = P.planDocument.timeline.find((r) => r.taxYear === '2027/28');
+    const m = ladderMonthOfYear(P, 2027);
+    expect(m.fromRun).toBeUndefined();
+    expect(m.monthly).toBeCloseTo((row.market + row.contract) / 12 * pricesForTaxYear(P, 2027), 6);
   });
 });
 

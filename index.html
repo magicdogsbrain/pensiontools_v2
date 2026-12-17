@@ -5832,7 +5832,7 @@
         const head = t.today ? testTodayHtml(t.today, t, { wayName: STRATEGY_NAMES[t.settings.strategyId || 'pots-and-valves'] || '' }) : '';
         if (t.today && !r.affordable) { target.innerHTML = head; return; }
         target.innerHTML = head + lockedNote + strategyResultCard(r, p, { docSheet: !!lockedNote }) + (market ? '<p class="hint" data-line="ran.market">' + markFact('market.gilts', budEsc(marketLabel(market))) + '</p>' : '') + ownYearsCardHtml(t);
-        withoutCutsTwin(t.settings, r, p, target);
+        withoutCutsTwin(t.settings, r, p, target, t.held);
       } catch (e) {
         if (e && e.noFigures) { target.innerHTML = '<div class="alert alert-info">' + budEsc(e.message) + ' <button type="button" class="risk-btn" data-on-click="openStressSettingsTab()">' + budEsc(DRAFT_WORDS.openSettings) + '</button></div>'; return; }
         console.error('Strategy stress error:', e);
@@ -5879,17 +5879,17 @@
         }
       }
       window._latestStrategyStress = r;
-      const ch = chanceRunOf(sc, { settings, strategyId: sid, p, r, now: ctx.now, level: ctx.level, locked });
+      const ch = chanceRunOf(sc, { settings, strategyId: sid, p: heldX.held ? { ...p, held: heldX.held } : p, r, now: ctx.now, level: ctx.level, locked });   // on what is held, the weighted run follows on from it too
       // what a bought way was priced on (the one market), said under the card as the simple view says it; a locked ladder is its document's
       window._oneTest = { key, settingsKey, settings, held: heldX.held || null, now: ctx.now, p, r, lockedNote, today: T.drawing ? T : null, market: !PNV_FAMILY.includes(sid) && !lockedNote ? market : null, chance: ch && { ...ch, savingChance: await savingChanceFor(plans, sc && sc.id, ctx.now, { family: PNV_FAMILY.includes(sid), run: saverRun }) } };   // 7.8.0 weighed; 7.12.0 a saving plan leads with the saver run's chance
       return window._oneTest;
     }
     // The "without the cuts" twin: the same futures with the cuts off, as one line of explanation under the one figure.
-    function withoutCutsTwin(settings, r, p, target) {
+    function withoutCutsTwin(settings, r, p, target, held = null) {   // `held`: the one test's, so the twin runs on what is held too
       const a = oneAnswer(r, p);
       if (!a || !a.cuts || settings.disableProtection || !PNV_FAMILY.includes(settings.strategyId || 'pots-and-valves')) return;
       const twin = { ...settings, disableProtection: true };
-      runInWorker('strategy', { settings: twin, strategyId: settings.strategyId || 'pots-and-valves', essentialsAnnual: undefined })
+      runInWorker('strategy', { settings: twin, strategyId: settings.strategyId || 'pots-and-valves', essentialsAnnual: undefined, ...(held ? { held } : {}) })
         .then((res) => { const el = target.querySelector('.without-cuts'); if (el) el.innerHTML = withoutCutsLineHtml(a, res.r); })
         .catch(() => {});
     }
@@ -6036,7 +6036,7 @@
       try {
         const t = await oneTestFor(s), { p, r } = t;
         const a = oneAnswer(r, p);
-        const rows = a ? namedStartRows(sid, PNV_FAMILY.includes(sid) ? p : { ...strategyPlanFor(t.settings), ...(t.held ? { held: t.held } : {}) }) : [];   // (7.32.0) on what is held, when the test is   // the bought strategies need the plan's pricing closures (main thread); (7.29.0) on the settings the test ran on
+        const rows = a ? namedStartRows(sid, PNV_FAMILY.includes(sid) ? (t.held ? { ...p, held: t.held } : p) : { ...strategyPlanFor(t.settings), ...(t.held ? { held: t.held } : {}) }) : [];   // (7.32.0) on what is held, when the test is   // the bought strategies need the plan's pricing closures (main thread); (7.29.0) on the settings the test ran on
         if (t.today && !a) { box.innerHTML = testTodayHtml(t.today, t, { wayName: STRATEGY_NAMES[sid] || '' }); return; }
         box.innerHTML = (t.today ? testTodayHtml(t.today, t, { wayName: STRATEGY_NAMES[sid] || '' }) : '') + historyTabHtml({ strategyId: sid, name: STRATEGY_NAMES[sid] || sid, a, rows, worst: worstStarts(r.histWindows, 5) });
       } catch (e) { console.error('History error:', e); box.innerHTML = '<div class="alert alert-danger">Could not show the history: ' + budEsc(e.message) + '</div>'; }
@@ -6053,7 +6053,7 @@
         const t = await oneTestFor(s), { p, r } = t;
         const a = oneAnswer(r, p);
         const starts = Object.entries(SCENARIO_START).map(([k, year]) => ({ year, label: SCENARIOS[k].name }));
-        const rows = a ? namedStartRows(sid, PNV_FAMILY.includes(sid) ? p : { ...strategyPlanFor(t.settings), ...(t.held ? { held: t.held } : {}) }, starts) : [];   // (7.29.0) on the settings the test ran on
+        const rows = a ? namedStartRows(sid, PNV_FAMILY.includes(sid) ? (t.held ? { ...p, held: t.held } : p) : { ...strategyPlanFor(t.settings), ...(t.held ? { held: t.held } : {}) }, starts) : [];   // (7.29.0) on the settings the test ran on
         if (t.today && !a) { box.innerHTML = testTodayHtml(t.today, t, { wayName: STRATEGY_NAMES[sid] || '' }); return; }
         box.innerHTML = (t.today ? testTodayHtml(t.today, t, { wayName: STRATEGY_NAMES[sid] || '' }) : '') + scenariosTabHtml({ strategyId: sid, name: STRATEGY_NAMES[sid] || sid, a, r, p, rows, scenarios: SCENARIOS, startYears: SCENARIO_START, worst: worstStarts(r.histWindows, 1), rowsShown: rowsShown === true });   // with "Try the bad years" above it (7.9.0), no second figure
       } catch (e) { console.error('Scenario error:', e); box.innerHTML = '<div class="alert alert-danger">Error: ' + budEsc(e.message) + '</div>'; }

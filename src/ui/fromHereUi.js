@@ -49,6 +49,12 @@ export function fromHereCannotWords({ reason = '', wayName = '' } = {}) {
 /** (7.32.0) The words for a plan tested on what is held: the boxes as filled test what you hold; other pots or another way test a move. */
 export const FROM_HERE_HELD_NOTE = 'As filled, the test runs on what you hold: your gilts pay the years they were bought for and the rest of what you hold pays the other years. With only the income or the years changed, it still does.';
 export const FROM_HERE_POTS_NOTE = 'This tests moving to this today, from the pots in the boxes, not the gilts and other holdings you hold.';
+/** The same two on Pots & Valves and Buckets in order tested on what is held (src/reading/testToday.js `held.pots`). */
+export const FROM_HERE_HELD_NOTE_POTS = 'As filled, the test runs on what you hold: your pension’s pots start as you hold them, not split the way your plan splits them. With only the income or the years changed, it still does.';
+export const FROM_HERE_POTS_NOTE_POTS = 'This tests moving to this today, from the pots in the boxes split the way your plan splits them, not as you hold them.';
+/** The note for the test today `T`: a pot way's, else a gilt ladder's. */
+export const fromHereHeldNoteOf = (T) => (T && T.held && T.held.pots ? FROM_HERE_HELD_NOTE_POTS : FROM_HERE_HELD_NOTE);
+export const fromHerePotsNoteOf = (T) => (T && T.held && T.held.pots ? FROM_HERE_POTS_NOTE_POTS : FROM_HERE_POTS_NOTE);
 
 export function installFromHere(win, doc, deps) {
   const d = deps || {};
@@ -89,7 +95,7 @@ export function installFromHere(win, doc, deps) {
     // income steps down a ladder for this year's amount in every year could not be bought, which read as a shortfall)
     $('fhIncomeMode').value = 'steps'; win.fromHereModeChanged('steps');
     let atStop = null; try { atStop = typeof d.potAtStop === 'function' ? d.potAtStop(b.sc, b.ctx) : null; } catch (e) { atStop = null; }
-    if (note) note.textContent = fromHereStartWords({ rec: start && start.rec, atStop, startAge: b.startAge, yearsLeft: b.yearsLeft }) + (b.T && b.T.held && b.T.words ? ' ' + FROM_HERE_HELD_NOTE : '');
+    if (note) note.textContent = fromHereStartWords({ rec: start && start.rec, atStop, startAge: b.startAge, yearsLeft: b.yearsLeft }) + (b.T && b.T.held && b.T.words ? ' ' + fromHereHeldNoteOf(b.T) : '');
     $('fromHereResults').innerHTML = '';
     if (typeof d.refreshNumberOverlays === 'function') d.refreshNumberOverlays();
     if (b.T && b.T.drawing && !(o && o.run === false)) await win.runFromHereUI();
@@ -133,7 +139,7 @@ export function installFromHere(win, doc, deps) {
     const T = b.T || null;
     const onHeld = !!(T && T.held && T.box && box.way === (b.s.strategyId || 'pots-and-valves') && Math.abs(box.pot - (+T.box.pot || 0)) < 0.5 && Math.abs(box.isa - (+T.box.isa || 0)) < 0.5);
     const held = onHeld ? T.held.held : null;
-    const whatIfNote = T && T.held && !onHeld ? '<p class="hint" data-fh-from-pots="1">' + esc(FROM_HERE_POTS_NOTE) + '</p>' : '';
+    const whatIfNote = T && T.held && !onHeld ? '<p class="hint" data-fh-from-pots="1">' + esc(fromHerePotsNoteOf(T)) + '</p>' : '';
     // (F7) the boxes as filled run the test today: said with the one sentence every page gives of what it tests and from where
     const asFilled = !!(T && T.drawing && T.box && T.words && mode === 'steps' && box.way === (b.s.strategyId || 'pots-and-valves') && Math.abs(box.pot - (+T.box.pot || 0)) < 0.5 && Math.abs(box.isa - (+T.box.isa || 0)) < 0.5 && box.years === Math.round(+T.box.years || 0));
     const sourceNote = asFilled ? '<p class="hint" data-fh-source="1">' + esc(T.words) + '</p>' : '';

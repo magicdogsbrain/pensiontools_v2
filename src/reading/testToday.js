@@ -27,7 +27,12 @@
  *                 gilts held and the plan's ladder they were set against, at the day's prices when the tool can value it there),
  *                 `reading` ({ from, asOf }: where what is held was read), `differs` (7.27.0's block shows) and `V` (that
  *                 reading). Null otherwise: the run is the copy from today's figures, as 7.29.0
- *       heldNo    why there is no `held` on a plan drawing (HELD_REASONS key, or null)
+ *                 On Pots & Valves and Buckets in order (the pot ways), the same for a plan in its drawing years whose dated reading of
+ *                 the pension by kind differs from the pots its own test starts on by more than the margin in any one class
+ *                 (services/HeldForTest.js): `held.held` the pension's pots as held, `pots` the two sides by class, `V` them as the
+ *                 Review's table reads them (`V.pots` true), `differs` true. Where they do not differ: null, and every figure and
+ *                 word is the plan's own, as before
+ *       heldNo    why there is no `held` on a gilt ladder plan drawing (HELD_REASONS key, or null; null on every other way)
  *   heldInputOf(plan, ctx, { base, run, build, otherAs, curve })  the same `held` for one choice of how other holdings are
  *                                        counted (the Review's try); { no } when it cannot be read
  *   runWithHeld(T)                       the extra the one test's run takes: { held } when the test today is on what is held, else {}
@@ -58,7 +63,8 @@ import { heldVsPlanFor } from '../ui/heldVsPlan.js';
 import { planAtDayOf, gapOf } from '../services/HeldAgainstPlan.js';
 import { heldForTestOf, OTHER_AS_DEFAULT } from '../services/HeldForTest.js';
 import { ladderAtDayPricesOf } from '../services/LadderAtDayPrices.js';
-import { prescribedHeldOf, AS_HELD_LADDER_WAYS, HELD_REASONS } from '../services/AsHeldInput.js';
+import { prescribedHeldOf, AS_HELD_LADDER_WAYS, AS_HELD_POT_WAYS, HELD_REASONS } from '../services/AsHeldInput.js';
+import { heldTodayOf } from '../services/HeldToday.js';
 
 /** The ways whose plan document holds a ladder bought by contract (PlanCommit.lockedShortOf reads their documents). */
 const LADDER_WAYS = Object.freeze(['full-il-gilt', 'gilt-rotation']);
@@ -105,6 +111,7 @@ const dayIsoOf = (d) => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + p
  */
 export function heldInputOf(plan, ctx, { base, run, build, otherAs = OTHER_AS_DEFAULT, curve = null } = {}) {
   const s = base || {};
+  if (AS_HELD_POT_WAYS.includes(s.strategyId || 'pots-and-valves')) return potsHeldInputOf(plan, { base: s, run, build, otherAs });
   if (!AS_HELD_LADDER_WAYS.includes(s.strategyId)) return { no: HELD_REASONS.wayNotHeld };
   const V = heldVsPlanFor(plan, { now: ctx.now, settings: s, phase: 'drawing', strategyPlanFor: build, stressTestStrategy: (sid, p) => ({ plan: ladderPlanOf(p) }) });
   if (!V || !V.basis) return { no: HELD_REASONS.noHeld };
@@ -139,6 +146,29 @@ export function heldInputOf(plan, ctx, { base, run, build, otherAs = OTHER_AS_DE
   return { ...input, ...extra };
 }
 
+/**
+ * What is held, as the engine's `held` input, on Pots & Valves or Buckets in order in its drawing years: the one reading of what
+ * is held (HeldToday.heldTodayOf, with the plan's settings), set against the pots the plan's own test from today starts on (the
+ * run's engine config: its shares, bonds, cash and diversifiers pots, today's money). The ISA and the taxable account are the
+ * run's own. `differs` says whether any one class is apart by more than the margin (HeldForTest.js); `V` is the two sides as the
+ * Review's table reads them.
+ */
+function potsHeldInputOf(plan, { base, run, build, otherAs = OTHER_AS_DEFAULT }) {
+  const s = base || {};
+  const way = s.strategyId || 'pots-and-valves';
+  const reading = heldTodayOf(plan, { settings: s });
+  if (!reading || !reading.dated || !reading.pension || !reading.pension.byClass) return { no: HELD_REASONS.noHeld };
+  const p = build(run);
+  const c = (p && p.pnvCfg) || {};
+  const planHolds = { shares: num(c.equityStart), bonds: num(c.bondStart), cash: num(c.cashStart), other: num(c.diversifierStart) };
+  const input = heldForTestOf({ strategyId: way, held: reading, planHolds, otherAs, phase: 'drawing', isa: num(c.isaBalance), taxable: num(c.taxableStart) });
+  if (!input || !input.held) return input || { no: HELD_REASONS.noHeld };
+  const P = input.pots;
+  const from = { from: reading.pension.from, asOf: reading.pension.asOf };
+  const V = { plan: { amounts: P.plan, total: P.planTotal, pots: true, way }, held: { amounts: P.held, total: P.total, ...from }, gap: P.gap, margin: P.margin, beyond: true, differs: P.differs, pots: true };
+  return { ...input, V, reading: from, differs: P.differs, otherAs, planDay: null };
+}
+
 /** The extra the one test's run takes: `held` when the test today is on what is held, else nothing. */
 export const runWithHeld = (T) => (T && T.held && T.held.held ? { held: T.held.held } : {});
 
@@ -158,10 +188,23 @@ function outsideWords(o) {
   return 'your ' + (kinds.length === 1 ? kinds[0] : kinds.slice(0, -1).join(', ') + ' and ' + kinds[kinds.length - 1]);
 }
 
+/** The pension's kinds held on a pot way, in words: "shares, bonds, cash and other holdings" (null with none). */
+function potsKindsWords(o) {
+  const x = o || {};
+  const kinds = [['shares', 'shares'], ['bonds', 'bonds'], ['cash', 'cash']].filter(([k]) => num(x[k]) > 0).map(([, w]) => w);
+  if (num(x.diversifiers) > 0 || (Array.isArray(x.own) && x.own.length)) kinds.push('other holdings');
+  if (!kinds.length) return null;
+  return kinds.length === 1 ? kinds[0] : kinds.slice(0, -1).join(', ') + ' and ' + kinds[kinds.length - 1];
+}
+
 /** The one sentence saying what is tested today, on what is held. */
 export function testTodayHeldWords(start, H) {
   if (!start || !H || !H.held) return null;
   const from = potsFromWordsOf(H.reading);
+  if (H.pots) {
+    const kinds = potsKindsWords(H.held.outside);
+    return 'Tested on what you hold, ' + from + ': your pension’s ' + (kinds || 'pots') + ' as you hold them, drawn by your plan’s own rules for the plan’s own income for ' + yearsWords(start.yearsLeft) + ', from age ' + start.startAge + ' to ' + start.endAge + '.';
+  }
   const key = (H.said || []).find((k) => GILT_WORDS[k]);
   const gilts = key ? GILT_WORDS[key](H) : 'your gilts pay the years they were bought for';
   const out = key === 'asPlanHolds' ? null : outsideWords(H.held.outside);
@@ -191,6 +234,14 @@ export function testTodayOf(plan, ctx, { planOf = null, curve = null } = {}) {
       const H = heldInputOf(plan, ctx, { base, run: R.settings, build, curve });
       if (H && H.held) held = H; else heldNo = (H && H.no) || HELD_REASONS.noHeld;
     } catch { held = null; heldNo = HELD_REASONS.noHeld; }
+  }
+  // Pots & Valves and Buckets in order in their drawing years: on what is held where it differs from the plan's pots by more
+  // than the margin; otherwise the plan's own test, every figure and word as it was
+  if (drawing && AS_HELD_POT_WAYS.includes(base.strategyId || 'pots-and-valves')) {
+    try {
+      const H = heldInputOf(plan, ctx, { base, run: R.settings, build });
+      if (H && H.held && H.differs) held = H;
+    } catch { held = null; }
   }
   const words = drawing ? (held ? testTodayHeldWords(start, held) : testTodayWords(start)) : null;
   return { settings: drawing ? R.settings : base, drawing, base, start, tried, box: R.box, run: R.settings, words, held, heldNo };

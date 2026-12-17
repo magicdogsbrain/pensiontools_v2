@@ -28,11 +28,13 @@ const reading = (byClass, from = 'record') => ({ dated: true, pension: { from, a
 const of = (byClass, o = {}) => heldForTestOf({ strategyId: 'gilt-rotation', held: reading(byClass), planHolds: PLAN, ladder: LADDER, lp: LP, ...o });
 
 describe('1. the mapping from what is held to the test\'s input', () => {
-  it('only the two ladder ways, drawing, with a dated reading by class; every other way says why, never a guess', () => {
+  it('only the two ladder ways (and the two pot ways), drawing, with a dated reading by class; every other way says why, never a guess', () => {
     const held = { shares: 50000, bonds: 80000, cash: 70000, other: 0 };
-    for (const way of ['floor-the-schedule', 'pots-and-valves', 'buckets-in-order', 'ladder-and-ratchet', 'bridge-and-engine', 'floor-and-flex', 'floor-to-age', null]) {
+    for (const way of ['floor-the-schedule', 'ladder-and-ratchet', 'bridge-and-engine', 'floor-and-flex', 'floor-to-age', null]) {
       expect(heldForTestOf({ strategyId: way, held: reading(held), planHolds: PLAN, ladder: LADDER, lp: LP }), String(way)).toEqual({ no: HELD_REASONS.wayNotHeld });
     }
+    // Pots & Valves and Buckets in order map their pots as held, with no ladder (tests/potsAsHeld.test.js)
+    for (const way of ['pots-and-valves', 'buckets-in-order']) expect(heldForTestOf({ strategyId: way, held: reading(held), planHolds: { shares: 50000, bonds: 80000, cash: 70000, other: 0 } }).held.ladder, way).toEqual([]);
     expect(of(held, { phase: 'saving' })).toEqual({ no: 'saving' });
     expect(of(held, { phase: 'drawing' }).held).toBeTruthy();
     expect(heldForTestOf({ strategyId: 'full-il-gilt', held: { dated: false, pension: { byClass: held } }, planHolds: PLAN, ladder: LADDER, lp: LP })).toEqual({ no: 'noHeld' });

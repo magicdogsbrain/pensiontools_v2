@@ -95,7 +95,11 @@ export function potMoveOf({ from, to, taken = 0, paidIn = 0 } = {}) {
   return { from: f, to: t, moved, taken: +taken || 0, paidIn: +paidIn || 0, investments: moved + (+taken || 0) - (+paidIn || 0) };
 }
 
-/** The money taken in the months from `from` up to (not including) `to` ('YYYY-MM'), and the months with no record. */
+/**
+ * The money taken in the months from `from` up to (not including) `to` ('YYYY-MM'), and the months with no record. The month
+ * before a record made with "this month's payment has already been made" (its `paidAhead` mark: the record is dated a month on)
+ * is recorded by it, never a gap: the person said its payment was made, and it is counted at that record's monthly figure.
+ */
 export function betweenOf(history, from, to, keys = null) {
   const recs = (Array.isArray(history) ? history : []).filter((h) => h && ymOf(h.date));
   const byMonth = new Map();
@@ -107,7 +111,10 @@ export function betweenOf(history, from, to, keys = null) {
   for (let i = 0; i < n; i++) {
     const m = addMonths(from, i);
     const r = byMonth.get(m);
-    if (r) taken += takenOf(r, keys); else gaps.push(m);
+    const after = r ? null : byMonth.get(addMonths(from, i + 1));
+    if (r) taken += takenOf(r, keys);
+    else if (after && after.paidAhead === true) taken += takenOf(after, keys);
+    else gaps.push(m);
   }
   return { taken: Math.round(taken), months: n, gaps };
 }

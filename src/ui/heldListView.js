@@ -34,7 +34,8 @@ export function giltPaysWords(g) {
   if (g.status === 'beyond') return 'ends ' + dayWords(g.ends) + ', after your plan: counted at its value, money left at the end';
   if (g.status === 'ended') return 'ended ' + dayWords(g.ends) + ': counted at its value with your other bonds';
   if (g.status === 'unmatched') return 'not found on the public list of gilts: counted at its value with your other bonds';
-  if (g.status === 'cashYears') return 'a fixed-interest gilt ending ' + dayWords(g.ends) + ', before your plan’s first rung year: counted as cash for the cash years from the day it ends';
+  // counted with the cash for the cash years from the start of the test: the words say so, and what pays before it ends
+  if (g.status === 'cashYears') return 'a fixed-interest gilt ending before your plan’s first rung year: counted with your cash for the cash years; it ends on ' + dayWords(g.ends) + ', and payments before that day come from what else you hold';
   const red = [...new Set((g.from || []).filter((f) => f.kind === 'redeemed').map((f) => f.year))];
   const yrs = red.map(ty);
   const which = yrs.length <= 1 ? (yrs[0] || '') : yrs.slice(0, -1).join(', ') + ' and ' + yrs[yrs.length - 1];
@@ -53,11 +54,15 @@ function listTableHtml(rec, L) {
   for (const acc of order) {
     const rows = lines.map((l, i) => ({ l, i })).filter((x) => accountOf(x.l) === acc);
     const sum = rows.reduce((t, x) => t + (gilts.has(x.i) ? gilts.get(x.i).valueToday : Math.max(0, +x.l.value || 0)), 0);
-    h += '<div class="section-title" style="font-size:13px;margin-top:8px;">' + esc(acc) + ' <span class="hint">' + gbp(sum) + '</span></div>';
+    // its gilts are counted at the public list's prices, not the platform's: said with the total, so it is not read as a second
+    // figure for the same pension beside a record's
+    const atOurs = rows.some((x) => gilts.has(x.i) && gilts.get(x.i).nominal) && L && L.pricesAsOf ? ' (its gilts at the gilt prices we hold, ' + dayWords(L.pricesAsOf) + ')' : '';
+    h += '<div class="section-title" style="font-size:13px;margin-top:8px;">' + esc(acc) + ' <span class="hint">' + gbp(sum) + esc(atOurs) + '</span></div>';
     h += '<div class="table-scroll-container"><table data-held-list-account="' + esc(acc) + '"><thead><tr><th>Name</th><th>Kind</th><th>Counted as</th><th>Nominal or units</th><th>Value</th><th>As of</th></tr></thead><tbody>';
     for (const { l, i } of rows) {
       const g = gilts.get(i), o = others.get(i);
-      const kind = g ? (g.type === 'conventional' ? 'Gilt (fixed)' : g.type === 'indexLinked' ? 'Gilt (index-linked)' : 'Gilt') : KIND_WORDS[l.kind] || 'Fund';
+      // one company's shares are a share, not a fund
+      const kind = g ? (g.type === 'conventional' ? 'Gilt (fixed)' : g.type === 'indexLinked' ? 'Gilt (index-linked)' : 'Gilt') : l.kind !== 'cash' && l.countAs === 'singleCompany' ? 'Share' : KIND_WORDS[l.kind] || 'Fund';
       const as = g ? esc(giltPaysWords(g)) : o ? esc(o.countAs && COUNT_AS_CHOICE[o.countAs] ? COUNT_AS_CHOICE[o.countAs] + (o.said ? ' (you said)' : '') : BUCKET_WORDS[o.bucket] || '') : '';
       const value = g ? g.valueToday : +l.value || 0;
       h += '<tr data-held-line="' + i + '"><td>' + esc(l.name || l.ticker || '') + '</td><td>' + esc(kind) + '</td><td>' + as + '</td><td>' + (g && g.nominal ? n0(g.nominal) + ' nominal' : l.units != null ? n0(l.units) : '—') + '</td><td>' + gbp(value) + '</td><td>' + esc(dayWords(l.asOf) || '—') + '</td></tr>';

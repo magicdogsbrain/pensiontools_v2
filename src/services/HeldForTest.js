@@ -34,6 +34,9 @@
  *      left at the end; the list's gilts not counted year by year (ended, not found) and the record's bonds beyond the list's
  *      gilts (never below nil) are bonds outside the ladder; a fixed-interest gilt ending before the first rung year is cash
  *      for the cash years                                        said 'giltsFromList' ('giltsForCashYears')
+ *      where every bond on the list is a gilt on the public list and the record's bonds are above the list's gilts by no more
+ *      than HELD_MARGIN of them, the difference is a platform's prices against the tool's, not bonds outside the ladder
+ *      (`fromList.atOtherPrices`); beyond that, as above
  *      the list's gilts above the record's bonds by more than the margin            said 'giltsListOverRecord'
  *      the list's total apart from the record's pension by more than the margin     said 'listDiffersFromRecord'
  *   2. else the gilts held against the plan's ladder today — at the day's prices when `atDay` is given (`gilts.at` 'day'), else
@@ -185,10 +188,17 @@ export function heldForTestOf({ strategyId = null, held = null, planHolds = null
       if (r) r.pays += atEnd; else ladderHeld.push({ year: last, pays: atEnd });
     }
     // gilts on the list not counted year by year (ended, not found on the public list) at their value, and any gilts and bonds
-    // the record holds beyond the list's gilts: never a pound dropped
-    bondsOutside = Math.max(0, num(L.valueOutside)) + Math.max(0, a.bonds - listedGilts) + (Number.isFinite(last) ? 0 : after);
+    // the record holds beyond the list's gilts: never a pound dropped. Where every bond on the list is a gilt on the public list
+    // and the record's bonds are within the margin of the list's gilts, the difference is a platform's prices against ours (and
+    // their dates), not bonds held outside the ladder: nothing is counted there (`atOtherPrices`, what the record says above)
+    const allGilts = !(num(L.others && L.others.bonds) >= 0.5) && !(Array.isArray(L.gilts) && L.gilts.some((g) => g && g.status === 'unmatched'));
+    const overList = Math.max(0, a.bonds - listedGilts);
+    const atOtherPrices = allGilts && overList > 0 && overList <= HELD_MARGIN * listedGilts ? overList : 0;
+    bondsOutside = Math.max(0, num(L.valueOutside)) + (overList - atOtherPrices) + (Number.isFinite(last) ? 0 : after);
     said.push('giltsFromList');
-    fromList = { counted: L.counted, valueGilts: listedGilts, valueCounted: Math.max(0, num(L.valueCounted)), valueOutside: Math.max(0, num(L.valueOutside)), valueBeyond: Math.max(0, num(L.valueBeyond)), afterLast: after, recordBonds: a.bonds, listedTotal: num(L.listedTotal), recordTotal: total, valueForCash: Math.max(0, num(L.valueForCash)), cashYears: Math.max(0, num(L.cashYears)) };
+    fromList = { counted: L.counted, valueGilts: listedGilts, valueCounted: Math.max(0, num(L.valueCounted)), valueOutside: Math.max(0, num(L.valueOutside)), valueBeyond: Math.max(0, num(L.valueBeyond)), afterLast: after, recordBonds: a.bonds, listedTotal: num(L.listedTotal), recordTotal: total, valueForCash: Math.max(0, num(L.valueForCash)), cashYears: Math.max(0, num(L.cashYears)),
+      forCash: (Array.isArray(L.gilts) ? L.gilts : []).filter((g) => g && g.status === 'cashYears').map((g) => ({ name: g.name, ends: g.ends, amount: num(g.cash) })),
+      ...(atOtherPrices > 0 ? { atOtherPrices } : {}) };
     if (listedGilts - a.bonds > margin) said.push('giltsListOverRecord');
     if (Math.abs(num(L.listedTotal) - total) > margin) said.push('listDiffersFromRecord');
   } else {

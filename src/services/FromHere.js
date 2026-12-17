@@ -14,7 +14,8 @@
  *                                    (`r.futuresMc.shortBy`, `asked`): null when the run does not report it or none is short
  */
 import { trySettingsOf, closedOf } from '../answers/plan/lastsRun.js';
-import { POTS_TODAY } from './PlanFromToday.js';
+import { POTS_TODAY, figureDayOf } from './PlanFromToday.js';
+import { deriveTiming } from './PlanTiming.js';
 import { worstStarts } from './OneAnswer.js';
 import { dataMeta } from '../strategies/ladderEngine.js';
 import { futureCountOf, headlineChanceOf, shortfallTimingOf, shortAgesOf, stillGoingOf, terminalRangeOf, boughtShortOf, failureYearsOf } from './FutureTiming.js';
@@ -32,7 +33,8 @@ export const FROM_HERE_MODES = Object.freeze(['flat', 'steps']);
  *        way: the strategy; pot/isa: the pension and ISA to start from (today's money); years: the years to cover from
  *        here; lived: the plan years already behind (its own run's yearOffset; 0 before or in year 0); mode: 'flat' (one
  *        amount a year, `incomeYear`, a year before tax as the run takes it) or 'steps' (the plan's own steps for the years left);
- *        today: the pots are today's (fromHereStartOf), so the copy is seen from today
+ *        today: the pots are today's (fromHereStartOf), so the copy is seen from today; potsAt: the place a record dated after
+ *        today puts them in (fromHereStartOf), when it is
  */
 /**
  * Where the boxes start (7.14.0). `start` is lasts.js tryStartOf; `planOf(settings)` builds the engine's plan on the page's
@@ -40,12 +42,28 @@ export const FROM_HERE_MODES = Object.freeze(['flat', 'steps']);
  * yearly review's run from today's pots is: answers/plan/review.js): the years already behind, the months of this tax
  * year still to pay, and the age reached. Otherwise the plan as its own test reads it (a draft is already seen from today;
  * a plan with nothing recorded since its lock starts from the lock).
- * @returns {{ today: boolean, lived: number, yearsLeft: number, startAge: number }}
+ * A record dated after today's month (made with "this month's payment has already been made", the record a month on: lasts.js
+ * tryPotFromRecord `ahead`) holds the pots after that payment: the copy is seen from that record's month, so the months of
+ * this tax year still to pay are counted from it, never a month the record says is paid (`potsAt`, the position the copy
+ * carries as its `potsAsOf`: PlanFromToday.runPositionOf reads it). Every other plan is seen from today, as before.
+ * @returns {{ today: boolean, lived: number, yearsLeft: number, startAge: number, potsAt?: { elapsedYears, monthsIntoYear } }}
  */
 export function fromHereStartOf(s, start, planOf) {
   const today = !!(start && start.rec);
-  const p0 = planOf(today ? { ...s, potsAsOf: POTS_TODAY } : s);
-  return { today, lived: p0.yearOffset || 0, yearsLeft: p0.durationYears, startAge: p0.startAge };
+  const potsAt = today ? potsAtOf(s, start.rec.pension && start.rec.pension.ahead) : null;
+  const p0 = planOf(today ? { ...s, potsAsOf: potsAt || POTS_TODAY } : s);
+  return { today, lived: p0.yearOffset || 0, yearsLeft: p0.durationYears, startAge: p0.startAge, ...(potsAt ? { potsAt } : {}) };
+}
+
+/**
+ * The months of this tax year the pots still have to pay, as the place in the plan they are counted from: null for today
+ * (`potsAsOf` 'today'), else the plan year and months gone at the record's month `ym` ('YYYY-MM', after today's month).
+ */
+export function potsAtOf(s, ym) {
+  const d = ym ? figureDayOf(ym) : null;
+  if (!d) return null;
+  const t = deriveTiming(s || {}, d);
+  return { elapsedYears: Math.max(0, Math.round(+t.elapsedYears || 0)), monthsIntoYear: Math.max(0, Math.min(11, Math.round(+t.monthsIntoYear || 0))) };
 }
 
 export function fromHereSettingsOf(s, b = {}) {
@@ -56,7 +74,8 @@ export function fromHereSettingsOf(s, b = {}) {
     way: b.way || s.strategyId || 'pots-and-valves', pot: num(b.pot), isa: num(b.isa), isaPolicy: 'saved',
     incomeMode: flat ? 'flat' : 'shape', income: flat ? num(b.incomeYear) : 0, years: lived + years, cuts: 'saved'
   });
-  if (b.today) c.potsAsOf = POTS_TODAY;   // the pots are today's: the copy is seen from today (fromHereStartOf)
+  // the pots are today's: the copy is seen from today, or from a record's month when it is dated after today (fromHereStartOf)
+  if (b.today) c.potsAsOf = b.potsAt && typeof b.potsAt === 'object' ? { ...b.potsAt } : POTS_TODAY;
   return c;
 }
 

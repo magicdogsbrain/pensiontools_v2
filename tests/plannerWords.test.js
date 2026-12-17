@@ -80,7 +80,11 @@ describe('the State Pension the plan assumes when none was entered', () => {
     // retaken in 7.12.0: both callers still hand the sheet the plan; they also say when it is the locked ladder (no fresh sheet)
     // (7.13.0: the strategy's own schedule or sheet is gathered as `extras` and placed after the charts)
     // (`on`: a plan document names the day its ladder's costs were worked out, never "today")
-    expect(html).toContain("extras += giltOrderSheetHtml(r.plan, { p, locked: !!opts.docSheet, on: opts.on || '' });");
+    // (holdings as held) a run on what is held draws what pays each year as held, the plan's own ladder under it, still told
+    // the plan (src/ui/heldYearsView.js stressLadderHtml: the same schedule, ladderScheduleHtml(r.plan, …)), with the assumed
+    // State Pension's line before it; a locked document's result keeps the sheet's pointer
+    expect(html).toContain("extras += r.asHeld && !opts.docSheet ? assumedStatePensionAlertHtml(p) + stressLadderHtml(r, { heldYears: opts.heldYears || null, yields: p ? { real: p.ladderYield, realFrom: p.ladderYieldFrom } : null }) : giltOrderSheetHtml(r.plan, { p, locked: !!opts.docSheet, on: opts.on || '' });");
+    expect(readFileSync('src/ui/heldYearsView.js', 'utf8')).toContain('ladderScheduleHtml(r.plan, { yields, planWords: true, planLead: true })');
     expect(html).toContain("+ lockedNote + giltOrderSheetHtml(plan, { p, locked: fromDoc })");
   });
 });

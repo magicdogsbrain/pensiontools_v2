@@ -82,7 +82,7 @@ export const lastsFromWords = (start, settings = null) => (start && start.rec ? 
  */
 export function fromTodayRunOf(s, start, planOf) {
   const at = fromHereStartOf(s, start, planOf);
-  const box = { way: s.strategyId || 'pots-and-valves', pot: start && start.pot != null ? +start.pot : 0, isa: start ? +start.isa || 0 : 0, years: Math.max(1, Math.min(45, Math.round(+at.yearsLeft || 1))), lived: at.lived, mode: 'steps', today: at.today };
+  const box = { way: s.strategyId || 'pots-and-valves', pot: start && start.pot != null ? +start.pot : 0, isa: start ? +start.isa || 0 : 0, years: Math.max(1, Math.min(45, Math.round(+at.yearsLeft || 1))), lived: at.lived, mode: 'steps', today: at.today, ...(at.potsAt ? { potsAt: at.potsAt } : {}) };
   return { box, settings: fromHereSettingsOf(s, box), at };
 }
 

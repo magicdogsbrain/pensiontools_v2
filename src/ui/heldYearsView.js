@@ -52,6 +52,12 @@ function endsHereWords(r) {
   return r.endsHere.map((e) => esc(e.name) + ' ends ' + esc(dayWords(e.ends)) + ', before your plan’s first rung year: your plan pays the years before from its cash years, so what it repays counts from this year.').join(' ');
 }
 
+/** A fixed-interest gilt counted with the cash for the cash years, ending in this row's year: what pays before the day it ends. */
+function cashGiltWords(r) {
+  if (!Array.isArray(r.cashGiltEnds) || !r.cashGiltEnds.length) return '';
+  return r.cashGiltEnds.map((g) => esc(g.name) + ' is counted with your cash for these years; it ends on ' + esc(dayWords(g.ends)) + ', and payments before that day come from what else you hold.').join(' ');
+}
+
 /** The sentence under a row whose year sells something: which futures first fall short there ("Will it last?"'s count). */
 function soldSentence(Y, years) {
   if (!years.length || !Y.shortFutures || !(Y.futures > 0) || typeof Y.firstShortIn !== 'function') return '';
@@ -74,7 +80,7 @@ export function heldYearsHtml(Y, { moving = false, typedYears = null } = {}) {
     h += '<tr data-held-year="' + r.Y + '"' + (r.funded ? ' data-funded="1"' : '') + '><td>' + ty(r.Y) + part + '</td><td>' + esc(r.age) + '</td><td>' + gbp(r.need) + '</td><td>' + giltsCellHtml(r) + '</td>'
       + '<td>' + (has(r.fromCarried) ? gbp(r.fromCarried) : '—') + '</td><td>' + (has(r.fromCash) ? gbp(r.fromCash) : '—') + '</td><td>' + (sold || '—') + '</td><td>' + (has(r.short) ? gbp(r.short) : '—') + '</td>'
       + (moving ? '<td><input type="number" min="0" step="100" style="max-width:110px;" aria-label="What your rung for ' + ty(r.Y) + ' will pay" value="' + (+typed[r.Y] > 0 ? Math.round(+typed[r.Y]) : '') + '" data-on-change="saveFunded(' + r.Y + ', this.value)"></td>' : '') + '</tr>';
-    const note = endsHereWords(r);
+    const note = [endsHereWords(r), cashGiltWords(r)].filter(Boolean).join(' ');
     if (note) h += '<tr class="hint"><td></td><td colspan="' + (moving ? 8 : 7) + '">' + note + '</td></tr>';
   }
   const T = Y.totals;
@@ -92,7 +98,12 @@ export function heldYearsHtml(Y, { moving = false, typedYears = null } = {}) {
   return h + '</div>';
 }
 
-/** (H) The years before the first gilt year, plain: needed, paid by cash and gilts, left to come from selling, against what can be sold. */
+/**
+ * (H) The years before the first gilt year, plain, each figure the table's own and in this order: what the plan takes; what cash
+ * (a short gilt's money among it) and the gilts' interest pay; what is left to come from selling other holdings (the
+ * difference); what those are worth today; the gap, more or less, with charges named once; and, when less, that the chance
+ * above is the test of whether they rise enough. An ISA the plan keeps aside is said as not counted in this.
+ */
 function nearHtml(N) {
   if (!N || !has(N.need)) return '';
   const span = N.from === N.to ? ty(N.from) : ty(N.from) + ' to ' + ty(N.to);
@@ -100,10 +111,19 @@ function nearHtml(N) {
   const paid = [];
   if (has(N.cash)) paid.push('your cash ' + gbp(N.cash) + (has(N.shortGilt) ? ' (with ' + gbp(N.shortGilt) + ' from a short gilt that ends before then)' : ''));
   if (has(N.interest)) paid.push('your gilts’ interest ' + gbp(N.interest));
-  t += paid.length ? 'Of that, ' + paid.join(' and ') + ' pay ' + gbp(N.cash + N.interest) + '. ' : 'You hold no cash for it and your gilts pay nothing of it. ';
-  if (has(N.selling)) t += gbp(N.selling) + ' is left to come from selling your other holdings, which are worth ' + gbp(N.worth) + ' today: ' + gbp(Math.abs(N.worth - N.selling)) + (N.worth >= N.selling ? ' more than that' : ' less than that') + ', if prices only keep pace with inflation.';
-  else t += 'Nothing is left to come from selling.';
-  if (has(N.short)) t += ' ' + gbp(N.short) + ' of it is not paid.';
+  const pays = N.cash + N.interest;
+  t += paid.length ? 'Of that, ' + paid.join(' and ') + ' pay ' + gbp(pays) + '. ' : 'You hold no cash for it and your gilts pay nothing of it. ';
+  const left = Math.max(0, N.need - pays);
+  if (has(left)) {
+    const gap = N.worth - left;
+    t += gbp(left) + ' is left to come from selling your other holdings, which are worth ' + gbp(N.worth) + ' today: ' + (Math.abs(gap) < 0.5 ? 'the same as that.' : gbp(Math.abs(gap)) + (gap > 0 ? ' more than that.' : ' less than that.'));
+    // charges: named once. Where they are not all sold, what is sold for these years is what is left, before charges; where they
+    // are, what charges took of them is the table's own (what they are worth less what was sold), and the rest is not paid
+    if (has(N.short)) t += ' If prices only keep pace with inflation, ' + gbp(N.short) + ' of it is not paid' + (has(N.worth - N.selling) ? ' (charges take ' + gbp(N.worth - N.selling) + ' of what is sold)' : '') + '; the chance above is the test of whether they rise enough.';
+    else if (gap < -0.5) t += ' The chance above is the test of whether they rise enough.';
+    else t += ' If prices only keep pace with inflation, they pay it, before charges.';
+  } else t += 'Nothing is left to come from selling.';
+  if (has(N.isaAside)) t += ' Your ISA, ' + gbp(N.isaAside) + ', is kept aside by your plan and is not counted in this.';
   return '<p data-held-years-near="1">' + esc(t) + '</p>';
 }
 
@@ -121,7 +141,7 @@ function reconcileHtml(Y) {
   if (has(S.bonds)) lines.push('Bonds outside the ladder: ' + gbp(S.bonds) + ' held; ' + gbp(T.bonds) + ' sold for the years above, ' + gbp(E.bonds) + ' left at the end.');
   if (has(S.own)) lines.push('Other holdings: ' + gbp(S.own) + ' held; ' + gbp(T.own) + ' sold, ' + gbp(C.own) + ' in charges, ' + gbp(E.own) + ' left at the end.');
   if (has(S.shares)) lines.push('Shares: ' + gbp(S.shares) + ' held; ' + gbp(T.shares) + ' sold, ' + gbp(C.shares) + ' in charges, ' + gbp(E.shares) + ' left at the end.');
-  for (const g of Y.forCash || []) lines.push(g.name + ' is a fixed-interest gilt ending ' + dayWords(g.ends) + ', before your plan’s first rung year: it is counted as cash for the cash years from the day it ends, ' + gbp(g.amount) + ' with its interest, in the cash above.');
+  for (const g of Y.forCash || []) lines.push(g.name + ' is a fixed-interest gilt ending before your plan’s first rung year: it is counted with your cash for these years, ' + gbp(g.amount) + ' with its interest, in the cash above; it ends on ' + dayWords(g.ends) + ', and payments before that day come from what else you hold.');
   if (Y.list) lines.push('Your gilts on your list are worth ' + gbp(Y.list.valueCounted) + ' today and pay ' + gbp(T.byGilts + T.carriedOn - (+Y.list.valueBeyond || 0)) + ' over these years, in today’s money' + (has(Y.list.valueBeyond) ? '; ' + gbp(Y.list.valueBeyond) + ' more of them, ending after your plan, counts in its last year as money left at the end' : '') + (has(Y.list.valueOutside) ? '; ' + gbp(Y.list.valueOutside) + ' more is counted with the bonds outside the ladder' : '') + '.');
   if (Y.isa && has(Y.isa.amount)) lines.push(Y.isa.in === 'list' ? 'Your ISA (' + gbp(Y.isa.amount) + ') is in the holdings above, held as your list holds it.' : 'Your ISA (' + gbp(Y.isa.amount) + ') is in the ' + (Y.isa.in === 'shares' ? 'shares' : 'cash') + ' above, as your plan has it.');
   if (!lines.length) return '';

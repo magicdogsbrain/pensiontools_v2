@@ -237,12 +237,15 @@ export function createMonthEntry(deps) {
         // has not been set up yet (its wizard sets its own figures).
         // A closed plan stops at its last month (6.56.0): the months after it are the plan's that carries it on.
         const ty0 = current.taxYear, { ceiling } = await boundsNow();
+        // (the one-entry round) a list pasted for the batch goes with its last month alone: the last month the loop below writes
+        const writes = (j) => { const dt = deps.addMonths(current.date, j); return !(ceiling && String(dt).slice(0, 7) > ceiling) && deps.taxYearOf(dt) === ty0; };
+        let lastJ = 0; while (lastJ + 1 < n && writes(lastJ + 1)) lastJ++;
         for (let j = 0; j < n; j++) {
           const date = deps.addMonths(current.date, j);
           if (ceiling && String(date).slice(0, 7) > ceiling) { deps.showToast('Recorded ' + written + ' month' + (written === 1 ? '' : 's') + ' — ' + closedBatchWords(ceiling), 'warning', 6000); break; }
           if (deps.taxYearOf(date) !== ty0) { deps.showToast('Recorded ' + written + ' month' + (written === 1 ? '' : 's') + ' — the next tax year needs setting up first (enter its first month).', 'warning', 6000); break; }
           step();
-          await deps.save({ ...current, date, month: date, paidAhead: j === 0 && !!current.paidAhead });   // the tick marks the batch's first record alone: the months after it have the record before them
+          await deps.save({ ...current, date, month: date, paidAhead: j === 0 && !!current.paidAhead, ...(current.list && j !== lastJ ? { list: null } : {}) });   // the tick marks the batch's first record alone: the months after it have the record before them
           written++; through = date;
         }
       }

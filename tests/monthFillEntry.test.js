@@ -553,6 +553,16 @@ describe('"This month\'s payment has already been made" (paidAhead) keeps its me
   });
 });
 
+describe('a batch saved from a paste (the one-entry round)', () => {
+  it('keeps the pasted list on the batch’s last month alone', async () => {
+    const h = harness({ cadence: 3 });
+    $(IDS.tick).checked = false;
+    const list = { version: 1, updatedAt: '2026-09-02', source: 'paste', offerDismissed: false, lines: [{ wrapper: 'SIPP', name: 'Cash', value: 100 }] };
+    await h.entry.save(decision('2026-09', { cadenceMonths: 3, list }));
+    expect(h.writes.map((w) => [w.date, !!w.list])).toEqual([['2026-09', false], ['2026-10', false], ['2026-11', true]]);
+  });
+});
+
 describe('Save with a batch, as before', () => {
   it('a quarterly batch: three records of the same recommendation, counted on the spinner', async () => {
     const h = harness({ cadence: 3 });

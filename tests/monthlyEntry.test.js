@@ -150,7 +150,7 @@ describe('the planner marks the record made with the tick through its one write 
     // src/ui/monthFillEntry.js, still marking its first record alone; tests/monthFillEntry.test.js drives it with the tick on and off
     // (one-entry round) through src/ui/monthPasteUi.js save, which hands the record (with a pasted list, when there is one) to it
     expect(html).toContain('await monthPaste.save(currentDecision, (d) => monthEntry.save(d));');
-    expect(save).toContain('await deps.save({ ...current, date, month: date, paidAhead: j === 0 && !!current.paidAhead });');
+    expect(save).toContain('await deps.save({ ...current, date, month: date, paidAhead: j === 0 && !!current.paidAhead, ...(current.list && j !== lastJ ? { list: null } : {}) });');   // (the one-entry round) a pasted list on the batch's last month alone
   });
 });
 

@@ -146,7 +146,7 @@ test.describe('7.30.0: what Jo takes from her pension, tested beside her plan, w
       const before = await stored(page);
       await take(page).locator('[data-rv-take-keep="1"]').click();
       await expect(take(page).locator('[data-rv-take-kept-on="1"]')).toHaveText('Kept on 30 September 2026. It is tested each time you open this page.', WAIT);
-      await expect(take(page).locator('[data-rv-take-kept="1"]')).toHaveText('You take £3,000 a month before tax from your pension, rises with prices, until the end of tax year 2029/30.');
+      await expect(take(page).locator('[data-rv-take-kept="1"]')).toHaveText('You take £3,000 a month before tax from your pension, rising with prices each year, until the end of tax year 2029/30.');
       const after = await stored(page);
       expect(after.takingNow).toEqual(expect.objectContaining({ monthly: 3000, rises: 'prices', untilTaxYear: 2029, saidOn: '2026-09-30' }));
       const strip = (p) => { const { takingNow, lastModified, ...o } = p; return JSON.stringify(o); };

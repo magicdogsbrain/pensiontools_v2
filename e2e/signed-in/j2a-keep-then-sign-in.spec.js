@@ -73,7 +73,8 @@ test('kept without an account, then a new account: the plan brought into the acc
   await page.locator('#signupForm button[type="submit"]').click();
   // the planner's own email check: the link (the emulator's), then "I've verified — continue"
   await expect(page.locator('#verifiedContinueBtn')).toBeVisible({ timeout: 30_000 });
-  await confirmEmail(ALEX.email);
+  // the page shows this step as soon as the account exists; its email is sent a moment after, so ask until it is there
+  await expect.poll(async () => { try { await confirmEmail(ALEX.email); return true; } catch { return false; } }, { timeout: 20_000 }).toBe(true);
   await page.locator('#verifiedContinueBtn').click();
   await broughtIn(page, await uidOf(ALEX.email));
 });

@@ -24,6 +24,7 @@ import { spPlanYearsOf } from '../src/services/StatePensionStart.js';
 import { contextFor } from '../src/reading/context.js';
 import { reviewBaseOf } from '../src/services/Review.js';
 import { sectionsOf } from '../src/ui/reviewView.js';
+import { spDayAgeAsBefore } from './helpers/spDayAgeAsBefore.js';
 
 const NOW = new Date(2026, 11, 11, 12, 0, 0);
 const TODAY = '2026-12-11';
@@ -87,7 +88,9 @@ describe('the known list: every other reading of every made-up plan as before', 
     const before = JSON.parse(readFileSync(FILE, 'utf8'));
     const moved = [], wrong = [];
     for (const x of plans) {
-      const now = readingsOf(x.plan);
+      // (7.36.0, not-fixed item 3) a saved State Pension date's age on its day said as the code before said it
+      // (tests/helpers/spDayAgeAsBefore.js): words only, held apart in tests/spDayAge.test.js
+      const now = spDayAgeAsBefore(x.plan, NOW)(readingsOf(x.plan));
       const was = before[x.name];
       expect(was, x.name).toBeTruthy();
       let f = null;

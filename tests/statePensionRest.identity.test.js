@@ -121,7 +121,14 @@ export const BEFORE = existsSync(FIXTURE) ? JSON.parse(readFileSync(FIXTURE, 'ut
 const KNOWN_LIST_SP = {
   kimPaid: { lifeLine: 'Your State Pension has been paid since 66 (20 May 2024): £11,973 a year before tax.', anyway: 'State Pension (being paid now) and final-salary pension £5,400 a year (being paid now)' },
   kimDated: { lifeLine: 'Your State Pension has been paid since 66 (20 May 2024): £11,973 a year before tax.' },
-  lateDated: { lifeLine: 'Your State Pension starts at 67 (2 March 2030): £11,973 a year before tax, in today\'s money.' }
+  // (7.36.0, not-fixed item 3) a saved date is said with the age on its day, in years and months: on the base the life line said
+  // 66 and Settings 67 for a person 66 and 5 months on 2 March 2030
+  lateDated: { lifeLine: 'Your State Pension starts at 66 and 5 months (2 March 2030): £11,973 a year before tax, in today\'s money.',
+    line: 'State Pension: £11,973 a year before tax from age 66 and 5 months (tax year 2029/30). That is £230.25 a week.',
+    anyway: 'State Pension (from age 66 and 5 months) and final-salary pension £5,400 a year (being paid now)' },
+  aprilDated: { lifeLine: 'Your State Pension starts at 67 and 6 months (8 April 2031): £11,973 a year before tax, in today\'s money.',
+    line: 'State Pension: £11,973 a year before tax from age 67 and 6 months (tax year 2031/32). That is £230.25 a week.',
+    anyway: 'State Pension (from age 67 and 6 months) and final-salary pension £5,400 a year (being paid now)' }
 };
 const STILL = ['joLaw', 'samLaw', 'kimPaid', 'kimDated', 'patTyped', 'aprilDated'];
 
@@ -147,6 +154,7 @@ describe('1. the law’s months: nothing else moves', () => {
       if (SAID) {
         const now = counted(nowOf(name)), was = counted(BEFORE[name]);
         for (const [k, v] of Object.entries(SAID)) { expect(now[k], k).toBe(v); delete now[k]; delete was[k]; }
+        // the run's plan carries the words the income that comes anyway says (its spAgeWords): words only
         if (SAID.anyway) { delete now.plan; delete was.plan; }
         expect(now).toEqual(was);
         return;

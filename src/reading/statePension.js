@@ -95,7 +95,9 @@ export function statePensionOf(plan, ctx = {}) {
     paidBeforeStart: !none && sp.beforeStart === true,
     // (F1d) the law's months, where it has them: said, never rounded to a whole age
     startMonths: !none && !startDate && sp.months > 0 ? sp.months : 0,
-    startAgeWords: none ? '' : !startDate && sp.months > 0 && sp.ageWords ? sp.ageWords : sp.fromAge != null ? String(sp.fromAge) : '',
+    // (7.36.0) a saved date: the age on its day, in years and months where it has months (income.js spView), never the age
+    // reached in its tax year
+    startAgeWords: none ? '' : startDate && sp.ageWords ? sp.ageWords : !startDate && sp.months > 0 && sp.ageWords ? sp.ageWords : sp.fromAge != null ? String(sp.fromAge) : '',
     lawMonths: none ? 0 : sp.lawMonths || 0,
     lawWords: none ? '' : sp.lawWords || (sp.lawAge != null ? String(sp.lawAge) : ''),
     // (F1d) a weekly figure that does not make the yearly one counted: said beside it, never counted instead

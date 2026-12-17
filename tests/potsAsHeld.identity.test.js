@@ -37,6 +37,7 @@ import { startSummaryHtml } from '../src/ui/startingPotsWords.js';
 import { testTodayAnswerOf } from '../src/ui/testTodayView.js';
 import { testTodayLeadHtml } from '../src/ui/components/PlanDocumentView.js';
 import { testTodayOf, runWithHeld } from '../src/reading/testToday.js';
+import { spDayAgeAsBefore } from './helpers/spDayAgeAsBefore.js';
 
 const NOW = new Date(2026, 11, 11, 12, 0, 0);
 const MC = 60, STRIDE = 36;
@@ -121,7 +122,13 @@ export const MOVES = Object.freeze({
  * and the moved one to that change's own identity test (tests/knownList.identity.test.js).
  */
 const SP_PAID = 'a State Pension already being paid is said "has been paid since" on the Review’s life line, with the age it started';
+// (7.36.0, not-fixed item 1) a gilt ladder whose tax year has months gone by with no record: the plan's month on the Review's
+// strip is the year over its twelve payments (tests/planMonthOneFigure.test.js, tests/knownList.identity.test.js)
+const MONTH_7360 = 'a gilt ladder with months of this tax year gone by with no record: the strip says the plan’s month as the year over its twelve payments';
 export const LATER = Object.freeze({
+  'corpus 13-stopped-drawing-since.json': { readings: ['review'], why: MONTH_7360 },
+  'walk households-a.json locked 0': { readings: ['review'], why: MONTH_7360 },
+  'walk households-b.json ladder 1': { readings: ['review'], why: MONTH_7360 },
   'walk households-a.json apart 0': { readings: ['review'], why: SP_PAID },
   'walk households-a.json unmarried 0': { readings: ['review'], why: SP_PAID },
   'walk households-a.json single 0': { readings: ['review'], why: SP_PAID }
@@ -154,7 +161,8 @@ if (process.env.UPDATE_POTS_HELD_BEFORE === '1') {
       if (MOVES[c.name]) continue;
       const later = LATER[c.name];
       it(c.name + (later ? ' (moved since, ' + later.readings.join(', ') + ': ' + later.why + ')' : ''), async () => {
-        const now = digestsOf(await readingsOf(c.plan));
+        // (7.36.0, not-fixed item 3) a saved State Pension date's age said as the code before said it (tests/helpers/spDayAgeAsBefore.js)
+        const now = digestsOf(spDayAgeAsBefore(c.plan, NOW)(await readingsOf(c.plan)));
         if (!later) { expect(now).toEqual(BEFORE[c.name]); return; }
         expect(without(now, later.readings)).toEqual(without(BEFORE[c.name], later.readings));
         expect(later.readings.every((k) => now[k] !== BEFORE[c.name][k]), 'a reading named as moved has moved').toBe(true);

@@ -111,9 +111,11 @@ describe('the full card says its question once; a saving plan names both figures
     const heroes = unmarked(heroesHtml(run, PS, saving));
     expect((heroes + block).match(/Will your money last\? — /g)).toHaveLength(1);
   });
-  it('a plan still saving: "The 95% starts from £428,000 … The 17 times in 20 below also counts the saving years", and the old sentence is gone', () => {
+  // (F2) the count is said where a sentence can hold it in every form it takes ("in every future we tried", "17 times in 20"):
+  // never where a figure goes, which read "The in every future we tried below…" (tests/savingAndMovingTrue.test.js item 7)
+  it('a plan still saving: "The 95% starts from £428,000 … The chance below also counts the saving years … 17 times in 20", and the old sentence is gone', () => {
     const note = unmarked(savingNoteHtml(run, PS, saving)).replace(/<[^>]+>/g, '');
-    expect(note).toBe('The ' + pctText(95, 1, CHANCE_BARS) + ' starts from £428,000, the middling pot on the day work stops. The 17 times in 20 below also counts the saving years, each future saving its own pot, so the two can differ.');
+    expect(note).toBe('The ' + pctText(95, 1, CHANCE_BARS) + ' starts from £428,000, the middling pot on the day work stops. The chance below also counts the saving years, each future saving its own pot, so the two can differ: counting them, the money lasts as long as you do 17 times in 20.');
     expect(verdictBlockView(run, PS, { ...saving, coverShown: true, underHeroes: true })).not.toMatch(/chance above|Everything below starts from/);
   });
   it('a plan already drawing gets no such line', () => {

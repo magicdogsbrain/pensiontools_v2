@@ -330,7 +330,9 @@ describe('the full view\'s "Am I on course?" says the same as the plan\'s home, 
     for (const step of steps) {
       plan = step(plan);
       const home = homeLines(plan);
-      const full = await fullLines(plan);
+      // (F2) the full view says which year's pay-in it is and where it came from (src/reading/payInNow.js); the old simple
+      // view, being taken away, is not changed: that sentence is taken off before the two are compared
+      const full = (await fullLines(plan)).map(([k, t]) => [k, k === 'now.share' ? t.replace(/ That is this year’s figure[^]*$/, '') : t]);
       expect(full).toEqual(home);
       expect(home.length).toBeGreaterThanOrEqual(4);
       if (before) expect(home).not.toEqual(before);

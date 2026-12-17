@@ -7,6 +7,10 @@
  *   keep (7.6.0, set and cleared by the person, present only when set): { as: 'rung', taxYears: [Y…] } — the line stands in
  *     for the plan's money for those tax years — or { as: 'mine', fundsGaps: bool } — kept by choice, never a sell,
  *     optionally counted toward the gaps. The plan's settings and its document are never changed by it.
+ *   account (holdings as held, present only when set): the person's own label for the pension account a line is in, when they
+ *     have more than one (every such line is wrapper SIPP and counts as the pension); at most 40 characters
+ *   countAs (holdings as held, present only when set): how the person says a line that is not a gilt or cash is counted in the
+ *     test — COUNT_AS: 'shares' (like shares in the world as a whole) or a preset of services/OwnHolding.js
  *   expected (7.6.0, present only when there is any): [{ id, label, wrapper, amount, by: 'YYYY-MM'|null }] — money expected
  *     later (a pension elsewhere to be transferred in, say), not certain.
  *
@@ -23,6 +27,8 @@ export const HOLDINGS_VERSION = 1;
 export const WRAPPERS = ['SIPP', 'ISA', 'GIA', 'CASH'];
 export const SOURCES = ['typed', 'paste', 'imported', 'none'];
 export const KINDS = ['fund', 'gilt', 'cash'];
+/** How a line that is not a gilt or cash can be counted (holdings as held): shares as a whole, or a preset of OwnHolding.js. */
+export const COUNT_AS = Object.freeze(['shares', 'singleCompany', 'veryVolatile', 'gold']);
 
 /** Number from a number or a typed string ("£1,234.50" → 1234.5); null when unknown — never NaN, never undefined. */
 export function numOrNull(v) {
@@ -102,6 +108,8 @@ export function normaliseLine(raw) {
   if (!ticker && !name && !sedol) return null;
   const kind = KINDS.includes(h.kind) ? h.kind : null;
   const keep = normaliseKeep(h.keep);
+  const account = (strOrNull(h.account) || '').slice(0, 40) || null;
+  const countAs = COUNT_AS.includes(h.countAs) ? h.countAs : null;
   return {
     wrapper: normaliseWrapper(h.wrapper),
     ticker, name, sedol,
@@ -113,7 +121,10 @@ export function normaliseLine(raw) {
     kind,
     asOf: dateOrNull(h.asOf),
     // only when the person said so (7.6.0): a record without keeps reads, and is written, exactly as before
-    ...(keep ? { keep } : {})
+    ...(keep ? { keep } : {}),
+    // (holdings as held) only when the person said so: a record without them reads, and is written, exactly as before
+    ...(account ? { account } : {}),
+    ...(countAs ? { countAs } : {})
   };
 }
 
@@ -190,7 +201,7 @@ export function stampHoldings(record, today, source = null) {
 }
 
 /** The fields a typed edit may change on a line, and which of them are numbers (the planner's updHolding). */
-export const LINE_FIELDS = Object.freeze(['wrapper', 'ticker', 'name', 'sedol', 'units', 'value', 'ocf', 'contribution', 'subClass', 'kind', 'asOf']);
+export const LINE_FIELDS = Object.freeze(['wrapper', 'ticker', 'name', 'sedol', 'units', 'value', 'ocf', 'contribution', 'subClass', 'kind', 'asOf', 'account', 'countAs']);
 export const LINE_NUMBER_FIELDS = Object.freeze(['value', 'units', 'ocf', 'contribution']);
 
 /** The source a typed change leaves: a pasted or imported record stays so (the planner's rule); anything else is typed. */

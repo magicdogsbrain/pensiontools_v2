@@ -79,7 +79,7 @@ export function spareGrowthRuns(N, spare, chargeM, runs = 400, shock = null, not
  * never from a later high ('high', the default, is the running high); `ctx.trigger` its size; the years sold are the split
  * the ctx carries (rotationPathsCtx: above the cut age, or a split handed in).
  */
-export function runRotationPath(series, off, ctx, ownPaths = null) {
+export function runRotationPath(series, off, ctx, ownPaths = null, trace = null) {
   const { N, startAge, cutAge, trigger, split, keptWealthByYear, blockWealthByYear, needAt, otherAtY, spAtY, lastRotateYear } = ctx;
   const chargeM = Number.isFinite(ctx.chargeM) && ctx.chargeM > 0 && ctx.chargeM <= 1 ? ctx.chargeM : 1;
   // A part year 0 (ctx.notYetMonths, spareGrowthPath): its months before the stop or the pots' day do not move the spare and
@@ -103,13 +103,17 @@ export function runRotationPath(series, off, ctx, ownPaths = null) {
       const tot = ownNow();
       if (!(tot > 0)) return 0;
       const t = Math.min(tot, rem);
+      if (cur) cur.drawn.own += t;
       if (pots.own.length === 1) { pots.own[0] -= t; return t; }
       const keep = 1 - t / tot;
       for (let j = 0; j < pots.own.length; j++) pots.own[j] *= keep;
       return t;
     }
-    const t = Math.min(pots[k], rem); pots[k] -= t; return t;
+    const t = Math.min(pots[k], rem); pots[k] -= t; if (cur) cur.drawn[k] += t; return t;
   };
+  // (holdings as held) a report only, when `trace` is given: what each year drew from each kind; no sum reads it
+  let cur = null;
+  const potsNow = () => ({ cash: pots.cash, bonds: pots.bonds, shares: pots.shares, own: ownNow() });
   // the money outside the ladder pays what it can of `amount`, group by group in the order given; returns what it paid
   const drawOutside = (amount) => {
     let got = 0;
@@ -136,6 +140,7 @@ export function runRotationPath(series, off, ctx, ownPaths = null) {
     // was counted after the year's growth and draw — a year ahead of the rungs beside it.
     const spareNow = H ? outsideNow() : spare, blockVal = rotated ? sleeve : blockWealthByYear[y];
     if (H) outside.push(spareNow);
+    if (trace && H && y === N) trace.end = potsNow();
     if (y === N) {
       // The end of the plan: its last bought year was N − 1. Nothing more is drawn (until 6.36.0 the rotation drew a
       // year no rung was bought for, and could count it as cut); the income point repeats the last year's, as the full
@@ -149,6 +154,7 @@ export function runRotationPath(series, off, ctx, ownPaths = null) {
     const m0 = Math.max(y * 12, notYet);
     const gapM = gap > 0 ? gap / ((y + 1) * 12 - m0) : 0;
     let gapPaid = 0;
+    if (trace && H) cur = { y, need: needH, contract, surplus: H.surplus[y] || 0, start: potsNow(), drawn: { cash: 0, bonds: 0, shares: 0, own: 0 } };
     if (H && H.surplus[y] > 0) pots.cash += H.surplus[y];
     // walk this plan year's months
     for (let m = m0; m < (y + 1) * 12 && off + m + 1 < series.length; m++) {
@@ -186,6 +192,7 @@ export function runRotationPath(series, off, ctx, ownPaths = null) {
       if (sold || gap > 0) owed += needH;
       if (paid < needH - 1) { paidShort += needH - paid; if (failAge == null) failAge = age; }
       short.push(Math.max(0, needH - paid));
+      if (cur) { cur.paid = paid; cur.short = Math.max(0, needH - paid); trace.push(cur); cur = null; }
       lastPaid = paid;
       income.push(paid + spAtY(y) + otherAtY(y));
       wealth.push(keptWealthByYear[y] + blockVal - spareFlat + spareNow);

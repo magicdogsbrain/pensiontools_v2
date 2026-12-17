@@ -1,0 +1,131 @@
+/**
+ * What pays each year, as held (holdings as held): ONE table, read by the Stress tester and Moving, of each tax year left on a
+ * gilt ladder plan tested on what is held (src/reading/testToday.js `held`): what the pension pays that year, and where the
+ * money comes from — the gilts held (which, how much, interest or what they repay), money a gilt paid above an earlier year's
+ * need, the cash held, and what is left to be paid by selling shares, bonds or other holdings, which and how much, if prices
+ * only kept pace with inflation. It is the engine's own allocation (strategies/stressTest.js heldYearsWalk: the held test's
+ * context, its one walker, with every month's real return nil), never a second copy of it.
+ *
+ *   heldYearsOf({ plan, T, planOf, r, failYears, futures })
+ *     → { rows, totals, start, end, list, assumed, typed, shortFutures } | null
+ *       rows   [{ Y, age, months, need, gilts: [{ name, amount, kind }], byGilts, carriedOn, fromCarried, fromCash,
+ *                sold: { bonds, own, shares }, soldTotal, short, typed, funded, endsHere: [{ name, ends }] }]
+ *              (`endsHere` the gilts ending before the plan's first rung year whose repayment counts for that year)
+ *              `byGilts` what the year's own gilt money pays of its need; `carriedOn` what it pays above that, kept as cash for
+ *              later years; `fromCarried` what money carried from an earlier year's gilts pays; `fromCash` what the cash held
+ *              pays; `funded` true when gilts, carried money, a typed rung or cash pay the year in full
+ *       totals each column summed; `start` what the test starts from by kind (cash, bonds outside the ladder, shares, other);
+ *              `end` what is left at the end by kind; `charges` what fund charges take from shares and other holdings
+ *       near     the years before the first year a gilt repays: { from, to, firstGiltYear, need, cash, shortGilt, interest, selling,
+ *                short, worth } (worth: what the holdings that can be sold are worth today); null when there are none
+ *       forCash  [{ name, ends, amount }] fixed-interest gilts ending before the first rung year, counted as cash for the cash years
+ *       assumed  true when the gilts are counted from a total (no list): the years they pay are the plan's ladder's, assumed
+ *   `T` is testTodayOf's answer, `planOf(settings)` the engine's plan on the day, `r` the one test's run on what is held (its
+ *   futures that fall short are read from it), or `failYears` [{ taxYear, n }] the tax year each
+ *   future that falls short first does so in (FromHere.fromHereOf's timing), `futures` how many futures were run.
+ *
+ * Pure: nothing is stored; the clock is the engine plan's.
+ */
+import { heldYearsWalk } from '../strategies/stressTest.js';
+import { fromHereOf } from '../services/FromHere.js';
+
+const num = (v) => (Number.isFinite(+v) ? +v : 0);
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const LADDER = ['full-il-gilt', 'gilt-rotation'];
+
+export function heldYearsOf({ plan = null, T, planOf, r = null, failYears = null, futures = null } = {}) {
+  const H = T && T.held;
+  if (!H || !H.held || H.pots || !T.settings || !LADDER.includes(T.settings.strategyId) || typeof planOf !== 'function') return null;
+  let W = null, p = null;
+  try { p = planOf(T.settings); W = heldYearsWalk(T.settings.strategyId, { ...p, held: H.held }); } catch { W = null; }
+  if (!W || !W.years.length) return null;
+  const list = H.list || null;
+  const fromList = !!H.fromList;
+  const said = new Set(H.said || []);
+  const listRows = new Map((fromList && list && Array.isArray(list.rows) ? list.rows : []).map((r) => [r.year, r]));
+  const typedYears = new Set();
+  if (said.has('rungsTyped')) {
+    // the years a typed rung replaced (HeldForTest: a typed year's pays are what was typed)
+    const funded = plan && isObj(plan.transition) && isObj(plan.transition.funded) ? plan.transition.funded : null;
+    if (funded) for (const [Y, v] of Object.entries(funded)) if (num(v) > 0) typedYears.add(+Y);
+  }
+  const ends = new Map();
+  // a gilt ending before the plan's first rung year: what it repays counts for that year (heldGilts.js), said on its row
+  for (const g of (fromList && list ? list.gilts : []) || []) if (g.status === 'counted' && g.countsFor && g.countsFor.why === 'firstRung') ends.set(g.countsFor.year, [...(ends.get(g.countsFor.year) || []), { name: g.name, ends: g.ends }]);
+  const forCash = ((fromList && list ? list.gilts : []) || []).filter((g) => g.status === 'cashYears').map((g) => ({ name: g.name, ends: g.ends, amount: num(g.cash) }));
+  let carried = 0;
+  const rows = W.years.map((t) => {
+    // money a gilt paid above its year's need goes into cash that year; cash drawn later is that money first
+    carried += num(t.surplus);
+    const cashDrawn = num(t.drawn.cash);
+    const fromCarried = Math.min(carried, cashDrawn);
+    carried -= fromCarried;
+    const L = listRows.get(t.Y);
+    const typed = typedYears.has(t.Y);
+    const gilts = typed ? [{ name: 'The rung you typed on Moving', amount: num(t.contract) + num(t.surplus), kind: 'typed' }]
+      : L ? L.from.map((f) => ({ name: f.name, amount: f.amount, kind: f.kind }))
+        : num(t.contract) + num(t.surplus) > 0.5 ? [{ name: fromList ? 'Your gilts' : 'Your gilts, counted as your plan’s ladder', amount: num(t.contract) + num(t.surplus), kind: 'assumed' }] : [];
+    const sold = { bonds: num(t.drawn.bonds), own: num(t.drawn.own), shares: num(t.drawn.shares) };
+    const soldTotal = sold.bonds + sold.own + sold.shares;
+    const short = num(t.short);
+    return {
+      Y: t.Y, age: t.age, months: t.months, need: num(t.need), gilts, byGilts: num(t.contract), carriedOn: num(t.surplus),
+      fromCarried, fromCash: cashDrawn - fromCarried, sold, soldTotal, short, typed,
+      funded: soldTotal < 0.5 && short < 0.5, endsHere: ends.get(t.Y) || []
+    };
+  });
+  const sum = (f) => rows.reduce((a, r) => a + f(r), 0);
+  const start = W.start, end = W.end || { cash: 0, bonds: 0, shares: 0, own: 0 };
+  const totals = {
+    need: sum((r) => r.need), byGilts: sum((r) => r.byGilts), carriedOn: sum((r) => r.carriedOn), fromCarried: sum((r) => r.fromCarried),
+    fromCash: sum((r) => r.fromCash), bonds: sum((r) => r.sold.bonds), own: sum((r) => r.sold.own), shares: sum((r) => r.sold.shares), short: sum((r) => r.short)
+  };
+  // what charges took: shares and other holdings held = sold + left + charges (prices only keep pace with inflation)
+  const charges = { shares: Math.max(0, num(start.shares) - totals.shares - num(end.shares)), own: Math.max(0, num(start.own) - totals.own - num(end.own)) };
+  // the futures that fall short, and the years they first do (the count "Will it last?" gives: FromHere.fromHereOf on the run)
+  let fy = Array.isArray(failYears) ? failYears : [];
+  if (!fy.length && r && p) {
+    try {
+      const d = fromHereOf(r, p);
+      const by = d && d.timing && Array.isArray(d.timing.byYear) ? d.timing.byYear : [];
+      fy = by.map((n, y) => ({ taxYear: W.firstTaxYear + y, n: Math.round(num(n)) })).filter((x) => x.n > 0);
+      if (futures == null && d) futures = d.futures;
+    } catch { fy = []; }
+  }
+  const shortFutures = fy.reduce((t, x) => t + num(x.n), 0);
+  const firstShortIn = (Ys) => fy.filter((x) => Ys.includes(x.taxYear)).reduce((t, x) => t + num(x.n), 0);
+  // the ISA as the plan has it (HeldForTest: in the money outside the ladder, with the shares or the cash), and what the Review's
+  // "You hold" column says: what the test starts from is that, to the pound (`recon` the differences, nil when it is)
+  const isaAmt = p && !p.isaHold && said.has('isaAsPlanned') ? Math.max(0, num(p.isa)) : 0;
+  const isaIn = H.V && H.V.plan && H.V.plan.invested ? 'shares' : 'cash';
+  const youHold = H.V && H.V.held && isObj(H.V.held.amounts) ? H.V.held.amounts : null;
+  const FL = H.fromList || null;
+  // the ISA counted from the list (HeldForTest 'isaFromList'): its cash with the cash, its bonds outside the ladder, the rest
+  const LI = said.has('isaFromList') && list && isObj(list.isa) ? list.isa : null;
+  const liF = LI && H.isaFromList && num(LI.total) > 0 ? num(H.isaFromList.amount) / num(LI.total) : 1;   // the one reading's figure, held as the list holds it
+  const liCash = LI ? num(LI.cash) * liF : 0, liBonds = LI ? num(LI.bonds) * liF : 0, liRest = LI ? num(LI.total) * liF - liCash - liBonds : 0;
+  const recon = youHold ? {
+    cash: num(start.cash) - (isaIn === 'cash' ? isaAmt : 0) - liCash - (FL ? num(FL.cashYears) : 0) - num(youHold.cash),
+    sharesAndOther: num(start.shares) + num(start.own) - (isaIn === 'shares' ? isaAmt : 0) - liRest - num(youHold.shares) - num(youHold.other),
+    gilts: FL ? FL.valueCounted + num(FL.valueForCash) + num(FL.valueBeyond) + num(start.bonds) - liBonds - Math.max(FL.valueGilts, num(youHold.bonds)) : null
+  } : null;
+  // (H) the years before the first gilt year, plain: what they need, what cash (a short gilt's money among it), gilts' interest
+  // and money carried pay, and what is left to come from selling, beside what the holdings that can be sold are worth today
+  const redeemYears = fromList && list ? list.gilts.filter((g) => g.status === 'counted').flatMap((g) => g.from.filter((f) => f.kind === 'redeemed').map((f) => f.year)) : (H.held.ladder || []).filter((x) => num(x.pays) > 0).map((x) => x.year);
+  const firstGiltYear = redeemYears.length ? Math.min(...redeemYears) : null;
+  const nearRows = firstGiltYear != null ? rows.filter((r) => r.Y < firstGiltYear) : [];
+  const near = nearRows.length ? {
+    from: nearRows[0].Y, to: nearRows[nearRows.length - 1].Y, firstGiltYear,
+    need: nearRows.reduce((t, r) => t + r.need, 0),
+    cash: nearRows.reduce((t, r) => t + r.fromCash, 0),
+    shortGilt: forCash.reduce((t, g) => t + g.amount, 0),
+    interest: nearRows.reduce((t, r) => t + r.byGilts + r.fromCarried, 0),
+    selling: nearRows.reduce((t, r) => t + r.soldTotal, 0),
+    short: nearRows.reduce((t, r) => t + r.short, 0),
+    worth: num(start.bonds) + num(start.own) + num(start.shares)
+  } : null;
+  return {
+    rows, totals, start, end, charges, forCash, near, isa: isaAmt > 0 ? { amount: isaAmt, in: isaIn } : LI ? { amount: num(LI.total) * liF, in: 'list' } : null, youHold, recon, list: fromList ? list : null, assumed: !fromList && !said.has('asPlanHolds'), typed: typedYears.size > 0,
+    shortFutures, futures: futures != null ? num(futures) : null, firstShortIn, said: [...said]
+  };
+}

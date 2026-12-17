@@ -94,7 +94,10 @@ export function latestByClass(plan, now = null) {
   const today = d ? d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') : null;
   const ym = (x) => String(x.date || '').slice(0, 7);
   let i = recs.length - 1;
-  if (today) { while (i > 0 && ym(recs[i]) > today) i -= 1; }
+  // (H) a record made with "this month's payment has already been made" is dated a month on (its `paidAhead` mark): it is the
+  // latest record, read as the table above it and the test read it (DrawingPot.decisionPotRecordOf), never skipped as ahead
+  const next = today ? (() => { const [y, mo] = today.split('-').map(Number); return mo === 12 ? (y + 1) + '-01' : y + '-' + String(mo + 1).padStart(2, '0'); })() : null;
+  if (today) { while (i > 0 && ym(recs[i]) > today && !(recs[i].paidAhead === true && ym(recs[i]) <= next)) i -= 1; }
   const same = (a, b) => ['shares', 'bonds', 'cash', 'other'].every((k) => Math.round(+a.byClass[k] || 0) === Math.round(+b.byClass[k] || 0));
   const prevMonth = (m) => { const [y, mo] = m.split('-').map(Number); return mo === 1 ? (y - 1) + '-12' : y + '-' + String(mo - 1).padStart(2, '0'); };
   while (i > 0 && ym(recs[i - 1]) === prevMonth(ym(recs[i])) && same(recs[i - 1], recs[i])) i -= 1;

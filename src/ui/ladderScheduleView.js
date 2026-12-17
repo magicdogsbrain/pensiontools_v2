@@ -9,6 +9,7 @@
  *   exampleScheduleHtml(rows, { y, caption })      a bought way's rungs (k years away), costed at the plan's yield
  *   yieldLineHtml(yields)                          the one line that says which yield and where it came from
  *   ladderCostedWords(yields)                      the strategy card's line on how rungs are costed (plain text)
+ *   runHasRungs(r)                                 whether a way's run holds or buys any rung (the line above is said only then)
  */
 import { scheduleCost, yieldWords, RUNG_KIND_WORDS, GILTS_IN_ISSUE_URL, LADDER_YIELD_ASSUMPTION, rungKeyOf } from '../services/LadderYield.js';
 
@@ -34,6 +35,26 @@ export function ladderCostedWords(yields) {
   const y = yields || {};
   if (!(typeof y.real === 'number' && Number.isFinite(y.real))) return 'Ladder rungs are costed at one yield for every year.';
   return 'Ladder rungs are costed at one yield for every year, ' + yieldWords(y.real, 2) + ' a year above inflation (' + yieldFromWords(y) + ').';
+}
+
+/**
+ * (7.36.0) Whether a way's run holds or buys any index-linked rung, read from its own result: a ladder way tested on what is
+ * held, the ladder years held; the full ladder (and with rotation), its gilts; a floor bought by contract, its cost; the gilts to
+ * the State Pension, a year beyond its cash years; Ladder & Ratchet buys rungs as it goes. Pots & Valves and Buckets in order:
+ * none. The strategy card says how rungs are costed only where this is true.
+ */
+export function runHasRungs(r) {
+  if (!r) return false;
+  const sg = r.signature || {};
+  if (r.asHeld && r.held && Number.isFinite(+r.held.ladderYears)) return +r.held.ladderYears > 0;
+  switch (r.strategyId) {
+    case 'full-il-gilt': case 'gilt-rotation': return +sg.orders > 0 || +sg.giltsCost > 0;
+    case 'ladder-and-ratchet': return true;
+    case 'bridge-and-engine': return +sg.B > (+sg.cashYears || 0);
+    case 'floor-to-age': return +sg.A > 0 && +sg.floorCost > 0;
+    case 'floor-the-schedule': case 'floor-and-flex': return +sg.floorCost > 0;
+    default: return false;
+  }
 }
 
 /** "Priced at 2.0% a year above inflation (our assumption, set by hand on …)." */

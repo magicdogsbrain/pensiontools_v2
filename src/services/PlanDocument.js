@@ -670,6 +670,16 @@ function potReading(doc, wc, { today, history, potsToday, holdings, held, taxYea
   };
 }
 
+const isHeldAtLockDoc = (doc) => !!(doc && doc.heldAtLock && typeof doc.heldAtLock === 'object' && !Array.isArray(doc.heldAtLock));
+/** (7.36.0) the pot read with no band, and what the document records was held when it was locked: { on, total, byKind, planAs } */
+function heldNoBandOf(doc, P) {
+  if (!P) return P;
+  const H = doc.heldAtLock;
+  const k = H.byKind && typeof H.byKind === 'object' ? H.byKind : {};
+  const r0 = (v) => Math.round(Number.isFinite(+v) ? +v : 0);
+  return { ...P, noBand: true, heldAtLock: true, held: { on: typeof H.on === 'string' ? H.on : null, total: r0(H.total), byKind: { shares: r0(k.shares), bonds: r0(k.bonds), cash: r0(k.cash), other: r0(k.other) }, planAs: H.planAs || null } };
+}
+
 /**
  * Whether a document's pots are said as "tested on" rather than "priced on": a document that records what was held when it
  * was locked (src/reading/heldAtLock.js), and every document of a way that holds no ladder (nothing is priced on a way that
@@ -748,7 +758,11 @@ export function whereAmI(doc, { today = new Date(), history = [], potsToday = nu
   const sayExtra = drawn - tp.taken;
   // The pot against the band (6.20.1): the same accounts, read at the same point in the plan — see potReading.
   const wc = doc.strategy?.r?.cones?.wealth || null;
-  const pot = wc ? potReading(doc, wc, { today, history, potsToday, holdings, held, taxYears }) : null;
+  // (7.36.0) a document that records what was held when it was locked, on a ladder way whose run as the plan holds kept no
+  // range of pots (its ladder cost more than the pension): the pot held is still read, with no band, and what it was tested on
+  const heldNoBand = !wc && isHeldAtLockDoc(doc) && RUNGS_HELD_TO_PAY.includes(doc.strategy?.id || '');
+  const pot = wc ? potReading(doc, wc, { today, history, potsToday, holdings, held, taxYears })
+    : heldNoBand ? heldNoBandOf(doc, potReading(doc, { p10: [], p50: [], p90: [] }, { today, history, potsToday, holdings, held, taxYears })) : null;
   return {
     today: today.toISOString().slice(0, 10), planYear: y, planYears: N, beforeStart, taxYear, age,
     planStart: taxYearLabel(fty),

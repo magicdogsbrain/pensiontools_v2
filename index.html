@@ -4246,7 +4246,8 @@
     import { heroesHtml as resultHeroesHtml, reconcileHtml as resultReconcileHtml, savingNoteHtml as resultSavingNoteHtml, middleNoBuyHtml as resultMiddleNoBuyHtml, whyShortHtml as resultWhyShortHtml, tilesHtml as resultTilesHtml, stillGoingHtml as resultStillGoingHtml, moreDetailHtml as resultMoreDetailHtml } from './src/ui/stressResultView.js';   // 7.13.0: the result as it was in October, on today's test
     import { leftRowHtml, cutsRowHtml, withoutCutsLineHtml, historyTabHtml, scenariosTabHtml, rankingCardHtml, mixGridHtml, MIX_COMPARE_WORKING, earlierTestNoteHtml, verdictBlockView, cardToneOf, chanceOptsOf, countAgeHtml, installChanceLevel, lifeAssumptionsRows, LEVEL_REFUSED } from './src/ui/oneAnswerView.js';
     import { DECISION_ASSUMED_CPI } from './src/services/InflationModel.js';
-    import { ladderScheduleHtml, exampleScheduleHtml, rotationBlockHtml, giltExplainerHtml, assumptionsLadderRows, ladderCostedWords } from './src/ui/ladderScheduleView.js';   // a ladder as income by year, from one yield (7.15.0)
+    import { ladderScheduleHtml, exampleScheduleHtml, rotationBlockHtml, giltExplainerHtml, assumptionsLadderRows, ladderCostedWords, runHasRungs } from './src/ui/ladderScheduleView.js';
+    import { ruleWords, FULL_LADDER_RULE } from './src/ui/ruleWords.js';   // (7.36.0) a way's only rule, told, never an order   // a ladder as income by year, from one yield (7.15.0)
 
     // Import math utils for optimization
     import { seededRng } from './src/utils/MathUtils.js';
@@ -5738,7 +5739,7 @@
       } else if (r.strategyId === 'full-il-gilt') {
         const sg = r.signature;
         head = '<strong>Every year of your income is bought today</strong> — ' + gbp(Math.round(sg.cash)) + ' in cash ' + cashYearsWords(sg.firstTaxYear, sg.cashYears) + ', then ' + sg.orders + ' index-linked gilts (' + gbp(Math.round(sg.giltsCost)) + '), each maturing before the April it pays for; ' + sg.doubleDrops + ' of them pay for two or more years. Total ' + gbp(Math.round(sg.total)) + ', leaving ' + gbp(Math.round(sg.spare)) + '. ' + (sg.spareGrowth ? 'Your income rides nothing. The ' + gbp(Math.round(sg.spare)) + ' left over is invested in shares (your setting), so what you would have left does ride the market — the spread in the cone below is that money; it is never drawn for income.' : 'Nothing rides the market; there is no cone because there is no uncertainty in the plan — only in what the money will buy (see the debasement note).')
-          + '<br><strong>The only rule:</strong> a standing monthly withdrawal at the planned amount; each March, check twelve months of cash is there. Old age needs no decisions.';
+          + '<br><strong>The only rule:</strong> ' + budEsc(FULL_LADDER_RULE) + ' Old age needs no decisions.';
       } else if (r.strategyId === 'gilt-rotation') {
         const sg = r.signature;
         head = '<strong>The full ladder, plus one pre-agreed escape.</strong> Every year is bought today (' + gbp(Math.round(sg.total)) + '); the ' + sg.soldRungs + ' rungs funding the years above ' + sg.rotateCutAge + ' (' + gbp(Math.round(sg.blockValueToday)) + ' today, covering ' + gbp(Math.round(sg.blockIncome)) + ' of income) double as dry powder. '
@@ -5752,13 +5753,13 @@
           + 'At ' + sg.floorToAge + ' the reserve is worth a median ' + gbp(Math.round(sg.sleeveAtA.p50)) + ' (1-in-10 bad: ' + gbp(Math.round(sg.sleeveAtA.p10)) + '; 1-in-10 good: ' + gbp(Math.round(sg.sleeveAtA.p90)) + '). '
           + 'Chance it can then buy ' + cb + '. '
           + 'If it falls short, the later years are bought at a lower level — median ' + (sg.levelIfCut.p50 ? gbp(Math.round(sg.levelIfCut.p50)) : '—') + '/yr in those futures. Nothing runs out; the plan can only be cut after ' + sg.floorToAge + '.'
-          + '<br><strong>The only rule:</strong> ' + budEsc(sg.rule);
+          + '<br><strong>The only rule:</strong> ' + budEsc(ruleWords(sg.rule));
       } else if (r.strategyId === 'bridge-and-engine') {
         const sg = r.signature;
         head = '<strong>Every year to ' + sg.bridgeAge + ' is bought today</strong> — ' + gbp(Math.round(sg.bridgeCost)) + ' (' + Math.round(sg.shareOfPot * 100) + '% of the pot): ' + sg.cashYears + ' year' + (sg.cashYears === 1 ? '' : 's') + ' in cash, then one index-linked rung per year. The ' + gbp(Math.round(sg.engineE0)) + ' engine rides untouched in world equities. '
           + 'At ' + sg.bridgeAge + ' it is worth a median ' + gbp(Math.round(sg.engineAtB.p50)) + ' (1-in-10 bad: ' + gbp(Math.round(sg.engineAtB.p10)) + '; 1-in-10 good: ' + gbp(Math.round(sg.engineAtB.p90)) + ')' + (sg.restCostFull ? ' — buying the rest by contract would cost ' + gbp(Math.round(sg.restCostFull)) + ' that day' : '') + '. '
           + 'From ' + sg.bridgeAge + ' the State Pension arrives and the engine pays the rest by ordinary withdrawals: it ran out before the horizon in <strong>' + pctText(ruinMc, 1, RUIN_BARS) + ' of ' + r.n.mc.toLocaleString() + ' futures</strong> and ' + pctText(ruinH, 1) + ' of ' + r.n.hist + ' histories' + (sg.failAgeMedian ? ', typically by ' + Math.round(sg.failAgeMedian) : '') + '. Worst 12 months lived: ' + gbp(Math.round(r.worst12.min)) + '.'
-          + '<br><strong>The only rule:</strong> ' + budEsc(sg.rule);
+          + '<br><strong>The only rule:</strong> ' + budEsc(ruleWords(sg.rule));
       } else if (r.strategyId === 'buckets-in-order') {
         const sg = r.signature;
         head = '<strong>Ran out of money in ' + pctText(ruinMc, 1, RUIN_BARS) + ' of ' + r.n.mc.toLocaleString() + ' simulated futures</strong> (and ' + pctText(ruinH, 1) + ' of ' + r.n.hist + ' real ' + yrsN + '-year histories since 1871). '
@@ -5768,7 +5769,7 @@
         const sg = r.signature;
         head = '<strong>Your whole income schedule is bought by contract to ' + sg.horizonAge + '</strong> — cost ' + gbp(Math.round(sg.floorCost)) + ', ' + Math.round(sg.shareOfPot * 100) + '% of the pot, on today\'s real yields; every year pays in every history and every future, by construction. '
           + 'The ' + gbp(Math.round(sg.sleeveE0)) + ' left over is a reserve you never draw: worth a median ' + gbp(Math.round(sg.sleeveAt10.p50)) + ' at ' + (p.startAge + 10) + ' (1-in-10 bad: ' + gbp(Math.round(sg.sleeveAt10.p10)) + '), ' + gbp(Math.round(sg.sleeveAt23.p50)) + ' at ' + (p.startAge + 23) + ', ' + gbp(Math.round(sg.sleeveAtEnd.p50)) + ' at the horizon. '
-          + '<br><strong>The only rule:</strong> ' + budEsc(sg.rule) + ' Nothing happens month to month.';
+          + '<br><strong>The only rule:</strong> ' + budEsc(ruleWords(sg.rule)) + ' Nothing happens month to month.';
       } else {
         head = '<strong>Essentials of ' + gbp(p.essentialsAnnual) + '/yr are paid to ' + r.signature.horizonAge + ' by contract</strong> (floor cost ' + gbp(Math.round(r.signature.floorCost)) + ') — in every history and every future, by construction. '
           + 'Treats start at ' + gbp(Math.round(r.signature.year1Flex)) + '/yr and flex with the market; the worst treat-year was ' + gbp(Math.round(r.signature.worstFlexMedian)) + ' in the median history and ' + gbp(Math.round(r.signature.worstFlexP10)) + ' in a 1-in-10 bad one. The honest risk is lean years, not running out.';
@@ -5784,7 +5785,7 @@
         // the run-out age is said once on a card: the block's line (OneAnswer floor.age) when the plan is weighed; this row
         // only under the block before 7.8.0, which has no such line (lead4.md D8, step F3)
         + (weighedCard ? '' : '<tr><td>' + (r.ruinLabel ? 'When it was cut' : 'When it ran out') + '</td><td>' + faTxt + '</td></tr>');
-      const oneTestHtml = '<p class="hint" style="margin-top:8px;">The one test: the same real-terms market history (Shiller 1871–2023, adjusted to WORLD equity: US history less 1.5%/yr), every ' + yrsN + '-year window and ' + r.n.mc.toLocaleString() + ' futures stitched from random 5-year blocks of it, ' + budEsc(cutsSettingWords(p.pnvCfg, r.strategyId, r)) + '. ' + (PNV_FAMILY.includes(r.strategyId) ? 'Each history\'s own inflation, your tax mode, your cash and bond models, with the results shown in today\'s money.' : budEsc(ladderCostedWords({ real: p.ladderYield, realFrom: p.ladderYieldFrom }))) + '</p>';   // as the ladder's schedule costs them: one yield
+      const oneTestHtml = '<p class="hint" style="margin-top:8px;">The one test: the same real-terms market history (Shiller 1871–2023, adjusted to WORLD equity: US history less 1.5%/yr), every ' + yrsN + '-year window and ' + r.n.mc.toLocaleString() + ' futures stitched from random 5-year blocks of it, ' + budEsc(cutsSettingWords(p.pnvCfg, r.strategyId, r)) + '. ' + (PNV_FAMILY.includes(r.strategyId) ? 'Each history\'s own inflation, your tax mode, your cash and bond models, with the results shown in today\'s money.' : runHasRungs(r) ? budEsc(ladderCostedWords({ real: p.ladderYield, realFrom: p.ladderYieldFrom })) : '') + '</p>';   // (7.36.0) how rungs are costed, only where the run holds or buys one   // as the ladder's schedule costs them: one yield
       let extras = '';   // each strategy's own schedule or order sheet
       if (r.strategyId === 'ladder-and-ratchet' && r.configs.lr) {
         extras += exampleLadderHtml(Array.from({ length: r.signature.ladderYears }, (_, i) => i + 1), r.configs.lr.drawNetOfSp || drawNetFromPlan(p), 'this shows only what the base ladder\'s rungs might cost, sized net of your State Pension.', p);

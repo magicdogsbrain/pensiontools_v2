@@ -178,17 +178,23 @@ export function heldGiltsLine(F) {
  * (known list, item B) The years after a rotation's cut age on a plan with no plan document: paid by their rungs unless the rotation
  * sells them after a fall, which only the plan's test can say; so they are not in the table or its totals. '' when there are none.
  */
-export function rotatedWords(R) {
+export function rotatedWords(R, { table = true } = {}) {
   if (!R || !Array.isArray(R.years) || !R.years.length) return '';
   const a = Math.min(...R.years), b = Math.max(...R.years);
   const span = a === b ? ty(a) + ' is' : ty(a) + ' to ' + ty(b) + ' are';
-  return 'After age ' + R.cutAge + ', ' + span + ' paid by the rung bought for each year unless shares fall ' + Math.round(R.trigger) + '% below their high: then the rotation sells those rungs for shares, and those years are paid from the shares instead. Your plan’s test says how often that happens; '
-    + (a === b ? 'that year is' : 'those years are') + ' not in the table above or its totals.';
+  return 'After age ' + R.cutAge + ', ' + span + ' paid by the rung bought for each year unless shares fall ' + Math.round(R.trigger) + '% below their high: then the rotation sells those rungs for shares, and those years are paid from the shares instead. Your plan’s test says how often that happens'
+    + (table ? '; ' + (a === b ? 'that year is' : 'those years are') + ' not in the table above or its totals.' : '.');
 }
 
 function fundingHtml(M, { yields, ladderKind }) {
   const F = M.funding;
   if (!F) {
+    // (7.36.0) a ladder with rotation whose rung years all come after the cut age: no table to fill, the later years said
+    const RO = rotatedWords(M.rotatedOnly, { table: false });
+    if (RO) {
+      const C = Array.isArray(M.rotatedOnly.cashYears) && M.rotatedOnly.cashYears.length ? M.rotatedOnly.cashYears : null;
+      return '<div class="settings-section" id="mvLadder"><div class="section-title">Your ladder’s years</div>' + (C ? '<p class="hint" style="margin:0 0 8px;">' + (Math.min(...C) === Math.max(...C) ? ty(C[0]) + ' is' : ty(Math.min(...C)) + ' to ' + ty(Math.max(...C)) + ' are') + ' paid from your plan’s cash years.</p>' : '') + '<p data-mv-rotated="1" style="margin:0 0 8px;">' + esc(RO) + '</p></div>';
+    }
     if (!ladderKind) return '';
     return '<div class="settings-section" id="mvLadder"><div class="section-title">Your ladder’s years</div><p class="hint">' + esc(ladderKind) + '</p></div>';
   }

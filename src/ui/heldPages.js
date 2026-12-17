@@ -16,6 +16,7 @@
  */
 
 import { FROM_HERE_POTS_NOTE_POTS } from './fromHereUi.js';
+import { FULL_LADDER_RULE } from './ruleWords.js';
 
 const LADDER_HELD = ['full-il-gilt', 'gilt-rotation'];
 
@@ -26,7 +27,7 @@ export function heldCardHeadHtml(r, { pctText, RUIN_BARS }) {
   return '<strong>Tested on what you hold: nothing is bought again.</strong> Your gilts pay the years of your plan\'s ladder as far as they reach; the rest of what you hold pays the other years, and any shares rise and fall with the futures. '
     + (rot && sg.rotateTrigger ? 'If shares ever close ' + Math.round(sg.rotateTrigger) + '% below their high, the rungs for the years above ' + sg.rotateCutAge + ' are sold and the money put in shares, as your plan sets out. ' : '')
     + 'Some years were not paid in full in <strong>' + pctText(r.ruin.mc, 1, RUIN_BARS) + ' of ' + n(r.n.mc) + ' futures</strong> and ' + pctText(r.ruin.hist, 1) + ' of ' + n(r.n.hist) + ' real histories.'
-    + '<br><strong>The only rule:</strong> ' + (rot ? 'the ladder\'s March routine, plus one watch: are shares ' + Math.round(sg.rotateTrigger || 30) + '% below their high?' : 'a standing monthly withdrawal at the planned amount; each March, check twelve months of cash is there.');
+    + '<br><strong>The only rule:</strong> ' + (rot ? 'the ladder\'s March routine, plus one watch: are shares ' + Math.round(sg.rotateTrigger || 30) + '% below their high?' : FULL_LADDER_RULE);
 }
 
 export function ownWayHeldOf(T, settings, oneTest) {

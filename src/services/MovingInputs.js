@@ -9,10 +9,12 @@
  *                                                land (SaverFacts), or null when not saving
  *   pensionNowOf(plan, { now })                  (F2) the pension today as the Review's "Where you are now" reads it
  *                                                (reading/money.js pensionToday, on the plan's own context): { value, from, asOf }
+ *   movingReadsOf(plan, settings, { now })       (F2) both readings the tab shares with the Review, each null when it cannot
+ *                                                be read: { pensionNow, payIn } (payIn: src/reading/payInNow.js payInThisYearOf)
  */
 import { stressTestStrategy, boughtCostOf } from '../strategies/stressTest.js';
 import { usesLadder } from './LadderYield.js';
-import { saverFacts } from './SaverFacts.js';
+import { payInThisYearOf } from '../reading/payInNow.js';
 import { pensionToday } from '../reading/money.js';
 import { contextFor } from '../reading/context.js';
 
@@ -31,10 +33,18 @@ export function boughtForMoving(strategyId, p, { saving = false } = {}) {
 }
 
 export function planPayInOf(plan, settings, { now = new Date() } = {}) {
-  const f = saverFacts(plan, settings, { now });
-  return f && f.saving && f.payIn && +f.payIn.total > 0 ? Math.round(+f.payIn.total * 12) : null;
+  // (F2) the one reader of what goes in this year, as the Review and the Saving tab read it
+  const r = payInThisYearOf(plan, settings, { now });
+  return r ? Math.round(r.monthly * 12) : null;
 }
 
 export function pensionNowOf(plan, { now = new Date() } = {}) {
   return pensionToday(plan, contextFor(plan, { now }));
+}
+
+export function movingReadsOf(plan, settings, { now = new Date() } = {}) {
+  let pensionNow = null, payIn = null;
+  try { pensionNow = pensionNowOf(plan, { now }); } catch { pensionNow = null; }
+  try { payIn = payInThisYearOf(plan, settings, { now }); } catch { payIn = null; }
+  return { pensionNow, payIn };
 }

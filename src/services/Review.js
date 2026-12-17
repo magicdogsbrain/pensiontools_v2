@@ -40,6 +40,7 @@ import { heldTodayOf } from './HeldToday.js';
 import { CONTRACT_IDS } from './ContractWays.js';
 import { dbInPaymentOf } from './FactChange.js';
 import { factsOfReview } from './FactReview.js';
+import { payInThisYearOf } from '../reading/payInNow.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const num = (v) => (v == null || v === '' || !Number.isFinite(+v) ? null : +v);
@@ -508,7 +509,9 @@ export function reviewBaseOf(plan, ctx, { settings = null, saver = null, strateg
     firstTaxYearLabel: timing && num(timing.firstTaxYear) != null ? taxYearLabel(num(timing.firstTaxYear)) : null,
     hasRecords: history.length > 0,
     figures, band, taken,
-    saver: phase === 'saving' ? { monthly: saver && num(saver.total), employer: saver && num(saver.employer), path: saverPath } : null,
+    // (F2) what goes in this year, from the one reader the Saving and Moving tabs read (src/reading/payInNow.js): the figure the
+    // plan's test counts, where it came from and in which money
+    saver: phase === 'saving' ? (() => { const pin = saver ? safe(() => payInThisYearOf(plan, s, { now }), null) : null; return { monthly: pin ? pin.monthly : saver && num(saver.total), employer: pin ? pin.employer : saver && num(saver.employer), payIn: pin, path: saverPath }; })() : null,
     pays: paysOf(plan, ctx, { steps, ageNow, planAge: w && Number.isFinite(+w.age) && !w.beforeStart ? +w.age : timing && num(timing.shapeAgeNow) != null && num(timing.firstTaxYear) != null ? num(timing.shapeAgeNow) + Math.max(0, taxYearStartOf(now) - num(timing.firstTaxYear)) : null, history, phase, firstTaxYear: timing ? num(timing.firstTaxYear) : null }),
     taxFree: taxFreeOf(history),
     changed: phase === 'saving' ? { saver: saverChangedOf(plan, { monthly: saver && num(saver.total) }), record: null, lock: null, plan: [] } : changedOf(plan, ctx, { history, settings: s }),

@@ -11,6 +11,7 @@ import { CLASSES, CLASS_WORDS, WINDOW_LIMITS } from '../services/MovingByClass.j
 import { yieldWords, GILTS_IN_ISSUE_URL, discount } from '../services/LadderYield.js';
 import { yieldFromWords } from './ladderScheduleView.js';
 import { potsFromWords } from '../reading/potsFrom.js';
+import { payInFromWords, payInBasisWords } from '../reading/payInNow.js';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const gbp = (v) => '£' + Math.round(+v || 0).toLocaleString('en-GB');
@@ -135,8 +136,11 @@ function stepHtml(M) {
   }
   h += '<div class="form-group" style="max-width:320px;"><label for="mvNewMoney">New money going in this year (£)</label><input type="number" min="0" step="100" id="mvNewMoney" value="' + (M.newMoneyFrom ? Math.round(M.newMoney) : '') + '" data-on-change="saveNewMoney(this.value)"></div>';
   const forWhen = M.payInMonths < 12 ? 'for the ' + (M.payInMonths === 1 ? 'one month' : M.payInMonths + ' months') + ' left before you stop' : 'for a year';
-  if (M.newMoneyFrom === 'plan') h += '<p class="hint" style="margin:0 0 6px;">Your plan’s own pay-in ' + forWhen + ', yours and your employer’s (' + gbp(M.planPayIn) + '), until you type another figure.</p>';
-  else if (M.newMoneyFrom === 'typed' && M.planPayIn > 0) h += '<p class="hint" style="margin:0 0 6px;">As you typed it. Your plan’s own pay-in ' + forWhen + ' is ' + gbp(M.planPayIn) + '; empty the box to use it.</p>';
+  // (F2) the plan's pay-in as the Review and the Saving tab say it (src/reading/payInNow.js): this year's a month, where from, which money
+  const P = M.payInNow;
+  const said = P ? ': ' + gbp(P.monthly) + ' a month ' + payInFromWords(P) + ', ' + payInBasisWords(P) : '';
+  if (M.newMoneyFrom === 'plan') h += '<p class="hint" style="margin:0 0 6px;">' + esc('Your plan’s own pay-in ' + forWhen + ', yours and your employer’s (' + gbp(M.planPayIn) + said + '), until you type another figure.') + '</p>';
+  else if (M.newMoneyFrom === 'typed' && M.planPayIn > 0) h += '<p class="hint" style="margin:0 0 6px;">' + esc('As you typed it. Your plan’s own pay-in ' + forWhen + ' is ' + gbp(M.planPayIn) + (P ? ' (' + said.slice(2) + ')' : '') + '; empty the box to use it.') + '</p>';
   const s = M.step;
   h += '<div class="table-scroll-container"><table><thead><tr><th>Class</th><th>Now</th><th>From new money</th><th>Moved in</th><th>Moved out</th><th>After</th></tr></thead><tbody>';
   for (const r of s.rows) h += '<tr><td>' + CLASS_WORDS[r.cls] + '</td><td>' + gbp(r.now) + '</td><td>' + (r.fromNewMoney >= 0.5 ? gbp(r.fromNewMoney) : '—') + '</td><td>' + (r.bought >= 0.5 ? gbp(r.bought) : '—') + '</td><td>' + (r.sold >= 0.5 ? gbp(r.sold) : '—') + '</td><td>' + gbp(r.after) + '</td></tr>';

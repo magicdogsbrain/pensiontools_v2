@@ -4294,7 +4294,7 @@
     import { proportions as holdingsProportions } from './src/services/Holdings.js';
     import { tickMove, untickMove } from './src/services/TransitionPlanner.js';   // the move's target, diff and schedule are the one reading's (step F6: keepHoldingsUi.transitionHeld → moveOf)
     import { transitionHtml, heldMixLineHtml } from './src/ui/components/TransitionView.js';
-    import { movingOf, heldListByClass } from './src/services/MovingByClass.js'; import { heldListCsv } from './src/ui/movingByClassView.js'; import { movingPageHtml, installMovingPage } from './src/ui/movingPageUi.js'; import { installBridgeWays } from './src/ui/bridgeUi.js'; import { installMixPathCompare } from './src/ui/mixPathUi.js'; import { usesLadder } from './src/services/LadderYield.js'; import { boughtForMoving, planPayInOf, pensionNowOf } from './src/services/MovingInputs.js';
+    import { movingOf, heldListByClass } from './src/services/MovingByClass.js'; import { heldListCsv } from './src/ui/movingByClassView.js'; import { movingPageHtml, installMovingPage } from './src/ui/movingPageUi.js'; import { installBridgeWays } from './src/ui/bridgeUi.js'; import { installMixPathCompare } from './src/ui/mixPathUi.js'; import { usesLadder } from './src/services/LadderYield.js'; import { boughtForMoving, planPayInOf, movingReadsOf } from './src/services/MovingInputs.js';
     import { typedLineOf, ordersOf as holdOrdersOf } from './src/answers/plan/hold.js';   // "Add a line" and the paste's orders: the simple view's readers (step F6)
     import { installKeepHandlers, transitionHeld, nameTransitionTab, installKeepTestHandlers, transitionKeepTest, keepLineHtml } from './src/ui/keepHoldingsUi.js'; import { installStressPanel } from './src/ui/stressPanelUi.js'; import { markFact, markWithin, tableAttr, cellAttr, asWhatIf } from './src/reading/mark.js'; import { markFieldBoxes, fieldAttrOf } from './src/reading/fields.js'; import { trackBusy } from './src/reading/busy.js';   // "Try the bad years" on the Scenarios page (7.9.0)
     import { parsePaste, matchRows, mergeLedger, categorise, applyPaste } from './src/services/HoldingsPaste.js';
@@ -7233,7 +7233,7 @@
         let B = { bought: null, spareInvested: false }, planPayIn = null;
         try { if (usesLadder(sid)) B = boughtForMoving(sid, strategyPlanFor(settings), { saving: deriveTiming(settings, now).mode === 'future' }); } catch (e) { console.error('transition bought', e); }
         try { planPayIn = planPayInOf(plan, settings, { now }); } catch (e) { planPayIn = null; }
-        let pensionNow = null; try { pensionNow = pensionNowOf(plan, { now }); } catch (e) { pensionNow = null; } const M = movingOf(plan, { now, settings, ladder, yields, bought: B.bought, planPayIn, spareInvested: B.spareInvested, pensionNow });   // (F2) the pension today as the Review reads it
+        const M = movingOf(plan, { now, settings, ladder, yields, bought: B.bought, planPayIn, spareInvested: B.spareInvested, ...movingReadsOf(plan, settings, { now }) });   // (F2) the pension today and what goes in, as the Review reads them
         // (7.27.0) a way that pays by contract, work stopped: what is held against what the plan holds today (the Review's one sum)
         try { if (M.ladderWay && M.stopped) M.heldVsPlan = heldVsPlanFor(plan, { now, settings, ladder }); } catch (e) { M.heldVsPlan = null; }
         // (7.28.0) the one reading of what is held holds gilts and no rung is typed: the ladder's table says why every year is a gap

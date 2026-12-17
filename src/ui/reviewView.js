@@ -22,6 +22,7 @@ import { OTHER_AS } from '../services/HeldForTest.js';
 import { factWhereHtml, comingFactLink, shortFactLink, timelineFactLink } from './factReviewView.js';
 import { levelBuysOf } from '../services/TakingNow.js';
 import { TAKEN_LABELS, incomeFigureWords } from '../reading/takenThisYear.js';
+import { payInFromWords, payInBasisWords } from '../reading/payInNow.js';
 
 /** 'YYYY-MM-DD' → a local Date at noon (the review's own day), or null. */
 const dateOfDay = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3], 12) : null; };
@@ -44,6 +45,17 @@ const working = (text) => '<p class="hint rv-working" role="status">' + esc(text
 const table = (head, rows, attrs = '') => '<div class="rv-tablewrap"><table class="rv-table"' + attrs + '><thead><tr>' + head.map((h) => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
 
 // ---- 2. Where you are now ------------------------------------------------------------------------------------------------
+
+/**
+ * (F2) What goes in each month this year, as the plan's test counts it (src/reading/payInNow.js, the reader the Saving and
+ * Moving tabs read): the figure, where it came from and in which money.
+ */
+export function payInLine(sv) {
+  const P = sv && sv.payIn;
+  const tail = ' goes into your pension' + (sv.employer > 0 ? ', your employer\'s ' + pounds(sv.employer) + ' included' : '');
+  if (!P) return 'Each month ' + pounds(sv.monthly) + tail + ', as the plan says.';
+  return 'Each month this year ' + pounds(P.monthly) + tail + ', ' + payInFromWords(P) + ', ' + payInBasisWords(P) + '.';
+}
 
 export function figuresLead(rv) {
   const F = rv.figures;
@@ -110,7 +122,7 @@ function whereSection(rv) {
   if (rv.take) h += takeFormHtml(rv);
   if (rv.tryFall && !blockShows(rv)) h += tryFormHtml(rv);
   if (rv.saver) {
-    if (rv.saver.monthly > 0) h += '<p data-rv-payin="1">' + esc('Each month ' + pounds(rv.saver.monthly) + ' goes into your pension' + (rv.saver.employer > 0 ? ', your employer\'s ' + pounds(rv.saver.employer) + ' included' : '') + ', as the plan says.') + '</p>';
+    if (rv.saver.monthly > 0) h += '<p data-rv-payin="1">' + esc(payInLine(rv.saver)) + '</p>';
     const P = rv.saver.path;
     if (P) {
       const where = SAVER_BAND(P.band);

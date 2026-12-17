@@ -371,9 +371,10 @@ const sameMixes = (a, b) => !!a && !!b && CLASSES.every((k) => Math.abs(num(a[k]
  * @param {object} plan  the stored plan
  * @param {{ now: Date, settings?: object, ladder?: object|null, yields?: { real: number }|null,
  *   bought?: { pot: number, cost: number, cash?: number, spareInvested?: boolean, affordable?: boolean }|null,
- *   planPayIn?: number|null, spareInvested?: boolean }} o
+ *   planPayIn?: number|null, spareInvested?: boolean, pensionNow?: object|null, payIn?: object|null }} o  `payIn`: (F2) what goes in
+ *   this year (src/reading/payInNow.js payInThisYearOf), for the words beside the plan's pay-in
  */
-export function movingOf(plan, { now, settings = null, ladder = null, yields = null, bought = null, planPayIn = null, spareInvested = false, pensionNow = null } = {}) {
+export function movingOf(plan, { now, settings = null, ladder = null, yields = null, bought = null, planPayIn = null, spareInvested = false, pensionNow = null, payIn = null } = {}) {
   const s = settings || (plan && plan.stressTool && plan.stressTool.settings) || {};
   const tr = plan && isObj(plan.transition) ? plan.transition : {};
   const strategyId = s.strategyId || 'pots-and-valves';
@@ -407,9 +408,9 @@ export function movingOf(plan, { now, settings = null, ladder = null, yields = n
   // the plan's pay-in for this year, over the months left before the stop when fewer than twelve (NOT-FIXED 7.12.0 #11:
   // a stop in the year counted a whole year's pay-in)
   const payInMonths = !stopped && monthsToStop != null ? Math.max(0, Math.min(12, monthsToStop)) : 12;
-  const payIn = !stopped && num(planPayIn) > 0 ? num(planPayIn) * payInMonths / 12 : 0;
-  const newMoney = typedNew ? Math.max(0, num(tr.newMoney)) : payIn;
-  const newMoneyFrom = typedNew ? 'typed' : payIn > 0 ? 'plan' : null;
+  const payInYear = !stopped && num(planPayIn) > 0 ? num(planPayIn) * payInMonths / 12 : 0;
+  const newMoney = typedNew ? Math.max(0, num(tr.newMoney)) : payInYear;
+  const newMoneyFrom = typedNew ? 'typed' : payInYear > 0 ? 'plan' : null;
   const step = target && !keep ? stepThisYear({ amounts: today.amounts, aim, newMoney }) : null;
   const bondsRow = step ? step.rows.find((r) => r.cls === 'bonds') : null;
   const stepToBonds = bondsRow ? bondsRow.fromNewMoney + bondsRow.bought : 0;
@@ -432,6 +433,6 @@ export function movingOf(plan, { now, settings = null, ladder = null, yields = n
     today, target, targetFrom, boughtAt, boughtCost: ladderWay && !stopped && bought && num(bought.cost) > 0 ? { cost: num(bought.cost), pot: num(bought.pot) } : null,
     from: fromMix, sameMix: !stopped && !!target && sameMixes(fromMix, target),
     window, windowChosen: windowChosenOf(plan), stop, yearsToStop, path, aim, drift, keep,
-    newMoney, newMoneyFrom, planPayIn: payIn, payInMonths, step, rungMoney, rungMoneyFrom, funding, stopped
+    newMoney, newMoneyFrom, planPayIn: payInYear, payInMonths, payInNow: !stopped && payIn ? payIn : null, step, rungMoney, rungMoneyFrom, funding, stopped
   };
 }

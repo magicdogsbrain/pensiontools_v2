@@ -13,6 +13,13 @@ import { movingOf, CLASSES } from '../src/services/MovingByClass.js';
 import { movingHtml } from '../src/ui/movingByClassView.js';
 import { effectiveStressSettings } from '../src/services/PlanReading.js';
 import { upgradeScenario } from '../src/firebase/scenarioMigration.js';
+import { payInThisYearOf } from '../src/reading/payInNow.js';
+import { payInLine } from '../src/ui/reviewView.js';
+import { potsAtStopOf } from '../src/services/PotsAtStop.js';
+import { planPayInOf, movingReadsOf } from '../src/services/MovingInputs.js';
+import { saverAnswerBlock, saverBlockHtml } from '../src/ui/saverAnswerUi.js';
+import { entriesOf } from '../src/ui/homeBannerUi.js';
+import { saverVerdictOf } from '../src/answers/plan/saving.js';
 
 const NOW = new Date(2026, 10, 16, 12);
 const text = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
@@ -76,5 +83,51 @@ describe('1. Moving\'s "The mix today" is what you hold today', () => {
     expect(review).toBe('Your pots today, as you entered them: £151,000 in all.');
     expect(M.today).toMatchObject({ source: 'entered', total: 151000 });
     expect(moving).toContain('Your pension by class, as you entered it. Today’s money.');
+  });
+});
+
+describe('2. What goes in each month is this year\'s, from one reader the test reads too', () => {
+  /** The three pages' words on what goes in, and the figure the plan's test counts (the pot at the stop's own pay-in). */
+  async function payInPages(plan, now = NOW) {
+    const ctx = contextFor(plan, { now });
+    const settings = effectiveStressSettings(plan, { now });
+    const pin = payInThisYearOf(plan, settings, { now });
+    // the Review as its page builds it: the saver's verdict reading handed in (src/ui/reviewUi.js)
+    const v = saverVerdictOf(entriesOf([plan], now), plan.id, { today: '2026-11-16' });
+    const base = reviewBaseOf(plan, ctx, { settings: lastsInputOf(plan, ctx).settings, saver: v.now });
+    const review = payInLine(base.saver);
+    const M = movingOf(plan, { now, settings, planPayIn: planPayInOf(plan, settings, { now }), ...movingReadsOf(plan, settings, { now }) });
+    const block = await saverAnswerBlock(entriesOf([plan], now), plan.id, { today: '2026-11-16' });
+    return { pin, review, moving: text(movingHtml(M)), saving: text(saverBlockHtml(block, plan.id)), test: potsAtStopOf(plan, settings, { now }).from.monthly };
+  }
+
+  it('raised 3% a year in the pounds of the day: each page says this year\'s figure, where it came from and in which money', async () => {
+    const plan = samSaving({ over: (p) => { p.accumulationTool.settings.escalationPct = 3; } });
+    const P = await payInPages(plan);
+    // the figure every page says is the one the plan's test counts going in this year: £375 with the tax added back + £200
+    expect(P.pin.monthly).toBe(575);
+    expect(P.test).toBe(P.pin.monthly);
+    expect(P.review).toBe('Each month this year £575 goes into your pension, your employer\'s £200 included, as you entered it on the Saving tab, in the pounds of the day; your plan raises it by 3% a year after this year.');
+    expect(P.moving).toContain('Your plan’s own pay-in for a year, yours and your employer’s (£6,900: £575 a month as you entered it on the Saving tab, in the pounds of the day; your plan raises it by 3% a year after this year), until you type another figure.');
+    expect(P.saving).toContain('£575 a month in all. That is this year’s figure, as you entered it on the Saving tab, in the pounds of the day; your plan raises it by 3% a year after this year.');
+  });
+
+  it('a pay-in that rises with prices is said in today\'s money; one that does not rise, the same pounds each year', async () => {
+    const withPrices = await payInPages(samSaving({ over: (p) => { p.accumulationTool.settings.escalationPct = 2.5; } }));
+    expect(withPrices.review).toContain('in today’s money, rising with prices each year.');
+    const flat = await payInPages(samSaving());
+    expect(flat.review).toContain('in the pounds of the day, the same each year.');
+    expect(flat.saving).toContain('in the pounds of the day, the same each year.');
+  });
+
+  it('a pay-in recorded at a check-in is said as recorded, with its day, on every page', async () => {
+    const plan = samSaving({ over: (p) => {
+      Object.assign(p.accumulationTool.settings, { netMonthly: 320, employerMonthly: 240, escalationPct: 3 });
+      p.accumulationTool.checkIns = [{ date: '2026-10-04', pot: { pension: 160000, isa: null, other: null }, pay: 38000, payIn: { kind: 'split', own: 400, employer: 240, total: 640, savingsIn: 0 }, paused: null, recordedAt: '2026-10-04T10:00:00.000Z' }];
+    } });
+    const P = await payInPages(plan);
+    expect(P.pin).toMatchObject({ monthly: 640, from: 'checkIn', at: '2026-10-04' });
+    expect(P.test).toBe(640);
+    for (const page of [P.review, P.moving, P.saving]) expect(page).toContain('as you recorded it at your check-in on 4 October 2026');
   });
 });

@@ -130,6 +130,7 @@ const HELD_WHY = 'tested from today on what is held: This period now reads the o
  * The plans that move, each with why and which readings (only those may move, and at least one does). A plan moved for a count
  * of one future said the words "1 pay"/"1 fall" on the join (`one`); one moved for This period is tested on what is held.
  */
+const SP_PAID_WHY = 'a State Pension already being paid is said "has been paid since" on the Review’s life line, with the age it started';
 export const MOVES = Object.freeze({
   'alex pots-and-valves': { why: ALEX_WHY, readings: SLEEVE, sleeve: true },
   'alex buckets-in-order': { why: ALEX_WHY, readings: SLEEVE, sleeve: true },
@@ -140,7 +141,11 @@ export const MOVES = Object.freeze({
   'corpus 03-gilt-ladder-locked.json': { why: HELD_WHY, readings: ['thisPeriod'], held: true },
   'corpus 13-stopped-drawing-since.json': { why: HELD_WHY, readings: ['thisPeriod'], held: true },
   'walk households-a.json locked 0': { why: HELD_WHY, readings: ['thisPeriod'], held: true },
-  'walk households-b.json ladder 1': { why: HELD_WHY, readings: ['thisPeriod'], held: true }
+  'walk households-b.json ladder 1': { why: HELD_WHY, readings: ['thisPeriod'], held: true },
+  // moved by a later change of the same release (held to tests/knownList.identity.test.js): the Review's life line
+  'walk households-a.json apart 0': { why: SP_PAID_WHY, readings: ['review'] },
+  'walk households-a.json unmarried 0': { why: SP_PAID_WHY, readings: ['review'] },
+  'walk households-a.json single 0': { why: SP_PAID_WHY, readings: ['review'] }
 });
 
 if (process.env.UPDATE_SLEEVE_BEFORE === '1') {

@@ -116,6 +116,18 @@ export const MOVES = Object.freeze({
   'alex buckets-in-order': HELD
 });
 
+/**
+ * Readings a later change of the same release moved, by plan, and why: every other reading of these plans is held as before,
+ * and the moved one to that change's own identity test (tests/knownList.identity.test.js).
+ */
+const SP_PAID = 'a State Pension already being paid is said "has been paid since" on the Review’s life line, with the age it started';
+export const LATER = Object.freeze({
+  'walk households-a.json apart 0': { readings: ['review'], why: SP_PAID },
+  'walk households-a.json unmarried 0': { readings: ['review'], why: SP_PAID },
+  'walk households-a.json single 0': { readings: ['review'], why: SP_PAID }
+});
+const without = (o, keys) => Object.fromEntries(Object.entries(o || {}).filter(([k]) => !keys.includes(k)));
+
 if (process.env.UPDATE_POTS_HELD_BEFORE === '1') {
   describe('writing the digests of this tree', () => {
     it('every plan', async () => {
@@ -140,8 +152,12 @@ if (process.env.UPDATE_POTS_HELD_BEFORE === '1') {
   describe('a plan whose test today is not on what is held reads exactly as before', () => {
     for (const c of CASES) {
       if (MOVES[c.name]) continue;
-      it(c.name, async () => {
-        expect(digestsOf(await readingsOf(c.plan))).toEqual(BEFORE[c.name]);
+      const later = LATER[c.name];
+      it(c.name + (later ? ' (moved since, ' + later.readings.join(', ') + ': ' + later.why + ')' : ''), async () => {
+        const now = digestsOf(await readingsOf(c.plan));
+        if (!later) { expect(now).toEqual(BEFORE[c.name]); return; }
+        expect(without(now, later.readings)).toEqual(without(BEFORE[c.name], later.readings));
+        expect(later.readings.every((k) => now[k] !== BEFORE[c.name][k]), 'a reading named as moved has moved').toBe(true);
       }, 300_000);
     }
   });

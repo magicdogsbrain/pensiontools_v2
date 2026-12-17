@@ -67,6 +67,16 @@ export const NOW_LOCKED = Object.freeze({
   'corpus lock-kim-december-short.json': 'she said she holds £500,000 in gilts, more than her plan’s ladder for the years left is worth at the day’s prices; main refused because the ladder, costed at the plan’s own yield, came to more than her pension'
 });
 
+/**
+ * Plans a later change of the same release moved, and why: their lock is still held to "not on what is held, no block, a
+ * document written", and their figures to that change's own identity test (tests/knownList.identity.test.js).
+ */
+const RISE = 'still saving, stopping part-way through a year, with a yearly rise in what goes in of its own: the rise now steps on the plan’s own years (answers/shared/saving.js riseYearOf), so the pot its lock tests moves';
+export const MOVED_SINCE = Object.freeze({
+  'corpus 05-saver-committed.json': RISE,
+  'stored saver-from-answer.json': RISE
+});
+
 /** The plan unlocked as a person would (when locked), then locked on LOCK: tested on what is held, and the digests. */
 function lockedOnce(raw) {
   try {
@@ -109,10 +119,11 @@ if (process.env.UPDATE_LOCK_HELD === '1') {
     });
     for (const c of CASES) {
       const why = NOW_LOCKED[c.name];
-      it(c.name + (why ? ' (now locked: ' + why + ')' : ''), () => {
+      it(c.name + (why ? ' (now locked: ' + why + ')' : '') + (MOVED_SINCE[c.name] ? ' (moved since: ' + MOVED_SINCE[c.name] + ')' : ''), () => {
         const was = MAIN[c.name];
         const now = lockedOnce(c.raw);
         expect(now.held, 'tested on what is held, as on main').toBe(was.held);
+        if (MOVED_SINCE[c.name]) { expect(was.held).toBe(false); expect(now.block || false, 'no block').toBe(false); expect(!!now.doc, 'a document is written, as on main').toBe(!!was.doc); expect(now.refused || null).toBe(was.refused || null); return; }
         if (!was.held) { const { block, ...same } = now; expect(block || false, 'no block').toBe(false); expect(same).toEqual(was); return; }
         if (why) { expect(was.refused).toBe('unaffordable'); expect(now.block).toBe(true); expect(now.doc).toBeTruthy(); return; }
         expect(now.block, 'the document carries what was held').toBe(!!was.doc);

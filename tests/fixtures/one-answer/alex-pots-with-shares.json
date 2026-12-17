@@ -341,7 +341,7 @@
   },
   "planOfRecord": {
    "savedAt": "2026-09-14T11:00:00.000Z",
-   "engineVersion": "6.43.0",
+   "engineVersion": "6.44.0",
    "assumedCpi": 0.04,
    "baseSalary": 27800,
    "settingsChecksum": "-3336fda0",
@@ -852,8 +852,8 @@
  "planDocument": {
   "version": 3,
   "createdAt": "2026-09-14T11:00:00.000Z",
-  "appVersion": "7.34.0",
-  "engineVersion": "6.43.0",
+  "appVersion": "7.35.0",
+  "engineVersion": "6.44.0",
   "planName": "Alex’s plan",
   "lockedAt": "2026-09-14T11:00:00.000Z",
   "lockedBy": "locked in PensionTools",

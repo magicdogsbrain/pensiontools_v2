@@ -65,7 +65,18 @@ const digestsOf = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k
 
 /** The readings that move, by plan, each with why. */
 const LUMP_KEPT = 'the lump sum expected in a year what she takes covers is counted as cash she holds from that year (it was counted nowhere): the count, what is left and how short';
+// (item B) Kim's plan is the ladder with rotation and holds a list: her ladder years are now worth what the listed gilts are worth
+// today (less than the way's rungs would cost), so a sale on a fall sells them for less. What is left at the end moves, how short
+// a future that sold falls, and with what she takes kept one future more falls short (47 of 60 paid in full, now 46). Pat's list
+// sells nothing in these futures: nothing of hers moves. No plan without a list moves.
+const LIST_WORTH = 'the ladder years her list holds are worth what its gilts are worth today, not what the way’s rungs would cost: a sale on a fall sells them for that, so what is left at the end and how short a future that sold falls move';
+const LIST_WORTH_COUNT = LIST_WORTH + '; one future more falls short (47 of 60 paid in full, now 46)';
 export const MOVES = Object.freeze({
+  kim: { stress: LIST_WORTH, lead: LIST_WORTH, fromHere: LIST_WORTH, review: LIST_WORTH },
+  'kim, a lump sum, nothing kept': { stress: LIST_WORTH, lead: LIST_WORTH, fromHere: LIST_WORTH, review: LIST_WORTH },
+  'kim, what she takes kept': { stress: LIST_WORTH_COUNT, lead: LIST_WORTH_COUNT, fromHere: LIST_WORTH_COUNT, review: LIST_WORTH_COUNT, ladder: 'the count of the futures that fall short under it, 13 then 14' },
+  'kim, what she takes kept, a lump sum after its years': { stress: LIST_WORTH_COUNT, lead: LIST_WORTH_COUNT, fromHere: LIST_WORTH_COUNT, review: LIST_WORTH_COUNT, ladder: 'the count of the futures that fall short under it' },
+  // (and item B, as Kim's other readings)
   'kim, what she takes kept, a lump sum in its years': { stress: LUMP_KEPT, lead: LUMP_KEPT, fromHere: LUMP_KEPT, review: LUMP_KEPT + '; “How it was counted” says so', ladder: LUMP_KEPT + '; its year says it arrives, the “Before …” sentence counts it beside what is held' },
   // (every year of Jo's is paid with or without it, so her count does not move: what is left at the end does, by the £20,000)
   'jo, what she takes kept, a lump sum in its years': { fromHere: 'what is left at the end, by the lump sum (it was counted nowhere)', review: 'what is left at the end on what she holds, by the lump sum; “How it was counted” says so', ladder: 'its year says the lump sum arrives, counted as cash she holds from then; the cash reconciles with it' }

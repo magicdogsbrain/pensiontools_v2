@@ -178,14 +178,18 @@ export function heldForTestOf({ strategyId = null, held = null, planHolds = null
     const last = Number.isFinite(+lastYear) && +lastYear > 0 ? Math.round(+lastYear) : Infinity;
     const rows = (Array.isArray(L.rows) ? L.rows : []).filter((r) => r && num(r.pays) > 0);
     const after = rows.filter((r) => r.year > last).reduce((t, r) => t + num(r.pays), 0);
-    ladderHeld = rows.filter((r) => r.year > Y0 && r.year <= last).map((r) => ({ year: r.year, pays: num(r.pays) }));
+    // each year with what its share of the list's gilts is worth today (heldGilts.js `worth`): the engine values the years held
+    // at it, so what the test starts from is what the list holds (strategies/AsHeld.js heldLadderPlan)
+    const worthOf = (r) => (r.worth != null && num(r.worth) >= 0 ? { worth: num(r.worth) } : {});
+    ladderHeld = rows.filter((r) => r.year > Y0 && r.year <= last).map((r) => ({ year: r.year, pays: num(r.pays), ...worthOf(r) }));
     const listedGilts = Math.max(0, num(L.valueGilts));
     // (H) a gilt's money is never spent before its year: what the list's gilts pay after the plan's last year, and the gilts
     // ending after it (at their value today), count in the plan's last year, money left at the end
     const atEnd = after + Math.max(0, num(L.valueBeyond));
     if (atEnd > 0 && Number.isFinite(last)) {
+      const worthAtEnd = rows.filter((r) => r.year > last).reduce((t, r) => t + num(r.worth), 0) + Math.max(0, num(L.valueBeyond));
       const r = ladderHeld.find((x) => x.year === last);
-      if (r) r.pays += atEnd; else ladderHeld.push({ year: last, pays: atEnd });
+      if (r) { r.pays += atEnd; if (r.worth != null) r.worth += worthAtEnd; } else ladderHeld.push({ year: last, pays: atEnd, worth: worthAtEnd });
     }
     // gilts on the list not counted year by year (ended, not found on the public list) at their value, and any gilts and bonds
     // the record holds beyond the list's gilts: never a pound dropped. Where every bond on the list is a gilt on the public list
@@ -212,9 +216,10 @@ export function heldForTestOf({ strategyId = null, held = null, planHolds = null
   }
   if (typed.length) {
     // a rung typed on Moving says what that one year's rung pays: it replaces that year alone, never the other years' gilts
-    const by = new Map(ladderHeld.map((r) => [r.year, r.pays]));
-    for (const r of typed) by.set(r.year, r.pays);
-    ladderHeld = [...by.entries()].map(([year, pays]) => ({ year, pays })).filter((r) => r.pays > 0).sort((x, y) => x.year - y.year);
+    // (a typed year's worth today is not known: it is valued as the way values a rung)
+    const by = new Map(ladderHeld.map((r) => [r.year, r]));
+    for (const r of typed) by.set(r.year, { year: r.year, pays: r.pays });
+    ladderHeld = [...by.values()].map((r) => ({ year: r.year, pays: r.pays, ...(r.worth != null ? { worth: r.worth } : {}) })).filter((r) => r.pays > 0).sort((x, y) => x.year - y.year);
     said.unshift('rungsTyped');
   }
   // the ISA as the plan has it: spent with the pension, in the money left over, kept in shares or cash as the plan keeps that

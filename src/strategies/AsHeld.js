@@ -31,10 +31,15 @@ export { prescribedHeldOf };
  * The way's ladder with the years held in place of the years bought: each plan year the person's ladder pays carries what it
  * pays (its rung's cost and pays scaled with it, so it is valued as the way values a rung: accreted from its cost to what it
  * pays); a year it does not pay is 'none'. A year held exactly as bought keeps the way's own row and rung, object for object.
+ * Where `H.ladder` gives a year's `worth` (a list of what is held: what its share of the listed gilts is worth today), that year
+ * is worth that at the start, not the way's cost for it, rising to what it pays: what the test starts from is what the list holds.
  * `heldPays[y]` is what the ladder pays in plan year y (0 when nothing); `outsideYears` the years held that the plan has not.
  */
 export function heldLadderPlan(plan, H, spare = 0) {
   const by = new Map((H.ladder || []).map((r) => [r.year, r.pays]));
+  // (a list of what is held) what each year's share of the listed gilts is worth today: the years held are valued at it, not at
+  // what the way's rung for them would cost, so what the test starts from is what the list holds. Absent (no list): as always.
+  const worthBy = new Map((H.ladder || []).filter((r) => r.worth != null && Number.isFinite(+r.worth) && +r.worth >= 0).map((r) => [r.year, +r.worth]));
   const seen = new Set();
   const heldPays = [];
   const years = plan.years.map((yr) => {
@@ -42,21 +47,31 @@ export function heldLadderPlan(plan, H, spare = 0) {
     if (by.has(yr.Y)) seen.add(yr.Y);
     heldPays.push(h);
     if (!(h > 0) || yr.from === 'none' || !(num(yr.need) > 0)) return { ...yr, from: 'none', need: 0, ...(yr.cost != null ? { cost: 0 } : {}) };
+    // a cash year held by a listed gilt: worth what its share of the gilt is worth today, until it pays
+    if (yr.from === 'cash' && worthBy.has(yr.Y)) return { ...yr, need: h, cost: worthBy.get(yr.Y) };
     if (h === yr.need) return yr;
     const f = h / yr.need;
     return { ...yr, need: h, ...(yr.cost != null ? { cost: yr.cost * f } : {}) };
   });
-  // each rung scaled by the share of its years' need now held (a rung no year holds is gone)
+  // each rung scaled by the share of its years' need now held (a rung no year holds is gone); where the list gives its years'
+  // worth today, the rung's cost is set so its years are worth that today (a year without a worth keeps the way's share), and it
+  // rises from there to what it pays, as the way's rungs do (GiltLadderPlan.accretedValue)
   const orders = [];
   for (const o of plan.orders || []) {
     const key = rungKeyOf(o);
-    let was = 0, now = 0;
+    let was = 0, now = 0, worth = 0, anyWorth = false;
     plan.years.forEach((yr, i) => { if (yr.from === key) { was += num(yr.need); now += num(years[i].from === key ? years[i].need : 0); } });
     if (!(now > 0)) continue;
-    orders.push(now === was ? o : { ...o, pays: o.pays * (now / was), cost: o.cost * (now / was) });
+    const scaled = now === was ? o : { ...o, pays: o.pays * (now / was), cost: o.cost * (now / was) };
+    plan.years.forEach((yr, i) => {
+      if (yr.from !== key || years[i].from !== key) return;
+      const n = num(years[i].need);
+      if (worthBy.has(yr.Y)) { worth += worthBy.get(yr.Y); anyWorth = true; } else worth += scaled.cost * n / Math.max(1, scaled.pays);
+    });
+    orders.push(anyWorth ? { ...scaled, cost: worth * Math.max(1, scaled.pays) / now } : scaled);
   }
   const outsideYears = [...by.keys()].filter((Y) => !seen.has(Y));
-  return { plan: { ...plan, years, orders, spare }, heldPays, outsideYears };
+  return { plan: { ...plan, years, orders, spare }, heldPays, outsideYears, atListWorth: worthBy.size > 0 };
 }
 
 /** A sale of the last n ladder years (cash years are never sold): splitLadderAtAge's shape. */
@@ -150,7 +165,7 @@ export function heldLadderCtx(plan, p, H, { rotate = false, cutAge, trigger, pen
   if (rotate && sale.fall > 0) ctx.trigger = sale.fall;
   if (rotate && sale.aboveAge > 0) ctx.cutAge = sale.aboveAge;
   const gaps = contract.some((c, y) => needAt(y) - c > 1e-9);
-  const assumes = ['ladderPricedAsWay',
+  const assumes = [hp.atListWorth ? 'ladderAtListWorth' : 'ladderPricedAsWay',
     ...(pots.cash > 0 ? ['cashHoldsValue'] : []), ...(pots.bonds > 0 ? ['bondsHoldValue'] : []),
     ...(pots.shares > 0 ? ['sharesOnShareSeries'] : []), ...(own.length ? ['ownByFigures'] : []), ...(H.outside.diversifiers > 0 ? ['diversifiersAsGold'] : []),
     ...(gaps ? ['drawnMonthly'] : []), ...(surplus.some((v) => v > 0) ? ['rungSurplusToCash'] : []),

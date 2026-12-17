@@ -22,7 +22,8 @@
  *              else a fund of gold and trend as 'gold' and any other fund as 'shares'; bond funds and cash by their class
  *       isa, gia  (G) the lines in an ISA or a taxable account: { total, cash, bonds, groups, lines }, counted the same way (a gilt
  *              there at its value, with the bonds); null when the list holds none
- *   heldLadderByYearOf(gilts, { firstYear }) → [{ year, pays, from: [{ name, amount, kind }] }]
+ *   heldLadderByYearOf(gilts, { firstYear }) → [{ year, pays, worth, from: [{ name, amount, kind }] }]   (`worth`: what the
+ *              year's share of its gilts is worth today, each gilt's value today shared across its years by what it pays in each)
  *
  * THE YEAR A GILT'S MONEY COUNTS FOR. A ladder is built with the gilt that ends just before the year it pays for, and a larger
  * gilt where no gilt ends for a year or more. So, where the person has not said otherwise (a line's `keep.taxYears`, none before
@@ -137,9 +138,13 @@ export function heldLadderByYearOf(gilts) {
   const by = new Map();
   for (const g of gilts || []) {
     if (!g || g.status !== 'counted') continue;
+    // (a year's `worth`) what the gilt is worth today, shared across the years it pays by what it pays in each: the years a list
+    // holds are worth what its gilts are worth today, never what the way's own rungs would cost (strategies/AsHeld.js)
+    const total = g.from.reduce((t, f) => t + num(f.amount), 0);
     for (const f of g.from) {
-      const r = by.get(f.year) || { year: f.year, pays: 0, from: [] };
-      r.pays += f.amount; r.from.push({ name: g.name, amount: f.amount, kind: f.kind, index: g.index });
+      const r = by.get(f.year) || { year: f.year, pays: 0, worth: 0, from: [] };
+      r.pays += f.amount; r.worth += total > 0 ? num(g.valueToday) * num(f.amount) / total : 0;
+      r.from.push({ name: g.name, amount: f.amount, kind: f.kind, index: g.index });
       by.set(f.year, r);
     }
   }

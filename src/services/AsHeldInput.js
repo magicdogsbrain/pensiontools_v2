@@ -4,8 +4,9 @@
  * always was. Nothing here is stored, and nothing here runs: it only checks and fills.
  *
  *   held = {
- *     ladder:  [{ year, pays }],    the tax years (2031 = 2031/32) the person's ladder pays, and how much, today's money —
- *                                   a ladder way's cash years count when their money is held set aside for them
+ *     ladder:  [{ year, pays, worth }],  the tax years (2031 = 2031/32) the person's ladder pays, and how much, today's money —
+ *                                   a ladder way's cash years count when their money is held set aside for them; `worth`
+ *                                   (optional, from a list of what is held) what that year's share of the gilts is worth today
  *     outside: { shares, cash, bonds, diversifiers, own: [{ amount, growth, swings, link } | { amount, preset }] },
  *                                   money not in the ladder, today's money (services/OwnHolding.js for `own`); on Pots &
  *                                   Valves and Buckets, the pension's pots by class (`diversifiers` is read there only; on
@@ -48,6 +49,7 @@ export const ASSUMES = Object.freeze({
   rungSurplusToCash: 'A ladder year that pays more than the year needs puts the rest in cash when it pays.',
   diversifiersAsGold: 'On a ladder way, diversifiers held outside the ladder are taken as a holding of your own on the gold preset.',
   ladderPricedAsWay: 'The ladder years held are valued as the way values its own rungs (each rising from its cost to what it pays).',
+  ladderAtListWorth: 'The ladder years held are worth what the listed gilts are worth today (each gilt shared across the years it pays by what it pays in each), rising to what they pay as the way values its own rungs.',
   ladderYearsOutsidePlan: 'Ladder years before the run starts or after the plan ends are left out.',
   potsStartAsHeld: 'The pension\'s pots start as held; the way\'s own floors and targets stay as planned.',
   isaAsPlanned: 'The ISA and the taxable account are as the plan has them.',
@@ -101,18 +103,23 @@ export function saleOf(sale) {
 export function normaliseHeld(held) {
   if (!isObj(held)) return null;
   const by = new Map();
+  // a year's `worth` (what it is worth today, from a list of what is held) is kept only where every entry for that year gives one
+  const worth = new Map();
   for (const r of Array.isArray(held.ladder) ? held.ladder : []) {
     if (!isObj(r)) continue;
     const Y = Math.round(num(r.year));
     const v = pos(r.pays);
-    if (Y > 0 && v > 0) by.set(Y, (by.get(Y) || 0) + v);
+    if (!(Y > 0 && v > 0)) continue;
+    const w = r.worth != null && Number.isFinite(+r.worth) && +r.worth >= 0 ? +r.worth : null;
+    worth.set(Y, by.has(Y) ? (worth.get(Y) != null && w != null ? worth.get(Y) + w : null) : w);
+    by.set(Y, (by.get(Y) || 0) + v);
   }
   // several pots (a second pension held elsewhere, say) are one by class: their kinds summed, their own holdings listed
   const pots = (Array.isArray(held.outside) ? held.outside : [held.outside]).filter(isObj);
   const sum = (k) => pots.reduce((t, o) => t + pos(o[k]), 0);
   const own = pots.flatMap((o) => (Array.isArray(o.own) ? o.own : o.own ? [o.own] : [])).filter((h) => isObj(h) && pos(h.amount) > 0);
   return {
-    ladder: [...by.entries()].sort((a, b) => a[0] - b[0]).map(([year, pays]) => ({ year, pays })),
+    ladder: [...by.entries()].sort((a, b) => a[0] - b[0]).map(([year, pays]) => ({ year, pays, ...(worth.get(year) != null ? { worth: worth.get(year) } : {}) })),
     outside: { shares: sum('shares'), cash: sum('cash'), bonds: sum('bonds'), diversifiers: sum('diversifiers'), own },
     order: orderOf(held.order),
     sale: saleOf(held.sale)

@@ -32,6 +32,7 @@ import { heldTodayOf } from '../src/services/HeldToday.js';
 import { defaultTaxYearConfig } from '../src/models/TaxYear.js';
 import { reviewBaseOf } from '../src/services/Review.js';
 import { sectionsOf } from '../src/ui/reviewView.js';
+import { toldAsBefore } from './helpers/toldAsBefore.js';   // (7.36.0) the Review's new line on what its income step counts, put back
 import { contextFor } from '../src/reading/context.js';
 import { movingOf } from '../src/services/MovingByClass.js';
 import { movingHtml } from '../src/ui/movingByClassView.js';
@@ -118,7 +119,7 @@ function pagesOf(plan) {
     const ctx = contextFor(plan, { now: NOW, plans: [plan] });
     const base = reviewBaseOf(plan, ctx, { settings });
     const V = vs(base.phase);
-    return sectionsOf({ ...base, ...(V ? { heldVsPlan: V } : {}) }).map((x) => ({ id: x.id, text: text(x.html) }));
+    return sectionsOf({ ...base, ...(V ? { heldVsPlan: V } : {}) }).map((x) => ({ id: x.id, text: toldAsBefore(text(x.html)) }));
   });
   out.moving = safe(() => {
     const M = movingOf(plan, { now: NOW, settings });

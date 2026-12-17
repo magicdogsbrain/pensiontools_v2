@@ -496,6 +496,10 @@ export function trySettingsOf(s, boxes) {
   if (oldPot > 0) {
     c.equityMin = Math.round((s.equityMin || 0) * scale); c.bondMin = Math.round((s.bondMin || 0) * scale); c.cashTarget = Math.round((s.cashTarget || 0) * scale);
     if ((s.diversifierStart || 0) > 0) c.diversifierStart = Math.round(s.diversifierStart * scale);
+    // (7.35.0) the pots sum to the box's pension to the pound: the rounding goes in the largest pot (HeldToday.heldPotsOf's rule)
+    const keys = ['equityMin', 'bondMin', 'cashTarget', ...((s.diversifierStart || 0) > 0 ? ['diversifierStart'] : [])];
+    const off = Math.round(pot) - keys.reduce((t, k) => t + c[k], 0);
+    if (off !== 0) { const big = keys.reduce((a, k) => (c[k] > c[a] ? k : a), keys[0]); c[big] += off; }
   }
   else { c.equityMin = Math.round(pot * 0.6); c.bondMin = Math.round(pot * 0.3); c.cashTarget = pot - c.equityMin - c.bondMin; }
   c.isaBalance = isa;

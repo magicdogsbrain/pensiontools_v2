@@ -6670,7 +6670,7 @@
         : ['Date', 'Draw source', 'SIPP draw', 'ISA draw', 'From equity', 'From bond', 'From cash', 'Protection', 'Equity target', 'Bond target', 'Cash target', 'Total pot'];   // (step F5) the move words a record kept are never written out
       let csv = cols.map(esc).join(',') + '\n';
       for (const h of rows) csv += (contract
-        ? [h.date, recordSourceWords(h, window._decisionAnchor, 'cash', 'your pension'), r0(h.sipp), r0(h.isa), r0(h.bond), r0(h.cash), ...(kinds ? [r0(h.equity), r0(contractOtherOf(h))] : []), r0(h.total), r0(h.taxPaidMonthly || h.monthlyTax), r0(h.monthlyNet)]
+        ? [h.date, recordSourceWords(h, window._decisionAnchor, 'cash', 'your pension'), r0(h.sipp), r0(h.isa), r0(h.bond), r0(h.cash), ...(kinds ? [r0(h.equity), r0(contractOtherOf(h))] : []), r0(recordPensionOf(h)), r0(h.taxPaidMonthly || h.monthlyTax), r0(h.monthlyNet)]
         : [h.date, h.source, r0(h.sipp), r0(h.isa), r0(h.dEquity), r0(h.dBond), r0(h.dCash), h.inProtection ? 'Yes' : 'No', r0(h.adjEquity), r0(h.adjBond), r0(h.adjCash), r0(recordPensionOf(h))]).map(esc).join(',') + '\n';
       if (!rows.length) csv += '(no monthly records saved for this tax year yet)\n';
       downloadFile('decision-plan-' + taxYear.replace('/', '-') + '.csv', csv, 'text/csv;charset=utf-8;');
@@ -11758,8 +11758,8 @@
                 </div>
                 <div class="history-field">
                   <label>Surplus</label>
-                  <span class="value ${((h.total || 0) - (h.adjEquity || 0) - (h.adjBond || 0) - (h.adjCash || 0)) >= 0 ? 'success' : 'danger'}">
-                    ${fmt((h.total || 0) - (h.adjEquity || 0) - (h.adjBond || 0) - (h.adjCash || 0))}
+                  <span class="value ${(recordPensionOf(h) - (h.adjEquity || 0) - (h.adjBond || 0) - (h.adjCash || 0)) >= 0 ? 'success' : 'danger'}">
+                    ${fmt(recordPensionOf(h) - (h.adjEquity || 0) - (h.adjBond || 0) - (h.adjCash || 0))}
                   </span>
                 </div>
               </div>

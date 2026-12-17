@@ -462,7 +462,7 @@ export function whereAmIPotText(pot) {
   if (missing.includes('pension')) return 'No pension pot on record yet to set against the plan\'s band. Enter this month\'s values in the Decision tool to compare.';
   if (missing.length) {
     const head = pension ? 'Pension pot ' + markFact('pot.today', money(pension.value)) + ' (' + esc(sourceText(pension)) + '). ' : '';
-    if (missing.includes('diversifiers')) return head + 'The plan\'s band counts your diversifiers as well, and the monthly record does not keep their value, so the pot is not set against the band. You can list what you hold, diversifiers included, under What you hold, to compare.';
+    if (missing.includes('diversifiers')) return head + 'The plan\'s band counts your diversifiers as well, and your monthly record was made before records kept their value, so the pot is not set against the band. A month recorded now keeps them; or you can list what you hold, diversifiers included, under What you hold, to compare.';
     const names = missing.filter((k) => ADD_NAME[k]);
     // the ISA alone (7.12.0): the simple view's words, the box it can be typed in and the page it can be added on
     if (names.length === 1 && names[0] === 'isa') return head + 'Your plan counts your ISA too, and we have no figure for it. You can type it in the ISA box when you next record a month, or add it under What you hold.';
@@ -499,7 +499,7 @@ export function whereAmIPotText(pot) {
   } else if (verdict === 'start') {
     s = P.planYear < 0
       ? pt + ' against ' + mid + ' the plan starts from; the band opens once the plan has started.'
-      : pt + ' at the start of the plan, priced on ' + mid + '; the band opens as the year goes on.';
+      : pt + ' at the start of the plan, ' + (P.tested ? 'tested on ' : 'priced on ') + mid + '; the band opens as the year goes on.';
   } else if (verdict === 'not-open') {
     s = pt + expects + '; the plan\'s band has not opened yet.';
   } else if (verdict === 'band' && VERDICT[P.band]) {

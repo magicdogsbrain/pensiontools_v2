@@ -19,7 +19,8 @@ import { reviewPage } from './helpers/joHeld.js';
 import { thisPeriodPage } from './helpers/thisPeriodPage.js';
 import { readFileSync } from 'node:fs';
 import { recordPensionOf, recordSleeveOf, monthRecordCandidates, drawingPensionOf } from '../src/services/DrawingPot.js';
-import { potsAsRecorded } from '../src/services/PlanDocument.js';
+import { potsAsRecorded, whereAmI } from '../src/services/PlanDocument.js';
+import { whereAmIPotText } from '../src/ui/components/PlanDocumentView.js';
 import { heldTodayOf, heldPotsOf } from '../src/services/HeldToday.js';
 import { potEntriesOf } from '../src/services/WhatsChanged.js';
 import { potsAsRecordedFor, historyAscending } from '../src/services/PlanReading.js';
@@ -33,7 +34,7 @@ import { recordBeforeHeldOf } from '../src/ui/periodRuns.js';
 import { stressTestStrategy } from '../src/strategies/stressTest.js';
 import { fromHereOf } from '../src/services/FromHere.js';
 import { countSentenceOf } from '../src/ui/fromHereView.js';
-import { runForDocument } from '../src/answers/plan/lastsRun.js';
+import { runForDocument, trySettingsOf } from '../src/answers/plan/lastsRun.js';
 import { lockPatch, unlockPatch, applyPatch } from '../src/answers/plan/lock.js';
 import { ENGINE_VERSION } from '../src/strategies/version.js';
 import { SCHEMA_VERSION } from '../src/storage/schema.js';
@@ -46,6 +47,7 @@ const runOf = async (settings, extra = {}) => { const p = build(settings, extra.
 const T_of = (plan, now = NOW) => testTodayOf(plan, contextFor(plan, { now }), { planOf: (s) => build(s, now) });
 const SHARES = ALEX_NOVEMBER.total - ALEX_NOVEMBER.cash - ALEX_NOVEMBER.bonds - ALEX_NOVEMBER.diversifiers;   // £150,400
 const WHOLE = ALEX_NOVEMBER.total;                                                                               // £213,400
+const html = readFileSync('index.html', 'utf8');
 const pounds = (n) => '£' + Math.round(n).toLocaleString('en-GB');
 
 /** A month record as the Decision tool keeps it (7.15.0 on: by class, the way it was made on). */
@@ -225,5 +227,57 @@ describe('nothing stored moves', () => {
     expect(ENGINE_VERSION).toBe('6.43.0');
     expect(SCHEMA_VERSION).toBe(4);
     expect(pounds(WHOLE)).toBe('£213,400');
+  });
+});
+
+describe('7.35.0, the plan\'s side to the pound; History\'s surplus; the words for a record that keeps its gold and trend', () => {
+  it('the copy a test from today runs: its pots sum to the pension it starts on, the rounding in the largest pot', () => {
+    const s = { strategyId: 'pots-and-valves', equityMin: 1, bondMin: 1, cashTarget: 1, diversifierStart: 0, strategyParams: {} };
+    const c = trySettingsOf(s, { pot: 1000, isa: 0 });
+    expect(c.equityMin + c.bondMin + c.cashTarget).toBe(1000);
+    expect(c.strategyParams.sippTotal).toBe(1000);
+    const d = trySettingsOf({ ...s, equityMin: 5, bondMin: 3, cashTarget: 1, diversifierStart: 1 }, { pot: 213400, isa: 0 });
+    expect(d.equityMin + d.bondMin + d.cashTarget + d.diversifierStart).toBe(213400);
+    expect([d.bondMin, d.cashTarget, d.diversifierStart]).toEqual([64020, 21340, 21340]);
+  });
+
+  it('Alex\'s Review: the plan\'s side sums to £213,400, the pension its test starts on, in the table and the sentence', async () => {
+    for (const way of ['pots-and-valves', 'buckets-in-order']) {
+      const plan = alexPlan(way);
+      const T = T_of(plan);
+      const r = T.run;
+      expect(r.equityMin + r.bondMin + r.cashTarget + r.diversifierStart, way).toBe(WHOLE);
+      expect(T.held.V.plan.total).toBe(WHOLE);
+      const R = await reviewPage(plan, { now: NOW, mcRuns: MC, stride: STRIDE });
+      const tot = R.doc.querySelector('[data-rv="held"] tr.rv-total');
+      expect([...tot.querySelectorAll('td')].map((td) => td.textContent.trim())).toEqual(['Total', '£213,400', '£213,400']);
+      expect(R.text).toContain('Today your plan holds your pension as its own test reads it, £213,400, split into its pots');
+    }
+  }, 600_000);
+
+  it('History\'s surplus and its downloads read the whole pension through the one reader, never the stored total', () => {
+    const at = html.indexOf('<label>Surplus</label>');
+    expect(at).toBeGreaterThan(0);
+    const block = html.slice(at, at + 400);
+    expect(block).toContain('recordPensionOf(h) - (h.adjEquity || 0) - (h.adjBond || 0) - (h.adjCash || 0)');
+    expect(block).not.toContain('h.total');
+    expect(html).not.toMatch(/r0\(h\.total\)/);
+  });
+
+  it('the strip: a record that keeps its classes is never said not to keep the gold and trend; an older record says when it was made', () => {
+    const doc = { timing: { firstTaxYear: 2026, mode: 'retired' }, strategy: { id: 'pots-and-valves', r: { cones: { wealth: { p10: [200000, 190000], p50: [200000, 195000], p90: [200000, 205000] } } } },
+      pots: { sipp: 200000, isa: 0, gia: 0, allocation: { diversifierStart: 9000 } }, timeline: [{ y: 0, gross: 20000, sp: 0, other: 0, lumpIn: [] }, { y: 1, gross: 20000, sp: 0, other: 0, lumpIn: [] }] };
+    const today = new Date(2026, 10, 20, 12);
+    const old = whereAmI(doc, { today, history: [rec('2026-11', { equity: 150000, bond: 30000, cash: 12000, byClass: false })] });
+    expect(old.pot.missing).toEqual(['diversifiers']);
+    expect(whereAmIPotText(old.pot)).toContain('your monthly record was made before records kept their value');
+    expect(whereAmIPotText(old.pot)).not.toContain('the monthly record does not keep their value');
+    // a record that keeps its classes and held no gold and trend: nothing missing, no such words
+    const none = whereAmI(doc, { today, history: [rec('2026-11', { equity: 150000, bond: 30000, cash: 12000, other: 0 })] });
+    expect(none.pot.missing).toEqual([]);
+    expect(whereAmIPotText(none.pot)).not.toMatch(/record (was made before records kept|does not keep) their value/);
+    const own = whereAmI(doc, { today, history: [rec('2026-11', { equity: 150000, bond: 30000, cash: 12000, other: 9000 })] });
+    expect(own.pot.missing).toEqual([]);
+    expect(own.pot.pension).toBe(201000);
   });
 });

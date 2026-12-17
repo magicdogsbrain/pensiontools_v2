@@ -535,9 +535,9 @@ function potLikeTheBand(doc, { today, history, potsToday, holdings, held }) {
  * class where it holds them, and taxable account; the newest typed ISA) and What you hold (the plan's statement `held`, else
  * its saved list). ONE rule for every account: the newest dated figure wins. A tie of months goes to the record for the
  * pension and the taxable account, and to What you hold for the ISA; on a Pots & Valves plan holding diversifiers What you
- * hold wins a tie for the pension and the taxable account too. A record that keeps its gold and trend has them in its pension
- * (7.35.0: DrawingPot.recordPensionOf, `sleeveIn`); when a record that keeps none wins the pension, the diversifiers held are
- * added beside it with their own date. A figure the plan counts and nobody has given is listed in `missing`.
+ * hold wins a tie for the pension and the taxable account too. A record that keeps its classes keeps its gold and trend, in
+ * its pension (7.35.0: DrawingPot.recordPensionOf, `sleeveIn`); when a record made before records kept them wins the pension,
+ * the diversifiers held are added beside it with their own date. A figure the plan counts and nobody has given is listed in `missing`.
  * @returns {{ source: 'record'|'holdings'|null, asOf, at, pension, parts: [{ key, value, source, asOf }], missing, measure }}
  */
 export function potsAsRecorded(of, { today, history, holdings, held = undefined, more = [], recordsWrittenBy = null }) {
@@ -549,9 +549,9 @@ export function potsAsRecorded(of, { today, history, holdings, held = undefined,
   const missing = [], extra = [];
   const pen = newestPart(candidates, 'pension', recordTie);
   const source = pen ? pen.from : null, asOf = pen ? pen.asOf : null;
-  // a record that keeps its gold and trend has them in its pension already (`sleeveIn`); one that keeps none takes What you
-  // hold's beside it
-  if (pen && source === 'record' && diversifiers && !(pen.part && pen.part.sleeveIn > 0)) {
+  // a record that keeps its classes (7.15.0 on) keeps its gold and trend, in its pension already (`sleeveIn`, none when it
+  // held none); one made before records kept them takes What you hold's beside it
+  if (pen && source === 'record' && diversifiers && !(pen.part && (pen.part.sleeveIn > 0 || (pen.part.byClass && typeof pen.part.byClass === 'object')))) {
     const div = heldNow && heldNow.parts.diversifiers;
     if (!div) missing.push('diversifiers');
     else if (div.value > 0) extra.push({ key: 'diversifiers', value: div.value, source: 'holdings', asOf: div.asOf !== undefined ? div.asOf : heldNow.asOf });
@@ -664,7 +664,9 @@ function potReading(doc, wc, { today, history, potsToday, holdings, held, taxYea
     p10: r0(p10), p50: r0(p50), p90: r0(p90),
     verdict, band, flat: flatAll, atCost, isaLeftOut: P.measure.isaLeftOut, stale, ...(heldToPay && P.beyondGilts ? { beyondGilts: true } : {}),
     // a document that records what was held when it was locked: the plan was tested on that, not on its rungs held as bought
-    ...(heldToPay && doc.heldAtLock && typeof doc.heldAtLock === 'object' ? { heldAtLock: true } : {})
+    ...(heldToPay && doc.heldAtLock && typeof doc.heldAtLock === 'object' ? { heldAtLock: true } : {}),
+    // the document's pots said as "tested on" rather than "priced on" (testedNotPriced): the strip says them the same way
+    ...(testedNotPriced(doc) ? { tested: true } : {})
   };
 }
 

@@ -216,6 +216,63 @@ export const SCHEDULE_STAMP = Object.freeze([
   ['walk households-b.json ladder 0', 'ladder.month.record']
 ]);
 
+/** (item 4) A month recorded on a gilt ladder way keeps no pot move ("Move £… Bond→Equity"): the way never gives one. */
+export const NO_REBALANCE = 'a month on a gilt ladder way keeps no pot move: the way never gives one';
+/** The months recorded on a gilt ladder way whose record kept such a move: [plan, reading]. */
+export const NO_REBALANCE_RECORDS = Object.freeze([
+  ['corpus 01-fresh-default.json', 'ladder.month.record'],
+  ['corpus 02-pnv-draft.json', 'ladder.month.record'],
+  ['corpus 03-gilt-ladder-locked.json', 'own.month.record'],
+  ['corpus 07-pre-6.13-flat-params.json', 'own.month.record'],
+  ['corpus 07-pre-6.13-flat-params.json', 'ladder.month.record'],
+  ['corpus 08-dotted-keys.json', 'ladder.month.record'],
+  ['corpus 09-couple-a.json', 'ladder.month.record'],
+  ['corpus 10-couple-b.json', 'ladder.month.record'],
+  ['corpus 11-guest-demo.json', 'ladder.month.record'],
+  ['corpus 12-lumpy-db-gia.json', 'ladder.month.record'],
+  ['corpus 13-stopped-drawing-since.json', 'own.month.record'],
+  ['corpus 18-moved-to-new-plan-next.json', 'ladder.month.record'],
+  ['corpus 19-back-to-work-saving.json', 'ladder.month.record'],
+  ['corpus 20-locked-start-after-stop.json', 'own.month.record'],
+  ['stored linked-a.json', 'ladder.month.record'],
+  ['stored linked-b.json', 'ladder.month.record'],
+  ['stored locked-ladder-before-kept-yield.json', 'own.month.record'],
+  ['stored open-pots-and-valves.json', 'ladder.month.record'],
+  ['stored saved-list.json', 'ladder.month.record'],
+  ['stored successor.json', 'ladder.month.record'],
+  ['walk households-a.json apart 0', 'ladder.month.record'],
+  ['walk households-a.json apart 1', 'ladder.month.record'],
+  ['walk households-a.json bigsmall 0', 'ladder.month.record'],
+  ['walk households-a.json bigsmall 1', 'ladder.month.record'],
+  ['walk households-a.json finalsalary 0', 'ladder.month.record'],
+  ['walk households-a.json finalsalary 1', 'ladder.month.record'],
+  ['walk households-a.json home 0', 'ladder.month.record'],
+  ['walk households-a.json home 1', 'ladder.month.record'],
+  ['walk households-a.json locked 0', 'own.month.record'],
+  ['walk households-a.json locked 1', 'ladder.month.record'],
+  ['walk households-a.json same 0', 'ladder.month.record'],
+  ['walk households-a.json same 1', 'ladder.month.record'],
+  ['walk households-a.json single 0', 'ladder.month.record'],
+  ['walk households-a.json unmarried 0', 'ladder.month.record'],
+  ['walk households-a.json unmarried 1', 'ladder.month.record'],
+  ['walk households-b.json apart 0', 'ladder.month.record'],
+  ['walk households-b.json apart 1', 'ladder.month.record'],
+  ['walk households-b.json ladder 0', 'ladder.month.record'],
+  ['walk households-b.json ladder 1', 'own.month.record'],
+  ['walk households-b.json large 0', 'ladder.month.record'],
+  ['walk households-b.json large 1', 'ladder.month.record'],
+  ['walk households-b.json oneDrawing 0', 'ladder.month.record'],
+  ['walk households-b.json oneDrawing 1', 'ladder.month.record'],
+  ['walk households-b.json sameYear 0', 'ladder.month.record'],
+  ['walk households-b.json sameYear 1', 'ladder.month.record'],
+  ['walk households-b.json single 0', 'ladder.month.record'],
+  ['walk households-b.json small 0', 'ladder.month.record'],
+  ['walk households-b.json small 1', 'ladder.month.record'],
+  ['walk savers.json ahead 0', 'ladder.month.record'],
+  ['walk savers.json large3 0', 'ladder.month.record'],
+  ['walk savers.json onCourse 0', 'ladder.month.record']
+]);
+
 /** Adds `why` to each plan's readings `keys` in `moved` ({ name: { key: why } }), joined to any reason already named. */
 export function nameMoves(moved, why, keys, names) {
   for (const n of names) {

@@ -23,8 +23,12 @@ export function moveOfAlert(a) {
   return null;
 }
 
-export function recordMovesOf(record) {
-  if (!record || record.contract === true || typeof record.rebal !== 'string' || !record.rebal.trim()) return [];
+export function recordMovesOf(record, { contract = null } = {}) {
+  // a month paid by contract (a gilt ladder) has no pot moves: the record's flag, or for a record kept before the flag (6.4.2)
+  // the caller's reading of the plan's way (`contract`). A ladder month kept before this may still carry the pot rule's
+  // words (F1b): they are never said
+  const byContract = record && (record.contract != null ? record.contract === true : contract === true);
+  if (!record || byContract || typeof record.rebal !== 'string' || !record.rebal.trim()) return [];
   return record.rebal.split(';').map((m) => moveOfAlert({ type: 'rebalance', message: m.trim() })).filter((m) => m && m.slots.amount);
 }
 

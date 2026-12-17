@@ -11790,7 +11790,7 @@
         ${(() => {
           // what the plan's rule did that month, read as the live month reads it (services/PlanRuleWords.js; step F5, D17, R4):
           // the rule's words with the record's month, never the order kept when it was saved
-          const moves = recordMovesOf(h).filter((m) => RECORD_MOVE_WORDS[m.id]);
+          const moves = recordMovesOf(h, { contract }).filter((m) => RECORD_MOVE_WORDS[m.id]);   // (F1b) a ladder month says no pot move, flagged or not
           return moves.length ? '<div class="history-detail-card" id="historyRuleMoves"><h3>' + budEsc(RECORD_MOVE_WORDS.title.replace('{month}', formatHistoryTabDate(h.date))) + '</h3>' + moves.map((m) => '<p style="margin:4px 0;">' + budEsc(RECORD_MOVE_WORDS[m.id]) + '</p>').join('') + '</div>' : '';
         })()}
         <!-- What this month recorded -->

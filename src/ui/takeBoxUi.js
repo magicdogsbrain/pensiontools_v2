@@ -2,7 +2,7 @@
  * The form and what you take, on the page (lifted out of index.html's inline script): what is taken this tax year by the one
  * reader (src/reading/takeFromPension.js takeOfYear) on the one test's run from today, the box on This period
  * (src/ui/takeBox.js), "from now on" after a save, a take kept since the plan document was written, and "What you hold, year by
- * year" for the plan document. `d`: { getActiveScenarioAsync, getStressSettingsAsync, oneTestFor, todayOf, dayKeyOf,
+ * year" for the plan document. `d`: { getActiveScenarioAsync, oneTestFor, todayOf, dayKeyOf,
  * saveActiveTakingNow, showToast, heldYearsOf, strategyPlanFor }.
  */
 import { takeOfYear, takeLeadWords } from '../reading/takeFromPension.js';
@@ -64,10 +64,10 @@ export function installTakeBox(win, doc, d) {
   async function takeSinceNow(pdoc) {
     try { const sc = await d.getActiveScenarioAsync(); const t = sc ? takeOfYear({ plan: sc, today: d.dayKeyOf(d.todayOf()) }) : null; return t && t.from === 'kept' ? takeSinceHtml(pdoc, t.kept) : ''; } catch { return ''; }
   }
-  /** "What you hold, year by year" for the plan document: the one test's run on what is held, as Moving reads it. */
-  async function heldYearsNow() {
+  /** "What you hold, year by year" for the plan document: the one test's run on what is held (`settings` the plan's), as Moving reads it. */
+  async function heldYearsNow(settings) {
     try {
-      const one = await d.oneTestFor(await d.getStressSettingsAsync());
+      const one = await d.oneTestFor(settings);
       return one && one.today && one.today.held && one.r && one.r.asHeld ? d.heldYearsOf({ plan: await d.getActiveScenarioAsync().catch(() => null), T: one.today, planOf: d.strategyPlanFor, r: one.r }) : null;
     } catch { return null; }
   }

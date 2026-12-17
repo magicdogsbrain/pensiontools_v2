@@ -237,7 +237,8 @@ describe('new locks (plan document version 3): the saving path on V7\'s saving-y
     expect(t).toMatch(/Pension \(middle\)ISA \(middle\)/);
     expect(t).toMatch(/The ISA grows mostly as cash/);
     expect(t).toMatch(/Drawn on 200 possible futures/);
-    expect(t).toMatch(/The plan was priced on pots at 60 of £603,941 and ISA £54,126 \(the Timing block, in today's money\)\. On the futures this path was drawn on, the middle pot at 60 is £/);
+    // (Pots & Valves holds pots, not a ladder: nothing is priced on it, so the plan was tested on them)
+    expect(t).toMatch(/The plan was tested on pots at 60 of £603,941 and ISA £54,126 \(the Timing block, in today's money\)\. On the futures this path was drawn on, the middle pot at 60 is £/);
     expect(t).toMatch(/After fund and platform charges of 0\.5% a year/);
     expect(t).toMatch(/How the ISA and savings growmostly cash/);
   });

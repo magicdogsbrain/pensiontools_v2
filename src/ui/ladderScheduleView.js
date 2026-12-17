@@ -8,6 +8,7 @@
  *   ladderScheduleHtml(plan, { yields, ... })      the table for a built ladder
  *   exampleScheduleHtml(rows, { y, caption })      a bought way's rungs (k years away), costed at the plan's yield
  *   yieldLineHtml(yields)                          the one line that says which yield and where it came from
+ *   ladderCostedWords(yields)                      the strategy card's line on how rungs are costed (plain text)
  */
 import { scheduleCost, yieldWords, RUNG_KIND_WORDS, GILTS_IN_ISSUE_URL, LADDER_YIELD_ASSUMPTION, rungKeyOf } from '../services/LadderYield.js';
 
@@ -23,6 +24,16 @@ export function yieldFromWords(yields) {
   if (y.realFrom === 'cost') return 'the yield that keeps your ladder’s cost where it was on the last gilt prices we used, not what gilts pay today';
   if (y.realFrom === 'plan') return 'your plan’s own';
   return 'our assumption, set by hand on ' + dayWords(LADDER_YIELD_ASSUMPTION.asOf) + ' from the Bank of England’s published yield curves';
+}
+
+/**
+ * The strategy card's line on how a ladder's rungs are costed, as its schedule costs them: at one yield for every year (no
+ * curve), the plan's, and where that yield came from. Plain text.
+ */
+export function ladderCostedWords(yields) {
+  const y = yields || {};
+  if (!(typeof y.real === 'number' && Number.isFinite(y.real))) return 'Ladder rungs are costed at one yield for every year.';
+  return 'Ladder rungs are costed at one yield for every year, ' + yieldWords(y.real, 2) + ' a year above inflation (' + yieldFromWords(y) + ').';
 }
 
 /** "Priced at 2.0% a year above inflation (our assumption, set by hand on …)." */
@@ -54,16 +65,17 @@ const paidByWords = (r) => r.kind === 'cash' ? 'Cash set aside'
 
 /**
  * The table for a built ladder. `yields` is the plan's (LadderYield.ladderYieldsOf); a ladder built from one yield is also
- * costed at half a point lower and higher. A ladder locked before 7.15.0 shows its years and costs as locked.
+ * costed at half a point lower and higher. A ladder locked before 7.15.0 shows its years and costs as locked. `on`: the day
+ * the costs were worked out, in words, on a page read later (a plan document): its cost is said on that day, never "today".
  */
-export function ladderScheduleHtml(plan, { yields = null, title = 'Your ladder, year by year', lockedNote = '' } = {}) {
+export function ladderScheduleHtml(plan, { yields = null, title = 'Your ladder, year by year', lockedNote = '', on = '' } = {}) {
   const rows = ladderRowsOfPlan(plan);
   if (!rows.length) return '';
   const fromYield = plan && Number.isFinite(+plan.realYield);
   const y = fromYield ? +plan.realYield : null;
   let h = '<div class="section-title" style="font-size:13px;margin-top:10px;">' + esc(title) + '</div>';
   if (lockedNote) h += '<p class="hint">' + lockedNote + '</p>';
-  h += '<div class="table-scroll-container"><table><thead><tr><th>Tax year</th><th>Age</th><th>From the pot <span class="hint">(today’s money)</span></th><th>Paid by</th><th>Cost today</th></tr></thead><tbody>';
+  h += '<div class="table-scroll-container"><table><thead><tr><th>Tax year</th><th>Age</th><th>From the pot <span class="hint">(today’s money)</span></th><th>Paid by</th><th>' + (on ? 'Cost on ' + esc(on) : 'Cost today') + '</th></tr></thead><tbody>';
   for (const r of rows) {
     h += '<tr><td>' + ty(r.Y) + '</td><td>' + esc(r.age) + '</td><td>' + gbp(r.need) + (r.gross - r.need > 1 ? ' <span class="hint">+ State Pension ' + gbp(r.gross - r.need) + '</span>' : '') + '</td><td>' + paidByWords(r) + '</td><td>' + gbp(r.cost) + '</td></tr>';
   }
@@ -72,7 +84,7 @@ export function ladderScheduleHtml(plan, { yields = null, title = 'Your ladder, 
   const sum = rows.reduce((t, r) => t + r.cost, 0);
   const priced = plan && Number.isFinite(+plan.total) && +plan.total > 0 ? +plan.total : sum;
   if (Math.abs(priced - sum) >= 1) h += '<tr data-row="priceRest"><td colspan="4">Also in the price, not tied to one year</td><td>' + gbp(priced - sum) + '</td></tr>';
-  h += '<tr><td colspan="4"><strong>Total today</strong></td><td><strong>' + gbp(priced) + '</strong></td></tr></tbody></table></div>';
+  h += '<tr><td colspan="4"><strong>' + (on ? 'Total on ' + esc(on) : 'Total today') + '</strong></td><td><strong>' + gbp(priced) + '</strong></td></tr></tbody></table></div>';
   if (fromYield) {
     // the same rungs at half a point either side: each rung's years away read back from its cost at the plan's yield
     const at = (y2) => rows.reduce((t, r) => {

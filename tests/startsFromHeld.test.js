@@ -135,7 +135,7 @@ describe('one figure on every reader of the plan not locked', () => {
     expect(personProfile(ss, { now: NOW }).pot).toBe(412000);
     expect(reviewBaseOf(plan, ctx, { settings: s }).figures).toMatchObject({ from: 'held', total: 437000 });
   });
-  it('the lock\'s run, its fit and its document: priced on £412,000 from the November record; the lock writes the pots down', () => {
+  it('the lock\'s run, its fit and its document: tested on £412,000 from the November record; the lock writes the pots down', () => {
     const run = at(NOW, () => runForDocument(plan, { today: TODAY }));
     expect(Math.round(run.p.pot)).toBe(412000);
     expect(lockFitOf(run)).toBeNull();
@@ -154,10 +154,11 @@ describe('one figure on every reader of the plan not locked', () => {
     expect(locked.potsFrom).toBeUndefined();   // a locked plan reads its own pots, written with the lock
     expect(locked.potsAsOf).toEqual({ elapsedYears: 0, monthsIntoYear: 8 });   // locked in its year 0: run from the lock's month, as every such lock is (PlanFromToday.lockedPotsAsOf)
     const doc = text(planDocumentHtml(P.patch.planDocument));
-    expect(doc).toContain('Priced on £412,000, from your record for November 2026.');
-    // the Review of the locked plan, no month recorded yet: the figures it was priced on, where they came from
+    // (Pots & Valves holds pots, not a ladder: nothing is priced on it, so the plan was tested on them)
+    expect(doc).toContain('Tested on £412,000, from your record for November 2026.');
+    // the Review of the locked plan, no month recorded yet: the figures it was tested on, where they came from
     const ctx = contextFor(after, { now: NOW, plans: [after] });
-    expect(figuresLead(reviewBaseOf(after, ctx, { settings: lastsInputOf(after, ctx).settings }))).toBe('There are no records yet, so these are the figures the plan was priced on, from your record for November 2026: £437,000 in all.');
+    expect(figuresLead(reviewBaseOf(after, ctx, { settings: lastsInputOf(after, ctx).settings }))).toBe('There are no records yet, so these are the figures the plan was tested on, from your record for November 2026: £437,000 in all.');
   });
   it('the Review\'s chance from today equals the Stress tester\'s on the same day (the same futures, the same pots)', () => {
     const ctx = contextFor(plan, { now: NOW, plans: [plan] });

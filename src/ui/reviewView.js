@@ -72,7 +72,7 @@ export function figuresLead(rv) {
   if (F.from === 'held') { const w = potsFromWords(F.held, { now: dateOfDay(rv.today) }); return 'Your figures are what you hold, ' + w.said + ': ' + total + ' in all.' + (w.line ? ' ' + w.line : ''); }
   const why = PLAN_FIGURES_WHY[F.why] || PLAN_FIGURES_WHY[rv.hasRecords ? 'noPots' : 'none'];
   // (7.26.0) a locked plan still on the pots it was priced on, which its document dates: said where they came from
-  if (F.priced) return why + ', so these are the figures the plan was priced on, ' + potsFromWords(F.priced, { now: dateOfDay(rv.today) }).said + ': ' + total + ' in all.';
+  if (F.priced) return why + ', so these are the figures the plan was ' + (F.priced.tested ? 'tested' : 'priced') + ' on, ' + potsFromWords(F.priced, { now: dateOfDay(rv.today) }).said + ': ' + total + ' in all.';
   return why + ', so these are the plan\'s own starting figures: ' + total + ' in all.';
 }
 

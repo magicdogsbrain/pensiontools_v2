@@ -34,6 +34,7 @@ import { monthsOf } from '../services/PaidYear.js';
 import { cadenceOf } from '../services/DrawCadence.js';
 import { isLockedSettings } from '../services/LockedPlanGuard.js';
 import { dayText, monthText } from './format.js';
+import { testedNotPriced } from '../services/PlanDocument.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const pad = (n) => String(n).padStart(2, '0');
@@ -88,7 +89,8 @@ export function pricedWords(doc) {
   const ty = taxYearText(+P.taxYear);
   const after = yearsAfterWords(Math.round(+P.yearsAfter || 0));
   // a document that records what was held (src/reading/heldAtLock.js): tested on that day, never bought or priced as bought then
-  const verb = doc.heldAtLock && typeof doc.heldAtLock === 'object' ? 'Tested on ' : 'Priced on ';
+  // (and a way that holds no ladder: nothing is priced on pots; services/PlanDocument.js testedNotPriced)
+  const verb = testedNotPriced(doc) ? 'Tested on ' : 'Priced on ';
   if (P.from === lockMonthOf(P)) return verb + dayText(P.on) + ' for ' + paymentsWords(P) + ' left in ' + ty + ' and ' + after + '.';
   // the pots it was priced on belong to an earlier month (a month's record, or what was said held, before the lock's month)
   return verb + dayText(P.on) + ', from ' + monthText(P.from) + ': ' + paymentsWords(P) + ' of ' + ty + (+P.months < 12 ? ' from then' : '') + ' and ' + after + '.';

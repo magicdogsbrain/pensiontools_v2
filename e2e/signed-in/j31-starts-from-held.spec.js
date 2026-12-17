@@ -7,7 +7,7 @@
  *   - the Review: "Your figures are what you hold, from your record for November 2026: £437,000 in all.", its test runs on
  *     them, and it never says the plan's own starting figures;
  *   - the Stress tester's starting balances are the same pots (£288,400 · £82,400 · £41,200), with where they came from;
- *   - "Lock plan & create the plan document": the document says "Priced on £412,000, from your record for November 2026."
+ *   - "Lock plan & create the plan document": the document says "Tested on £412,000, from your record for November 2026."
  *     and the plan stored in the account carries those pots, and where they came from, in its document.
  */
 import { readFileSync } from 'node:fs';
@@ -60,7 +60,7 @@ test('a plan that has stopped and is not locked: the Review, the Stress tester a
   await page.locator('#ssLockBtn').click();
   await page.getByRole('button', { name: 'Lock the plan', exact: true }).click();
   await expect(page.locator('.pd-where')).toBeVisible({ timeout: 90_000 });
-  await expect(page.locator('[data-priced-from]')).toHaveText('Priced on £412,000, from your record for November 2026.');
+  await expect(page.locator('[data-priced-from]')).toHaveText('Tested on £412,000, from your record for November 2026.');   // Pots & Valves: nothing is priced on pots
   await expect.poll(async () => { const p = (await plansOf(uid)).find((x) => x.id === alex().id); return p && p.planDocument && p.planDocument.pots; }, { timeout: 30_000 })
     .toMatchObject({ sipp: 412000, isa: 25000, from: 'saving', asOf: '2026-11' });
   const stored = (await plansOf(uid)).find((x) => x.id === alex().id);

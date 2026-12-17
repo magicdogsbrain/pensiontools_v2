@@ -16,6 +16,6 @@ describe('the rotation page on a locked plan', () => {
   });
   it('then its result card points to the plan document instead of printing a priced sheet', () => {
     expect(page).toMatch(/strategyResultCard\(r, p, \{ title: '5 · The honest numbers', docSheet: !!docOwn \}\)/);
-    expect(html).toMatch(/giltOrderSheetHtml\(r\.plan, \{ p, locked: !!opts\.docSheet \}\)/);
+    expect(html).toMatch(/giltOrderSheetHtml\(r\.plan, \{ p, locked: !!opts\.docSheet, on: opts\.on \|\| '' \}\)/);   // (`on`: a plan document names the day its costs were worked out)
   });
 });

@@ -28,6 +28,13 @@ import { enginePlanOf } from '../src/reading/gather.js';
 import { stressTestStrategy } from '../src/strategies/stressTest.js';
 import { fromHereOf, fromHereSettingsOf } from '../src/services/FromHere.js';
 import { runStressRow } from '../src/answers/plan/stressPanelRun.js';
+import { prescribedOf } from '../src/ui/heldTest.js';
+import { alexPlan, alexWithNovember } from './helpers/alexPots.js';
+import { JO_OPEN } from './helpers/joOneAnswer.js';
+import { heldAtLockOf } from '../src/reading/heldAtLock.js';
+import { whereAmI } from '../src/services/PlanDocument.js';
+import { whereAmIHtml } from '../src/ui/components/PlanDocumentView.js';
+import { planFor } from '../src/answers/plan/lastsRun.js';
 import { countSentenceOf } from '../src/ui/fromHereView.js';
 import { planDocumentHtml } from '../src/ui/components/PlanDocumentView.js';
 import { heldCountSentence, planCountSentence, heldShareSentence, heldCardWords, heldGuaranteeSaid, heldUnaffordableWords } from '../src/ui/heldAtLockView.js';
@@ -43,13 +50,31 @@ const LEE_UNLOCK = new Date(2026, 11, 11, 9, 0, 0);
 const text = (html) => String(html || '').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, '\'').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
 const dayOf = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 
+/**
+ * The Review's row "If you held what your plan holds", as src/ui/reviewUi.js runHeld runs it: the page's copy with nothing held
+ * said; when that gives no count (a ladder that day's pots cannot buy), the plan's holdings exactly as it sets them out, read
+ * from the page's own run on what is held (src/ui/heldTest.js prescribedOf).
+ */
+function reviewPlanRow(T, now) {
+  const p = enginePlanOf({ settings: T.run, now: now.toISOString() });
+  const sid = T.run.strategyId;
+  const plain = fromHereOf(stressTestStrategy(sid, p), p);
+  if (plain) return plain;
+  const own = stressTestStrategy(sid, { ...p, held: T.held.held });
+  return fromHereOf(stressTestStrategy(sid, { ...p, held: prescribedOf(own, p) }), p);
+}
+const sameCount = (doc, row) => {
+  expect(row).toBeTruthy();
+  for (const k of ['futures', 'full', 'short', 'chance', 'years', 'endAge']) expect(doc[k], k).toBe(row[k]);
+};
+
 /** What the pages give on the day: the Review's run and From here's (the box as filled), on what is held; the Stress tester's As planned. */
 function pages(plan, now) {
   return at(now, () => {
     const T = testTodayOf(plan, contextFor(plan, { now }));
     const run = (s) => { const p = enginePlanOf({ settings: s, now: now.toISOString() }); return fromHereOf(stressTestStrategy(s.strategyId, { ...p, held: T.held.held }), p); };
     const st = runStressRow(plan, { today: dayOf(now), row: 'asPlanned', fromToday: true, weighted: false });
-    return { T, review: run(T.run), fromHere: run(fromHereSettingsOf(T.base, T.box)), stress: st.a };
+    return { T, review: run(T.run), reviewPlan: reviewPlanRow(T, now), fromHere: run(fromHereSettingsOf(T.base, T.box)), stress: st.a };
   });
 }
 
@@ -99,6 +124,16 @@ describe('(a) Lee locks again on the day: the document leads with the count ever
     // the Review's "When the plan was locked" row reads the same count
     expect(atLockOf(DOC)).toEqual({ chance: B.result.chance, on: '2026-12-11', one: false });
   });
+  it('the document\'s second count is the Review\'s row "If you held what your plan holds", before the lock and after it', () => {
+    // his plan's ladder costs more than his pension at its yield: the Review counts the plan's holdings as it sets them out
+    expect(B.planAs).toBe('prescribed');
+    for (const P of [BEFORE, AFTER]) sameCount(B.planResult, P.reviewPlan);
+    // nothing held moves with markets, so every future is the same: one future, paid in full or not
+    expect(BEFORE.reviewPlan.futures).toBe(1);
+    expect(planCountSentence(DOC)).toBe('If you held what your plan holds, nothing would move with markets, so all 1,000 futures would be the same: the plan would pay in full for all 29 years, to age 92'
+      + '; holding all of your plan’s ladder would take about £' + B.ladder.toHoldAll.toLocaleString('en-GB') + ' more in gilts than you held, at the day’s gilt prices.');
+    expect(planCountSentence(DOC)).not.toMatch(/could not be run/);
+  });
   it('the document says the held count first, in the pages\' own words, then the count if you held what your plan holds', () => {
     const h = text(planDocumentHtml(DOC, {}));
     const held = heldCountSentence(DOC), plan = planCountSentence(DOC);
@@ -147,8 +182,10 @@ describe('(a) Lee, holding his plan\'s ladder: both counts are counts', () => {
     expect(DOC.heldAtLock.ladder.share).toBe(1);
     expect(DOC.heldAtLock.planResult).toMatchObject({ futures: 1, short: 0 });
     expect(heldCountSentence(DOC)).toBe('Tested on what you held on 11 December 2026, to age 92: of 1,000 futures, every one pays in full for all 29 years.');
-    expect(planCountSentence(DOC)).toBe('If you held what your plan holds, the plan would pay in full for all 29 years, to age 92.');
+    expect(planCountSentence(DOC)).toBe('If you held what your plan holds, nothing would move with markets, so all 1,000 futures would be the same: the plan would pay in full for all 29 years, to age 92.');
     expect(heldShareSentence(DOC)).toBe('That is all of your plan’s ladder.');
+    expect(DOC.heldAtLock.planAs).toBe('plan');
+    sameCount(DOC.heldAtLock.planResult, pages(L.plan, LEE_DAY).reviewPlan);
   });
 });
 
@@ -168,7 +205,10 @@ describe('(b) Kim holds the ladder, but gilt prices have fallen since her first 
     expect(DOC.heldAtLock.result).toMatchObject({ futures: 1, short: 0 });
     expect(heldShareSentence(DOC)).toBe('That is all of your plan’s ladder.');
     expect(lockedShortOf(DOC)).toBeNull();   // no "locked when its gilt ladder cost more than its pots"
-    expect(planCountSentence(DOC)).toMatch(/^If you held what your plan holds: at your plan’s yield its ladder costs £[\d,]+, £[\d,]+ more than the £520,000 it was tested on/);
+    // the Review's row: her plan's holdings as it sets them out (its ladder costs more than her pension at its yield)
+    expect(DOC.heldAtLock.planAs).toBe('prescribed');
+    sameCount(DOC.heldAtLock.planResult, pages(R.plan, KIM_LOCK).reviewPlan);
+    expect(planCountSentence(DOC)).toMatch(/^If you held what your plan holds, the plan would pay in full for all 28 years, to age 92; at your plan’s yield its ladder costs £[\d,]+, £[\d,]+ more than the £520,000 it was tested on; you held all of it, at the day’s gilt prices\.$/);
     expect(heldUnaffordableWords(DOC.strategy.r)).not.toMatch(/Trim|lower the floor/);
     const h = text(planDocumentHtml(DOC, {}));
     expect(h).not.toMatch(/cost .* more than its pots/);
@@ -196,6 +236,8 @@ describe('(c) Lee\'s November record holds no gilts at all', () => {
     expect(h).toContain(heldShareSentence(DOC));
     expect(h).toContain(heldCountSentence(DOC));
     expect(h).toContain(planCountSentence(DOC));
+    expect(planCountSentence(DOC)).toMatch(/; holding all of your plan’s ladder would take about £[\d,]+ more in gilts than you held, at the day’s gilt prices\.$/);
+    sameCount(DOC.heldAtLock.planResult, pages(L.plan, LEE_DAY).reviewPlan);
     expect(DOC.heldAtLock.result.short).toBeGreaterThan(0);
     expect(saysBought(h)).toBe(false);
   });
@@ -261,5 +303,69 @@ describe('(f) the document holds plain data; reading it saves nothing', () => {
     atLockOf(DOC);
     pages(L.plan, LEE_DAY);
     expect(JSON.stringify(L.plan)).toBe(before);
+  });
+});
+
+describe('(g) Pots & Valves and Buckets in order: no ladder is spoken of', () => {
+  for (const way of ['pots-and-valves', 'buckets-in-order']) {
+    // Alex (tests/helpers/alexPots.js): locked in September, November recorded far from the plan's pots
+    const LOCKED = alexPlan(way);
+    const un = new Date(JO_OPEN.getTime() - 3600e3);
+    const PLAN = asRead(applyPatch(LOCKED, at(un, () => unlockPatch(LOCKED, { now: un })).patch), JO_OPEN);
+    it(way + ': not locked, the test today starts from what is held already, so the lock records no block; its pots are "tested on"', () => {
+      const T = at(JO_OPEN, () => testTodayOf(PLAN, contextFor(PLAN, { now: JO_OPEN })));
+      expect(T.drawing).toBe(true);
+      expect(T.held).toBeNull();
+      const R = lockKim(PLAN, JO_OPEN);
+      expect(R.P.ok).toBe(true);
+      expect(R.run.heldAtLock).toBeUndefined();
+      const h = text(planDocumentHtml(R.plan.planDocument, {}));
+      expect(pricedWords(R.plan.planDocument)).toMatch(/^Tested on 11 December 2026/);
+      expect(h).toContain('Pots the plan was tested on');
+      expect(h).not.toMatch(/Priced on|priced on|shopping list/);
+    });
+    it(way + ': a block made from a pot way\'s reading (as the locked plan is tested) has no ladder, and its words speak of none', () => {
+      const T = at(JO_OPEN, () => testTodayOf(LOCKED, contextFor(LOCKED, { now: JO_OPEN })));
+      expect(T.held && T.held.said).toContain('potsAsHeld');
+      expect(T.held.ladderShare == null && T.held.gilts == null).toBe(true);
+      const B = at(JO_OPEN, () => {
+        const p = planFor(T.settings, JO_OPEN);
+        return heldAtLockOf({ held: T.held, heldRun: { p, r: stressTestStrategy(way, { ...p, held: T.held.held }) }, planRun: { p, r: stressTestStrategy(way, p) }, on: '2026-12-11' });
+      });
+      expect(B.ladder).toBeNull();
+      expect(B.planAs).toBe('plan');
+      const DOC = { ...LOCKED.planDocument, heldAtLock: B };
+      expect(heldShareSentence(DOC)).toBe('');
+      const words = [heldCountSentence(DOC), planCountSentence(DOC)].join(' ');
+      expect(words).toMatch(/^Tested on what you held on 11 December 2026/);
+      expect(words).not.toMatch(/ladder|rung|gilt/i);
+      const h = planDocumentHtml(DOC, {});
+      const s2 = text(h.slice(h.indexOf('2. Strategy'), h.indexOf('4. Assumptions')));
+      expect(s2).not.toMatch(/ladder|rung/i);
+      expect(s2).toContain('Pots the plan was tested on');
+    });
+  }
+});
+
+describe('(h) the "where you are" strip on a document that records what was held', () => {
+  // (a plan whose ladder its pots can buy at its yield: the strip reads a pot against the document's line only then)
+  const PLAN = leeUnlocked(133500);
+  const L = lockKim(PLAN, LEE_DAY);
+  // the pots as the strip is handed them (a figure already made like the band): £150,000, a month after the lock
+  const later = new Date(2027, 0, 11, 12, 0, 0);
+  it('says what the plan\'s ladder would pay and that the plan was tested on what was held; nothing bought', () => {
+    const W = whereAmI(L.plan.planDocument, { today: later, potsToday: 150000 });
+    expect(W.pot.verdict).toBe('gilts-held-to-pay');
+    expect(W.pot.heldAtLock).toBe(true);
+    const t = text(whereAmIHtml(W));
+    expect(t).toContain('the plan expects by then if you held its ladder in full: each of its rungs would pay the year it is for. The plan was tested on what you held when it was locked, which need not be its rungs, and your figure is what you hold at today\'s prices, so the gap between the two is not read as ahead or behind.');
+    expect(t).not.toMatch(/bought/);
+  });
+  it('a document without the block reads the strip as before', () => {
+    // Lee as locked in September (tests/helpers/leeHeld.js): his document has no block
+    const W = whereAmI(leePlan().planDocument, { today: later, potsToday: 150000 });
+    expect(W.pot.verdict).toBe('gilts-held-to-pay');
+    expect(W.pot.heldAtLock).toBeUndefined();
+    expect(text(whereAmIHtml(W))).toMatch(/the rungs still pay what they were bought to pay|it is not the plan.s gilts and cash alone/);
   });
 });

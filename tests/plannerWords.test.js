@@ -79,7 +79,8 @@ describe('the State Pension the plan assumes when none was entered', () => {
     expect(html).toContain("return assumedStatePensionAlertHtml(opts.p) + ladderScheduleHtml(plan, {");
     // retaken in 7.12.0: both callers still hand the sheet the plan; they also say when it is the locked ladder (no fresh sheet)
     // (7.13.0: the strategy's own schedule or sheet is gathered as `extras` and placed after the charts)
-    expect(html).toContain("extras += giltOrderSheetHtml(r.plan, { p, locked: !!opts.docSheet });");
+    // (`on`: a plan document names the day its ladder's costs were worked out, never "today")
+    expect(html).toContain("extras += giltOrderSheetHtml(r.plan, { p, locked: !!opts.docSheet, on: opts.on || '' });");
     expect(html).toContain("+ lockedNote + giltOrderSheetHtml(plan, { p, locked: fromDoc })");
   });
 });

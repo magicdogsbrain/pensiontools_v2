@@ -20,6 +20,7 @@ import { RULES, WEIGHT_ONE, LEVEL_FAILS20, levelOf, verdictAtLevel } from '../an
 import { planToAgeOf } from './AgeConvention.js';
 import { spRateIn } from './PaidYear.js';
 import { chanceWords, fixedAgeWords, failTwentiethsWords } from '../answers/shared/format.js';
+import { closedShortYearsOf } from './PensionLock.js';
 
 const RULES_MAX_DRAW_YEARS = RULES.maxDrawYears;
 
@@ -212,8 +213,8 @@ export function boldConsequenceOf(a) {
  *   level        the level the plan is judged at ('careful' | 'balanced' | 'bold')
  *   weighted     the chance weighted by how long people live (0–1), from the run that follows each future on to the
  *                weighting age (`rW`, the plan's own run `r` when it already runs that far): each future that failed counts
- *                by the chance someone is still alive at the start of the year it first failed (headYearsOf: the year before
- *                the closed years' cut; a failed future with no year counts at its run's last year), given alive at
+ *                by the chance someone is still alive at the start of the year it first failed (headYearsOf; a failed future
+ *                with no year counts at its run's last year), given alive at
  *                the drawing start. Null — the fixed-age line leads, with its age — when life.reason says so ('couple',
  *                'linked', 'durationShaped') or the result is a stored one with no figure of its own ('stored')
  *   sumW, n      the whole-number weighted failures and the futures they are out of (rules.js passes reads them)
@@ -260,7 +261,10 @@ export function weightedPartOf(r, p, a, { life, rW = null, wYears = null, level 
   else verdict = fails <= Math.floor((t * nCount) / 20) ? 'yes' : fails <= Math.floor(((t + 1) * nCount) / 20) ? 'close' : 'no';
   // the middle age the money ran out at, in the futures that ran out (to the weighting age), and what comes in anyway then
   let floor = null;
-  if (lost && lost.some((x) => x === false)) {
+  // (7.39.0) a plan whose years before the pension opens are short falls short there, with its pension still to open: no line
+  // of what comes in anyway "if the money ran out" (stressTest closedYearsCount `afterOpen`)
+  const closedShort = !!(run && run.futuresMc && Array.isArray(run.futuresMc.afterOpen));
+  if (lost && lost.some((x) => x === false) && !closedShort) {
     const ys = []; lost.forEach((x, i) => { if (x === false) ys.push(head && isNum(head[i]) ? head[i] : lastYear); });
     ys.sort((x, y) => x - y);
     const mid = ys[Math.floor((ys.length - 1) / 2)];
@@ -293,8 +297,8 @@ export function weightedPartOf(r, p, a, { life, rW = null, wYears = null, level 
  *              what it left unpaid (futuresMc.unpaid) is read as it says; else from the year each failed, the need less the
  *              State Pension and other income, the first year whole; Pots & Valves and Buckets with cuts on add each
  *              future's income cut (futuresMc.cutReal, a row's run)
- *   closedYear { year, taxYear } when the pension's closed years leave a year unpaid in every future (a bought strategy:
- *              stressTest closedYearsCut) — said on its own line, never as the worst
+ *   closedYear { year, taxYear } when the pension's closed years leave a year unpaid in every future (stressTest
+ *              closedYearsCount, every way since 7.39.0) — the year every future first falls short, said on its own line
  * With nothing failing: { when: null, howLong: null, howMuch: 1 }.
  * @param {object} r   the plan's run; @param {object} p   its plan; @param {object} a   oneAnswer(r, p, …)
  * @param {{ rW?: object, wYears?: number }} o   weightedOptsOf's
@@ -329,6 +333,12 @@ export function planShortfallOf(r, p, a, { rW = null, wYears = null } = {}) {
   const failed = [];
   own.forEach((x, i) => { if (x === false) failed.push({ i, fy: ownHead && isNum(ownHead[i]) ? Math.max(0, Math.min(N - 1, ownHead[i])) : N - 1 }); });
   if (!failed.length) return { ...none, when };
+  // (7.39.0) years before the pension opens that are short (stressTest closedYearsCount): those years are not paid in full in
+  // any future, and each future is then read from its own test once the pension has opened (`afterOpen`: the year it falls
+  // short then, or null where it pays to the end)
+  const f0 = r.futuresMc || {};
+  const after = Array.isArray(f0.afterOpen) ? f0.afterOpen : null;
+  const closedYs = after ? new Set(closedShortYearsOf(p && p.pensionLock).map((x) => x.y)) : null;
   const needAt = (y) => num(Array.isArray(p.needByYear) ? p.needByYear[Math.min(y, p.needByYear.length - 1)] : p.targetAnnual);
   // (F1d) the State Pension the run pays in year y, its first tax year's share in the year it starts (PaidYear.spRateIn)
   const spAt = (y) => spRateIn(p, y);
@@ -336,6 +346,18 @@ export function planShortfallOf(r, p, a, { rW = null, wYears = null } = {}) {
   const short = (y) => Math.max(0, needAt(y) - spAt(y) - otherAt(y));
   let anyway = false;
   const paid = failed.reduce((s, f) => {
+    if (after) {
+      // the years paid in full: every year but the short closed ones and, from the year its own test falls short, those the
+      // income that comes anyway does not meet
+      const own = isNum(after[f.i]) ? after[f.i] : null;
+      let years = 0;
+      for (let y = 0; y < N; y++) {
+        if (closedYs.has(y)) continue;
+        if (own === null || y < own) { years += 1; continue; }
+        if (!(short(y) > 1)) { years += 1; anyway = true; }
+      }
+      return s + years;
+    }
     let years = f.fy;
     for (let y = f.fy + 1; y < N; y++) if (!(short(y) > 1)) { years += 1; anyway = true; }
     return s + Math.min(years, N);
@@ -348,38 +370,43 @@ export function planShortfallOf(r, p, a, { rW = null, wYears = null } = {}) {
   let unpaid = 0;
   for (const x of failed) {
     if (Array.isArray(f.unpaid) && isNum(f.unpaid[x.i])) unpaid += f.unpaid[x.i];
-    else for (let y = x.fy; y < N; y++) unpaid += short(y);
+    else if (after) {
+      // the closed years' part, then the need from the year the way's own test falls short (it says no figure of its own)
+      unpaid += num(f.closedUnpaid);
+      if (isNum(after[x.i])) for (let y = after[x.i]; y < N; y++) unpaid += short(y);
+    } else for (let y = x.fy; y < N; y++) unpaid += short(y);
     if (cutsOn && Array.isArray(f.cutReal) && isNum(f.cutReal[x.i])) unpaid += f.cutReal[x.i];
   }
   const howMuch = planned > 0 ? Math.max(0, Math.min(1, 1 - unpaid / (failed.length * planned))) : 1;
   return { when, howLong, howMuch, ...(closedYear ? { closedYear } : {}) };
 }
 
-/** The year the pension's closed years leave unpaid in every future (stressTest closedYearsCut's first short year), or null. */
+/** The year the pension's closed years leave unpaid in every future (stressTest closedYearsCount's first short year), or null. */
 function closedYearOf(r, p) {
-  const lock = p && p.pensionLock;
-  if (!r || !r.futuresMc || !Array.isArray(r.futuresMc.headYear) || !lock || !Array.isArray(lock.unpaid)) return null;
-  const k = lock.unpaid.findIndex((v, y) => { const u = Math.max(0, +v || 0); const need = u + Math.max(0, +(lock.paid && lock.paid[y]) || 0); return u > 1 && u > 0.01 * need; });
-  if (k < 0) return null;
+  if (!r || !r.futuresMc || !Array.isArray(r.futuresMc.afterOpen)) return null;
+  const short = closedShortYearsOf(p && p.pensionLock);
+  if (!short.length) return null;
+  const k = short[0].y;
   const first = Math.round(num(p.runFirstTaxYear || p.firstTaxYear));
   return { year: k, taxYear: first > 0 ? first + k : null };
 }
 
 /**
- * The run year each future first failed by its strategy's own test (null where it lasted): futuresMc.headYear where the
- * closed years' cut rewrote failYear (stressTest.closedYearsCut keeps it there), else failYear itself, which is that year.
+ * The run year each future first fell short (null where it lasted): futuresMc.failYear. (7.39.0) A plan whose years before the
+ * pension opens are short falls short in the first of them in every future (stressTest closedYearsCount), and the weighted
+ * chance counts it there; until now it read the strategy's own year (`headYear`), so the chance counted those years as paid.
  * Null when the run keeps no per-future record.
  */
 export function headYearsOf(run) {
   const f = run && run.futuresMc;
   if (!f) return null;
-  return Array.isArray(f.headYear) ? f.headYear : Array.isArray(f.failYear) ? f.failYear : null;
+  return Array.isArray(f.failYear) ? f.failYear : null;
 }
 
 /**
  * The whole-number weighted failures of one run (rules.js passes reads them): every future the run counts as failed
  * (survivedMc false) adds round(S × 2^30), S the chance someone is still alive at the start of the run year it first
- * failed (futuresMc.headYear; `lastYear` when it has none), given alive at the drawing start (life.d). One rule for the
+ * failed (futuresMc.failYear; `lastYear` when it has none), given alive at the drawing start (life.d). One rule for the
  * answer (weightedPartOf) and the pot that passes (stressTest.requiredPotForStrategy).
  * @returns {{ sumW: number, n: number }}
  */

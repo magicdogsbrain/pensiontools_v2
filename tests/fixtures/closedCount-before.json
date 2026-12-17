@@ -1,0 +1,570 @@
+{
+ "corpus 01-fresh-default.json": {
+  "review": "6d64d4bfd5fa5abe",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "c1134fdde27fa71c",
+  "ladder": "74234e98afe7498f"
+ },
+ "corpus 02-pnv-draft.json": {
+  "review": "9978e5732889bb50",
+  "stress": "db16fc084a02fda1",
+  "opening": "6b2a8a46dee3a532",
+  "lead": "db16fc084a02fda1",
+  "fromHere": "45e515e0a1c4e6b9",
+  "ladder": "74234e98afe7498f"
+ },
+ "corpus 03-gilt-ladder-locked.json": {
+  "review": "e65863a2d9a71d40",
+  "stress": "3e2451bf5cb0332e",
+  "opening": "728e54b3f35e8268",
+  "lead": "3e2451bf5cb0332e",
+  "fromHere": "478ee180188277d3",
+  "ladder": "3078f469ce02d3bd"
+ },
+ "corpus 04-buckets-running.json": {
+  "review": "e197ae12d25fe7e3",
+  "stress": "1ea53f87d02c9a63",
+  "opening": "4a185806631c9d79",
+  "lead": "1ea53f87d02c9a63",
+  "fromHere": "90166d876d03f84d",
+  "ladder": "74234e98afe7498f"
+ },
+ "corpus 05-saver-committed.json": {
+  "review": "bb7f6ffbc58f5bf2",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "c07bf847da646517",
+  "ladder": "74234e98afe7498f"
+ },
+ "corpus 06-pre-6.4-no-timing.json": {
+  "review": "f2f3a13edef9fdf9",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "ab9531527140e92b",
+  "ladder": "74234e98afe7498f"
+ },
+ "corpus 07-pre-6.13-flat-params.json": {
+  "review": "4ee8c0db7e528a6a",
+  "stress": "6df34721d168de69",
+  "opening": "aabcf7705ef1468e",
+  "lead": "6df34721d168de69",
+  "fromHere": "c4dbc60ab61e42ab",
+  "ladder": "27fce2e68709e862"
+ },
+ "corpus 08-dotted-keys.json": {
+  "review": "5bb4386784548972",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "de112759035fccfc",
+  "ladder": "74234e98afe7498f"
+ },
+ "corpus 09-couple-a.json": {
+  "review": "4ba6d1869ef29478",
+  "stress": "76a56b56636efa5b",
+  "opening": "02b059e8b25d54b9",
+  "lead": "76a56b56636efa5b",
+  "fromHere": "a09be48cd9093696",
+  "ladder": "74234e98afe7498f"
+ },
+ "corpus 10-couple-b.json": {
+  "review": "534fd4114d7432a3",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "7e73cb1cb4001c97",
+  "ladder": "74234e98afe7498f"
+ },
+ "corpus 11-guest-demo.json": {
+  "review": "5cd75281582b4c50",
+  "stress": "2174a4d925f3e244",
+  "opening": "03a04d50a2377346",
+  "lead": "2174a4d925f3e244",
+  "fromHere": "3a4fde493400df44",
+  "ladder": "74234e98afe7498f"
+ },
+ "corpus 12-lumpy-db-gia.json": {
+  "review": "ba3dc051d0a8bc89",
+  "stress": "a34a35d9c9da4523",
+  "opening": "15d5789a7c7ff8b5",
+  "lead": "a34a35d9c9da4523",
+  "fromHere": "e1b6f8ecf01c981a",
+  "ladder": "74234e98afe7498f"
+ },
+ "corpus 13-stopped-drawing-since.json": {
+  "review": "172377772a59515f",
+  "stress": "109cba79cb151bfb",
+  "opening": "afff6ed9fe405baf",
+  "lead": "109cba79cb151bfb",
+  "fromHere": "078359cec899c4f5",
+  "ladder": "59f962a6fec009b1"
+ },
+ "corpus 18-moved-to-new-plan-next.json": {
+  "review": "80f5c5ea9a404bec",
+  "stress": "913c3782212ce632",
+  "opening": "89c500b5de8b3bb5",
+  "lead": "913c3782212ce632",
+  "fromHere": "7f621a1318621098",
+  "ladder": "74234e98afe7498f"
+ },
+ "corpus 18-moved-to-new-plan.json": {
+  "review": "8e7ba46a10c49e97",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "2bdfd47dc7318282",
+  "ladder": "74234e98afe7498f"
+ },
+ "corpus 19-back-to-work-saving.json": {
+  "review": "80378e54a8bc65a2",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "446191eaf0d7d3e0",
+  "ladder": "74234e98afe7498f"
+ },
+ "corpus 19-back-to-work.json": {
+  "review": "227ffe44de439f07",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "b1c12837a9f7fdbc",
+  "ladder": "74234e98afe7498f"
+ },
+ "corpus 20-locked-start-after-stop.json": {
+  "review": "f93bf4f63825105e",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "1e4a4c201080c226",
+  "ladder": "74234e98afe7498f"
+ },
+ "stored closed.json": {
+  "review": "b26a42d232ff4dbd",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "2bdfd47dc7318282",
+  "ladder": "74234e98afe7498f"
+ },
+ "stored linked-a.json": {
+  "review": "e68f347962bfb790",
+  "stress": "76a56b56636efa5b",
+  "opening": "02b059e8b25d54b9",
+  "lead": "76a56b56636efa5b",
+  "fromHere": "a09be48cd9093696",
+  "ladder": "74234e98afe7498f"
+ },
+ "stored linked-b.json": {
+  "review": "18e2d0c2818137db",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "7e73cb1cb4001c97",
+  "ladder": "74234e98afe7498f"
+ },
+ "stored locked-before-charges.json": {
+  "review": "240cce7ee4ed02c9",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "ab9531527140e92b",
+  "ladder": "74234e98afe7498f"
+ },
+ "stored locked-ladder-before-kept-yield.json": {
+  "review": "b2b5546098d95064",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "1e4a4c201080c226",
+  "ladder": "74234e98afe7498f"
+ },
+ "stored locked-with-months.json": {
+  "review": "69db7eb485d3a814",
+  "stress": "1ea53f87d02c9a63",
+  "opening": "4a185806631c9d79",
+  "lead": "1ea53f87d02c9a63",
+  "fromHere": "90166d876d03f84d",
+  "ladder": "74234e98afe7498f"
+ },
+ "stored open-pots-and-valves.json": {
+  "review": "af281b228c5a07f2",
+  "stress": "db16fc084a02fda1",
+  "opening": "6b2a8a46dee3a532",
+  "lead": "db16fc084a02fda1",
+  "fromHere": "45e515e0a1c4e6b9",
+  "ladder": "74234e98afe7498f"
+ },
+ "stored saved-list.json": {
+  "review": "52c946889ab978ae",
+  "stress": "a34a35d9c9da4523",
+  "opening": "15d5789a7c7ff8b5",
+  "lead": "a34a35d9c9da4523",
+  "fromHere": "e1b6f8ecf01c981a",
+  "ladder": "74234e98afe7498f"
+ },
+ "stored saver-from-answer.json": {
+  "review": "69f060a0390fd98b",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "c07bf847da646517",
+  "ladder": "74234e98afe7498f"
+ },
+ "stored successor.json": {
+  "review": "977aa5698fe172c3",
+  "stress": "913c3782212ce632",
+  "opening": "89c500b5de8b3bb5",
+  "lead": "913c3782212ce632",
+  "fromHere": "7f621a1318621098",
+  "ladder": "74234e98afe7498f"
+ },
+ "walk households-a.json same 0": {
+  "review": "e42d0a3d52e9c783",
+  "stress": "49f9f6c859697980",
+  "opening": "beed85246a1f85d6",
+  "lead": "49f9f6c859697980",
+  "fromHere": "1054793c436a49be",
+  "ladder": "74234e98afe7498f"
+ },
+ "walk households-a.json same 1": {
+  "review": "3e24edeb2259c481",
+  "stress": "29a2d3a80d8cc051",
+  "opening": "d768250155b861c6",
+  "lead": "29a2d3a80d8cc051",
+  "fromHere": "d1a4b336ba8e7248",
+  "ladder": "74234e98afe7498f"
+ },
+ "walk households-a.json apart 0": {
+  "review": "24cc27274f2d74e9",
+  "stress": "866e01b4a3cc59df",
+  "opening": "888507f9bd0282e4",
+  "lead": "866e01b4a3cc59df",
+  "fromHere": "ea66d2db21771b9c",
+  "ladder": "74234e98afe7498f"
+ },
+ "walk households-a.json apart 1": {
+  "review": "38d29c3bcdb9baaa",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "b1259f37902f5a5a",
+  "ladder": "74234e98afe7498f"
+ },
+ "walk households-a.json finalsalary 0": {
+  "review": "8dd7436b69be9ba6",
+  "stress": "2c48cca883d19215",
+  "opening": "4cf7a35bcb9a7589",
+  "lead": "2c48cca883d19215",
+  "fromHere": "a903eef55455c8b9",
+  "ladder": "74234e98afe7498f"
+ },
+ "walk households-a.json finalsalary 1": {
+  "review": "1b900cd259aabf0d",
+  "stress": "420c19e82bcb91cf",
+  "opening": "d6a5c44e803bfb69",
+  "lead": "420c19e82bcb91cf",
+  "fromHere": "a5670d380efe316b",
+  "ladder": "74234e98afe7498f"
+ },
+ "walk households-a.json bigsmall 0": {
+  "review": "73f2aae61b212dd4",
+  "stress": "e07d436bde8f449b",
+  "opening": "f3112d6846d0d469",
+  "lead": "e07d436bde8f449b",
+  "fromHere": "cafe6b79e7fe0a5f",
+  "ladder": "74234e98afe7498f"
+ },
+ "walk households-a.json bigsmall 1": {
+  "review": "ce5e3ebb4b97e204",
+  "stress": "66bdd5355150def0",
+  "opening": "8827dae8a066a00d",
+  "lead": "66bdd5355150def0",
+  "fromHere": "f953bf8aa6b58fb2",
+  "ladder": "74234e98afe7498f"
+ },
+ "walk households-a.json locked 0": {
+  "review": "9543292808c759f8",
+  "stress": "109cba79cb151bfb",
+  "opening": "afff6ed9fe405baf",
+  "lead": "109cba79cb151bfb",
+  "fromHere": "078359cec899c4f5",
+  "ladder": "59f962a6fec009b1"
+ },
+ "walk households-a.json locked 1": {
+  "review": "89daf9b6255e6967",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "7e73cb1cb4001c97",
+  "ladder": "74234e98afe7498f"
+ },
+ "walk households-a.json unmarried 0": {
+  "review": "36e73131e10107fa",
+  "stress": "866e01b4a3cc59df",
+  "opening": "888507f9bd0282e4",
+  "lead": "866e01b4a3cc59df",
+  "fromHere": "dde90f8ee3111126",
+  "ladder": "74234e98afe7498f"
+ },
+ "walk households-a.json unmarried 1": {
+  "review": "32092a85600eb74b",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "9541dc05cda893e7",
+  "ladder": "74234e98afe7498f"
+ },
+ "walk households-a.json home 0": {
+  "review": "d0c6e5977e2dcbe8",
+  "stress": "113c1882ef8b48ad",
+  "opening": "35dcaffedc0c9116",
+  "lead": "113c1882ef8b48ad",
+  "fromHere": "aae66752839d9b5a",
+  "ladder": "74234e98afe7498f"
+ },
+ "walk households-a.json home 1": {
+  "review": "25f333b347ffbbe9",
+  "stress": "825f2bfd47d7103c",
+  "opening": "629bf8295664ac80",
+  "lead": "825f2bfd47d7103c",
+  "fromHere": "b85740d65a243555",
+  "ladder": "74234e98afe7498f"
+ },
+ "walk households-a.json single 0": {
+  "review": "243f9c53f230ca0d",
+  "stress": "5965adf2834ed71d",
+  "opening": "f0d86a1d1dee5e7c",
+  "lead": "5965adf2834ed71d",
+  "fromHere": "a4a2c7052c6b73b7",
+  "ladder": "74234e98afe7498f"
+ },
+ "walk households-b.json sameYear 0": {
+  "review": "097e00f055a54c4c",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "b1c7bd7006ef2b7d",
+  "ladder": "74234e98afe7498f"
+ },
+ "walk households-b.json sameYear 1": {
+  "review": "52d5641126d44d53",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "e03744871ac6344d",
+  "ladder": "74234e98afe7498f"
+ },
+ "walk households-b.json apart 0": {
+  "review": "4651a35548482415",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "e22dc314a1fd34e9",
+  "ladder": "74234e98afe7498f"
+ },
+ "walk households-b.json apart 1": {
+  "review": "e34f7b5f3b247a9a",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "a36143e696663fe3",
+  "ladder": "74234e98afe7498f"
+ },
+ "walk households-b.json oneDrawing 0": {
+  "review": "8819d870093208ee",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "53d849c5f4ccf0bf",
+  "ladder": "74234e98afe7498f"
+ },
+ "walk households-b.json oneDrawing 1": {
+  "review": "d5c706521a5615a6",
+  "stress": "a23226010cc0ac54",
+  "opening": "7dae26990f7724ef",
+  "lead": "a23226010cc0ac54",
+  "fromHere": "9a883aa655538b1b",
+  "ladder": "74234e98afe7498f"
+ },
+ "walk households-b.json ladder 0": {
+  "review": "89daf9b6255e6967",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "7e73cb1cb4001c97",
+  "ladder": "74234e98afe7498f"
+ },
+ "walk households-b.json ladder 1": {
+  "review": "9543292808c759f8",
+  "stress": "109cba79cb151bfb",
+  "opening": "afff6ed9fe405baf",
+  "lead": "109cba79cb151bfb",
+  "fromHere": "078359cec899c4f5",
+  "ladder": "59f962a6fec009b1"
+ },
+ "walk households-b.json small 0": {
+  "review": "5f69228cdfc9f84f",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "985bf4c2de49c794",
+  "ladder": "74234e98afe7498f"
+ },
+ "walk households-b.json small 1": {
+  "review": "da51bc3b9ba15104",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "63256890be8a7b14",
+  "ladder": "74234e98afe7498f"
+ },
+ "walk households-b.json large 0": {
+  "review": "9734c834a184b5c4",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "e52c0dab103cd010",
+  "ladder": "74234e98afe7498f"
+ },
+ "walk households-b.json large 1": {
+  "review": "a08cb3b6f3936626",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "4e3bfe2b3b150c17",
+  "ladder": "74234e98afe7498f"
+ },
+ "walk households-b.json single 0": {
+  "review": "e34f7b5f3b247a9a",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "a36143e696663fe3",
+  "ladder": "74234e98afe7498f"
+ },
+ "walk savers.json onCourse 0": {
+  "review": "ae14bb777037f280",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "685c80ab0d70a618",
+  "ladder": "74234e98afe7498f"
+ },
+ "walk savers.json ahead 0": {
+  "review": "21494da89918787e",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "d884ed5319de3c02",
+  "ladder": "74234e98afe7498f"
+ },
+ "walk savers.json large3 0": {
+  "review": "1cc25baa9a87f125",
+  "stress": "74234e98afe7498f",
+  "opening": "74234e98afe7498f",
+  "lead": "74234e98afe7498f",
+  "fromHere": "e42b4971c1def0d7",
+  "ladder": "74234e98afe7498f"
+ },
+ "alex pots-and-valves": {
+  "review": "80d49feef545084b",
+  "stress": "f090934cb3c5ca72",
+  "opening": "d42f4574a5093be9",
+  "lead": "f090934cb3c5ca72",
+  "fromHere": "f691c8292075c8cf",
+  "ladder": "74234e98afe7498f"
+ },
+ "alex buckets-in-order": {
+  "review": "30419b44114c4086",
+  "stress": "f090934cb3c5ca72",
+  "opening": "d42f4574a5093be9",
+  "lead": "f090934cb3c5ca72",
+  "fromHere": "fd8994e2a2677020",
+  "ladder": "74234e98afe7498f"
+ },
+ "pat without the list": {
+  "review": "59c092921f062e0f",
+  "stress": "af71c35be7fb0080",
+  "opening": "ad5cfb3ae2da4124",
+  "lead": "af71c35be7fb0080",
+  "fromHere": "1b5b28cb70ba04c6",
+  "ladder": "5384c2877bf0a3da"
+ },
+ "pat with the list": {
+  "review": "d033e6d0d2734b71",
+  "stress": "3b036bdfaf83727c",
+  "opening": "a7a4fe3fabf43b92",
+  "lead": "3b036bdfaf83727c",
+  "fromHere": "ee519c9a4a0b265d",
+  "ladder": "79abfeb83bf1e99e"
+ },
+ "kim": {
+  "review": "56f4ba5da2f30166",
+  "stress": "981453a4e814afd7",
+  "opening": "df7d485a1de23072",
+  "lead": "981453a4e814afd7",
+  "fromHere": "d9dd64cca9503ba6",
+  "ladder": "d3b9b434cdcf9492"
+ },
+ "kim, what she takes kept": {
+  "review": "31d5e74eb79c80f3",
+  "stress": "63fc7107725e2120",
+  "opening": "8c8b966144f7f501",
+  "lead": "63fc7107725e2120",
+  "fromHere": "cbd68d2f523bdd08",
+  "ladder": "95b789d1beca0c1f"
+ },
+ "jo, nothing kept": {
+  "review": "59f40fee6a0fd642",
+  "stress": "aace41e892b0fdc9",
+  "opening": "aaf79fb6bfe1a278",
+  "lead": "aace41e892b0fdc9",
+  "fromHere": "4505eaf4d74caf46",
+  "ladder": "475eaad8acd5be1f"
+ },
+ "jo, what she takes kept": {
+  "review": "02fc807d3e4e0443",
+  "stress": "a1c8f19daaf7c136",
+  "opening": "fab89d43b6634db1",
+  "lead": "a1c8f19daaf7c136",
+  "fromHere": "dbbb8e06580752bf",
+  "ladder": "c5aa34da099bf56e"
+ },
+ "alex from the stop": {
+  "review": "8b55f7488615c1db",
+  "stress": "a4da8d8e7ee55ba3",
+  "opening": "8c609b388db0e2fc",
+  "lead": "a4da8d8e7ee55ba3",
+  "fromHere": "bbb984eb81d094ce",
+  "ladder": "74234e98afe7498f"
+ },
+ "alex from the stop, locked": {
+  "review": "b8dc51c38dc10f50",
+  "stress": "220cdbd4e6020913",
+  "opening": "e7343d9add4a9fbb",
+  "lead": "220cdbd4e6020913",
+  "fromHere": "94572c6920914940",
+  "ladder": "74234e98afe7498f"
+ },
+ "alex from the stop, buckets-in-order": {
+  "review": "a9263203a1178c4c",
+  "stress": "dfd1d06b3780c658",
+  "opening": "8c609b388db0e2fc",
+  "lead": "dfd1d06b3780c658",
+  "fromHere": "49694197d83c03ec",
+  "ladder": "74234e98afe7498f"
+ },
+ "alex from the stop, every closed year paid": {
+  "review": "8ce1928146b77803",
+  "stress": "be1c2ed63701d116",
+  "opening": "90267898aeec2e8d",
+  "lead": "be1c2ed63701d116",
+  "fromHere": "bff66f7054b99b35",
+  "ladder": "74234e98afe7498f"
+ }
+}

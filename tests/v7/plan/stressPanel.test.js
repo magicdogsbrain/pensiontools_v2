@@ -176,13 +176,14 @@ describe('when, how long and how much, read off the runs a row made', () => {
     expect(planShortfallOf(cut, on, oneAnswer(cut, on)).howMuch).toBeCloseTo(1 - (21 * 18000 + 7000) / (31 * 30000), 12);
     expect(planShortfallOf(cut, off, oneAnswer(cut, off)).howMuch).toBeCloseTo(1 - (21 * 18000) / (31 * 30000), 12);
   });
-  it('a year the closed pension leaves unpaid in every future is its own line, never the worst', () => {
-    const r = fake({ 0: 12 }, 20, { headYear: [12, ...Array(19).fill(null)] });
+  it('a year the closed pension leaves unpaid in every future is its own line, and (7.39.0) where every future first falls short', () => {
+    // stressTest closedYearsCount: every future short in year 2; future 0 also falls short by the way's own test in year 12
+    const r = fake({ 0: 12 }, 20, { afterOpen: [12, ...Array(19).fill(null)] });
+    r.survivedMc = Array(20).fill(false); r.ruin.mc = 100;
     r.futuresMc.failYear = Array(20).fill(2);
     const p = { ...P, firstTaxYear: 2026, pensionLock: { unpaid: [0, 0, 4000], paid: [8000, 8000, 4000] } };
     const s = planShortfallOf(r, p, oneAnswer(r, p));
     expect(s.closedYear).toEqual({ year: 2, taxYear: 2028 });
-    expect(s.when.worst).toBe(66 + 31);   // the 1-in-10th future lasted by its own test: the closed year is not the worst
-    expect(s.when.worstLasts).toBe(true);
+    expect(s.when).toMatchObject({ typical: 66 + 2, worst: 66 + 2, worstLasts: false, count: 20 });
   });
 });

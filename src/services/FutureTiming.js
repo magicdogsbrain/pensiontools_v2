@@ -4,9 +4,9 @@
  *
  * A future "falls short" exactly when the test counts it against the headline chance (100 − r.ruin.mc): the strategy's
  * own per-future record, `r.survivedMc` (false: it ran out, or for a strategy that cuts, it was cut), else a fail year
- * in `r.futuresMc.failYear`. The year it first fell short is the strategy's own (`futuresMc.headYear` where a closed-years
- * cut has rewritten `failYear` for every future: stressTest.js closedYearsCut), else `failYear`; a future that fell short
- * with no year recorded is counted in the plan's last year, so the still-going line always ends at the headline chance.
+ * in `r.futuresMc.failYear`. The year it first fell short is `failYear` (7.39.0: for a plan whose years before the pension
+ * opens are short, the first of them in every future, stressTest.js closedYearsCount); a future that fell short with no year
+ * recorded is counted in the plan's last year, so the still-going line always ends at the headline chance.
  *
  *   futureCountOf(r)                    how many futures the test ran
  *   failureYearsOf(r, years)            per future: null (paid in full to the end) or the plan year (0-based) it first fell short
@@ -43,14 +43,13 @@ export function failureYearsOf(r, years) {
   const n = futureCountOf(r);
   const f = (r && r.futuresMc) || {};
   const fy = Array.isArray(f.failYear) ? f.failYear : [];
-  const head = Array.isArray(f.headYear) ? f.headYear : null;
   const surv = Array.isArray(r && r.survivedMc) ? r.survivedMc : null;
   const last = Math.max(0, Math.round(num(years)) - 1);
   const out = [];
   for (let i = 0; i < n; i++) {
     const failed = surv ? surv[i] === false : fy[i] != null;
     if (!failed) { out.push(null); continue; }
-    const y = head && head[i] != null ? head[i] : fy[i] != null ? fy[i] : last;
+    const y = fy[i] != null ? fy[i] : last;
     out.push(Math.max(0, Math.min(last, Math.floor(num(y)))));
   }
   return out;
@@ -123,7 +122,7 @@ export function boughtShortOf(r, t, startAge = 0) {
   const earlyN = years.filter((y) => y < N / 2).length;
   let ages = { earliest: earliest == null ? null : Math.round(num(startAge) + earliest), middle: middle == null ? null : Math.round(num(startAge) + middle) };
   const fa = Array.isArray(r.failAges) ? r.failAges : [];
-  if (k && fa.length === t.short && !(r.futuresMc && r.futuresMc.headYear)) {
+  if (k && fa.length === t.short && !(r.futuresMc && r.futuresMc.afterOpen)) {
     const sorted = [...fa].sort((a, b) => a - b).slice(cannot);
     if (sorted.length === k) ages = { middle: Math.round(sorted[Math.floor(k / 2)]), earliest: Math.round(sorted[0]) };
   }
@@ -137,7 +136,7 @@ export function boughtShortOf(r, t, startAge = 0) {
  */
 export function shortAgesOf(r, t) {
   const fa = r && Array.isArray(r.failAges) ? r.failAges : [];
-  if (fa.length && fa.length === t.short && !(r.futuresMc && r.futuresMc.headYear)) {
+  if (fa.length && fa.length === t.short && !(r.futuresMc && r.futuresMc.afterOpen)) {
     const sorted = [...fa].sort((a, b) => a - b);
     return { middle: Math.round(sorted[Math.floor(fa.length / 2)]), earliest: Math.round(Math.min(...fa)) };
   }

@@ -138,7 +138,11 @@ const X1_FIXED = [
   { name: 'single 70, a small pot', c: { you: { age: 70, pot: 30000 } } },
   { name: 'single 54 (pension closed until 55: C starts later — counted, not compared)', c: { you: { age: 54, pot: 250000 } } },
   { name: 'couple 60 and 50 (the partner\'s pension closed: A locks it, C keeps its rule — counted, not compared)', c: { household: 'couple', you: { age: 60, pot: 300000 }, partner: { age: 50, pot: 100000 } } },
-  { name: 'single 55 (open: 55 before 6 April 2028)', c: { you: { age: 55, pot: 250000 } } }
+  // (7.39.0) 55 today, 54 when 2026/27 began: the law opens the pension now, the kept plan from 2026/27's end (it takes from
+  // it from the first tax year that starts with you at the age), and with nothing outside it the months until then are not
+  // paid, which the plan's count now says. A runs the law's clock: two models — counted, not compared
+  { name: 'single 55 (55 today: open by law, the kept plan opens it in 2027/28 — counted, not compared)', c: { you: { age: 55, pot: 250000 } } },
+  { name: 'single 56 (open: 55 before 6 April 2028, and at the start of 2026/27)', c: { you: { age: 56, pot: 250000 } } }
 ];
 
 /**
@@ -202,7 +206,9 @@ function x1(cRaw, extra = {}) {
   // M-A1 is for a household whose pensions are open today. With one closed, A runs it locked inside its holder's run
   // and C keeps its own rule (brief conflict 1): two models, by design, so nothing to compare.
   const people = [cIn.you, cIn.household === 'couple' ? cIn.partner : null].filter(Boolean);
-  if (people.some((p) => firstAccessAge(p.age, TODAY) > p.age)) return 'closed';
+  // (7.39.0) a person whose age today is the age itself was under it when this tax year began: the kept plan C reads opens
+  // the pension from the next tax year (the first that starts with you at the age), A today — closed for the comparison too
+  if (people.some((p) => firstAccessAge(p.age, TODAY) >= p.age)) return 'closed';
   const careful = c0.status === 'ok' ? c0.levels[c0.level].monthly : 0;
   if (careful > SPEND_MAX) return 'skipped';                                  // more than A's spending box takes
   const spend = careful >= 1 ? careful : 1000;
@@ -269,7 +275,7 @@ function x1(cRaw, extra = {}) {
 describe.skipIf(A_STUB)(`X1 — A at "stop now" equals C, byte for byte${A_STUB ? WAIT_A : ''}`, () => {
   it.each(X1_FIXED.map((x) => [x.name, x]))('%s', (_n, x) => {
     const out = x1(x.c, { payIn: x.payIn || 0, partnerPayIn: x.partnerPayIn || 0, savingRisk: x.savingRisk || 'balanced' });
-    const open = [x.c.you, x.c.partner].filter(Boolean).every((p) => p.age >= firstAccessAge(p.age, TODAY));
+    const open = [x.c.you, x.c.partner].filter(Boolean).every((p) => p.age > firstAccessAge(p.age, TODAY));
     if (open) expect(out).toBe('compared');
     else expect(['moved', 'closed']).toContain(out);
   });

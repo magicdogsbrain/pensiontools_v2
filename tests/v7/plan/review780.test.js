@@ -31,7 +31,7 @@ const fake = (strategyId, fails, more = {}) => {
   return {
     strategyId, affordable: true, ruin: { mc: fails * 5, hist: 3.2 }, n: { mc: 20, hist: 600 }, coverage: 97.5, worst12: { min: 31000, median: 40000 },
     terminal: { p10: 0, p50: 153456, p90: 712600 }, failAges: [], survivedMc,
-    futuresMc: { headYear: survivedMc.map((ok, i) => (ok ? null : 20 + i)), failYear: [] }, ...more
+    futuresMc: { failYear: survivedMc.map((ok, i) => (ok ? null : 20 + i)) }, ...more   // (7.39.0: the year each first fell short is failYear, no headYear)
   };
 };
 

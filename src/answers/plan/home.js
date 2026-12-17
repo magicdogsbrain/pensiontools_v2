@@ -36,7 +36,7 @@ import { thisTaxYearOf } from '../../reading/thisYear.js';
 import { startLaterOf } from '../../services/PlanMove.js';
 import { pensionLockForSettings } from '../../services/PlanNeed.js';
 import { CONTRACT_STRATEGIES } from '../../services/PlanDocument.js';
-import { closedYearsShort, shortYearsWords } from '../../services/PensionLock.js';
+import { closedYearsShort, shortYearsWords, closedYearsWords } from '../../services/PensionLock.js';
 
 /**
  * A plan that starts before its pension can usually be taken (7.4.0, PlanTiming.earlyPensionDrawOf): the age, for the line
@@ -51,7 +51,7 @@ export function pensionAccessOf(plan, pg, now) {
   let e = null; try { e = earlyPensionDrawOf(s, now); } catch { e = null; }
   let lock = null; try { lock = pensionLockForSettings(s, now); } catch { lock = null; }
   const short = lock ? closedYearsShort(lock) : null;
-  if (short) return { age: String(lock.accessAge), short: { amount: '£' + short.perYear.toLocaleString('en-GB'), years: shortYearsWords(short) } };
+  if (short) return { age: String(lock.accessAge), short: { amount: '£' + short.perYear.toLocaleString('en-GB'), years: shortYearsWords(short), words: closedYearsWords(lock) } };
   // (ruling G: the law's age and the month the plan first takes from the pension, PlanTiming.pensionOpensPieces)
   return e ? { age: String(e.age), date: 'April ' + e.opensTaxYear } : null;
 }

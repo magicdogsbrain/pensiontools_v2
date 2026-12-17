@@ -8,6 +8,7 @@
  *
  *   pensionLockOf(settings, { now, fromTaxYear, pensionPot })   the closed years of one person's plan, or null
  *   payClosedYears(needByYear, years, money)                    those years paid in order from the money outside the pension
+ *   closedShortYearsOf(lock)                                    the closed years that are short: THE measure every count reads
  *   closedYearsWords(lock)                                      what the plan does, or the warning when the money runs short
  *
  * What pays the closed years is the money outside the pension, in the plan's own order: the taxable account and lump sums
@@ -81,19 +82,40 @@ export function payClosedYears(needByYear, years, money, { costOf = null, grossF
 }
 
 /**
- * What a plan's closed years leave unpaid, for the words: the years short (from the run's first tax year), and about how
- * much a year (the average over those years' months, to the nearest £100). Null when every closed year is paid.
+ * The closed years that are short (7.39.0): THE measure of a year before the pension opens that is not paid, the one every
+ * count reads (stressTest.js closedYearsCount for the Stress tester, From here, the Review, the plan document, the weighted
+ * chance and the household; the planner's keep reading, keep/planPath.js) and the words (closedYearsShort below). A closed
+ * year is short when what the money outside the pension leaves unpaid is more than £1 and more than 1% of the year's need
+ * from the pots (`paid` + `unpaid`, the pounds of its months). [] when none is, or there is no lock.
+ * @param {{ paid?: number[], unpaid?: number[] }} lock
+ * @returns {Array<{ y: number, unpaid: number, need: number }>}   y the run year
+ */
+export function closedShortYearsOf(lock) {
+  if (!lock || !Array.isArray(lock.unpaid)) return [];
+  const out = [];
+  lock.unpaid.forEach((v, y) => {
+    const unpaid = Math.max(0, +v || 0);
+    const need = unpaid + Math.max(0, +(Array.isArray(lock.paid) && lock.paid[y]) || 0);
+    if (unpaid > 1 && unpaid > 0.01 * need) out.push({ y, unpaid, need });
+  });
+  return out;
+}
+
+/**
+ * What a plan's closed years leave unpaid, for the words: the years short (from the run's first tax year, by the one measure:
+ * closedShortYearsOf), about how much a year (the average over those years' months, to the nearest £100) and how much a month
+ * on average (to the pound: the words say it as it is, never "about"). Null when every closed year is paid.
  * @param {{ fromTaxYear: number, unpaid: number[] }} lock
  */
 export function closedYearsShort(lock) {
-  if (!lock || !Array.isArray(lock.unpaid)) return null;
-  const short = lock.unpaid.map((v, y) => ({ y, v })).filter((x) => x.v > 1);
+  const short = closedShortYearsOf(lock).map((x) => ({ y: x.y, v: x.unpaid }));
   if (!short.length) return null;
   // a year's worth: the pounds short over the months they fall in (a part year 0 has fewer than twelve: lock.months)
   const months = short.reduce((a, x) => a + ((Array.isArray(lock.months) && lock.months[x.y] > 0) ? lock.months[x.y] : 12), 0);
-  const perYear = short.reduce((a, x) => a + x.v, 0) * 12 / months;
+  const total = short.reduce((a, x) => a + x.v, 0);
+  const perYear = total * 12 / months;
   const first = lock.fromTaxYear + short[0].y, last = lock.fromTaxYear + short[short.length - 1].y;
-  return { perYear: Math.max(100, Math.round(perYear / 100) * 100), firstTaxYear: first, lastTaxYear: last, years: short.length };
+  return { perYear: Math.max(100, Math.round(perYear / 100) * 100), perMonth: Math.max(1, Math.round(total / months)), firstTaxYear: first, lastTaxYear: last, years: short.length };
 }
 
 /** The tax years of a shortfall, as the plan names them: "2027/28", or "2027/28 to 2029/30". */
@@ -102,14 +124,18 @@ export function shortYearsWords(short) {
 }
 
 /**
- * The words for a plan's closed years, in both apps: what the plan does, or — when the money outside the pension cannot pay
- * them — the warning, with about how much a year it is short and in which years.
- * @param {{ accessAge: number, fromTaxYear?: number, unpaid?: number[] }} lock
+ * The words for a plan's closed years, on every page that says them (the one sentence: From here, the Review, This period, the
+ * Stress tester's starting pots, the tax year's set-up): what the plan does, or — when the money outside the pension cannot pay
+ * them — which tax years are not paid in full, by about how much a month, and the tax year the plan first takes from the
+ * pension (7.39.0: until now a year's figure, with no year the pension opens).
+ * @param {{ accessAge: number, fromTaxYear?: number, opensTaxYear?: number, unpaid?: number[] }} lock
  */
 export function closedYearsWords(lock) {
   const short = closedYearsShort(lock);
   // (what the plan does, ruling G: the law's age and the plan's own first open year; without that year, the age alone)
   if (!short) return Number.isFinite(lock.opensTaxYear) ? pensionOpensSentence(lock) : 'Before ' + lock.accessAge + ', this plan pays you from your other savings, not your pension.';
-  return 'Before ' + lock.accessAge + ' your plan can’t take money from your pension. Your other savings run short by about £'
-    + short.perYear.toLocaleString('en-GB') + ' a year in ' + shortYearsWords(short) + '.';
+  const one = short.firstTaxYear === short.lastTaxYear;
+  return 'Before ' + lock.accessAge + ' your plan can’t take money from your pension, and your other savings run short: ' + (one ? 'the tax year ' : 'the tax years ') + shortYearsWords(short)
+    + (one ? ' is' : ' are') + ' not paid in full, by £' + short.perMonth.toLocaleString('en-GB') + ' a month on average.'
+    + (Number.isFinite(lock.opensTaxYear) ? ' Your plan first takes from your pension in ' + taxYearLabel(lock.opensTaxYear) + '.' : '');
 }

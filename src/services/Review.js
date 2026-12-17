@@ -662,17 +662,20 @@ export function inShortOf(rv) {
     const at = saving ? T.row + ':' : T.row;
     out.push({ id: 'lasts', text: L.short ? at + ' the plan falls short at age ' + L.timing.ages.earliest + ', before ' + L.endAge + '.' : at + ' the plan pays in full to ' + L.endAge + '.' });
   } else if (L && L.futures > 0) {
-    // (7.36.0) years before the pension opens left unpaid: what lasts is the pension, never "your plan pays in full"
-    const what = L.closedShort ? 'your pension keeps paying' : L.cut ? 'your plan pays in full' : 'your money lasts';
-    out.push({ id: 'lasts', text: saving ? T.row + ', from ' + L.startAge + ': ' + what + ' to ' + L.endAge + ' in ' + n0(L.full) + ' of ' + n0(L.futures) + ' futures.' : T.row + ' ' + what + ' to ' + L.endAge + ' in ' + n0(L.full) + ' of ' + n0(L.futures) + ' futures.' });
+    // (7.39.0) years before the pension opens left unpaid: no future pays in full (the one count, stressTest closedYearsCount),
+    // and the line says why
+    const what = L.closedShort || L.cut ? 'your plan pays in full' : 'your money lasts';
+    const count = (L.full ? n0(L.full) + ' of ' : 'none of ') + n0(L.futures) + ' futures' + (L.closedShort ? ', as none pays the years before your pension opens in full' : '');
+    out.push({ id: 'lasts', text: saving ? T.row + ', from ' + L.startAge + ': ' + what + ' to ' + L.endAge + ' in ' + count + '.' : T.row + ' ' + what + ' to ' + L.endAge + ' in ' + count + '.' });
   }
   const P = rv.pays;
-  if (P && P.record && P.record.net > 0) out.push({ id: 'pays', text: paysRecordWords(P) });
+  // (7.36.0, 7.39.0) a year the pension cannot be touched and the other savings cannot pay: what they pay and what is not paid,
+  // never "the plan pays" a month it cannot, whether or not a month of it is recorded
+  const closedNow = P && P.started && (P.record ? P.record.net > 0 : P.monthAfterTax != null) ? closedNowWords(L) : '';
+  if (closedNow) out.push({ id: 'pays', text: closedNow });
+  else if (P && P.record && P.record.net > 0) out.push({ id: 'pays', text: paysRecordWords(P) });
   else if (P && P.monthAfterTax != null) {
-    // (7.36.0) a year the pension cannot be touched and the other savings cannot pay: never "the plan pays" a month it cannot
-    const N = P.started ? closedNowWords(L) : '';
-    if (N) out.push({ id: 'pays', text: N });
-    else if (P.started) out.push({ id: 'pays', text: 'This year the plan pays ' + pounds(P.monthAfterTax) + ' a month after tax.' });
+    if (P.started) out.push({ id: 'pays', text: 'This year the plan pays ' + pounds(P.monthAfterTax) + ' a month after tax.' });
     else if (P.fromAge != null) out.push({ id: 'pays', text: 'From age ' + P.fromAge + ' the plan pays ' + pounds(P.monthAfterTax) + ' a month after tax, in today\'s money.' });
   }
   const C = rv.changed || {};

@@ -77,7 +77,7 @@ import { buildSavingPath } from '../../services/SavingPath.js';
 import { pathPensionOf } from '../../services/PensionToday.js';
 import { ON_COURSE_SHARE } from '../../services/OnCourse.js';
 import { restoredParamsFor } from '../../services/PlanCommit.js';
-import { closedYearsShort, shortYearsWords } from '../../services/PensionLock.js';
+import { closedYearsShort, shortYearsWords, closedYearsWords } from '../../services/PensionLock.js';
 import { FAMILY } from './lasts.js';
 import { monthsOf } from '../../services/PaidYear.js';
 import { scaledIncome } from './spend.js';
@@ -426,7 +426,7 @@ export function closedOf(p) {
   const lock = p && p.pensionLock;
   if (!lock || !(lock.years > 0)) return null;
   const short = closedYearsShort(lock);
-  return { age: lock.accessAge, short: short ? { perYear: short.perYear, years: shortYearsWords(short) } : null };
+  return { age: lock.accessAge, short: short ? { perYear: short.perYear, years: shortYearsWords(short), words: closedYearsWords(lock) } : null };
 }
 
 /** The prices the year tables assume (src/reading/yearTable.js): the plan's own assumption, in both views. */

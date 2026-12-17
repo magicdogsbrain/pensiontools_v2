@@ -265,7 +265,9 @@ export function planDocumentHtml(doc, r = {}) {
     const share = r.taxFreeShare == null || !Number.isFinite(+r.taxFreeShare) ? null : +r.taxFreeShare;
     const P = (d.strategy && d.strategy.p) || null, lived = P && +P.yearOffset > 0 ? +P.yearOffset : 0;
     const grossOf = (x) => { const k = x.y - lived; return share == null ? x.gross : Math.round(yearTakenOf(x.gross, { p: k < 0 ? null : P, k: Math.max(0, k), share, bands: d.assumptions, fixed: (+x.sp || 0) + (+x.other || 0) })); };
-    const head = ['Plan year', 'Tax year', 'Age', share == null ? 'Income as locked (every pound counted as taxed)' : 'Income before tax', 'State Pension', 'Other / DB', ...(anyLumpUse ? ['From a lump sum'] : []), anyContract ? 'By contract' : 'From the pot', 'From the market'];
+    // (7.39.0) years before the pension opens: what the ISA and savings pay and what is not paid, never the pension
+    const anyClosed = d.timeline.some((x) => x.closedPaid != null);
+    const head = ['Plan year', 'Tax year', 'Age', share == null ? 'Income as locked (every pound counted as taxed)' : 'Income before tax', 'State Pension', 'Other / DB', ...(anyLumpUse ? ['From a lump sum'] : []), ...(anyClosed ? ['From ISAs and savings', 'Not paid'] : []), anyContract ? 'By contract' : 'From the pot', 'From the market'];
     if (anyLump) head.push('Lump sums');
     // (7.29.0) Gilt ladder + rotation: the years above the cut age are paid by the rungs bought for them unless the rotation is
     // made. The stored timeline counts those rungs in neither column (its "By contract" stops at the cut age); the rungs are in
@@ -275,8 +277,10 @@ export function planDocumentHtml(doc, r = {}) {
     const rows = d.timeline.map((x0) => {
       const x = rot ? rot.row(x0) : x0;
       const gross = grossOf(x);
-      const fromPot = anyContract ? x.contract : Math.max(0, gross - x.sp - x.other - (x.lump || 0));
-      const cells = [String(x.y) + (x.lived ? ' <span class="hint">lived</span>' : '') + (x.cashYear ? ' <span class="hint">cash year</span>' : '') + (!x.lived && P && monthsOf(P, x.y - lived) < 12 ? ' <span class="hint">part year</span>' : ''), esc(x.taxYear), String(x.age), gbp(gross), x.sp ? gbp(x.sp) : '—', x.other ? gbp(x.other) : '—', ...(anyLumpUse ? [x.lump ? gbp(x.lump) : '—'] : []), fromPot ? gbp(fromPot) : '—', x.market ? gbp(x.market) : '—'];
+      const shut = x.closedPaid != null;
+      const fromPot = shut ? 0 : anyContract ? x.contract : Math.max(0, gross - x.sp - x.other - (x.lump || 0));
+      const cells = [String(x.y) + (x.lived ? ' <span class="hint">lived</span>' : '') + (x.cashYear ? ' <span class="hint">cash year</span>' : '') + (!x.lived && P && monthsOf(P, x.y - lived) < 12 ? ' <span class="hint">part year</span>' : '') + (shut ? ' <span class="hint">pension not yet open</span>' : ''), esc(x.taxYear), String(x.age), gbp(gross), x.sp ? gbp(x.sp) : '—', x.other ? gbp(x.other) : '—', ...(anyLumpUse ? [x.lump ? gbp(x.lump) : '—'] : []),
+        ...(anyClosed ? [shut && x.closedPaid >= 1 ? gbp(x.closedPaid) : '—', shut && x.closedUnpaid >= 1 ? gbp(x.closedUnpaid) : '—'] : []), fromPot ? gbp(fromPot) : '—', x.market ? gbp(x.market) : '—'];
       if (anyLump) cells.push([...(x.lumpIn || []).map((l) => '▲ ' + esc(l.label) + ' ' + gbp(l.amount)), ...(x.lumpOut || []).map((l) => '▼ ' + esc(l.label) + ' ' + gbp(l.amount))].join('<br>') || '');
       return cells;
     });
@@ -288,6 +292,7 @@ export function planDocumentHtml(doc, r = {}) {
       + (aside ? '<p data-pd-cash-aside="1">' + esc(aside) + '</p>' : '')
       + '<p class="hint">' + (share == null ? 'Income as locked is the total for the year in today\'s money, counted as if every pound were taxed.' : 'Income before tax is what is taken in the year (a part year: its months, from the month the plan starts to March), in today\'s money, with a tax-free part taken as the plan takes it.') + ' "From the market" is the median future\'s contribution over and above the guaranteed layers' + (anyContract ? (heldAtLockOn(d) ? ' and the rungs of your plan’s ladder' : ' and the rungs bought by contract') : '') + '.'
       + (rot ? ' ' + esc(rot.words) : '')
+      + (anyClosed ? ' In a year marked "pension not yet open" nothing is taken from your pension: "From ISAs and savings" is what they pay of the year\'s income from your pots, before tax, and "Not paid" what they cannot pay.' : '')
       + (pricedTableWords(d) ? ' ' + esc(pricedTableWords(d)) : '')
       + (asOf ? ' The plan was locked in plan year ' + asOf.planYear + ', on the pots as they stood in ' + esc(asOf.month) + ': plan year ' + asOf.planYear + ' here is the twelve months from that month, at plan year ' + asOf.planYear + '\'s figures, and each later year the twelve months after it. The years marked "lived" had already been lived: they show the plan\'s own figures, and nothing was run or bought for them.' : '')
       + '</p>';

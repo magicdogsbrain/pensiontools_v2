@@ -179,7 +179,7 @@ export function weightedYearsOf(life, p) {
 }
 
 /**
- * The weights of a run's futures (7.8.0, the build spec's section 1), from the run year each first failed (`headYear`,
+ * The weights of a run's futures (7.8.0, the build spec's section 1), from the run year each first failed (`failYear`,
  * services/OneAnswer.js reads it): a future that failed in run year y counts by the chance someone is still alive at the
  * start of that year (age p.startAge + y), given alive at the drawing start. Whole numbers (round(S × 2^30)).
  */

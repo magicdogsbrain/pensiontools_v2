@@ -137,15 +137,15 @@
           "level": null
         },
         "verdict": "no",
-        "fails": 746,
-        "lasted": 0.254,
-        "runOutAge": 70,
+        "fails": 1000,
+        "lasted": 0,
+        "runOutAge": 56,
         "outOfTen": {
-          "words": "in only 3 futures out of 10",
+          "words": "in none of the futures we tried",
           "only": true,
-          "count": 3
+          "count": null
         },
-        "floorAge": 78,
+        "floorAge": null,
         "left": {
           "age": 98,
           "typical": 0,
@@ -154,28 +154,28 @@
         "level": "balanced",
         "levels": {
           "careful": {
-            "monthly": 1320,
-            "yearly": 15840,
-            "weighted": 0.9541708464287222,
-            "fixedAge": 0.925
+            "monthly": 1090,
+            "yearly": 13080,
+            "weighted": 1,
+            "fixedAge": 1
           },
           "balanced": {
-            "monthly": 1390,
-            "yearly": 16680,
-            "weighted": 0.9047570170555264,
-            "fixedAge": 0.844
+            "monthly": 1090,
+            "yearly": 13080,
+            "weighted": 1,
+            "fixedAge": 1
           },
           "bold": {
-            "monthly": 1560,
-            "yearly": 18720,
-            "weighted": 0.7123088425174355,
-            "fixedAge": 0.576
+            "monthly": 1090,
+            "yearly": 13080,
+            "weighted": 1,
+            "fixedAge": 1
           }
         },
         "chance": {
-          "weighted": 0.4421075081564486,
-          "fixedAge": 0.254,
-          "fails": 746,
+          "weighted": 0.008788731880486012,
+          "fixedAge": 0,
+          "fails": 1000,
           "n": 1000,
           "planToAge": 98,
           "weightToAge": 104,
@@ -183,7 +183,7 @@
         },
         "headroom": {
           "kind": "less",
-          "perMonth": 410
+          "perMonth": 710
         },
         "guaranteed": {
           "monthlyAfterTax": 1045.63
@@ -618,6 +618,35 @@
             ]
           },
           {
+            "id": "d-savings-run-short",
+            "severity": "important",
+            "text": "In a bad case (the worst 1 in 10) your savings run out at age 56, before this plan takes from your pension, in April 2031.",
+            "parts": [
+              "In a bad case (the worst ",
+              {
+                "fixed": "1"
+              },
+              " in ",
+              {
+                "fixed": "10"
+              },
+              ")",
+              " your savings run out ",
+              "at age ",
+              {
+                "key": "runOutAge",
+                "kind": "age"
+              },
+              ", before ",
+              "this plan takes from your pension, in ",
+              "April ",
+              {
+                "fixed": "2031"
+              },
+              "."
+            ]
+          },
+          {
             "id": "long-plan",
             "severity": "important",
             "text": "We can only test 45 years ahead, so this runs to age 98, not 100.",
@@ -675,7 +704,7 @@
           },
           "line": {
             "id": "d.line.weighted",
-            "text": "Counting how long people your age live, £1,800 a month after tax lasts as long as you do 9 times in 20.",
+            "text": "Counting how long people your age live, £1,800 a month after tax lasts as long as you do less than once in 20.",
             "parts": [
               "Counting how long people your age live",
               ", ",
@@ -686,10 +715,7 @@
               " a month after tax lasts ",
               "as long as you do",
               " ",
-              {
-                "fixed": "9"
-              },
-              " times in ",
+              "less than once in ",
               {
                 "fixed": "20"
               },
@@ -699,7 +725,7 @@
           },
           "bad": {
             "id": "d.when",
-            "text": "We follow each future on to 104. In the futures where the money runs out before then, it typically runs out at 78. In the worst 1 in 10 of all the futures, by 70.",
+            "text": "We follow each future on to 104. In the futures where the money runs out before then, it typically runs out at 56. In the worst 1 in 10 of all the futures, by 56.",
             "parts": [
               "We follow each future on to ",
               {
@@ -709,7 +735,7 @@
               ", it typically runs out ",
               "at ",
               {
-                "fixed": "78"
+                "fixed": "56"
               },
               ". ",
               "In the worst ",
@@ -723,14 +749,14 @@
               " of all the futures, ",
               "by ",
               {
-                "fixed": "70"
+                "fixed": "56"
               },
               "."
             ]
           },
           "headroom": {
             "id": "d.less",
-            "text": "At Balanced, about £1,390 a month lasts as long as you do 18 times in 20. That is £410 a month less than you spend now.",
+            "text": "At Balanced, about £1,090 a month lasts as long as you do in every future we tried. That is £710 a month less than you spend now.",
             "parts": [
               "At ",
               "Balanced",
@@ -742,13 +768,7 @@
               " a month lasts ",
               "as long as you do",
               " ",
-              {
-                "fixed": "18"
-              },
-              " times in ",
-              {
-                "fixed": "20"
-              },
+              "in every future we tried",
               ".",
               " That is ",
               {
@@ -761,7 +781,7 @@
           },
           "levels": {
             "id": "d.levels",
-            "text": "At Careful, about £1,320 a month. At Bold, about £1,560 a month.",
+            "text": "At Careful, about £1,090 a month. At Bold, about £1,090 a month.",
             "parts": [
               "At Careful, about ",
               {
@@ -910,27 +930,19 @@
           },
           "fixed": {
             "id": "d.fixed",
-            "text": "If you live to 98, the money lasts that long in 5 of 20 futures we tried.",
+            "text": "If you live to 98, the money lasts that long in none of the futures we tried.",
             "parts": [
               "If you live to ",
               {
                 "fixed": "98"
               },
-              ", the money lasts that long in ",
-              {
-                "fixed": "5"
-              },
-              " of ",
-              {
-                "fixed": "20"
-              },
-              " futures we tried."
+              ", the money lasts that long in none of the futures we tried."
             ],
             "mark": "fixed"
           },
           "howLong": {
             "id": "d.howLong",
-            "text": "In the futures where it runs out before 98, it still pays for 26 of the 45 years to 98.",
+            "text": "In the futures where it runs out before 98, it still pays for 28 of the 45 years to 98.",
             "parts": [
               "In the futures where it runs out before ",
               {
@@ -938,7 +950,7 @@
               },
               ", it still pays for ",
               {
-                "fixed": "26"
+                "fixed": "28"
               },
               " of the ",
               {
@@ -966,26 +978,6 @@
               " you planned to spend is still paid."
             ]
           },
-          "floor": {
-            "id": "d.floor",
-            "text": "If the money ran out at 78, you would still have £12,548 a year after tax, from your State Pension.",
-            "parts": [
-              "If the money ran out ",
-              "at ",
-              {
-                "fixed": "78"
-              },
-              ", ",
-              "you would still have ",
-              {
-                "fixed": "£12,548"
-              },
-              " a year after tax",
-              ", ",
-              "from your State Pension",
-              "."
-            ]
-          },
           "left": {
             "id": "d.left",
             "text": "In more than half the futures nothing is left at 98.",
@@ -998,26 +990,9 @@
               "."
             ]
           },
-          "cost": {
-            "id": "d.cost",
-            "text": "Careful asks for £70 a month less than Balanced. Bold would let you take £170 a month more.",
-            "parts": [
-              "Careful asks for ",
-              {
-                "fixed": "£70"
-              },
-              " a month less than Balanced.",
-              " ",
-              "Bold would let you take ",
-              {
-                "fixed": "£170"
-              },
-              " a month more."
-            ]
-          },
           "headroomFixed": {
             "id": "d.more.fixed",
-            "text": "At £1,390 a month: if you live to 98, the money lasts that long in 17 of 20 futures we tried.",
+            "text": "At £1,090 a month: if you live to 98, the money lasts that long in every future we tried.",
             "parts": [
               "At ",
               {
@@ -1029,15 +1004,7 @@
               {
                 "fixed": "98"
               },
-              ", the money lasts that long in ",
-              {
-                "fixed": "17"
-              },
-              " of ",
-              {
-                "fixed": "20"
-              },
-              " futures we tried."
+              ", the money lasts that long in every future we tried."
             ],
             "mark": "fixed"
           }

@@ -9,6 +9,7 @@
 import { spIn, otherIn, monthsOf } from '../services/PaidYear.js';
 import { yearTakenOf } from '../services/BeforeTax.js';
 import { taxFreeFractionOf } from '../services/FlexibleAccess.js';
+import { windfallUsedOf } from '../services/PlanNeed.js';
 
 const gbpK = (v) => '£' + Math.round(v / 1000) + 'k';
 export const LAYER_COLORS = { sp: '#94a3b8', other: '#2dd4bf', contract: '#f59e0b', market: '#60a5fa' };
@@ -63,8 +64,10 @@ export function incomeLayersRows(r, p) {
   // A lump sum (house sale, inheritance) the bought strategies spend is folded into otherIncomeByYear so the
   // stack sums; split it back out here so the plan document can say "from the lump sum" rather than "other
   // income" (6.11.3). used[y] = what the lump paid that year, from the arrivals and the year-end carry.
-  const wf = Array.isArray(p.windfallByYear) ? p.windfallByYear : null, carry = Array.isArray(p.windfallCarryByYear) ? p.windfallCarryByYear : null;
-  const lumpUsed = (y) => (wf && carry) ? Math.max(0, Math.min(other(y), ((y > 0 ? carry[y - 1] : 0) || 0) + (wf[y] || 0) - (carry[y] || 0))) : 0;
+  // (7.39.0) read by the one reader (PlanNeed.windfallUsedOf), which takes out the ISA set aside for the years before the pension
+  // opens: until now that ISA, spent in those years, was said as paid from a lump sum
+  const U = windfallUsedOf(p);
+  const lumpUsed = (y) => (U ? Math.max(0, Math.min(other(y), U[y] || 0)) : 0);
   const neededAt = (y) => ((p.needByYear && p.needByYear[y] != null) ? p.needByYear[y] : (Array.isArray(p.targetSchedule) && p.targetSchedule[y] != null ? p.targetSchedule[y] : p.targetAnnual)) * monthsOf(p, y) / 12;
   // the need as taken before tax (ruling Z1, BeforeTax.yearTakenOf): less is taken for the same income after tax when a
   // part of each payment is tax-free (the run's own access and bands); (F1b) the same for every way: a way that buys its

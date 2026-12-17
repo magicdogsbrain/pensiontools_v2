@@ -67,13 +67,20 @@ export function applyWindfallsToNeed(needNetByYear, windfallByYear) {
 /**
  * What the lump sums paid of each year's need (applyWindfallsToNeed's `usedByYear`), read back from a plan the bought
  * strategies run on (planFromSettings: `windfallByYear`, `windfallCarryByYear`; a saved run's plan carries the same two). The
- * one reader of it (src/reading/planMonth.js, strategies/AsHeld.js). Null when there is no lump sum, or when the plan has
- * years its pension is closed (its carry also holds the ISA set aside for them, so the lump's part cannot be read apart).
+ * one reader of it (src/reading/planMonth.js, strategies/AsHeld.js). Null when there is no lump sum.
+ * (7.39.0) A plan with years its pension is closed: its carry also holds the ISA set aside for those years (planFromSettings:
+ * what each closed year not yet reached will spend, `pensionLock.spent`), taken out here so the lump's part is read alone.
+ * Until now such a plan read no lump at all. A plan saved before the lock kept what each closed year spends (a stored plan
+ * document's) still reads null, as before.
  */
 export function windfallUsedOf(p) {
-  const W = p && Array.isArray(p.windfallByYear) ? p.windfallByYear : null, C = p && Array.isArray(p.windfallCarryByYear) ? p.windfallCarryByYear : null;
-  if (!W || !C || p.pensionLock) return null;
+  const W = p && Array.isArray(p.windfallByYear) ? p.windfallByYear : null, C0 = p && Array.isArray(p.windfallCarryByYear) ? p.windfallCarryByYear : null;
+  if (!W || !C0) return null;
   const n = (v) => (Number.isFinite(+v) ? +v : 0);
+  const L = p.pensionLock;
+  if (L && !Array.isArray(L.spent)) return null;
+  // the ISA set aside at each year end for the closed years after it (planFromSettings closedParked), taken out of the carry
+  const C = L ? C0.map((c, y) => n(c) - L.spent.reduce((a, v, k) => a + (k > y ? n(v) : 0), 0)) : C0;
   return W.map((w, i) => Math.max(0, (i > 0 ? n(C[i - 1]) : 0) + n(w) - n(C[i])));
 }
 
@@ -190,8 +197,10 @@ export function lockOfNeed(n) {
   const { lockRaw, closed, closedPay } = n;
   // paid and unpaid are the pounds of each closed year's months; `months` says how many each has (a part year 0 fewer)
   const paid = { year0Months: n.y0 < 12 ? n.y0 : undefined };
+  // (7.39.0) `spent`: what each closed year spends of the money outside the pension (its own pounds), so the ISA set aside for
+  // them can be read apart from a lump sum's carry (windfallUsedOf)
   return { accessAge: lockRaw.accessAge, years: closed, fromTaxYear: lockRaw.fromTaxYear, opensTaxYear: lockRaw.opensTaxYear, paid: closedPay.paid, unpaid: closedPay.unpaid,
-    months: closedPay.paid.map((_, y) => monthsOf(paid, y)) };
+    months: closedPay.paid.map((_, y) => monthsOf(paid, y)), spent: closedPay.spent };
 }
 
 /**

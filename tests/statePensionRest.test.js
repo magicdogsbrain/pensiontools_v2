@@ -182,7 +182,7 @@ describe('2. the first State Pension year is its share, and one with no date is 
   it('“how long” a future that ran out is paid: the State Pension’s first year pays only its share', () => {
     // Alex: £12,000 a year wanted, the State Pension £12,000 from run year 2 for a quarter of that year; one future ran out in year 1
     const p = { startAge: 64, durationYears: 10, targetAnnual: 12000, spAnnual: 12000, spStartYear: 2, spFirstYearRatioTaxYear: 0.25, spFirstYearRatio: 0.25, otherIncomeByYear: new Array(11).fill(0) };
-    const r = { survivedMc: [false, true, true], futuresMc: { headYear: [1, 10, 10] } };
+    const r = { survivedMc: [false, true, true], futuresMc: { failYear: [1, null, null] } };
     const out = planShortfallOf(r, p, {});
     // paid: run year 1 and the years from 3 on, when the State Pension covers it all; not year 2, its first, a quarter paid
     expect(out.howLong.paid).toBe(8);

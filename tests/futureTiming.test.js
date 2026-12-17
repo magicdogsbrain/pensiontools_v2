@@ -53,12 +53,15 @@ describe('hand-made results', () => {
   it('still going, year by year, from the fail years', () => {
     expect(stillGoingOf(made([null, 1, 3, null]), 4)).toEqual([100, 100, 75, 75, 50]);
   });
-  it('a future that fell short with no year recorded counts in the last year; a cut rewrite (headYear) reads the strategy\'s own year', () => {
-    const r = { ruin: { mc: 50 }, survivedMc: [true, false], futuresMc: { failYear: [2, null], headYear: [null, null] }, n: { mc: 2 } };
+  it('a future that fell short with no year recorded counts in the last year; (7.39.0) a year before the pension opens that is short is where each future first falls short', () => {
+    const r = { ruin: { mc: 50 }, survivedMc: [true, false], futuresMc: { failYear: [2, null] }, n: { mc: 2 } };
     expect(failureYearsOf(r, 10)).toEqual([null, 9]);
-    const cut = { ruin: { mc: 50 }, survivedMc: [true, false], futuresMc: { failYear: [1, 1], headYear: [null, 6] }, n: { mc: 2 } };
-    expect(failureYearsOf(cut, 10)).toEqual([null, 6]);
-    expect(stillGoingOf(cut, 10)[10]).toBe(50);
+    // stressTest closedYearsCount: every future short in year 1; the way's own year once the pension opens is afterOpen, never the count's
+    const closed = { ruin: { mc: 100 }, survivedMc: [false, false], futuresMc: { failYear: [1, 1], afterOpen: [null, 6] }, n: { mc: 2 } };
+    expect(failureYearsOf(closed, 10)).toEqual([1, 1]);
+    expect(stillGoingOf(closed, 10)[10]).toBe(0);
+    expect(stillGoingOf(closed, 10)[1]).toBe(100);
+    expect(stillGoingOf(closed, 10)[2]).toBe(0);
   });
   it('timing: earliest, middle, average years lasted, early or late', () => {
     const t = shortfallTimingOf(made([null, 2, 4, 6, 18, null, null, null]), 20, 60);

@@ -75,9 +75,10 @@ export const LASTS = {
   pensionAccess: 'You can take money from your pension from {age}. This plan takes it from {date}, the first tax year you start at {age} or over; until then your ISA and savings pay.',
   /** (7.12.0) a plan still saving: the chance is the one What you pay in works out, said once. */
   chanceFromSaving: 'The chance is the one “What you pay in” works out, letting each future save its own pot.',
-  /** … and when the other savings cannot pay those years in full (7.4.1): the run cuts them to what can be paid. The figure is
-   *  the shortfall a year to the nearest £100, said without "about" (a plan page is never an estimate: banned.js about-record). */
-  pensionShort: 'Before {age} your plan can’t take money from your pension. Your other savings run short by {amount} a year in {years}.',
+  /** … and when the other savings cannot pay those years in full (7.4.1): the one sentence every page says (7.39.0,
+   *  PensionLock.closedYearsWords): which tax years are not paid in full, by about how much a month, and when the plan first
+   *  takes from the pension. */
+  pensionShort: '{words}',
   /** History: "what if you had retired into a bad year?" — the one test's own real starts. */
   history: {
     title: 'What if you had retired into a bad year?',

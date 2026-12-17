@@ -303,7 +303,7 @@ export function answerD(inputs, env) {
     ...verdictBit(verdict), outOfTen: outOfTen(verdict.lasted),
     // the plan path: the middle age the money ran out at, in the futures that ran out (the kept plan's floor line), and what
     // is left at the plan-to age, typically and in the best 1 in 10, at today's prices (its "left at the end")
-    ...(main.pc && status === 'ok' ? { floorAge: main.pc.floorAgeOf(verdict.runOutMonths), left: { age: plan.endAge, ...main.pc.leftOf(spendAYear, verdict.runOutMonths) } } : {}),
+    ...(main.pc && status === 'ok' ? { floorAge: main.pc.floorAgeOf(verdict.runOutMonths, spendAYear), left: { age: plan.endAge, ...main.pc.leftOf(spendAYear, verdict.runOutMonths) } } : {}),
     level,
     levels: Object.fromEntries(LEVEL_IDS.map((id) => [id, { monthly: band.levels[id].monthly, yearly: band.levels[id].yearly, weighted: band.levels[id].chance.weighted, fixedAge: band.levels[id].chance.fixedAge }])),
     chance: chanceBlock({ weighted: verdict.weighted, fixedAge: verdict.lasted, fails: verdict.fails }, n, chanceAgesOf(main, ins, env)),

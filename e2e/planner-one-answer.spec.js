@@ -28,6 +28,8 @@ const NOW = '2026-12-11T12:00:00.000Z';
 const JO = JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'one-answer', 'jo-locked-part-year.json'), 'utf8'));
 const LEE = JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'one-answer', 'lee-ladder-with-shares.json'), 'utf8'));
 const HELD_WORDS = 'Tested on what you hold, from your record for November 2026';
+// (7.39.0) Alex from the stop (tests/helpers/alexFromStop.js, made up): 52, his pension closed until 57, his ISA short of the years before
+const ALEX_STOP = JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'one-answer', 'alex-from-stop.json'), 'utf8'));
 const SAM = (() => {
   const p = JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'plans', '10-couple-b.json'), 'utf8'));
   return { ...p, id: 'SamOneAnswer729', name: 'Sam', isActive: false, planDetails: { ...(p.planDetails || {}), name: 'Sam’s plan' }, household: { partnerScenarioId: JO.id } };
@@ -209,6 +211,43 @@ test.describe('7.29.0: one answer from today\'s figures, on every page', () => {
   test('Lee (7.32.0, a full ladder whose record holds shares): every page tests what Lee holds and gives the same answer; nothing is saved', async ({ page }) => {
     test.setTimeout(900_000);
     await walkPages(page, LEE, 'Full index-linked gilt ladder');
+  });
+
+  test('Alex (7.39.0, years before his pension opens that his ISA cannot pay): the Review, the Stress tester and From here say none of the futures pays in full, and why, once', async ({ page }) => {
+    test.setTimeout(600_000);
+    const plans = [{ ...ALEX_STOP, isActive: true }];
+    await plantPlan(page, plans);
+    const before = JSON.stringify(plans);
+    await openPlanner(page, 'test', ALEX_STOP.id);
+    const why = /^Before 57 your plan can’t take money from your pension, and your other savings run short: the tax years 2028\/29 to 2031\/32 are not paid in full, by £[\d,]+ a month on average\. Your plan first takes from your pension in 2032\/33\.$/;
+    const R = await readReview(page);
+    expect(R.all).toMatch(/your plan pays in full to 96 in none of [\d,]+ futures, as none pays the years before your pension opens in full\./);
+    expect(R.all).not.toMatch(/your money lasts|This year the plan pays £[\d,]+ a month after tax\.\s*Before 57/);
+    expect(R.sentence).toMatch(/^From today's figures, to age 96: of ([\d,]+) futures, none pays in full for all 44 years, as none pays the years before your pension opens in full\. Leaving those years aside, /);
+    const n = /of ([\d,]+) futures/.exec(R.sentence)[1];
+    await save(page, 'review', '#reviewBody');
+
+    await toTab(page, 'stress');
+    await subTab(page, 'data-stresstab', 'montecarlo');
+    await page.locator('#stress-content button[data-on-click="runMonteCarloUI()"]').click();
+    const head = page.locator('#strategyRunResults [data-test-today="1"]');
+    await expect(head).toBeVisible({ timeout: LONG });
+    expect((await head.locator('[data-test-today-count]').innerText()).trim()).toBe(R.sentence);
+    await expect(head).toContainText('That is 0% of the futures');
+    const st = await page.locator('#stress-content').innerText();
+    expect(st.split('your other savings run short: the tax years 2028/29 to 2031/32').length - 1, 'the reason is said once on the Stress tester').toBe(1);
+
+    await subTab(page, 'data-stresstab', 'fromhere');
+    await expect(page.locator('#fhStartNote')).not.toBeEmpty({ timeout: 45_000 });
+    await page.locator('#stress-content button[data-on-click="runFromHereUI()"]').click();
+    const res = page.locator('#fromHereResults [data-fh-count]');
+    await expect(res).toBeVisible({ timeout: LONG });
+    expect((await res.innerText()).trim()).toMatch(new RegExp('^Of ' + n + ' futures, none pays in full for all 44 years, as none pays the years before your pension opens in full\\.'));
+    const fh = await page.locator('#fromHereResults').innerText();
+    expect(fh.split('\n').filter((x) => why.test(x.trim())).length, 'the reason, once').toBe(1);
+    expect(fh).toContain('first falls short at age 54');
+    await noSideways(page);
+    expect(await stored(page)).toBe(before);
   });
 
   test('Jo linked to a partner\'s plan: nothing outside the Household tab mentions the partner; Household shows both', async ({ page }) => {

@@ -172,16 +172,20 @@ describe('payClosedYears and the words', () => {
     // ruling G (20 Nov 2026): the law's age and the plan's first open year, both said; without that year, the age alone
     expect(closedYearsWords({ accessAge: 57, fromTaxYear: 2026, opensTaxYear: 2029, unpaid: [0, 0, 0] })).toBe('You can take money from your pension from 57. This plan takes it from April 2029, the first tax year you start at 57 or over; until then your ISA and savings pay.');
     expect(closedYearsWords({ accessAge: 57, fromTaxYear: 2026, unpaid: [0, 0, 0] })).toBe('Before 57, this plan pays you from your other savings, not your pension.');
-    expect(closedYearsWords({ accessAge: 57, fromTaxYear: 2026, unpaid: [0, 12340, 30000] })).toBe('Before 57 your plan can’t take money from your pension. Your other savings run short by about £21,200 a year in 2027/28 to 2028/29.');
-    expect(closedYearsWords({ accessAge: 55, fromTaxYear: 2026, unpaid: [0, 0, 9000] })).toBe('Before 55 your plan can’t take money from your pension. Your other savings run short by about £9,000 a year in 2028/29.');
+    // (7.39.0) which tax years are not paid in full, by about how much a month, and when the plan first takes from the pension
+    expect(closedYearsWords({ accessAge: 57, fromTaxYear: 2026, unpaid: [0, 12340, 30000] })).toBe('Before 57 your plan can’t take money from your pension, and your other savings run short: the tax years 2027/28 to 2028/29 are not paid in full, by £1,764 a month on average.');
+    expect(closedYearsWords({ accessAge: 55, fromTaxYear: 2026, opensTaxYear: 2029, unpaid: [0, 0, 9000] })).toBe('Before 55 your plan can’t take money from your pension, and your other savings run short: the tax year 2028/29 is not paid in full, by £750 a month on average. Your plan first takes from your pension in 2029/30.');
+    // (7.39.0) a year short by less than 1% of its need is paid, by the one measure the count reads (closedShortYearsOf)
+    expect(closedYearsShort({ fromTaxYear: 2026, paid: [20000, 20000], unpaid: [0, 150] })).toBeNull();
     expect(closedYearsShort({ fromTaxYear: 2026, unpaid: [0, 0.5] })).toBeNull();
     expect(earlyPensionDrawWords({ age: 57, taxYear: 2026, opensTaxYear: 2030 })).toBe('You can take money from your pension from 57. This plan takes it from April 2030, the first tax year you start at 57 or over; until then your ISA and savings pay.');
   });
   it('the words pass the banned list in both apps', () => {
     for (const t of [HOME.pensionAccess, LASTS.pensionAccess, LASTS.pensionShort]) {
-      expect(bannedHits(fill(t, { age: '57', date: 'April 2034', amount: '£12,300', years: '2027/28 to 2029/30' }), SCOPES), t).toEqual([]);
+      expect(bannedHits(fill(t, { age: '57', date: 'April 2034', amount: '£12,300', years: '2027/28 to 2029/30', words: closedYearsWords({ accessAge: 57, fromTaxYear: 2026, opensTaxYear: 2028, unpaid: [0, 5000] }) }), SCOPES), t).toEqual([]);
     }
     expect(bannedHits(closedYearsWords({ accessAge: 57, fromTaxYear: 2026, unpaid: [0, 5000] }), SCOPES)).toEqual([]);
+    expect(bannedHits(closedYearsWords({ accessAge: 57, fromTaxYear: 2026, opensTaxYear: 2028, unpaid: [0, 5000] }), SCOPES)).toEqual([]);
     expect(bannedHits(closedYearsWords({ accessAge: 57, fromTaxYear: 2026, opensTaxYear: 2028, unpaid: [0, 0] }), SCOPES)).toEqual([]);
     // ruling G: one builder; the V7 home's and Does it last?'s copy say exactly its sentence
     for (const t of [HOME.pensionAccess, LASTS.pensionAccess]) expect(fill(t, { age: '57', date: 'April 2034' })).toBe(pensionOpensSentence({ accessAge: 57, opensTaxYear: 2034 }));
@@ -246,7 +250,7 @@ describe('the bought strategies buy nothing from the pension for the closed year
     const short = closedYearsShort(lock);
     expect(short).not.toBeNull();
     const words = closedYearsWords(lock);
-    expect(words).toMatch(/^Before 57 your plan can’t take money from your pension\. Your other savings run short by about £[\d,]+ a year in \d{4}\/\d{2}( to \d{4}\/\d{2})?\.$/);
+    expect(words).toMatch(/^Before 57 your plan can’t take money from your pension, and your other savings run short: the tax years? \d{4}\/\d{2}( to \d{4}\/\d{2})? (is|are) not paid in full, by £[\d,]+ a month on average\. Your plan first takes from your pension in \d{4}\/\d{2}\.$/);
     // the classic run summary
     // (the summary reads the day it is handed — the page's — so it says what the run on that day does)
     expect(startSummaryHtml(poor, { now: NOW })).toContain(words);
@@ -254,7 +258,7 @@ describe('the bought strategies buy nothing from the pension for the closed year
     expect(startSummaryHtml(alex({ currentAge: 60 }), { now: NOW })).not.toContain('pension-access');
     // the new app's answer
     const v = verdictOf({ strategyId: 'pots-and-valves', a: { share: 0.9, chancePct: 90, years: 40, typicalLeft: 1, badCaseLeft: 1, goodCaseLeft: 1, futures: 1000, histories: 900, histRanOutN: 0 }, closed: closedOf(planOf(poor)) }, { endAge: 90 });
-    expect(fill(LASTS.pensionShort, v.closedShort)).toBe(words.replace('by about £', 'by £'));   // the new app's plan pages say no 'about'
+    expect(fill(LASTS.pensionShort, v.closedShort)).toBe(words);   // (7.39.0) the one sentence, never a copy of it
   });
   it('each bought strategy: the closed years’ income is what the ISA pays, never a rung or the sleeve', () => {
     const p = { ...planOf(alex({ isaBalance: 60000, equityMin: 900000 })), mcRuns: 40 };

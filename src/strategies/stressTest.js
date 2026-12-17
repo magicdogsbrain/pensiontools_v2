@@ -33,7 +33,7 @@ import { chargesPctOf, monthlyCostFactor } from '../services/Charges.js';
 import { summariseCuts, pctText, weightedFailsOf, headYearsOf } from '../services/OneAnswer.js';
 import { LEVEL_FAILS20, levelOf, passes as passesLevel } from '../answers/shared/rules.js';
 import { planToAgeOf } from '../services/AgeConvention.js';   // the income cuts, counted from the same futures (6.24.0: one answer)
-import { pensionLockOf, pensionPotOf } from '../services/PensionLock.js';
+import { pensionLockOf, pensionPotOf, closedShortYearsOf } from '../services/PensionLock.js';
 import { planNeedOf, lockOfNeed } from '../services/PlanNeed.js';
 import { spStartOf, spPlanYearsOf, spPaidBefore } from '../services/StatePensionStart.js';
 import { stopPotsByLife } from '../services/SavingPath.js';
@@ -1248,42 +1248,62 @@ export function pnvFamilyPlan(strategyId, p) {
 }
 
 /**
- * The closed years' shortfall as each bought strategy's income cut (7.4.1 review). planFromSettings pays the years before the
- * pension opens from the money outside it and buys nothing for them, so a test's own income and fail records never see what
- * that money could not pay (its schedule is nothing in those years): a plan that paid nothing for years read as never cut.
- * Pots & Valves and Buckets count the same shortfall in their engine, as a cut and never a run out (SimulationEngine closed
- * months); here it is counted the same way, on the result the screens read: every future carries it (the money outside the
- * pension is held at its real value, so no market moves it), as `cuts` (OneAnswer.summariseCuts: a tax year more than 1%
- * short) and on the per-future read-out the couples check reads (futuresMc: the year first cut and what was left unpaid).
- * The chance of lasting is each strategy's own, as it is for Pots & Valves. Nothing is done when every closed year is paid:
- * every other plan's result is the object it always was.
+ * THE COUNT of a plan whose years before the pension opens are not paid (7.39.0; 7.4.1 review before it). A future pays in full
+ * only when no year is short, the years before the pension opens included. planFromSettings pays those years from the money
+ * outside the pension, held at its real value, so what it leaves unpaid is the same in every future (p.pensionLock); a year is
+ * short by the one measure (PensionLock.closedShortYearsOf: more than £1 and more than 1% of the year's need unpaid). Until now
+ * the count was each strategy's own (Pots & Valves and Buckets count the shortfall as a cut in their engine, never a run out;
+ * the bought ways' schedules are nothing in those years), so a plan that paid nothing for years read "every future pays in
+ * full". Here, for every way, on the result every page reads (the Stress tester, From here, the Review, the plan document, the
+ * weighted chance, the household's joint reading):
+ *   - every future falls short (survivedMc false, ruin.mc 100, and the real histories with it), in the first short year
+ *     (futuresMc.failYear, failAges), so the weighted chance and the bars of when futures fall short follow the same futures;
+ *   - what was left unpaid (futuresMc.unpaid) is the closed years' shortfall, with the strategy's own after it where it falls
+ *     short later (`closedUnpaid`: the closed years' part, the same in every future);
+ *   - the years paid in full (coverage) leave the short closed years out;
+ *   - `afterOpen`: per future, the run year it first falls short by the strategy's own test once the pension has opened (null
+ *     where it pays to the end): the count "leaving those years aside" (FromHere) and nothing else.
+ * The bought ways also count the shortfall as their income cut (`cuts`, OneAnswer.summariseCuts: a tax year more than 1% short),
+ * as before; Pots & Valves and Buckets keep their engine's own. Nothing is done when every closed year is paid: every other
+ * plan's result is the object it always was.
  */
-function closedYearsCut(r, p) {
-  const lock = p && p.pensionLock;
-  if (!r || !r.affordable || !lock || !Array.isArray(lock.unpaid)) return;
-  const short = lock.unpaid.map((v, y) => ({ y, v: Math.max(0, +v || 0), need: Math.max(0, +v || 0) + Math.max(0, +(lock.paid && lock.paid[y]) || 0) }))
-    .filter((x) => x.v > 1 && x.v > 0.01 * x.need);
+function closedYearsCount(strategyId, r, p) {
+  if (!r || !r.affordable) return;
+  const short = closedShortYearsOf(p && p.pensionLock);
   if (!short.length) return;
-  const total = short.reduce((a, x) => a + x.v, 0);
-  const n = Math.max(1, (r.n && r.n.mc) || (r.survivedMc && r.survivedMc.length) || 1);
+  const total = short.reduce((a, x) => a + x.unpaid, 0);
+  const n = Math.max(1, (Array.isArray(r.survivedMc) && r.survivedMc.length) || (r.n && r.n.mc) || 1);
+  const own = Array.from({ length: n }, (_, i) => !(Array.isArray(r.survivedMc) && r.survivedMc[i] === false));
   // a future a test counts as run out (no ruin label: the money ran out) is counted among the cut ones, as summariseCuts does
-  const ranOut = (i) => !r.ruinLabel && Array.isArray(r.survivedMc) && r.survivedMc[i] === false;
-  if (!r.cuts) r.cuts = summariseCuts(Array.from({ length: n }, (_, i) => ({ failed: ranOut(i), cutYears: short.length, cutReal: total })), p.durationYears);
-  const f = r.futuresMc;
-  if (f && Array.isArray(f.failYear)) {
-    const fy0 = short[0].y;
-    const unpaidFrom = (y) => short.reduce((a, x) => a + (x.y >= y ? x.v : 0), 0);
-    const was = f.failYear, wasUnpaid = f.unpaid || null;
-    // 7.8.0 (the chance the money lasts as long as you do): the run year each future first failed by the strategy's own
-    // test, kept before the cut rewrites failYear for every future, so the weighted chance (services/OneAnswer.js
-    // headYearsOf) counts the futures the strategy's own chance counts. Only here: every result the cut does not touch has
-    // no headYear and is the object it always was (its failYear is that year).
-    f.headYear = was.map((fy, i) => (Array.isArray(r.survivedMc) && r.survivedMc[i] === false ? fy : null));
-    f.failYear = was.map((fy) => (fy == null ? fy0 : Math.min(fy, fy0)));
-    // what was left unpaid: the closed years' shortfall from the year first cut, and the test's own from its cut year on (a
-    // test without its own figure took an empty pot to pay nothing from its cut year: that stays the whole need, said as null)
-    f.unpaid = was.map((fy, i) => (fy == null ? unpaidFrom(fy0) : wasUnpaid ? (wasUnpaid[i] == null ? null : wasUnpaid[i] + unpaidFrom(Math.min(fy, fy0))) : null));
+  if (strategyId !== 'pots-and-valves' && strategyId !== 'buckets-in-order' && !r.cuts) {
+    r.cuts = summariseCuts(own.map((ok) => ({ failed: !r.ruinLabel && !ok, cutYears: short.length, cutReal: total })), p.durationYears);
   }
+  const N = Math.max(1, Math.round(+p.durationYears || 1));
+  const fy0 = short[0].y;
+  const f = r.futuresMc || {};
+  const was = Array.isArray(f.failYear) ? f.failYear : [];
+  const wasUnpaid = Array.isArray(f.unpaid) ? f.unpaid : null;
+  const unpaidFrom = (y) => short.reduce((a, x) => a + (x.y >= y ? x.unpaid : 0), 0);
+  // the strategy's own year (a future it counts as short with no year recorded: its last year, as FutureTiming reads it)
+  const afterOpen = own.map((ok, i) => (ok ? null : Number.isFinite(was[i]) ? was[i] : N - 1));
+  r.futuresMc = {
+    ...f,
+    failYear: afterOpen.map((y) => (y == null ? fy0 : Math.min(y, fy0))),
+    // the closed years' shortfall from the year first short, and the test's own from its year on where it has a figure (a test
+    // without one: null, read as the closed years' part and the need from its own year: OneAnswer.planShortfallOf)
+    unpaid: afterOpen.map((y, i) => (y == null ? unpaidFrom(fy0) : wasUnpaid && Number.isFinite(wasUnpaid[i]) ? wasUnpaid[i] + unpaidFrom(Math.min(y, fy0)) : null)),
+    closedUnpaid: total,
+    afterOpen
+  };
+  // the years paid in full: the short closed years are not (a life that could not buy its way already counted none of them)
+  const k = short.filter((x) => x.y < N).length;
+  const bought = r.lives && r.lives.n > 0 ? (r.lives.n - (r.lives.cannotBuy || 0)) / r.lives.n : 1;
+  if (r.coverage != null && Number.isFinite(+r.coverage)) r.coverage = Math.max(0, +r.coverage - 100 * (k / N) * bought);
+  r.survivedMc = own.map(() => false);
+  r.failAges = own.map(() => p.startAge + fy0);
+  r.ruin = { ...(r.ruin || {}), mc: 100, ...(r.ruin && +((r.n && r.n.hist) || 0) > 0 ? { hist: 100 } : {}) };
+  // what falling short is here: a year not paid in full, never the money running out (OneAnswer failKind 'cut')
+  if (!r.ruinLabel) r.ruinLabel = 'chance a year is not paid in full, the years before the pension opens included';
 }
 
 /**
@@ -1294,6 +1314,10 @@ function closedYearsCut(r, p) {
  */
 export function lastsOnceBought(r) {
   if (!r || !r.affordable) return false;
+  // (7.39.0) a plan whose years before the pension opens are short: whether the way lasts once bought is its own test's, once
+  // the pension has opened (closedYearsCount `afterOpen`)
+  const after = r.futuresMc && Array.isArray(r.futuresMc.afterOpen) ? r.futuresMc.afterOpen : null;
+  if (after) return !after.some((y) => y != null);
   if (Array.isArray(r.survivedMc) && r.survivedMc.some((x) => x === false)) return false;
   return !(r.ruin && +r.ruin.mc > 0);
 }
@@ -1357,7 +1381,6 @@ export function stressTestStrategy(strategyId, p, configs = deriveCompareConfigs
   }
   // a plan still saving on a way that buys its income: each life buys it with its own pots at the stop, or cannot (ruling 7)
   if (!asHeld && p.stopLives && r.affordable && BOUGHT_COST[strategyId]) boughtOnLives(strategyId, r, p, configs);
-  if (strategyId !== 'pots-and-valves' && strategyId !== 'buckets-in-order') closedYearsCut(r, p);
   // A bought way's guaranteed line names, beside what the contract buys, every source that comes anyway (State Pension
   // first, as the Pots & Valves family's line: incomeAnyway.js), which its worst 12 months already count (7.12.0).
   if (strategyId !== 'pots-and-valves' && strategyId !== 'buckets-in-order' && typeof r.guaranteedToAge === 'string' && / by contract/.test(r.guaranteedToAge)) {
@@ -1391,6 +1414,8 @@ export function stressTestStrategy(strategyId, p, configs = deriveCompareConfigs
     const N = Math.max(1, p.durationYears), nMc = (r.n && r.n.mc) || 0, fails = r.failAges || [];
     r.coverage = nMc > 0 ? 100 * ((nMc - fails.length) + fails.reduce((t, a) => t + Math.max(0, Math.min(1, (a - p.startAge) / N)), 0)) / nMc : 100;
   }
+  // the years before the pension opens, when they are not paid: every way's count, on every page (closedYearsCount)
+  closedYearsCount(strategyId, r, p);
   return { strategyId, name: STRATEGY_NAMES[strategyId], ...r, configs };
 }
 

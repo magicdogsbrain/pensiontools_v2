@@ -1,0 +1,40 @@
+{
+ "why": "A year before the pension opens that is not paid is a year that falls short, in the count itself (7.39.0): the plan kept from the answer opens the pension in the first tax year that starts with its holder at the pension age, and a year before then that the money outside the pension cannot pay in full counts as short in every future, where it was counted as paid.",
+ "sameYear": {
+  "104": {
+   "hash": "d1e6f04300acdcc6f2dd8713"
+  },
+  "117": {
+   "hash": "78fc8961f6f0079604b45756"
+  },
+  "124": {
+   "hash": "49975ed0ef357b9d0fc3163d"
+  },
+  "140": {
+   "hash": "017cb74758d55936a77c43fa"
+  },
+  "170": {
+   "hash": "4517a26e5434a7a715f122ff"
+  }
+ },
+ "flat": {
+  "104": {
+   "hash": "7b27a9c901449944e9df3e26"
+  },
+  "117": {
+   "hash": "1690d41b3a500c773767ddba"
+  },
+  "124": {
+   "hash": "206b659d79b12b7974d495ee"
+  },
+  "140": {
+   "hash": "56b5a32ea435eb8365fda9e0"
+  },
+  "170": {
+   "hash": "09460294d5f2f666516a96ba"
+  },
+  "216": {
+   "hash": "59edf9bf9dbb3b6e2f310f3a"
+  }
+ }
+}

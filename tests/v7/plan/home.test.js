@@ -302,6 +302,8 @@ describe('the words of the home (copy/home.js)', () => {
     .replace(/\{pct\}/g, '94').replace(/\{ownPct\}/g, '81')   // ownPct: ruling Z4, the person's own part of the pay-in
     .replace(/\{start\}/g, 'April 2027').replace(/\{stopped\}/g, 'May 2026').replace(/\{records\}/g, 'July 2026').replace(/\{moveTo\}/g, '2026/27').replace(/\{title\}/g, 'Record October').replace(/\{question\}/g, 'Am I saving enough?').replace(/\{drawn\}/g, '£1,200').replace(/\{age\}/g, '57').replace(/\{plan\}/g, '£1,100').replace(/\{gapYear\}/g, '2027/28').replace(/\{gap\}/g, '£9,000')
     .replace(/\{amount\}/g, '£12,300').replace(/\{years\}/g, '2027/28 to 2029/30')
+    // (7.39.0) the closed years' one sentence (PensionLock.closedYearsWords), carried whole
+    .replace(/\{words\}/g, 'Before 57 your plan can’t take money from your pension, and your other savings run short: the tax years 2027/28 to 2029/30 are not paid in full, by £1,030 a month on average. Your plan first takes from your pension in 2030/31.')
     // 7.10.0: the review, off course, the move window and the drift line
     .replace(/\{reviewOften\}/g, 'once a tax year').replace(/\{(a|b)\}/g, '15').replace(/\{line\}/g, '17').replace(/\{left\}/g, '24 months').replace(/\{from\}/g, 'January 2027').replace(/\{windowLeft\}/g, '24 months').replace(/\{toBuy\}/g, '£102,400')
     .replace(/\{(held|mix)\}/g, '40')

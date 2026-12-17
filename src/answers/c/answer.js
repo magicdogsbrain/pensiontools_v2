@@ -583,7 +583,7 @@ function answerOnPlanPath(checked, now, env) {
     chance: chanceBlock(lv[level].chance, n, c.chanceAges), whose: c.words.whose,
     // the kept plan's: the middle age the money ran out at in the futures that ran out (its floor line), and what is left
     // at the plan-to age, typically and in the best 1 in 10, at today's prices (its "left at the end")
-    floorAge: pc.floorAgeOf(lv[level].months),
+    floorAge: pc.floorAgeOf(lv[level].months, H),
     left: { age: pc.planToAge, ...(H > 0 ? pc.leftOf(H, lv[level].months) : { typical: 0, best: 0 }) },
     guaranteed: { monthlyAfterTax: round2(c.words.guaranteedAYear / 12) },
     phases: phasesOf(c.words, H), take, assumed: [], warnings: [], sentences: {},

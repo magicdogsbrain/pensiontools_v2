@@ -417,7 +417,7 @@ export function verdictOf(result, saved, { level = null, chance = null } = {}) {
   else if (ran.family) rows.push({ id: 'ran.cutsOff', slots: {} });
   if (result.market && result.market.gilts) rows.push({ id: 'ran.market', slots: { label: marketLabel(result.market) } });
   // the other savings cannot pay the years before the pension opens (7.4.1, lastsRun closedOf): said beside the answer
-  const closedShort = result.closed && result.closed.short ? { age: String(result.closed.age), amount: pounds(result.closed.short.perYear), years: result.closed.short.years } : null;
+  const closedShort = result.closed && result.closed.short ? { age: String(result.closed.age), amount: pounds(result.closed.short.perYear), years: result.closed.short.years, words: result.closed.short.words || '' } : null;
   const worst = Array.isArray(result.history && result.history.worst) ? result.history.worst.map(startRow) : [];
   const named = Array.isArray(result.history && result.history.named) ? result.history.named.map(startRow) : [];
   if (wb) rows.splice(0, 0, ...wb.rows);

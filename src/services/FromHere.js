@@ -17,6 +17,7 @@ import { trySettingsOf, closedOf } from '../answers/plan/lastsRun.js';
 import { POTS_TODAY, figureDayOf } from './PlanFromToday.js';
 import { deriveTiming } from './PlanTiming.js';
 import { worstStarts } from './OneAnswer.js';
+import { closedYearsWords, closedShortYearsOf } from './PensionLock.js';
 import { dataMeta } from '../strategies/ladderEngine.js';
 import { futureCountOf, headlineChanceOf, shortfallTimingOf, shortAgesOf, stillGoingOf, terminalRangeOf, boughtShortOf, failureYearsOf } from './FutureTiming.js';
 
@@ -129,9 +130,12 @@ export function fromHereOf(r, p, { meta = dataMeta() } = {}) {
     left: range ? { low: range.p10, middle: range.p50, high: range.p90 } : null,
     history: histN > 0 ? { stretches: histN, short: histShort, worstYears: worst, from: meta ? yearOf(meta.start) : null, to: meta ? yearOf(meta.end) : null, fromYm: meta ? meta.start : null, toYm: meta ? meta.end : null } : null,
     cut: !!r.ruinLabel,
-    // the years the pension is still closed and the money outside it cannot pay in full (the plan home's reading:
-    // PensionLock.closedYearsShort): their income is cut, never counted as running out, so the count says so beside it
+    // the years the pension is still closed and the money outside it cannot pay in full (PensionLock.closedShortYearsOf, the
+    // one measure the count reads: no future pays in full, stressTest closedYearsCount), with the one sentence that says why
     closedShort: closedShortOf(p),
+    // (7.39.0) leaving those years aside: the futures the way's own test pays to the end once the pension has opened, and those
+    // it does not (the result's `afterOpen`); only where the count is of such a plan
+    ...asideOf(r),
     // (7.35.0) said only when it counts the futures the count says fall short (those that bought it, on a way bought at the
     // stop): never a second number for "the futures that fall short"
     howShort: t.short ? agreeingHowShort(howShortOf(r, p), bought ? bought.short : short) : null
@@ -188,7 +192,15 @@ export function howShortOf(r, p) {
   return { back: groupOf(back, false), stay: groupOf(stay, true) };
 }
 
-/** The closed years left unpaid, for the words: { age, amount, years } (closedOf's), or null. */
+/** { aside: { full, short } } from a result whose years before the pension opens are short (closedYearsCount), else {}. */
+function asideOf(r) {
+  const a = r && r.futuresMc && Array.isArray(r.futuresMc.afterOpen) ? r.futuresMc.afterOpen : null;
+  if (!a) return {};
+  const short = a.filter((y) => y != null).length;
+  return { aside: { full: a.length - short, short } };
+}
+
+/** The closed years left unpaid, for the words: { age, amount, years, words } (closedOf's; words: PensionLock.closedYearsWords), or null. */
 function closedShortOf(p) {
   let c = null;
   try { c = closedOf(p); } catch { c = null; }
@@ -196,6 +208,7 @@ function closedShortOf(p) {
   const L = p && p.pensionLock;
   const u0 = L && Array.isArray(L.unpaid) ? Math.max(0, +L.unpaid[0] || 0) : 0;
   const m0 = L && Array.isArray(L.months) && +L.months[0] > 0 ? +L.months[0] : 12;
-  const now = u0 > 1 ? { taxYear: L.fromTaxYear, short: u0 / m0, paid: Math.max(0, +(L.paid && L.paid[0]) || 0) / m0 } : null;
-  return c && c.short ? { age: c.age, amount: c.short.perYear, years: c.short.years, ...(now ? { now } : {}) } : null;
+  // (7.39.0) short by the one measure the count reads (PensionLock.closedShortYearsOf)
+  const now = closedShortYearsOf(L).some((x) => x.y === 0) ? { taxYear: L.fromTaxYear, short: u0 / m0, paid: Math.max(0, +(L.paid && L.paid[0]) || 0) / m0 } : null;
+  return c && c.short ? { age: c.age, amount: c.short.perYear, years: c.short.years, words: closedYearsWords(L), ...(now ? { now } : {}) } : null;
 }

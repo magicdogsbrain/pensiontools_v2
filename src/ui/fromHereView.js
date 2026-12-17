@@ -36,16 +36,19 @@ export function yearsPaidWords(d) {
 }
 
 /**
- * The one sentence: "Of 1,000 futures, 873 pay in full for all 20 years; 127 fall short." (7.36.0) A plan whose years before
- * the pension opens leave income unpaid (`closedShort`) pays no future in full: the count is then said of the pension, "for
- * all 40 years" never said of a future that leaves years unpaid (closedShortWords says which years and how much).
+ * The one sentence: "Of 1,000 futures, 873 pay in full for all 20 years; 127 fall short." (7.36.0, 7.39.0) A plan whose years
+ * before the pension opens leave income unpaid (`closedShort`) pays no future in full, and its count says so (stressTest
+ * closedYearsCount): then, leaving those years aside, how many the way's own test pays to the end from the pension and how
+ * many fall short later (`aside`, FromHere). closedShortWords says which years and how much.
  */
 export function countSentenceOf(d) {
   const all = d.years === 1 ? 'the 1 year' : 'all ' + d.years + ' years';
   if (d.closedShort) {
-    const kept = !d.short ? 'every one keeps' : !d.full ? 'none keeps' : n0(d.full) + (d.full === 1 ? ' keeps' : ' keep');
-    return 'Of ' + n0(d.futures) + ' futures, none pays in full for ' + all + ', as none pays the years before your pension opens in full. Leaving those years aside, '
-      + kept + ' paying from your pension to the end' + (d.short && d.full ? '; ' + n0(d.short) + (d.short === 1 ? ' falls' : ' fall') + ' short' : '') + '.';
+    const A = d.aside || null;
+    const head = 'Of ' + n0(d.futures) + ' futures, none pays in full for ' + all + ', as none pays the years before your pension opens in full.';
+    if (!A) return head;
+    const kept = !A.short ? 'every one keeps' : !A.full ? 'none keeps' : n0(A.full) + (A.full === 1 ? ' keeps' : ' keep');
+    return head + ' Leaving those years aside, ' + kept + ' paying from your pension to the end' + (A.short ? '; ' + n0(A.short) + (A.short === 1 ? ' falls' : ' fall') + ' short later' : '') + '.';
   }
   if (!d.short) return 'Of ' + n0(d.futures) + ' futures, every one pays in full for ' + all + '.';
   if (!d.full) return 'Of ' + n0(d.futures) + ' futures, none pays in full for ' + all + '; every one falls short.';
@@ -54,14 +57,13 @@ export function countSentenceOf(d) {
 }
 
 /**
- * Beside the count, for a plan whose closed years leave income unpaid: how much a year and in which years (the plan home's
- * words). (7.36.0) The count beside it says no future pays in full and counts the rest leaving those years aside.
+ * Beside the count, for a plan whose closed years leave income unpaid: the one sentence (PensionLock.closedYearsWords, carried
+ * as `closedShort.words`): which tax years are not paid in full, by about how much a month, and when the plan first takes from
+ * the pension. '' otherwise.
  */
 export function closedShortWords(d) {
   const c = d && d.closedShort;
-  if (!c) return '';
-  return 'Before ' + c.age + ' your plan can’t take money from your pension, and your other savings run short by £' + Math.round(c.amount).toLocaleString('en-GB')
-    + ' a year in ' + c.years + ': those years are not paid in full in any future.';
+  return c && c.words ? c.words : '';
 }
 
 /**
@@ -72,6 +74,10 @@ export function closedShortWords(d) {
  */
 export function shortTimingWords(d, { review = false } = {}) {
   const t = d.timing;
+  // (7.39.0) years before the pension opens that are short: every future first falls short in the first of them, alike
+  if (d.closedShort && d.short === d.futures && t.earliest === t.middle) {
+    return (review ? 'When they fall short: every one' : 'Every one') + ' first falls short at age ' + t.ages.earliest + ', the first year before your pension opens that your other savings cannot pay in full.';
+  }
   const b = t && t.bought;
   if (!b) {
     return (review ? 'When they fall short: the earliest at age ' + t.ages.earliest + '; ' : 'The earliest fell short at age ' + t.ages.earliest + '; ')

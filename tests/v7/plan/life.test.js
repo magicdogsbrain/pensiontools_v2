@@ -3,7 +3,8 @@
  * as long as you do, beside the fixed-age count.
  *  - every way of drawing in the registry is classed; the ones the weighted run follows on give every future the same first
  *    failed year within the plan's years as the plan's own run;
- *  - headYear is taken before the closed years' cut rewrites failYear;
+ *  - (7.39.0) a plan whose years before the pension opens are short falls short there in every future, and the weighted chance
+ *    counts it there too (headYearsOf reads failYear); the way's own year once the pension opens is `afterOpen`;
  *  - lifeOf writes nothing and reads the kept answer's sex, household and level;
  *  - the weighted part: a run with no failure is 1; one sentence per failKind; duration-shaped, linked or couple and stored
  *    results have no weighted figure and lead with the fixed-age line, with its age;
@@ -71,8 +72,8 @@ describe('every way of drawing is classed, and the ones followed on keep the pla
   });
 });
 
-describe('headYear is the strategy\'s own failed year, taken before the closed years\' cut', { timeout: 120_000 }, () => {
-  it('a plan whose holder cannot draw yet and has nothing else: the cut marks every future, headYear only the ones that failed', () => {
+describe('(7.39.0) the weighted chance follows the count: closed years short are where every future first falls short', { timeout: 120_000 }, () => {
+  it('a plan whose holder cannot draw yet and has nothing else: every future falls short in year 0; afterOpen keeps the way\'s own year', () => {
     const s = settingsOf('02-pnv-draft', { currentAge: 50, currentAgeAsOf: '2026-06-01', retired: true, stoppedWork: '2026-06', firstTaxYear: 2026, shapeAgeNow: 51,
       spStartDate: '1 June 2044', spWeeklyAmount: 230, incomeShape: 'level', incomeSteps: [], targetSchedule: null, baseSalary: 30000,
       equityMin: 600000, bondMin: 250000, cashTarget: 50000, isaBalance: 0, duration: 40, strategyParams: {}, strategyId: 'ladder-and-ratchet' });
@@ -81,12 +82,12 @@ describe('headYear is the strategy\'s own failed year, taken before the closed y
     const r = stressTestStrategy('ladder-and-ratchet', p);
     expect(r.affordable).toBe(true);
     const f = r.futuresMc;
-    expect(f.failYear.every((fy) => fy === 0)).toBe(true);   // the cut: every future first short in year 0
-    expect(headYearsOf(r)).toBe(f.headYear);
-    f.headYear.forEach((hy, i) => {
-      if (r.survivedMc[i] === false) expect(hy, `future ${i}`).not.toBe(null);
-      else expect(hy, `future ${i}`).toBe(null);
-    });
+    expect(f.failYear.every((fy) => fy === 0)).toBe(true);   // every future first short in year 0
+    expect(r.survivedMc.every((x) => x === false)).toBe(true);   // and counted so (it was each way's own count until 7.39.0)
+    expect(headYearsOf(r)).toBe(f.failYear);
+    expect('headYear' in f).toBe(false);
+    expect(f.afterOpen.length).toBe(f.failYear.length);
+    f.afterOpen.forEach((y) => { if (y !== null) expect(y, 'the way\'s own year').toBeGreaterThanOrEqual(0); });
   });
 });
 

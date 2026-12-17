@@ -194,10 +194,16 @@ export function buildTimeline({ settings, timing, p, r, layers }) {
     const sp = lr.sp ?? ((layers.sp && age >= layers.sp.fromAge) ? layers.sp.annual * (age === layers.sp.fromAge ? layers.sp.firstYearRatio : 1) : 0);
     const other = lr.otherPure ?? lr.other ?? layers.other.reduce((t, o) => t + (age >= o.fromAge && age <= o.toAge ? o.annual : 0), 0);
     const yr = (k >= 0 && r?.plan?.years?.[k]) || null;
+    // (7.39.0) a year before the pension opens: nothing from the pension (no contract, no market), what the money outside it pays
+    // and what is not paid, as the plan counts them (p.pensionLock, the pounds of the year's months); the other income without the
+    // ISA that pays it (planFromSettings reads it as other income in those years)
+    const L = p && p.pensionLock;
+    const closed = L && k >= 0 && k < (+L.years || 0) && Array.isArray(L.paid) ? { paid: Math.max(0, +L.paid[k] || 0), unpaid: Math.max(0, +(L.unpaid && L.unpaid[k]) || 0) } : null;
     out.push({
       y, taxYear: taxYearLabel(timing.firstTaxYear + y), age,
-      gross: Math.round(gross), sp: Math.round(sp), other: Math.round(other), lump: Math.round(lr.lump || 0),
-      contract: Math.round(lr.contract || 0), market: Math.round(lr.market || 0),
+      gross: Math.round(gross), sp: Math.round(sp), other: Math.round(closed ? Math.max(0, other - closed.paid) : other), lump: Math.round(lr.lump || 0),
+      contract: closed ? 0 : Math.round(lr.contract || 0), market: closed ? 0 : Math.round(lr.market || 0),
+      ...(closed ? { closedPaid: Math.round(closed.paid), closedUnpaid: Math.round(closed.unpaid) } : {}),
       lumpIn: lumpsInOf(windfalls, y),
       lumpOut: spends.filter((w) => w && +w.amount > 0 && w.year != null && y >= +w.year && y < +w.year + Math.max(1, +w.years || 1)).map((w) => ({ label: w.label || 'One-off spend', amount: +w.amount / Math.max(1, +w.years || 1) })),
       cashYear: yr ? yr.from === 'cash' : false,

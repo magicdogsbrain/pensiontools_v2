@@ -57,6 +57,7 @@ import { grossUpAnnual } from '../../services/BudgetModel.js';
 import { leftOf as shortfallLeftOf } from '../shared/shortfall.js';
 import { BANDS } from '../shared/toEngine.js';
 import { lumpyByYear } from '../../services/PlanNeed.js';
+import { closedShortYearsOf } from '../../services/PensionLock.js';
 import { dateOf } from '../plan/dates.js';
 import { createFastRunner, prepareFutureFrom } from '../shared/fastEngine.js';
 import { livesList, sliceReturns, sliceReturnsAtMonth, bondStream } from '../shared/lives.js';
@@ -322,7 +323,7 @@ const sameBase = (a, b) => PREPARED.every((k) => a[k] === b[k]) && JSON.stringif
  * One case of an answer on the plan path: the kept plan at each take-home H, the runner over the answer's lives, the plan's
  * weights and ages.
  * @returns {{ plan, sp, runner, weigher, toMonth, planYears, years, startAge, planToAge, weightToAge, level, capped,
- *   keptAt(H), settingsAt(H), floorAgeOf(months), worstAgeOf(months), leftOf(H, months), leftTermsOf(H, months) }}
+ *   keptAt(H), settingsAt(H), floorAgeOf(months, H), worstAgeOf(months), leftOf(H, months), leftTermsOf(H, months) }}
  *   plan: the run's shape for the answers' solvers (verdictAt, bandAt): one run, its base the config at the spend, the
  *   plan's years to the weighting age, `startAge`, `endAge` = the plan-to age, `guaranteedAtStartAYear` 0 (the plan's first
  *   tax year pays a share of the State Pension, so nothing above £0 lasts in every future for certain), `totalPots`.
@@ -376,7 +377,21 @@ export function planCaseOf(source, ins, env, { lives = null, dragPct = 0, fromAg
     const pRun = extend ? weightedPlanFor(settings, p, w.years, now) : p;
     c = withIsaMix({ ...familyCfg(pRun), ...drag, years: pRun.durationYears });
     configMemo.set(H, c);
+    closedAt(c, p);
     return c;
+  };
+  /**
+   * (7.39.0) The years before the pension opens, when the money outside it cannot pay them (PensionLock.closedShortYearsOf, the
+   * one measure the plan's own count reads: stressTest closedYearsCount): every future falls short in the first such year, as
+   * the plan test counts it. The run itself counts such a year as income cut, never a run out (SimulationEngine closed months),
+   * so the runner says it (fastRun): failed, in the first month of that year. `own` keeps each future's own run-out month (null:
+   * none in the plan's years), for the words of how long and how much once the pension has opened (shortfallAt).
+   */
+  const closedOf = new WeakMap();
+  const closedAt = (config, p) => {
+    if (closedOf.has(config)) return;
+    const short = closedShortYearsOf(p && p.pensionLock);
+    closedOf.set(config, short.length ? { month: 12 * short[0].y, own: new Map() } : null);
   };
   const base = configAt(H0);
   // the plan's years, for the left at the end: the plan's own config (no run to the weighting age)
@@ -448,6 +463,11 @@ export function planCaseOf(source, ins, env, { lives = null, dragPct = 0, fromAg
   const fastRun = (r, i, config, hook = null, until = null, more = null) => {
     const res = fast.run(r, i, config, hook, until, more);
     months += res.failed ? res.failMonth + 1 : until === null ? 12 * config.years : Math.min(until, 12 * config.years);
+    const C = closedOf.get(config);
+    if (C && C.month < (until === null ? Infinity : until)) {
+      C.own.set(i, res.failed ? res.failMonth : null);
+      if (!res.failed || res.failMonth > C.month) return { ...res, failed: true, failMonth: C.month };
+    }
     return res;
   };
   const runner = {
@@ -480,8 +500,13 @@ export function planCaseOf(source, ins, env, { lives = null, dragPct = 0, fromAg
     planToAge, weightToAge, tablesVersion: life.tablesVersion || null
   };
 
-  /** The middle run-out age of the futures that ran out, to the weighting age (OneAnswer floor.age); null when none did. */
-  const floorAgeOf = (ms) => {
+  /**
+   * The middle run-out age of the futures that ran out, to the weighting age (OneAnswer floor.age); null when none did, and
+   * (7.39.0) at an income `H` whose years before the pension opens are short (closedAt: no line of what comes in anyway, as
+   * OneAnswer.weightedPartOf says none for such a plan).
+   */
+  const floorAgeOf = (ms, H = null) => {
+    if (H !== null && closedOf.get(configsAtH(H)[0].config)) return null;
     const ys = ms.filter((m) => m !== null && m !== undefined).map((m) => runYearOf(m, startAge)).sort((a, b) => a - b);
     return ys.length ? Math.round(startAge + ys[Math.floor((ys.length - 1) / 2)]) : null;
   };
@@ -509,9 +534,12 @@ export function planCaseOf(source, ins, env, { lives = null, dragPct = 0, fromAg
     if (lastLeft && lastLeft.H === H && lastLeft.ms === ms && lastLeft.atStop === atStop) return lastLeft.terms;
     const terms = new Float64Array(n);
     const config = configsAtH(H)[0].config;
+    // (a future short only in the years before the pension opens did not run out: its pots are read as any other's)
+    const C = closedOf.get(config) || null;
     for (let i = 0; i < n; i++) {
       const m = ms[i];
-      if (m !== null && m !== undefined && m < toMonth) { terms[i] = 0; continue; }
+      const own = C && m === C.month && C.own.has(i) ? C.own.get(i) : m;
+      if (own !== null && own !== undefined && own < toMonth) { terms[i] = 0; continue; }
       if (bought) {
         const b = boughtAt(H);
         const q = atStop ? atStop.startOf(i) : null;
@@ -552,7 +580,10 @@ export function planCaseOf(source, ins, env, { lives = null, dragPct = 0, fromAg
     const { p, settings } = at(H);
     const leftSaid = shortfallLeftOf(left);
     const own = ms.map((m) => m !== null && m !== undefined && m < toMonth);
-    const r = { strategyId, survivedMc: own.map((x) => !x), futuresMc: { failYear: ms.map((m, i) => (own[i] ? runYearOf(m, startAge) : null)) } };
+    // (7.39.0) years before the pension opens that are short: each future's own year once the pension has opened (fastRun)
+    const C = closedOf.get(configsAtH(H)[0].config) || null;
+    const afterOpen = C ? ms.map((m, i) => { const o = C.own.has(i) ? C.own.get(i) : m; return o !== null && o !== undefined && o < toMonth ? runYearOf(o, startAge) : null; }) : null;
+    const r = { strategyId, survivedMc: own.map((x) => !x), futuresMc: { failYear: ms.map((m, i) => (own[i] ? runYearOf(m, startAge) : null)), ...(afterOpen ? { afterOpen } : {}) } };
     const rW = extend ? { strategyId, survivedMc: ms.map((m) => m === null || m === undefined), futuresMc: { failYear: ms.map((m) => (m === null || m === undefined ? null : runYearOf(m, startAge))) } } : null;
     const s = planShortfallOf(r, p, {}, rW ? { rW, wYears: years } : {});
     if (!s.when) return { when: null, howLong: null, howMuch: 1, floor: null, ...(leftSaid ? { left: leftSaid } : {}) };
@@ -562,7 +593,9 @@ export function planCaseOf(source, ins, env, { lives = null, dragPct = 0, fromAg
     const b = (wp.periods.find((per) => y >= per.from && y < per.to) || wp.periods[wp.periods.length - 1]).byPerson[0];
     const yearly = floorAt(settings, p, y, now) || 0;
     const spStart = isNum(p.spStartYear) ? p.spStartYear : Infinity;
-    const floor = { age: Math.round(startAge + y), yearly, survivor: null, sp: b.statePension > 0 ? 1 : 0, fs: b.finalSalary > 0,
+    // (7.39.0) years before the pension opens that are short: no line of what comes in anyway "if the money ran out" (the
+    // pension is still to open: OneAnswer.weightedPartOf says none for such a plan, and floorAgeOf none)
+    const floor = C ? null : { age: Math.round(startAge + y), yearly, survivor: null, sp: b.statePension > 0 ? 1 : 0, fs: b.finalSalary > 0,
       spAge: yearly > 0 || !(p.spAnnual > 0) || !(spStart > y) || !Number.isFinite(spStart) ? null : Math.round(startAge + spStart) };
     const howLong = s.howLong ? { paid: s.howLong.paid, of: s.howLong.of, ...(s.howLong.anyway ? { anyway: true } : {}) } : null;
     return { when: { typical: s.when.typical, worst: s.when.worst, worstLasts: s.when.worstLasts }, howLong, howMuch: s.howMuch, floor, ...(leftSaid ? { left: leftSaid } : {}) };

@@ -41,6 +41,7 @@ import { r1MovesOf, PIN_R1 } from './r1Moves.mjs';
 import { levelMovesOf, PIN_LEVELS } from './levelMoves.mjs';
 import { oneClockMovesOf, spMonthsCase, PIN_ONE_CLOCK } from './oneClockMoves.mjs';
 import { pensionOpensMovesOf, opensCase, PIN_PENSION_OPENS } from './pensionOpensMoves.mjs';
+import { closedCountMovesOf, closedCase, PIN_CLOSED_COUNT } from './closedCountMoves.mjs';
 import { readsTake, withoutTakeReading } from './takeReading.mjs';
 
 const FILE = resolve(process.cwd(), 'tests/v7/shared/answers.flat.json');
@@ -88,6 +89,7 @@ describe('I-SS1: a flat spend is today\'s answer, byte for byte (the 2028 note t
   const LV = levelMovesOf('flat');
   const OC = oneClockMovesOf('flat');
   const PO = pensionOpensMovesOf('flat');
+  const CC = closedCountMovesOf('flat');
   for (const q of ['a', 'b', 'c']) {
     it(`question ${q.toUpperCase()}: every case hashes as pinned, the 2028 note aside, and only the listed cases gain it; how savings grow on the cases with savings`, () => {
       const moved = [];
@@ -117,7 +119,12 @@ describe('I-SS1: a flat spend is today\'s answer, byte for byte (the 2028 note t
           const before = OC.has(k) ? OC.wanted(k) : LV.wanted(k);
           if (PIN_PENSION_OPENS && opensCase(q, x.inputs, r) && h !== before) PO.record(k, h);
           if (PO.has(k) && !opensCase(q, x.inputs, r)) moved.push(`case ${k} is pinned for when the pension opens without someone near the pension age`);
-          if (LV.holds(k) && h !== (PO.has(k) ? PO.wanted(k) : before)) moved.push(`case ${k} (${x.from}, levels, gave ${h}): ${JSON.stringify(x.inputs)}`);
+          // (7.39.0, closedCountMoves.mjs) a year before the pension opens that is not paid counts as short: a case drawing from 57
+          // or younger moves to its pin; no other moves
+          const opened = PO.has(k) ? PO.wanted(k) : before;
+          if (PIN_CLOSED_COUNT && closedCase(q, x.inputs, r) && h !== opened) CC.record(k, h);
+          if (CC.has(k) && !closedCase(q, x.inputs, r)) moved.push(`case ${k} is pinned for the closed years' count without drawing from 57 or younger`);
+          if (LV.holds(k) && h !== (CC.has(k) ? CC.wanted(k) : opened)) moved.push(`case ${k} (${x.from}, levels, gave ${h}): ${JSON.stringify(x.inputs)}`);
         } else if (q === 'b') {
           // R1 (r1Moves.mjs): every B answer moved on purpose — said straight, with what would be enough — to its R1 pin
           if (holdsSavings(q, r)) savings.push(k);
@@ -140,6 +147,7 @@ describe('I-SS1: a flat spend is today\'s answer, byte for byte (the 2028 note t
       if (PIN_LEVELS) LV.save();
       if (PIN_ONE_CLOCK) OC.save();
       if (PIN_PENSION_OPENS) PO.save();
+      if (PIN_CLOSED_COUNT) CC.save();
       expect(moved).toEqual([]);
       // a case that moved with how savings grow may gain the note with it — its shown stop moved before 6 April 2028 (case
       // 237: "show me ages" at 54, £80,000 of savings, now 55); its new pin holds the rest, and `named` checks the note

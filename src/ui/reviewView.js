@@ -852,6 +852,9 @@ function lastsSection(rv) {
  * this tax year's money, services/Review.js monthsAt), else the step as before ("the first step: …").
  */
 export function monthAtWords(rv, f, { over = false } = {}) {
+  // (7.39.0) a tax year before the pension opens in which the other savings pay nothing: no amount is offered for it
+  const now = rv && rv.lasts && rv.lasts.closedShort && rv.lasts.closedShort.now;
+  if (now && rv.pays && rv.pays.started && !(+now.paid >= 1)) return '';
   const m = monthsAt(rv.pays, f);
   if (m.after == null) return '';
   return (m.year ? 'in ' + m.year + ': ' : (rv.pays && rv.pays.started ? 'this year\'s step' : 'the first step') + ': ') + (over ? 'over ' : '') + pounds(m.after) + ' a month after tax';
@@ -902,9 +905,10 @@ function takeSection(rv) {
   if (!P || P.monthAfterTax == null) return '';
   const R0 = P.record && P.record.net > 0 ? P.record : null;
   const Y = P.year ? monthsAt(P, 1) : null;
-  // (7.36.0) a year the pension cannot be touched and the other savings cannot pay: said so, never "the plan pays" it
-  const N = R0 || !P.started ? '' : closedNowWords(rv.lasts);
-  let h = lead(R0 ? paysRecordWords(P) : N ? N : Y ? 'In ' + Y.year + ' the plan pays ' + pounds(Y.after) + ' a month after tax.' : P.started ? 'This year the plan pays ' + pounds(P.monthAfterTax) + ' a month after tax.' : 'From age ' + P.fromAge + ' the plan pays ' + pounds(P.monthAfterTax) + ' a month after tax, in today\'s money.', ' data-rv-pays="1"');
+  // (7.36.0, 7.39.0) a year the pension cannot be touched and the other savings cannot pay: said so, never "the plan pays" it,
+  // a month of it recorded or not (the record is said below as it is)
+  const N = !P.started ? '' : closedNowWords(rv.lasts);
+  let h = lead(N ? N : R0 ? paysRecordWords(P) : Y ? 'In ' + Y.year + ' the plan pays ' + pounds(Y.after) + ' a month after tax.' : P.started ? 'This year the plan pays ' + pounds(P.monthAfterTax) + ' a month after tax.' : 'From age ' + P.fromAge + ' the plan pays ' + pounds(P.monthAfterTax) + ' a month after tax, in today\'s money.', ' data-rv-pays="1"');
   // (7.36.0) the step is all the income together; History's Plan vs actual and the month's own page say the month from the
   // pension alone: each says which, so the two are never read as two figures for one thing
   const STEP_ALL = ' The income step counts all your income together: your pension with the State Pension and any other income. History and Monthly Entry say the month from your pension alone.';

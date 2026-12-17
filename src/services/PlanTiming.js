@@ -186,6 +186,38 @@ export function ageOnDate(settings, date, now = new Date()) {
   return d.getTime() >= asOf.getTime() ? a + birthdaysBetween(asOf, d, bd) : a - birthdaysBetween(d, asOf, bd);
 }
 
+/**
+ * (F1b) ONE age when the plan's settings and the Budget tool each give one: the age with the later "as of" day wins (each is
+ * then read on any day through ageOnDate). When either has no day, the higher age is kept, as every plan has read until now.
+ * `apart` says when the two do not fit each other: the earlier age, rolled on to the later one's day through ageOnDate, is not
+ * the later age (with the birthday known from the State Pension date; without it, one birthday either way of the anniversary
+ * of the earlier day is allowed). Settings says so in one line, naming both (ui/ageApart.js).
+ * @param {object} plan    the plan's settings ({ currentAge, currentAgeAsOf, spStartDate })
+ * @param {object|null} budget  the Budget tool's ages when a person gave them ({ currentAge, currentAgeAsOf }), else null
+ * @returns {{ from: 'plan'|'budget', currentAge: number|null, currentAgeAsOf: string|null,
+ *   apart: null | { plan: { age, asOf }, budget: { age, asOf } } }}
+ */
+export function ageSourceOf(plan, budget, now = new Date()) {
+  const p = plan || {};
+  const own = { from: 'plan', currentAge: +p.currentAge > 0 ? +p.currentAge : null, currentAgeAsOf: p.currentAgeAsOf || null, apart: null };
+  const b = budget && +budget.currentAge > 0 ? budget : null;
+  if (!b) return own;
+  const bAsOf = b.currentAgeAsOf || null;
+  const pDay = own.currentAge && own.currentAgeAsOf ? dayOf(own.currentAgeAsOf) : null;
+  const bDay = bAsOf ? dayOf(bAsOf) : null;
+  const dated = pDay && bDay && Number.isFinite(pDay.getTime()) && Number.isFinite(bDay.getTime());
+  const budgetWins = dated ? bDay.getTime() > pDay.getTime() : +b.currentAge > (own.currentAge || 0);
+  const out = budgetWins ? { from: 'budget', currentAge: +b.currentAge, currentAgeAsOf: bAsOf || own.currentAgeAsOf, apart: null } : own;
+  if (!dated || +b.currentAge === own.currentAge && bAsOf === own.currentAgeAsOf) return out;
+  const [early, late, lateDay] = bDay.getTime() > pDay.getTime()
+    ? [{ ...p }, { age: +b.currentAge }, bDay] : [{ ...p, currentAge: +b.currentAge, currentAgeAsOf: bAsOf }, { age: own.currentAge }, pDay];
+  const rolled = ageOnDate(early, lateDay, now);
+  const exact = birthdayOf(early, now).source === 'sp';
+  const fits = rolled != null && (late.age === rolled || (!exact && late.age === rolled + 1));
+  if (!fits) out.apart = { plan: { age: own.currentAge, asOf: own.currentAgeAsOf }, budget: { age: +b.currentAge, asOf: bAsOf } };
+  return out;
+}
+
 /** Age reached during tax year Y (age on 5 April Y+1). */
 export function ageInTaxYear(settings, Y, now = new Date()) {
   return ageOnDate(settings, new Date(Y + 1, 3, 5), now);

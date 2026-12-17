@@ -3234,6 +3234,7 @@
                   <p class="hint" id="tmProjectionLine" style="margin:0 0 4px;"></p>
                 </div>
                 <p id="tmSummary" class="hint" style="margin:6px 0 0;"></p>
+                <p id="tmAgeApart" class="hint" style="margin:4px 0 0;display:none;"></p>
                 <div id="tmLockedStart" class="lock-banner amending" style="display:none;flex-direction:column;align-items:flex-start;gap:4px;margin-top:8px;"></div>
               </div>
               <div id="ssPotMini" style="display:none;margin-top:10px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--card-alt);">
@@ -4218,7 +4219,7 @@
 
     // Simulation access for optimisation — THROUGH the strategy registry (Phase B rule:
     // no tool reaches around the interface). The optimiser runs the plan's own strategy.
-    import { getStrategy } from './src/strategies/registry.js'; import { monthReadingOf } from './src/reading/month.js'; import { ladderMonthContextOf, ladderMonthOfYear } from './src/reading/planPrices.js'; import { strategyOf as planStrategyOf } from './src/storage/ScenarioRepository.js';   // this month, the one gatherer both views use (step F5, lead4.md D17)
+    import { getStrategy } from './src/strategies/registry.js'; import { monthReadingOf } from './src/reading/month.js'; import { ladderMonthContextOf, ladderMonthOfYear } from './src/reading/planPrices.js'; import { ageApartWords } from './src/ui/ageApart.js'; import { strategyOf as planStrategyOf } from './src/storage/ScenarioRepository.js';   // this month, the one gatherer both views use (step F5, lead4.md D17)
     import { tagPortfolio, allocationFromTags, mixFromFunds } from './src/services/PortfolioTagger.js';   // the mix a funds list makes, lifted pure (6.41.0)
     import { searchFunds as searchFundsIn } from './src/services/FundCatalogue.js';   // the fuzzy fund search, lifted pure (6.41.0)
     import { documentRunOf, lockWrite, unlockWrite, documentWrite, lockReadingOf, LOCK_REFUSALS } from './src/ui/lockWrite.js'; import { momentOf } from './src/reading/clock.js';   // the one lock and unlock (step F5, lead4.md D18); stamped with the moment
@@ -7542,6 +7543,8 @@
       if (paint !== window._tmPaint) return;
       summary = paintStopMonth(document, t, s, closed);   // the month box's label and warning
       if (sumT.mode === 'future' && sumT.yearsToStart > 0) summary += ' Gilt ladders are priced at the plan\'s one yield as a guide — the rungs are bought at retirement; the plan is priced on the pots at retirement.';
+      // (F1b) the age here and the Budget page's, when they do not fit each other: one line naming both (src/ui/ageApart.js)
+      { const ap = g('tmAgeApart'); if (ap) { let w = ''; try { w = sc ? ageApartWords(sc, { now: todayOf() }) : ''; } catch (e) { w = ''; } ap.textContent = w; ap.style.display = w ? 'block' : 'none'; } }
       g('tmSummary').innerHTML = markWithin(String(summary).replace(/&/g, '&amp;').replace(/</g, '&lt;'), [[/(?:stop work|retire|stopped work) in ([A-Z][a-z]+ \d{4})/, 'stop.month'], [/ at \d+, (\d+ years?(?: \d+ months?)?|\d+ months?) away/, 'yearsToGo'], [/Plan runs to age (\d+)/, 'plan.endAge'], [/State Pension from (\d{1,2} [A-Z][a-z]+ \d{4})/, 'statePension.start']]);   // marked for the parity sweep (lead4.md G1)
       // The first income step starts when the plan starts.
       if (Array.isArray(window._ssIncomeSteps) && window._ssIncomeSteps.length) window._ssIncomeSteps[0].fromAge = t.shapeAgeNow;

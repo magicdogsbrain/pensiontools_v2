@@ -10,7 +10,8 @@
  * unlocked it, set the step to £27,000 a year and locked it again that day.
  *
  *   SAM_RISES                      the price rise entered for each tax year
- *   samDraft({ way })              the plan before the first lock (a saved plan's shape: fixture 13's)
+ *   samDraft({ way, currentAge })  the plan before the first lock (a saved plan's shape: fixture 13's); `currentAge` the age on
+ *                                  1 April 2026 (60; 59 makes the saved first year's age, 60, the one worked out from it: 7.44.0)
  *   samFirstLocked({ way })        locked on 14 April 2026, 2026/27 to 2029/30 set up and May of each recorded
  *   samRelocked({ way })           unlocked and locked again on 20 March 2030 with the step at £27,000
  *   samSetUp(plan, key, now)       a tax year set up in April on the plan's own figure (answers/plan/month.js taxYearPatch),
@@ -46,13 +47,13 @@ function withSteps(s, amount) {
   return s;
 }
 
-export function samDraft({ way = 'full-il-gilt' } = {}) {
+export function samDraft({ way = 'full-il-gilt', currentAge = 60 } = {}) {
   const p = read('13-stopped-drawing-since');
   p.id = 'SamRelockSteps'; p.name = 'Sam'; p.planDetails = { ...p.planDetails, name: 'Sam’s plan', description: 'Stopped work in March 2026' }; p.isActive = true;
   delete p.planDocument; delete p.journey; delete p.strategy; delete p.holdings; delete p.heldNow;
   const s = {
     ...p.stressTool.settings,
-    currentAge: 60, currentAgeAsOf: '2026-04-01', shapeAgeNow: 60, retired: true, retireAge: null, firstTaxYear: 2026, stoppedWork: '2026-03',
+    currentAge, currentAgeAsOf: '2026-04-01', shapeAgeNow: 60, retired: true, retireAge: null, firstTaxYear: 2026, stoppedWork: '2026-03',
     duration: 30, equityMin: way === 'pots-and-valves' ? 300000 : 0, bondMin: way === 'pots-and-valves' ? 340000 : SAM_POTS.bond, cashTarget: SAM_POTS.cash, diversifierStart: 0,
     isaBalance: 0, taxableStart: 0, accessMethod: 'drawdown',
     spStartDate: '10 May 2033', spWeeklyAmount: 230, statePension: 0, dbAmount: 0, windfalls: [], extraIncomes: [], extraWithdrawals: [],
@@ -106,8 +107,8 @@ function lockedAgain(plan, when, step) {
  * Sam's plan as read on `day`: locked on 14 April 2026, each April up to the day set up and each May recorded, and — `relock`,
  * a day, or null for none — unlocked and locked again that day with the step at `step`.
  */
-export function samPlan(day, { way = 'full-il-gilt', relock = SAM_RELOCK, step = SAM_STEP_AGAIN } = {}) {
-  let p = asRead(lockOn(asRead(samDraft({ way }), SAM_FIRST_LOCK), SAM_FIRST_LOCK, dayOf(SAM_FIRST_LOCK)), SAM_FIRST_LOCK);
+export function samPlan(day, { way = 'full-il-gilt', relock = SAM_RELOCK, step = SAM_STEP_AGAIN, currentAge = 60 } = {}) {
+  let p = asRead(lockOn(asRead(samDraft({ way, currentAge }), SAM_FIRST_LOCK), SAM_FIRST_LOCK, dayOf(SAM_FIRST_LOCK)), SAM_FIRST_LOCK);
   let again = !relock;
   for (let Y = 2026; april(Y) <= day; Y++) {
     if (!again && relock < april(Y)) { p = lockedAgain(p, relock, step); again = true; }

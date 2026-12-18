@@ -24,7 +24,10 @@ const count = (t, x) => String(t || '').split(x).length - 1;
 const YEARS = 28;
 /** Sam's plan for 28 years (its schedule cut to them). */
 const shorter = (p) => { const s = p.stressTool.settings; s.duration = YEARS; s.targetSchedule = s.targetSchedule.slice(0, YEARS); return p; };
-const draft = (day, way) => asRead(shorter(samDraft({ way })), day);
+// (7.44.0) Sam here is 59 on 1 April 2026, so 60 in 2026/27 (a birthday in May): the first year's age the plan saved is the one
+// worked out from his age, and every age below is counted from it
+const AGE = 59;
+const draft = (day, way) => asRead(shorter(samDraft({ way, currentAge: AGE })), day);
 const readOn = (plan, day) => at(day, () => readingsOf(plan, day));
 
 describe('the years left: one reader', () => {
@@ -76,10 +79,10 @@ describe('Sam locked, every year set up and recorded (the whole 30 years: to age
   const ENDED_30 = 'Your plan runs to age 90, and its last tax year, 2055/56, is behind you: it has no years left, so there is nothing left to test.';
   it('at 90 the locked plan says it once too; in its last tax year it tests that year', async () => {
     const lastDay = new Date(2055, 5, 15, 12), endDay = new Date(2056, 5, 15, 12);
-    const L = await readOn(samPlan(lastDay, { way: 'pots-and-valves', relock: null }), lastDay);
+    const L = await readOn(samPlan(lastDay, { way: 'pots-and-valves', relock: null, currentAge: AGE }), lastDay);
     expect(L.stress).toMatch(/from age 89 to 90/i);
     expect(L.stress).not.toMatch(/to age (?!90\b)\d+/);
-    const E = await readOn(samPlan(endDay, { way: 'pots-and-valves', relock: null }), endDay);
+    const E = await readOn(samPlan(endDay, { way: 'pots-and-valves', relock: null, currentAge: AGE }), endDay);
     for (const k of ['review', 'stress', 'lead']) {
       expect(count(E[k], ENDED_30), k).toBe(1);
       expect(E[k], k).not.toMatch(/futures|lasts to|tested to/);

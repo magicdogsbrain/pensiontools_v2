@@ -64,7 +64,8 @@ describe('Try the bad years on a plan with no years left', () => {
   const TODAY = '2026-12-11';
   beforeEach(() => resetStressPanelMemory());
   it('the Run button is not offered: the one sentence stands in its place, once, and pressing runs nothing', async () => {
-    const plan = patEndedPlan();
+    // (7.44.0) her age given on 1 June 2026 (90, a birthday in May): 64 in 2000/01, the first year's age the plan saved
+    const plan = patEndedPlan({ currentAgeAsOf: '2026-06-01' });
     let stored = JSON.parse(JSON.stringify(plan));
     document.body.innerHTML = '<span id="stressPanelTitle">x</span><p id="stressPanelLead">x</p><button id="stressPanelRun">x</button><div id="stressPanelRows"></div>';
     const asked = [];

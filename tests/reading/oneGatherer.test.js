@@ -37,6 +37,7 @@ import { upgradeScenario } from '../../src/firebase/scenarioMigration.js';
 import { FIXTURES, PARITY_DAY } from '../../e2e/parity/fixtures/plans.js';
 import { contextFor } from '../../src/reading/context.js';
 import { lastsInputOf, waysInputOf, stressRowInputOf, enginePlanOf } from '../../src/reading/gather.js';
+import { withRunAge } from '../../src/services/PlanTiming.js';
 import { cloneSafe } from '../../src/utils/cloneSafe.js';
 
 /**
@@ -80,7 +81,8 @@ describe('one gatherer: both views hand the engine the same input, for every par
       expect(ctxF.level).toBe(ctxS.level);
       expect('partnerPlan' in ctxF || 'partnerPlan' in ctxS).toBe(false);
       // the settings the full view's repository reads ARE the gatherer's
-      expect(plain(fullLasts.settings)).toEqual(plain(fullSettings));
+      // (7.44.0) with the first year's age worked out from the plan's age (PlanTiming.withRunAge): what every test counts from
+      expect(plain(fullLasts.settings)).toEqual(plain(withRunAge(fullSettings, NOW)));
       expect(fullLasts).toEqual(plain(simpleLasts));
       expect(fullWays).toEqual(plain(waysInputOf(stored, ctxS)));
       expect(plain(fullRow.today)).toBe(ctxS.today);

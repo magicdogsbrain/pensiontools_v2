@@ -4,7 +4,8 @@
  *
  * Every made-up plan under tests/ (the plan corpus, the stored shapes, the walks' households) and the made-up people of the earlier
  * rounds (as tests/incomeAndAge.identity.slow.test.js reads them), with Alex from the stop with an ISA that pays every year before
- * his pension opens and with a taxable account beside his ISA, each read on its day through every page the test today reaches
+ * his pension opens and with a taxable account beside his ISA, and Robin (tests/helpers/robinAge.js) with the State Pension date as
+ * saved and as put right after the age was saved, each read on its day through every page the test today reaches
  * (tests/helpers/pageReadings.js), its plan document as drawn, the one reader of the plan's month for this tax year and the six
  * after it, and the Pots & Valves year table as the Stress tester's Drawdown page draws it (src/reading/yearTable.js).
  * tests/fixtures/tableCardsAge-before.json holds what the code before this change gave (ab415b95, 7.43.0), as a digest of each
@@ -31,6 +32,7 @@ import { planDocumentHtml } from '../src/ui/components/PlanDocumentView.js';
 import { planMonthOfYear, restOfYearOf } from '../src/reading/planMonth.js';
 import { setUpLeadOf } from '../src/reading/takeFromPension.js';
 import { alexStopDraft } from './helpers/alexFromStop.js';
+import { robinPlan, ROBIN_OPEN, ROBIN_SAVED_SP } from './helpers/robinAge.js';
 import { asRead as asReadOn } from './helpers/joOneAnswer.js';
 import { contextFor } from '../src/reading/context.js';
 import { testTodayOf } from '../src/reading/testToday.js';
@@ -104,6 +106,8 @@ function corpus() {
   out.push({ name: 'pat past her plan’s last tax year', plan: patEndedPlan(), now: NOW });
   out.push({ name: 'alex from the stop, an ISA that pays every closed year, Pots & Valves', plan: alexWith({ isa: 98000 }), now: ALEX_STOP_OPEN });
   out.push({ name: 'alex from the stop, a taxable account and an ISA, Pots & Valves', plan: alexWith({ isa: 60000, taxable: 40000 }), now: ALEX_STOP_OPEN });
+  out.push({ name: 'robin, the State Pension date as saved', plan: robinPlan({ spStartDate: ROBIN_SAVED_SP }), now: ROBIN_OPEN });
+  out.push({ name: 'robin, the State Pension date put right after the age was saved', plan: robinPlan(), now: ROBIN_OPEN });
   return out;
 }
 
@@ -119,11 +123,27 @@ const digestsOf = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k
  *    table says so in one sentence. No page's count, chance, pot or words move.
  */
 const TABLE = '(1) the year table: the years before the pension opens as the count pays them, and the sentence that says so';
+/**
+ *  - (3) the age the test counts from is the one worked out from the plan's age (PlanTiming.runStartAgeOf), never the stored
+ *    copy, on the plans whose stored copy is stale (and on no other): Pat is 64 on 10 September 2026 and, by her State Pension
+ *    date (14 March 2029, at 67), born on 14 March 1962, so she reaches 65 in 2026/27, her plan's first tax year; the stored copy
+ *    says 64. Every age the pages say moves on by one ("from age 64 to 92" is now "from age 65 to 93", Pat at the end of her plan
+ *    "runs to age 90" now "91"), with the ladder's ages; the counts do not move (59 of 60, 60 of 60), while the figures that
+ *    hang on an age move with it (the rotation's later years: what is left in a poor run, what is not paid when it is short).
+ *    Robin, whose State Pension date was put right after the age was saved, reads 61 to 97 (was 60 to 96).
+ */
+const AGE = '(3) the age the test counts from: the worked-out age, never a stale stored copy';
+const AGE_READINGS = (keys) => Object.fromEntries(keys.map((k) => [k, AGE]));
 export const MOVES = Object.freeze({
   'alex from the stop, locked': { table: TABLE },
   'alex from the stop, a large ISA, Pots & Valves': { table: TABLE },
   'alex from the stop, an ISA that pays every closed year, Pots & Valves': { table: TABLE },
-  'alex from the stop, a taxable account and an ISA, Pots & Valves': { table: TABLE }
+  'alex from the stop, a taxable account and an ISA, Pots & Valves': { table: TABLE },
+  'pat without the list': AGE_READINGS(['review', 'stress', 'opening', 'lead', 'fromHere', 'ladder']),
+  'pat with the list': AGE_READINGS(['review', 'stress', 'opening', 'lead', 'fromHere', 'ladder']),
+  'pat in her plan’s last tax year': AGE_READINGS(['review', 'stress', 'opening', 'lead', 'fromHere', 'table']),
+  'pat past her plan’s last tax year': AGE_READINGS(['review', 'stress', 'lead', 'fromHere']),
+  'robin, the State Pension date put right after the age was saved': AGE_READINGS(['review', 'stress', 'opening', 'lead', 'fromHere', 'table'])
 });
 
 if (process.env.UPDATE_TABLE_CARDS_AGE_BEFORE === '1' || process.env.TABLE_CARDS_AGE_RAW) {

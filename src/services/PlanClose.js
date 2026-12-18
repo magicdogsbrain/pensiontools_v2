@@ -42,7 +42,7 @@
  * Pure: no storage, no DOM, no clock of its own (`now` comes in).
  */
 import { typedHeldOf } from './HeldToday.js';
-import { deriveTiming, taxYearOfMonth, monthKeyOf, ageOnDate, retirementMonth, projectedPotAtRetirement, decisionAnchorYear, stepsPricesYearToWrite } from './PlanTiming.js';
+import { deriveTiming, runStartAgeOf, taxYearOfMonth, monthKeyOf, ageOnDate, retirementMonth, projectedPotAtRetirement, decisionAnchorYear, stepsPricesYearToWrite } from './PlanTiming.js';
 import { copyOf, hasRecords } from './PlanCopy.js';
 import { reAnchorCopy, moveAnchorOf } from './PlanMove.js';
 import { settingsAsSeenFromToday, withoutPotsAsOf, lockPositionOf } from './PlanFromToday.js';
@@ -298,7 +298,7 @@ export function workingStopOf(plan, { month, stop, now }) {
   } else return { ok: false, problem: 'noStop' };
   const t = deriveTiming({ ...ss, retired: false, retireAge, stoppedWork }, now);
   if (t.mode !== 'future') return { ok: false, problem: 'noAge' };
-  const endAge = (+ss.shapeAgeNow > 0 ? +ss.shapeAgeNow : deriveTiming(ss, now).shapeAgeNow) + Math.max(1, +ss.duration || 35) - 1;
+  const endAge = runStartAgeOf(ss, now) + Math.max(1, +ss.duration || 35) - 1;   // (7.44.0) the worked-out first year's age, never a stale copy
   if (endAge - t.shapeAgeNow + 1 < WORKING_MIN_YEARS) return { ok: false, problem: 'stopTooLate' };
   return { ok: true, stoppedWork, retireAge, firstTaxYear: t.firstTaxYear, shapeAgeNow: t.shapeAgeNow, startMonth: t.startMonth, endAge };
 }

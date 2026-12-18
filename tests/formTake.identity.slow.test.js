@@ -8,6 +8,7 @@
  * UPDATE_FORM_TAKE_BEFORE=1 on that tree). Only what is named moves (MOVES). Every person and figure is made up.
  */
 import { describe, it, expect } from 'vitest';
+import { withRunAgeMoves } from './helpers/runAgeMoves.js';
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -61,7 +62,7 @@ const digestsOf = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k
 const CASH_WORDS = 'how it was counted says “the years before your first gilt pays, which your plan set cash aside for”, where it said “the years your plan pays from its cash”';
 const LIST_WORDS = 'a short gilt on the list is “counted with your cash for the years before your first gilt pays”, where it said “for the cash years”';
 const LIST_WORTH_738 = '(7.38.0) the ladder years her list holds are worth what its gilts are worth today, so a sale on a fall sells them for that: what is left at the end and how short a future that sold falls (tests/lumpAndLeft.identity.slow.test.js)';
-export const MOVES = Object.freeze({
+export const MOVES = withRunAgeMoves(Object.freeze({
   // (the steps' prices year) the two unlocked plans whose first tax year is behind the day: their Review alone moves
   ...STEPS_PRICES_MOVES,
   'corpus 03-gilt-ladder-locked.json': { review: CASH_WORDS },
@@ -72,7 +73,7 @@ export const MOVES = Object.freeze({
   'pat with the list': withShortGilt({ review: CASH_WORDS + '; ' + LIST_WORDS + '; the first rung year “your plan set cash aside for the years before it”', ladder: 'a gilt ending before the first rung year: “what it repays counts from this year, after the years before your first gilt pays”' }, PAT_SHORT_GILT_MOVES),
   kim: withShortGilt({ stress: LIST_WORTH_738, lead: LIST_WORTH_738, fromHere: LIST_WORTH_738, review: CASH_WORDS + '; ' + LIST_WORDS + '; ' + LIST_WORTH_738 }, KIM_SHORT_GILT_MOVES),
   'jo, what she takes kept': { ladder: '(7.37.0) “What you hold, year by year” counts what she takes for the years it covers and the plan’s amounts after, as the count above it does, and its lead says so; its years were the plan’s amounts', review: 'the take kept: the one sentence of the count, then “In this tax year, before tax, your plan sets out £1,750 a month from your pension (£24,000 a year in all, less £3,000 of other income): the row …”' }
-});
+}), {"pat without the list": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "pat with the list": ["review", "stress", "opening", "lead", "fromHere", "ladder"]});
 
 if (process.env.UPDATE_FORM_TAKE_BEFORE === '1') {
   describe('writing the digests of this tree', () => {

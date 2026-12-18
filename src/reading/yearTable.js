@@ -27,7 +27,7 @@ import { generateGlidepathSchedule } from '../services/GlidepathService.js';
 import { money } from './format.js';
 import { partYearOf } from '../services/PaidYear.js';
 import { windfallUsedOf } from '../services/PlanNeed.js';
-import { opensWhenWords } from '../services/PlanTiming.js';
+import { opensWhenWords, runStartAgeOf } from '../services/PlanTiming.js';
 
 export { partYearOf };
 
@@ -38,7 +38,8 @@ const r0 = (v) => Math.round(+v || 0);
 export function yearTablesOf({ settings, strategyId, p = null, r = null, now, prices = ASSUMED_PRICES, duration: len = null } = {}) {
   const s0 = settings || {};
   const duration = Math.max(1, r0(len) || r0(s0.duration) || 35);
-  const startAge = r0(s0.shapeAgeNow) || r0(p && p.startAge) || 57;
+  // (7.44.0) the first year's age every test counts from (PlanTiming.runStartAgeOf), never a stale stored copy
+  const startAge = +s0.currentAge > 0 ? runStartAgeOf(s0, now) : (r0(s0.shapeAgeNow) || r0(p && p.startAge) || 57);
   const pnv = (strategyId || 'pots-and-valves') === 'pots-and-valves';
   let schedule = null, glidepath = null, own = null, closed = null;
   if (pnv) {

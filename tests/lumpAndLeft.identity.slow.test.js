@@ -10,6 +10,7 @@
  * and figure is made up.
  */
 import { describe, it, expect } from 'vitest';
+import { withRunAgeMoves } from './helpers/runAgeMoves.js';
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -76,7 +77,7 @@ const LUMP_KEPT = 'the lump sum expected in a year what she takes covers is coun
 // sells nothing in these futures: nothing of hers moves. No plan without a list moves.
 const LIST_WORTH = 'the ladder years her list holds are worth what its gilts are worth today, not what the way’s rungs would cost: a sale on a fall sells them for that, so what is left at the end and how short a future that sold falls move';
 const LIST_WORTH_COUNT = LIST_WORTH + '; one future more falls short (47 of 60 paid in full, now 46)';
-export const MOVES = Object.freeze({
+export const MOVES = withRunAgeMoves(Object.freeze({
   // (the steps' prices year) the two unlocked plans whose first tax year is behind the day: their Review alone moves
   ...STEPS_PRICES_MOVES,
   kim: withShortGilt({ stress: LIST_WORTH, lead: LIST_WORTH, fromHere: LIST_WORTH, review: LIST_WORTH }, KIM_SHORT_GILT_MOVES),
@@ -92,7 +93,7 @@ export const MOVES = Object.freeze({
   'jo, what she takes kept, a lump sum in its years': { fromHere: 'what is left at the end, by the lump sum (it was counted nowhere)', review: 'what is left at the end on what she holds, by the lump sum; “How it was counted” says so', ladder: 'its year says the lump sum arrives, counted as cash she holds from then; the cash reconciles with it' },
   // (the note list, A) tests/helpers/shortGiltMoves.js
   'pat with the list': PAT_SHORT_GILT_MOVES
-});
+}), {"pat without the list": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "pat with the list": ["review", "stress", "opening", "lead", "fromHere", "ladder"]});
 
 if (process.env.UPDATE_LUMP_LEFT_BEFORE === '1') {
   describe('writing the digests of this tree', () => {

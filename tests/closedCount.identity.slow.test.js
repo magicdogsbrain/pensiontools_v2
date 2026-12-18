@@ -9,6 +9,7 @@
  * UPDATE_CLOSED_COUNT_BEFORE=1 on that tree). Only what is named moves (MOVES). Every person and figure is made up.
  */
 import { describe, it, expect } from 'vitest';
+import { withRunAgeMoves } from './helpers/runAgeMoves.js';
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -81,7 +82,7 @@ const ALEX_STOP_MOVES = { stress: CLOSED, lead: CLOSED, fromHere: CLOSED + '; ' 
 // £2,632,000), and the share of the plan's income the careful level allows
 const OPENS_MONTH = 'the plan first takes from the pension in September 2031, the month of his 57th birthday, not April 2032: the sentence names the month';
 const PAID_MOVES = { opening: OPENS_MONTH, review: OPENS_MONTH + '; seven months more from the pension and seven fewer from the ISA: the left at the end and the careful level\'s share move', fromHere: 'the left at the end moves (seven months more from the pension, seven fewer from the ISA)' };
-export const MOVES = Object.freeze({
+export const MOVES = withRunAgeMoves(Object.freeze({
   // (the steps' prices year) the two unlocked plans whose first tax year is behind the day: their Review alone moves
   ...STEPS_PRICES_MOVES,
   'alex from the stop, every closed year paid': PAID_MOVES,
@@ -94,7 +95,7 @@ export const MOVES = Object.freeze({
   'kim': KIM_SHORT_GILT_MOVES,
   // (the note list, A) tests/helpers/shortGiltMoves.js
   'kim, what she takes kept': KIM_SHORT_GILT_MOVES
-});
+}), {"pat without the list": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "pat with the list": ["review", "stress", "opening", "lead", "fromHere", "ladder"]});
 
 if (process.env.UPDATE_CLOSED_COUNT_BEFORE === '1') {
   describe('writing the digests of this tree', () => {

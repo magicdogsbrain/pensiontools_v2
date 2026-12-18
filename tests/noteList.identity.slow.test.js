@@ -13,6 +13,7 @@
  * what is named moves (MOVES). Every person and figure is made up.
  */
 import { describe, it, expect } from 'vitest';
+import { withRunAgeMoves } from './helpers/runAgeMoves.js';
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -106,7 +107,7 @@ const digestsOf = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k
 // (C) one year left: "On average the 1 year is paid in full" (it said "all 1 year are"), and From here's "the 1 year paid in full"
 const ONE_YEAR = '(the note list, C) one year left said as one: “On average the 1 year is paid in full” (it said “all 1 year are”)';
 const ONE_YEAR_MOVES = Object.freeze({ review: ONE_YEAR, stress: ONE_YEAR, lead: ONE_YEAR, fromHere: ONE_YEAR + '; “the 1 year paid in full” (it said “all 1 year”)' });
-export const MOVES = Object.freeze({
+export const MOVES = withRunAgeMoves(Object.freeze({
   // (A) tests/helpers/shortGiltMoves.js: the short gilt counted with the cash at what it is worth today
   'pat with the list': PAT_SHORT_GILT_MOVES,
   kim: KIM_SHORT_GILT_MOVES,
@@ -114,7 +115,7 @@ export const MOVES = Object.freeze({
   'pat in her plan’s last tax year': ONE_YEAR_MOVES,
   'pat in her plan’s last tax year, its ages a year behind hers': ONE_YEAR_MOVES
   // (B) nothing the set-up suggests or stores, and nothing This period reads of a year set up, moves for any plan here
-});
+}), {"pat without the list": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "pat with the list": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "pat in her plan’s last tax year": ["review", "stress", "opening", "lead", "fromHere"], "pat past her plan’s last tax year": ["review", "stress", "lead", "fromHere"], "pat in her plan’s last tax year, its ages a year behind hers": ["review", "stress", "opening", "lead", "fromHere"], "pat past her plan’s last tax year, gilt ladder": ["review", "stress", "lead", "fromHere", "ladder"], "sam locked once, 2028-04-25": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "sam locked again in its first tax year, 2027-04-25": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "sam locked again four years in, 2030-04-25": ["review", "stress", "opening", "lead", "fromHere", "ladder"]});
 
 if (process.env.UPDATE_NOTE_LIST_BEFORE === '1' || process.env.NOTE_LIST_RAW) {
   // the digests of this tree; with NOTE_LIST_RAW (a file outside the repository), the readings themselves, to read what moved

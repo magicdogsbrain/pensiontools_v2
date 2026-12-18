@@ -12,6 +12,7 @@
  * UPDATE_POTS_ONE_FIGURE_BEFORE=1 on a copy of that tree). Only what is named moves (MOVES). Every person and figure is made up.
  */
 import { describe, it, expect } from 'vitest';
+import { withRunAgeMoves } from './helpers/runAgeMoves.js';
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -78,11 +79,11 @@ const digestsOf = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k
 /** The readings that move, by plan, each with why. */
 const KIM_REST = '(C) the short gilt’s rest said as the total said less the worth said: £349 a short gilt pays above what it is worth today, on its row and in the cash line (it said £350 beside £20,994 worth today and £21,343 in all)';
 const JO_LUMP = '(C) the plan document says once, under its table, how a gilt ladder plan counts a lump sum expected later: as cash that keeps pace with prices from the year it arrives, whatever account it arrives in';
-export const MOVES = Object.freeze({
+export const MOVES = withRunAgeMoves(Object.freeze({
   kim: { ladder: KIM_REST },
   'kim, what she takes kept': { ladder: KIM_REST },
   'jo on the rotation, a lump sum expected': { document: JO_LUMP }
-});
+}), {"pat without the list": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "pat with the list": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "pat in her plan’s last tax year": ["review", "stress", "opening", "lead", "fromHere"], "pat past her plan’s last tax year": ["review", "stress", "lead", "fromHere"]});
 
 if (process.env.UPDATE_POTS_ONE_FIGURE_BEFORE === '1' || process.env.POTS_ONE_FIGURE_RAW) {
   describe('writing the readings of this tree', () => {

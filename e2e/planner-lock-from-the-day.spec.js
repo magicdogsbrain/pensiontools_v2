@@ -172,9 +172,9 @@ test.describe('A lock priced from the day it is made; what you hold said on a lo
     await expect(page.locator('.pd-where')).toBeVisible({ timeout: 120_000 * CI_FACTOR });
     // (the lock on what is held) not refused: the refusal's words are not said; the document says what she held, both counts
     await expect(page.getByText('Your plan was not locked.' + ' ' + lockCannotWords({ reason: 'it costs £534,602 — £14,602 more than the pot' }))).toHaveCount(0);
-    await expect(page.locator('[data-held-at-lock-count]')).toHaveText('Tested on what you held on 14 December 2026, the plan pays in full for all 28 years, to age 92.');
+    await expect(page.locator('[data-held-at-lock-count]')).toHaveText('Tested on what you held on 14 December 2026, the plan pays in full for all 28 years, to age 93.');   // (7.44.0) the age worked out from Kim's: 65 in the plan's first tax year
     // the Review's row "If you held what your plan holds": her plan's holdings as it sets them out, with what its ladder costs
-    await expect(page.locator('[data-held-at-lock-plan]')).toHaveText('If you held what your plan holds, the plan would pay in full for all 28 years, to age 92; at your plan’s yield its ladder costs £534,602, £14,602 more than the £520,000 it was tested on; you held all of it, at the day’s gilt prices.');
+    await expect(page.locator('[data-held-at-lock-plan]')).toHaveText('If you held what your plan holds, the plan would pay in full for all 28 years, to age 93; at your plan’s yield its ladder costs £534,602, £14,602 more than the £520,000 it was tested on; you held all of it, at the day’s gilt prices.');
     await expect(page.locator('[data-held-share]')).toHaveText('That is all of your plan’s ladder.');
     await expect(page.locator('[data-priced-day]')).toHaveText(PRICED);
     const body = await page.locator('body').innerText();

@@ -11,6 +11,7 @@
  * Every person and figure is made up.
  */
 import { describe, it, expect, vi } from 'vitest';
+import { withRunAgeMoves } from './helpers/runAgeMoves.js';
 // (the join with the one clock) the digests before were written on main at 7.36.0, before the one clock's moves: the State
 // Pension's first-year share by its weeks to 5 April and the State Pension in a tax year in that year's money, each put back
 // as it was counted (tests/helpers/spShareAsBefore.js, spMoneyAsBefore.js), so this test proves only the one entry's moves;
@@ -63,7 +64,7 @@ const PAID_AHEAD = 'its newest record was made with “this month’s payment ha
 /** Moved again by the round after this one (the form and what you take): proven there, plan by plan (tests/formTake.identity.slow.test.js). */
 const CASH_WORDS = 'the round after this one: how it was counted says “the years before your first gilt pays, which your plan set cash aside for”, where it said “the years your plan pays from its cash”';
 const LIST_WORTH_738 = '(7.38.0) the ladder years her list holds are worth what its gilts are worth today, so a sale on a fall sells them for that: what is left at the end and how short a future that sold falls (tests/lumpAndLeft.identity.slow.test.js)';
-export const MOVES = Object.freeze({
+export const MOVES = withRunAgeMoves(Object.freeze({
   // (the steps' prices year) the two unlocked plans whose first tax year is behind the day: their Review alone moves
   ...STEPS_PRICES_MOVES,
   'corpus 03-gilt-ladder-locked.json': { review: CASH_WORDS },
@@ -73,7 +74,7 @@ export const MOVES = Object.freeze({
   'pat without the list': { review: PAID_AHEAD },
   'pat with the list': withShortGilt({ review: PAID_AHEAD, ladder: 'the round after this one: a gilt ending before the first rung year is said to count “after the years before your first gilt pays”' }, PAT_SHORT_GILT_MOVES),
   kim: withShortGilt({ stress: LIST_WORTH_738, lead: LIST_WORTH_738, fromHere: LIST_WORTH_738, review: PAID_AHEAD + '; ' + LIST_WORTH_738 + '; and “At your record for November 2026” reads that record with no list (the list was saved after it), so the short gilt in its cash is counted once' }, KIM_SHORT_GILT_MOVES)
-});
+}), {"pat without the list": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "pat with the list": ["review", "stress", "opening", "lead", "fromHere", "ladder"]});
 
 if (process.env.UPDATE_ONE_ENTRY_BEFORE === '1') {
   describe('writing the digests of this tree', () => {

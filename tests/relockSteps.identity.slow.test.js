@@ -11,6 +11,7 @@
  * person and figure is made up.
  */
 import { describe, it, expect } from 'vitest';
+import { withRunAgeMoves } from './helpers/runAgeMoves.js';
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -75,7 +76,7 @@ const digestsOf = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k
 const UNLOCKED_LATER = 'the plan’s figures are said at April 2026 prices, and this year’s sums in its "What you can take out" rows are no longer raised by the 4% assumed for 2025/26, which the test today never counted';
 // Sam, locked again in 2029/30: the step was typed in 2029/30's prices; the Review raised it again from 2026/27 (× 1.10313)
 const RELOCKED = 'this tax year’s sums are the step raised from 2029/30, the tax year it was locked again in, not from the plan’s first (2026/27): £28,620 for 2030/31, £29,765 for 2031/32 (they were £31,572 and £32,834), the year as set up with them';
-export const MOVES = Object.freeze({
+export const MOVES = withRunAgeMoves(Object.freeze({
   'corpus 18-moved-to-new-plan-next.json': { review: UNLOCKED_LATER },
   'stored successor.json': { review: UNLOCKED_LATER },
   'sam locked again four years in, 2030-03-20': { review: 'the plan now says £27,000 for 2029/30, the step as typed (it said £29,785, the step raised again from 2026/27)' },
@@ -88,7 +89,7 @@ export const MOVES = Object.freeze({
   'kim': KIM_SHORT_GILT_MOVES,
   // (the note list, A) tests/helpers/shortGiltMoves.js
   'kim, what she takes kept': KIM_SHORT_GILT_MOVES
-});
+}), {"pat without the list": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "pat with the list": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "sam locked once, 2028-04-25": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "sam locked once, 2031-04-25": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "sam locked again in its first tax year, 2027-04-25": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "sam locked again in its first tax year, 2029-04-25": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "sam locked again four years in, 2030-03-20": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "sam locked again four years in, 2030-04-25": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "sam locked again four years in, 2031-04-25": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "sam pots-and-valves locked again four years in, 2030-04-25": ["review", "stress", "opening", "lead", "fromHere"]});
 
 if (process.env.UPDATE_RELOCK_STEPS_BEFORE === '1' || process.env.RELOCK_STEPS_RAW) {
   // the digests of this tree; with RELOCK_STEPS_RAW (a file outside the repository), the readings themselves, to read what moved

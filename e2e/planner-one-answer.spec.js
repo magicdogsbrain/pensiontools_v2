@@ -36,13 +36,14 @@ const SAM = (() => {
   const p = JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'plans', '10-couple-b.json'), 'utf8'));
   return { ...p, id: 'SamOneAnswer729', name: 'Sam', isActive: false, planDetails: { ...(p.planDetails || {}), name: 'Sam’s plan' }, household: { partnerScenarioId: JO.id } };
 })();
-// Pat (made up): stopped work at 64 in March 2000 and drew from 2000/01 for 26 years, to age 90; on 11 December 2026 (2026/27) the
+// Pat (made up): stopped work in March 2000 and drew from 2000/01 (64 that May, by her age and State Pension date: 7.44.0 counts the
+// age worked out from them) for 26 years, to age 90; on 11 December 2026 (2026/27) the
 // plan's last tax year, 2025/26, is behind: no years are left (PlanFromToday.yearsLeftOf), and every page says so once
 const PAT_ENDED = (() => {
   const p = JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'plans', '13-stopped-drawing-since.json'), 'utf8'));
   delete p.planDocument; delete p.journey; delete p.strategy; delete p.holdings; delete p.heldNow;
   const s = {
-    ...p.stressTool.settings, currentAge: 90, currentAgeAsOf: '2026-04-01', shapeAgeNow: 64, retired: true, retireAge: null, firstTaxYear: 2000, stoppedWork: '2000-03',
+    ...p.stressTool.settings, currentAge: 89, currentAgeAsOf: '2026-04-01', shapeAgeNow: 64, retired: true, retireAge: null, firstTaxYear: 2000, stoppedWork: '2000-03',
     duration: 26, equityMin: 200000, bondMin: 150000, cashTarget: 50000, diversifierStart: 0, isaBalance: 0, taxableStart: 0, accessMethod: 'drawdown',
     spStartDate: '10 May 2003', spWeeklyAmount: 230, statePension: 0, dbAmount: 0, windfalls: [], extraIncomes: [], extraWithdrawals: [],
     strategyId: 'pots-and-valves', strategyParams: {}, baseSalary: 20000, incomeShape: 'phases', incomeSteps: [{ fromAge: 64, amount: 20000 }], targetSchedule: Array(26).fill(20000)

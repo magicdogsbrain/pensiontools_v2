@@ -18,7 +18,7 @@ import { currentAgeNow } from '../utils/StatePensionUtils.js';
 import { scheduleFromSteps } from '../services/IncomeSchedule.js';
 import { spPlanYearsOf, spInPlanYear } from './StatePensionStart.js';
 import { simulationConfigFromSettings } from './SimulationConfig.js';
-import { deriveTiming, taxYearStartOf } from './PlanTiming.js';
+import { deriveTiming, taxYearStartOf, runStartAgeOf } from './PlanTiming.js';
 import { runPositionOf } from './PlanFromToday.js';
 import { grossToNet, netToGross } from './TaxCalculator.js';
 import { oneAnswer } from './OneAnswer.js';
@@ -34,7 +34,7 @@ import { spIn } from './PaidYear.js';
 export function partYearOf(settings, now = new Date()) {
   try {
     const s = settings || {};
-    const n = planNeedOf(s, simulationConfigFromSettings({}, s, now), { now, startAge: +s.shapeAgeNow || 57 });
+    const n = planNeedOf(s, simulationConfigFromSettings({}, s, now), { now, startAge: runStartAgeOf(s, now) });
     if (!(n.y0 > 0 && n.y0 < 12)) return null;
     return { y: n.lived, months: Math.round(n.y0), paid: { year0Months: n.y0, spAnnual: n.spAnnual, spStartYear: n.spStartYear, spFirstYearRatioTaxYear: n.spFirstYearRatioTaxYear } };
   } catch (e) { return null; }

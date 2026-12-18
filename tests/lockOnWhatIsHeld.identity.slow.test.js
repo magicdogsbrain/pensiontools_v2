@@ -81,6 +81,13 @@ const RISE = 'still saving, stopping part-way through a year, with a yearly rise
  * Its document is the same, byte for byte.
  */
 const ONE_CLOCK_RECORD = Object.freeze({ 'corpus 08-dotted-keys.json': 'the plan of record counts its State Pension (no date saved) from the day the plan\'s test counts it from' });
+/**
+ * (7.44.0) The lock tests from the first year's age worked out from the plan's age, never a stale stored copy: Kim is 64 on
+ * 1 April 2026 with a State Pension date of 20 November 2028 (a birthday in November), so she reaches 65 in 2026/27, the plan's
+ * first tax year, while the stored copy says 64. The document and what the lock writes carry the run on 65 (every age on by one);
+ * whether the lock tests what is held is as on main (tests/helpers/runAgeMoves.js).
+ */
+const RUN_AGE_LOCK = Object.freeze({ 'corpus lock-kim-december.json': 'the lock’s run counts from 65, the age worked out from hers (the stored copy said 64)' });
 export const MOVED_SINCE = Object.freeze({
   'corpus 05-saver-committed.json': RISE,
   'stored saver-from-answer.json': RISE
@@ -142,6 +149,7 @@ if (process.env.UPDATE_LOCK_HELD === '1') {
         if (why) { expect(was.refused).toBe('unaffordable'); expect(now.block).toBe(true); expect(now.doc).toBeTruthy(); return; }
         expect(now.block, 'the document carries what was held').toBe(!!was.doc);
         const { block, ...rest } = now;
+        if (RUN_AGE_LOCK[c.name]) { const { doc, write, ...same } = rest; const { doc: d0, write: w0, ...same0 } = was; expect(same).toEqual(same0); expect([doc !== d0, write !== w0], RUN_AGE_LOCK[c.name]).toEqual([true, true]); return; }
         expect(rest).toEqual(was);
       }, 120_000);
     }

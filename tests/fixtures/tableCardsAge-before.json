@@ -823,5 +823,27 @@
   "document": "74234e98afe7498f",
   "months": "6a8e95a6cc71f967",
   "table": "2a472e5bf828b63a"
+ },
+ "robin, the State Pension date as saved": {
+  "review": "5ca0a7d88c11e4be",
+  "stress": "ef9c6c661f7625f4",
+  "opening": "f5349daf3c921fb0",
+  "lead": "ef9c6c661f7625f4",
+  "fromHere": "adff55fec2d7ab81",
+  "ladder": "74234e98afe7498f",
+  "document": "74234e98afe7498f",
+  "months": "b94e27bdfbc8769c",
+  "table": "fe02a6388ba98c42"
+ },
+ "robin, the State Pension date put right after the age was saved": {
+  "review": "3e09612108a02555",
+  "stress": "ef9c6c661f7625f4",
+  "opening": "f5349daf3c921fb0",
+  "lead": "ef9c6c661f7625f4",
+  "fromHere": "b5f6c89bb27ea632",
+  "ladder": "74234e98afe7498f",
+  "document": "74234e98afe7498f",
+  "months": "b94e27bdfbc8769c",
+  "table": "acbaa4897b4e164d"
  }
 }

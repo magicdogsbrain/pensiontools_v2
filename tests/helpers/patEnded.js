@@ -1,6 +1,7 @@
 /**
- * Pat, made up from scratch (as e2e/planner-one-answer.spec.js builds her): stopped work at 64 in March 2000 and drew from 2000/01,
- * to age 90 (26 years: her last tax year 2025/26). `years` other than 26 moves the age the plan runs to; `currentAgeAsOf` the day
+ * Pat, made up from scratch (as e2e/planner-one-answer.spec.js builds her): stopped work at 64 in March 2000 and drew from 2000/01
+ * (26 years: her last tax year 2025/26). Her age (90 on 1 April 2026) and State Pension date (a birthday in May) make her 65 in
+ * 2000/01, while the stored copy says 64: 7.44.0 counts the age worked out from them, so the age the plan runs to is one on. `years` other than 26 moves the age the plan runs to; `currentAgeAsOf` the day
  * her age (90) was given. Every figure is invented.
  *   patEndedPlan({ years, currentAgeAsOf, way }) → the plan
  */

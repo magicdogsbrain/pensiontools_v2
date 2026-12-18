@@ -8,7 +8,7 @@
  *
  * Pure: no storage, no DOM; the clock only as `now`.
  */
-import { deriveTiming, isaAtRetirementOf, year0MonthsOf, firstYearPaymentsOf } from './PlanTiming.js';
+import { deriveTiming, isaAtRetirementOf, year0MonthsOf, firstYearPaymentsOf, runStartAgeOf } from './PlanTiming.js';
 import { planAsSeenFromToday, runPositionOf, yearsLeftOf, runYearsOf } from './PlanFromToday.js';
 import { spPartYearMonthsOf } from '../utils/StatePensionUtils.js';
 import { withSpDay, spYearlyOf, spFirstShareFrom } from './StatePensionStart.js';
@@ -224,6 +224,6 @@ export function lockOfNeed(n) {
  */
 export function pensionLockForSettings(settings, now = undefined) {
   const s = settings || {};
-  const n = planNeedOf(s, simulationConfigFromSettings({}, s, now), { now, startAge: +s.shapeAgeNow || 57 });
+  const n = planNeedOf(s, simulationConfigFromSettings({}, s, now), { now, startAge: runStartAgeOf(s, now) });
   return n.closedPay ? lockOfNeed(n) : null;
 }

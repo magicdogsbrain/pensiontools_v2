@@ -10,6 +10,7 @@
  */
 import { simulationConfigFromSettings } from './SimulationConfig.js';
 import { planNeedOf } from './PlanNeed.js';
+import { runStartAgeOf } from './PlanTiming.js';
 import { HOUSEHOLD } from '../v7/copy/household.js';
 
 const pounds = (v) => '£' + Math.round(+v || 0).toLocaleString('en-GB');
@@ -18,7 +19,7 @@ const fill = (t, s) => String(t).replace(/\{(\w+)\}/g, (m, k) => (s[k] != null ?
 export function startPotsOf(settings, now = new Date()) {
   const s = settings || {};
   const cfg = simulationConfigFromSettings({}, s, now);
-  const n = planNeedOf(s, cfg, { startAge: +s.shapeAgeNow || 57, now });
+  const n = planNeedOf(s, cfg, { startAge: runStartAgeOf(s, now), now });
   const pension = Math.max(0, +n.pot || 0), isa = Math.max(0, +n.isa || 0);
   return { amount: pension + isa, pension, isa, startAge: n.startAge != null ? +n.startAge : null };
 }

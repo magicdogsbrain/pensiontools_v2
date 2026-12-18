@@ -16,16 +16,19 @@ import { effectiveStressSettings } from '../services/PlanReading.js';
 import { simulationConfigFromSettings } from '../services/SimulationConfig.js';
 import { planFromSettings } from '../strategies/stressTest.js';
 import { withLadderYield } from './ladderYield.js';
+import { withRunAge, runStartAgeOf } from '../services/PlanTiming.js';
 
 const iso = (ctx) => (ctx && ctx.now instanceof Date ? ctx.now.toISOString() : null);
 
+// (7.44.0) every test's settings carry the first year's age worked out from the plan's age (PlanTiming.runStartAgeOf), never a
+// stale stored copy: the one place the run's settings are built
 export function lastsInputOf(plan, ctx) {
-  const settings = effectiveStressSettings(plan, { now: ctx.now });
+  const settings = withRunAge(effectiveStressSettings(plan, { now: ctx.now }), ctx.now);
   return { settings, strategyId: settings.strategyId || 'pots-and-valves', essentialsAnnual: undefined, now: iso(ctx) };
 }
 
 export function waysInputOf(plan, ctx) {
-  const settings = effectiveStressSettings(plan, { now: ctx.now });
+  const settings = withRunAge(effectiveStressSettings(plan, { now: ctx.now }), ctx.now);
   return { settings, essentialsAnnual: undefined, now: iso(ctx) };
 }
 
@@ -37,9 +40,11 @@ export function enginePlanOf(input, { maxYears } = {}) {
   const now = input.now ? new Date(input.now) : undefined;
   // the plan's ONE ladder yield: a plan marked where its settings are read (ladderYieldKeep, effectiveStressSettings) reads
   // the yield that keeps its SAVED way's cost, whatever way is being run; unmarked, its own yield or the assumption
-  const settings = withLadderYield(input.settings, { now: now || new Date() });
+  // (7.44.0) and the first year's age worked out from the plan's age (PlanTiming.withRunAge), so the engine's config (its State
+  // Pension year, its steps) and the age it starts at are one, whatever settings it is handed
+  const settings = withLadderYield(withRunAge(input.settings, now), { now: now || new Date() });
   return planFromSettings(settings, simulationConfigFromSettings({}, settings, now), {
-    essentialsAnnual: input.essentialsAnnual, startAge: +settings.shapeAgeNow || 57, now,
+    essentialsAnnual: input.essentialsAnnual, startAge: runStartAgeOf(settings, now), now,
     ...(maxYears > 0 ? { maxYears } : {})
   });
 }

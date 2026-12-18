@@ -181,7 +181,8 @@ export function planFromSettings(settings, cfg, { essentialsAnnual, startAge, no
     // (F1d) the law's State Pension age with its months, in words ("66 and 9 months"), where it has them and no date is saved:
     // the words of the run say it so (incomeAnyway.js, the plan document, the assumed State Pension's sentence)
     ...spAgeWordsOf(settings, now, spAnnual),
-    incomeShape: settings.incomeShape, incomeSteps: settings.incomeSteps, shapeAgeNow: settings.shapeAgeNow,
+    // (7.44.0) the first year's age the run counts from (the age it was handed: PlanTiming.runStartAgeOf), never a stale copy
+    incomeShape: settings.incomeShape, incomeSteps: settings.incomeSteps, shapeAgeNow: +settings.currentAge > 0 ? startAge - lived : settings.shapeAgeNow,
     targetSchedule,
     params: {
       ladderYears: params.ladderYears, drawAnnual: params.drawAnnual, triggerMode: params.triggerMode,

@@ -208,7 +208,8 @@ describe('(b) Kim holds the ladder, but gilt prices have fallen since her first 
     // the Review's row: her plan's holdings as it sets them out (its ladder costs more than her pension at its yield)
     expect(DOC.heldAtLock.planAs).toBe('prescribed');
     sameCount(DOC.heldAtLock.planResult, pages(R.plan, KIM_LOCK).reviewPlan);
-    expect(planCountSentence(DOC)).toMatch(/^If you held what your plan holds, the plan would pay in full for all 28 years, to age 92; at your plan’s yield its ladder costs £[\d,]+, £[\d,]+ more than the £520,000 it was tested on; you held all of it, at the day’s gilt prices\.$/);
+    // (7.44.0) Kim reaches 65 in the plan's first tax year (her State Pension date's birthday is 20 November): to 93, never the stored copy's 92
+    expect(planCountSentence(DOC)).toMatch(/^If you held what your plan holds, the plan would pay in full for all 28 years, to age 93; at your plan’s yield its ladder costs £[\d,]+, £[\d,]+ more than the £520,000 it was tested on; you held all of it, at the day’s gilt prices\.$/);
     expect(heldUnaffordableWords(DOC.strategy.r)).not.toMatch(/Trim|lower the floor/);
     const h = text(planDocumentHtml(DOC, {}));
     expect(h).not.toMatch(/cost .* more than its pots/);

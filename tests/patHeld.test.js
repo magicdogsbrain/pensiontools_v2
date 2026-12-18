@@ -78,8 +78,11 @@ describe('0. the fixture', () => {
     // built again with that count put back (tests/helpers/spShareAsBefore.js), as it keeps the version it was locked under
     vi.resetModules();
     vi.doMock('../src/utils/StatePensionUtils.js', async (orig) => (await import('./helpers/spShareAsBefore.js')).spShareAsBefore(await orig()));
+    // (7.44.0) and with the first year's age counted from the stored copy (64), as it was locked under (tests/helpers/runAgeAsBefore.js)
+    vi.doMock('../src/services/PlanTiming.js', async (orig) => (await import('./helpers/runAgeAsBefore.js')).runAgeAsBefore(await orig()));
     const built = JSON.stringify((await import('./helpers/patHeld.js')).buildPat(), null, 1) + '\n';
     vi.doUnmock('../src/utils/StatePensionUtils.js');
+    vi.doUnmock('../src/services/PlanTiming.js');
     vi.resetModules();
     if (process.env.PAT_WRITE === '1') writeFileSync(PAT_FILE, built);
     const fixture = JSON.parse(readFileSync(PAT_FILE, 'utf8'));

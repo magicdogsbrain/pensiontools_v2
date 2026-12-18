@@ -425,6 +425,30 @@ export function planEndAgeOf(settings, now = new Date()) {
   return start == null ? null : planToAgeOf(start, years);
 }
 
+/**
+ * (7.44.0) The age in a plan's first tax year that every test counts from: for a plan with an age, the age worked out from it
+ * (deriveTiming's shapeAgeNow: the age reached in that tax year, from the age as given, its day and the birthday the plan
+ * knows), never the stored copy `shapeAgeNow`, which goes stale when a State Pension date is added or changed without saving
+ * Settings, when an age is folded in with a later day, and on a locked plan. A plan with no age keeps its own (else 57). The
+ * stored copy is still written as before (older code and exports read it); it is no longer a source for a plan with an age.
+ */
+export function runStartAgeOf(settings, now = new Date()) {
+  const s = settings || {};
+  const own = +s.shapeAgeNow || 57;
+  if (!(+s.currentAge > 0)) return own;
+  let t = null;
+  try { t = deriveTiming(s, now instanceof Date ? now : now != null ? new Date(now) : undefined); } catch { t = null; }
+  return t && +t.shapeAgeNow > 0 ? +t.shapeAgeNow : own;
+}
+
+/** (7.44.0) The settings a test runs on, with the first year's age the worked-out one (runStartAgeOf): the same object when it is already so. */
+export function withRunAge(settings, now = new Date()) {
+  const s = settings || {};
+  if (!(+s.currentAge > 0)) return settings;
+  const age = runStartAgeOf(s, now);
+  return +s.shapeAgeNow === age ? settings : { ...s, shapeAgeNow: age };
+}
+
 /** migrateTiming plus the two pins it does not make (the age's date, the no-age start year). Pure, idempotent. */
 export function pinTiming(settings, budget = null, now = new Date()) {
   const m = migrateTiming(settings, budget, now);

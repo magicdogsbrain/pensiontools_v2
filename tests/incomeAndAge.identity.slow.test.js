@@ -12,6 +12,7 @@
  * tree). Only what is named moves (MOVES): no count, chance or pot. Every person and figure is made up.
  */
 import { describe, it, expect } from 'vitest';
+import { withRunAgeMoves } from './helpers/runAgeMoves.js';
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -151,7 +152,7 @@ const MONTHS_MOVE = Object.freeze([
   'alex from the stop, a large ISA, Pots & Valves',
   'alex from the stop, a large ISA, gilt ladder'
 ]);
-export const MOVES = Object.freeze(Object.fromEntries(MONTHS_MOVE.map((n) => [n, { months: MONTHS }])));
+export const MOVES = withRunAgeMoves(Object.freeze(Object.fromEntries(MONTHS_MOVE.map((n) => [n, { months: MONTHS }]))), {"pat without the list": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "pat with the list": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "pat in her plan’s last tax year": ["review", "stress", "opening", "lead", "fromHere"], "pat past her plan’s last tax year": ["review", "stress", "lead", "fromHere"]});
 
 if (process.env.UPDATE_INCOME_AND_AGE_BEFORE === '1' || process.env.INCOME_AND_AGE_RAW) {
   describe('writing the readings of this tree', () => {

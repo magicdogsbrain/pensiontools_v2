@@ -228,5 +228,10 @@
  *           year. A plan with no years left (PlanFromToday.yearsLeftOf, the one reader) is said to have none and no run
  *           is shown, where one more year was tested. The futures of a plan with years left are unchanged; a plan locked
  *           once, in or before its first tax year, reads as before.
+ *   6.49.0  (app 7.41.0) A gilt ladder tested on what is held from a list: a fixed-interest gilt ending before the first
+ *           rung year is in the cash at what it is worth today (heldGilts cashYearsStart), where it was there at all it
+ *           still pays; its interest and what it repays above that join the cash in the plan year of the tax year each
+ *           is paid (held.cashArrives, AsHeld.js cashArrivesOf; GiltRotation adds it before that year's draws, as a lump
+ *           sum held is). A plan with no such gilt runs as before.
  */
-export const ENGINE_VERSION = '6.48.0';
+export const ENGINE_VERSION = '6.49.0';

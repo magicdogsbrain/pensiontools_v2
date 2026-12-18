@@ -90,7 +90,46 @@ function inDrawingYears(sc) {
 
 export const RELEASES = [
   {
-    version: '7.40.0', date: '2026-12-18', engineVersion: ENGINE_VERSION,
+    version: '7.41.0', date: '2026-12-18', engineVersion: ENGINE_VERSION,
+    title: 'A short gilt is counted at what it is worth today, and the tax year’s set-up says your month from your pension',
+    summary: 'Five things the last notes listed as still being put right. A short gilt held for the years before your first ladder gilt pays was counted at everything it still pays, a little above what it is worth today: it now starts at its worth today, and the rest comes in when it is paid. The tax year’s set-up now says what your plan sets out a month from your pension, in the words This period uses. The Strategies pages give the same count as the Stress tester. The Household tab says the month each pension opens. And a plan in its last year no longer says “all 1 years”. Only plans holding such a gilt on a list see a figure move, and by little.',
+    changes: [
+      'A fixed-interest gilt on your list that ends before your first ladder year is counted with your cash at what it is worth today. Its interest, and what it repays above that, come into your cash in the tax year each is paid. The Review and “What you hold, year by year” say both figures.',
+      'The tax year’s set-up says what your plan sets out a month from your pension for that year, beside the year’s income in all and the income that comes in anyway. Where you have said what you take and it is kept for that year, it says that amount first. These are the words This period uses.',
+      'The Strategies pages lead with the same count, in the same words, as the Stress tester and the Review.',
+      'The Household tab says the month each pension opens, for each of you whose pension is still shut when your plan first draws.',
+      'A plan with no years left says so once on Try a strategy and Try the bad years, and runs nothing. A years box left empty or at 0 runs nothing and says why.'
+    ],
+    corrections: [
+      'A short gilt held for the cash years was counted from the first day at everything it still pays, so the start read a little above what the list holds.',
+      'The tax year’s set-up showed the year’s income in all and never the month from your pension that This period shows, nor an amount you keep.',
+      'On the Strategies pages, where the only years that fall short are those before a pension opens, the words said the money “ran out”. A year was not paid in full; the money did not run out.',
+      'A plan in its last year said “all 1 years”. It says “the 1 year”.',
+      'For a plan with no years left, Try a strategy filled its years box with 0 and ran one year, and Try the bad years said the same sentence on every row.'
+    ],
+    effects: {
+      budget: [],
+      stress: [
+        'A gilt ladder plan tested on a list that holds a short fixed-interest gilt for the cash years: the cash starts a little lower, by the interest and gain not yet paid, and gets it back in the year it is paid. The chance and what is left can move a little.',
+        'Every other plan: no figure changes.'
+      ],
+      strategies: ['The first line of each way’s result is the one count’s own sentence. No figure changes.'],
+      decision: [
+        'No recorded month changes, and a tax year already set up keeps what it was set up with.',
+        'The set-up stores the same figures as before. The new lines are said only.'
+      ],
+      accumulation: [],
+      household: ['The tab says the month a pension opens. No figure changes.']
+    },
+    actions: [],
+    notes: [
+      'The arithmetic changed for a short gilt held with the cash years, so the engine version is now 6.49.0. A plan document locked earlier keeps the version and the figures it was locked with.',
+      'On Pots & Valves, Buckets in order and the ways with a floor, the set-up’s income for the year counts what your ISA pays, and the line for the month from your pension comes from your plan document’s year. On those ways the two do not yet add up.',
+      'Still being put right: on Pots & Valves, Buckets in order and the ways with a floor, the amount from your pension still comes from your plan document’s year, and of the facts put right only the State Pension is counted. A pension expected to move in, entered as a lump sum on a gilt ladder plan with no amount kept, is still counted as that year’s income after tax. Where an ISA runs out before a pension opens, the year table and the plan document can differ a little on how much is not paid. Where the age stored with a plan is a year behind the age worked out from the date of birth, the Review can say an age one above the age the test counts from. The cards for each way on the Stress tester still say “ran out of money” where a year before a pension opens was not paid in full. Try a strategy’s years box does not take fewer than 5 years.'
+    ]
+  },
+  {
+    version: '7.40.0', date: '2026-12-18', engineVersion: '6.48.0',
     title: 'A plan locked again keeps its income steps as you typed them, and a plan at its last age says so',
     summary: 'A plan unlocked and locked again in a later tax year had its income steps raised with the price rises of the years before that lock, though the steps had just been typed in that day’s money. The plan document said one figure and the Review, This period and the tax year’s set-up a higher one. Every page now reads the steps in the prices of the tax year the plan was locked in. And a plan that has reached the age it runs to now says there is nothing left to test, where it used to test one more year. A plan locked once, in the tax year it began or before, does not move.',
     changes: [

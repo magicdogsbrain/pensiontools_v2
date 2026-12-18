@@ -219,5 +219,14 @@
  *           PensionLock.closedShortYearsOf: more than 1 pound and more than 1% of its need unpaid) makes every future
  *           fall short in that year, for every way (stressTest closedYearsCount; each future's own year once the pension
  *           has opened is kept as futuresMc.afterOpen). A plan whose holder is at the age when it starts runs as before.
+ *   6.48.0  (app 7.40.0) A plan's income steps are in the prices of ONE tax year (PlanTiming.stepsPricesYearOf): the tax
+ *           year of its lock, or its first tax year when it starts later; unlocked, the current tax year or the first when
+ *           that is later. Every raise of a step, a schedule or the plan's income to a tax year's money is the one chain
+ *           from that year (PlanTiming.priceRiseBetween), where the planning side raised from the plan's first tax year: a
+ *           plan locked again in a later tax year had its steps raised with the prices of the years before they were
+ *           typed. Which step is in force and the spending profile's fall by plan year still count from the first tax
+ *           year. A plan with no years left (PlanFromToday.yearsLeftOf, the one reader) is said to have none and no run
+ *           is shown, where one more year was tested. The futures of a plan with years left are unchanged; a plan locked
+ *           once, in or before its first tax year, reads as before.
  */
-export const ENGINE_VERSION = '6.47.0';
+export const ENGINE_VERSION = '6.48.0';

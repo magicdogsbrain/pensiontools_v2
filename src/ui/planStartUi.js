@@ -200,7 +200,7 @@ export function livedYearRowHtml(y, recs, plan, gbp, planMonth = null) {
     return '<tr><td>Year ' + y + ' <span class="hint">(' + recs.length + ' mo; lived before this plan was locked, so this plan sets out no figure for it)</span></td><td>—</td><td>' + gbp(Math.round(avg)) + '/mo</td><td>—</td><td>—</td><td>—</td></tr>';
   }
   const dd = avg - pm;
-  return '<tr><td>Year ' + y + ' <span class="hint">(' + recs.length + ' mo; lived before this plan was locked: the plan\'s month its records were worked out on)</span></td><td>' + gbp(Math.round(pm)) + '/mo</td><td>' + gbp(Math.round(avg)) + '/mo <span class="hint">(' + (dd >= 0 || Math.round(Math.abs(dd)) === 0 ? '+' : '−') + gbp(Math.round(Math.abs(dd))) + ')</span></td><td>—</td><td>—</td><td>—</td></tr>';
+  return '<tr><td>Year ' + y + ' <span class="hint">(' + recs.length + ' mo; lived before this plan was locked: set against the plan\'s month when these months were recorded)</span></td><td>' + gbp(Math.round(pm)) + '/mo</td><td>' + gbp(Math.round(avg)) + '/mo <span class="hint">(' + (dd >= 0 || Math.round(Math.abs(dd)) === 0 ? '+' : '−') + gbp(Math.round(Math.abs(dd))) + ')</span></td><td>—</td><td>—</td><td>—</td></tr>';
 }
 
 /**
@@ -257,7 +257,7 @@ export function ladderMonthsOf(scenario, byYear, { now = null } = {}) {
     : 'The plan\'s month is what it takes from your pension before tax, in each tax year\'s money: the plan\'s figures are ' + words + ', raised with the price rises entered for each tax year.';
   const hint = words || earlier ? '<p class="hint" style="margin:0 0 6px;">' + head + (A ? ' ' + esc(A) : '')
     + apart.map((a) => ' ' + esc(a.words)).join('') + rest.map((w) => ' ' + esc(w)).join('')
-    + (earlier ? (head ? ' ' : '') + 'A tax year before this one says the plan\'s month its records were worked out on.' : '') + '</p>' : '';
+    + (earlier ? (head ? ' ' : '') + 'A tax year before this one is set against the plan\'s month when its months were recorded.' : '') + '</p>' : '';
   return { of: (y) => by[y] || null, hint };
 }
 

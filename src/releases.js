@@ -35,6 +35,7 @@ import { todayOf } from './reading/clock.js';
 import { taxFreeShareOf } from './services/BeforeTax.js';
 import { spStartOf, spYearlyOf, spPlanYearsOf } from './services/StatePensionStart.js';
 import { isListedGilt } from './reading/heldGilts.js';
+import { stepsPricesOf } from './reading/planPrices.js';
 
 export const TOOL_IDS = ['budget', 'stress', 'strategies', 'decision', 'accumulation', 'household'];
 export const TOOL_LABELS = {
@@ -89,7 +90,66 @@ function inDrawingYears(sc) {
 
 export const RELEASES = [
   {
-    version: '7.39.0', date: '2026-12-18', engineVersion: ENGINE_VERSION,
+    version: '7.40.0', date: '2026-12-18', engineVersion: ENGINE_VERSION,
+    title: 'A plan locked again keeps its income steps as you typed them, and a plan at its last age says so',
+    summary: 'A plan unlocked and locked again in a later tax year had its income steps raised with the price rises of the years before that lock, though the steps had just been typed in that day’s money. The plan document said one figure and the Review, This period and the tax year’s set-up a higher one. Every page now reads the steps in the prices of the tax year the plan was locked in. And a plan that has reached the age it runs to now says there is nothing left to test, where it used to test one more year. A plan locked once, in the tax year it began or before, does not move.',
+    changes: [
+      'Your plan’s income steps are in the prices of one tax year: the one the plan was locked in, or its first tax year if the plan starts later. The plan document, the Review, This period, the tax year’s set-up and History all raise them with prices from that year.',
+      'The tax year’s set-up names the month the prices are counted from, for example “raised with prices since March 2030”. The plan document’s heading for the steps names it too.',
+      'History sets a tax year lived before the plan was locked again against the plan’s month when its months were recorded. Where that year has no figure to show, it says this plan sets out none for it.',
+      'Where a quarter of each payment from your pension is tax-free, Settings and the plan document say once why a step’s figure before tax moves when the State Pension or other income changes, while what reaches your bank stays the same.',
+      'A plan that has reached the age it runs to says so once on the Review, the Stress tester, From here, Strategies and the plan document. No count and no chart is shown for a year the plan does not have.'
+    ],
+    corrections: [
+      'A plan unlocked and locked again in a later tax year than it began: its steps were raised again with the price rises entered for the years before that lock. The plan document said the step “at” the month of the lock, and the Review, This period and the tax year’s set-up said a higher figure for the same year.',
+      'After such a lock, History laid the new plan’s figure over the years lived before it.',
+      'A plan not yet locked whose first tax year is behind today had a year’s price rise added to its steps, though they are typed in today’s money.',
+      'A plan read at the age it runs to was tested for one more year: “to 96” beside “Plan runs to age 95”.'
+    ],
+    effects: {
+      budget: [],
+      stress: [
+        'A plan with years left: no figure changes.',
+        'A plan that has reached the age it runs to: the page says there is nothing left to test, and shows no count.'
+      ],
+      strategies: ['A plan that has reached the age it runs to: the comparison says there is nothing to try.'],
+      decision: [
+        'No recorded month changes.',
+        'A plan locked again in a later tax year than it began: the plan’s month, the tax year’s set-up and the Review’s figures for this and later years read lower, by the price rises of the years before that lock.',
+        'A plan locked once, in the tax year it began or before it began: no figure changes.',
+        'A plan not yet locked whose first tax year is behind today: the plan’s month reads lower, by the price rise that had been added.',
+        'History’s plan figure for a tax year lived before the plan was locked again is the one its months were recorded against, or none.'
+      ],
+      accumulation: [],
+      household: ['A linked plan that moves for one of the reasons above moves the household’s figures with it.']
+    },
+    actions: [
+      'If you unlocked your plan and locked it again in a later tax year than it began, you can read the Review and the tax year’s set-up again: your plan’s income for the year is now the step as you typed it, raised only with prices since that lock.'
+    ],
+    notes: [
+      'The arithmetic on the planning side changed (steps are raised with prices from the tax year of the lock), so the engine version is now 6.48.0. A plan document locked earlier keeps the version and the figures it was locked with.',
+      'A plan locked before this release reads the year of its steps’ prices from the date of its lock. Nothing stored is changed.',
+      'Which step applies at which age, and the fall in spending as the years go by, still count from the plan’s first tax year.',
+      'A tax year already set up keeps the figure it was set up with until you set it up again. On the day a plan is locked again, the Review can still say that earlier figure for the tax year.',
+      'Still being put right: a short gilt counted with the cash for the years before your first gilt pays is counted at what it pays, a little above what it is worth today. A pension expected to move in, entered as a lump sum on a gilt ladder plan with no amount kept, is still counted as that year’s income after tax. On Pots & Valves, Buckets in order and the ways with a floor, the amount from your pension still comes from your plan document’s year, and of the facts put right only the State Pension is counted. The yearly set-up suggests the year’s income in all, not the amount from your pension. The Household tab counts the month a pension opens but does not yet say it in words. Where an ISA runs out before a pension opens, the year table and the plan document can differ a little on how much is not paid. On the Strategies pages, “Ran out in … of futures” is still said that way where the years that fall short are those before a pension opens. In a plan’s last year the Review can say an age one above the age the test counts from, and can say “all 1 years”. A plan whose document was written before 7.39.0 with a pension that opens after the plan starts: locking it again writes a new document from today’s settings, which is a change of plan.'
+    ],
+    affects(scenario) {
+      const sc = scenario && typeof scenario === 'object' ? scenario : {};
+      const out = [];
+      try {
+        const P = stepsPricesOf(sc, { now: todayOf() });
+        const locked = !!(sc.decisionTool && sc.decisionTool.settings && sc.decisionTool.settings.locked);
+        if (P && P.year > P.firstTaxYear && P.words) {
+          out.push(locked
+            ? 'This plan was locked in a later tax year than it began. Its income steps are now read ' + P.words + ' on every page, and are no longer raised with the price rises before then.'
+            : 'This plan is not locked and its first tax year is behind today. Its income steps are now read as today’s money, with no price rise added.');
+        }
+      } catch { /* not said */ }
+      return out;
+    }
+  },
+  {
+    version: '7.39.0', date: '2026-12-18', engineVersion: '6.47.0',
     title: 'Your pension opens in the month you reach the age, and a year your savings cannot pay counts as short',
     summary: 'A plan that starts before you can take your pension (at 55, or 57 from 6 April 2028) kept the pension shut until the start of the next tax year after that birthday: up to a year longer than the rule. It now opens in the month you reach the age. And where your other savings cannot pay a tax year before then in full, every page now counts that year as short. Before, only the words said so, and the count read as if the year were paid. Plans that start before that age move; other plans do not.',
     changes: [

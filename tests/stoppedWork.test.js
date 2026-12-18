@@ -241,7 +241,7 @@ describe('the planner\'s words for a record before the plan\'s income starts com
   it('plan vs actual: a lived year on its draw alone; the months before a later start; the part year is the first year set up', () => {
     const gbp = (v) => '£' + Math.round(v).toLocaleString('en-GB');
     // (relock round) a lived year is set against the plan's month its records were worked out on, never this plan's own figure
-    expect(livedYearRowHtml(1, [{ sipp: 2300 }, { sipp: 2100 }], { sippDraw: 26400 }, gbp, { monthly: 2200, other: null, records: true })).toBe('<tr><td>Year 1 <span class="hint">(2 mo; lived before this plan was locked: the plan\'s month its records were worked out on)</span></td><td>£2,200/mo</td><td>£2,200/mo <span class="hint">(+£0)</span></td><td>—</td><td>—</td><td>—</td></tr>');
+    expect(livedYearRowHtml(1, [{ sipp: 2300 }, { sipp: 2100 }], { sippDraw: 26400 }, gbp, { monthly: 2200, other: null, records: true })).toBe('<tr><td>Year 1 <span class="hint">(2 mo; lived before this plan was locked: set against the plan\'s month when these months were recorded)</span></td><td>£2,200/mo</td><td>£2,200/mo <span class="hint">(+£0)</span></td><td>—</td><td>—</td><td>—</td></tr>');
     expect(livedYearRowHtml(1, [{ sipp: 2300 }, { sipp: 2100 }], { sippDraw: 26400 }, gbp)).toBe('<tr><td>Year 1 <span class="hint">(2 mo; lived before this plan was locked, so this plan sets out no figure for it)</span></td><td>—</td><td>£2,200/mo</td><td>—</td><td>—</td><td>—</td></tr>');
     expect(planStartUi.beforeStartNoteHtml).toBeUndefined();   // 7.4.2: months before a later start are skipped quietly; the to-do moves the start
     expect(firstSetUpPlanYear({ '24/25': { yearSetupComplete: true }, '26/27': { yearSetupComplete: true } }, 2024)).toBe(0);

@@ -59,7 +59,7 @@ describe('the Household tab: a line when one plan begins later than the other (H
     const check = tab.slice(tab.indexOf('win.runHouseholdCheck = async function'), tab.indexOf('win.rerunHouseholdSplit = '));
     expect(check).toMatch(/householdStartWords\(\{ offset: offsets\.a, firstTaxYear: deriveTiming\(ownSettings, now\)\.firstTaxYear \}, \{ offset: offsets\.b, firstTaxYear: deriveTiming\(partnerSettings, now\)\.firstTaxYear \}, people\)/);   // (7.21.0) named as the sentences beside it name the two
     // 6.25.0: the verdict's HTML is built by src/ui/householdView.js (verdictSectionHtml), which shows the line beside the result
-    expect(check).toMatch(/verdictSectionHtml\(\{ r, ownName, pName, stratNote, startsNote, setA: ownSettings, setB: partnerSettings, offsets, now, lasts: res\.lasts \|\| null, need: res\.need == null \? null : res\.need \}\)/);   // the one clock for the starts line (lead4.md R5); the household's own figure (runHousehold `lasts`)
+    expect(check).toMatch(/verdictSectionHtml\(\{ r, ownName, pName, stratNote, startsNote, opensNote: pensionOpensNote\(\{ a: ownSettings, b: partnerSettings \}, now\), setA: ownSettings, setB: partnerSettings, offsets, now, lasts: res\.lasts \|\| null, need: res\.need == null \? null : res\.need \}\)/);   // the one clock for the starts line (lead4.md R5); the household's own figure (runHousehold `lasts`)
     const view = readFileSync(resolve(process.cwd(), 'src/ui/householdView.js'), 'utf8');
     expect(view).toMatch(/startsNote \? '<p class="hint" id="hhStartsNote"[^']*>' \+ esc\(startsNote\) \+ '<\/p>' : ''/);
   });

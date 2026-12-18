@@ -52,8 +52,9 @@ describe('Alex on Pots & Valves, read in 2028/29 with a price rise entered for 2
     const L = ladderMonthsOf(plan, { 2: [{ taxYear: '28/29', sipp: 1500, isa: 300, other: 0, state: 0 }] });
     expect(L.of(2).monthly).toBeNull();
     const html = yearRowHtml(2, [{ taxYear: '28/29', sipp: 1500, isa: 300 }], { sippDraw: 2506 * 12, tax: 0, isaBalance: 0 }, null, 0, gbp, L.of(2));
-    expect(text(html)).toContain(gbp(M.all / 12) + '/mo (all income)');
-    expect(text(html)).toContain('£1,800/mo (all income,');
+    // after tax against after tax: the plan's month after tax, and all the records hold less the tax they hold (none here)
+    expect(text(html)).toContain(gbp(M.afterMonthly) + '/mo (all income, after tax)');
+    expect(text(html)).toContain('£1,800/mo (all income, after tax,');
     expect(text(html)).not.toContain('£2,506');
     expect(planMonthOf(plan, '28/29', '2028-06')).toBeNull();
     expect(text(L.hint)).toContain('The plan\'s figures are at April 2026 prices, raised with the price rises entered for each tax year.');

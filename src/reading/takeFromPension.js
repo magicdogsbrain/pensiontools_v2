@@ -108,8 +108,8 @@ export function takeLeadWords(take) {
  *    that comes in anyway, the ISA the gap after tax, the pension again only when the ISA cannot); the ISA spread over the
  *    years to the State Pension under its "longevity" rule (IsaDrawdown annualCap); the taxable account with the ISA
  *    (SimulationEngine: the top-up pot is the ISA and the taxable account).
- *  - Floor & Flex: compareRunner.deriveCompareConfigs `ff` (the essentials floor bought from the pension and ISA together, and
- *    a share of the sleeve each year on top: rate × sleeve).
+ *  - Floor & Flex: compareRunner.deriveCompareConfigs `ff` (the essentials floor bought from the pension and ISA together; on
+ *    top, a share of what is left invested each year, rate × sleeve, or under its fixed rule the plan above the essentials).
  */
 function sharesRuleOf(P) {
   const name = P.wayName || 'Your plan';
@@ -118,7 +118,10 @@ function sharesRuleOf(P) {
     return name + ' takes it from your pension up to the top of the basic-rate band and from ' + outside + ' above that'
       + (P.isaRule === 'maximiseLongevity' ? ', spreading your ISA over the years to your State Pension' : '') + ': This period works out how much from each';
   }
-  if (P.way === 'floor-and-flex') return name + ' pays your essentials from a floor of gilts bought with your pension and ISA together, and a share of what it holds in shares each year on top, so that part rises and falls with the markets';
+  if (P.way === 'floor-and-flex') {
+    return name + ' pays your essentials from a floor of gilts bought with your pension and ISA together, and '
+      + (P.treats === 'fixed' ? 'the rest of your plan’s income from what is left invested' : 'on top a share each year of what is left invested, so that part rises and falls with the markets');
+  }
   return null;
 }
 
@@ -130,14 +133,19 @@ function sharesRuleOf(P) {
  *    how much from each"
  */
 function sharesLeadOf(P) {
+  const L = sharesLeadPartsOf(P);
+  return L.income + (L.rule ? '. ' + L.rule : '');
+}
+
+/** The two halves of that lead, for a page that says several years: each year's income line, and the way's rule (said once). */
+export function sharesLeadPartsOf(P) {
   const withs = [...closedPartsOf(P)];
   if (Math.round(num(P.sp)) >= 1) withs.push(pounds(P.sp) + ' of State Pension');
   if (Math.round(num(P.other)) >= 1) withs.push(pounds(P.other) + ' of other income');
   if (Math.round(num(P.lump)) >= 1) withs.push(pounds(P.lump) + ' from a lump sum');
   const list = withs.length > 1 ? withs.slice(0, -1).join(', ') + ' and ' + withs[withs.length - 1] : withs.join('');
   const after = P.afterMonthly > 0 ? ', ' + pounds(P.afterMonthly) + ' a month after tax' : '';
-  const rule = sharesRuleOf(P);
-  return 'Your plan’s income for ' + taxYearText(P.taxYear) + ' is ' + pounds(P.all) + ' a year before tax' + after + (list ? ' (with ' + list + ')' : '') + (rule ? '. ' + rule : '');
+  return { income: 'Your plan’s income for ' + taxYearText(P.taxYear) + ' is ' + pounds(P.all) + ' a year before tax' + after + (list ? ' (with ' + list + ')' : ''), rule: sharesRuleOf(P) };
 }
 
 /**

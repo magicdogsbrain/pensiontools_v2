@@ -90,7 +90,42 @@ function inDrawingYears(sc) {
 
 export const RELEASES = [
   {
-    version: '7.42.0', date: '2026-12-18', engineVersion: ENGINE_VERSION,
+    version: '7.43.0', date: '2026-12-18', engineVersion: ENGINE_VERSION,
+    title: 'Pots & Valves, Buckets in order and Floor & Flex say the income your plan sets, and the year a pension opens is counted once',
+    summary: 'Two things the last notes listed as still being put right. Pots & Valves, Buckets in order and Floor & Flex work to an income after tax and decide as they go how much comes from your pension and how much from your ISA. Their pages said “Your plan sets out £… a month from your pension”, a figure the plan does not set. They now say the income your plan sets for the tax year, before tax and a month after tax, and how the way takes it. In the tax year a pension opens part-way through, the year’s income in all counted the money that pays the months before it opens twice. It is now counted once, and named for what it is.',
+    changes: [
+      'On Pots & Valves, Buckets in order and Floor & Flex, This period, the tax year’s set-up and History say your plan’s income for the tax year, before tax and a month after tax, with any State Pension and other income in it. One sentence then says how the way takes it. For Pots & Valves and Buckets in order: from your pension up to the top of the basic-rate band and from your ISA above that, with This period working out how much from each.',
+      'Floor & Flex says it pays your essentials from a floor of gilts bought with your pension and ISA together, and what it pays on top: a share each year of what is left invested, or a fixed sum where you have set it that way.',
+      'Where the pension is the only pot such a plan takes from (no ISA, or an ISA kept aside), and on the gilt ladders and Floor the schedule, the pages say your month from your pension as before.',
+      'On Ladder & Ratchet, Floor to an age and Gilts to State Pension, then shares, the pages say the year’s income alone.',
+      'History on these ways sets all the income you recorded, after the tax you recorded, against your plan’s income a month after tax. Money from an ISA is not taxed, so this is the comparison that reads level when a year goes as planned.',
+      'In the tax year a pension opens part-way through, the pages name what the money outside your pension pays for the months before it opens, and anything that nothing pays, apart from your other income. The parts add up to the year’s income in all.'
+    ],
+    corrections: [
+      'On Pots & Valves, Buckets in order and the ways with a floor, “Your plan sets out £… a month from your pension” gave a figure taken from one middling future in the plan document. The plan sets the year’s income on those ways, not a month from the pension.',
+      'In the tax year a pension opens part-way through, the year’s income in all counted the money that pays the months before it opens twice, the second time as “other income”.',
+      'History on these ways set what you took from your pension alone against a figure for all your pots.'
+    ],
+    effects: {
+      budget: [],
+      stress: ['No count, chance or pot changes.'],
+      strategies: [],
+      decision: [
+        'No recorded month changes.',
+        'On Pots & Valves, Buckets in order and Floor & Flex with an ISA the plan draws, the line for the plan’s month from your pension is replaced by your plan’s income for the year. An amount you have said you take, or set a tax year up to take, is still said first.',
+        'In the tax year a pension opens part-way through, the year’s income in all on the set-up line is lower where it was counted twice.'
+      ],
+      accumulation: [],
+      household: []
+    },
+    actions: [],
+    notes: [
+      'No way of drawing changed its arithmetic, so the engine version stays 6.49.0.',
+      'Still being put right: where an ISA runs out before a pension opens, the year table and the plan document can disagree on whether those years are paid. A plan whose State Pension date was added or changed without saving Settings can test from an age a year behind the age the Review says. Two cards on the Stress tester still say “ran out” or “plan is cut” where the other pages say “fall short”. On a way that shares the year between your pension and your ISA, a tax year in which your pots pay nothing shows no line for the plan’s income.'
+    ]
+  },
+  {
+    version: '7.42.0', date: '2026-12-18', engineVersion: '6.49.0',
     title: 'The Stress tester’s cards say how many futures fall short, and a short gilt’s sums add up',
     summary: 'More of what the last notes listed as still being put right. On the Stress tester, the cards for each way and the table that compares the ways said the money “ran out” where a year was only not paid in full. They now give the same count, in the same words, as every other page, and say why when the only years not paid in full are before a pension opens. The sums said for a short gilt add up to the pound, and Try a strategy takes a length from one year. Nothing the test works out has changed.',
     changes: [

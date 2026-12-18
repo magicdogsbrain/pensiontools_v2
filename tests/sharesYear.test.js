@@ -15,7 +15,8 @@
 import { describe, it, expect } from 'vitest';
 import { joTakePlan, JO_TAKE_NOW, JO_TAKE_TODAY } from './helpers/joTake.js';
 import { alexStopPlan, ALEX_STOP_OPEN } from './helpers/alexFromStop.js';
-import { planMonthOfYear } from '../src/reading/planMonth.js';
+import { planMonthOfYear, restOfYearOf } from '../src/reading/planMonth.js';
+import { ladderMonthsOf, yearRowHtml } from '../src/ui/planStartUi.js';
 import { setUpLeadOf, takeOfYear, takeLeadWords } from '../src/reading/takeFromPension.js';
 import { wizardDataFrom, suggestedIncomeFor } from '../src/services/TaxYearSetUp.js';
 import { planStatePensionInfo } from '../src/reading/setUpStatePension.js';
@@ -83,7 +84,16 @@ describe('the floor ways', () => {
   });
   it('Floor & Flex: the income, and how it pays it', () => {
     const plan = joTakePlan({ kept: false, way: 'floor-and-flex' });
-    expect(setUpLeadOf(plan, 2026, { today: JO_TAKE_TODAY }).plan).toBe(INCOME + '. Floor & Flex pays your essentials from a floor of gilts bought with your pension and ISA together, and a share of what it holds in shares each year on top, so that part rises and falls with the markets');
+    expect(setUpLeadOf(plan, 2026, { today: JO_TAKE_TODAY }).plan).toBe(INCOME + '. Floor & Flex pays your essentials from a floor of gilts bought with your pension and ISA together, and on top a share each year of what is left invested, so that part rises and falls with the markets');
+  });
+  it('Floor & Flex set to pay a fixed sum on top: said as that, never as a share that rises and falls', () => {
+    const plan = joTakePlan({ kept: false, way: 'floor-and-flex' });
+    plan.stressTool.settings.strategyParams = { ...(plan.stressTool.settings.strategyParams || {}), treatsRule: 'fixed' };
+    const P = planMonthOfYear(plan, 2026, { now: JO_TAKE_NOW });
+    expect(P.treats).toBe('fixed');
+    const L = setUpLeadOf(plan, 2026, { today: JO_TAKE_TODAY }).plan;
+    expect(L).toBe(INCOME + '. Floor & Flex pays your essentials from a floor of gilts bought with your pension and ISA together, and the rest of your plan’s income from what is left invested');
+    expect(L).not.toMatch(/rises and falls/);
   });
   for (const way of ['floor-to-age', 'bridge-and-engine', 'ladder-and-ratchet']) {
     it(way + ': the income line alone (its rule is not said in one sentence)', () => {
@@ -102,5 +112,39 @@ describe('a year the ISA pays part of: the set-up’s year in all and the one re
     expect(Math.round(P.all)).toBe(suggestionOf(plan, 2031, ALEX_STOP_OPEN));
     expect(Math.round(P.all)).toBe(27253);
     expect(setUpLeadOf(plan, 2031, { today: '2026-12-11' }).plan).toBe('Your plan’s income for 2031/32 is £27,253 a year before tax, £2,072 a month after tax (with £11,355 from money outside your pension, for the months before your pension opens). Pots & Valves' + RULE);
+    // the lead says the year's parts already: no second sentence states a sum as coming from the pension and the ISA, which the
+    // plan does not fix (money from an ISA is not taxed, so fewer pounds before tax pay the same income)
+    expect(restOfYearOf(P)).toBeNull();
+  });
+});
+
+describe('History on a way that shares the year: after tax against after tax, and the rule said once', () => {
+  const gbp = (v) => '£' + Math.round(v).toLocaleString('en-GB');
+  const text = (h) => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&#39;|&amp;#39;/g, '\'').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+
+  it('a year taken exactly as Pots & Valves shares it reads as planned, though its pounds before tax are fewer than the plan’s', () => {
+    // Jo's plan pays £1,810 a month after tax (the header). A month taken as the way shares it: £1,250 from the pension, £250 of
+    // other income, £515 from the ISA (not taxed), £205 of tax: £2,015 in all before tax, £1,810 after. Before tax that is £15
+    // over the plan's £2,000 a month, and with more from the ISA it would be under: only after tax is like with like
+    const plan = joTakePlan({ kept: false, way: 'pots-and-valves' });
+    const recs = [{ taxYear: '26/27', sipp: 1250, isa: 515, other: 250, state: 0, taxPaidMonthly: 205 }];
+    const L = ladderMonthsOf(plan, { 0: recs }, { now: JO_TAKE_NOW });
+    expect(L.of(0).monthly).toBeNull();
+    const html = text(yearRowHtml(0, recs, { sippDraw: 21000, tax: 0, isaBalance: 0 }, null, 0, gbp, L.of(0)));
+    expect(html).toContain('£1,810/mo (all income, after tax)');
+    expect(html).toContain('£1,810/mo (all income, after tax, +£0)');
+    expect(html).not.toContain('£2,000/mo');
+    expect(html).not.toContain('£2,015/mo');
+  });
+
+  it('two tax years recorded: each year’s income line, and how the way takes it said once', () => {
+    const plan = joTakePlan({ kept: false, way: 'pots-and-valves' });
+    const L = ladderMonthsOf(plan, { 0: [{ taxYear: '26/27', sipp: 1250, isa: 515 }], 1: [{ taxYear: '27/28', sipp: 1250, isa: 515 }] }, { now: JO_TAKE_NOW });
+    const hint = text(L.hint);
+    expect(hint).toContain('Your plan’s income for 2026/27 is £24,000 a year before tax, £1,810 a month after tax (with £3,000 of other income).');
+    expect(hint).toContain('Your plan’s income for 2027/28 is ');
+    expect(hint.split('Pots & Valves' + RULE + '.').length - 1).toBe(1);
+    expect(hint).not.toMatch(/from your pension and ISA together/);
+    expect(hint).toMatch(/^The plan's figures are /);
   });
 });

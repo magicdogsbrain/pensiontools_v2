@@ -190,7 +190,9 @@ function runMonthOf(plan, Y, { now = null, runP = null, planOf = null } = {}) {
     try { after = stored > 0 ? stepFiguresOf(stored, { settings: plan.stressTool && plan.stressTool.settings || {}, bands: bandsFor(plan, { now: todayOf(now) }) }).monthAfterTax * factor : null; } catch { after = null; }
     const gia = POT_WAYS.includes(way) && num(R.p.pnvCfg && R.p.pnvCfg.taxableStart) > 0;
     return { ...base, monthly: null, pension: null, pots: pension, shares, way, wayName: STRATEGY_NAMES[way] || null, afterMonthly: after,
-      ...(gia ? { gia: true } : {}), isaRule: (R.p.pnvCfg && R.p.pnvCfg.isaDrawdownStrategy) || null };
+      ...(gia ? { gia: true } : {}), isaRule: (R.p.pnvCfg && R.p.pnvCfg.isaDrawdownStrategy) || null,
+      // Floor & Flex: whether what it pays above the essentials is a share of what is left invested or a fixed sum (its setting)
+      ...(way === 'floor-and-flex' ? { treats: R.p.params && R.p.params.treatsRule === 'fixed' ? 'fixed' : 'share' } : {}) };
   }
   return { ...base, monthly, pension };
 }
@@ -237,14 +239,16 @@ export function closedPartsOf(P) {
  * say the year already).
  */
 export function restOfYearOf(P) {
+  // a way that shares the year between the pension and the ISA: its lead says the year's parts already (takeLeadWords), and
+  // no sum is said as coming from the pension and the ISA, since the plan fixes the income and untaxed ISA money goes further
+  if (!P || P.shares) return null;
   const closedParts = closedPartsOf(P);
-  if (!P || (!(Math.round(num(P.lump)) >= 1) && !closedParts.length)) return null;
+  if (!(Math.round(num(P.lump)) >= 1) && !closedParts.length) return null;
   const r = (v) => Math.round(num(v));
-  const both = P.pension == null && P.pots != null;   // a way that shares the year: what the pension and the ISA pay together
-  const pension = r(both ? P.pots : P.pension != null ? P.pension : P.monthly * 12), lump = r(P.lump), sp = r(P.sp), other = r(P.other);
+  const pension = r(P.pension != null ? P.pension : P.monthly * 12), lump = r(P.lump), sp = r(P.sp), other = r(P.other);
   const closed = r(P.closed), unpaid = r(P.closedUnpaid);
   const step = pension + closed + unpaid + lump + sp + other;
-  const parts = [gbp(pension) + (both ? ' from your pension and ISA together' : ' from your pension'), ...closedParts];
+  const parts = [gbp(pension) + ' from your pension', ...closedParts];
   if (lump >= 1) parts.push(gbp(lump) + ' from a lump sum');
   if (sp >= 1) parts.push(gbp(sp) + ' from the State Pension');
   if (other >= 1) parts.push(gbp(other) + ' from other income');

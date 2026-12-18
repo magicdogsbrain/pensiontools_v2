@@ -137,7 +137,11 @@ const MOVED_BEFORE_F1B = ({
 });
 
 // (F1b) a quarter of each payment tax-free: the ladder buys the smaller withdrawal, so it costs less and more is left over
-export const MOVED = Object.freeze(F1B.nameMoves(F1B.nameMoves({ ...MOVED_BEFORE_F1B }, F1B.TAX_FREE, ['ladder.lasts'], F1B.TAX_FREE_LASTS), F1B.PAYMENTS, ['own.lasts', 'ladder.lasts'], F1B.PAYMENTS_HELD));
+// The Stress tester's reason box says the futures "fell short", the one count's words, where it said "ran out of money"
+export const FELL_SHORT = 'the reason box says the futures "fell short before the plan ended", where it said "ran out of money"';
+export const FELL_SHORT_PLANS = Object.freeze(['corpus 01-fresh-default.json', 'corpus 09-couple-a.json', 'corpus 11-guest-demo.json', 'stored linked-a.json',
+  'walk households-a.json bigsmall 0', 'walk households-a.json finalsalary 0', 'walk households-a.json home 1']);
+export const MOVED = Object.freeze(F1B.nameMoves(F1B.nameMoves(F1B.nameMoves({ ...MOVED_BEFORE_F1B }, F1B.TAX_FREE, ['ladder.lasts'], F1B.TAX_FREE_LASTS), F1B.PAYMENTS, ['own.lasts', 'ladder.lasts'], F1B.PAYMENTS_HELD), FELL_SHORT, ['own.why'], FELL_SHORT_PLANS));
 
 describe('the corpus', () => {
   it('every plan here was read on 7.26.1 too', () => { expect(Object.keys(BEFORE).sort()).toEqual(CASES.map((c) => c.name).sort()); });

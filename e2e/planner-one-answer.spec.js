@@ -13,6 +13,8 @@
  * 7.32.0: Jo's November record and Lee's (tests/fixtures/one-answer/lee-ladder-with-shares.json, made up: a locked full ladder whose
  * record holds gilts, cash and shares) are read by kind, so every page tests what each holds and says so; the same walk runs
  * for both.
+ * A plan past its last tax year (Pat, made up in this file): the Review, the Stress tester and From here say once that it has no
+ * years left, with no count and no chart, and run nothing.
  * With WALK_DIR set, every page's text is written there, at desktop width and at 390px. No sideways scroll. Firebase is never
  * reached (`outside: 'block'`).
  */
@@ -34,6 +36,25 @@ const SAM = (() => {
   const p = JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'plans', '10-couple-b.json'), 'utf8'));
   return { ...p, id: 'SamOneAnswer729', name: 'Sam', isActive: false, planDetails: { ...(p.planDetails || {}), name: 'Sam’s plan' }, household: { partnerScenarioId: JO.id } };
 })();
+// Pat (made up): stopped work at 64 in March 2000 and drew from 2000/01 for 26 years, to age 90; on 11 December 2026 (2026/27) the
+// plan's last tax year, 2025/26, is behind: no years are left (PlanFromToday.yearsLeftOf), and every page says so once
+const PAT_ENDED = (() => {
+  const p = JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'plans', '13-stopped-drawing-since.json'), 'utf8'));
+  delete p.planDocument; delete p.journey; delete p.strategy; delete p.holdings; delete p.heldNow;
+  const s = {
+    ...p.stressTool.settings, currentAge: 90, currentAgeAsOf: '2026-04-01', shapeAgeNow: 64, retired: true, retireAge: null, firstTaxYear: 2000, stoppedWork: '2000-03',
+    duration: 26, equityMin: 200000, bondMin: 150000, cashTarget: 50000, diversifierStart: 0, isaBalance: 0, taxableStart: 0, accessMethod: 'drawdown',
+    spStartDate: '10 May 2003', spWeeklyAmount: 230, statePension: 0, dbAmount: 0, windfalls: [], extraIncomes: [], extraWithdrawals: [],
+    strategyId: 'pots-and-valves', strategyParams: {}, baseSalary: 20000, incomeShape: 'phases', incomeSteps: [{ fromAge: 64, amount: 20000 }], targetSchedule: Array(26).fill(20000)
+  };
+  delete s.legacyFirstTaxYear;
+  p.stressTool.settings = s;
+  p.decisionTool.settings = { ...p.decisionTool.settings, locked: false, firstTaxYear: 2000, accessMethod: 'drawdown' };
+  delete p.decisionTool.settings.lockedAt; delete p.decisionTool.settings.lockedBy; delete p.decisionTool.planOfRecord;
+  p.decisionTool.history = []; p.decisionTool.taxYears = {};
+  return { ...p, id: 'PatEndedPlan', name: 'Pat', isActive: true, planDetails: { ...(p.planDetails || {}), name: 'Pat’s plan' } };
+})();
+const PAT_ENDED_WORDS = 'Your plan runs to age 90, and its last tax year, 2025/26, is behind you: it has no years left, so there is nothing left to test.';
 const WALK = process.env.WALK_DIR || '';
 const LONG = 180_000 * CI_FACTOR;
 
@@ -246,6 +267,38 @@ test.describe('7.29.0: one answer from today\'s figures, on every page', () => {
     const fh = await page.locator('#fromHereResults').innerText();
     expect(fh.split('\n').filter((x) => why.test(x.trim())).length, 'the reason, once').toBe(1);
     expect(fh).toContain('first falls short at age 54');
+    await noSideways(page);
+    expect(await stored(page)).toBe(before);
+  });
+
+  test('Pat (a plan past its last tax year): the Review, the Stress tester and From here say once that nothing is left, with no count and no chart', async ({ page }) => {
+    test.setTimeout(600_000);
+    const plans = [PAT_ENDED];
+    await plantPlan(page, plans);
+    const before = JSON.stringify(plans);
+    await openPlanner(page, 'test', PAT_ENDED.id);
+    const count = (t) => t.split(PAT_ENDED_WORDS).length - 1;
+    await toTab(page, 'review');
+    const body = page.locator('#reviewBody');
+    await expect(body.locator('[data-rv="ended"]')).toBeVisible({ timeout: LONG });
+    const rv = await body.innerText();
+    expect(count(rv), 'said once in the Review').toBe(1);
+    expect(rv).not.toMatch(/futures|lasts to|tested to|to age (?!90\b)\d+/);
+    await expect(body.locator('svg')).toHaveCount(0);
+
+    await toTab(page, 'stress');
+    await subTab(page, 'data-stresstab', 'montecarlo');
+    await page.locator('#stress-content button[data-on-click="runMonteCarloUI()"]').click();
+    await expect(page.locator('#strategyRunResults [data-test-today="ended"]')).toBeVisible({ timeout: LONG });
+    const res = await page.locator('#strategyRunResults').innerText();
+    expect(count(res), 'said once in the answer').toBe(1);
+    expect(res).not.toMatch(/futures|to age (?!90\b)\d+/);
+    await expect(page.locator('#strategyRunResults canvas, #strategyRunResults svg')).toHaveCount(0);
+    expect(await page.locator('#mcStartSummary').innerText()).toBe('');
+
+    await subTab(page, 'data-stresstab', 'fromhere');
+    await expect(page.locator('#fhStartNote')).toHaveText(PAT_ENDED_WORDS, { timeout: 45_000 });
+    expect(await page.locator('#fromHereResults').innerText()).toBe('');
     await noSideways(page);
     expect(await stored(page)).toBe(before);
   });

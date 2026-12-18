@@ -33,6 +33,9 @@
  *                 Review's table reads them (`V.pots` true), `differs` true. Where they do not differ: null, and every figure and
  *                 word is the plan's own, as before
  *       heldNo    why there is no `held` on a gilt ladder plan drawing (HELD_REASONS key, or null; null on every other way)
+ *       ended     (with `drawing`) true once the plan has reached the age it runs to: no years left (PlanFromToday.yearsLeftOf),
+ *                 `words` is planEndedWords' one sentence, and every page says it in place of a count, with no chart and no run
+ *                 shown (the run `settings` holds is one year the plan does not have, kept only so a caller never breaks)
  *   heldInputOf(plan, ctx, { base, run, build, otherAs, curve })  the same `held` for one choice of how other holdings are
  *                                        counted (the Review's try); { no } when it cannot be read
  *   runWithHeld(T)                       the extra the one test's run takes: { held } when the test today is on what is held, else {}
@@ -68,6 +71,8 @@ import { ladderAtDayPricesOf } from '../services/LadderAtDayPrices.js';
 import { prescribedHeldOf, AS_HELD_LADDER_WAYS, AS_HELD_POT_WAYS, HELD_REASONS } from '../services/AsHeldInput.js';
 import { heldTodayOf } from '../services/HeldToday.js';
 import { heldListOf } from './heldGilts.js';
+import { taxYearLabel } from '../services/PlanTiming.js';
+import { planToAgeOf } from '../services/AgeConvention.js';
 
 /** The ways whose plan document holds a ladder bought by contract (PlanCommit.lockedShortOf reads their documents). */
 const LADDER_WAYS = Object.freeze(['full-il-gilt', 'gilt-rotation']);
@@ -84,13 +89,27 @@ export const lastsFromWords = (start, settings = null) => (start && start.rec ? 
  */
 export function fromTodayRunOf(s, start, planOf) {
   const at = fromHereStartOf(s, start, planOf);
-  const box = { way: s.strategyId || 'pots-and-valves', pot: start && start.pot != null ? +start.pot : 0, isa: start ? +start.isa || 0 : 0, years: Math.max(1, Math.min(45, Math.round(+at.yearsLeft || 1))), lived: at.lived, mode: 'steps', today: at.today, ...(at.potsAt ? { potsAt: at.potsAt } : {}) };
+  const box = { way: s.strategyId || 'pots-and-valves', pot: start && start.pot != null ? +start.pot : 0, isa: start ? +start.isa || 0 : 0, years: Math.min(45, Number.isFinite(+at.yearsLeft) && at.yearsLeft != null ? Math.max(0, Math.round(+at.yearsLeft)) : 1), lived: at.lived, mode: 'steps', today: at.today, ...(at.potsAt ? { potsAt: at.potsAt } : {}) };
   return { box, settings: fromHereSettingsOf(s, box), at };
 }
 
 export { drawingToday };   // src/reading/drawingToday.js: pure, shared with the simple view's plan page
 
 const yearsWords = (n) => (n === 1 ? 'the year left' : 'the ' + n + ' years left');
+
+/**
+ * The one sentence a plan drawing says once it has reached the age it runs to (no years left: PlanFromToday.yearsLeftOf):
+ * there is nothing left to test, and no count or chart is shown for a year the plan does not have.
+ */
+export function planEndedWords(start, settings = null) {
+  const s = settings || {};
+  const D = +s.duration > 0 ? Math.round(+s.duration) : null;
+  const last = +s.firstTaxYear > 0 && D ? +s.firstTaxYear + D - 1 : null;
+  // the age it runs to: the age in its first year and its length (AgeConvention.planToAgeOf), never the age reached today
+  const to = D && Number.isFinite(+start.lived) ? planToAgeOf(+start.startAge - +start.lived, D) : start.startAge;
+  return 'Your plan runs to age ' + to + (last ? ', and its last tax year, ' + taxYearLabel(last) + ', is behind you' : ', and its last year is behind you')
+    + ': it has no years left, so there is nothing left to test.';
+}
 
 /** The one sentence saying what is tested today (a plan drawing). */
 export function testTodayWords(start) {
@@ -265,6 +284,11 @@ export function testTodayOf(plan, ctx, { planOf = null, curve = null } = {}) {
     pot: R.box.pot, isa: R.box.isa, rec: (tried && tried.rec) || null, lived: R.box.lived, yearsLeft: R.box.years,
     startAge: R.at.startAge, endAge: R.at.startAge + R.box.years, today: !!R.at.today, from: lastsFromWords(tried, base)
   };
+  // the plan has reached the age it runs to (no years left): said once, and nothing is run or shown for a year it does not have
+  if (drawing && start.yearsLeft === 0) {
+    const words = planEndedWords(start, base);
+    return { settings: R.settings, drawing, ended: true, base, start, tried, box: R.box, run: R.settings, words, held: null, heldNo: null, take: null };
+  }
   // (7.32.0) a gilt ladder way in its drawing years, with a reading of the pension by kind: the test runs on what is held
   let held = null, heldNo = null;
   if (drawing && AS_HELD_LADDER_WAYS.includes(base.strategyId)) {

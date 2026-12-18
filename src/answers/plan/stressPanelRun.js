@@ -81,6 +81,8 @@ export function runStressRow(plan, { today, row, onProgress = null, weighted = u
     return { family, cutsOn: family && !cfg.disableProtection, cutPct: Math.round((1 - (cfg.protectionMult ?? 0.8)) * 100), months: cfg.consecutiveLimit ?? 3 };
   };
   tell(0, 1);
+  // a plan with no years left (it has reached the age it runs to: src/reading/testToday.js `ended`): nothing is run
+  if (drawing && T.ended) return done({ na: 'ended' });
   const lockedL = lockedLadderOf(plan, strategyId);
   const ladder = drawing || heldIn ? null : lockedL;   // (7.29.0) a plan drawing: its ladder is today's, for the years left; (7.32.0) on what is held, the ladder held
   if (MARKET_IDS.includes(id) && lockedL) return done({ na: 'lockedLadder' });

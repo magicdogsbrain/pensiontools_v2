@@ -129,6 +129,8 @@ function ladderLine(s, locked, atStop = null, now = null, lockedPots = null, tod
 
 export function startSummaryHtml(settings, { fromAnswer = null, locked = null, atStop = null, sp = null, now = new Date(), lockedPots = null, today = null } = {}) {
   const s = settings || {};
+  // a plan with no years left runs nothing: the answer below says its one sentence (src/reading/testToday.js `ended`)
+  if (today && today.drawing && today.ended) return '';
   // (7.29.0) a plan in its drawing years: the runs start from today's figures (src/reading/testToday.js testTodayOf, handed
   // in as `today` with `settings` its copy); the sentence saying what is tested leads, as on every page
   const T = today && today.drawing && today.start ? today : null;

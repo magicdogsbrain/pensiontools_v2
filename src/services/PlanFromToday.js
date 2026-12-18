@@ -59,6 +59,21 @@ const wholeMonths = (v) => Math.max(0, Math.min(11, Math.round(+v || 0)));
 export const POTS_TODAY = 'today';
 
 /**
+ * The years a plan has left once `lived` of its `length` plan years are behind it: never fewer than none. ONE reader of the
+ * years left (and so of the age tested to: the age reached plus these years), read by the run seen from today
+ * (planAsSeenFromToday, settingsAsSeenFromToday, PlanNeed's run length), From here (FromHere.fromHereStartOf) and the test
+ * today (reading/testToday.js). None left: the plan has reached the age it runs to, and there is nothing left to test
+ * (testToday.js says so, once, and runs nothing). A plan read in its last year has one year left, and that year is tested.
+ */
+export const yearsLeftOf = (length, lived) => Math.max(0, (+length || 0) - Math.max(0, +lived || 0));
+/**
+ * The years a run seen from today runs: the years left, or one where none is left, because the engine cannot run a plan of no
+ * years. A run made for a plan with none left is never shown as its answer (testToday.js `ended`): its one year is not a year
+ * the plan has.
+ */
+export const runYearsOf = (left) => Math.max(1, +left || 0);
+
+/**
  * Where in the plan the pots a run starts from belong (the module note): a locked plan's fixed position, today's place in
  * the plan for 'today' (`timing` is deriveTiming(settings, now) — the run's own clock), else year 0.
  * @returns {{ elapsedYears: number, monthsIntoYear: number }}
@@ -288,8 +303,10 @@ export function planAsSeenFromToday(cfg, settings, timing) {
   const s = settings || {};
   const out = { ...cfg, yearOffset: e, monthsIntoYear: m };
   const D = +s.duration > 0 ? +s.duration : (+cfg.duration > 0 ? +cfg.duration : 35);
-  out.duration = Math.max(1, D - e);
-  out.years = Math.max(1, (cfg.years != null ? +cfg.years : D) - e);
+  const left = yearsLeftOf(D, e);
+  out.duration = runYearsOf(left);
+  if (left === 0) out.yearsLeft = 0;   // none left: said so where the run would be shown (reading/testToday.js)
+  out.years = runYearsOf(yearsLeftOf(cfg.years != null ? +cfg.years : D, e));
   // State Pension. By date: when the config counted it from the plan's year 0 (a saved first tax year — the branch
   // spSimConfigFromSettings takes), its plan year less the years lived, a whole year when it was already being paid before
   // this tax year. Counted from today (no saved first tax year), it is already as seen from today. The legacy year field
@@ -337,7 +354,7 @@ export function settingsAsSeenFromToday(settings, e) {
   const k = Math.max(0, Math.round(+e || 0));
   if (!(k > 0) || !settings) return settings;
   const s = settings;
-  const out = { ...s, duration: Math.max(1, (+s.duration || 35) - k) };
+  const out = { ...s, duration: runYearsOf(yearsLeftOf(+s.duration || 35, k)) };
   if (Array.isArray(s.targetSchedule)) out.targetSchedule = sliceSchedule(s.targetSchedule, k);
   if (+s.firstTaxYear > 0) {
     out.firstTaxYear = +s.firstTaxYear + k;

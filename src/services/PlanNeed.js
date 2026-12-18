@@ -9,7 +9,7 @@
  * Pure: no storage, no DOM; the clock only as `now`.
  */
 import { deriveTiming, isaAtRetirementOf, year0MonthsOf, firstYearPaymentsOf } from './PlanTiming.js';
-import { planAsSeenFromToday, runPositionOf } from './PlanFromToday.js';
+import { planAsSeenFromToday, runPositionOf, yearsLeftOf, runYearsOf } from './PlanFromToday.js';
 import { spPartYearMonthsOf } from '../utils/StatePensionUtils.js';
 import { withSpDay, spYearlyOf, spFirstShareFrom } from './StatePensionStart.js';
 import { monthsOf, spIn } from './PaidYear.js';
@@ -118,7 +118,9 @@ export function planNeedOf(settings, cfg, { startAge, now, maxYears = 45 } = {})
   const spStartYear = cfg.spStartYear ?? cfg.statePensionYear ?? settings.statePensionYear ?? 99;
   // 45y: the linker universe and 150y windows both cover it. Seen from today: the years left. `maxYears` (7.8.0): only the
   // run that follows each future on to the weighting age (answers/plan/life.js) asks for more, up to RULES.maxDrawYears.
-  const durationYears = lived > 0 ? Math.max(1, Math.min((+settings.duration > 0 ? +settings.duration - lived : (cfg.duration || 35)), maxYears))
+  // (the years left: PlanFromToday.yearsLeftOf, the one reader; a run of a plan with none left runs one year, never shown)
+  const yearsLeft = lived > 0 ? Math.min((+settings.duration > 0 ? yearsLeftOf(+settings.duration, lived) : (cfg.yearsLeft === 0 ? 0 : (cfg.duration || 35))), maxYears) : null;
+  const durationYears = lived > 0 ? runYearsOf(yearsLeft)
     : Math.min(settings.duration || cfg.duration || 35, maxYears);
   // Stepped income (60k to 72, 50k to 80, 40k after): the saved per-year schedule wins; if a plan
   // saved steps but no schedule (an old save-order bug), compile it here so nothing runs flat (from the current year on).
@@ -196,7 +198,7 @@ export function planNeedOf(settings, cfg, { startAge, now, maxYears = 45 } = {})
   const closedCostByYear = Array.from({ length: closed }, (_, y) => costOfClosed(y, closedNeed[y]));
   // Other income a year, as the ways read it: the closed years' ISA pays as other income in them (a rate, as above)
   const otherIncomeByYear = closedPay ? otherOpen.map((v, y) => (y < closed ? v + closedPay.paid[y] / share(y) : v)) : otherOpen;
-  return { params, timing, cfg, lived, startAge, pot, isa, target, spAnnual, spStartYear, durationYears, rawSchedule, extraNeedByYear, windfallByYear, hasLumpy, needByYear, windfallUse, otherOpen, otherIncomeByYear, lockRaw, closed, closedPay, monthsGone, y0, y0Sp, spFirstYearRatioTaxYear,
+  return { params, timing, cfg, lived, startAge, pot, isa, target, spAnnual, spStartYear, durationYears, yearsLeft, rawSchedule, extraNeedByYear, windfallByYear, hasLumpy, needByYear, windfallUse, otherOpen, otherIncomeByYear, lockRaw, closed, closedPay, monthsGone, y0, y0Sp, spFirstYearRatioTaxYear,
     otherBase, dbByYear, fromPotsByYear, closedCostByYear,
     // (7.39.0) each closed year's closed months and the months it pays (the birthday year: fewer closed than paid)
     closedMonthsByYear: Array.from({ length: closed }, (_, y) => cm(y)), monthsByYear: Array.from({ length: closed }, (_, y) => monthsOf(paid, y)) };

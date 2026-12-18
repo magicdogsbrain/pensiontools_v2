@@ -210,6 +210,9 @@ export function planFromSettings(settings, cfg, { essentialsAnnual, startAge, no
     // a first year that starts in the month work stops (7.12.0): the months it has, only when fewer than twelve
     ...(y0 < 12 ? { year0Months: y0 } : {}),
     ...(lived > 0 ? { yearOffset: lived, monthsIntoYear: monthsGone, runFirstTaxYear: timing.firstTaxYear + lived } : {}),
+    // the years the plan has left seen from today (PlanFromToday.yearsLeftOf): 0 when it has reached the age it runs to, and then
+    // this run's one year is not a year the plan has (reading/testToday.js says nothing is left and shows no run)
+    ...(lived > 0 && n.yearsLeft === 0 ? { yearsLeft: 0 } : {}),
     stride: 2, mcRuns: 1000,   // identical on both surfaces: compare row == locked-plan run
     isaHold: settings.isaDrawdownStrategy === 'hold',   // powder-dry ISA: never funds rungs/floors
     // Fund and platform charges (6.19.0): the plan's percent a year, from its engine config (createSimulationConfigFromSettings;

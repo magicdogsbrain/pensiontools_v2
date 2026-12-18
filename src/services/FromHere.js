@@ -14,7 +14,7 @@
  *                                    (`r.futuresMc.shortBy`, `asked`): null when the run does not report it or none is short
  */
 import { trySettingsOf, closedOf } from '../answers/plan/lastsRun.js';
-import { POTS_TODAY, figureDayOf } from './PlanFromToday.js';
+import { POTS_TODAY, figureDayOf, runYearsOf } from './PlanFromToday.js';
 import { deriveTiming, opensWhenWords } from './PlanTiming.js';
 import { worstStarts } from './OneAnswer.js';
 import { closedYearsWords, closedShortYearsOf } from './PensionLock.js';
@@ -53,7 +53,9 @@ export function fromHereStartOf(s, start, planOf) {
   const today = !!(start && start.rec);
   const potsAt = today ? potsAtOf(s, start.rec.pension && start.rec.pension.ahead) : null;
   const p0 = planOf(today ? { ...s, potsAsOf: potsAt || POTS_TODAY } : s);
-  return { today, lived: p0.yearOffset || 0, yearsLeft: p0.durationYears, startAge: p0.startAge, ...(potsAt ? { potsAt } : {}) };
+  // the years left (PlanFromToday.yearsLeftOf, read by the engine's plan): none once the plan has reached the age it runs to
+  const yearsLeft = p0.yearsLeft === 0 ? 0 : p0.durationYears;
+  return { today, lived: p0.yearOffset || 0, yearsLeft, startAge: p0.startAge, ...(potsAt ? { potsAt } : {}) };
 }
 
 /**
@@ -69,7 +71,7 @@ export function potsAtOf(s, ym) {
 
 export function fromHereSettingsOf(s, b = {}) {
   const lived = Math.max(0, Math.round(num(b.lived)));
-  const years = Math.max(1, Math.round(num(b.years)));
+  const years = runYearsOf(Math.round(num(b.years)));   // (a plan with none left is never run as its answer: testToday.js)
   const flat = b.mode === 'flat';
   const c = trySettingsOf(s, {
     way: b.way || s.strategyId || 'pots-and-valves', pot: num(b.pot), isa: num(b.isa), isaPolicy: 'saved',
@@ -107,7 +109,7 @@ const yearOf = (ym) => { const m = /^(\d{4})/.exec(String(ym || '')); return m ?
  */
 export function fromHereOf(r, p, { meta = dataMeta() } = {}) {
   if (!r || !r.affordable || !r.ruin) return null;
-  const N = Math.max(1, Math.round(num(p && p.durationYears)));
+  const N = runYearsOf(Math.round(num(p && p.durationYears)));   // the run's own years (a plan with none left is never run: testToday.js)
   const startAge = num(p && p.startAge);
   const futures = futureCountOf(r);
   const t = shortfallTimingOf(r, N, startAge);
@@ -166,7 +168,7 @@ export function howShortOf(r, p) {
   // the futures that fall short on every page
   // (a run that does not say which futures fell short, as a report made by hand, is read as it is)
   const says = Array.isArray(r.survivedMc) || Array.isArray(f.failYear);
-  const counted = says ? failureYearsOf(r, Math.max(1, Math.round(num(p && p.durationYears)))) : null;
+  const counted = says ? failureYearsOf(r, runYearsOf(Math.round(num(p && p.durationYears)))) : null;
   const back = [], stay = [];
   f.shortBy.forEach((sb, i) => {
     if (!Array.isArray(sb) || (counted && counted[i] == null)) return;

@@ -4312,7 +4312,7 @@
     import { guestPlanRefusal, isExamplePlanError, DEMO_PLANS, EXAMPLE_PLAN_KEY, EXAMPLE_PLAN_DESCRIPTION } from './src/services/GuestPlans.js';   // three plans without an account; the read-only example (6.23.0)
     import { refreshDraftLines, paintDraftSettingsLine, openStressSettings, blankUnsetPots, missingWords, bedAndIsaTicked, DRAFT_WORDS } from './src/ui/draftPlanLine.js'; window.openStressSettingsTab = () => openStressSettings(window); import { planHasFigures } from './src/services/DraftDecision.js'; import { testReadyOf } from './src/services/PlanFigures.js'; import { sippTodayOf } from './src/services/PotsAtRetirement.js';   // an unlocked plan's own figures (7.12.0)
     import { installUpToDate } from './src/ui/upToDatePage.js'; import { saveFile } from './src/ui/saveFile.js';   // "Bring your plans up to date" (7.25.0)
-    import { installFromHere, FROM_HERE_POTS_NOTE } from './src/ui/fromHereUi.js'; import { heldCardHeadHtml, ownWayHeldOf, heldOwnOf, tryOnHeldOf, tryHeldLineHtml } from './src/ui/heldPages.js'; import { heldCardWords, heldGuaranteeSaid, heldUnaffordableWords } from './src/ui/heldAtLockView.js'; import { testTodayHtml } from './src/ui/testTodayView.js'; import { testTodayPage } from './src/ui/testTodayPage.js'; import { installReview } from './src/ui/reviewUi.js'; import { installThisPeriod } from './src/ui/thisPeriodUi.js'; import { overTheYearsOf } from './src/services/OverTheYears.js'; import { overTheYearsHtml } from './src/ui/overTheYearsView.js'; import { installAlertAway } from './src/ui/alertAwayUi.js';   // "From here" (7.13.0); the Review (7.14.0)
+    import { installFromHere, FROM_HERE_POTS_NOTE } from './src/ui/fromHereUi.js'; import { heldCardHeadHtml, ownWayHeldOf, heldOwnOf, tryOnHeldOf, tryHeldLineHtml } from './src/ui/heldPages.js'; import { heldCardWords, heldGuaranteeSaid, heldUnaffordableWords } from './src/ui/heldAtLockView.js'; import { testTodayHtml, endedHtml } from './src/ui/testTodayView.js'; import { testTodayPage } from './src/ui/testTodayPage.js'; import { installReview } from './src/ui/reviewUi.js'; import { installThisPeriod } from './src/ui/thisPeriodUi.js'; import { overTheYearsOf } from './src/services/OverTheYears.js'; import { overTheYearsHtml } from './src/ui/overTheYearsView.js'; import { installAlertAway } from './src/ui/alertAwayUi.js';   // "From here" (7.13.0); the Review (7.14.0)
     import { familiesCardHtml } from './src/ui/familiesView.js';   // the three kinds of strategy (7.13.0)
     window.setFamilyAnswer = (k, v) => { window._famQ = { ...(window._famQ || {}), [k]: v }; const el = document.getElementById('familiesCard'); if (el) el.outerHTML = familiesCardHtml({ ...window._famQ, names: STRATEGY_NAMES, active: window._famActive }); };
     import { installStressSubTabs } from './src/ui/stressSubTabs.js'; import { installStressSettingsAutosave, installAccumulationAutosave, accumulationInputsOf, SAVE_WORDS, SAVE_OUTCOME_WORDS, saveOutcomeToast } from './src/ui/settingsAutosave.js'; import { orderStressSettingsSections, refreshSettingsSummaries } from './src/ui/settingsLayout.js'; import { tryFillKeyOf, tryNeedsFill, watchTryTouched, paintTryPotWords } from './src/ui/tryBoxes.js';   // the Stress tester's sub-tabs (Settings pressed while open is not drawn again); Settings and the Saving tab save as they change; Settings' order (7.12.0)
@@ -5866,6 +5866,7 @@
         withoutCutsTwin(t.settings, r, p, target, t.held);
       } catch (e) {
         if (e && e.noFigures) { target.innerHTML = '<div class="alert alert-info">' + budEsc(e.message) + ' <button type="button" class="risk-btn" data-on-click="openStressSettingsTab()">' + budEsc(DRAFT_WORDS.openSettings) + '</button></div>'; return; }
+        if (e && e.ended) { target.innerHTML = endedHtml(e.message); return; }   // no years left: the one sentence, no count, no chart
         console.error('Strategy stress error:', e);
         target.innerHTML = '<div class="alert alert-danger">Could not run the strategy: ' + budEsc(e.message) + '</div>';
       }
@@ -5887,6 +5888,8 @@
       const input = lastsInputOf(sc, ctx);
       // (7.29.0) the test today (src/reading/testToday.js): a plan drawing from today's figures, as every page; else as before
       const T = sc ? testTodayOf(sc, ctx, { planOf: strategyPlanFor }) : { settings: input.settings, drawing: false };
+      // the plan has reached the age it runs to (no years left): nothing is run, and every caller says the one sentence
+      if (T.drawing && T.ended) throw Object.assign(new Error(T.words), { ended: true, today: T });
       settings = T.settings;
       const heldX = runWithHeld(T);   // (7.32.0) a gilt ladder way drawing, with a reading by kind: on what is held, on every page
       const settingsKey = JSON.stringify(settings) + (heldX.held ? '|held:' + JSON.stringify(heldX.held) : ''), key = oneTestKeyOf(settingsKey, ctx.level);
@@ -6070,7 +6073,7 @@
         const rows = a ? namedStartRows(sid, PNV_FAMILY.includes(sid) ? (t.held ? { ...p, held: t.held } : p) : { ...strategyPlanFor(t.settings), ...(t.held ? { held: t.held } : {}) }) : [];   // (7.32.0) on what is held, when the test is   // the bought strategies need the plan's pricing closures (main thread); (7.29.0) on the settings the test ran on
         if (t.today && !a) { box.innerHTML = testTodayHtml(t.today, t, { wayName: STRATEGY_NAMES[sid] || '' }); return; }
         box.innerHTML = (t.today ? testTodayHtml(t.today, t, { wayName: STRATEGY_NAMES[sid] || '' }) : '') + historyTabHtml({ strategyId: sid, name: STRATEGY_NAMES[sid] || sid, a, rows, worst: worstStarts(r.histWindows, 5) });
-      } catch (e) { console.error('History error:', e); box.innerHTML = '<div class="alert alert-danger">Could not show the history: ' + budEsc(e.message) + '</div>'; }
+      } catch (e) { if (e && e.ended) { box.innerHTML = endedHtml(e.message); return; } console.error('History error:', e); box.innerHTML = '<div class="alert alert-danger">Could not show the history: ' + budEsc(e.message) + '</div>'; }
     };
     // Scenarios: the named stresses, explained from the same histories.
     window.runScenariosUI = async function (rowsShown = false) {
@@ -6087,7 +6090,7 @@
         const rows = a ? namedStartRows(sid, PNV_FAMILY.includes(sid) ? (t.held ? { ...p, held: t.held } : p) : { ...strategyPlanFor(t.settings), ...(t.held ? { held: t.held } : {}) }, starts) : [];   // (7.29.0) on the settings the test ran on
         if (t.today && !a) { box.innerHTML = testTodayHtml(t.today, t, { wayName: STRATEGY_NAMES[sid] || '' }); return; }
         box.innerHTML = (t.today ? testTodayHtml(t.today, t, { wayName: STRATEGY_NAMES[sid] || '' }) : '') + scenariosTabHtml({ strategyId: sid, name: STRATEGY_NAMES[sid] || sid, a, r, p, rows, scenarios: SCENARIOS, startYears: SCENARIO_START, worst: worstStarts(r.histWindows, 1), rowsShown: rowsShown === true });   // with "Try the bad years" above it (7.9.0), no second figure
-      } catch (e) { console.error('Scenario error:', e); box.innerHTML = '<div class="alert alert-danger">Error: ' + budEsc(e.message) + '</div>'; }
+      } catch (e) { if (e && e.ended) { box.innerHTML = endedHtml(e.message); return; } console.error('Scenario error:', e); box.innerHTML = '<div class="alert alert-danger">Error: ' + budEsc(e.message) + '</div>'; }
     };
 
     // Small hoverable "?" that pops up a plain-English explanation (custom tooltip, see initHelpTips).
@@ -8568,6 +8571,7 @@
       const input = T && T.drawing ? { ...input0, settings: T.settings } : input0;
       const settings = input.settings;
       let first = null; try { first = sc ? incomeStepsOfPlan(sc, ctx0).steps[0] || null : null; } catch (e) { first = null; }   // (ruling Z1b) the plan's first step from the one income reader: each panel's dashed line is it as that way takes it
+      if (T && T.drawing && T.ended) return { noFigures: T.words, settings };   // no years left: the one sentence, no way is ranked
       if (sc && !planHasFigures(sc)) return { noFigures: missingWords(settings) || DRAFT_WORDS.none, settings };   // a plan with no figures of its own is never ranked on a default income: said, as the simple view says it (step F3)
       const eff = settings;
       const key = JSON.stringify(eff) + (T && T.held ? '|held:' + JSON.stringify(T.held.held) : '');
@@ -11403,7 +11407,7 @@
       if (!oneAnswer(t.r, t.p)) return { t, tables: null };   // nothing to read off (as the simple view: no table)
       return { t, tables: yearTablesOf({ settings: t.settings, strategyId: t.settings.strategyId || 'pots-and-valves', p: t.p, r: t.r, now: t.now, ...over }) };
     }
-    const tableFailHtml = (e) => e && e.noFigures ? '<div class="alert alert-info">' + budEsc(e.message) + ' <button type="button" class="risk-btn" data-on-click="openStressSettingsTab()">' + budEsc(DRAFT_WORDS.openSettings) + '</button></div>' : '<div class="alert alert-danger">Error: ' + budEsc(e && e.message) + '</div>';
+    const tableFailHtml = (e) => e && e.ended ? endedHtml(e.message) : e && e.noFigures ? '<div class="alert alert-info">' + budEsc(e.message) + ' <button type="button" class="risk-btn" data-on-click="openStressSettingsTab()">' + budEsc(DRAFT_WORDS.openSettings) + '</button></div>' : '<div class="alert alert-danger">Error: ' + budEsc(e && e.message) + '</div>';
     // a way of drawing that buys its income: its own year-by-year table from the one test's run, in place of the Pots & Valves pages
     function ownWayTableHtml(t, tables) {
       const sid = t.settings.strategyId || 'pots-and-valves';

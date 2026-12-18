@@ -26,7 +26,9 @@ export function testTodayPage(win, doc, d) {
   const planDrawsToday = async () => { try { return !!(await drawingTestToday()); } catch (e) { return false; } };
   /** The test today's answer in words (src/ui/testTodayView.js), from the one test every tab reads. */
   const testTodayAnswerNow = async () => {
-    const t = await d.oneTestNow();
+    let t = null;
+    // (a plan with no years left runs nothing: its answer is the one sentence, testTodayView.js)
+    try { t = await d.oneTestNow(); } catch (e) { if (e && e.ended && e.today) return testTodayAnswerOf(e.today, null); throw e; }
     return t.today ? testTodayAnswerOf(t.today, t, { wayName: d.names[t.settings.strategyId || 'pots-and-valves'] || '' }) : null;
   };
   /** The plan document's "Where you are" and its "cost more than its pots" slot, filled when the answer is in. */

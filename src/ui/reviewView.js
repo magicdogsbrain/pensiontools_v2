@@ -1079,6 +1079,8 @@ export function reviewHtml(rv) {
   if (!rv) return '';
   const top = '<div class="rv-head"><div><h2 class="rv-title">Your plan, reviewed</h2><p class="hint">' + esc((rv.name ? rv.name + ' · ' : '') + (stagePhraseOf(rv) ? stagePhraseOf(rv) + ' · ' : '') + (rv.strategyName ? rv.strategyName + ' · ' : '') + dayWords(rv.today)) + '</p></div>'
     + '<div class="rv-buttons rv-noprint"><button type="button" class="secondary" data-on-click="reviewPrint()">Print or save as PDF</button> <button type="button" class="secondary" data-on-click="reviewCopy()">Copy as text</button></div></div>';
+  // the plan has reached the age it runs to: its one sentence (src/reading/testToday.js planEndedWords), no count, no chart
+  if (rv.ended) return '<div class="rv-doc">' + top + '<section class="rv-section" data-rv="ended"><p class="rv-lead">' + esc(rv.ended) + '</p></section></div>';
   if (rv.missing) {
     return '<div class="rv-doc">' + top + '<section class="rv-section" data-rv="missing"><p class="rv-lead">' + esc(rv.missing) + '</p><p>' + esc('The Review reads your plan once it has the figures to test.') + '</p>' + go('stress', 'stresssettings', 'Add them in Settings') + '</section></div>';
   }

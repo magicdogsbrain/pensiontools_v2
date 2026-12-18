@@ -313,6 +313,8 @@ export function installReview(win, doc, deps) {
       // (7.29.0) the test today: the one reader every page uses (src/reading/testToday.js), so the Stress tester, From here, the
       // plan document and this page give the same answer
       const T = testTodayOf(sc, ctx, { planOf: d.strategyPlanFor });
+      // no years left (the plan has reached the age it runs to): the one sentence, and nothing is run
+      if (T.drawing && T.ended) { rv = { name: (sc.planDetails && sc.planDetails.name) || '', today, ended: T.words }; paint(); return; }
       const start = T.tried;
       const { box, run: c } = T;
       // (7.32.0) a gilt ladder plan drawing, with a reading of the pension by kind: every run of this page is on what is held

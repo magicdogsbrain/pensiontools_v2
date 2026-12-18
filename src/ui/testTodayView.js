@@ -4,7 +4,8 @@
  * tested (src/reading/testToday.js testTodayWords), or — when a way that buys its income cannot be bought from today's
  * figures — the one sentence of src/ui/fromHereUi.js fromHereCannotWords and no chance.
  *
- *   testTodayAnswerOf(T, one, { wayName })  → { cannot, lasts, sentence, hint, words, html }
+ *   testTodayAnswerOf(T, one, { wayName })  → { cannot, lasts, sentence, hint, words, html } ({ ended: true, words, html } for a
+ *                                             plan with no years left: its one sentence, no count; `one` is not read)
  *       T     testTodayOf's result (a plan drawing); one: { p, r } of the one test run on T.settings
  *   testTodayHtml(T, one, { wayName })      the block, '' for a plan not drawing
  *
@@ -24,8 +25,13 @@ export function lastsFromOf(T) {
   return T && T.start ? T.start.from : '';
 }
 
+/** The one sentence of a plan with no years left, as a block (no count, no chart). */
+export const endedHtml = (words) => '<div class="alert alert-info" data-test-today="ended"><p style="margin:0;">' + esc(words) + '</p></div>';
+
 export function testTodayAnswerOf(T, one, { wayName = '' } = {}) {
   if (!T || !T.drawing) return null;
+  // the plan has reached the age it runs to: the one sentence, no count (src/reading/testToday.js `ended`)
+  if (T.ended) return { cannot: null, ended: true, lasts: null, sentence: null, hint: null, words: T.words, html: endedHtml(T.words) };
   const lasts = one && one.r ? fromHereOf(one.r, one.p) : null;
   const words = T.words || '';
   if (!lasts) {

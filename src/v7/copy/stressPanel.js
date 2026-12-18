@@ -62,6 +62,7 @@ export const STRESS = {
     lockedLadder: 'A locked ladder’s income is fixed on the day it is locked, by the gilts and their prices that day, so these four are not tried on it: a fall at the start, lower returns, spending a tenth more and prices rising faster.{keep}',
     lockedLadderKeep: ' What you chose to keep is tried below.',
     unaffordable: 'This way of drawing cannot be bought after this change, so there is no figure.',
+    ended: 'Your plan has no years left, so there is nothing to try.',
     notCounted: 'You have not counted what you keep by choice toward the plan, so a fall in it changes what you have, not what the plan pays.',
     same: 'This changes nothing in this plan’s figures.',
     sameAnswer: 'This changes nothing in this answer’s figures.'

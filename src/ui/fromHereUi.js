@@ -95,6 +95,8 @@ export function installFromHere(win, doc, deps) {
     // income steps down a ladder for this year's amount in every year could not be bought, which read as a shortfall)
     $('fhIncomeMode').value = 'steps'; win.fromHereModeChanged('steps');
     let atStop = null; try { atStop = typeof d.potAtStop === 'function' ? d.potAtStop(b.sc, b.ctx) : null; } catch (e) { atStop = null; }
+    // no years left (the plan has reached the age it runs to): the one sentence, said once, and the boxes' test is not run
+    if (b.T && b.T.ended) { if (note) note.textContent = b.T.words; $('fromHereResults').innerHTML = ''; if (typeof d.refreshNumberOverlays === 'function') d.refreshNumberOverlays(); return; }
     if (note) note.textContent = fromHereStartWords({ rec: start && start.rec, atStop, startAge: b.startAge, yearsLeft: b.yearsLeft }) + (b.T && b.T.held && b.T.words ? ' ' + fromHereHeldNoteOf(b.T) : '');
     $('fromHereResults').innerHTML = '';
     if (typeof d.refreshNumberOverlays === 'function') d.refreshNumberOverlays();
@@ -129,6 +131,9 @@ export function installFromHere(win, doc, deps) {
     const mode = $('fhIncomeMode').value === 'steps' ? 'steps' : 'flat';
     const box = { way: $('fhStrategy').value || 'pots-and-valves', pot: val('fhPot'), isa: val('fhIsa'), years: Math.max(1, Math.min(45, Math.round(val('fhYears')))), lived: b.lived, mode, today: b.today, ...(b.potsAt ? { potsAt: b.potsAt } : {}) };
     const amount = val('fhAmount');
+    // a plan with no years left, and no years in the box: nothing is run; the line above the boxes says its one sentence
+    // (src/reading/testToday.js `ended`), said once, so nothing is shown here
+    if (b.T && b.T.ended && !(Math.round(val('fhYears')) >= 1)) { out.innerHTML = ''; return; }
     if (!(box.pot + box.isa > 0)) { out.innerHTML = '<div class="alert alert-info">Put in the money you have today to test from.</div>'; return; }
     if (mode === 'flat' && !(amount > 0)) { out.innerHTML = '<div class="alert alert-info">Put in the amount a year you want to test, or choose the plan’s own steps.</div>'; return; }
     // a year after tax, as typed, to a year before tax on the plan's own bands (the way back "Try a strategy" uses)

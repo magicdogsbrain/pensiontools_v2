@@ -2,22 +2,25 @@
  * The prices a plan's figures are in, and how far a tax year's payments are above them (F1b): ONE reader for every page that
  * says a plan's figure in a later tax year's money, and the one set of words that names the prices.
  *
- * A plan's figures (its steps, its run, a gilt ladder's rungs and cash years) are in the prices of one month: for a plan
- * locked in a later plan year, the month it was locked (its run was priced on that day: PlanDocument.pricesMonthKeyOf);
- * else April of its first tax year. A tax year's payments are in that tax year's prices: the chain the Decision tool's
- * set-up and month compound (PlanDocument.pricesSinceStart, the CPI entered for each tax year, else the plan's assumption),
- * from that month to April of the tax year.
+ * A plan's figures (its steps, its run, a gilt ladder's rungs and cash years, its other income) are in the prices of one tax
+ * year, the steps' prices year (PlanTiming.stepsPricesYearOf: a locked plan's lock year, or its first tax year when it starts
+ * later; an unlocked plan's current tax year, or its first when that is later). A tax year's payments are in that tax year's
+ * prices: the chain the Decision tool's set-up and month compound (PlanTiming.priceRiseBetween, the CPI entered for each tax
+ * year, else the plan's assumption), from the steps' prices year to the tax year. The month they are named by is the lock's
+ * when the plan was locked in a later tax year than its first, else April of that year (PlanTiming.pricesMonthOf).
  *
- *   planPricesOf(plan) → { since: 'YYYY-MM', words: 'at April 2059 prices' } | null
- *   pricesForTaxYear(plan, taxYear, { firstTaxYear }) → factor (1 in the plan's own first year; null when unknown)
- *   monthContextOf(plan, taxYear) → { prices, otherInYear|other, share, bands }: the prices, tax-free share and bands of a
+ *   stepsPricesOf(plan, { firstTaxYear, now }) → { year, firstTaxYear, since: 'YYYY-MM', words, assumed } | null
+ *   planPricesOf(plan, { firstTaxYear, now }) → { since: 'YYYY-MM', words: 'at April 2059 prices', year } | null
+ *   pricesForTaxYear(plan, taxYear, { firstTaxYear, now }) → factor (1 in the steps' prices year and before; null when unknown)
+ *   monthContextOf(plan, taxYear, { now }) → { prices, otherInYear|other, share, bands }: the prices, tax-free share and bands of a
  *                                       year's month (src/reading/planMonth.js ladderMonthContextOf adds the plan's month)
- *   assumedRisesOf(plan, taxYear) → { assumed, cpi }: the tax years whose rise was assumed, none being entered; assumedRisesWords(m)
+ *   assumedRisesOf(plan, taxYear, { firstTaxYear, now }) → { assumed, cpi }: the tax years whose rise was assumed, none being entered; assumedRisesWords(m)
  *   (the one-month round) the plan's month from the pension is src/reading/planMonth.js planMonthOfYear, the one reader
  *
- * Pure.
+ * Pure (the day is the clock's, todayOf, unless handed in: `now`, which only an unlocked plan's prices year reads).
  */
-import { pricesSinceStart, pricesMonthKeyOf } from '../services/PlanDocument.js';
+import { DECISION_ASSUMED_CPI_FOR_RECORD } from '../services/PlanDocument.js';
+import { stepsPricesYearOf, priceRiseBetween, pricesMonthOf } from '../services/PlanTiming.js';
 import { monthWords } from '../answers/plan/dates.js';
 import { taxFreeFractionOf } from '../services/FlexibleAccess.js';
 import { todayOf } from './clock.js';
@@ -47,25 +50,33 @@ function firstTaxYearOf(plan) {
   return Number.isFinite(v) && v > 2000 ? v : null;
 }
 
-/** The document whose prices the plan's figures are in: its plan document when locked, else one with its first tax year. */
-function baseDocOf(plan, firstTaxYear = null) {
+/**
+ * The steps' prices of a plan (the header): the tax year (PlanTiming.stepsPricesYearOf on its Decision settings and first tax
+ * year), the month it is named by and the rise assumed for a year with none entered (its document's when locked). `firstTaxYear`
+ * stands for the plan's own when the caller has it (the run's); `now` the day (the clock's when none).
+ */
+export function stepsPricesOf(plan, { firstTaxYear = null, now = null } = {}) {
   const doc = isLocked(plan) && isObj(plan.planDocument) && plan.planDocument.timing ? plan.planDocument : null;
-  if (doc) return doc;
-  const fty = Number.isFinite(+firstTaxYear) && +firstTaxYear > 2000 ? +firstTaxYear : firstTaxYearOf(plan);
-  return fty ? { timing: { firstTaxYear: fty } } : null;
+  const fty = doc && +doc.timing.firstTaxYear > 2000 ? +doc.timing.firstTaxYear : Number.isFinite(+firstTaxYear) && +firstTaxYear > 2000 ? +firstTaxYear : firstTaxYearOf(plan);
+  if (!fty) return null;
+  const ds = plan && plan.decisionTool && isObj(plan.decisionTool.settings) ? plan.decisionTool.settings : {};
+  const year = stepsPricesYearOf(ds, fty, now instanceof Date ? now : now ? new Date(now) : todayOf());
+  if (!year) return null;
+  const since = pricesMonthOf(fty, year, isLocked(plan) ? (ds.lockedAt || (doc && doc.lockedAt) || null) : null);
+  const assumed = doc && +(doc.assumptions && doc.assumptions.cpiDecision) > 0 ? +doc.assumptions.cpiDecision : DECISION_ASSUMED_CPI_FOR_RECORD;
+  return { year, firstTaxYear: fty, since, words: since ? 'at ' + monthWords(since) + ' prices' : null, assumed };
 }
 
-export function planPricesOf(plan, { firstTaxYear = null } = {}) {
-  const since = pricesMonthKeyOf(baseDocOf(plan, firstTaxYear));
-  return since ? { since, words: 'at ' + monthWords(since) + ' prices' } : null;
+export function planPricesOf(plan, { firstTaxYear = null, now = null } = {}) {
+  const P = stepsPricesOf(plan, { firstTaxYear, now });
+  return P && P.since ? { since: P.since, words: P.words, year: P.year } : null;
 }
 
-export function pricesForTaxYear(plan, taxYear, { firstTaxYear = null } = {}) {
-  const doc = baseDocOf(plan, firstTaxYear);
-  if (!doc || !Number.isFinite(+taxYear)) return null;
+export function pricesForTaxYear(plan, taxYear, { firstTaxYear = null, now = null } = {}) {
+  const P = stepsPricesOf(plan, { firstTaxYear, now });
+  if (!P || !Number.isFinite(+taxYear)) return null;
   const T = plan && plan.decisionTool && isObj(plan.decisionTool.taxYears) ? plan.decisionTool.taxYears : null;
-  if (+taxYear < +doc.timing.firstTaxYear) return 1;
-  return pricesSinceStart(doc, +taxYear + '-04', T).factor;
+  return priceRiseBetween(P.year, +taxYear, T, P.assumed).factor;
 }
 
 /**
@@ -75,8 +86,8 @@ export function pricesForTaxYear(plan, taxYear, { firstTaxYear = null } = {}) {
  * that is tax-free that year (FlexibleAccess.taxFreeFractionOf on the plan's settings and records: the one rule) and the year's
  * bands. Null when the prices are not known.
  */
-export function monthContextOf(plan, taxYear) {
-  const prices = pricesForTaxYear(plan, taxYear);
+export function monthContextOf(plan, taxYear, { now = null } = {}) {
+  const prices = pricesForTaxYear(plan, taxYear, { now });
   if (!(prices > 0)) return null;
   const key = String(+taxYear % 100).padStart(2, '0') + '/' + String((+taxYear + 1) % 100).padStart(2, '0');
   const dt = plan && isObj(plan.decisionTool) ? plan.decisionTool : {};
@@ -98,13 +109,13 @@ export function monthContextOf(plan, taxYear) {
   return { prices, other, share, bands };
 }
 
-/** The tax years before `taxYear` whose price rise was assumed, none being entered ('2027'), and the rise assumed. */
-export function assumedRisesOf(plan, taxYear, { firstTaxYear = null } = {}) {
-  const base = baseDocOf(plan, firstTaxYear);
-  if (!base || !Number.isFinite(+taxYear) || +taxYear <= +base.timing.firstTaxYear) return { assumed: [], cpi: null };
+/** The tax years from the steps' prices year to before `taxYear` whose price rise was assumed, none being entered ('2027'), and the rise assumed. */
+export function assumedRisesOf(plan, taxYear, { firstTaxYear = null, now = null } = {}) {
+  const P = stepsPricesOf(plan, { firstTaxYear, now });
+  if (!P || !Number.isFinite(+taxYear) || +taxYear <= P.year) return { assumed: [], cpi: null };
   const T = plan && plan.decisionTool && isObj(plan.decisionTool.taxYears) ? plan.decisionTool.taxYears : null;
-  const P = pricesSinceStart(base, +taxYear + '-04', T);
-  return { assumed: P.years.filter((y) => !y.entered && y.share > 0).map((y) => '20' + y.taxYear), cpi: P.assumed };
+  const R = priceRiseBetween(P.year, +taxYear, T, P.assumed);
+  return { assumed: R.years.filter((y) => !y.entered).map((y) => '20' + y.taxYear), cpi: P.assumed };
 }
 
 /** "the rise for 2027/28 was assumed at 4%, none being entered" — '' when every rise was entered. */

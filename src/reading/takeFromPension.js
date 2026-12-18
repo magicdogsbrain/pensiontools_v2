@@ -53,7 +53,7 @@ export function takeOfYear({ plan = null, today = null, runP = null, setUp = nul
   return null;
 }
 
-/** What is said taken (kept or typed), as the engine's `pensionDraw`: in the plan's money (today's ÷ prices since its first year). */
+/** What is said taken (kept or typed), as the engine's `pensionDraw`: in the plan's money (today's ÷ prices since its steps' prices year). */
 export function drawOfSaid(said, factor) {
   const pd = pensionDrawOf(said);
   if (!pd) return null;
@@ -63,7 +63,7 @@ export function drawOfSaid(said, factor) {
 export function takeDrawOf(plan, { today = null, runP = null } = {}) {
   const kept = takingNowOf(plan, { today });
   if (!kept) return null;
-  return drawOfSaid(kept, pricesSinceFirstYearOf(plan, { taxYear: taxYearOfDay(today), firstTaxYear: firstYearOf(runP) }));
+  return drawOfSaid(kept, pricesSinceFirstYearOf(plan, { taxYear: taxYearOfDay(today), firstTaxYear: firstYearOf(runP), now: today ? new Date(String(today).slice(0, 10) + 'T12:00:00') : null }));
 }
 
 const RISES = Object.freeze({ prices: 'rising with prices', none: 'the same in pounds' });

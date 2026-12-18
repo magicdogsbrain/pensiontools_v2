@@ -78,10 +78,10 @@ describe('the lifted functions are the repositories\' own, by the same names', (
 });
 
 describe('the declared paths', () => {
-  it('LOCK_WRITES is the seed\'s keys under decisionTool.settings, the three flags, the plan of record, the document and the journey; no path twice; all in ALL_WRITES', () => {
-    expect(LOCK_WRITES.length).toBe(DECISION_SEED_KEYS.length + 3 + 3);
+  it('LOCK_WRITES is the seed\'s keys under decisionTool.settings, the three flags and the steps\' prices year, the plan of record, the document and the journey; no path twice; all in ALL_WRITES', () => {
+    expect(LOCK_WRITES.length).toBe(DECISION_SEED_KEYS.length + 4 + 3);
     expect(new Set(LOCK_WRITES).size).toBe(LOCK_WRITES.length);
-    expect(LOCK_FLAG_WRITES).toEqual(['decisionTool.settings.locked', 'decisionTool.settings.lockedAt', 'decisionTool.settings.lockedBy']);
+    expect(LOCK_FLAG_WRITES).toEqual(['decisionTool.settings.locked', 'decisionTool.settings.lockedAt', 'decisionTool.settings.lockedBy', 'decisionTool.settings.stepsPricesYear']);
     for (const k of [...LOCK_WRITES, ...UNLOCK_WRITES, ...DOCUMENT_WRITES]) expect(ALL_WRITES).toContain(k);
     expect(DECISION_SEED_KEYS).toEqual([...DECISION_SEED_KEYS].sort());
     expect(new Set(DECISION_SEED_KEYS).size).toBe(DECISION_SEED_KEYS.length);
@@ -132,7 +132,11 @@ describe('lockPatch on every unlocked corpus plan: the planner\'s commitPlanLock
       for (const k of Object.keys(later)) expect([...LATER_DRAFT_WRITES, ...LOCK_AS_READ_WRITES], k).toContain(k);
       for (const k of Object.keys(P.patch)) if (!(k in later)) expect(LOCK_WRITES, k).toContain(k);
       expect(Object.keys(P.previous).sort()).toEqual(Object.keys(P.patch).filter((k) => !(k in later)).sort());
-      for (const k of LOCK_FLAG_WRITES) expect(P.patch, k).toHaveProperty(k);
+      // (the steps' prices year) written only by a lock after the plan's first tax year (PlanTiming.stepsPricesYearToWrite)
+      for (const k of LOCK_FLAG_WRITES.filter((x) => x !== 'decisionTool.settings.stepsPricesYear')) expect(P.patch, k).toHaveProperty(k);
+      const fty = +P.patch.planDocument.timing.firstTaxYear;
+      if (fty >= 2026) expect(P.patch).not.toHaveProperty('decisionTool.settings.stepsPricesYear');
+      else expect(P.patch['decisionTool.settings.stepsPricesYear']).toBe(2026);
       expect(P.patch['decisionTool.settings.locked']).toBe(true);
       expect(P.patch['decisionTool.settings.lockedAt']).toBe(now.toISOString());
       expect(P.patch['decisionTool.settings.lockedBy']).toBe(LOCKED_BY);
@@ -149,7 +153,7 @@ describe('lockPatch on every unlocked corpus plan: the planner\'s commitPlanLock
       const ds = plan.decisionTool.settings || {};
       // (7.26.0) months recorded keep the seed's pots while the plan reads what it holds (HeldToday.seedSettingsOf)
       const seeded = seedDecisionFromStress(seedSettingsOf(plan, effectiveStressSettings(plan, { now })), ds);
-      const want = copy({ ...ds, ...Object.fromEntries(Object.entries(seeded).filter(([, v]) => v !== undefined)), locked: true, lockedAt: now.toISOString(), lockedBy: LOCKED_BY });
+      const want = copy({ ...ds, ...Object.fromEntries(Object.entries(seeded).filter(([, v]) => v !== undefined)), locked: true, lockedAt: now.toISOString(), lockedBy: LOCKED_BY, ...('decisionTool.settings.stepsPricesYear' in P.patch ? { stepsPricesYear: P.patch['decisionTool.settings.stepsPricesYear'] } : {}) });
       expect(after.decisionTool.settings).toEqual(want);
       // the plan of record: the planner's own builder on the same settings (the seed, before the flags), to the byte
       if (!(plan.decisionTool && plan.decisionTool.planOfRecord)) {

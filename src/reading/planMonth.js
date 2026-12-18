@@ -100,7 +100,7 @@ function runMonthOf(plan, Y, { now = null, runP = null, planOf = null } = {}) {
   const R = runP ? yearsOfP(runP) : runOf(plan, now || todayOf(), planOf);
   const y = R ? R.years.find((x) => x && +x.Y === Y) : null;
   if (!y || !(num(y.need) > 0)) return null;
-  const factor = pricesForTaxYear(plan, Y, { firstTaxYear: R.planFirst });
+  const factor = pricesForTaxYear(plan, Y, { firstTaxYear: R.planFirst, now });
   if (!(factor > 0)) return null;
   const months = num(y.months) > 0 && num(y.months) < 12 ? num(y.months) : 12;
   // the year a year, in that year's money: what the pension pays for the months the year pays, the State Pension in it, and
@@ -117,8 +117,8 @@ function runMonthOf(plan, Y, { now = null, runP = null, planOf = null } = {}) {
   const sp = (num(y.sp) / (months / 12)) * factor;
   // (7.39.0) the year the pension opens in: what it pays over the months it pays
   const monthly = (num(y.need) / Math.max(1, openMonthsOf(R.p, Y, months))) * factor;
-  const pp = planPricesOf(plan, { firstTaxYear: R.planFirst });
-  const A = assumedRisesOf(plan, Y, { firstTaxYear: R.planFirst });
+  const pp = planPricesOf(plan, { firstTaxYear: R.planFirst, now });
+  const A = assumedRisesOf(plan, Y, { firstTaxYear: R.planFirst, now });
   return { taxYear: Y, monthly, months, prices: factor, factor, all: monthly * 12 + sp + other + lump, other, sp, lump, words: pp ? pp.words : null, ...A, fromRun: true };
 }
 
@@ -150,7 +150,7 @@ export function restOfYearOf(P) {
  * comes from (`rest`). Null when the prices are not known.
  */
 export function ladderMonthContextOf(plan, taxYear, { now = null } = {}) {
-  const C = monthContextOf(plan, taxYear);
+  const C = monthContextOf(plan, taxYear, { now });
   if (!C) return null;
   let P = null; try { P = planMonthOfYear(plan, taxYear, { now }); } catch { P = null; }
   const one = P ? { plan: P, otherInYear: (P.other + P.sp) * (P.months / 12) } : {};
@@ -176,7 +176,7 @@ export function ladderApartOf(plan, taxYear, { now = null, P = null } = {}) {
   const L = documentLadder(plan.planDocument, ss.strategyId || null);
   const y = L ? L.years.find((r) => r && +r.Y === Y) : null;
   const M = P || planMonthOfYear(plan, Y, { now });
-  const prices = pricesForTaxYear(plan, Y);
+  const prices = pricesForTaxYear(plan, Y, { now });
   if (!y || !(num(y.need) > 0) || !M || !(prices > 0)) return null;
   const months = num(y.months) > 0 && num(y.months) < 12 ? num(y.months) : 12;
   const ladder = Math.round((num(y.need) / Math.max(1, openMonthsOf(isObj(plan.planDocument.strategy) ? plan.planDocument.strategy.p : null, Y, months))) * 12 * prices);   // (7.39.0) as the plan's month reads it
@@ -189,7 +189,7 @@ export function ladderApartOf(plan, taxYear, { now = null, P = null } = {}) {
   // why, where it is known
   const why = [];
   const docP = isObj(plan.planDocument.strategy) && isObj(plan.planDocument.strategy.p) ? plan.planDocument.strategy.p : null;
-  const C = monthContextOf(plan, Y);
+  const C = monthContextOf(plan, Y, { now });
   const share = C ? num(C.share) : 0;
   if (year > 0 && share > 0 && !(docP && Array.isArray(docP.heldSchedule) && docP.heldSchedule.length)) {
     why.push('It was built as if every pound were taxed; with ' + shareWords(share) + ' of each payment tax-free, the plan takes less before tax for the same income.');
@@ -221,16 +221,16 @@ function openMonthsOf(p, Y, months) {
 function documentMonthOf(plan, Y, { now = null, planOf = null } = {}) {
   if (!isLocked(plan) || !isObj(plan.planDocument)) return null;
   const doc = plan.planDocument;
-  const prices = pricesForTaxYear(plan, Y);
+  const prices = pricesForTaxYear(plan, Y, { now });
   if (!(prices > 0)) return null;
-  const pp = planPricesOf(plan);
-  const A = assumedRisesOf(plan, Y);
+  const pp = planPricesOf(plan, { now });
+  const A = assumedRisesOf(plan, Y, { now });
   const base = { taxYear: Y, prices, factor: prices, words: pp ? pp.words : null, lump: 0, ...A };
   const L = documentLadder(doc, wayOf(plan));
   const ly = L ? L.years.find((r) => r && +r.Y === Y) : null;
   if (ly) {
     const months = num(ly.months) > 0 && num(ly.months) < 12 ? num(ly.months) : 12;
-    const C = monthContextOf(plan, Y);
+    const C = monthContextOf(plan, Y, { now });
     const otherYear = C && C.otherInYear != null ? num(C.otherInYear) * 12 / months : C && C.other != null ? num(C.other) : 0;
     const monthly = (num(ly.need) / Math.max(1, openMonthsOf(doc.strategy && doc.strategy.p, Y, months))) * prices;   // (7.39.0) over the months it pays
     return { ...base, monthly, months, other: otherYear, sp: 0, all: monthly * 12 + otherYear };

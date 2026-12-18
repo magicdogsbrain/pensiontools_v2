@@ -42,6 +42,7 @@ import { testTodayAnswerOf } from '../src/ui/testTodayView.js';
 import { testTodayLeadHtml } from '../src/ui/components/PlanDocumentView.js';
 import { testTodayOf, runWithHeld } from '../src/reading/testToday.js';
 import { spDayAgeAsBefore } from './helpers/spDayAgeAsBefore.js';
+import { STEPS_PRICES_PLANS, STEPS_PRICES_WHY } from './helpers/stepsPricesMoves.js';
 
 const NOW = new Date(2026, 11, 11, 12, 0, 0);
 const MC = 60, STRIDE = 36;
@@ -131,6 +132,8 @@ const SP_PAID = 'a State Pension already being paid is said "has been paid since
 // strip is the year over its twelve payments (tests/planMonthOneFigure.test.js, tests/knownList.identity.test.js)
 const MONTH_7360 = 'a gilt ladder with months of this tax year gone by with no record: the strip says the plan’s month as the year over its twelve payments';
 export const LATER = Object.freeze({
+  // (the steps' prices year) the two unlocked plans whose first tax year is behind the day
+  ...Object.fromEntries(STEPS_PRICES_PLANS.map((n) => [n, { readings: ['review'], why: STEPS_PRICES_WHY }])),
   'corpus 13-stopped-drawing-since.json': { readings: ['review'], why: MONTH_7360 },
   'walk households-a.json locked 0': { readings: ['review'], why: MONTH_7360 },
   'walk households-b.json ladder 1': { readings: ['review'], why: MONTH_7360 },

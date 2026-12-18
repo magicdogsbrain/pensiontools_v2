@@ -106,7 +106,9 @@ export const MONTH = {
       // a price rise (a plan's first tax year is its own figure; a later one has the prices since the plan began)
       'budget-schedule': '{lead}: {amount} a year before tax.',
       scheduleLead: 'Your plan’s income for {year}, with the income that comes in anyway in {year}',
-      scheduleLeadPrices: 'Your plan’s income for {year}, raised with prices since the plan began, with the income that comes in anyway in {year}'
+      scheduleLeadPrices: 'Your plan’s income for {year}, raised with prices since the plan began, with the income that comes in anyway in {year}',
+      // a plan locked in a later tax year than its first: its figures are in the prices of the lock (PlanTiming.stepsPricesYearOf)
+      scheduleLeadPricesSince: 'Your plan’s income for {year}, raised with prices since {since}, with the income that comes in anyway in {year}'
     },
     /** One fact (TaxYearSetUp.statePensionFact, 7.12.0): "no amount" only when the plan truly holds none. */
     statePension: {

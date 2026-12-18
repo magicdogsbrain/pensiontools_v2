@@ -49,3 +49,15 @@ export function accessOf(plan) {
 export function accessAssumedWords(method) {
   return 'We assumed ' + (method === 'drawdown' ? 'every pound of what you take is taxed' : 'a quarter of each payment is tax-free') + ': nothing was chosen.';
 }
+
+/**
+ * Why a step's figure before tax can move while what reaches the bank does not (the one set of words, said once where the
+ * figure before tax is shown): with a quarter of each payment tax-free the step is kept as what reaches the bank, and the
+ * figure before tax is worked out from it with the income that comes in anyway that year, which is taxed in full. '' when
+ * every pound is taxed (the figure before tax is then the step itself).
+ */
+export function stepBeforeTaxWhyWords(method) {
+  return method === 'ufpls'
+    ? 'The step is kept as what reaches the bank. Its figure before tax is worked out from that, so it moves when the State Pension or other income in its year changes: those are taxed in full, while a quarter of each payment from your pension is tax-free.'
+    : '';
+}

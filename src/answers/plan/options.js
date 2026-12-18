@@ -123,7 +123,7 @@ export const OPTIONS = Object.freeze([
   { id: 'timing.stale-draft', keys: ['stress.staleDraftDismissedFor'],
     set: (ss) => num(ss.staleDraftDismissedFor) > 0,
     facts: (ss) => [count('year', ss.staleDraftDismissedFor)] },
-  { id: 'lock.lock', keys: ['decision.locked', 'decision.lockedAt', 'decision.lockedBy', 'decision.lockedPosition'],
+  { id: 'lock.lock', keys: ['decision.locked', 'decision.lockedAt', 'decision.lockedBy', 'decision.lockedPosition', 'decision.stepsPricesYear'],
     set: (ss, ds) => !!ds.locked,
     facts: (ss, ds) => [yesNo('locked', !!ds.locked), date('at', ds.lockedAt || ''), text('by', ds.lockedBy || '')] },
   { id: 'lock.unlock', keys: ['decision.unlockedAt', 'decision.unlockCount'],

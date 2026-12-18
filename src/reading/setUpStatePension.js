@@ -77,9 +77,9 @@ export function spFactInYear(plan, Y) {
   return { plan: { ...plan, stressTool: { ...plan.stressTool, settings } }, fromYear: null };
 }
 
-export function spPricesInYear(plan, Y, fromYear = null) {
+export function spPricesInYear(plan, Y, fromYear = null, now = null) {
   let to = null, from = 1;
-  try { to = pricesForTaxYear(plan, +Y); if (fromYear != null) from = pricesForTaxYear(plan, +fromYear); } catch { to = null; }
+  try { to = pricesForTaxYear(plan, +Y, { now }); if (fromYear != null) from = pricesForTaxYear(plan, +fromYear, { now }); } catch { to = null; }
   return to > 0 && from > 0 ? to / from : null;
 }
 
@@ -88,7 +88,7 @@ export function planStatePensionInfo(plan, taxYears, key, ctx = {}, fallback = n
   const TY = taxKeyYear(key, nowOf(ctx).getFullYear());
   const F = plan && Number.isFinite(TY) ? spFactInYear(plan, TY) : { plan, fromYear: null };
   const o = plan ? spOfPlan(F.plan, ctx) : undefined;
-  const prices = o && Number.isFinite(TY) ? spPricesInYear(plan, TY, F.fromYear) : null;
+  const prices = o && Number.isFinite(TY) ? spPricesInYear(plan, TY, F.fromYear, nowOf(ctx)) : null;
   // a plan that cannot be read (undefined): the settings the caller holds, as before
   const info = statePensionInfoFor(o === undefined ? (fallback || {}) : (o ? o.settings : {}), taxYears || {}, key, nowOf(ctx), { prices });
   if (!o || o.sp.startDate) return info;

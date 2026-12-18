@@ -100,7 +100,10 @@ describe('a plan with no record is priced from today, in today’s tax year', ()
     const R = runsOn(withHeld(asRead(d, DEC), new Date(2025, 2, 20, 12, 0, 0)), DEC);
     expect(R.P).toMatchObject({ taxYear: 2026, from: '2026-12', months: 4 });
   });
-  it('the Decision tool keeps the prices of the figure’s own year: priced from today, the month still rises from 2025/26', () => {
+  // (the steps' prices year, PlanTiming.stepsPricesYearOf) an unlocked plan's steps are in this tax year's prices, as the test
+  // today counts them from today: the month no longer rises from 2025/26 (it did before: a year of prices the test today never
+  // counted). The pots' floors still start from the year of the figure (potsYear 0).
+  it('the Decision tool keeps the floors of the figure’s own year; the plan’s figure is this tax year’s, as the test today counts it', () => {
     for (const on of [new Date(2025, 4, 20, 12, 0, 0), new Date(2025, 2, 20, 12, 0, 0)]) {
       const d = joDraft({ stopped: '2025-03' });
       d.stressTool.settings.firstTaxYear = 2025; d.decisionTool.settings.firstTaxYear = 2025; d.stressTool.settings.currentAgeAsOf = '2025-04-10';
@@ -111,8 +114,8 @@ describe('a plan with no record is priced from today, in today’s tax year', ()
         return { potsYear: I.potsYear, base: +I.settings.baseSalary, d: decideMonth(I, '2026-12', { equity: 300000, bond: 150000, cash: 30000, isa: 0, diversifier: 0, gia: 0 }, { taxYears }) };
       });
       expect(M.potsYear).toBe(0);
-      // the plan's own figure, a year of prices on (the plan's assumed 4% for 2025/26, no figure entered for it)
-      expect(M.d.sippDraw).toBeCloseTo(M.base * 1.04 / 12, 6);
+      // the plan's own figure, in this tax year's prices (an unlocked plan's steps are in them)
+      expect(M.d.sippDraw).toBeCloseTo(M.base / 12, 6);
     }
   });
   it('reads as before: the same plan with no figure at all was already priced from today', () => {

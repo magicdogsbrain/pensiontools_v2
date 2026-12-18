@@ -15,7 +15,7 @@ import { planDrawdown } from './DrawdownStrategy.js';
 import { taxFreeFractionOf } from './FlexibleAccess.js';
 import { TAX_DEFAULTS } from '../constants.js';
 import { spendingDeclineRateForYear, spendingSmileFactor } from './SpendingModel.js';
-import { decisionAnchorYear, yearOfTaxKey, taxYearKey, taxYearLabel, pensionOpensSentence } from './PlanTiming.js';
+import { decisionAnchorYear, yearOfTaxKey, taxYearKey, taxYearLabel, pensionOpensSentence, stepsPricesYearOf, priceRiseBetween, pricesMonthOf, monthName } from './PlanTiming.js';
 import { pensionLockOf, closedYearsWords } from './PensionLock.js';
 import { scheduleFromSteps } from './IncomeSchedule.js';
 
@@ -227,6 +227,16 @@ export function planYearBaseline(allTaxYears, currentTaxYear, now = new Date()) 
   return currentTaxYear ? yearOf(currentTaxYear) : now.getFullYear();
 }
 
+/**
+ * Which lead the set-up's plan figure is said with (src/v7/copy/month.js setUp.suggestion): the year's own figure in the steps'
+ * prices year; raised with prices since the plan began in a later year of a plan whose figures are in its first tax year's
+ * prices; raised with prices since the month they are named by ({since}) in a later year of a plan locked in a later tax year.
+ */
+export function scheduleLeadKeyOf(ctx) {
+  if (!ctx || !ctx.raisedWithPrices) return 'scheduleLead';
+  return ctx.pricesYear > ctx.planStartYear && ctx.pricesSince ? 'scheduleLeadPricesSince' : 'scheduleLeadPrices';
+}
+
 /** True when the plan actually carries an other-income projection worth trusting. */
 export function hasOtherIncomePlan(ss) {
   if (!ss) return false;
@@ -299,10 +309,12 @@ export function wizardDataFrom(selectedMonth, { settings, stressSettings = null,
   // the SAME cpi chain the decision engine compounds (entered CPI per year, 4% assumption for
   // unentered years), and apply the spending profile the stress engine applies on top.
   let scheduleSuggestedSalary = null, schedulePrevCpiAssumed = false, scheduleSuggestedBase = null;
-  // the rise in prices from the plan's start to this tax year: the CPI entered for each tax year, else the assumption (the chain
-  // the schedule's figure and, 7.36.0, the other income are raised by)
-  let pricesToYear = 1;
-  for (let i = 0; i < planYear; i++) pricesToYear *= 1 + ((allTaxYears[taxYearKey(planStartYear + i)] || {}).cpi || DECISION_ASSUMED_CPI);
+  // the rise in prices from the steps' prices year (PlanTiming.stepsPricesYearOf: the year a locked plan was locked in, or its
+  // first tax year when it starts later; an unlocked plan's current tax year) to this tax year: the CPI entered for each tax
+  // year, else the assumption (PlanTiming.priceRiseBetween, the one chain the schedule's figure and, 7.36.0, the other income
+  // are raised by). Which step is in force and the spending profile's fall count from the plan's first tax year (planYear).
+  const pricesYear = stepsPricesYearOf(settings, planStartYear, now) || planStartYear;
+  const pricesToYear = priceRiseBetween(pricesYear, thisY, allTaxYears).factor;
   try {
     const stress = stressSettings;
     // the plan's income a year as every engine reads it: a stored schedule, else the steps compiled (IncomeSchedule.js), else
@@ -311,20 +323,16 @@ export function wizardDataFrom(selectedMonth, { settings, stressSettings = null,
     const level = !(prevYearConfig && prevYearConfig.confirmedSalary) && +(stress && stress.baseSalary) > 0 ? +stress.baseSalary : null;
     const sched = stress ? (scheduleFromSteps(stress) || (level ? Array.from({ length: Math.max(1, +stress.duration || 35) + 1 }, () => level) : null)) : null;
     if (sched && sched[planYear] != null) {
-      let cumInf = 1;
-      for (let i = 0; i < planYear; i++) {
-        const yStr = taxYearKey(planStartYear + i);   // walk the tax years from the plan's start
-        cumInf *= 1 + ((allTaxYears[yStr] || {}).cpi || DECISION_ASSUMED_CPI);
-      }
       const smile = spendingSmileFactor(planYear, settings.spendingProfile || 'flat');
-      scheduleSuggestedSalary = Math.round(sched[planYear] * cumInf * smile);
+      scheduleSuggestedSalary = Math.round(sched[planYear] * pricesToYear * smile);
       // The CPI typed in the wizard is LAST year's: when last year's CPI was never entered, the chain used the
-      // assumption for it — so the typed figure replaces that factor (6.11.6; it changed nothing before).
-      if (planYear > 0) {
-        const prevKey = taxYearKey(planStartYear + planYear - 1);
+      // assumption for it — so the typed figure replaces that factor (6.11.6; it changed nothing before). Only a year after
+      // the steps' prices year has such a factor.
+      if (thisY > pricesYear) {
+        const prevKey = taxYearKey(thisY - 1);
         const prevCpiEntered = (allTaxYears[prevKey] || {}).cpi;
         schedulePrevCpiAssumed = !prevCpiEntered;
-        scheduleSuggestedBase = prevCpiEntered ? null : sched[planYear] * cumInf / (1 + DECISION_ASSUMED_CPI) * smile;
+        scheduleSuggestedBase = prevCpiEntered ? null : sched[planYear] * pricesToYear / (1 + DECISION_ASSUMED_CPI) * smile;
       }
     }
   } catch (e) { /* no stress settings / no schedule — chain fallback below */ }
@@ -359,6 +367,9 @@ export function wizardDataFrom(selectedMonth, { settings, stressSettings = null,
     // Where this tax year sits in the plan (6.4.0): year 0 is the plan's first tax year.
     planStartYear,
     planYear: planYearSigned,
+    // the steps' prices year and the month it is named by ('March 2030'): a year after it is raised with prices from it
+    pricesYear, pricesSince: (() => { const m = pricesMonthOf(planStartYear, pricesYear, settings && settings.locked ? settings.lockedAt : null); return m ? monthName(m) : null; })(),
+    raisedWithPrices: thisY > pricesYear,
     // The share of each pension payment that is tax-free this year (7.12.0): the month's own rule (FlexibleAccess)
     taxFreeFraction: taxFreeFractionOf(settings, history, planYear),
     schedulePrevCpiAssumed, scheduleSuggestedBase,   // schedule suggestions: last year's CPI was assumed → the typed CPI re-uplifts from this base

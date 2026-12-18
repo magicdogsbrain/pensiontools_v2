@@ -19,7 +19,7 @@ import { assessProtection, growthVsGlide, diversifierGlidepath, isBelow, PROTECT
 import { planTaxBoost, BOOST_DEFAULTS, planBandFillRecycle, RECYCLE_DEFAULTS } from './TaxBoostStrategy.js';
 import { planSourcing, planSourcingOrdered } from './WithdrawalSourcing.js';
 import { newSleeve, topUpFromSleeve, withdrawFromSleeve, incomeTaxOnSleeve, routeWindfall, GIA_DEFAULTS } from './TaxableSleeve.js';
-import { decisionAnchorYear, taxYearKey, taxYearLabel } from './PlanTiming.js';
+import { decisionAnchorYear, taxYearKey, taxYearLabel, priceRiseBetween } from './PlanTiming.js';
 import { closedMonthWords } from './PensionLock.js';
 import { taxFreeFractionOf, LUMP_SUM_ALLOWANCE } from './FlexibleAccess.js';
 import { spInMonthsDrawn } from './TaxYearSetUp.js';
@@ -134,7 +134,13 @@ export function calcDecision(dateStr, equity, bond, cash, deps) {
         const sleeveGlide = (startValue) => diversifierGlidepath(startValue, fy, fd, ci);
         return { cumInf: ci, adjEquity: Math.round(e), adjBond: Math.round(b), adjCash: c, growthGlideExact: e + b, sleeveGlide };
       };
-      const { cumInf, adjEquity, adjBond, adjCash, growthGlideExact, sleeveGlide } = glidepathsForYear(yearNum);
+      const { adjEquity, adjBond, adjCash, growthGlideExact, sleeveGlide } = glidepathsForYear(yearNum);
+      // The plan's own figures (its income, its lump sums) are in the prices of the steps' prices year (PlanTiming.
+      // stepsPricesYearOf, `deps.stepsPricesYear`: MonthDecision reads it); this tax year's money is that raised by the one
+      // chain (PlanTiming.priceRiseBetween). The floors above are the pots', raised from the year the pots belong to; with no
+      // year handed in it is that year, as before.
+      const stepsPricesYear = Number.isFinite(+deps.stepsPricesYear) && +deps.stepsPricesYear > 0 ? Math.round(+deps.stepsPricesYear) : anchorYear + potsYear;
+      const cumInf = priceRiseBetween(stepsPricesYear, anchorYear + yearNum, allTaxYears).factor;
 
       const totalGrowth = equity + bond;
       const minGrowth = adjEquity + adjBond;

@@ -21,6 +21,7 @@ import { taxKeyYear } from '../utils/DateUtils.js';
 import { simulationConfigFromSettings } from './SimulationConfig.js';
 import { partYearOf } from './PaidYear.js';
 import { lockPositionOf } from './PlanFromToday.js';
+import { decisionAnchorYear, stepsPricesYearToWrite } from './PlanTiming.js';
 import { isClosedPlan } from './PlanClosed.js';
 import { PlanLockedError } from './LockedPlanGuard.js';
 
@@ -108,7 +109,14 @@ export async function lockPlanIfNeeded(reason = 'record') {
       if (Object.keys(patch).length) await saveStressSettings(patch);
     }
   } catch (e) { console.warn('Writing the pots held with the lock failed (non-fatal):', e); }
-  await saveDecisionSettings({ locked: true, lockedAt: now.toISOString(), lockedBy: reason, lockedPosition });
+  // the steps' prices year (PlanTiming.stepsPricesYearOf): the lock's tax year when it is later than the plan's first, else null
+  // (written only when there is a year, or one to replace: lock.js lockPatch's rule)
+  let prices = {};
+  try {
+    const year = stepsPricesYearToWrite(decisionAnchorYear(settings, await getAllTaxYearsAsync(), null, await getStressSettingsAsync(), now), now);
+    if (year != null || settings.stepsPricesYear != null) prices = { stepsPricesYear: year };
+  } catch (e) { prices = settings.stepsPricesYear != null ? { stepsPricesYear: null } : {}; }
+  await saveDecisionSettings({ locked: true, lockedAt: now.toISOString(), lockedBy: reason, lockedPosition, ...prices });
   return true;
 }
 

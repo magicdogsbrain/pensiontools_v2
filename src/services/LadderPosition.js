@@ -232,6 +232,7 @@ export function ladderPosition(plan, o = {}) {
 }
 
 function fmt(v) { return '£' + Math.round(v).toLocaleString('en-GB'); }
+const monthWordsOf = (ym) => MONTHS[(+String(ym).slice(5, 7) || 1) - 1] + ' ' + String(ym).slice(0, 4);
 
 /** (F1b) A month after tax: the pension's payment with its tax-free share, the other income as it comes, taxed as a year. */
 export function afterTaxMonth(pension, other, { share = 0, bands = {} } = {}) {
@@ -250,7 +251,7 @@ export function afterTaxMonth(pension, other, { share = 0, bands = {} } = {}) {
  *   - the person set the year up on a figure of their own: said so, with that figure
  *   - an older set-up that kept neither: the two figures, each with what it is
  */
-export function setUpAgainstPlanWords(lp, cfg, { planFirstTaxYear = null } = {}) {
+export function setUpAgainstPlanWords(lp, cfg, { planFirstTaxYear = null, prices = null } = {}) {
   if (!lp || lp.phase !== 'running' || !cfg || !cfg.yearSetupComplete) return '';
   const em = cfg.expectedMonthly && cfg.expectedMonthly.sipp ? +cfg.expectedMonthly.sipp.gross : NaN;
   if (!Number.isFinite(em) || !(em > 0)) return '';
@@ -264,9 +265,13 @@ export function setUpAgainstPlanWords(lp, cfg, { planFirstTaxYear = null } = {})
   // (7.36.0) the set-up's other income leaves the State Pension out, where the plan's month counts both as other income: named
   const head = 'This tax year was set up to take ' + fmt(em) + ' a month from your pension' + (om > 0 ? ' (and ' + fmt(om) + ' a month of other income besides the State Pension)' : '');
   const said = +cfg.planSaid, set = +cfg.confirmedSalary;
-  const later = Number.isFinite(+planFirstTaxYear) && lp.taxYear > +planFirstTaxYear;
+  // a year after the steps' prices year (src/reading/planPrices.js planPricesOf `year`: the plan's first tax year, or the tax
+  // year it was locked in when that is later) is raised with prices from it
+  const from = prices && Number.isFinite(+prices.year) && +prices.year > 0 ? +prices.year : Number.isFinite(+planFirstTaxYear) ? +planFirstTaxYear : null;
+  const later = from != null && planFirstTaxYear != null && lp.taxYear > from;
   if (Number.isFinite(said) && said > 0 && Number.isFinite(set) && Math.abs(said - set) < 1 && later) {
-    return head + ': your plan’s income for ' + lp.taxYearLabel + ', raised with prices since the plan began. The ' + fmt(plan) + ' here is in your plan’s own prices, as its gilts and cash years were bought.';
+    const since = prices && +prices.year > +planFirstTaxYear && prices.since ? 'since ' + monthWordsOf(prices.since) : 'since the plan began';
+    return head + ': your plan’s income for ' + lp.taxYearLabel + ', raised with prices ' + since + '. The ' + fmt(plan) + ' here is in your plan’s own prices, as its gilts and cash years were bought.';
   }
   if (Number.isFinite(said) && said > 0 && Number.isFinite(set) && set > 0 && Math.abs(said - set) >= 1) {
     return head + ', on the income you gave when you set it up (' + fmt(set) + ' a year before tax). The ' + fmt(plan) + ' here is your plan’s own figure.';

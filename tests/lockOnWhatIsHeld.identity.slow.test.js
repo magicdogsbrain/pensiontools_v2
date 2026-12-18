@@ -102,7 +102,11 @@ function lockedOnce(raw) {
       const P = lockPatch(plan, { now: LOCK, run, entries: [] });
       if (!P.ok) return { held, refused: P.errors && P.errors.plan, fit: sha(P.fit || null) };
       const doc = P.patch.planDocument;
-      return { held, block: !!(doc && doc.heldAtLock), doc: sha(withoutHeld(doc)), write: sha({ ...P.patch, planDocument: withoutHeld(doc) }) };
+      // (the steps' prices year, PlanTiming.stepsPricesYearToWrite) a lock after the plan's first tax year writes that tax year
+      // beside the flags, a path main did not have: read apart (tests/relockSteps.test.js), the rest of the write as main's
+      const { 'decisionTool.settings.stepsPricesYear': pricesYear, ...rest } = P.patch;
+      if (pricesYear !== undefined && pricesYear !== 2026) throw new Error('the steps’ prices year written is ' + pricesYear);
+      return { held, block: !!(doc && doc.heldAtLock), doc: sha(withoutHeld(doc)), write: sha({ ...rest, planDocument: withoutHeld(doc) }) };
     });
   } catch (e) { return { threw: String(e && e.message) }; }
 }

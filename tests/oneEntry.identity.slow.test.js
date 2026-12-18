@@ -28,6 +28,7 @@ import { toldAsBefore } from './helpers/toldAsBefore.js';
 const readingsOf = async (plan, now) => toldAsBefore(await readingsNow(plan, now));
 import { patPlan, patWithoutList, PAT_OPEN } from './helpers/patHeld.js';
 import { kimPlan, KIM_OPEN } from './helpers/kimHeld.js';
+import { STEPS_PRICES_MOVES } from './helpers/stepsPricesMoves.js';
 
 const NOW = new Date(2026, 11, 11, 12, 0, 0);
 const read = (f) => JSON.parse(readFileSync(f, 'utf8'));
@@ -62,6 +63,8 @@ const PAID_AHEAD = 'its newest record was made with “this month’s payment ha
 const CASH_WORDS = 'the round after this one: how it was counted says “the years before your first gilt pays, which your plan set cash aside for”, where it said “the years your plan pays from its cash”';
 const LIST_WORTH_738 = '(7.38.0) the ladder years her list holds are worth what its gilts are worth today, so a sale on a fall sells them for that: what is left at the end and how short a future that sold falls (tests/lumpAndLeft.identity.slow.test.js)';
 export const MOVES = Object.freeze({
+  // (the steps' prices year) the two unlocked plans whose first tax year is behind the day: their Review alone moves
+  ...STEPS_PRICES_MOVES,
   'corpus 03-gilt-ladder-locked.json': { review: CASH_WORDS },
   'corpus 13-stopped-drawing-since.json': { review: CASH_WORDS },
   'walk households-a.json locked 0': { review: CASH_WORDS },

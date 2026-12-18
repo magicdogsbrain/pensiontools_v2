@@ -28,7 +28,7 @@ import { decisionToHistory } from '../models/Decision.js';
 import { defaultTaxYearConfig } from '../models/TaxYear.js';
 import { decisionSettingsChecksum } from './PlanCommit.js';
 import { tentGlideForSettings } from './GlidepathService.js';
-import { deriveTiming, decisionAnchorYear, stoppedWorkOf } from './PlanTiming.js';
+import { deriveTiming, decisionAnchorYear, stoppedWorkOf, stepsPricesYearOf } from './PlanTiming.js';
 import { potsYearOf } from './PlanFromToday.js';
 import { planStatePensionInfo } from '../reading/setUpStatePension.js';
 import { strategyOf } from './PlanFromSeed.js';
@@ -101,7 +101,7 @@ export function engineSetup({ decisionSettings, stressSettings, strategy, now = 
  * calcDecisionPWA's deps, field for field as calcDecisionWithDeps builds them. `pots`: the month's ISA, gold-and-trend and
  * taxable account as typed (equity, bond and cash go to the engine as arguments).
  */
-export function engineDeps(setup, { history, taxYears, spInfo, potsYear, pots = {} }) {
+export function engineDeps(setup, { history, taxYears, spInfo, potsYear, stepsPricesYear = null, pots = {} }) {
   const p = pots || {};
   const basis = p.giaBasis;
   return {
@@ -111,6 +111,8 @@ export function engineDeps(setup, { history, taxYears, spInfo, potsYear, pots = 
     allTaxYears: taxYears,
     spInfo,
     potsYear,
+    // the tax year the plan's figures are in (PlanTiming.stepsPricesYearOf): the engine raises its income and lump sums from it
+    ...(stepsPricesYear != null ? { stepsPricesYear } : {}),
     isaBalance: +p.isa || 0,
     // the ISA balance as typed, null when the box was blank (7.12.0): the record keeps it (models/Decision.js isaBalance)
     isaTyped: p.isaTyped == null || p.isaTyped === '' || !Number.isFinite(+p.isaTyped) ? null : +p.isaTyped,
@@ -194,7 +196,10 @@ export function monthInputsOf(plan, { now = new Date() } = {}) {
   let planStart = null;
   try { planStart = planFillStart(decisionAnchorYear(settings, taxYears, null, stressSettings), stoppedWorkOf(stressSettings)); } catch { planStart = null; }
   if (planStart && floor && planStart < floor) planStart = floor;
-  return { plan, settings, stressSettings, strategy, history, taxYears, potsYear, planStart, floor, ceiling, contract: CONTRACT_IDS.includes(strategy.id), now };
+  // the tax year the plan's figures are in (PlanTiming.stepsPricesYearOf, the one reader)
+  let stepsPricesYear = null;
+  try { stepsPricesYear = stepsPricesYearOf(dt.settings || settings, decisionAnchorYear(settings, taxYears, null, stressSettings, now), now); } catch { stepsPricesYear = null; }
+  return { plan, settings, stressSettings, strategy, history, taxYears, potsYear, stepsPricesYear, planStart, floor, ceiling, contract: CONTRACT_IDS.includes(strategy.id), now };
 }
 
 /**
@@ -220,7 +225,7 @@ export function decideMonth(I, ym, pots, { history = I.history, taxYears = I.tax
   // that does not pass `byKind` (the simple view), the pots are as they always were.
   const heldKinds = !!byKind && I.contract && ((+pots.equity || 0) > 0 || (+pots.diversifier || 0) > 0);
   const enginePots = heldKinds ? { ...pots, equity: 0, bond: (+pots.equity || 0) + (+pots.bond || 0) + (+pots.diversifier || 0), diversifier: 0 } : pots;
-  const deps = engineDeps(setup, { history, taxYears, spInfo, potsYear: I.potsYear, pots: enginePots });
+  const deps = engineDeps(setup, { history, taxYears, spInfo, potsYear: I.potsYear, stepsPricesYear: I.stepsPricesYear, pots: enginePots });
   // (the form and what you take) a sum typed as taken from the pension this period, before tax: the month's draw and its tax
   if (draw != null && Number.isFinite(+draw) && +draw >= 0) deps.drawTyped = +draw;
   const d = calcDecision(ym, +enginePots.equity || 0, +enginePots.bond || 0, +enginePots.cash || 0, deps);

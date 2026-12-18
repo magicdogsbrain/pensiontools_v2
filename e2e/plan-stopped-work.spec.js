@@ -13,6 +13,9 @@
  *      opening it; locked from the Stress settings, it is locked as it reads — from 2026/27 — with nothing to move. The words
  *      "run-up" and "bridge" appear nowhere.
  *
+ *  (d) The same draft taking a quarter of each payment tax-free: the first step's line says once that its figure before tax is
+ *      worked out from what reaches the bank, so it moves with the State Pension and other income in its year.
+ *
  * Firebase is never reached: every request outside the site is stopped (`outside: 'block'`).
  */
 import { readFileSync } from 'node:fs';
@@ -101,6 +104,13 @@ test.describe('Say when you stopped work, without an account', () => {
     const doc = await page.locator('.pd').innerText();
     expect(doc).toContain('Plan started');
     expect(doc).toContain('locked in plan year 3, on the pots as they stood in September 2026');
+    // (the steps' prices year) a lock three tax years in: its steps are in the prices of the lock, written with the lock and
+    // named the same way by the document's steps and the strip
+    expect(locked.decisionTool.settings.stepsPricesYear).toBe(2026);
+    expect(doc).toContain('Income steps (at September 2026 prices)');
+    await expect(strip).toContainText('at September 2026 prices');
+    // every pound taxed (the fixture's choice): the figure before tax is the step itself, so no sentence on why it can move
+    expect(doc).not.toContain('Its figure before tax is worked out from that');
     noOldWords(doc);
 
     // September 2026 in Month by month: Year 3, compared with the plan
@@ -166,5 +176,16 @@ test.describe('Say when you stopped work, without an account', () => {
     expect(tt).not.toMatch(/You have stopped work|set aside|before the plan/);
     noOldWords(tt);
     expect(tt).not.toMatch(/SIPP cash/);
+  });
+
+  test('(d) a quarter of each payment tax-free: the first step says once why its figure before tax can move', async ({ page, watch }) => {
+    test.setTimeout(180_000);
+    const p = draft();
+    p.stressTool.settings.accessMethod = 'ufpls'; p.decisionTool.settings.accessMethod = 'ufpls';
+    await openTiming(page, p);
+    const why = 'Its figure before tax is worked out from that, so it moves when the State Pension or other income in its year changes';
+    await expect(page.locator('#firstStepNote')).toContainText(why, { timeout: 45_000 });
+    const text = await page.locator('body').innerText();
+    expect(text.split(why).length - 1, 'said once').toBe(1);
   });
 });

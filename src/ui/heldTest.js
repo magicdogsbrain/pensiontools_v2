@@ -110,7 +110,7 @@ export function takeBasisOf({ plan = null, settings = null, phase = null, today 
   const first = Math.round(+(runP.runFirstTaxYear || runP.firstTaxYear) || 0);
   const lastTaxYear = first + Math.round(+runP.durationYears || 0) - 1;
   const years = takingYearsOf({ thisTaxYear, lastTaxYear });
-  const factor = pricesSinceFirstYearOf(plan, { taxYear: thisTaxYear, firstTaxYear: Math.round(+runP.firstTaxYear || 0) || null });
+  const factor = pricesSinceFirstYearOf(plan, { taxYear: thisTaxYear, firstTaxYear: Math.round(+runP.firstTaxYear || 0) || null, now: dayOf(today) });
   if (!years.length || !(factor > 0)) return null;
   // the plan's own figure this tax year is the one reader's (src/reading/planMonth.js planMonthOfYear: the year's income less the
   // State Pension and other income as the facts stand today, over its months, in this tax year's money), with where it comes from
@@ -123,7 +123,7 @@ export function takeBasisOf({ plan = null, settings = null, phase = null, today 
     : P.setUp && Number.isFinite(+P.setUp.pension) && +P.setUp.pension > 0 ? String(Math.round(+P.setUp.pension)) : '';
   const tryCount = tryYearsOf(runR, heldLadder, thisTaxYear);
   // (F1b) the words that name the prices the plan's figures are in (src/reading/planPrices.js), as every page says them
-  let pricesWords = null; try { const pp = planPricesOf(plan, { firstTaxYear: Math.round(+runP.firstTaxYear || 0) || null }); pricesWords = pp ? pp.words : null; } catch { pricesWords = null; }
+  let pricesWords = null; try { const pp = planPricesOf(plan, { firstTaxYear: Math.round(+runP.firstTaxYear || 0) || null, now: dayOf(today) }); pricesWords = pp ? pp.words : null; } catch { pricesWords = null; }
   // (F1b) a ladder locked to pay the year at a figure other than its income step takes: the sentence that says why (null: agree)
   let apart = null; try { const A = planMonthly > 0 ? ladderApartOf(plan, thisTaxYear, { now: dayOf(today), P: PY }) : null; apart = A ? A.words : null; } catch { apart = null; }
   // (known list, item A) a year a lump sum pays part of the step: where the rest comes from, said after the plan's month with

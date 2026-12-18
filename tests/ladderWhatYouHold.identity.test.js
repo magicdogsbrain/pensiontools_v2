@@ -41,6 +41,7 @@ import { stressTestStrategy } from '../src/strategies/stressTest.js';
 import { enginePlanOf } from '../src/reading/gather.js';
 import { partYearOf, onlyStopPotMoves, PART_YEAR } from './helpers/partYearMoves.js';
 import { movingHtmlAsBefore } from './helpers/movingWordsBefore.js';
+import { STEPS_PRICES_PLANS, STEPS_PRICES_WHY } from './helpers/stepsPricesMoves.js';
 
 // this release's reader of what is held against the plan; absent on 7.26.2 (where the Review and Moving have no such block)
 const HELD_VS_PLAN = '../src/ui/heldVsPlan.js';
@@ -238,6 +239,9 @@ function movedOf() {
   F1B.nameMoves(m, F1B.PAYMENTS, ['own.now.lasts', 'ladder.now.lasts'], F1B.PAYMENTS_HELD);
   for (const [name, key] of F1B.NO_REBALANCE_RECORDS) F1B.nameMoves(m, F1B.NO_REBALANCE, [key], [name]);
   for (const [name, key] of F1B.SCHEDULE_STAMP) F1B.nameMoves(m, F1B.SCHEDULE, [key], [name]);
+  // (the steps' prices year) the two unlocked plans whose first tax year is behind the day: the month worked out for this tax
+  // year takes the plan's figure in this tax year's prices, no longer raised by the 4% assumed for 2025/26
+  F1B.nameMoves(m, STEPS_PRICES_WHY, ['own.month.d', 'own.month.record', 'ladder.month.d'], STEPS_PRICES_PLANS);
   return Object.freeze(m);
 }
 export const MOVED = movedOf();

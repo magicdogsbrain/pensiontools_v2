@@ -12,7 +12,7 @@ import { LOCK, lockFitPotsWords } from '../v7/copy/lock.js';
 import { LABELS } from '../reading/labels.js';
 import { FACT } from '../reading/facts.js';
 import { money } from '../reading/format.js';
-import { ACCESS_WORDS, accessAssumedWords } from '../reading/access.js';
+import { ACCESS_WORDS, accessAssumedWords, stepBeforeTaxWhyWords } from '../reading/access.js';
 import { markFact } from '../reading/mark.js';
 import { spAssumedHtml, spAssumedWords } from '../reading/statePension.js';   // the one writer of the assumed State Pension words
 
@@ -118,5 +118,6 @@ export function firstStepNoteHtml(step, { access = null } = {}) {
   const b = LABELS[FACT.STEP_BEFORE_TAX], m = LABELS[FACT.STEP_MONTH_AFTER_TAX];
   const how = access ? ' ' + esc(ACCESS_WORDS[access.method] || '') + (access.chosen ? '.' : ': ' + esc(accessAssumedWords(access.method)) + ' <a href="#" data-on-click="openAccessMethod()">Change it</a>.') : '';
   return '<strong>First step: ' + b.label.toLowerCase() + ' ' + markFact('income.step.0.beforeTax', money(step.beforeTax)) + ' ' + b.basis + ', '
-    + m.label.toLowerCase() + ' ' + markFact('income.step.0.monthAfterTax', money(step.monthAfterTax)) + ' ' + m.basis + '</strong>, on your plan\'s tax bands.' + how + ' ';
+    + m.label.toLowerCase() + ' ' + markFact('income.step.0.monthAfterTax', money(step.monthAfterTax)) + ' ' + m.basis + '</strong>, on your plan\'s tax bands.' + how + ' '
+    + (access && stepBeforeTaxWhyWords(access.method) ? esc(stepBeforeTaxWhyWords(access.method)) + ' ' : '');
 }

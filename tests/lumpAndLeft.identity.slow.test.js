@@ -27,6 +27,7 @@ const readingsOf = async (plan, now) => JSON.parse(JSON.stringify(await readings
 import { patPlan, patWithoutList, PAT_OPEN } from './helpers/patHeld.js';
 import { kimPlan, KIM_OPEN } from './helpers/kimHeld.js';
 import { joTakePlan, JO_TAKE_NOW } from './helpers/joTake.js';
+import { STEPS_PRICES_MOVES } from './helpers/stepsPricesMoves.js';
 
 const NOW = new Date(2026, 11, 11, 12, 0, 0);
 const read = (f) => JSON.parse(readFileSync(f, 'utf8'));
@@ -75,6 +76,8 @@ const LUMP_KEPT = 'the lump sum expected in a year what she takes covers is coun
 const LIST_WORTH = 'the ladder years her list holds are worth what its gilts are worth today, not what the way’s rungs would cost: a sale on a fall sells them for that, so what is left at the end and how short a future that sold falls move';
 const LIST_WORTH_COUNT = LIST_WORTH + '; one future more falls short (47 of 60 paid in full, now 46)';
 export const MOVES = Object.freeze({
+  // (the steps' prices year) the two unlocked plans whose first tax year is behind the day: their Review alone moves
+  ...STEPS_PRICES_MOVES,
   kim: { stress: LIST_WORTH, lead: LIST_WORTH, fromHere: LIST_WORTH, review: LIST_WORTH },
   'kim, a lump sum, nothing kept': { stress: LIST_WORTH, lead: LIST_WORTH, fromHere: LIST_WORTH, review: LIST_WORTH },
   'kim, what she takes kept': { stress: LIST_WORTH_COUNT, lead: LIST_WORTH_COUNT, fromHere: LIST_WORTH_COUNT, review: LIST_WORTH_COUNT, ladder: 'the count of the futures that fall short under it, 13 then 14' },

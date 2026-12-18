@@ -311,8 +311,9 @@ function stableSort(v) {
 export function decisionSettingsChecksum(settings) {
   if (!settings) return '';
   // Lock bookkeeping is volatile: it must never move the checksum (an unlock alone would otherwise
-  // mark every entry as "under previous settings"). The position a lock records (lockedPosition, 6.51.0) is the lock's.
-  const { locked, lockedAt, lockedBy, unlockedAt, unlockCount, lockedPosition, ...planDefining } = settings;
+  // mark every entry as "under previous settings"). The position a lock records (lockedPosition, 6.51.0) is the lock's, and so
+  // is the steps' prices year it writes (stepsPricesYear, PlanTiming.stepsPricesYearOf).
+  const { locked, lockedAt, lockedBy, unlockedAt, unlockCount, lockedPosition, stepsPricesYear, ...planDefining } = settings;
   // Key-order independent: Firestore hands objects back with keys in a different order from the
   // in-memory object they were saved from, and JSON.stringify would hash them differently.
   return simpleHash(stableSort(planDefining));

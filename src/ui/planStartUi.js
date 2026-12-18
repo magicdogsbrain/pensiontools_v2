@@ -185,13 +185,22 @@ export function recordSourceWords(h, anchor, before, otherwise) {
 }
 
 /**
- * Plan vs actual's row for a year lived before the plan was locked (6.50.0): its draws against the plan's own figure for
- * the year; no tax or ISA yardstick, because the pots at that year's start were never entered (research/plan-start.md §6,
- * decision 7) — "—", never £0.
+ * Plan vs actual's row for a year lived before the plan was locked (6.50.0): its draws against the plan's month its records
+ * were worked out on (`planMonth`, ladderMonthsOf: the records' own standard draw — the plan they were recorded under, an
+ * earlier one when the plan was locked again since); with none, no planned figure and the words that say why. Never this
+ * plan's own figure: its figures are in the prices of the tax year it was locked in (PlanTiming.stepsPricesYearOf), and a
+ * year lived before that was not lived under it. No tax or ISA yardstick, because the pots at that year's start were never
+ * entered (research/plan-start.md §6, decision 7) — "—", never £0.
  */
-export function livedYearRowHtml(y, recs, plan, gbp) {
-  const avg = recs.reduce((t, h) => t + (h.sipp || 0), 0) / recs.length, pm = (+plan.sippDraw || 0) / 12, dd = avg - pm;
-  return '<tr><td>Year ' + y + ' <span class="hint">(' + recs.length + ' mo; lived before the plan was locked)</span></td><td>' + gbp(Math.round(pm)) + '/mo</td><td>' + gbp(Math.round(avg)) + '/mo <span class="hint">(' + (dd >= 0 ? '+' : '−') + gbp(Math.round(Math.abs(dd))) + ')</span></td><td>—</td><td>—</td><td>—</td></tr>';
+export function livedYearRowHtml(y, recs, plan, gbp, planMonth = null) {
+  void plan;
+  const avg = recs.reduce((t, h) => t + (h.sipp || 0), 0) / recs.length;
+  const pm = planMonth && planMonth.records && Number.isFinite(+planMonth.monthly) ? +planMonth.monthly : null;
+  if (pm == null) {
+    return '<tr><td>Year ' + y + ' <span class="hint">(' + recs.length + ' mo; lived before this plan was locked, so this plan sets out no figure for it)</span></td><td>—</td><td>' + gbp(Math.round(avg)) + '/mo</td><td>—</td><td>—</td><td>—</td></tr>';
+  }
+  const dd = avg - pm;
+  return '<tr><td>Year ' + y + ' <span class="hint">(' + recs.length + ' mo; lived before this plan was locked: the plan\'s month its records were worked out on)</span></td><td>' + gbp(Math.round(pm)) + '/mo</td><td>' + gbp(Math.round(avg)) + '/mo <span class="hint">(' + (dd >= 0 || Math.round(Math.abs(dd)) === 0 ? '+' : '−') + gbp(Math.round(Math.abs(dd))) + ')</span></td><td>—</td><td>—</td><td>—</td></tr>';
 }
 
 /**
@@ -263,7 +272,7 @@ export function ladderMonthsOf(scenario, byYear, { now = null } = {}) {
  * yardstick's draw.
  */
 export function yearRowHtml(y, recs, plan, tyCfg, firstSetUpYear, gbp, planMonth = null) {
-  if (plan.lived) return livedYearRowHtml(y, recs, plan, gbp);
+  if (plan.lived) return livedYearRowHtml(y, recs, plan, gbp, planMonth);
   const partialMonths = (y === firstSetUpYear && tyCfg && tyCfg.remainingMonths > 0 && tyCfg.remainingMonths < 12) ? tyCfg.remainingMonths : 0;
   const partialPlannedTax = partialMonths ? ((tyCfg.expectedMonthly?.sipp?.tax || 0) + (tyCfg.expectedMonthly?.other?.tax || 0) + (tyCfg.expectedMonthly?.statePension?.tax || 0)) * partialMonths : 0;
   const actAvgSipp = recs.reduce((t, h) => t + (h.sipp || 0), 0) / recs.length;

@@ -388,7 +388,8 @@ export const LATER_DRAFT_WRITES = Object.freeze([...LATER_DRAFT_STRESS_WRITES(),
 export const LOCK_FLAG_WRITES = Object.freeze([
   'decisionTool.settings.locked',
   'decisionTool.settings.lockedAt',
-  'decisionTool.settings.lockedBy'
+  'decisionTool.settings.lockedBy',
+  'decisionTool.settings.stepsPricesYear'
 ]);
 
 /**
@@ -1038,6 +1039,6 @@ export const PLANS_WRITES = Object.freeze(['planDetails.name', 'isActive']);
  * close allowance: once, both together) and — on a plan that was not locked — the lock's flags and where its pots stood; on
  * the partner's plan, when the person says so, its link and the budget it reads.
  */
-export const CLOSE_WRITES = Object.freeze(['closedAt', 'nextPlanId', 'decisionTool.settings.locked', 'decisionTool.settings.lockedAt', 'decisionTool.settings.lockedBy', 'decisionTool.settings.lockedPosition', 'household.partnerScenarioId', 'budgetTool.sharedFrom']);
+export const CLOSE_WRITES = Object.freeze(['closedAt', 'nextPlanId', 'decisionTool.settings.locked', 'decisionTool.settings.lockedAt', 'decisionTool.settings.lockedBy', 'decisionTool.settings.lockedPosition', 'decisionTool.settings.stepsPricesYear', 'household.partnerScenarioId', 'budgetTool.sharedFrom']);
 
 export const ALL_WRITES = Object.freeze([...new Set([...ABOUT_WRITES, ...INCOME_WRITES, ...SPEND_WRITES, ...POTS_WRITES, ...LASTS_WRITES, ...LOCK_WRITES, ...UNLOCK_WRITES, ...DOCUMENT_WRITES, ...WAY_WRITES, ...MIX_WRITES, ...HOUSEHOLD_WRITES, ...HOLD_WRITES.filter((k) => !BOOKKEEPING_WRITES.includes(k)), ...MOVE_WRITES.filter((k) => !BOOKKEEPING_WRITES.includes(k)), ...AMEND_WRITES.filter((k) => !BOOKKEEPING_WRITES.includes(k)), ...BUDGET_WRITES.filter((k) => !BOOKKEEPING_WRITES.includes(k)), ...SAVING_WRITES.filter((k) => !BOOKKEEPING_WRITES.includes(k)), ...CHECKIN_WRITES.filter((k) => !BOOKKEEPING_WRITES.includes(k)), ...MONTH_WRITES.filter((k) => !BOOKKEEPING_WRITES.includes(k)), ...PLANS_WRITES, ...LATER_DRAFT_WRITES, ...CLOSE_WRITES, ...PHASE_WRITES.filter((k) => !BOOKKEEPING_WRITES.includes(k)), ...TASK_WRITES, ...RECORD_WRITES.filter((k) => !BOOKKEEPING_WRITES.includes(k)), ...AGREE_WRITES.filter((k) => !BOOKKEEPING_WRITES.includes(k)), ...BOOKKEEPING_WRITES])]);

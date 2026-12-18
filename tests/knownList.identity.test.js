@@ -57,7 +57,9 @@ const MOVES = {
   life: (f) => f.spPaid,
   anyway: (f) => f.spPaid,
   // (3) a ladder locked before the step was read as taken: its sentence beside the plan's month
-  take: (f) => f.apart
+  take: (f) => f.apart || f.stepsPrices,
+  // (the steps' prices year) the two unlocked plans whose first tax year is behind the day (tests/helpers/stepsPricesMoves.js):
+  // the Review's "What you can take out" sums are this tax year's, no longer raised by the 4% assumed for 2025/26
 };
 
 function factsOf(plan) {
@@ -99,7 +101,7 @@ describe('the known list: every other reading of every made-up plan as before', 
       let f = null;
       for (const k of Object.keys(MOVES)) {
         if (digest(now[k]) === was[k]) continue;
-        f = f || factsOf(x.plan);
+        f = f || { ...factsOf(x.plan), stepsPrices: STEPS_PRICES_PLANS.includes(x.name) };
         (MOVES[k](f) ? moved : wrong).push(x.name + ': ' + k);
       }
     }
@@ -153,6 +155,7 @@ import { restOfYearOf, planMonthOfYear } from '../src/reading/planMonth.js';
 const ladderRestOfYear = (pl, ty) => restOfYearOf(planMonthOfYear(pl, ty));
 const ladderRestOfYearOf = (plan) => ladderRestOfYear(plan, thisTY);
 import { whereAmIInputs } from '../src/services/PlanReading.js';
+import { STEPS_PRICES_PLANS } from './helpers/stepsPricesMoves.js';
 const monthsUnrecorded = (plan) => { const lp = whereAmIInputs(plan, { now: NOW }).ladderPos; return !!lp && Math.round(lp.leftEach) !== Math.round(lp.monthly); };
 
 describe('the follow-up: every other reading of every made-up plan as before', () => {

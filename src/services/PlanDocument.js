@@ -10,7 +10,7 @@
  *
  * Pure module: no DOM, no storage.
  */
-import { deriveTiming, describeTiming, taxYearLabel, taxYearKey, planYearOf, taxYearStartOf, monthsUntilMonth } from './PlanTiming.js';
+import { deriveTiming, describeTiming, taxYearLabel, taxYearKey, planYearOf, taxYearStartOf, monthsUntilMonth, pricesMonthOf } from './PlanTiming.js';
 import { cleanSteps, amountAtAge, scheduleFromSteps } from './IncomeSchedule.js';
 import { spPlanYearsOf } from './StatePensionStart.js';
 import { incomeLayersRows } from '../ui/incomeLayersGraphic.js';
@@ -483,11 +483,16 @@ const monthsIntoTaxYear = (at) => (at.m + 8) % 12;
  * @param {object} taxYears  the Decision tool's tax-year set-ups ({ 'YY/YY': { cpi } }), or null
  * @returns {{ factor, assumed, years: [{ taxYear, cpi, entered, share }] }}
  */
-/** The month ('YYYY-MM') the plan's figures are in: the lock's month for a document locked in a later plan year, else April of its first tax year; null when unknown. */
+/**
+ * The month ('YYYY-MM') the plan's figures are in, as its document holds them: the lock's month for a document locked in a later
+ * plan year, else April of its first tax year; null when unknown. The one label (PlanTiming.pricesMonthOf), from the document.
+ */
 export function pricesMonthKeyOf(doc) {
-  if (doc && doc.pots && +doc.pots.asOfPlanYear > 0 && doc.lockedAt && /^\d{4}-\d{2}/.test(String(doc.lockedAt))) return String(doc.lockedAt).slice(0, 7);
   const fty = +(doc && doc.timing && doc.timing.firstTaxYear);
-  return Number.isFinite(fty) && fty > 2000 ? fty + '-04' : null;
+  if (!(Number.isFinite(fty) && fty > 2000)) return null;
+  const asOf = doc && doc.pots && +doc.pots.asOfPlanYear > 0 ? Math.round(+doc.pots.asOfPlanYear) : 0;
+  if (asOf > 0 && doc.lockedAt && /^\d{4}-\d{2}/.test(String(doc.lockedAt))) return String(doc.lockedAt).slice(0, 7);
+  return pricesMonthOf(fty, fty, null);
 }
 
 export function pricesSinceStart(doc, at, taxYears = null) {

@@ -29,6 +29,7 @@ import { toldAsBefore } from './helpers/toldAsBefore.js';
 // (7.36.0) the sentences that now tell where they asked, and the Review's line on what its step counts, put back as they were
 const readingsOf = async (plan, now) => toldAsBefore(await readingsNow(plan, now));
 import { patPlan, patWithoutList, PAT_OPEN } from './helpers/patHeld.js';
+import { STEPS_PRICES_PLANS } from './helpers/stepsPricesMoves.js';
 
 const NOW = new Date(2026, 11, 11, 12, 0, 0);
 const read = (f) => JSON.parse(readFileSync(f, 'utf8'));
@@ -108,6 +109,8 @@ if (process.env.UPDATE_HELD_LIST_BEFORE === '1') {
             expect(R.ladder).not.toMatch(/Cash set aside/);
             continue;
           }
+          // (the steps' prices year) the two unlocked plans whose first tax year is behind the day: their Review, as named there
+          if (k === 'review' && now[k] !== b[k] && STEPS_PRICES_PLANS.includes(c.name) && R.review.includes('at April 2026 prices')) continue;
           if (k === 'review' && now[k] !== b[k] && (R.review.includes(SPARE + ' (') || R.review.includes('as bonds outside it: money that can be spent now') || aheadOf(c.plan, c.now))) continue;   // named above
           // (fix/held-read) a plan whose newest record was made paid ahead: the months of this tax year its pots still pay are
           // counted from that record's month, so every reading of the test from today may move (tests/heldRead.identity.slow.test.js)

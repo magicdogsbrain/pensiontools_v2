@@ -4278,7 +4278,7 @@
     // State Pension date validation (guards against entering a date of birth)
     import { validateStatePensionDate } from './src/utils/StatePensionUtils.js';
     import { spPlanYearsOf, spYearlyOf, spAgeSaidOf } from './src/services/StatePensionStart.js'; import { withSpAgeSaid } from './src/strategies/incomeAnyway.js'; import { taxKeyYear, compareTaxKeys } from './src/utils/DateUtils.js';   // (F1d) the State Pension's one reader; tax-year keys read by their year
-    import { ladderPosition, taxYearOf, borrowedFloorStatus, documentLadder, ladderForDisplay, firstRungOf, ladderMonthAdvice, ladderCheckWords, startsOnOf, setUpAgainstPlanWords } from './src/services/LadderPosition.js'; import { TAKEN_LABELS } from './src/reading/takenThisYear.js';
+    import { ladderPosition, taxYearOf, borrowedFloorStatus, documentLadder, ladderForDisplay, firstRungOf, ladderMonthAdvice, ladderCheckWords, startsOnOf, setUpAgainstPlanWords } from './src/services/LadderPosition.js'; import { planPricesOf } from './src/reading/planPrices.js'; import { TAKEN_LABELS } from './src/reading/takenThisYear.js';
     import { workStoppedOf, deriveTiming, migrateTiming, describeTiming, taxYearLabel, planYearOf, taxYearStartOf, decisionAnchorYear, staleDraft, staleDraftMessage, startYearChoices, stoppedWorkOf, taxYearOfMonth } from './src/services/PlanTiming.js';
     import { recordMovesOf, RECORD_MOVE_WORDS } from './src/services/PlanRuleWords.js';   // History: what the plan's rule did, as the live month reads it (step F5)
     import { installStopMonth, stopMonthFromForm, paintStopMonth, wizardSettingsOf, partnerPlanSettingsOf, WIZARD_END_AGE, recordBeforeStart, recordYearLabel as recordYearLabelFor, recordSourceWords, yearRowHtml, afterPlanRowHtml, ladderMonthsOf, firstSetUpPlanYear, potsDayOf, planVsActualWords } from './src/ui/planStartUi.js';   // when the plan's income starts (6.51.0)
@@ -8114,7 +8114,7 @@
         if (st.id === 'full-il-gilt' || st.id === 'gilt-rotation' || st.id === 'floor-the-schedule') {
           const lead = await takeLeadFor(settings).catch(() => null); try { fillTakeBox(lead); } catch (e) { /* the form is not on this tab */ }   // (the form and what you take) what is taken, said first; the box filled
           const lp = await ladderPositionForPlan(settings, null, lead ? { lead } : undefined);
-          let why = ''; try { const tys = await getAllTaxYearsAsync(); const k = lp ? String(lp.taxYear % 100).padStart(2, '0') + '/' + String((lp.taxYear + 1) % 100).padStart(2, '0') : null; why = k && !(lead && lead.take) ? setUpAgainstPlanWords(lp, tys && tys[k], { planFirstTaxYear: firstTY }) : ''; } catch (e) { why = ''; } html = ladderDecisionCardHtml(lp, st.id, why, lead);   // (7.32.0) the year as set up, when it takes another amount a month than the plan pays: why, in one sentence
+          let why = ''; try { const tys = await getAllTaxYearsAsync(); const k = lp ? String(lp.taxYear % 100).padStart(2, '0') + '/' + String((lp.taxYear + 1) % 100).padStart(2, '0') : null; let pp = null; try { pp = planPricesOf(await getActiveScenarioAsync()); } catch (e) { pp = null; } why = k && !(lead && lead.take) ? setUpAgainstPlanWords(lp, tys && tys[k], { planFirstTaxYear: firstTY, prices: pp }) : ''; } catch (e) { why = ''; } html = ladderDecisionCardHtml(lp, st.id, why, lead);   // (7.32.0) the year as set up, when it takes another amount a month than the plan pays: why, in one sentence
         }
         if (st.id === 'floor-and-flex') {
           const ess = params.essentialsAnnual || 0;

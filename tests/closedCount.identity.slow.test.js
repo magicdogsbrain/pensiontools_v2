@@ -27,6 +27,7 @@ import { patPlan, patWithoutList, PAT_OPEN } from './helpers/patHeld.js';
 import { kimPlan, KIM_OPEN } from './helpers/kimHeld.js';
 import { joTakePlan, JO_TAKE_NOW } from './helpers/joTake.js';
 import { alexStopPlan, alexStopLocked, ALEX_STOP_OPEN } from './helpers/alexFromStop.js';
+import { STEPS_PRICES_MOVES } from './helpers/stepsPricesMoves.js';
 
 const NOW = new Date(2026, 11, 11, 12, 0, 0);
 const read = (f) => JSON.parse(readFileSync(f, 'utf8'));
@@ -80,6 +81,8 @@ const ALEX_STOP_MOVES = { stress: CLOSED, lead: CLOSED, fromHere: CLOSED + '; ' 
 const OPENS_MONTH = 'the plan first takes from the pension in September 2031, the month of his 57th birthday, not April 2032: the sentence names the month';
 const PAID_MOVES = { opening: OPENS_MONTH, review: OPENS_MONTH + '; seven months more from the pension and seven fewer from the ISA: the left at the end and the careful level\'s share move', fromHere: 'the left at the end moves (seven months more from the pension, seven fewer from the ISA)' };
 export const MOVES = Object.freeze({
+  // (the steps' prices year) the two unlocked plans whose first tax year is behind the day: their Review alone moves
+  ...STEPS_PRICES_MOVES,
   'alex from the stop, every closed year paid': PAID_MOVES,
   'alex from the stop': ALEX_STOP_MOVES,
   'alex from the stop, locked': ALEX_STOP_MOVES,

@@ -12,7 +12,7 @@ import { assumedStatePensionWords } from '../plannerWords.js';
 import { ukDate } from '../ukDates.js';
 import { pctText as pctShare } from '../../services/OneAnswer.js';
 import { takenSentence, sentenceText } from '../../services/YearPlan.js';
-import { definitionOf, guaranteeSaid, timingWords, rotationRuleOf, testedNotPriced } from '../../services/PlanDocument.js';
+import { definitionOf, guaranteeSaid, timingWords, rotationRuleOf, testedNotPriced, pricesMonthKeyOf } from '../../services/PlanDocument.js';
 import { successLineHtml } from '../oneAnswerView.js';
 import { POTS } from '../../v7/copy/pots.js';
 import { STRESS } from '../../v7/copy/stressPanel.js';
@@ -23,6 +23,7 @@ import { markFact, markWithin, asRecord } from '../../reading/mark.js';
 import { pensionFromWords } from '../../reading/money.js';
 import { potsFromWords } from '../../reading/potsFrom.js';
 import { LABELS } from '../../reading/labels.js';
+import { stepBeforeTaxWhyWords } from '../../reading/access.js';
 import { yearTakenOf } from '../../reading/income.js';
 import { monthsOf } from '../../services/PaidYear.js';
 import { potsAsOfWords, startedAtLock, pricedWholeFirstYear } from '../../reading/drawingToday.js';
@@ -250,10 +251,16 @@ export function planDocumentHtml(doc, r = {}) {
     // reading) says the step as it was locked, labelled so
     const read = Array.isArray(r.steps) && r.steps.length === d.steps.length ? r.steps : null;
     const B = LABELS[FACT.STEP_BEFORE_TAX], M = LABELS[FACT.STEP_MONTH_AFTER_TAX];
-    tl += '<div class="section-title" style="font-size:13px;margin-top:10px;">Income steps (today\'s money)</div>'
+    // the steps' prices, named as every page names them (PlanDocument.pricesMonthKeyOf: the steps' prices year), so the label
+    // and the figures beside it agree
+    const pm = pricesMonthKeyOf(d);
+    tl += '<div class="section-title" style="font-size:13px;margin-top:10px;">Income steps (' + (pm ? 'at ' + esc(monthYearWords(pm)) + ' prices' : 'today\'s money') + ')</div>'
       + (read
         ? table(['From age', 'Tax year', B.label + ', ' + B.basis, M.label + ', ' + M.basis, 'Then'], d.steps.map((s, i) => [esc(String(s.fromAge)), esc(s.taxYear || ''), markFact('income.step.' + i + '.beforeTax', money(read[i].beforeTax)), markFact('income.step.' + i + '.monthAfterTax', money(read[i].monthAfterTax)), esc(s.slope || '')]))
         : table(['From age', 'Tax year', 'As locked, counted as if every pound were taxed', 'Then'], d.steps.map((s) => [esc(String(s.fromAge)), esc(s.taxYear || ''), money(s.amount) + ' a year', esc(s.slope || '')])));
+    // why a figure before tax can move while what reaches the bank does not (src/reading/access.js, said once, under the steps)
+    const why = read && +r.taxFreeShare > 0 ? stepBeforeTaxWhyWords('ufpls') : '';
+    if (why) tl += '<p class="hint" style="margin:4px 0 0;">' + esc(why) + '</p>';
   }
   if (d.timeline?.length) {
     const anyContract = d.timeline.some((x) => x.contract > 0), anyLump = d.timeline.some((x) => x.lumpIn?.length || x.lumpOut?.length), anyLumpUse = d.timeline.some((x) => x.lump > 0);

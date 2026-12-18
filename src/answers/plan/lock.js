@@ -30,7 +30,7 @@ import { isLockedSettings } from '../../services/LockedPlanGuard.js';
 import { isClosedPlan } from '../../services/PlanClosed.js';
 import { seedDecisionFromStress, planOfRecordFor, unlockPatchesOf, lockFitOf } from '../../services/PlanCommit.js';
 import { partYearOf } from '../../services/PaidYear.js';
-import { workStoppedOf } from '../../services/PlanTiming.js';
+import { workStoppedOf, decisionAnchorYear, stepsPricesYearToWrite } from '../../services/PlanTiming.js';
 import { seedSettingsOf } from '../../services/HeldToday.js';
 import { DECISION_SEED_KEYS, LOCK_WRITES, UNLOCK_WRITES, DOCUMENT_WRITES, BOOKKEEPING_WRITES, LATER_DRAFT_WRITES, LOCK_AS_READ_WRITES, LOCK_POTS_KEYS } from './schema.js';
 import { isChargesPct } from '../../services/Charges.js';
@@ -138,6 +138,18 @@ export function lockPatch(plan, { now, run, entries = [] }) {
   // 4. the plan document (its journey is the plan's as it stands: the planner reads it before the stage moves)
   patch.planDocument = documentFor(plan, { now, run, entries, lockedAt, lockedBy: LOCKED_BY });
   previous.planDocument = copy(plan.planDocument);
+  // 4b. the steps' prices year (PlanTiming.stepsPricesYearOf): the lock's tax year when it is later than the plan's first, else
+  // null; written with every lock that has a year or replaces one, so a plan locked again never keeps an earlier lock's year
+  // (a plan locked in its first tax year or before, with none stored, is written nothing: it reads as it always did). The first tax year
+  // is the one locked (the document's: a draft read from an earlier start is locked as it reads, 1b)
+  {
+    const fty = +(patch.planDocument && patch.planDocument.timing && patch.planDocument.timing.firstTaxYear) || decisionAnchorYear({ ...ds, ...seeded }, plan.decisionTool && plan.decisionTool.taxYears, null, ss, now);
+    const year = stepsPricesYearToWrite(fty, now);
+    if (year != null || ds.stepsPricesYear != null) {
+      patch['decisionTool.settings.stepsPricesYear'] = year;
+      previous['decisionTool.settings.stepsPricesYear'] = copy(ds.stepsPricesYear);
+    }
+  }
   // 5. the journey: the stage the lock causes, dated (index.html refreshLifeStage after the lock)
   const after = applyPatch(plan, { ...patch, ...later });
   const journey = Array.isArray(plan.journey) ? plan.journey : [];

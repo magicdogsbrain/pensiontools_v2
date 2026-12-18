@@ -42,7 +42,7 @@
  * Pure: no storage, no DOM, no clock of its own (`now` comes in).
  */
 import { typedHeldOf } from './HeldToday.js';
-import { deriveTiming, taxYearOfMonth, monthKeyOf, ageOnDate, retirementMonth, projectedPotAtRetirement } from './PlanTiming.js';
+import { deriveTiming, taxYearOfMonth, monthKeyOf, ageOnDate, retirementMonth, projectedPotAtRetirement, decisionAnchorYear, stepsPricesYearToWrite } from './PlanTiming.js';
 import { copyOf, hasRecords } from './PlanCopy.js';
 import { reAnchorCopy, moveAnchorOf } from './PlanMove.js';
 import { settingsAsSeenFromToday, withoutPotsAsOf, lockPositionOf } from './PlanFromToday.js';
@@ -334,7 +334,7 @@ function workingSettings(data, w, given, { month, now }) {
 }
 
 /** The Decision copy's lock record and the position a lock recorded: a new plan has never been locked. */
-const LOCK_RECORD = ['locked', 'lockedAt', 'lockedBy', 'unlockedAt', 'unlockCount', 'lockedPosition'];
+const LOCK_RECORD = ['locked', 'lockedAt', 'lockedBy', 'unlockedAt', 'unlockCount', 'lockedPosition', 'stepsPricesYear'];
 
 /**
  * The new plan, ready to create (no id, no stamps): the module note, step 1.
@@ -424,6 +424,10 @@ export function closeWrite(plan, { month, nextPlanId, now, reason = 'plan' }) {
     out['decisionTool.settings.lockedAt'] = now.toISOString();
     out['decisionTool.settings.lockedBy'] = reason === 'working' ? 'closed when going back to work' : 'closed when moving to a new plan';
     out['decisionTool.settings.lockedPosition'] = position;
+    // the steps' prices year (PlanTiming.stepsPricesYearOf): the close's tax year, the one the plan read in while unlocked
+    let year = null;
+    try { year = stepsPricesYearToWrite(decisionAnchorYear(settingsOf(plan, 'decision'), plan.decisionTool && plan.decisionTool.taxYears, null, effectiveStressSettings(plan, { now }), now), now); } catch (e) { year = null; }
+    if (year != null || settingsOf(plan, 'decision').stepsPricesYear != null) out['decisionTool.settings.stepsPricesYear'] = year;
   }
   return out;
 }

@@ -37,6 +37,7 @@ import { isChargesPct, chargesPctOf } from './Charges.js';
 import { DEFAULT_ISA_GROWTH, isIsaGrowth } from './IsaGrowth.js';
 import { CLOSE_KEYS, SUCCESSOR_KEYS } from './PlanClosed.js';
 import { phasesForCopy } from './Phases.js';
+import { decisionAnchorYear, stepsPricesYearOf } from './PlanTiming.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const isLocked = (plan) => !!(plan && plan.decisionTool && plan.decisionTool.settings && plan.decisionTool.settings.locked);
@@ -76,7 +77,16 @@ export function copyOf(source, name, { carryHistory = true, now } = {}) {
   if (isObj(data.decisionTool)) {
     data.decisionTool = { ...data.decisionTool };
     data.decisionTool.settings = { ...(isObj(data.decisionTool.settings) ? data.decisionTool.settings : {}), locked: false };
-    delete data.decisionTool.settings.lockedAt; delete data.decisionTool.settings.lockedBy;
+    // the steps' prices year the copy's steps are in (PlanTiming.stepsPricesYearOf): the original's, read before its lock is
+    // taken off, so a copy locked anew with records says its steps in the prices they were written in
+    let pricesYear = null;
+    try {
+      const ods = isObj(source && source.decisionTool && source.decisionTool.settings) ? source.decisionTool.settings : {};
+      const fty = decisionAnchorYear(ods, source.decisionTool && source.decisionTool.taxYears, null, source.stressTool && source.stressTool.settings, now);
+      const y = stepsPricesYearOf(ods, fty, now);
+      pricesYear = y != null && y > fty ? y : null;
+    } catch (e) { pricesYear = null; }
+    delete data.decisionTool.settings.lockedAt; delete data.decisionTool.settings.lockedBy; delete data.decisionTool.settings.stepsPricesYear;
     delete data.decisionTool.planOfRecord; delete data.decisionTool.planOfRecordArchive;
     delete data.planDocument; delete data.planDocumentArchive;
     if (!carryHistory) data.decisionTool.history = [];
@@ -84,6 +94,7 @@ export function copyOf(source, name, { carryHistory = true, now } = {}) {
       data.decisionTool.settings.locked = true;
       data.decisionTool.settings.lockedAt = now.toISOString();
       data.decisionTool.settings.lockedBy = 'copied with records';
+      if (pricesYear != null) data.decisionTool.settings.stepsPricesYear = pricesYear;
     }
   }
   // the log of changes to the way of drawing and the mix (7.19.0, WayChange.js) belongs to the records it was made against:

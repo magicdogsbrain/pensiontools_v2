@@ -277,7 +277,11 @@ describe('reads only: nothing new is written to any plan', () => {
     // estatePatches), written only by "Keep these figures" or "Clear the figures kept", never a plan's income.
     // 7.25.0 adds one, on purpose: what is held, by class, dated (heldNow, hold.js holdPatch), written with the record each time it
     // changes, beside the list, never in a settings map. Opening a plan still writes nothing (below).
-    expect(ALL_WRITES.length).toBe(158);
+    // The release after 7.39.0 adds one, on purpose: the tax year whose prices a plan's steps are in (decisionTool.settings.stepsPricesYear,
+    // PlanTiming.stepsPricesYearOf), written only by a lock made after the plan's first tax year, beside the lock's flags.
+    // Opening a plan still writes nothing (below).
+    expect(ALL_WRITES.length).toBe(159);
+    expect(ALL_WRITES).toContain('decisionTool.settings.stepsPricesYear');
     expect(ALL_WRITES).toContain('heldNow');
     expect(ALL_WRITES).toContain('household.need');
     expect(ALL_WRITES).toContain('household.estate');
@@ -285,7 +289,7 @@ describe('reads only: nothing new is written to any plan', () => {
     expect(ALL_WRITES).toContain('stressTool.settings.legacyFirstTaxYear');
     expect(ALL_WRITES).toContain('planAmendments');
     for (const k of ['decisionTool.settings.spendingMigratedFrom', 'decisionTool.settings.dbStartYear', 'decisionTool.settings.strategyState', 'decisionTool.settings.extraIncomes', 'decisionTool.settings.extraWithdrawals', 'strategy.params']) expect(ALL_WRITES).not.toContain(k);
-    expect(createHash('sha256').update(JSON.stringify(ALL_WRITES)).digest('hex')).toBe('f3d8dfb001a99a68bba81573cda9e4df5a94d2623cb526b57fbac6f3b39d5349');
+    expect(createHash('sha256').update(JSON.stringify(ALL_WRITES)).digest('hex')).toBe('7b6499b6fe6adedf08a60ebcac672ca8708f821a4ea8dcd7fc4057acae6b9e7a');
   });
   /** The one write file with a fake firestore that records every call, on an account's plans. */
   // 7.10.0: "Not now" is a write of its own now (stored on the plan, below), so the browse no longer presses it

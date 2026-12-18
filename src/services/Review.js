@@ -241,7 +241,7 @@ function paysOf(plan, ctx, { steps, ageNow, planAge, history, phase, firstTaxYea
     started, fromAge: num(cur.fromAge), stored: num(cur.stored), monthAfterTax: num(cur.monthAfterTax), yearBeforeTax: num(cur.beforeTax),
     taxYear: ty ? ty.year : null, setUp: ty && ty.setUp ? { perMonth: Math.round(ty.setUp.perMonth), from: ty.setUp.from, payments: ty.setUp.payments, ...(ty.setUp.pension != null ? { pension: Math.round(ty.setUp.pension) } : {}), ...(ty.setUp.after != null ? { after: Math.round(ty.setUp.after) } : {}) } : null,
     record, bands: steps.bands || null,
-    year: started && phase === 'drawing' ? safe(() => yearMoneyOf(plan, ty, { stored: num(cur.stored), bands: steps.bands || null, firstTaxYear }), null) : null,
+    year: started && phase === 'drawing' ? safe(() => yearMoneyOf(plan, ty, { stored: num(cur.stored), bands: steps.bands || null, firstTaxYear, now: ctx && ctx.now }), null) : null,
     // (F1) this tax year set up on the person's own figure: what they take and what the plan sets out, never one called the other
     own: started && phase === 'drawing' ? safe(() => ownYearOf(ty, { bands: steps.bands || null, plan }), null) : null,
     // (F1b) a ladder locked to pay this tax year at a figure other than its income step takes: the one sentence every page
@@ -278,7 +278,7 @@ function ownYearOf(ty, { bands, plan }) {
  * for each tax year since the first (the plan's assumption where none was entered), on the plan's own bands.
  * @returns {{ label, perMonth (before tax, a month), stored (a year, as the engines keep it), bands, setUp: boolean, payments, from }|null}
  */
-function yearMoneyOf(plan, ty, { stored, bands, firstTaxYear }) {
+function yearMoneyOf(plan, ty, { stored, bands, firstTaxYear, now = null }) {
   if (!ty) return null;
   const cfg = plan && plan.decisionTool && isObj(plan.decisionTool.taxYears) ? plan.decisionTool.taxYears[ty.key] : null;
   if (ty.setUp && num(ty.setUp.stored) > 0) {
@@ -289,21 +289,21 @@ function yearMoneyOf(plan, ty, { stored, bands, firstTaxYear }) {
   }
   if (stored == null || !bands || firstTaxYear == null) return null;
   const start = parseInt(String(ty.year).slice(0, 4), 10);
-  const factor = pricesSinceFirstYearOf(plan, { taxYear: start, firstTaxYear });
+  const factor = pricesSinceFirstYearOf(plan, { taxYear: start, firstTaxYear, now });
   return { label: ty.year, perMonth: stored * factor / 12, stored: stored * factor, bands, setUp: false, payments: 12, from: null };
 }
 
 /**
  * (7.30.0, lifted from yearMoneyOf) How much prices have risen from the prices the plan's figures are in to tax year
  * `taxYear`. (F1b) The one reader of it (src/reading/planPrices.js pricesForTaxYear): the plan's figures are in the prices of
- * April of its first tax year, or of the month it was locked when it was locked in a later plan year (its plan document
- * says so: "at <month> prices"), and a tax year's payments in that tax year's prices, the chain the Decision tool compounds.
- * A sum in this tax year's money divided by this is in the plan's money. 1 for the first year itself; null when either
- * year is not known.
+ * the steps' prices year (PlanTiming.stepsPricesYearOf: the tax year a locked plan was locked in, or its first when it starts
+ * later; an unlocked plan's current tax year), and a tax year's payments in that tax year's prices, the chain the Decision
+ * tool compounds (PlanTiming.priceRiseBetween). A sum in this tax year's money divided by this is in the plan's money. 1 for
+ * the steps' prices year itself and before; null when either year is not known. `now`: the day (an unlocked plan's year).
  */
-export function pricesSinceFirstYearOf(plan, { taxYear, firstTaxYear } = {}) {
+export function pricesSinceFirstYearOf(plan, { taxYear, firstTaxYear, now = null } = {}) {
   if (!Number.isFinite(+taxYear) || !Number.isFinite(+firstTaxYear) || taxYear == null || firstTaxYear == null) return null;
-  return pricesForTaxYear(plan, +taxYear, { firstTaxYear: +firstTaxYear });
+  return pricesForTaxYear(plan, +taxYear, { firstTaxYear: +firstTaxYear, now });
 }
 
 /**
@@ -586,7 +586,7 @@ export function reviewBaseOf(plan, ctx, { settings = null, saver = null, strateg
     ageNow, endAge, firstTaxYear: timing ? num(timing.firstTaxYear) : null,
     firstTaxYearLabel: timing && num(timing.firstTaxYear) != null ? taxYearLabel(num(timing.firstTaxYear)) : null,
     // (F1b) the prices the plan's figures are in, in the words every page says them (src/reading/planPrices.js)
-    pricesWords: safe(() => { const pp = planPricesOf(plan, { firstTaxYear: timing ? num(timing.firstTaxYear) : null }); return pp ? pp.words : null; }, null),
+    pricesWords: safe(() => { const pp = planPricesOf(plan, { firstTaxYear: timing ? num(timing.firstTaxYear) : null, now }); return pp ? pp.words : null; }, null),
     hasRecords: history.length > 0,
     figures, band, taken,
     // (F2) what goes in this year, from the one reader the Saving and Moving tabs read (src/reading/payInNow.js): the figure the

@@ -29,6 +29,7 @@ import { saveTaxYearConfig, getTaxYearConfigAsync } from '../../storage/Decision
 import { lockPlanIfNeeded } from '../../services/PlanLock.js';
 import { takenBeforeTax, targetOfTaken } from '../../services/BeforeTax.js';
 import { MONTH } from '../../v7/copy/month.js';
+import { scheduleLeadKeyOf } from '../../services/TaxYearSetUp.js';
 import { yearWords } from '../../services/MonthFill.js';
 
 /** A copy line with its slots filled ('{year}'), as the simple view's fill does. */
@@ -191,7 +192,7 @@ function renderThisYear() {
 
       <div class="wizard-info-box" id="salaryInfoBox">
         ${fromSchedule
-          ? `<p><strong>${esc(fill(wizardContext.planYear > 0 ? MONTH.setUp.suggestion.scheduleLeadPrices : MONTH.setUp.suggestion.scheduleLead, { year: yearWords(wizardContext.taxYear) }))}:</strong></p>`
+          ? `<p><strong>${esc(fill(MONTH.setUp.suggestion[scheduleLeadKeyOf(wizardContext)], { year: yearWords(wizardContext.taxYear), since: wizardContext.pricesSince || '' }))}:</strong></p>`
           : ''}
         ${fromSchedule
           ? `<span id="cpiDisplay" hidden>${cpiPercent}</span><span id="netUpliftDisplay" hidden>${netUpliftPct}</span>`

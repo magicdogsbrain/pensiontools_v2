@@ -47,6 +47,7 @@ import { heldTodayOf } from '../src/services/HeldToday.js';
 import { potEntriesOf } from '../src/services/WhatsChanged.js';
 import { reviewBoxesOf } from '../src/answers/plan/review.js';
 import { closePotsOf } from '../src/services/PlanClose.js';
+import { STEPS_PRICES_PLANS, STEPS_PRICES_WHY } from './helpers/stepsPricesMoves.js';
 
 const NOW = new Date(2026, 11, 11, 12, 0, 0);
 const TODAY = '2026-12-11';
@@ -154,7 +155,9 @@ export const MOVES = Object.freeze({
   // moved by a later change of the same release (held to tests/knownList.identity.test.js): the Review's life line
   'walk households-a.json apart 0': { why: SP_PAID_WHY, readings: ['review'] },
   'walk households-a.json unmarried 0': { why: SP_PAID_WHY, readings: ['review'] },
-  'walk households-a.json single 0': { why: SP_PAID_WHY, readings: ['review'] }
+  'walk households-a.json single 0': { why: SP_PAID_WHY, readings: ['review'] },
+  // (the steps' prices year) the two unlocked plans whose first tax year is behind the day
+  ...Object.fromEntries(STEPS_PRICES_PLANS.map((n) => [n, { why: STEPS_PRICES_WHY, readings: ['review'] }]))
 });
 
 if (process.env.UPDATE_SLEEVE_BEFORE === '1') {

@@ -32,6 +32,7 @@ import { isaGrowthOf, cashProjectionRate } from './IsaGrowth.js';
 import { isaFundsDecide } from './IsaFunds.js';
 import { potScaleOf, sippTodayOf } from './PotsAtRetirement.js';
 import { INFLATION_DEFAULTS } from '../constants.js';
+import { DECISION_ASSUMED_CPI } from './InflationModel.js';
 import { planToAgeOf } from './AgeConvention.js';
 import { lastDayBeforeChange, accessAgeFromAgeBeforeChange, pensionOpensSentence } from './PensionAge.js';
 export { pensionOpensPieces, pensionOpensSentence } from './PensionAge.js';
@@ -61,6 +62,94 @@ export function taxYearKey(Y) { return String(Y % 100).padStart(2, '0') + '/' + 
  */
 export function yearOfTaxKey(key, near) {
   return taxKeyYear(key, near);
+}
+
+/**
+ * The steps' prices year: the ONE tax year whose prices a plan's income steps are in — and with them every figure of its
+ * settings the engines read as the money of the run's first year (other income, a final-salary pension, lump sums).
+ *  - Locked: the tax year of the lock, or the plan's first tax year when the plan starts later than the lock (a plan locked
+ *    before it starts reads as it always did). The lock writes it (`stepsPricesYear` in the Decision settings: the lock's tax
+ *    year when it is later than the plan's first, stepsPricesYearToWrite); with none stored it is read from the lock's own
+ *    date (`lockedAt`) by the same rule (a lock in the first tax year, or one made before it was written); a lock with
+ *    neither, from the plan's first tax year.
+ *  - Unlocked: the current tax year (`now`'s), or the plan's first tax year when that is later.
+ * A figure in the steps' prices is said in a later tax year's money by the rise in prices from this year to that one
+ * (priceRiseBetween). The plan's ages, which step is in force and the spending profile's fall by plan year count from the
+ * plan's first tax year, never from this year.
+ * @param {object} decisionSettings  { locked, lockedAt, stepsPricesYear } (the plan's Decision settings)
+ * @param {number} firstTaxYear  the plan's first tax year (decisionAnchorYear)
+ * @returns {number|null}  null when the first tax year is not known
+ */
+export function stepsPricesYearOf(decisionSettings, firstTaxYear, now = new Date()) {
+  const fty = Math.round(+firstTaxYear);
+  if (!(fty > 0)) return null;
+  const d = decisionSettings || {};
+  let at = null;
+  if (d.locked) {
+    const stored = d.stepsPricesYear != null && Number.isFinite(+d.stepsPricesYear) && +d.stepsPricesYear > 0 ? Math.round(+d.stepsPricesYear) : null;
+    at = stored != null ? stored : lockTaxYearOf(d.lockedAt);
+  } else {
+    const t = now instanceof Date ? now : new Date(now);
+    at = Number.isFinite(t.getTime()) ? taxYearStartOf(t) : null;
+  }
+  return at != null && at > fty ? at : fty;
+}
+
+/** The tax year a lock was made in (its stored date), or null when it has none that reads. */
+function lockTaxYearOf(lockedAt) {
+  if (!lockedAt) return null;
+  const d = new Date(lockedAt);
+  return Number.isFinite(d.getTime()) ? taxYearStartOf(d) : null;
+}
+
+/**
+ * What a lock made on `now` writes as the steps' prices year (stepsPricesYearOf): the lock's tax year when it is later than the
+ * plan's first, else null (a plan locked in its first tax year or before it starts reads its first tax year, as it always
+ * did, and has nothing written). A lock writes it whenever it is not null or a year is stored to replace, so a plan unlocked
+ * and locked again never keeps an earlier lock's year.
+ */
+export function stepsPricesYearToWrite(firstTaxYear, now = new Date()) {
+  const fty = Math.round(+firstTaxYear);
+  const Y = taxYearStartOf(now instanceof Date ? now : new Date(now));
+  return fty > 0 && Y > fty ? Y : null;
+}
+
+/**
+ * The rise in prices from tax year `fromYear`'s to tax year `toYear`'s: the ONE chain every raise of a plan's figure to a tax
+ * year's money goes through. Each tax year from `fromYear` to the one before `toYear` adds the price rise entered for it in
+ * the Decision tool's set-up (`taxYears['26/27'].cpi`), else the assumption (a blank or 0 reads as not entered). 1 for
+ * `toYear` at or before `fromYear`: a figure is never taken down to an earlier year's money.
+ * @param {object|null} taxYears  the Decision tool's tax years ({ '26/27': { cpi } })
+ * @param {number} [assumed]  the rise assumed for a year with none entered (the Decision tool's 4%)
+ * @returns {{ factor: number, years: { taxYear: string, cpi: number, entered: boolean }[] }}
+ */
+export function priceRiseBetween(fromYear, toYear, taxYears = null, assumed = DECISION_ASSUMED_CPI) {
+  const out = { factor: 1, years: [] };
+  const from = Math.round(+fromYear), to = Math.round(+toYear);
+  if (!Number.isFinite(from) || !Number.isFinite(to)) return out;
+  const T = taxYears && typeof taxYears === 'object' ? taxYears : {};
+  const a = +assumed > 0 ? +assumed : DECISION_ASSUMED_CPI;
+  for (let Y = from; Y < to; Y++) {
+    const key = taxYearKey(Y);
+    const entered = +(T[key] && T[key].cpi) || 0;
+    const cpi = entered || a;
+    out.factor *= 1 + cpi;
+    out.years.push({ taxYear: key, cpi, entered: !!entered });
+  }
+  return out;
+}
+
+/**
+ * The month a plan's figures are said to be in ("at March 2030 prices"): the month of the lock when the steps' prices year is
+ * a later tax year than the plan's first and the lock falls in it, else April of the steps' prices year. 'YYYY-MM', or null
+ * when the year is not known. The one label every page names the steps' prices by (PlanDocument.pricesMonthKeyOf,
+ * src/reading/planPrices.js planPricesOf).
+ */
+export function pricesMonthOf(firstTaxYear, pricesYear, lockedAt = null) {
+  const fty = Math.round(+firstTaxYear), Y = Math.round(+pricesYear);
+  if (!(Y > 2000)) return null;
+  if (Y > fty && lockedAt && /^\d{4}-\d{2}/.test(String(lockedAt)) && lockTaxYearOf(lockedAt) === Y) return String(lockedAt).slice(0, 7);
+  return Y + '-04';
 }
 
 /**

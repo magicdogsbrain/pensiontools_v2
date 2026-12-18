@@ -20,6 +20,11 @@
  *                                                         sets out £1,750 a month from your pension (£24,000 a year in all,
  *                                                         less £3,000 of other income)"): the card at the top of This period,
  *                                                         the ladder's month and the Review say these
+ *   setUpLeadOf(plan, taxYear, { today })              → { take, plan }: the same two sentences for the tax year a set-up is
+ *                                                         for (services/TaxYearSetUp.js; the set-up's first screen): what is
+ *                                                         taken and kept, where it covers that year, and the plan's own figure
+ *                                                         for that year from the one reader, so the set-up says what This
+ *                                                         period says
  *
  * Pure: no storage, no clock of its own (`today` is handed in).
  */
@@ -89,4 +94,17 @@ export function takeLeadWords(take) {
   const list = less.length > 1 ? less.slice(0, -1).join(', ') + ' and ' + less[less.length - 1] : less.join('');
   const why = less.length ? ' (' + pounds(P.all) + ' a year in all, less ' + list + ')' : '';
   return { take: what, plan: 'Your plan sets out ' + pounds(P.monthly) + ' a month from your pension' + why };
+}
+
+/**
+ * The set-up's lead for tax year `taxYear` (see the header): takeLeadWords on the plan's month for that year (planMonthOfYear) and
+ * what is taken and kept, where it is in force on `today` and covers that year. { take: null, plan: null } when neither is known.
+ */
+export function setUpLeadOf(plan, taxYear, { today = null } = {}) {
+  if (!plan || !Number.isFinite(+taxYear)) return { take: null, plan: null };
+  const Y = Math.round(+taxYear);
+  let P = null; try { P = planMonthOfYear(plan, Y, { now: today ? new Date(String(today).slice(0, 10) + 'T12:00:00') : null }); } catch { P = null; }
+  let kept = null; try { kept = takingNowOf(plan, { today }); } catch { kept = null; }
+  const K = kept && Number.isFinite(+kept.untilTaxYear) && Y <= +kept.untilTaxYear ? kept : null;
+  return takeLeadWords({ taxYear: Y, monthly: K ? num(K.monthly) : P ? P.monthly : 0, from: K ? 'kept' : 'plan', ...(P ? { planYear: P } : {}) });
 }

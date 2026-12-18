@@ -157,6 +157,23 @@ describe('the wizard on screen (jsdom)', () => {
       expect(box.querySelector('#wizSalary').value).toBe('28800');
     } finally { activePlan = null; }
   });
+  it('(the note list, B) the first screen says what is taken and kept and the plan’s month from the pension for the year, as This period does (made-up Jo)', async () => {
+    const { joTakePlan, JO_TAKE_NOW } = await import('./helpers/joTake.js');
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(JO_TAKE_NOW);
+    activePlan = joTakePlan();
+    try {
+      await initTaxYearWizard(box, '2026-12', () => {});
+      expect(box.querySelector('[data-setup-take]').textContent).toBe('You take £1,900 a month from your pension.');
+      expect(box.querySelector('[data-setup-plan-month]').textContent).toBe('Your plan sets out £1,750 a month from your pension (£24,000 a year in all, less £3,000 of other income).');
+      activePlan = joTakePlan({ kept: false });
+      await initTaxYearWizard(box, '2026-12', () => {});
+      expect(box.querySelector('[data-setup-take]')).toBeNull();
+      expect(box.querySelector('[data-setup-plan-month]').textContent).toBe('Your plan sets out £1,750 a month from your pension (£24,000 a year in all, less £3,000 of other income).');
+      activePlan = null;
+      await initTaxYearWizard(box, '2026-12', () => {});
+      expect(box.querySelector('[data-setup-plan-month]')).toBeNull();   // no plan open: as before
+    } finally { activePlan = null; vi.useRealTimers(); }
+  });
   it('Back from confirm returns to the top-up, and from there to the first screen with the answers kept', async () => {
     await initTaxYearWizard(box, '2026-09', () => {});
     box.querySelector('#wizIncomeToDate').value = '18000';

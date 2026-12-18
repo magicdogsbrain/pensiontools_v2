@@ -18,7 +18,7 @@ import {
 } from '../storage/DecisionRepository.js';
 import { getActiveStressSettings, getActiveScenarioAsync } from '../storage/ScenarioRepository.js';
 import { spSettingsOfPlan } from '../reading/setUpStatePension.js';
-import { takeOfYear } from '../reading/takeFromPension.js';
+import { takeOfYear, setUpLeadOf } from '../reading/takeFromPension.js';
 import { wizardDataFrom } from './TaxYearSetUp.js';
 
 export * from './TaxYearSetUp.js';
@@ -100,6 +100,9 @@ export async function getWizardData(selectedMonth) {
   // (7.32.0) what the person said they take (services/TakingNow.js), in force on the day: offered beside the plan's figure
   // (the form and what you take) what is taken, by the one reader (src/reading/takeFromPension.js takeOfYear): its kept take
   try { const t = takeOfYear({ plan, today: ctx.setUpOn }); ctx.takingNow = t && t.from === 'kept' ? t.kept : null; } catch { ctx.takingNow = null; }
+  // (the note list, B) what the plan sets out a month from the pension for the year set up, by the one reader, and what is taken
+  // and kept for it: the words This period says (src/reading/takeFromPension.js setUpLeadOf). Said only: nothing stored reads it
+  try { ctx.planLead = plan ? setUpLeadOf(plan, taxKeyYear(taxYear, parseMonth(selectedMonth).getFullYear()), { today: ctx.setUpOn }) : null; } catch { ctx.planLead = null; }
   const w = sp ? sp.spWeeklyAmount : sp === null ? 0 : +(stressSettings && stressSettings.spWeeklyAmount) || +(settings && settings.spWeeklyAmount) || 0;
   ctx.planSpYearly = sp !== undefined ? (w > 0 ? Math.round(w * 52) : 0) : +(settings && settings.statePension) > 0 ? +settings.statePension : w > 0 ? Math.round(w * 52) : 0;
   // (7.32.0) the ISA and ordinary investment account as last known (the latest record that says, else the plan's own

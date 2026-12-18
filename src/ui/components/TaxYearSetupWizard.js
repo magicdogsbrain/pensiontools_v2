@@ -201,6 +201,7 @@ function renderThisYear() {
             : `<p>With <span id="cpiDisplay">${cpiPercent}</span>% inflation, this year's income before tax would be:<span id="netUpliftDisplay" hidden>${netUpliftPct}</span></p>`}
         <p style="font-size: 24px; color: var(--primary); margin: 12px 0;">£<span id="suggestedSalaryDisplay">${Math.round(takenOf(suggestedSalary)).toLocaleString('en-GB')}</span></p>
         <p>a year, before tax</p>
+        ${planLeadHtml()}
       </div>
 
       <div class="wizard-step-desc" style="margin-top: 12px;">
@@ -262,6 +263,17 @@ function renderThisYear() {
       </div>
     </div>
   `;
+}
+
+/**
+ * (the note list, B) What is taken and kept for the year, and what the plan sets out a month from the pension for it with the
+ * year's income in all and the income that comes in anyway: the one reader's figures, in This period's words
+ * (src/reading/takeFromPension.js setUpLeadOf). Said only; nothing the set-up stores reads them.
+ */
+function planLeadHtml() {
+  const L = wizardContext && wizardContext.planLead;
+  if (!L || (!L.take && !L.plan)) return '';
+  return (L.take ? `<p data-setup-take="1" style="margin-top: 10px;">${esc(L.take)}.</p>` : '') + (L.plan ? `<p data-setup-plan-month="1" style="margin-top: ${L.take ? 4 : 10}px;">${esc(L.plan)}.</p>` : '');
 }
 
 /**

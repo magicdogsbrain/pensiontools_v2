@@ -44,6 +44,6 @@ describe('the count a Strategies page leads with', () => {
   it('the two pages say it, and keep no "Ran out in" of their own', () => {
     const html = readFileSync('index.html', 'utf8');
     expect(html).not.toMatch(/'<strong>Ran out in ' \+ pctText\(r\.ruin\.mc/);
-    expect(html.match(/strategyCountLeadHtml\(r, p, \{/g)).toHaveLength(2);
+    expect(html.match(/strategyCountLeadHtml\(r, p, \{/g)).toHaveLength(4);   // the two Strategies pages, and the Stress tester's Pots & Valves and Buckets cards
   });
 });

@@ -3,9 +3,10 @@
  *
  * Alex stopped work at 52 and draws on Pots & Valves: £330,000 in a pension (£230,000 in shares, £70,000 in bonds, £30,000 in
  * cash), £42,000 in an ISA, and an income of £22,400 a year before tax (£1,703 a month after tax on the 2026/27 bands), flat
- * to 96. The State Pension, £230 a week, starts at 67. The pension cannot be touched before 57: the plan first takes from it in
- * the first tax year that starts with Alex 57 or over. Until then the ISA pays, and it pays only the first of those years and
- * part of the next: the rest is not paid.
+ * to 96. The State Pension, £230 a week, starts at 67. The pension cannot be touched before 57: Alex is 57 on 10 September 2031
+ * (the day of the State Pension date), so the plan first takes from it in October 2031, the first month that starts with Alex
+ * 57 (7.39.0; until then the first tax year that started with Alex 57, 2032/33). Until then the ISA pays, and it pays only the
+ * first of those years and part of the next: the rest is not paid.
  *
  *   alexStopDraft({ isa, way })   the plan before any lock (a saved plan's shape: fixture 13's, as Jo's); `isa` the ISA (the
  *                                 default £42,000; £400,000 pays every closed year), `way` the way of drawing

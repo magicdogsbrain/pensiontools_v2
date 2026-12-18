@@ -83,7 +83,8 @@ describe('2 a couple with one partner under the earliest pension age', () => {
     expect(warning(a, 'pension-locked')).toBeUndefined();
     const w = warning(a, 'pension-locked-partner');
     expect(w.severity).toBe('important');
-    expect(w.text).toBe("Your partner can't take money from their pension until they are 57 (April 2028 rules). Until then it is left alone and the rest of the money pays.");
+    // (7.39.0) the one sentence (PensionAge), as the partner's kept plan takes it: 57 on 30 September 2033, so October 2033
+    expect(w.text).toBe('Your partner can take money from their pension from 57. Their plan takes it from October 2033, the first month they start at 57 or over; until then the rest of the money pays.');
     expect(warning(a, 'start-later')).toBeUndefined();
     expect(checkTrace(a)).toEqual([]);
   });
@@ -98,12 +99,13 @@ describe('2 a couple with one partner under the earliest pension age', () => {
     expect(locked[0].byPerson[0].fromPension).toBeGreaterThan(0);
     expect(open[0].byPerson[1].fromPension).toBeGreaterThan(0);
     expect(open[0].byPerson[1].locked).toBe(false);
-    // the partner's plan keeping it writes holds the pension shut: its run takes nothing from it in the 96 months before the
-    // first tax year that starts with the partner at 57 or over (April 2034: ruling G), and the plan pays from it after
+    // the partner's plan keeping it writes holds the pension shut: its run takes nothing from it in the 90 months before the
+    // first month that starts with the partner at 57 (October 2033, 7.39.0: one clock in months; it was 96, to April 2034), and
+    // the plan pays from it after
     const kept = keptPlansOf('c', a, ENV);
     const p = planFor(effectiveStressSettings(kept.partner, { now: new Date(ENV.today) }), new Date(ENV.today));
-    expect(p.pnvCfg.pensionLockedMonths).toBe(96);
-    expect(p.pensionLock).toMatchObject({ accessAge: 57, opensTaxYear: 2034 });
+    expect(p.pnvCfg.pensionLockedMonths).toBe(90);
+    expect(p.pensionLock).toMatchObject({ accessAge: 57, opensTaxYear: 2033, opensOn: { year: 2033, month: 9 } });
     expect(p.pnvCfg.equityStart + p.pnvCfg.bondStart + p.pnvCfg.cashStart).toBeCloseTo(100000, 6);
     // the made-of lines say whose pot pays before the partner's opens
     expect(a.sentences.madeOf[0].text).toMatch(/^Until (you are 67|your partner is 57): £[\d,]+ a month, all from your pot\.$/);
@@ -136,15 +138,16 @@ describe('2 a couple with one partner under the earliest pension age', () => {
     expect(a.phases[0].byPerson[0].fromPension).toBeGreaterThan(0);
     // (step P4, fix round 2: on the two kept plans) the partner's plan holds their pension (£100,000) and half the savings
     // (£30,000); while the pension is shut the savings pay the partner's part: £2,625 a year (£1,531.25 for year 0's seven
-    // months), £4,620 in the last closed year, from age 57; the pension pays from April 2034
+    // months), £2,310 for the six closed months of 2033/34, April to September; the pension pays from October 2033
     const kept = keptPlansOf('c', a, ENV);
     const p = planFor(effectiveStressSettings(kept.partner, { now: new Date(ENV.today) }), new Date(ENV.today));
     expect(p.pnvCfg.equityStart + p.pnvCfg.bondStart + p.pnvCfg.cashStart).toBeCloseTo(100000, 6);
     expect(p.pnvCfg.isaBalance).toBe(30000);
-    expect(p.pnvCfg.pensionLockedMonths).toBe(96);
-    expect(p.pensionLock.paid).toEqual([1531.25, 2625, 2625, 2625, 2625, 2625, 2625, 4620]);
+    expect(p.pnvCfg.pensionLockedMonths).toBe(90);
+    expect(p.pensionLock.months).toEqual([7, 12, 12, 12, 12, 12, 12, 6]);
+    expect(p.pensionLock.paid).toEqual([1531.25, 2625, 2625, 2625, 2625, 2625, 2625, 2310]);
     expect(p.pensionLock.unpaid.every((u) => u === 0)).toBe(true);
-    expect(warning(a, 'pension-locked-partner').text).toBe("Your partner can't take money from their pension until they are 57 (April 2028 rules). Until then it is left alone and the rest of the money pays.");
+    expect(warning(a, 'pension-locked-partner').text).toBe('Your partner can take money from their pension from 57. Their plan takes it from October 2033, the first month they start at 57 or over; until then the rest of the money pays.');
     expect(checkTrace(a)).toEqual([]);
     const without = ok(answerC(inputs, ENV), inputs);
     // More savings never lowers the careful amount. Held as "Mostly cash" (6.22.0, the default) they can lower the middle
@@ -263,9 +266,9 @@ describe('4 under the earliest pension age, through the form — a start at an a
     const a = ok(answerC(draft.inputs, { ...ENV, trace: true }), draft.inputs);
     expect(a.basis.start).toBe('2033-09');
     expect(a.basis.yearsSaving).toBe(7);
-    // (the lead's ruling G: the kept plan opens the pension from the first tax year that starts with Alex at 57 or over,
-    // 6 April 2034 for someone 50 on 30 September 2026; both facts said, and nothing said to pay meanwhile: no savings)
-    expect(warning(a, 'pension-locked').text).toBe('You can take money from your pension from 57. This plan takes it from April 2034, the first tax year you start at 57 or over.');
+    // (7.39.0, one clock in months: the kept plan starts in September 2033, the month Alex is 57, and takes from the pension from
+    // October, the first month that starts with Alex at 57; no year is closed throughout, so the start at 57 is said)
+    expect(warning(a, 'pension-locked').text).toBe("You can't take money from your pension until you are 57 (April 2028 rules). These figures start from then.");
     expect(warning(a, 'start-later')).toBeUndefined();
     expect(assumed(a, 'pot-as-is')).toBeUndefined();
     expect(a.sentences.sub.text).toBe('after tax, from age 57 until you are 100, going up each year with prices');

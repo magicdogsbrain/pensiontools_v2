@@ -43,6 +43,14 @@ export function taxYearStartOf(d) {
   const dt = d instanceof Date ? d : new Date(d);
   return (dt.getMonth() > 3 || (dt.getMonth() === 3 && dt.getDate() >= 6)) ? dt.getFullYear() : dt.getFullYear() - 1;
 }
+/**
+ * When a plan first takes from the pension, in words (7.39.0): its month ("August 2032", `opensOn`); a reading stored before
+ * 7.39.0 holds only the tax year, said as one ("2031/32").
+ */
+export function opensWhenWords(o) {
+  if (o && o.opensOn && Number.isFinite(+o.opensOn.year) && Number.isFinite(+o.opensOn.month)) return MONTH_NAMES[+o.opensOn.month] + ' ' + o.opensOn.year;
+  return o && Number.isFinite(+o.opensTaxYear) ? taxYearLabel(+o.opensTaxYear) : '';
+}
 /** '2027/28' */
 export function taxYearLabel(Y) { return Y + '/' + String(Y + 1).slice(2); }
 /** '27/28' — the Decision tool's key format. */
@@ -574,24 +582,55 @@ export function accessAgeOf(settings, now = new Date()) {
 }
 
 /**
- * The first tax year, from `fromTaxYear` on, in which a person's pension can pay (7.4.1 review): the first whose first day
- * (6 April) finds them at their own minimum pension age (accessAgeOf). Plan years are whole tax years, so the year in which
- * the birthday falls stays closed: a plan never draws in a year that starts with its holder under the age (until the review
- * a year was open when the age was reached by its end, drawing up to a year early). (7.36.0, one date) The tax year we are in
- * is read on its 6 April too, as every other: until then it was read on today, so the year the pension opens moved a year
- * earlier on the day the age was reached, to a tax year already begun (the plan document as locked kept the later one). Null
- * without an age.
- * @returns {null | { accessAge: number, opensTaxYear: number }}
+ * When a person's pension can first pay, on one clock in months (7.39.0; until then whole tax years: the first tax year that
+ * started with them at the age, ruling G/H, withdrawn). The law: from their birthday at their own minimum pension age
+ * (accessAgeOf, services/PensionAge.js), the birthday the plan's own (birthdayOf: the State Pension date's day when known, else
+ * the day the age was given). The engines count whole months of tax years (April the first), so the first month the
+ * pension pays is the first that starts with the person at the age: the month of the birthday when it falls on the 1st,
+ * else the month after (at most a month cautious, never twelve). It depends on the birthday only, so it reads the same on
+ * every day, with one exception: a person already at the age today has an open pension today, so the month we are in is
+ * open to them even when their birthday was later than its 1st.
+ *
+ *   accessAge     the age
+ *   opensOn       { year, month } the calendar month the pension first pays in (month 0 = January)
+ *   opensTaxYear  the tax year that month falls in (at least `fromTaxYear`)
+ *   opensMonth    its place in that tax year, April 0 to March 11 (0 when the pension is open from `fromTaxYear`'s start)
+ *   closedMonths  the months from the start of `fromTaxYear` (its April) before the pension pays: 12 × the whole tax years
+ *                 before opensTaxYear, plus opensMonth (0: open from the start)
+ * Null without an age.
+ * @returns {null | { accessAge: number, opensOn: { year: number, month: number }, opensTaxYear: number, opensMonth: number, closedMonths: number }}
  */
 export function pensionOpensOf(settings, fromTaxYear, now = new Date()) {
   const accessAge = accessAgeOf(settings, now);
   if (accessAge == null || !Number.isFinite(+fromTaxYear)) return null;
-  for (let Y = +fromTaxYear; Y < +fromTaxYear + 100; Y++) {
-    const a = ageOnDate(settings, new Date(Y, 3, 6), now);
+  const bd = birthdayOf(settings, now);
+  const asOf = settings && settings.currentAgeAsOf ? dayOf(settings.currentAgeAsOf) : now;
+  const y0 = (Number.isFinite(asOf.getTime()) ? asOf : now).getFullYear();
+  let day = null;
+  for (let Y = y0 - 120; Y <= y0 + 120; Y++) {
+    const d = new Date(Y, bd.month, bd.day);
+    const a = ageOnDate(settings, d, now);
     if (a == null) return null;
-    if (a >= accessAge) return { accessAge, opensTaxYear: Y };
+    if (a >= accessAge) { day = d; break; }
   }
-  return null;
+  if (!day) return null;
+  // the first month that starts with the person at the age; the month we are in when they are at the age today
+  let cal = new Date(day.getFullYear(), day.getMonth() + (day.getDate() === 1 ? 0 : 1), 1);
+  const today = new Date(now.getFullYear(), now.getMonth(), 1);
+  if (day.getTime() <= now.getTime() && today.getTime() < cal.getTime()) cal = today;
+  const tyOf = (c) => (c.getMonth() >= 3 ? c.getFullYear() : c.getFullYear() - 1);
+  const from = +fromTaxYear;
+  let opensTaxYear = tyOf(cal), opensMonth = (cal.getMonth() + 9) % 12;
+  if (opensTaxYear < from) { opensTaxYear = from; opensMonth = 0; }
+  return { accessAge, opensOn: { year: cal.getFullYear(), month: cal.getMonth() }, opensTaxYear, opensMonth, closedMonths: 12 * (opensTaxYear - from) + opensMonth };
+}
+
+/**
+ * The months of tax year `from` already gone today (April 0): its months before the one we are in, when `from` is the tax year
+ * we are in; 0 otherwise (a later year has none; a run from an earlier year replays its months, closed ones included).
+ */
+export function monthsGoneOf(from, now = new Date()) {
+  return +from === taxYearStartOf(now) ? (now.getMonth() + 9) % 12 : 0;
 }
 
 /**
@@ -604,7 +643,7 @@ export function pensionOpensOf(settings, fromTaxYear, now = new Date()) {
 function pensionAccessWords(t, s, now) {
   if (!(+s.currentAge > 0) || !(t.shapeAgeNow > 0)) return '';
   const o = pensionOpensOf(s, t.firstTaxYear, now);
-  if (!o || !(o.opensTaxYear > t.firstTaxYear)) return '';
+  if (!o || !(o.closedMonths > 0)) return '';
   return pensionOpensSentence(o);
 }
 
@@ -625,13 +664,14 @@ export function earlyPensionDrawOf(settings, now = new Date()) {
   let pot = 0; try { pot = sippTodayOf(s); } catch { pot = 0; }
   if (!(pot > 0) && !(+(s.potAtRetirement && s.potAtRetirement.sipp) > 0)) return null;
   const firstDrawn = Math.max(+t.firstTaxYear, taxYearStartOf(now));
-  const o = pensionOpensOf(s, firstDrawn, now);   // the engines' own reading of the year the pension opens
-  return o && o.opensTaxYear > firstDrawn ? { age: o.accessAge, taxYear: firstDrawn, opensTaxYear: o.opensTaxYear } : null;
+  const o = pensionOpensOf(s, firstDrawn, now);   // the engines' own reading of when the pension opens
+  // (7.39.0) closed only for months still to come: a person at the age today has an open pension today
+  return o && o.closedMonths > monthsGoneOf(firstDrawn, now) ? { age: o.accessAge, taxYear: firstDrawn, opensTaxYear: o.opensTaxYear, opensOn: o.opensOn } : null;
 }
 
 /** The words for earlyPensionDrawOf, in both apps: what the plan does until the pension can be taken (ruling G). */
 export function earlyPensionDrawWords(e) {
-  return pensionOpensSentence({ accessAge: e.age, opensTaxYear: e.opensTaxYear });
+  return pensionOpensSentence({ accessAge: e.age, opensTaxYear: e.opensTaxYear, opensOn: e.opensOn });
 }
 
 /**

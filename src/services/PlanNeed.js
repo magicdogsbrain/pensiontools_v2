@@ -16,7 +16,7 @@ import { monthsOf, spIn } from './PaidYear.js';
 import { grossToNet, netToGross } from './TaxCalculator.js';
 import { scheduleFromSteps } from './IncomeSchedule.js';
 import { activeParams } from './StrategyState.js';
-import { pensionLockOf, payClosedYears } from './PensionLock.js';
+import { pensionLockOf, payClosedYears, closedMonthsIn } from './PensionLock.js';
 import { simulationConfigFromSettings } from './SimulationConfig.js';
 
 /** Real-terms per-year other income, extra need and windfalls from the lumpy settings (approximate indexation). */
@@ -169,27 +169,37 @@ export function planNeedOf(settings, cfg, { startAge, now, maxYears = 45 } = {})
   // value, and so reads as other income in those years; what the ISA cannot pay is that year's income cut. Pots & Valves
   // and Buckets close the pension in their own engine (pnvCfg.pensionLockedMonths, SimulationEngine). Null — every plan
   // whose holder can already draw — and the plan below is the object it always was.
-  const lockRaw = pensionLockOf(settings, { now, fromTaxYear: timing.firstTaxYear + lived, pensionPot: pot });
+  // (7.39.0, one clock in months) the pension pays from the first month that starts with its holder at the age: the closed
+  // months of each year (`cm`) are the year's months before then among those it pays; the year the birthday falls in is
+  // closed for its months before it alone, and its other months are paid as any open month
+  const lockRaw = pensionLockOf(settings, { now, fromTaxYear: timing.firstTaxYear + lived, pensionPot: pot, year0Months: y0 });
   const closed = lockRaw ? Math.min(lockRaw.years, durationYears + 1) : 0;
+  const cm = (y) => closedMonthsIn(lockRaw, y, monthsOf(paid, y));
   // The ISA is tax-free in the hand: it pays what the pension's pounds would have left after tax, on top of the year's other
   // income (the plan's own bands, which rise with prices, so they stand still in today's money). A part year's tax is the
   // year's rate for its months, as Pots & Valves takes it (the pounds of the months as a rate a year, then their share).
   const bands = { pa: settings.pa ?? 12570, brl: settings.brl ?? 50270, hrl: settings.hrl ?? 125140 };
   const netAt = (g) => grossToNet(Math.max(0, g), bands.pa, bands.brl, bands.hrl);
-  const costOf = (y, g) => share(y) * (netAt(otherOpen[y] + g / share(y)) - netAt(otherOpen[y]));
   // what the pots must pay in each year, in pounds for its months, after the income that comes anyway and the lump sums: the
   // figure every way is asked for (the life timeline and the bridge years read it, 7.17.0; nothing here reads it back)
   const fromPotsByYear = needByYear.map((v, y) => owed(v, y, otherOpen[y]));
-  const closedPay = closed > 0 ? payClosedYears(fromPotsByYear, closed, isa, {
-    costOf,
-    grossFor: (y, m) => share(y) * (netToGross(netAt(otherOpen[y]) + m / share(y), bands.pa, bands.brl, bands.hrl) - otherOpen[y])
+  // what the closed months of each closed year ask of the pots (the year's pounds for their share of its months), and what
+  // paying g of it costs the money outside the pension: the year's tax rate on those months (a whole closed year: as before)
+  const cs = (y) => cm(y) / 12;
+  const closedNeed = fromPotsByYear.map((v, y) => (y < closed && monthsOf(paid, y) > 0 ? v * cm(y) / monthsOf(paid, y) : 0));
+  const costOfClosed = (y, g) => (cs(y) > 0 ? cs(y) * (netAt(otherOpen[y] + g / cs(y)) - netAt(otherOpen[y])) : 0);
+  const closedPay = closed > 0 ? payClosedYears(closedNeed, closed, isa, {
+    costOf: costOfClosed,
+    grossFor: (y, m) => (cs(y) > 0 ? cs(y) * (netToGross(netAt(otherOpen[y]) + m / cs(y), bands.pa, bands.brl, bands.hrl) - otherOpen[y]) : 0)
   }) : null;
   // what each closed year costs the money outside the pension when it is paid in full (the bridge years' need, 7.17.0)
-  const closedCostByYear = Array.from({ length: closed }, (_, y) => costOf(y, fromPotsByYear[y]));
+  const closedCostByYear = Array.from({ length: closed }, (_, y) => costOfClosed(y, closedNeed[y]));
   // Other income a year, as the ways read it: the closed years' ISA pays as other income in them (a rate, as above)
   const otherIncomeByYear = closedPay ? otherOpen.map((v, y) => (y < closed ? v + closedPay.paid[y] / share(y) : v)) : otherOpen;
   return { params, timing, cfg, lived, startAge, pot, isa, target, spAnnual, spStartYear, durationYears, rawSchedule, extraNeedByYear, windfallByYear, hasLumpy, needByYear, windfallUse, otherOpen, otherIncomeByYear, lockRaw, closed, closedPay, monthsGone, y0, y0Sp, spFirstYearRatioTaxYear,
-    otherBase, dbByYear, fromPotsByYear, closedCostByYear };
+    otherBase, dbByYear, fromPotsByYear, closedCostByYear,
+    // (7.39.0) each closed year's closed months and the months it pays (the birthday year: fewer closed than paid)
+    closedMonthsByYear: Array.from({ length: closed }, (_, y) => cm(y)), monthsByYear: Array.from({ length: closed }, (_, y) => monthsOf(paid, y)) };
 }
 
 /** The plan's `pensionLock` from its need (planNeedOf): the access age, the closed years, what was paid and left unpaid in each, and their months. */
@@ -198,9 +208,11 @@ export function lockOfNeed(n) {
   // paid and unpaid are the pounds of each closed year's months; `months` says how many each has (a part year 0 fewer)
   const paid = { year0Months: n.y0 < 12 ? n.y0 : undefined };
   // (7.39.0) `spent`: what each closed year spends of the money outside the pension (its own pounds), so the ISA set aside for
-  // them can be read apart from a lump sum's carry (windfallUsedOf)
+  // them can be read apart from a lump sum's carry (windfallUsedOf). `months`: each closed year's closed months (the birthday
+  // year's before the pension opens alone); `closedMonths`, `opensMonth` and `opensOn` when it opens, on one clock in months
   return { accessAge: lockRaw.accessAge, years: closed, fromTaxYear: lockRaw.fromTaxYear, opensTaxYear: lockRaw.opensTaxYear, paid: closedPay.paid, unpaid: closedPay.unpaid,
-    months: closedPay.paid.map((_, y) => monthsOf(paid, y)), spent: closedPay.spent };
+    months: closedPay.paid.map((_, y) => closedMonthsIn(lockRaw, y, monthsOf(paid, y))), spent: closedPay.spent,
+    closedMonths: lockRaw.closedMonths, opensMonth: lockRaw.opensMonth, opensOn: lockRaw.opensOn };
 }
 
 /**

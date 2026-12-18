@@ -319,7 +319,9 @@ export function wizardDataFrom(selectedMonth, { settings, stressSettings = null,
   let pensionClosed = null;
   try {
     const lock = stressSettings ? pensionLockOf(stressSettings, { now, fromTaxYear: yearOfTaxKey(taxYear, nearY) }) : null;
-    if (lock) pensionClosed = { accessAge: lock.accessAge, opensTaxYear: lock.opensTaxYear, words: closedYearsWords({ accessAge: lock.accessAge, opensTaxYear: lock.opensTaxYear }) };
+    // (7.39.0, one clock in months) a tax year closed throughout; the year the pension opens in is set up as any other, its
+    // months before the opening month closed by the month's own engine (legacyDecision)
+    if (lock && lock.fullYears > 0) pensionClosed = { accessAge: lock.accessAge, opensTaxYear: lock.opensTaxYear, ...(lock.opensOn ? { opensOn: lock.opensOn } : {}), words: closedYearsWords({ accessAge: lock.accessAge, opensTaxYear: lock.opensTaxYear, opensOn: lock.opensOn }) };
   } catch { pensionClosed = null; }
 
   const suggestedSalary = scheduleSuggestedSalary ?? chainSuggestedSalary;

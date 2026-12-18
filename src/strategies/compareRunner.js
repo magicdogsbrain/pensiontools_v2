@@ -25,6 +25,7 @@ import { stressTestAll, stressTestStrategy, STRATEGY_NAMES } from './stressTest.
 import { mixCells } from '../services/GlidepathService.js';
 import { withIncomeAnyway, worstTwelveOf, notYetMonthsOf } from './incomeAnyway.js';
 import { monthsOf, needAtK } from '../services/PaidYear.js';
+import { yearsClosedThroughout } from '../services/PensionLock.js';
 import { bridgeAgeDefaultOf } from '../services/StatePensionStart.js';
 export { mixCells };
 
@@ -150,7 +151,10 @@ export function deriveCompareConfigs(p) {
   const sched = share1 < 1 ? Array.from({ length: Math.max(1, p.durationYears, sched0 ? sched0.length : 0) }, (_, i) => amountAt(i + 1)) : sched0;
   // The years the pension cannot yet be touched (7.4.1, planFromSettings p.pensionLock): their need is paid from the ISA, so
   // the schedule is nothing in them and nothing is bought for them; the lowest year drawn is the lowest open one.
-  const closedYears = p.pensionLock && p.pensionLock.years > 0 ? Math.min(p.pensionLock.years, p.durationYears - 1) : 0;
+  // (7.39.0, one clock in months) the years closed throughout: the year the pension opens in buys its open months' part like any
+  // open year (planFromSettings: its schedule and its other income, the money outside the pension paying its closed months)
+  const fullClosed = yearsClosedThroughout(p.pensionLock, (y) => monthsOf(p, y));
+  const closedYears = fullClosed > 0 ? Math.min(fullClosed, p.durationYears - 1) : 0;
   const minDraw = Math.min(...Array.from({ length: p.durationYears - closedYears }, (_, i) => rateAt(closedYears + i + 1)));
   const drawNet = drawNetOfPlan(p);   // (7.36.0, one clock) the one reader the cards read too
   const baseLadderCost = (() => { let c = 0; for (let k = 1; k <= ladderYears; k++) c += drawNet(k) * Math.pow(1 + yf(k), -k); return c; })();

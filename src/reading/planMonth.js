@@ -110,7 +110,8 @@ export function planMonthOfYear(plan, taxYear, { now = null, runP = null, planOf
   const lump = lumpYear * factor;
   const other = list ? Math.max(0, num(list[i]) - lumpYear) * factor : 0;
   const sp = (num(y.sp) / (months / 12)) * factor;
-  const monthly = (num(y.need) / months) * factor;
+  // (7.39.0) the year the pension opens in: what it pays over the months it pays
+  const monthly = (num(y.need) / Math.max(1, openMonthsOf(R.p, Y, months))) * factor;
   const pp = planPricesOf(plan, { firstTaxYear: R.planFirst });
   const A = assumedRisesOf(plan, Y, { firstTaxYear: R.planFirst });
   return { taxYear: Y, monthly, months, prices: factor, factor, all: monthly * 12 + sp + other + lump, other, sp, lump, words: pp ? pp.words : null, ...A, fromRun: true };
@@ -173,7 +174,7 @@ export function ladderApartOf(plan, taxYear, { now = null, P = null } = {}) {
   const prices = pricesForTaxYear(plan, Y);
   if (!y || !(num(y.need) > 0) || !M || !(prices > 0)) return null;
   const months = num(y.months) > 0 && num(y.months) < 12 ? num(y.months) : 12;
-  const ladder = Math.round((num(y.need) / months) * 12 * prices);
+  const ladder = Math.round((num(y.need) / Math.max(1, openMonthsOf(isObj(plan.planDocument.strategy) ? plan.planDocument.strategy.p : null, Y, months))) * 12 * prices);   // (7.39.0) as the plan's month reads it
   const takes = Math.round(M.monthly * 12);
   const year = ladder - takes;
   if (Math.abs(year) < 1) return null;
@@ -203,6 +204,15 @@ export function ladderApartOf(plan, taxYear, { now = null, P = null } = {}) {
  * State Pension put right since read by the one reader (the pension pays what it no longer does); a document ladder (a floor
  * way's) its year's need over its months. Null unlocked, with no row, or nothing taken.
  */
+// (7.39.0) the months of a run year the pension pays: all of them, less the months before it opens in the year it opens in
+// (p.pensionLock.months, the one clock: PlanTiming.pensionOpensOf); a year closed throughout has none
+function openMonthsOf(p, Y, months) {
+  const L = p && p.pensionLock;
+  const i = L ? Math.round(+Y) - (+L.fromTaxYear) : -1;
+  if (!L || !Array.isArray(L.months) || !(i >= 0) || i >= (+L.years || 0)) return months;
+  return Math.max(0, months - Math.max(0, +L.months[i] || 0));
+}
+
 function documentMonthOf(plan, Y) {
   if (!isLocked(plan) || !isObj(plan.planDocument)) return null;
   const doc = plan.planDocument;
@@ -217,7 +227,7 @@ function documentMonthOf(plan, Y) {
     const months = num(ly.months) > 0 && num(ly.months) < 12 ? num(ly.months) : 12;
     const C = monthContextOf(plan, Y);
     const otherYear = C && C.otherInYear != null ? num(C.otherInYear) * 12 / months : C && C.other != null ? num(C.other) : 0;
-    const monthly = (num(ly.need) / months) * prices;
+    const monthly = (num(ly.need) / Math.max(1, openMonthsOf(doc.strategy && doc.strategy.p, Y, months))) * prices;   // (7.39.0) over the months it pays
     return { ...base, monthly, months, other: otherYear, sp: 0, all: monthly * 12 + otherYear };
   }
   const label = labelOf(Y);
@@ -226,10 +236,12 @@ function documentMonthOf(plan, Y) {
   const year = num(row.market) + num(row.contract);
   if (!(year > 0)) return null;
   const p = doc.strategy && doc.strategy.p;
-  const months = monthsOf(p, num(row.y) - (p && num(p.yearOffset) > 0 ? num(p.yearOffset) : 0));
+  const k = num(row.y) - (p && num(p.yearOffset) > 0 ? num(p.yearOffset) : 0);
+  const months = monthsOf(p, k);
   const S = rowSpInYear(plan, Y, row, prices);
   const fromPension = Math.max(0, year * prices + (S.moved ? num(row.sp) * prices - S.sp : 0));
   const other = num(row.other) * prices * 12 / months, sp = S.sp * 12 / months;
-  const monthly = fromPension / months;
+  // the pension's month in the year it opens in: what it pays over the months it pays
+  const monthly = fromPension / Math.max(1, row.closedPart ? openMonthsOf(p, Y, months) : months);
   return { ...base, monthly, months, other, sp, all: monthly * 12 + other + sp };
 }

@@ -94,22 +94,20 @@ describe('what a stretch is made of is the kept plan\'s own draw', () => {
 
 describe('a pension still closed is said as the kept plan takes it (the lead\'s rulings G and H)', () => {
   // Jo (made up), 53 on 30 September 2026 (the plan counts the birthday as that day), £250,000 in a pension, £60,000 of
-  // savings, spends £1,500 a month. The law: the pension can be touched from 57 (Jo is 55 after 6 April 2028). The kept plan
-  // takes from it from the first tax year that STARTS with Jo 57 or over: Jo is 57 on 30 September 2030, so 2030/31 starts
-  // with Jo 56 and 2031/32 (6 April 2031) with Jo 57: April 2031, run year 5 (the phases: 53 until 58, savings only). Ruling
-  // G: both facts in one sentence, from one builder (PensionAge.pensionOpensSentence), in the warning, the assumption and the
-  // closed stretch. Before: "You can't take money from your pension until you are 57. Until then your ISA and savings pay."
-  // against phases that say 58.
-  // Ruling H: the kept plan runs 45 years (53 + 45 = 98, short of the end age 100): "We can only test 45 years ahead". Before:
-  // "60" (the answer's own constant, drawYearsCap while weighing), which is not the plan's limit.
-  const SAID = 'You can take money from your pension from 57. This plan takes it from April 2031, the first tax year you start at 57 or over';
-  it('Jo at £1,500: the warning, the assumption and the closed stretch say the law\'s age and the plan\'s April 2031', () => {
+  // savings, spends £1,500 a month. The law: the pension can be touched from 57 (Jo is 55 after 6 April 2028). Jo is 57 on
+  // 30 September 2030, so the kept plan takes from the pension from October 2030, the first month that starts with Jo 57
+  // (7.39.0: one clock in months; until then it waited for the first tax year that STARTS with Jo 57, April 2031). The phases:
+  // 53 until 57 from savings only; the year at 57 pays its months from October from the pension. Both facts in one sentence,
+  // from one builder (PensionAge.pensionOpensSentence), in the warning, the assumption and the closed stretch.
+  // The kept plan runs 45 years (53 + 45 = 98, short of the end age 100): "We can only test 45 years ahead".
+  const SAID = 'You can take money from your pension from 57. This plan takes it from October 2030, the first month you start at 57 or over';
+  it('Jo at £1,500: the warning, the assumption and the closed stretch say the law\'s age and the plan\'s October 2030', () => {
     const d = answerD({ you: { age: 53, pot: 250000, taxFreeTaken: 'no' }, savings: 60000, spend: { kind: 'amount', amount: 1500 } }, ENV);
     const closed = d.phases.filter((ph) => ph.pensionOpen === false);
-    expect(closed[closed.length - 1].toAge).toBe(58);
+    expect(closed[closed.length - 1].toAge).toBe(57);
     expect(d.warnings.find((w) => w.id === 'pension-closed').text).toBe(SAID + '; until then your ISA and savings pay.');
     expect(d.assumed.find((a) => a.id === 'pension-closed-until').text).toBe(SAID + '; until then your ISA and savings pay.');
-    expect(d.sentences.madeOf[0].text).toBe('From 53 until 58: £1,500 a month, all from your savings. ' + SAID + '.');
+    expect(d.sentences.madeOf[0].text).toBe('From 53 until 57: £1,500 a month, all from your savings. ' + SAID + '.');
     expect(d.warnings.find((w) => w.id === 'long-plan').text).toBe('We can only test 45 years ahead, so this runs to age 98, not 100.');
   }, 60000);
 });

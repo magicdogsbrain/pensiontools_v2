@@ -54,22 +54,28 @@ export function accessAgeFromAgeBeforeChange(ageThen) {
  *   2034, the first tax year they start at 57 or over; until then the rest of the money pays.")
  * @param {{ accessAge: number, opensTaxYear: number, who?: 'you' | 'partner' }} o
  */
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
 export function pensionOpensPieces(o) {
-  const date = 'April ' + o.opensTaxYear;
+  // (7.39.0, one clock in months) the month the plan first takes from the pension; a reading stored before then holds only the
+  // first tax year that started with the person at the age, said as it was
+  const byMonth = !!(o.opensOn && Number.isFinite(+o.opensOn.year) && Number.isFinite(+o.opensOn.month));
+  const date = byMonth ? MONTHS[+o.opensOn.month] + ' ' + o.opensOn.year : 'April ' + o.opensTaxYear;
+  const first = byMonth ? 'month' : 'tax year';
   const age = { age: o.accessAge };
   // a partner's pension in a couple's plans (o.who 'partner': their own kept plan's first open year), said of them
   if (o.who === 'partner') {
     return {
       date,
       law: ['Your partner can take money from their pension from ', age, '.'],
-      plan: ['Their plan takes it from ', { date }, ', the first tax year they start at ', age, ' or over'],
+      plan: ['Their plan takes it from ', { date }, ', the first ' + first + ' they start at ', age, ' or over'],
       meanwhile: ['; until then the rest of the money pays.']
     };
   }
   return {
     date,
     law: ['You can take money from your pension from ', age, '.'],
-    plan: ['This plan takes it from ', { date }, ', the first tax year you start at ', age, ' or over'],
+    plan: ['This plan takes it from ', { date }, ', the first ' + first + ' you start at ', age, ' or over'],
     meanwhile: ['; until then your ISA and savings pay.']
   };
 }

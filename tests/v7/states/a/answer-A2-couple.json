@@ -500,32 +500,32 @@
             "stopYear": "2026",
             "status": "final",
             "verdict": "no",
-            "lasted": 0.208,
+            "lasted": 0.173,
             "outOfTen": {
               "words": "in only 2 futures out of 10",
               "only": true,
               "count": 2
             },
             "runOutAge": 67,
-            "weighted": 0.2693325421363115,
+            "weighted": 0.2304784341128543,
             "levels": {
               "careful": {
-                "monthly": 2610,
-                "yearly": 31320,
-                "weighted": 0.9507832706226036,
-                "fixedAge": 0.933
+                "monthly": 2600,
+                "yearly": 31200,
+                "weighted": 0.9512472733743489,
+                "fixedAge": 0.936
               },
               "balanced": {
-                "monthly": 2710,
-                "yearly": 32520,
-                "weighted": 0.9027908148113638,
-                "fixedAge": 0.875
+                "monthly": 2700,
+                "yearly": 32400,
+                "weighted": 0.9005568963773549,
+                "fixedAge": 0.87
               },
               "bold": {
-                "monthly": 2970,
-                "yearly": 35640,
-                "weighted": 0.7041392791578547,
-                "fixedAge": 0.643
+                "monthly": 2940,
+                "yearly": 35280,
+                "weighted": 0.7051433557532727,
+                "fixedAge": 0.638
               }
             },
             "spare": 0,
@@ -564,8 +564,8 @@
             "phases": null,
             "oneMoreYear": {
               "toAge": 56,
-              "extraMonthly": -40,
-              "lastedFrom": 0.208,
+              "extraMonthly": -30,
+              "lastedFrom": 0.173,
               "lastedTo": 0.125,
               "runOutFrom": 67,
               "runOutTo": 66,
@@ -2223,7 +2223,7 @@
           "chart": [
             {
               "id": "a.chart.row",
-              "text": "At 55, you could spend about £2,710 a month; £3,592 a month lasted in only 2 futures out of 10.",
+              "text": "At 55, you could spend about £2,700 a month; £3,592 a month lasted in only 2 futures out of 10.",
               "parts": [
                 "At ",
                 {

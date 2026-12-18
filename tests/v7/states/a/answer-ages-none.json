@@ -382,32 +382,32 @@
             "stopYear": "2033",
             "status": "final",
             "verdict": "no",
-            "lasted": 0.002,
+            "lasted": 0.001,
             "outOfTen": {
               "words": "in fewer than 1 future out of 10",
               "only": true,
               "count": 1
             },
             "runOutAge": 63,
-            "weighted": 0.050423673253506385,
+            "weighted": 0.048094166840426666,
             "levels": {
               "careful": {
-                "monthly": 1490,
-                "yearly": 17880,
-                "weighted": 0.9526554379686714,
+                "monthly": 1480,
+                "yearly": 17760,
+                "weighted": 0.9538563157999889,
                 "fixedAge": 0.908
               },
               "balanced": {
-                "monthly": 1580,
-                "yearly": 18960,
-                "weighted": 0.9038562524598092,
-                "fixedAge": 0.816
+                "monthly": 1570,
+                "yearly": 18840,
+                "weighted": 0.9048303447188809,
+                "fixedAge": 0.817
               },
               "bold": {
-                "monthly": 1840,
-                "yearly": 22080,
-                "weighted": 0.7011301613766701,
-                "fixedAge": 0.535
+                "monthly": 1820,
+                "yearly": 21840,
+                "weighted": 0.7043976356303319,
+                "fixedAge": 0.536
               }
             },
             "spare": 0,
@@ -1399,7 +1399,7 @@
             },
             {
               "id": "a.chart.row",
-              "text": "At 57, you could spend about £1,580 a month; £4,000 a month lasted in fewer than 1 future out of 10.",
+              "text": "At 57, you could spend about £1,570 a month; £4,000 a month lasted in fewer than 1 future out of 10.",
               "parts": [
                 "At ",
                 {

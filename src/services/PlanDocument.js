@@ -199,11 +199,17 @@ export function buildTimeline({ settings, timing, p, r, layers }) {
     // ISA that pays it (planFromSettings reads it as other income in those years)
     const L = p && p.pensionLock;
     const closed = L && k >= 0 && k < (+L.years || 0) && Array.isArray(L.paid) ? { paid: Math.max(0, +L.paid[k] || 0), unpaid: Math.max(0, +(L.unpaid && L.unpaid[k]) || 0) } : null;
+    // (7.39.0) the year the pension opens in: its months from then are paid as any open month, never more than their need (the
+    // run's middle future can pay more of the closed months from the ISA than the plan counts, its ISA having grown; that is not
+    // the pension's). A bought way's figure is the year's need less the other income, so what its closed months leave unpaid is
+    // taken out of it
+    const mk = closed && Array.isArray(L.months) && p ? monthsOf(p, k) : 0;
+    const open = closed && mk > 0 && +L.months[k] < mk;
     out.push({
       y, taxYear: taxYearLabel(timing.firstTaxYear + y), age,
       gross: Math.round(gross), sp: Math.round(sp), other: Math.round(closed ? Math.max(0, other - closed.paid) : other), lump: Math.round(lr.lump || 0),
-      contract: closed ? 0 : Math.round(lr.contract || 0), market: closed ? 0 : Math.round(lr.market || 0),
-      ...(closed ? { closedPaid: Math.round(closed.paid), closedUnpaid: Math.round(closed.unpaid) } : {}),
+      contract: closed ? (open ? Math.round(Math.max(0, (lr.contract || 0) - closed.unpaid)) : 0) : Math.round(lr.contract || 0), market: closed ? (open ? Math.round(Math.min(lr.market || 0, Math.max(0, gross - sp - other - (lr.lump || 0) - closed.unpaid - (lr.contract ? Math.max(0, (lr.contract || 0) - closed.unpaid) : 0)))) : 0) : Math.round(lr.market || 0),
+      ...(closed ? { closedPaid: Math.round(closed.paid), closedUnpaid: Math.round(closed.unpaid), ...(open ? { closedPart: true } : {}) } : {}),
       lumpIn: lumpsInOf(windfalls, y),
       lumpOut: spends.filter((w) => w && +w.amount > 0 && w.year != null && y >= +w.year && y < +w.year + Math.max(1, +w.years || 1)).map((w) => ({ label: w.label || 'One-off spend', amount: +w.amount / Math.max(1, +w.years || 1) })),
       cashYear: yr ? yr.from === 'cash' : false,

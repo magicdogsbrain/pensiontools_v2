@@ -23,7 +23,7 @@ import { monthsWanted } from '../../services/DrawCadence.js';
 import { gapsOf, gapHeadline } from './gaps.js';
 import { heldLadder } from './held.js';
 import { pounds } from './income.js';
-import { taxYearStartOf, taxYearKey, taxYearLabel, earlyPensionDrawOf } from '../../services/PlanTiming.js';
+import { taxYearStartOf, taxYearKey, taxYearLabel, earlyPensionDrawOf, pensionOpensPieces } from '../../services/PlanTiming.js';
 import { readDayOf } from '../../services/PlanClosed.js';
 import { partnersOf } from '../../services/HouseholdLink.js';
 import { isFilledIn } from '../../services/MonthFill.js';
@@ -53,7 +53,7 @@ export function pensionAccessOf(plan, pg, now) {
   const short = lock ? closedYearsShort(lock) : null;
   if (short) return { age: String(lock.accessAge), short: { amount: '£' + short.perYear.toLocaleString('en-GB'), years: shortYearsWords(short), words: closedYearsWords(lock) } };
   // (ruling G: the law's age and the month the plan first takes from the pension, PlanTiming.pensionOpensPieces)
-  return e ? { age: String(e.age), date: 'April ' + e.opensTaxYear } : null;
+  return e ? { age: String(e.age), date: pensionOpensPieces({ accessAge: e.age, opensTaxYear: e.opensTaxYear, opensOn: e.opensOn }).date } : null;
 }
 
 /** At most this many to-dos are shown at once — the plan's own and a partner's in one list; the rest are "and N more" (7.10.0). */

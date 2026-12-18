@@ -156,7 +156,8 @@ export function simulationConfigFromSettings(overrides = {}, settings, now = und
   // The years its holder cannot yet take money from the pension (7.4.1, services/PensionLock.js), counted from the tax year
   // the run starts in: the engine leaves the pension's pots alone in those months. Only when there are any — every other
   // plan gets the config it always got.
-  const lock = pensionLockOf(settings, { now, fromTaxYear: timing.firstTaxYear + (out.yearOffset > 0 ? out.yearOffset : 0), pensionPot: pensionPotOf(out) });
-  return lock ? { ...out, pensionLockedMonths: lock.years * 12 } : out;
+  // (7.39.0) in months: the first month that starts with the holder at the age (PensionLock.pensionLockOf)
+  const lock = pensionLockOf(settings, { now, fromTaxYear: timing.firstTaxYear + (out.yearOffset > 0 ? out.yearOffset : 0), pensionPot: pensionPotOf(out), year0Months: out.year0Months });
+  return lock ? { ...out, pensionLockedMonths: lock.closedMonths } : out;
 }
 

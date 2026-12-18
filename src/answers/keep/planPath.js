@@ -57,7 +57,7 @@ import { grossUpAnnual } from '../../services/BudgetModel.js';
 import { leftOf as shortfallLeftOf } from '../shared/shortfall.js';
 import { BANDS } from '../shared/toEngine.js';
 import { lumpyByYear } from '../../services/PlanNeed.js';
-import { closedShortYearsOf } from '../../services/PensionLock.js';
+import { closedShortYearsOf, yearsClosedThroughout } from '../../services/PensionLock.js';
 import { dateOf } from '../plan/dates.js';
 import { createFastRunner, prepareFutureFrom } from '../shared/fastEngine.js';
 import { livesList, sliceReturns, sliceReturnsAtMonth, bondStream } from '../shared/lives.js';
@@ -234,7 +234,10 @@ function wordsPlanFrom({ p, settings, life, asGiven, work = asGiven, planYears, 
   const at = (list, y) => +list[Math.max(0, Math.min(y, list.length - 1))] || 0;
   const otherAt = (y) => at(other, y);
   const workAt = (y) => (withWork.length ? Math.max(0, at(withWork, y) - at(other, y)) : 0);
-  const lockedYears = cfg.pensionLockedMonths > 0 ? Math.ceil(cfg.pensionLockedMonths / 12) : 0;
+  // (7.39.0) the years the pension pays nothing: those closed throughout (the year it opens in pays its open months from it, as
+  // the phases say: "from 57 … from your pot and savings")
+  const year0M = isNum(cfg.year0Months) && cfg.year0Months > 0 ? cfg.year0Months : 12;
+  const lockedYears = cfg.pensionLockedMonths > 0 ? yearsClosedThroughout(p.pensionLock, (y) => (y === 0 ? year0M : 12)) : 0;
   const pension = (cfg.equityStart || 0) + (cfg.bondStart || 0) + (cfg.cashStart || 0);
   const isa = cfg.isaBalance || 0;
   const kind = pension > 0 ? 'pension' : isa > 0 ? 'savings' : 'none';
@@ -280,7 +283,7 @@ function wordsPlanFrom({ p, settings, life, asGiven, work = asGiven, planYears, 
     start: today.slice(0, 7), startMoved: false, movedBy: 0, movedFor: [], capped: false, accessAge: accessAgeOn(today),
     people: [person], runs, periods, shape: null, apart: null, spCount: p.spAnnual > 0 ? 1 : 0,
     lockedUntil: lockedYears > 0 ? [{ who: 'you', years: lockedYears, untilAge: person.untilAge }] : [],
-    pensionOpens: lockedYears > 0 && p.pensionLock && isNum(p.pensionLock.opensTaxYear) ? { accessAge: p.pensionLock.accessAge, opensTaxYear: p.pensionLock.opensTaxYear } : null,
+    pensionOpens: lockedYears > 0 && p.pensionLock && isNum(p.pensionLock.opensTaxYear) ? { accessAge: p.pensionLock.accessAge, opensTaxYear: p.pensionLock.opensTaxYear, ...(p.pensionLock.opensOn ? { opensOn: p.pensionLock.opensOn } : {}) } : null,
     totalPots: pension + isa, totalPension: pension, totalIsa: isa,
     guaranteedAYear: net((p.spAnnual > 0 ? p.spAnnual : 0) + Math.max(0, ...other.map((v) => +v || 0)))
   };
@@ -1140,7 +1143,8 @@ export function coupleCaseOf(source, ins, env, { lives = null, dragPct = 0, phas
     // part there while the split moves its part to the other: the words would not be the split the answer ran)
     && hplan.people.every((q) => q.ageAtStart + (planYears - g0) - 1 <= OLDEST_PLAN_AGE)
     && first.every((x, idx) => {
-      const own = x.p.pnvCfg.pensionLockedMonths > 0 ? Math.ceil(x.p.pnvCfg.pensionLockedMonths / 12) : 0;
+      const y0 = isNum(x.p.pnvCfg.year0Months) && x.p.pnvCfg.year0Months > 0 ? x.p.pnvCfg.year0Months : 12;
+      const own = x.p.pnvCfg.pensionLockedMonths > 0 ? yearsClosedThroughout(x.p.pensionLock, (y) => (y === 0 ? y0 : 12)) : 0;
       const h = hplan.people[idx];
       return Boolean(h) && own === (h.lockedYears || 0);
     });

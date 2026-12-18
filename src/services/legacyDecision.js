@@ -19,7 +19,8 @@ import { assessProtection, growthVsGlide, diversifierGlidepath, isBelow, PROTECT
 import { planTaxBoost, BOOST_DEFAULTS, planBandFillRecycle, RECYCLE_DEFAULTS } from './TaxBoostStrategy.js';
 import { planSourcing, planSourcingOrdered } from './WithdrawalSourcing.js';
 import { newSleeve, topUpFromSleeve, withdrawFromSleeve, incomeTaxOnSleeve, routeWindfall, GIA_DEFAULTS } from './TaxableSleeve.js';
-import { decisionAnchorYear, taxYearKey, taxYearLabel, pensionOpensSentence } from './PlanTiming.js';
+import { decisionAnchorYear, taxYearKey, taxYearLabel } from './PlanTiming.js';
+import { closedMonthWords } from './PensionLock.js';
 import { taxFreeFractionOf, LUMP_SUM_ALLOWANCE } from './FlexibleAccess.js';
 import { spInMonthsDrawn } from './TaxYearSetUp.js';
 
@@ -534,7 +535,11 @@ export function calcDecision(dateStr, equity, bond, cash, deps) {
       // standard draw would have left in the hand on top of the other income is paid from the taxable account first and the
       // ISA last (a held ISA too: it is all there is), as the Stress engine pays a closed month. What they cannot pay is
       // said, never taken from the pension. Absent: every month worked out exactly as before.
-      const closedMonth = deps.pensionOpensTaxYear > 0 && (month >= 4 ? year : year - 1) < deps.pensionOpensTaxYear;
+      // (7.39.0, one clock in months) before the month the pension first pays (deps.pensionOpensOn); a reading with only the
+      // tax year (older callers) closes the months before it
+      const closedMonth = deps.pensionOpensOn && Number.isFinite(+deps.pensionOpensOn.year)
+        ? year * 12 + (month - 1) < deps.pensionOpensOn.year * 12 + deps.pensionOpensOn.month
+        : deps.pensionOpensTaxYear > 0 && (month >= 4 ? year : year - 1) < deps.pensionOpensTaxYear;
       let closedShort = 0;
       if (closedMonth) {
         const std = Math.max(0, stdSippForHistory || 0);
@@ -637,10 +642,9 @@ export function calcDecision(dateStr, equity, bond, cash, deps) {
       }
       if (closedMonth) {
         const age = deps.pensionAccessAge;
-        alerts.push(closedShort > 0
-          ? { message: 'Before ' + age + ' your plan can’t take money from your pension. Your other savings are about £' + Math.round(closedShort).toLocaleString('en-GB') + ' short this month.', severity: 'danger', type: 'pension-closed' }
-          // (ruling G: the law's age and the plan's first open year, PlanTiming.pensionOpensSentence)
-          : { message: Number.isFinite(deps.pensionOpensTaxYear) ? pensionOpensSentence({ accessAge: age, opensTaxYear: deps.pensionOpensTaxYear }) : 'Before ' + age + ', this plan pays you from your other savings, not your pension.', severity: 'info', type: 'pension-closed' });
+        // (7.39.0) the one sentence (PensionLock.closedMonthWords): what the plan does, or by how much this month falls short
+        const L = { accessAge: age, ...(Number.isFinite(deps.pensionOpensTaxYear) ? { opensTaxYear: deps.pensionOpensTaxYear } : {}), ...(deps.pensionOpensOn ? { opensOn: deps.pensionOpensOn } : {}) };
+        alerts.push({ message: closedMonthWords(L, closedShort > 0 ? closedShort : 0), severity: closedShort >= 1 ? 'danger' : 'info', type: 'pension-closed' });
       }
       if (boostAmount > 50) {
         alerts.push({ message: `Tax Boost: +£${Math.round(boostAmount).toLocaleString()}/mo catch-up from protection shortfall`, severity: 'success', type: 'tax-boost' });
@@ -770,7 +774,7 @@ export function calcDecision(dateStr, equity, bond, cash, deps) {
         taxYear,
         yearNumber: yearNum,
         // The pension cannot be touched this month (7.4.1): emitted only then, so every other month is as it was.
-        ...(closedMonth ? { pensionClosed: { accessAge: deps.pensionAccessAge, opensTaxYear: deps.pensionOpensTaxYear, shortMonthly: closedShort } } : {}),
+        ...(closedMonth ? { pensionClosed: { accessAge: deps.pensionAccessAge, opensTaxYear: deps.pensionOpensTaxYear, ...(deps.pensionOpensOn ? { opensOn: deps.pensionOpensOn } : {}), shortMonthly: closedShort } } : {}),
         remainingMonths: effectiveRemainingMonths,
 
         // Fund values

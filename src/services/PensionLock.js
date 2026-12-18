@@ -1,15 +1,20 @@
 /**
- * The years a plan cannot take money from a pension (7.4.1, research design section 7 "Risks": early retirement before
- * 55/57). A defined-contribution pension cannot be drawn in a plan year in which its holder is younger than their minimum
- * pension age (services/PensionAge.js, the one rule; PlanTiming.accessAgeOf, their own, and pensionOpensOf, the first
- * year it pays). Until 7.4.1 no engine held it back: a plan that started at 50 drew its pension from year 0 and only said
- * so in words (7.4.0). Every engine that draws a pension year by year now reads the one helper here and keeps its pension
- * untouched (and growing) in those years:
+ * The months a plan cannot take money from a pension (7.4.1, research design section 7 "Risks": early retirement before
+ * 55/57). A defined-contribution pension cannot be drawn before its holder's birthday at their minimum pension age
+ * (services/PensionAge.js, the one rule; PlanTiming.accessAgeOf, their own, and pensionOpensOf, the first month it pays: the
+ * first month that starts with them at the age, 7.39.0; until then whole tax years). Until 7.4.1 no engine held it back: a
+ * plan that started at 50 drew its pension from year 0 and only said so in words (7.4.0). Every engine that draws a pension
+ * now reads the one helper here and keeps its pension untouched (and growing) until then: the monthly engines by the month
+ * (pensionLockedMonths), the yearly ways through the one need reader (PlanNeed: the year it opens in, its closed months'
+ * share of the year's need):
  *
- *   pensionLockOf(settings, { now, fromTaxYear, pensionPot })   the closed years of one person's plan, or null
+ *   pensionLockOf(settings, { now, fromTaxYear, pensionPot, year0Months })   the closed months of one person's plan, or null
+ *   closedMonthsIn(lock, y, monthsOf)                           the closed months of run year y
+ *   yearsClosedThroughout(lock, monthsOfYear)                   the run years closed throughout
  *   payClosedYears(needByYear, years, money)                    those years paid in order from the money outside the pension
  *   closedShortYearsOf(lock)                                    the closed years that are short: THE measure every count reads
  *   closedYearsWords(lock)                                      what the plan does, or the warning when the money runs short
+ *   closedMonthWords(lock, shortMonthly)                        the same for one month (the month's alert)
  *
  * What pays the closed years is the money outside the pension, in the plan's own order: the taxable account and lump sums
  * first, then the ISA (a held ISA too: in those years it is the only money there is, as a held ISA always rescues a plan
@@ -22,19 +27,24 @@
  *
  * Pure: no storage, no DOM; the clock only as `now`.
  */
-import { deriveTiming, pensionOpensOf, taxYearLabel, sippTodayOf, pensionOpensSentence } from './PlanTiming.js';
+import { deriveTiming, pensionOpensOf, taxYearLabel, sippTodayOf, pensionOpensSentence, monthsGoneOf, opensWhenWords } from './PlanTiming.js';
 
 /**
- * The closed years of one person's plan, counted from the tax year its run starts in (`fromTaxYear`: the plan's year 0, or
- * the plan year a run seen from today starts in — PlanFromToday). Plan years are whole tax years: a year is closed while its
- * holder is under their access age on its first day (PlanTiming.pensionOpensOf; the tax year we are in, on today), so the
- * year their birthday falls in stays closed and the first year the pension pays is the first that starts with them at the
- * age. Slightly cautious by design: a plan never draws in a year that begins before the pension can be touched. Null without
- * an age, for a plan with no pension to draw (`pensionPot`, the pension the run starts from; when not given, the plan's own
- * pots today or at retirement), and when nothing is closed.
- * @returns {null | { accessAge: number, years: number, fromTaxYear: number, opensTaxYear: number }}
+ * The closed months of one person's plan, counted from the tax year its run starts in (`fromTaxYear`: the plan's year 0, or
+ * the plan year a run seen from today starts in — PlanFromToday), on one clock in months (7.39.0, PlanTiming.pensionOpensOf):
+ * the pension pays from the first month that starts with its holder at their own minimum pension age. Until 7.39.0 whole tax
+ * years: the year the birthday fell in stayed closed (ruling G/H, withdrawn). Months of the run's first tax year that are
+ * already behind it (`year0Months`, the months it pays; and, for the tax year we are in, the months gone today:
+ * PlanTiming.monthsGoneOf) are not closed months: a person at the age today has an open pension today. Null without an age,
+ * for a plan with no pension to draw (`pensionPot`, the pension the run starts from; when not given, the plan's own pots today
+ * or at retirement), and when no month is closed.
+ *   closedMonths  the months from the start of `fromTaxYear` (its April) before the pension pays: what the monthly engines take
+ *   years         the tax years with a closed month in them (the last can be a part: the birthday year)
+ *   fullYears     the tax years closed throughout
+ *   opensTaxYear, opensMonth (April 0), opensOn { year, month }   when the pension first pays
+ * @returns {null | { accessAge, closedMonths, years, fullYears, fromTaxYear, opensTaxYear, opensMonth, opensOn }}
  */
-export function pensionLockOf(settings, { now = new Date(), fromTaxYear = null, pensionPot = null } = {}) {
+export function pensionLockOf(settings, { now = new Date(), fromTaxYear = null, pensionPot = null, year0Months = null } = {}) {
   const s = settings || {};
   if (!(+s.currentAge > 0)) return null;
   let t = null; try { t = deriveTiming(s, now); } catch { t = null; }
@@ -45,8 +55,34 @@ export function pensionLockOf(settings, { now = new Date(), fromTaxYear = null, 
   if (!(pot > 0)) return null;
   const from = fromTaxYear != null && Number.isFinite(+fromTaxYear) ? +fromTaxYear : +t.firstTaxYear;
   const o = pensionOpensOf(s, from, now);
-  if (!o || !(o.opensTaxYear > from)) return null;
-  return { accessAge: o.accessAge, years: o.opensTaxYear - from, fromTaxYear: from, opensTaxYear: o.opensTaxYear };
+  if (!o) return null;
+  const y0 = Number.isFinite(+year0Months) && +year0Months > 0 && +year0Months < 12 ? 12 - Math.round(+year0Months) : 0;
+  if (!(o.closedMonths > Math.max(y0, monthsGoneOf(from, now)))) return null;
+  return { accessAge: o.accessAge, closedMonths: o.closedMonths, years: Math.ceil(o.closedMonths / 12), fullYears: Math.floor(o.closedMonths / 12), fromTaxYear: from, opensTaxYear: o.opensTaxYear, opensMonth: o.opensMonth, opensOn: o.opensOn };
+}
+
+/**
+ * (7.39.0) The run years closed throughout (every month the year pays is before the pension opens), from the plan's lock
+ * (p.pensionLock: `months`, each closed year's closed months). The year the pension opens in is not one of them: its months
+ * from the opening are paid as any open month. `monthsOfYear(y)` gives the months a run year pays (12, a part year 0 fewer).
+ */
+export function yearsClosedThroughout(lock, monthsOfYear = () => 12) {
+  if (!lock || !(+lock.years > 0)) return 0;
+  if (!Array.isArray(lock.months)) return +lock.years;
+  let n = 0;
+  while (n < +lock.years && +lock.months[n] >= monthsOfYear(n)) n++;
+  return n;
+}
+
+/**
+ * The closed months in run year `y` among the months it pays (a part year 0 pays its last `monthsOf` months): the months
+ * before the pension opens (lock.closedMonths, counted from year 0's April). 0 without a lock.
+ */
+export function closedMonthsIn(lock, y, monthsOf = 12) {
+  if (!lock || !(lock.closedMonths > 0)) return 0;
+  const m = Math.max(0, Math.min(12, Math.round(+monthsOf || 12)));
+  const K = Math.max(0, Math.min(12, lock.closedMonths - 12 * y));
+  return Math.max(0, K - (12 - m));
 }
 
 /** The pension an engine config's run starts from: its pots (shares, bonds, cash and the diversifiers sleeve). */
@@ -126,16 +162,28 @@ export function shortYearsWords(short) {
 /**
  * The words for a plan's closed years, on every page that says them (the one sentence: From here, the Review, This period, the
  * Stress tester's starting pots, the tax year's set-up): what the plan does, or — when the money outside the pension cannot pay
- * them — which tax years are not paid in full, by about how much a month, and the tax year the plan first takes from the
- * pension (7.39.0: until now a year's figure, with no year the pension opens).
+ * them — which tax years are not paid in full, by how much a month on average, and the month the plan first takes from the
+ * pension (7.39.0: until now a year's figure, with no time the pension opens; a lock stored before 7.39.0 with no month, its
+ * tax year).
  * @param {{ accessAge: number, fromTaxYear?: number, opensTaxYear?: number, unpaid?: number[] }} lock
  */
 export function closedYearsWords(lock) {
   const short = closedYearsShort(lock);
-  // (what the plan does, ruling G: the law's age and the plan's own first open year; without that year, the age alone)
-  if (!short) return Number.isFinite(lock.opensTaxYear) ? pensionOpensSentence(lock) : 'Before ' + lock.accessAge + ', this plan pays you from your other savings, not your pension.';
-  const one = short.firstTaxYear === short.lastTaxYear;
-  return 'Before ' + lock.accessAge + ' your plan can’t take money from your pension, and your other savings run short: ' + (one ? 'the tax year ' : 'the tax years ') + shortYearsWords(short)
-    + (one ? ' is' : ' are') + ' not paid in full, by £' + short.perMonth.toLocaleString('en-GB') + ' a month on average.'
-    + (Number.isFinite(lock.opensTaxYear) ? ' Your plan first takes from your pension in ' + taxYearLabel(lock.opensTaxYear) + '.' : '');
+  return short ? closedShortWordsOf(lock, (short.firstTaxYear === short.lastTaxYear ? 'the tax year ' : 'the tax years ') + shortYearsWords(short)
+    + (short.firstTaxYear === short.lastTaxYear ? ' is' : ' are') + ' not paid in full, by £' + short.perMonth.toLocaleString('en-GB') + ' a month on average.') : closedPaidWords(lock);
 }
+
+/**
+ * The same words for one month of the Decision tool (7.39.0: until now its own sentence, legacyDecision): what the plan does,
+ * or, when the money outside the pension falls short this month, by how much.
+ * @param {{ accessAge: number, opensTaxYear?: number, opensOn?: { year: number, month: number } }} lock  @param {number} shortMonthly
+ */
+export function closedMonthWords(lock, shortMonthly) {
+  return shortMonthly >= 1 ? closedShortWordsOf(lock, 'this month is not paid in full, by £' + Math.round(shortMonthly).toLocaleString('en-GB') + '.') : closedPaidWords(lock);
+}
+
+// (what the plan does, ruling G: the law's age and the plan's own first open month; without it, the age alone)
+const closedPaidWords = (lock) => (Number.isFinite(lock.opensTaxYear) ? pensionOpensSentence(lock) : 'Before ' + lock.accessAge + ', this plan pays you from your other savings, not your pension.');
+const closedShortWordsOf = (lock, what) => 'Before ' + lock.accessAge + ' your plan can’t take money from your pension, and your other savings run short: ' + what
+  + (Number.isFinite(lock.opensTaxYear) ? ' Your plan first takes from your pension in ' + opensWhenWords(lock) + '.' : '');
+

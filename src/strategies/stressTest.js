@@ -159,7 +159,10 @@ export function planFromSettings(settings, cfg, { essentialsAnnual, startAge, no
   // (the run's first year for the months it has, and the State Pension's share of its first tax year, are read there too)
   const { params, timing, lived, pot, isa, target, spAnnual, spStartYear, durationYears, rawSchedule, extraNeedByYear, windfallByYear, hasLumpy, needByYear, windfallUse, otherIncomeByYear, closed, closedPay, monthsGone, y0, y0Sp, spFirstYearRatioTaxYear } = n;
   cfg = n.cfg; startAge = n.startAge;
-  const targetSchedule = closedPay ? needByYear.map((v, y) => (y < closed ? 0 : Math.max(0, v - otherIncomeByYear[y])))
+  // (7.39.0) a closed year buys nothing from the pension; the year the birthday falls in buys its open months' part alone (the
+  // year's need less what comes anyway, the money outside the pension included, and less what its closed months leave unpaid)
+  const partClosed = (y) => closedPay && n.closedMonthsByYear[y] < n.monthsByYear[y];
+  const targetSchedule = closedPay ? needByYear.map((v, y) => (y < closed ? (partClosed(y) ? Math.max(0, v - otherIncomeByYear[y] - closedPay.unpaid[y] * 12 / n.monthsByYear[y]) : 0) : Math.max(0, v - otherIncomeByYear[y])))
     : hasLumpy ? needByYear.map((v, y) => Math.max(0, v - otherIncomeByYear[y])) : rawSchedule;
   // The ISA set aside for a closed year not yet reached is still wealth (stressTestStrategy adds it as it adds a lump not yet spent).
   const closedParked = closedPay ? Array.from({ length: durationYears + 1 }, (_, y) => closedPay.spent.reduce((a, v, k) => a + (k > y ? v : 0), 0)) : null;
@@ -167,7 +170,7 @@ export function planFromSettings(settings, cfg, { essentialsAnnual, startAge, no
     ? closedParked.map((v, y) => v + ((windfallUse && windfallUse.carryByYear[y]) || 0))
     : windfallUse ? windfallUse.carryByYear : null;
   const stopLives = stopLivesOf(settings);
-  const pnvLock = cfg.pensionLockedMonths === undefined ? pensionLockOf(settings, { now, fromTaxYear: timing.firstTaxYear + lived, pensionPot: pensionPotOf(cfg) }) : null;
+  const pnvLock = cfg.pensionLockedMonths === undefined ? pensionLockOf(settings, { now, fromTaxYear: timing.firstTaxYear + lived, pensionPot: pensionPotOf(cfg), year0Months: y0 }) : null;
   const out = {
     pot, isa: closedPay ? closedPay.left : isa, targetAnnual: target,
     otherIncomeByYear, extraNeedByYear, needByYear, rawSchedule, windfallByYear,
@@ -213,7 +216,7 @@ export function planFromSettings(settings, cfg, { essentialsAnnual, startAge, no
     // a plan locked before charges has none → 0). Pots & Valves reads it from pnvCfg (the same config); the bought
     // strategies get its monthly factor on their sleeves (compareRunner.deriveCompareConfigs) and the gilt ladders' cash years.
     chargesPct: chargesPctOf(cfg),
-    pnvCfg: { ...cfg, startAge, targetSchedule: rawSchedule, ...(pnvLock ? { pensionLockedMonths: pnvLock.years * 12 } : {}),
+    pnvCfg: { ...cfg, startAge, targetSchedule: rawSchedule, ...(pnvLock ? { pensionLockedMonths: pnvLock.closedMonths } : {}),
       // the engine spreads year 0's State Pension over the twelve months and pays only year 0's own: so its share is the
       // months it pays over the months year 0 has (one already being paid: 1, a whole month's State Pension in each)
       ...(y0 < 12 ? { year0Months: y0, ...(y0Sp != null ? { spFirstYearRatio: y0Sp / y0 } : {}) } : {}) },   // year 0 for the months it has   // the plan's own tax mode / ISA rate: it runs nominally now; it applies DB/extras itself

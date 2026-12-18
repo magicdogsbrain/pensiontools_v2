@@ -42,7 +42,7 @@ describe('the count, beside closed years left unpaid', () => {
     const w = closedShortWords(d);
     expect(w).toBe(closedYearsWords(p.pensionLock));                 // the one sentence (PensionLock), never a second
     expect(w).toContain(shortYearsWords(short) + ' are not paid in full, by £' + short.perMonth.toLocaleString('en-GB') + ' a month on average.');
-    expect(w).toMatch(/ Your plan first takes from your pension in \d{4}\/\d{2}\.$/);
+    expect(w).toMatch(/ Your plan first takes from your pension in [A-Z][a-z]+ \d{4}\.$/);   // (7.39.0) the month it first takes
     expect(w).not.toMatch(/should|must/i);
     expect(fromHereHtml(d)).toContain('data-fh-closed-short="1"');
   });

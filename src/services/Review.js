@@ -90,7 +90,7 @@ export function closedNowWords(L) {
   const n = c && c.now;
   if (!n) return '';
   const paid = Math.round(+n.paid || 0), short = Math.round(+n.short || 0);
-  return 'Before ' + c.age + ' your plan can’t take money from your pension. This tax year your other savings pay ' + (paid >= 1 ? pounds(paid) + ' a month before tax and run short by ' + pounds(short) + ' a month' : 'nothing towards it: ' + pounds(short) + ' a month before tax goes unpaid') + '.';
+  return 'Before ' + c.age + ' your plan can’t take money from your pension. ' + (n.until ? 'This tax year, until ' + n.until + ', your' : 'This tax year your') + ' other savings pay ' + (paid >= 1 ? pounds(paid) + ' a month before tax and run short by ' + pounds(short) + ' a month' : 'nothing towards it: ' + pounds(short) + ' a month before tax goes unpaid') + '.';
 }
 
 /**
@@ -430,7 +430,8 @@ export function comingUpItemsOf(plan, ctx, { settings, timing, steps, sp, ageNow
     if (Y != null) items.push({ kind: 'finalSalary', on: aprilOf(Y), age: a, amount: Math.round(+s.dbAmount), year: taxYearLabel(Y) });
   }
   const early = safe(() => earlyPensionDrawOf(s, now), null);
-  if (early && early.opensTaxYear) items.push({ kind: 'pensionOpens', on: aprilOf(early.opensTaxYear), age: early.age, year: taxYearLabel(early.opensTaxYear) });
+  // (7.39.0) on the first of the month the plan first takes from the pension
+  if (early && early.opensTaxYear) items.push({ kind: 'pensionOpens', on: early.opensOn ? new Date(early.opensOn.year, early.opensOn.month, 1) : aprilOf(early.opensTaxYear), age: early.age, year: taxYearLabel(early.opensTaxYear) });
   for (const wf of Array.isArray(s.windfalls) ? s.windfalls : []) {
     if (!wf || !(+wf.amount > 0)) continue;
     const Y = num(wf.atAge) != null ? ageToTY(wf.atAge) : fty != null && num(wf.year) != null ? fty + Math.round(+wf.year) : null;

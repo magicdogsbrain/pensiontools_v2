@@ -456,11 +456,17 @@ function closedYearsSentence(result, facts) {
   const cy = result.closedYears;
   const you = cy.who.includes('you');
   const partner = cy.who.includes('partner');
-  const who = you && partner
-    ? ['Neither of you can take money from a pension until you are ', A('closedYears.until'), ' (your partner ', A('closedYears.partnerUntil'), ').']
-    : partner
-      ? ["Your partner can't take money from their pension until they are ", A('closedYears.partnerUntil'), ', when you are ', A('closedYears.until'), '.']
-      : ["You can't take money from your pension until you are ", A('closedYears.until'), '.'];
+  // (7.39.0) one sentence for when a pension opens (PensionAge.pensionOpensPieces, through opensWords): the law's age and the
+  // month the kept plan first takes from it, when the kept plan says it; the household's own ages only where it does not
+  const opensOf = (w) => { const q = facts.people.find((x) => x.who === w); return q && q.opens ? q.opens : null; };
+  const one = you && partner ? null : opensOf(partner ? 'partner' : 'you');
+  const who = one
+    ? pensionOpensParts(one, { meanwhile: false })
+    : you && partner
+      ? ['Neither of you can take money from a pension until you are ', A('closedYears.until'), ' (your partner ', A('closedYears.partnerUntil'), ').']
+      : partner
+        ? ["Your partner can't take money from their pension until they are ", A('closedYears.partnerUntil'), ', when you are ', A('closedYears.until'), '.']
+        : ["You can't take money from your pension until you are ", A('closedYears.until'), '.'];
   const reach = reachableWords(result, facts);
   const meanwhile = !reach
     ? [' Until then nothing else can pay, so there is no steady amount from ', A('closedYears.from'), ' that lasts.']
@@ -848,7 +854,9 @@ export function warningsFor(result, facts) {
     // the kept plan says when it first takes from the pension (the lead's ruling G; the one builder, PensionAge.js): the
     // law's age and the plan's own first tax year, both facts; what pays meanwhile only when there is other money to pay
     if (p.opens) {
-      warn('pension-locked' + (you ? '' : '-partner'), 'important', pensionOpensParts(p.opens, { meanwhile: facts.savings > 0 }));
+      // (a partner's pension: the other's pot pays meanwhile too, so "the rest of the money" is there with no savings)
+      const others = !you && facts.people.some((q) => q.who !== p.who && q.pot > 0);
+      warn('pension-locked' + (you ? '' : '-partner'), 'important', pensionOpensParts(p.opens, { meanwhile: facts.savings > 0 || others }));
       continue;
     }
     const parts = [you ? "You can't take money from your pension until you are " : "Your partner can't take money from their pension until they are ", F(p.accessAge),

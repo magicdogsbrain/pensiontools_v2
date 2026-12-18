@@ -161,6 +161,9 @@ export function simulate(config, returns, seed = 0) {
 
   // Tax boost tracking: shortfall + SIPP drawn within current tax year
   let taxYearShortfall = 0;
+  // (7.39.0) what the money outside the pension could not pay in a closed month of the tax year: cut, counted at the year's end
+  // with the rest, and never caught up from the pension in the year's open months (a pension opens partway through a tax year)
+  let closedYearShortfall = 0;
   let annualSippSoFar = 0;
   let lastTaxYearStart = -1;
 
@@ -208,11 +211,13 @@ export function simulate(config, returns, seed = 0) {
 
     // Reset shortfall + annual SIPP accumulator at start of new tax year
     if (taxYearStart !== lastTaxYearStart) {
-      if (taxYearShortfall > 1e-6 && lastYearStdAnnual > 0) {
-        cutReal += taxYearShortfall / cumInf;
-        if (taxYearShortfall > 0.01 * lastYearStdAnnual) cutYears++;   // more than 1% of the year's planned draw went unpaid
+      const yearShort = taxYearShortfall + closedYearShortfall;
+      if (yearShort > 1e-6 && lastYearStdAnnual > 0) {
+        cutReal += yearShort / cumInf;
+        if (yearShort > 0.01 * lastYearStdAnnual) cutYears++;   // more than 1% of the year's planned draw went unpaid
       }
       taxYearShortfall = 0;
+      closedYearShortfall = 0;
       annualSippSoFar = 0;
       lastTaxYearStart = taxYearStart;
     }
@@ -679,8 +684,8 @@ export function simulate(config, returns, seed = 0) {
     }
     if (sourcing.shortfall > 1e-6 && closed) {
       // The other savings could not pay a closed month: that income is cut (the year's cut, counted at its end), and the
-      // pension pays nothing towards it.
-      taxYearShortfall += sourcing.shortfall;
+      // pension pays nothing towards it, then or later in the year.
+      closedYearShortfall += sourcing.shortfall;
     } else if (sourcing.shortfall > 1e-6) {
       failed = true;
       failMonth = month;
@@ -778,9 +783,10 @@ export function simulate(config, returns, seed = 0) {
     eqSum += (returns.equity[y] ?? 0);
     if (y < 5) { earlySum += (returns.equity[y] ?? 0); earlyN++; }
   }
-  if (taxYearShortfall > 1e-6 && lastYearStdAnnual > 0) {   // the last tax year's uncaught shortfall
-    cutReal += taxYearShortfall / cumInfl;
-    if (taxYearShortfall > 0.01 * lastYearStdAnnual) cutYears++;
+  const lastShort = taxYearShortfall + closedYearShortfall;
+  if (lastShort > 1e-6 && lastYearStdAnnual > 0) {   // the last tax year's uncaught shortfall
+    cutReal += lastShort / cumInfl;
+    if (lastShort > 0.01 * lastYearStdAnnual) cutYears++;
   }
   const finalNominal = equity + bond + cash + diversifier + gia.value;
 

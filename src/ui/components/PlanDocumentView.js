@@ -278,7 +278,8 @@ export function planDocumentHtml(doc, r = {}) {
       const x = rot ? rot.row(x0) : x0;
       const gross = grossOf(x);
       const shut = x.closedPaid != null;
-      const fromPot = shut ? 0 : anyContract ? x.contract : Math.max(0, gross - x.sp - x.other - (x.lump || 0));
+      // (7.39.0) the year the pension opens in pays its open months from it: what is left after the money outside it and what is not paid
+      const fromPot = shut ? (!x.closedPart ? 0 : anyContract ? x.contract || 0 : Math.max(0, gross - x.sp - x.other - (x.lump || 0) - x.closedPaid - x.closedUnpaid)) : anyContract ? x.contract : Math.max(0, gross - x.sp - x.other - (x.lump || 0));
       const cells = [String(x.y) + (x.lived ? ' <span class="hint">lived</span>' : '') + (x.cashYear ? ' <span class="hint">cash year</span>' : '') + (!x.lived && P && monthsOf(P, x.y - lived) < 12 ? ' <span class="hint">part year</span>' : '') + (shut ? ' <span class="hint">pension not yet open</span>' : ''), esc(x.taxYear), String(x.age), gbp(gross), x.sp ? gbp(x.sp) : '—', x.other ? gbp(x.other) : '—', ...(anyLumpUse ? [x.lump ? gbp(x.lump) : '—'] : []),
         ...(anyClosed ? [shut && x.closedPaid >= 1 ? gbp(x.closedPaid) : '—', shut && x.closedUnpaid >= 1 ? gbp(x.closedUnpaid) : '—'] : []), fromPot ? gbp(fromPot) : '—', x.market ? gbp(x.market) : '—'];
       if (anyLump) cells.push([...(x.lumpIn || []).map((l) => '▲ ' + esc(l.label) + ' ' + gbp(l.amount)), ...(x.lumpOut || []).map((l) => '▼ ' + esc(l.label) + ' ' + gbp(l.amount))].join('<br>') || '');

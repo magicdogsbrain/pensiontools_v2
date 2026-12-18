@@ -93,7 +93,7 @@ export function engineSetup({ decisionSettings, stressSettings, strategy, now = 
   // (legacyDecision). Read from the plan's Stress settings, which hold the age; only when the plan starts before it.
   let lock = null;
   try { const ss = stressSettings || {}; const t = deriveTiming(ss, now); lock = pensionLockOf(ss, { now, fromTaxYear: t.firstTaxYear }); } catch { lock = null; }
-  if (lock) stratDeps = { ...stratDeps, pensionOpensTaxYear: lock.opensTaxYear, pensionAccessAge: lock.accessAge };
+  if (lock) stratDeps = { ...stratDeps, pensionOpensTaxYear: lock.opensTaxYear, pensionAccessAge: lock.accessAge, ...(lock.opensOn ? { pensionOpensOn: lock.opensOn } : {}) };
   return { settings, engineSettings, stratDeps };
 }
 

@@ -2,17 +2,19 @@
  * (7.39.0) A year before the pension opens that is not paid is a year that falls short, in the count itself. Made-up people
  * only.
  *
- * Alex, made up: 52 on 13 December 2026, stopped work, £330,000 in a pension, £42,000 in an ISA, £22,400 a year before tax
- * (£20,434 after tax on the 2026/27 bands: £12,570 tax-free and 80% of the £9,830 above it, £1,703 a month), to 96. The pension
- * cannot be touched before 57: the plan first takes from it in 2031/32. The run starts in December, so its first tax year has
- * four months.
+ * Alex, made up: 52, read on 13 December 2026, his birthday on 1 March (the day of his State Pension date, 1 March 2041), stopped
+ * work, £330,000 in a pension, £43,000 in an ISA, £22,400 a year before tax (£20,434 after tax on the 2026/27 bands: £12,570
+ * tax-free and 80% of the £9,830 above it, £1,703 a month), to 95. The pension cannot be touched before 57: Alex is 57 on
+ * 1 March 2031, so the plan first takes from it in March 2031, the last month of 2030/31 (7.39.0: one clock in months; until
+ * then the whole of 2030/31 stayed closed). The run starts in December, so its first tax year has four months.
  *
- * By hand, the ISA (tax-free, so it pays the income after tax) pays the closed years in order:
+ * By hand, the ISA (tax-free, so it pays the income after tax) pays the closed months in order:
  *   2026/27, 4 months:  £20,434 × 4/12 = £6,811.33 of it, the year's £7,466.67 before tax paid in full;
- *   2027/28:            £20,434, the year's £22,400 paid in full; £42,000 − £6,811.33 − £20,434 = £14,754.67 left;
- *   2028/29:            £14,754.67 after tax is £12,570 + (£14,754.67 − £12,570) / 0.8 = £15,300.83 before tax: £7,099.17 not paid;
- *   2029/30, 2030/31:   nothing: £22,400 a year not paid.
- * So £51,899.17 is not paid over 36 months: £1,442 a month on average (to the pound), in 2028/29 to 2030/31. Every future is
+ *   2027/28:            £20,434, the year's £22,400 paid in full; £43,000 − £6,811.33 − £20,434 = £15,754.67 left;
+ *   2028/29:            £15,754.67 after tax is £12,570 + (£15,754.67 − £12,570) / 0.8 = £16,550.83 before tax: £5,849.17 not paid;
+ *   2029/30:            nothing: £22,400 not paid;
+ *   2030/31, 11 months: nothing: £22,400 × 11/12 = £20,533.33 not paid (March is paid from the pension).
+ * So £48,782.50 is not paid over 35 months: £1,394 a month on average (to the pound), in 2028/29 to 2030/31. Every future is
  * short from 2028/29 (run year 2), whatever its markets do: the count is 0 of every number of futures, on every page.
  */
 import { describe, it, expect } from 'vitest';
@@ -37,7 +39,7 @@ import { alexStopLocked, ALEX_STOP_OPEN } from './helpers/alexFromStop.js';
 const NOW = new Date(2026, 11, 13, 12, 0, 0);
 const settingsOf = (o = {}) => {
   const x = { ...getStressSettings(), strategyId: 'pots-and-valves', configured: true, chargesPct: 0.5, currentAge: 52, currentAgeAsOf: '2026-12-13', spStartDate: '1 March 2041', spWeeklyAmount: 230, statePension: 11960,
-    retired: true, duration: 43, baseSalary: 22400, isaBalance: 42000, equityMin: 250000, bondMin: 60000, cashTarget: 20000, ...o };
+    retired: true, duration: 43, baseSalary: 22400, isaBalance: 43000, equityMin: 250000, bondMin: 60000, cashTarget: 20000, ...o };
   return { ...x, shapeAgeNow: deriveTiming(x, NOW).shapeAgeNow };
 };
 const planOf = (s) => planFromSettings(s, createSimulationConfigFromSettings({}, s, NOW), { now: NOW, startAge: +s.shapeAgeNow });
@@ -49,12 +51,14 @@ const run = (id, p = P) => stressTestStrategy(id, { ...p, mcRuns: RUNS, stride: 
 describe('the closed years, by hand', () => {
   it('what the ISA pays and leaves unpaid in each closed year, and the one sentence', () => {
     const L = P.pensionLock;
-    expect(L.opensTaxYear).toBe(2031);
-    expect(L.months).toEqual([4, 12, 12, 12, 12]);
-    expect(L.paid.map((v) => Math.round(v * 100) / 100)).toEqual([7466.67, 22400, 15300.83, 0, 0]);
-    expect(L.unpaid.map((v) => Math.round(v * 100) / 100)).toEqual([0, 0, 7099.17, 22400, 22400]);
+    expect(L.opensTaxYear).toBe(2030);
+    expect(L.opensOn).toEqual({ year: 2031, month: 2 });
+    expect(L.closedMonths).toBe(59);
+    expect(L.months).toEqual([4, 12, 12, 12, 11]);
+    expect(L.paid.map((v) => Math.round(v * 100) / 100)).toEqual([7466.67, 22400, 16550.83, 0, 0]);
+    expect(L.unpaid.map((v) => Math.round(v * 100) / 100)).toEqual([0, 0, 5849.17, 22400, 20533.33]);
     expect(closedShortYearsOf(L).map((x) => x.y)).toEqual([2, 3, 4]);
-    expect(closedYearsWords(L)).toBe('Before 57 your plan can’t take money from your pension, and your other savings run short: the tax years 2028/29 to 2030/31 are not paid in full, by £1,442 a month on average. Your plan first takes from your pension in 2031/32.');
+    expect(closedYearsWords(L)).toBe('Before 57 your plan can’t take money from your pension, and your other savings run short: the tax years 2028/29 to 2030/31 are not paid in full, by £1,394 a month on average. Your plan first takes from your pension in March 2031.');
   });
 });
 
@@ -69,8 +73,8 @@ describe('the count: no future pays in full when a year before the pension opens
     const paid = after.filter((y) => y == null).length;
     expect(paid).toBeGreaterThan(0);
     expect(paid).toBeLessThan(RUNS);
-    // the closed years' part of what was left unpaid, the same in every future: £51,899.17
-    expect(Math.round(r.futuresMc.closedUnpaid * 100) / 100).toBe(51899.17);
+    // the closed months' part of what was left unpaid, the same in every future: £48,782.50
+    expect(Math.round(r.futuresMc.closedUnpaid * 100) / 100).toBe(48782.5);
     const d = fromHereOf(r, P);
     expect([d.full, d.short, d.futures]).toEqual([0, RUNS, RUNS]);
     expect(d.aside).toEqual({ full: paid, short: RUNS - paid });
@@ -113,9 +117,9 @@ describe('the count: no future pays in full when a year before the pension opens
 
 describe('the pages say one count', () => {
   it('the Stress tester, From here, the Review and the quick question "Will it last?" say none of the futures pays in full', () => {
-    // the quick question asked for the same person: 52, £330,000, £42,000 of savings, £1,703 a month, to 96
+    // the quick question asked for the same person: 52, £330,000, £43,000 of savings, £1,703 a month, to 96
     const ENV = { today: '2026-12-13', futures: RUNS, seed: 0, trace: false };
-    const q = answerD({ you: { age: 52, pot: 330000, taxFreeTaken: 'no' }, savings: 42000, spend: { kind: 'amount', amount: 1703 }, endAge: 96 }, ENV);
+    const q = answerD({ you: { age: 52, pot: 330000, taxFreeTaken: 'no' }, savings: 43000, spend: { kind: 'amount', amount: 1703 }, endAge: 96 }, ENV);
     expect(q.chance.fixedAge).toBe(0);
     // the plan keeping it would write, read by the planner's pages
     const kept = keptPlansOf('d', q, ENV).yours;
@@ -161,12 +165,22 @@ describe('the plan document and History', () => {
     const closed = T.filter((x) => x.closedPaid != null);
     expect(closed.length).toBe(L.years);
     for (const x of closed) {
-      expect([x.market, x.contract]).toEqual([0, 0]);
+      // (7.39.0) the year the pension opens in pays its open months from it (closedPart); the years closed throughout nothing
+      if (!x.closedPart) expect([x.market, x.contract]).toEqual([0, 0]);
       expect(x.closedPaid + x.closedUnpaid).toBeGreaterThan(0);
     }
+    expect(closed.filter((x) => x.closedPart).length).toBe(L.months[L.years - 1] < 12 ? 1 : 0);
     expect(closed.some((x) => x.closedUnpaid >= 1)).toBe(true);
     const first = L.fromTaxYear;
-    for (let k = 0; k < L.years; k++) expect(planMonthOfYear(plan, first + k, { now: ALEX_STOP_OPEN }), String(first + k)).toBeNull();
+    // the years closed throughout have no month from the pension; the year it opens in (Alex is 57 on 10 September 2031, so it
+    // pays from October) has the month it pays from October: what the row pays from the pension over its six open months
+    const part = closed.find((x) => x.closedPart);
+    expect(part.taxYear).toBe('2031/32');
+    expect(L.months[L.years - 1]).toBe(6);
+    for (let k = 0; k < L.years - 1; k++) expect(planMonthOfYear(plan, first + k, { now: ALEX_STOP_OPEN }), String(first + k)).toBeNull();
+    const M = planMonthOfYear(plan, first + L.years - 1, { now: ALEX_STOP_OPEN });
+    expect(Math.round(M.monthly * 6 / M.prices)).toBe(part.market + part.contract);   // (in that year’s money: its prices)
+    expect(part.market + part.contract + part.closedPaid + part.closedUnpaid).toBe(part.gross);
     expect(planMonthOfYear(plan, first + L.years, { now: ALEX_STOP_OPEN })).not.toBeNull();
   }, 120000);
 });

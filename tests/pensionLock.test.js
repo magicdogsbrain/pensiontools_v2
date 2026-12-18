@@ -86,53 +86,56 @@ describe('the one rule', () => {
 });
 
 describe('pensionLockOf: the closed years of one person’s plan', () => {
-  it('Alex, 50 and stopped: closed until the first tax year that starts with Alex at 57', () => {
-    // 57 on 1 June 2033: the tax year 2033/34 starts with Alex 56, so it is closed too; 2034/35 is the first that pays
+  it('Alex, 50 and stopped: closed until the first month that starts with Alex at 57 (7.39.0: one clock in months)', () => {
+    // 57 on 1 June 2033: June 2033 is the first month that starts with Alex at 57, the third month (April 0) of 2033/34; until
+    // 7.39.0 the whole tax year 2033/34 stayed closed (it started with Alex 56)
     const lock = pensionLockOf(ALEX, { now: NOW });
-    expect(lock).toEqual({ accessAge: 57, years: 8, fromTaxYear: 2026, opensTaxYear: 2034 });
-    expect(ageOnStart(ALEX, lock.opensTaxYear)).toBe(57);
-    expect(ageOnStart(ALEX, lock.opensTaxYear - 1)).toBe(56);
+    expect(lock).toEqual({ accessAge: 57, closedMonths: 86, years: 8, fullYears: 7, fromTaxYear: 2026, opensTaxYear: 2033, opensMonth: 2, opensOn: { year: 2033, month: 5 } });
+    expect(ageOnDate(ALEX, new Date(2033, 5, 1), NOW)).toBe(57);
+    expect(ageOnDate(ALEX, new Date(2033, 4, 1), NOW)).toBe(56);
   });
   it('counted from the tax year a run starts in', () => {
     const lock = pensionLockOf(ALEX, { now: NOW, fromTaxYear: 2029 });
     expect(lock.fromTaxYear).toBe(2029);
     expect(lock.opensTaxYear).toBe(pensionLockOf(ALEX, { now: NOW }).opensTaxYear);
+    expect(lock.closedMonths).toBe(86 - 36);
   });
   it('one turning 55 mid-plan: before 6 April 2028 the pension opens at 55, after it at 57', () => {
     const before = pensionLockOf(alex({ currentAge: 53, currentAgeAsOf: '2026-04-05', spStartDate: null }), { now: NOW });
     const after = pensionLockOf(alex({ currentAge: 53, currentAgeAsOf: '2026-04-06', spStartDate: null }), { now: NOW });
     expect(before.accessAge).toBe(55);
     expect(after.accessAge).toBe(57);
-    // 55 on 5 April 2028: 2027/28 starts with them 54, so 2028/29 is the first that pays (until the review it was 2027/28)
-    expect(before).toMatchObject({ years: 2, opensTaxYear: 2028 });
-    // 55 on 6 April 2028, so 57 is theirs: 57 on 6 April 2030, the first day of 2030/31
-    expect(after).toMatchObject({ years: 4, opensTaxYear: 2030 });
+    // 55 on 5 April 2028: May 2028 is the first month that starts with them at 55 (month 1 of 2028/29)
+    expect(before).toMatchObject({ closedMonths: 25, years: 3, opensTaxYear: 2028, opensMonth: 1, opensOn: { year: 2028, month: 4 } });
+    // 55 on 6 April 2028, so 57 is theirs: 57 on 6 April 2030, the pension pays from May 2030
+    expect(after).toMatchObject({ closedMonths: 49, years: 5, opensTaxYear: 2030, opensMonth: 1, opensOn: { year: 2030, month: 4 } });
   });
-  it('birthday edges: the tax year a birthday falls in stays closed; the year we are in is read on today', () => {
+  it('birthday edges: the month the birthday falls in pays when it is the 1st, else the month after; a person at the age today is open today', () => {
     const at = (age, asOf, over = {}) => alex({ currentAge: age, currentAgeAsOf: asOf, spStartDate: null, ...over });
-    // 54 now, 55 on 1 January 2027: closed for this tax year, open from 2027/28 (until the review: never closed at all)
+    // 54 now, 55 on 1 January 2027: closed until January, nine months of this tax year (until 7.39.0 the whole year)
     const jan = at(54, '2026-01-01');
-    expect(pensionLockOf(jan, { now: NOW })).toEqual({ accessAge: 55, years: 1, fromTaxYear: 2026, opensTaxYear: 2027 });
-    expect(simulationConfigFromSettings({}, jan, NOW).pensionLockedMonths).toBe(12);
-    // 50 now, 57 on 1 March 2033: 2032/33 starts with them 56, so the pension opens in 2033/34 (until the review: 2032/33)
+    expect(pensionLockOf(jan, { now: NOW })).toEqual({ accessAge: 55, closedMonths: 9, years: 1, fullYears: 0, fromTaxYear: 2026, opensTaxYear: 2026, opensMonth: 9, opensOn: { year: 2027, month: 0 } });
+    expect(simulationConfigFromSettings({}, jan, NOW).pensionLockedMonths).toBe(9);
+    // 50 now, 57 on 1 March 2033: the pension pays from March 2033, the last month of 2032/33
     const mar = at(50, '2026-03-01');
-    expect(pensionLockOf(mar, { now: NOW })).toMatchObject({ accessAge: 57, years: 7, opensTaxYear: 2033 });
-    expect(simulationConfigFromSettings({}, mar, NOW).pensionLockedMonths).toBe(84);
-    // born 5 April 1973: 55 on 5 April 2028, so 55 is theirs; 2027/28 starts with them 54, so it opens in 2028/29
-    expect(pensionLockOf(at(53, '2026-04-05'), { now: NOW })).toMatchObject({ accessAge: 55, opensTaxYear: 2028 });
-    // 55 since 1 October: this tax year started with them 54, so it stays closed (7.36.0, one date: the tax year we are in is
-    // read on its 6 April as every other; it was read on today, so the year moved on the birthday to one already begun)
+    expect(pensionLockOf(mar, { now: NOW })).toMatchObject({ accessAge: 57, closedMonths: 83, years: 7, opensTaxYear: 2032, opensMonth: 11 });
+    expect(simulationConfigFromSettings({}, mar, NOW).pensionLockedMonths).toBe(83);
+    // born 5 April 1973: 55 on 5 April 2028, so 55 is theirs; the pension pays from May 2028
+    expect(pensionLockOf(at(53, '2026-04-05'), { now: NOW })).toMatchObject({ accessAge: 55, opensTaxYear: 2028, opensMonth: 1 });
+    // 55 since 1 October: open today, so nothing is closed (until 7.39.0 this tax year stayed closed)
     const oct = at(55, '2026-10-01');
-    expect(pensionLockOf(oct, { now: NOW })).toMatchObject({ years: 1, opensTaxYear: 2027 });
-    expect(pensionLockOf(oct, { now: new Date(2026, 5, 1, 12) })).toMatchObject({ years: 1, opensTaxYear: 2027 });   // the same before the birthday
-    // the same person's plan from 2025/26 (it started with them 53): that year and this one are closed
-    expect(pensionLockOf(oct, { now: NOW, fromTaxYear: 2025 })).toMatchObject({ years: 2, opensTaxYear: 2027 });
+    expect(pensionLockOf(oct, { now: NOW })).toBeNull();
+    expect(simulationConfigFromSettings({}, oct, NOW).pensionLockedMonths).toBeUndefined();
+    // the same person read in June, before the birthday: closed until October (the months gone today are not closed months)
+    expect(pensionLockOf(oct, { now: new Date(2026, 5, 1, 12) })).toMatchObject({ closedMonths: 6, years: 1, opensTaxYear: 2026, opensMonth: 6 });
+    // the same person's plan from 2025/26 (a run that replays it): all of it and this year until October
+    expect(pensionLockOf(oct, { now: NOW, fromTaxYear: 2025 })).toMatchObject({ closedMonths: 18, years: 2, opensTaxYear: 2026 });
     // no birthday known (no date given, no State Pension date): the age today is the age now
     expect(pensionLockOf(alex({ currentAge: 57, currentAgeAsOf: null, spStartDate: null }), { now: NOW })).toBeNull();
-    expect(pensionOpensOf(alex({ currentAge: 56, currentAgeAsOf: null, spStartDate: null }), 2026, NOW)).toEqual({ accessAge: 55, opensTaxYear: 2026 });
-    // the words and the 7.4.0 fact read the same year
-    expect(earlyPensionDrawOf(jan, NOW)).toEqual({ age: 55, taxYear: 2026, opensTaxYear: 2027 });
-    expect(earlyPensionDrawOf(oct, NOW)).toEqual({ age: 55, taxYear: 2026, opensTaxYear: 2027 });
+    expect(pensionOpensOf(alex({ currentAge: 56, currentAgeAsOf: null, spStartDate: null }), 2026, NOW)).toMatchObject({ accessAge: 55, opensTaxYear: 2026, opensMonth: 0, closedMonths: 0 });
+    // the words and the 7.4.0 fact read the same month
+    expect(earlyPensionDrawOf(jan, NOW)).toEqual({ age: 55, taxYear: 2026, opensTaxYear: 2026, opensOn: { year: 2027, month: 0 } });
+    expect(earlyPensionDrawOf(oct, NOW)).toBeNull();
   });
   it('null at or past the access age, with no pension, without an age, and for a plan with no age (legacy)', () => {
     expect(pensionLockOf(alex({ currentAge: 57 }), { now: NOW })).toBeNull();
@@ -146,8 +149,9 @@ describe('pensionLockOf: the closed years of one person’s plan', () => {
     const saver = alex({ currentAge: 48, retired: false, retireAge: 52, stoppedWork: null, firstTaxYear: null });
     const lock = pensionLockOf(saver, { now: NOW });
     expect(lock.accessAge).toBe(57);
-    expect(ageOnStart(saver, lock.opensTaxYear)).toBe(57);
-    expect(ageOnStart(saver, lock.opensTaxYear - 1)).toBe(56);
+    // (7.39.0) the first month that starts with them at 57
+    expect(ageOnDate(saver, new Date(lock.opensOn.year, lock.opensOn.month, 1), NOW)).toBe(57);
+    expect(ageOnDate(saver, new Date(lock.opensOn.year, lock.opensOn.month - 1, 1), NOW)).toBe(56);
     expect(pensionLockOf({ ...saver, retireAge: 60 }, { now: NOW })).toBeNull();
   });
   it('a couple: each plan by its own holder (Alex closed, Sam at 61 not)', () => {
@@ -194,22 +198,24 @@ describe('payClosedYears and the words', () => {
 
 describe('Pots & Valves and Buckets: the engine takes nothing from the pension in a closed month', () => {
   const cfg = simulationConfigFromSettings({}, ALEX, NOW);
-  const L = pensionLockOf(ALEX, { now: NOW }).years;
+  // (7.39.0) in months: Alex's pension pays from June 2033, month 86 of the run
+  const CM = pensionLockOf(ALEX, { now: NOW }).closedMonths;
   const returns = annualNominal(getRtr(), getCpi(), 600, 40);
   it('the config carries the closed months; a plan that can already draw carries none', () => {
-    expect(cfg.pensionLockedMonths).toBe(L * 12);
+    expect(CM).toBe(86);
+    expect(cfg.pensionLockedMonths).toBe(CM);
     expect('pensionLockedMonths' in simulationConfigFromSettings({}, alex({ currentAge: 60 }), NOW)).toBe(false);
     expect(fastEligible({ ...cfg, pensionLockedMonths: 12 })).toBe(false);
   });
   it('no pension draw while closed; the ISA pays; the pension grows untouched', () => {
     const r = simulate({ ...cfg, years: 40, trace: true }, returns, 1);
     const open = simulate({ ...cfg, pensionLockedMonths: 0, years: 40, trace: true }, returns, 1);
-    for (let m = 0; m < L * 12; m++) expect(r.trace[m].effectiveSipp, 'month ' + m).toBe(0);
+    for (let m = 0; m < CM; m++) expect(r.trace[m].effectiveSipp, 'month ' + m).toBe(0);
     expect(r.trace[0].effectiveIsa).toBeGreaterThan(0);
     // the pension's pots at the month it opens: more than the run that drew from them all along
     const pots = (t) => t.equityStart + t.bondStart + t.cashStart;
-    expect(pots(r.trace[L * 12])).toBeGreaterThan(pots(open.trace[L * 12]));
-    expect(r.trace[L * 12].effectiveSipp).toBeGreaterThan(0);   // it opens
+    expect(pots(r.trace[CM])).toBeGreaterThan(pots(open.trace[CM]));
+    expect(r.trace[CM].effectiveSipp).toBeGreaterThan(0);   // it opens, in June, partway through the tax year
   });
   it('0 closed months is the run it always was, to the bit', () => {
     const a = simulate({ ...cfg, pensionLockedMonths: undefined, years: 40 }, returns, 3);
@@ -220,7 +226,7 @@ describe('Pots & Valves and Buckets: the engine takes nothing from the pension i
     const r = simulate({ ...cfg, isaBalance: 20000, years: 40, trace: true }, returns, 1);
     expect(r.failed).toBe(false);
     expect(r.cutYears).toBeGreaterThan(0);
-    for (let m = 0; m < L * 12; m++) expect(r.trace[m].effectiveSipp).toBe(0);
+    for (let m = 0; m < CM; m++) expect(r.trace[m].effectiveSipp).toBe(0);
   });
 });
 
@@ -228,20 +234,24 @@ describe('the bought strategies buy nothing from the pension for the closed year
   it('the plan: the closed years’ need is other income paid from the ISA; the schedule is nothing in them', () => {
     const p = planOf(ALEX);
     const L = p.pensionLock.years;
-    expect(p.pnvCfg.pensionLockedMonths).toBe(L * 12);
-    for (let y = 0; y < L; y++) expect(p.targetSchedule[y]).toBe(0);
-    expect(p.targetSchedule[L]).toBeGreaterThan(0);
+    expect(p.pnvCfg.pensionLockedMonths).toBe(p.pensionLock.closedMonths);
+    // (7.39.0) the years closed throughout buy nothing; 2033/34, open from June, buys its ten open months' part
+    for (let y = 0; y < L - 1; y++) expect(p.targetSchedule[y]).toBe(0);
+    expect(p.targetSchedule[L - 1]).toBeGreaterThan(0);
+    expect(p.targetSchedule[L - 1]).toBeLessThan(p.targetSchedule[L]);
     expect(p.isa).toBeLessThan(ALEX.isaBalance);
-    // paid and unpaid are the pounds of each closed year's months (7.12.0, services/PaidYear.js): year 0 is a part year
-    expect(p.pensionLock.paid.every((v, y) => Math.abs(v + p.pensionLock.unpaid[y] - p.needByYear[y] * monthsOf(p, y) / 12) < 1e-6)).toBe(true);
-    expect(p.pensionLock.months).toEqual(Array.from({ length: L }, (_, y) => monthsOf(p, y)));
+    // paid and unpaid are the pounds of each closed year's closed months (7.12.0, services/PaidYear.js): year 0 is a part year;
+    // 2033/34 is closed for April and May alone
+    const months = Array.from({ length: L }, (_, y) => (y === L - 1 ? 2 : monthsOf(p, y)));
+    expect(p.pensionLock.months).toEqual(months);
+    expect(p.pensionLock.paid.every((v, y) => Math.abs(v + p.pensionLock.unpaid[y] - p.needByYear[y] * months[y] / 12) < 1e-6)).toBe(true);
   });
   it('enough other savings: every closed year paid in full; the words say what the plan does', () => {
     const rich = alex({ isaBalance: 400000 });
     const p = planOf(rich);
     expect(p.pensionLock.unpaid.every((v) => v === 0)).toBe(true);
-    // (Alex's plan opens the pension in 2034/35, as the tax-year set-up below reads it)
-    expect(closedYearsWords(pensionLockForSettings(rich, NOW))).toBe('You can take money from your pension from 57. This plan takes it from April 2034, the first tax year you start at 57 or over; until then your ISA and savings pay.');
+    // (Alex's plan first takes from the pension in June 2033, the month Alex is 57)
+    expect(closedYearsWords(pensionLockForSettings(rich, NOW))).toBe('You can take money from your pension from 57. This plan takes it from June 2033, the first month you start at 57 or over; until then your ISA and savings pay.');
     expect(closedOf(p)).toEqual({ age: 57, short: null });
   });
   it('not enough: the words say by about how much and when, in both apps', () => {
@@ -250,11 +260,11 @@ describe('the bought strategies buy nothing from the pension for the closed year
     const short = closedYearsShort(lock);
     expect(short).not.toBeNull();
     const words = closedYearsWords(lock);
-    expect(words).toMatch(/^Before 57 your plan can’t take money from your pension, and your other savings run short: the tax years? \d{4}\/\d{2}( to \d{4}\/\d{2})? (is|are) not paid in full, by £[\d,]+ a month on average\. Your plan first takes from your pension in \d{4}\/\d{2}\.$/);
+    expect(words).toMatch(/^Before 57 your plan can’t take money from your pension, and your other savings run short: the tax years? \d{4}\/\d{2}( to \d{4}\/\d{2})? (is|are) not paid in full, by £[\d,]+ a month on average\. Your plan first takes from your pension in June 2033\.$/);
     // the classic run summary
     // (the summary reads the day it is handed — the page's — so it says what the run on that day does)
     expect(startSummaryHtml(poor, { now: NOW })).toContain(words);
-    expect(startSummaryHtml(alex({ isaBalance: 400000 }), { now: NOW })).toContain('You can take money from your pension from 57. This plan takes it from April 2034, the first tax year you start at 57 or over; until then your ISA and savings pay.');
+    expect(startSummaryHtml(alex({ isaBalance: 400000 }), { now: NOW })).toContain('You can take money from your pension from 57. This plan takes it from June 2033, the first month you start at 57 or over; until then your ISA and savings pay.');
     expect(startSummaryHtml(alex({ currentAge: 60 }), { now: NOW })).not.toContain('pension-access');
     // the new app's answer
     const v = verdictOf({ strategyId: 'pots-and-valves', a: { share: 0.9, chancePct: 90, years: 40, typicalLeft: 1, badCaseLeft: 1, goodCaseLeft: 1, futures: 1000, histories: 900, histRanOutN: 0 }, closed: closedOf(planOf(poor)) }, { endAge: 90 });
@@ -262,8 +272,10 @@ describe('the bought strategies buy nothing from the pension for the closed year
   });
   it('each bought strategy: the closed years’ income is what the ISA pays, never a rung or the sleeve', () => {
     const p = { ...planOf(alex({ isaBalance: 60000, equityMin: 900000 })), mcRuns: 40 };
-    const L = p.pensionLock.years;
+    // (7.39.0) the years closed throughout (2033/34, open from June, buys its open months like any open year)
+    const L = p.pensionLock.years - 1;
     const configs = deriveCompareConfigs(p);
+    expect(configs.ff.floorDraw(L + 1)).toBeGreaterThan(0);
     expect(configs.ff.closedYears).toBe(L);
     for (let k = 1; k <= L; k++) expect(configs.ff.floorDraw(k)).toBe(0);
     for (const id of ['ladder-and-ratchet', 'bridge-and-engine', 'floor-and-flex', 'floor-the-schedule', 'floor-to-age', 'full-il-gilt', 'gilt-rotation']) {
@@ -276,7 +288,7 @@ describe('the bought strategies buy nothing from the pension for the closed year
   });
   it('Floor & Flex: the sleeve pays no treats in a closed year', () => {
     const p = { ...planOf(alex({ equityMin: 900000 })), mcRuns: 20 };
-    const L = p.pensionLock.years;
+    const L = p.pensionLock.years - 1;   // (7.39.0) the years closed throughout
     const r = stressTestStrategy('floor-and-flex', p);
     expect(r.signature.treatsCone.slice(0, L).every((b) => b.p90 === 0)).toBe(true);
     expect(r.signature.treatsCone[L].p50).toBeGreaterThan(0);
@@ -311,12 +323,12 @@ describe('the year-by-year table and the month', () => {
     expect(d.sippDraw).toBe(0);
     expect(d.isaDraw).toBeGreaterThan(0);
     expect(d.pensionClosed.accessAge).toBe(57);
-    // (50 on 1 June 2026: 57 on 2 June 2033; 2033/34 starts with Alex 56, so the plan takes from the pension from April 2034)
-    expect(d.alerts.some((a) => a.type === 'pension-closed' && a.message === 'You can take money from your pension from 57. This plan takes it from April 2034, the first tax year you start at 57 or over; until then your ISA and savings pay.')).toBe(true);
+    // (50 on 1 June 2026: 57 on 1 June 2033, so the plan takes from the pension from June 2033, the month Alex is 57)
+    expect(d.alerts.some((a) => a.type === 'pension-closed' && a.message === 'You can take money from your pension from 57. This plan takes it from June 2033, the first month you start at 57 or over; until then your ISA and savings pay.')).toBe(true);
     const short = decideMonth(I, '2026-11', { equity: 400000, bond: 200000, cash: 60000, isa: 100 }, { taxYears });
     expect(short.sippDraw).toBe(0);
     expect(short.pensionClosed.shortMonthly).toBeGreaterThan(0);
-    expect(short.alerts.find((a) => a.type === 'pension-closed').message).toMatch(/^Before 57 your plan can’t take money from your pension\. Your other savings are about £[\d,]+ short this month\.$/);
+    expect(short.alerts.find((a) => a.type === 'pension-closed').message).toMatch(/^Before 57 your plan can’t take money from your pension, and your other savings run short: this month is not paid in full, by £[\d,]+\. Your plan first takes from your pension in June 2033\.$/);   // (7.39.0) the one sentence, built in PensionLock
     // at the access age the month draws as it always did
     const raw60 = read('02-pnv-draft');
     const I60 = monthInputsOf(upgradeScenario(raw60, { now: NOW }).scenario, { now: NOW });
@@ -345,21 +357,29 @@ describe('property: no engine ever draws a pension in a year its holder is under
     want: fc.integer({ min: 10000, max: 60000 })
   });
   const settingsOf = (x) => alex({ currentAge: x.age, currentAgeAsOf: x.asOf, spStartDate: null, shapeAgeNow: null, isaBalance: x.isa, baseSalary: x.want, equityMin: x.pot * 0.6, bondMin: x.pot * 0.3, cashTarget: x.pot * 0.1, duration: 35 });
-  it('Pots & Valves, the table and the bought plan', () => {
+  it('Pots & Valves, the table and the bought plan (7.39.0: in months, to the first month that starts with them at the age)', () => {
     fc.assert(fc.property(person, (x) => {
       const s = settingsOf(x);
       const access = accessAgeOf(s, NOW);
-      const closed = closedFrom2026(s);
       expect(access === 55 || access === 57).toBe(true);
+      const lock = pensionLockOf(s, { now: NOW });
+      const CM = lock ? lock.closedMonths : 0;
+      // the first month the pension pays starts with them at the age, and the month before it does not
+      if (lock) {
+        if (ageOnDate(s, new Date(lock.opensOn.year, lock.opensOn.month, 1), NOW) < access) return false;
+        if (ageOnDate(s, new Date(lock.opensOn.year, lock.opensOn.month - 1, 1), NOW) >= access) return false;
+      }
       const cfg = simulationConfigFromSettings({}, s, NOW);
-      expect(cfg.pensionLockedMonths || 0).toBe(closed * 12);
+      expect(cfg.pensionLockedMonths || 0).toBe(CM);
       const r = simulate({ ...cfg, years: 35, trace: true }, returns, 7);
-      for (let m = 0; m < Math.min(closed * 12, r.trace.length); m++) if (r.trace[m].effectiveSipp !== 0) return false;
+      for (let m = 0; m < Math.min(CM, r.trace.length); m++) if (r.trace[m].effectiveSipp !== 0) return false;
+      // the year-by-year table still closes every tax year with a closed month in it (slightly cautious in the year it opens)
       const rows = generateDrawdownSchedule(s, 35, 0.025, NOW);
-      for (let y = 0; y < closed; y++) if (rows[y].sippDraw !== 0) return false;
+      for (let y = 0; y < (lock ? lock.years : 0); y++) if (rows[y].sippDraw !== 0) return false;
       const p = planOf(s);
-      for (let y = 0; y < closed; y++) if ((p.targetSchedule ? p.targetSchedule[y] : p.targetAnnual) !== 0) return false;
-      return closed > 0 ? p.pensionLock.years === closed : p.pensionLock === undefined;
+      if (!lock) return p.pensionLock === undefined;
+      for (let y = 0; y < p.pensionLock.years; y++) if (p.pensionLock.months[y] >= monthsOf(p, y) && (p.targetSchedule ? p.targetSchedule[y] : p.targetAnnual) !== 0) return false;
+      return p.pensionLock.years === lock.years;
     }), { numRuns: 40 });
   });
 });
@@ -370,7 +390,7 @@ describe('the pension the run starts from', () => {
     expect(pensionPotOf(null)).toBe(0);
   });
   it('earlyPensionDrawOf still says when the plan starts before the age (the fact the home shows)', () => {
-    expect(earlyPensionDrawOf(ALEX, NOW)).toEqual({ age: 57, taxYear: 2026, opensTaxYear: 2034 });
+    expect(earlyPensionDrawOf(ALEX, NOW)).toEqual({ age: 57, taxYear: 2026, opensTaxYear: 2033, opensOn: { year: 2033, month: 5 } });
     expect(Object.keys(STRATEGY_NAMES)).toHaveLength(9);
   });
 });
@@ -392,7 +412,7 @@ describe('the review of 7.4.1: every engine and screen reads the closed years th
       const a = oneAnswer(r, p);
       expect(a.cuts, id).toBeTruthy();
       expect(a.cuts.cutN, id).toBe(a.cuts.futures);
-      expect(a.cuts.typicalCutYears, id).toBeGreaterThanOrEqual(L);
+      expect(a.cuts.typicalCutYears, id).toBeGreaterThanOrEqual(L - 1);   // (7.39.0) the years closed throughout; 2033/34 is closed for two months
       // the verdict shows them as it shows Pots & Valves' cuts
       expect(verdictOf({ strategyId: id, a, closed: closedOf(p) }, { endAge: 91 }).rows.some((row) => row.id === 'cuts.some'), id).toBe(true);
       if (id !== 'pots-and-valves' && id !== 'buckets-in-order' && r.futuresMc) {
@@ -447,7 +467,7 @@ describe('the review of 7.4.1: every engine and screen reads the closed years th
     expect(short.short.years).toMatch(/^\d{4}\/\d{2}( to \d{4}\/\d{2})?$/);
     expect(bannedHits(fill(HOME.pensionShort, { age: short.age, ...short.short }), SCOPES)).toEqual([]);
     const fine = pensionAccessOf(planWith({ isaBalance: 900000 }), null, NOW);
-    expect(fine).toEqual({ age: '57', date: 'April 2034' });   // (ruling G: and the month the plan first takes from the pension)
+    expect(fine).toEqual({ age: '57', date: 'June 2033' });   // (the law's age and the month the plan first takes from the pension)
   });
   it('the month: the tax-free lump is never suggested while the pension is closed, and is suggested in the year it opens', () => {
     const raw = read('02-pnv-draft');
@@ -461,8 +481,11 @@ describe('the review of 7.4.1: every engine and screen reads the closed years th
     const switchYear = inYear('2028-05');   // plan year 2: the switch year, the pension still closed
     expect(switchYear.pensionClosed).toBeTruthy();
     expect(switchYear.pclsSuggestion).toBe(0);
-    const opens = pensionLockOf(plan.stressTool.settings, { now: NOW }).opensTaxYear;
-    const open = inYear(opens + '-05');
+    // (7.39.0) the first month the pension pays (the month after the 57th birthday, or that month when it is the 1st)
+    const on = pensionLockOf(plan.stressTool.settings, { now: NOW }).opensOn;
+    const open = inYear(on.year + '-' + String(on.month + 1).padStart(2, '0'));
+    const before = inYear(on.year + '-' + String(on.month).padStart(2, '0'));
+    expect(before.pensionClosed).toBeTruthy();
     expect('pensionClosed' in open).toBe(false);
     expect(open.pclsSuggestion).toBeGreaterThan(0);
   });
@@ -470,8 +493,8 @@ describe('the review of 7.4.1: every engine and screen reads the closed years th
     const settings = seedDecisionFromStress(ALEX);
     const ctxOf = (ym) => wizardDataFrom(ym, { settings, stressSettings: ALEX, existingConfig: defaultTaxYearConfig(), allTaxYears: {}, statePensionInfo: { amount: 0 }, now: NOW });
     const ctx = ctxOf('2026-11');
-    expect(ctx.pensionClosed).toMatchObject({ accessAge: 57, opensTaxYear: 2034 });
-    expect(ctx.pensionClosed.words).toBe('You can take money from your pension from 57. This plan takes it from April 2034, the first tax year you start at 57 or over; until then your ISA and savings pay.');
+    expect(ctx.pensionClosed).toMatchObject({ accessAge: 57, opensTaxYear: 2033, opensOn: { year: 2033, month: 5 } });
+    expect(ctx.pensionClosed.words).toBe('You can take money from your pension from 57. This plan takes it from June 2033, the first month you start at 57 or over; until then your ISA and savings pay.');
     const inputs = { pa: 12570, brl: 50270, hrl: 125140, cpi: 0.03, other: 0, grossIncomeToDate: 0, confirmedSalary: 30000, isaSavingsAllocation: null, isTaxEfficient: true };
     const calc = isaCalcFor(ctx, inputs);
     expect(calc.pensionClosed).toBe(true);

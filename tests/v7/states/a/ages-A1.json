@@ -799,9 +799,9 @@
             "phases": null,
             "oneMoreYear": {
               "toAge": 57,
-              "extraMonthly": 50,
+              "extraMonthly": 40,
               "lastedFrom": 0.38,
-              "lastedTo": 0.473,
+              "lastedTo": 0.452,
               "runOutFrom": 73,
               "runOutTo": 76,
               "potExtra": 17486,
@@ -816,32 +816,32 @@
             "stopYear": "2033",
             "status": "final",
             "verdict": "no",
-            "lasted": 0.473,
+            "lasted": 0.452,
             "outOfTen": {
               "words": "in only 5 futures out of 10",
               "only": true,
               "count": 5
             },
             "runOutAge": 76,
-            "weighted": 0.651208857932128,
+            "weighted": 0.6352672018939629,
             "levels": {
               "careful": {
-                "monthly": 1490,
-                "yearly": 17880,
-                "weighted": 0.9526554379686714,
+                "monthly": 1480,
+                "yearly": 17760,
+                "weighted": 0.9538563157999889,
                 "fixedAge": 0.908
               },
               "balanced": {
-                "monthly": 1580,
-                "yearly": 18960,
-                "weighted": 0.9038562524598092,
-                "fixedAge": 0.816
+                "monthly": 1570,
+                "yearly": 18840,
+                "weighted": 0.9048303447188809,
+                "fixedAge": 0.817
               },
               "bold": {
-                "monthly": 1840,
-                "yearly": 22080,
-                "weighted": 0.7011301613766701,
-                "fixedAge": 0.535
+                "monthly": 1820,
+                "yearly": 21840,
+                "weighted": 0.7043976356303319,
+                "fixedAge": 0.536
               }
             },
             "spare": 0,
@@ -871,8 +871,8 @@
             "phases": null,
             "oneMoreYear": {
               "toAge": 58,
-              "extraMonthly": 60,
-              "lastedFrom": 0.473,
+              "extraMonthly": 70,
+              "lastedFrom": 0.452,
               "lastedTo": 0.535,
               "runOutFrom": 76,
               "runOutTo": 79,
@@ -3088,7 +3088,7 @@
             },
             {
               "id": "a.chart.row",
-              "text": "At 57, you could spend about £1,580 a month; £1,900 a month lasted in only 5 futures out of 10.",
+              "text": "At 57, you could spend about £1,570 a month; £1,900 a month lasted in only 5 futures out of 10.",
               "parts": [
                 "At ",
                 {

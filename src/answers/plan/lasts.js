@@ -39,7 +39,7 @@ import { LASTS_FIELDS, LASTS_WRITES, TRY_FIELDS, TRY_WRITES, WAY_IDS } from './s
 import { dateOf, dayWords, MONTHS } from './dates.js';
 import { withoutPotsAsOf } from '../../services/PlanFromToday.js';
 import { potsAsRecordedFor } from '../../services/PlanReading.js';
-import { earlyPensionDrawOf } from '../../services/PlanTiming.js';
+import { earlyPensionDrawOf, pensionOpensPieces } from '../../services/PlanTiming.js';
 import { partnersOf } from '../../services/HouseholdLink.js';
 import { shownPlanNameOn } from '../../services/PlanName.js';
 import { marketLabel } from '../../reading/marketPlain.js';
@@ -295,7 +295,7 @@ export function lastsOf(entries, id, { today, typed = null } = {}) {
     atStop: (() => { if (!(saved.ss && saved.ss.retired === false)) return null; let a = null; try { a = potAtStop(plan, { now: dateOf(today), settings: saved.ss }); } catch { a = null; } return a && a.middle > 0 ? a.middle : null; })(),
     fields, errors: c.errors, ok: c.ok, derived, notUsed: notUsedBy(saved.strategyId), partners,
     // the plan draws from a pension before it can usually be taken (7.4.0, PlanTiming.earlyPensionDrawOf): said beside the answer
-    pensionAccess: (() => { try { const now = dateOf(today); const e = earlyPensionDrawOf(safeSettings(plan, now), now); return e ? { age: String(e.age), date: 'April ' + e.opensTaxYear } : null; } catch { return null; } })(),
+    pensionAccess: (() => { try { const now = dateOf(today); const e = earlyPensionDrawOf(safeSettings(plan, now), now); return e ? { age: String(e.age), date: pensionOpensPieces({ accessAge: e.age, opensTaxYear: e.opensTaxYear, opensOn: e.opensOn }).date } : null; } catch { return null; } })(),
     changed: Object.keys(p.patch).length > 0, patch: p.patch, previous: p.previous,
     // the one sentence the toast says after a save
     savedLine: c.ok ? (v.cutsOn === 'yes'

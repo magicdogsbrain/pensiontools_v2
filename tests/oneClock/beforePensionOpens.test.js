@@ -21,12 +21,18 @@ import * as planPath from '../../src/answers/keep/planPath.js';
 describe('one date for when the pension opens', () => {
   // Sam, made up: 52 on 1 January 2026 as the plan holds it, born 20 June 1973; 57 on 20 June 2030, in the middle of 2030/31
   const sam = { currentAge: 52, currentAgeAsOf: '2026-01-01', spStartDate: '20 June 2040' };
-  it('the same tax year on every day: before the birthday, after it, and later in the year', () => {
+  // (7.39.0, one clock in months) the first month that starts with Sam 57: July 2030, the fourth month (April 0) of 2030/31; until
+  // then the plan waited for the first tax year that STARTS with Sam 57 (2031/32), nine months more
+  it('the same month on every day before the birthday; from the birthday on, open today', () => {
     const on = (d) => pensionOpensOf(sam, 2029, new Date(d + 'T12:00:00'));
-    expect(on('2030-01-10')).toEqual({ accessAge: 57, opensTaxYear: 2031 });
-    expect(on('2030-06-01')).toEqual({ accessAge: 57, opensTaxYear: 2031 });
-    expect(on('2030-07-01')).toEqual({ accessAge: 57, opensTaxYear: 2031 });   // was 2030, a year already begun, from the birthday on
-    expect(on('2031-01-10')).toEqual({ accessAge: 57, opensTaxYear: 2031 });
+    const july = { accessAge: 57, opensOn: { year: 2030, month: 6 }, opensTaxYear: 2030, opensMonth: 3, closedMonths: 15 };
+    expect(on('2030-01-10')).toEqual(july);
+    expect(on('2030-06-01')).toEqual(july);
+    expect(on('2030-06-19')).toEqual(july);
+    // from the birthday on the pension is open today: the month we are in (a plan counted from 2029/30 is closed before it)
+    expect(on('2030-06-25')).toMatchObject({ opensOn: { year: 2030, month: 5 }, opensTaxYear: 2030, opensMonth: 2 });
+    expect(on('2030-07-01')).toEqual(july);
+    expect(on('2031-01-10')).toMatchObject({ opensOn: { year: 2030, month: 6 }, opensTaxYear: 2030 });
   });
 });
 

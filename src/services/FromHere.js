@@ -15,7 +15,7 @@
  */
 import { trySettingsOf, closedOf } from '../answers/plan/lastsRun.js';
 import { POTS_TODAY, figureDayOf } from './PlanFromToday.js';
-import { deriveTiming } from './PlanTiming.js';
+import { deriveTiming, opensWhenWords } from './PlanTiming.js';
 import { worstStarts } from './OneAnswer.js';
 import { closedYearsWords, closedShortYearsOf } from './PensionLock.js';
 import { dataMeta } from '../strategies/ladderEngine.js';
@@ -209,6 +209,8 @@ function closedShortOf(p) {
   const u0 = L && Array.isArray(L.unpaid) ? Math.max(0, +L.unpaid[0] || 0) : 0;
   const m0 = L && Array.isArray(L.months) && +L.months[0] > 0 ? +L.months[0] : 12;
   // (7.39.0) short by the one measure the count reads (PensionLock.closedShortYearsOf)
-  const now = closedShortYearsOf(L).some((x) => x.y === 0) ? { taxYear: L.fromTaxYear, short: u0 / m0, paid: Math.max(0, +(L.paid && L.paid[0]) || 0) / m0 } : null;
+  // (the year the pension opens in: until the month it opens, PensionLock opensOn)
+  const until = L && L.opensOn && +L.opensTaxYear === +L.fromTaxYear && +L.years === 1 ? opensWhenWords(L) : null;
+  const now = closedShortYearsOf(L).some((x) => x.y === 0) ? { taxYear: L.fromTaxYear, short: u0 / m0, paid: Math.max(0, +(L.paid && L.paid[0]) || 0) / m0, ...(until ? { until } : {}) } : null;
   return c && c.short ? { age: c.age, amount: c.short.perYear, years: c.short.years, words: closedYearsWords(L), ...(now ? { now } : {}) } : null;
 }

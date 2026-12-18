@@ -54,7 +54,13 @@ describe('Alex, 30, stops at 50: the long bridge', () => {
     const p = engine(s);
     const plan = T.years.filter((y) => y.phase === 'plan');
     expect(plan.length).toBe(p.durationYears);
-    for (const y of plan.slice(0, T.lock.years)) { expect(y.closed).toBe(true); expect(y.pension).toBe(0); expect(y.outside + y.short).toBeCloseTo(y.fromPots, 6); }
+    // (7.39.0) Alex is 57 on 1 March 2053: 2052/53 is closed until March, and March is paid from the pension
+    expect(T.opening).toEqual({ Y: 2052, before: 11, opening: true });
+    for (const y of plan.slice(0, T.lock.years - 1)) { expect(y.closed).toBe(true); expect(y.pension).toBe(0); expect(y.outside + y.short).toBeCloseTo(y.fromPots, 6); }
+    const yo = plan[T.lock.years - 1];
+    expect(yo.Y).toBe(2052);
+    expect(yo.pension).toBeCloseTo(yo.fromPots / 12, 6);
+    expect(yo.outside + yo.short).toBeCloseTo(yo.fromPots * 11 / 12, 6);
     for (const y of plan.slice(T.lock.years)) expect(y.closed).toBe(false);
   });
   it('the stretches cut at the pension opening and the State Pension, and add up to the plan\'s own need from the pots', () => {
@@ -229,8 +235,9 @@ describe('the stretch that ends at the State Pension runs to the month it starts
     const T = lifeTimelineOf(plan(s), { now: NOW, settings: s });
     expect(T.split).toEqual({ Y: 2063, before: 11 });   // April 2063 to February 2064
     const [A, B, C] = T.stretches;
-    expect(A.months).toBe(85);                           // March 2046 to April 2053: 7 years and a month
-    expect(B.months).toBe(131);                          // April 2053 to March 2064: 10 years and 11 months
+    // (7.39.0) the pension opens in March 2053, the month Alex is 57 (until then: April 2053, a month later)
+    expect(A.months).toBe(84);                           // March 2046 to March 2053: 7 years
+    expect(B.months).toBe(132);                          // March 2053 to March 2064: 11 years
     expect(A.months + B.months + C.months).toBe(T.years.filter((y) => y.phase === 'plan').reduce((t, y) => t + y.months, 0));
     const all = T.years.filter((y) => y.phase === 'plan').reduce((t, y) => t + y.fromPots, 0);
     expect(A.needAll + B.needAll + C.needAll).toBeCloseTo(all, -1);

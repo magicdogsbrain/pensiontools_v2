@@ -419,8 +419,10 @@ export function warningsFor(result, facts) {
     const first = closed.reduce((b, x) => (!b || x.openAge - x.age < b.openAge - b.age ? x : b), null);
     // (when the kept plan says when it first takes from the pension, ruling G: the savings pay until that month, the start of
     // its first open tax year, run year `y` — the phases' age startAge + y)
+    // (7.39.0) the month the kept plan first takes from the pension, on one clock in months (its first tax year's April when
+    // a reading holds only that); `y` the run year it falls in
     const y = first.opens ? first.opens.opensTaxYear - taxYearOf(result.basis.today) : null;
-    const until = first.opens ? ['April ', F(first.opens.opensTaxYear)] : null;
+    const until = first.opens ? (first.opens.opensOn ? [F(pensionOpensPieces(first.opens).date)] : ['April ', F(first.opens.opensTaxYear)]) : null;
     if (!facts.anySavings) warn('no-savings-for-gap', 'important', ['You have nothing outside a pension to live on until ', ...(until || [first.who === 'you' ? 'you are ' : 'your partner is ', A(`pensionOpens.${first.who}`)]), '.']);
     else if (result.verdict !== 'yes' && result.runOutAge < facts.younger + (until ? y : first.openAge - first.age)) {
       warn('d-savings-run-short', 'important', [...BAD_CAP, ' your savings run out ', ...runOutAt(facts, 'runOutAge'), ', before ',

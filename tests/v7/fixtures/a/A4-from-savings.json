@@ -768,7 +768,7 @@
         "phases": null,
         "oneMoreYear": {
           "toAge": 57,
-          "extraMonthly": 70,
+          "extraMonthly": 60,
           "lastedFrom": 0.85,
           "lastedTo": 0.875,
           "runOutFrom": 97,
@@ -795,25 +795,25 @@
         "weighted": 0.9438727166270837,
         "levels": {
           "careful": {
-            "monthly": 2170,
-            "yearly": 26040,
-            "weighted": 0.9504328285576775,
+            "monthly": 2160,
+            "yearly": 25920,
+            "weighted": 0.9530235084705054,
             "fixedAge": 0.9
           },
           "balanced": {
-            "monthly": 2360,
-            "yearly": 28320,
-            "weighted": 0.9017094113864005,
+            "monthly": 2350,
+            "yearly": 28200,
+            "weighted": 0.9032793972408399,
             "fixedAge": 0.8
           },
           "bold": {
-            "monthly": 2990,
-            "yearly": 35880,
-            "weighted": 0.7003974413499237,
+            "monthly": 2960,
+            "yearly": 35520,
+            "weighted": 0.7027468745596707,
             "fixedAge": 0.55
           }
         },
-        "spare": 160,
+        "spare": 150,
         "potAtStop": {
           "careful": 646805,
           "middling": 865730,
@@ -1846,7 +1846,7 @@
         },
         {
           "id": "a.chart.row",
-          "text": "At 57, you could spend about £2,360 a month; £2,200 a month lasted in just under 9 futures out of 10.",
+          "text": "At 57, you could spend about £2,350 a month; £2,200 a month lasted in just under 9 futures out of 10.",
           "parts": [
             "At ",
             {

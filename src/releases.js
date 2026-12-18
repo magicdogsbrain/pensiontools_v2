@@ -102,6 +102,7 @@ export const RELEASES = [
     corrections: [
       'Where the money outside a pension could not pay the years before it opens, the count still treated those years as paid, so the chance read higher than the facts. The words beside it already said they were not paid.',
       'A pension stayed shut until the first tax year that began after the birthday, up to a year longer than the rule. A plan that stops work early asked more of the ISA and savings than it needs to.',
+      'On This period, a sum typed for what you take, with Calculate pressed before the page had finished its first test, got no row of its own under “What you can do”. The row now comes once that test is done.',
       'One sentence on the Review still called the form you record on “Monthly Entry”. It is “This period”.'
     ],
     effects: {

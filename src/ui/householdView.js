@@ -70,7 +70,7 @@ export function waysNoteHtml({ sids, ownName, pName, shifted = false }) {
  * The verdict section: the household first, then each plan on its own and the two as separate plans.
  * @param {{ r: object, ownName: string, pName: string, stratNote?: string, startsNote?: string, setA?: object, setB?: object }} o
  */
-export function verdictSectionHtml({ r, ownName, pName, stratNote = '', startsNote = '', setA = null, setB = null, offsets = null, now = null, lasts = null, need = null }) {
+export function verdictSectionHtml({ r, ownName, pName, stratNote = '', startsNote = '', opensNote = '', setA = null, setB = null, offsets = null, now = null, lasts = null, need = null }) {
   const C = HOUSEHOLD.verdict;
   const names = { a: ownName, b: pName };
   const v = householdVerdictOf({ combined: r, lasts }, names, offsets, { a: endAgeOf(setA, now || todayOf()), b: endAgeOf(setB, now || todayOf()) }, need);
@@ -85,6 +85,8 @@ export function verdictSectionHtml({ r, ownName, pName, stratNote = '', startsNo
   // what the check starts from (7.12.0): the simple view's sentence, from the same settings, its figures marked
   const st = setA && setB ? startsSlotsOf(householdStartsOf(setA, setB, names, offsets || {}, now || todayOf())) : null;
   if (st) html += '<p class="hint" id="hhStarts" style="margin:6px 0 0;">' + fillHtml(C.starts[st.key], st, householdSlotMarks('starts', st, ownName)) + '</p>';
+  // (the note list, E) the month each pension not yet open opens (HouseholdDraw.pensionOpensNote): the count counts it
+  if (opensNote) html += '<p class="hint" id="hhOpensNote" style="margin:6px 0 0;">' + esc(opensNote) + '</p>';
   html += '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">' + esc(C.same) + '</p></div>';
   return html;
 }

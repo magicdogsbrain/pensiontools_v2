@@ -37,7 +37,7 @@ import { PLAN } from '../v7/copy/plan.js';
 import { shownPlanName } from '../services/PlanName.js';
 import { householdOf, personNameOf, survivorResultView, pairKeyOf, ESTATE_PATHS } from '../answers/plan/household.js';
 import { runHousehold, runSurvivor, householdNamesOf } from '../answers/plan/householdRun.js';
-import { householdDrawSplit, limitFrom } from '../services/HouseholdDraw.js';
+import { householdDrawSplit, limitFrom, pensionOpensNote } from '../services/HouseholdDraw.js';
 import { splitWriteMode, isSplitDismissed } from '../services/HouseholdSplitApply.js';
 import { effectiveStressSettings } from '../services/PlanReading.js';
 import { testReadyOf } from '../services/PlanFigures.js';
@@ -226,7 +226,7 @@ export function installHouseholdTab(win, doc, deps) {
       const people = personNameOf(ownName) && personNameOf(pName) ? { a: ownName, b: pName } : null;
       const startsNote = householdStartWords({ offset: offsets.a, firstTaxYear: deriveTiming(ownSettings, now).firstTaxYear }, { offset: offsets.b, firstTaxYear: deriveTiming(partnerSettings, now).firstTaxYear }, people);
       const thisYear = now.getFullYear();
-      out.innerHTML = verdictSectionHtml({ r, ownName, pName, stratNote, startsNote, setA: ownSettings, setB: partnerSettings, offsets, now, lasts: res.lasts || null, need: res.need == null ? null : res.need })
+      out.innerHTML = verdictSectionHtml({ r, ownName, pName, stratNote, startsNote, opensNote: pensionOpensNote({ a: ownSettings, b: partnerSettings }, now), setA: ownSettings, setB: partnerSettings, offsets, now, lasts: res.lasts || null, need: res.need == null ? null : res.need })
         + timelineSectionHtml(res.timeline, ownName, pName, thisYear)
         + wealthSectionHtml(r.potFan, thisYear, taxYearStartOf(now))
         + whatToDoHtml(r, ownName, pName)

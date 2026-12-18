@@ -34,7 +34,7 @@ import { pensionLockOf, closedMonthsIn } from './PensionLock.js';
 import { simpleHash } from '../utils/MathUtils.js';
 import { withoutPotsAsOf, runPositionOf } from './PlanFromToday.js';
 import { futuresOutOfTen } from './OneAnswer.js';
-import { PENSION_ACCESS } from './PensionAge.js';
+import { PENSION_ACCESS, pensionOpensPieces, pensionOpensSentence } from './PensionAge.js';
 
 /** The headline shows when the first full year's saving is more than this (household-draw-split.md §2). */
 export const SPLIT_HEADLINE_MIN = 1000;
@@ -537,6 +537,29 @@ export function ladderNote(profiles, names) {
     return n + '’s plan is a gilt ladder: the comparison sizes the ladder to the lower draw, as if the rungs not needed were sold today. '
       + (P.spareGrowth ? 'The money that frees joins the money left over in shares, as the plan is set.' : 'The money that frees stays as cash in the pension, holding its value — Stress tester → Settings → "Money left over" can put it in shares.');
   }).join(' ');
+}
+
+/**
+ * (the note list, E) When each pension in the household opens, said in the words every other page says it (PensionAge.js
+ * pensionOpensPieces): once for each person whose pension is not yet open when their plan first draws (a plan drawing: the tax
+ * year we are in; one still saving: the year it stops), read on the clock in months the count reads (PensionLock.pensionLockOf,
+ * as personProfile counts it). This
+ * plan's holder as "you", the partner's as "your partner"; both: each person's sentence, then once what pays until each opens.
+ * '' when both pensions are open.
+ *   pensionOpensNote({ a: settings, b: settings }, now) → string
+ */
+export function pensionOpensNote(settings, now = new Date()) {
+  // each from its own plan's first tax year (a plan still saving: the year it stops; a plan drawing: this one), as its own pages
+  // say it: a pension that opens before its plan first takes from it is not said (nothing waits on it)
+  const lockOf = (s) => { try { const L = s ? pensionLockOf(s, { now }) : null; return L && L.closedMonths > 0 ? L : null; } catch { return null; } };
+  const A = lockOf(settings && settings.a), B = lockOf(settings && settings.b);
+  if (!A && !B) return '';
+  const pr = (L, who) => ({ accessAge: L.accessAge, opensTaxYear: L.opensTaxYear, opensOn: L.opensOn, ...(who ? { who } : {}) });
+  if (!B) return pensionOpensSentence(pr(A));
+  if (!A) return pensionOpensSentence(pr(B, 'partner'));
+  const text = (list) => list.map((x) => (typeof x === 'string' ? x : x.date || String(x.age))).join('');
+  const a = pensionOpensPieces(pr(A)), b = pensionOpensPieces(pr(B, 'partner'));
+  return text(a.law) + ' ' + text(a.plan) + '. ' + text(b.law) + ' ' + text(b.plan) + '. Until each pension opens, the rest of your money pays.';
 }
 
 /**

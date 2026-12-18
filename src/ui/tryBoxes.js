@@ -12,12 +12,24 @@
  *                                           pension today (the runs grow it to the reading's pot at the stop, as the line
  *                                           above says; the hint is HTML with that one figure marked)
  *   paintTryPotWords(doc, settings, atStop) the label and the one line under the box
+ *   tryNothingWords(T, years)               (the note list, C) why nothing is run, or null: a plan with no years left (the
+ *                                           test today's `ended`) its one sentence; no years in the years box (0 or none
+ *                                           typed) NO_YEARS_WORDS, as From here says it. Nothing is run then.
+ *   tryYearsFillOf(T, duration)             the years box as filled: the years left (none for a plan with no years left)
  */
 import { startsScaled } from './startingPotsWords.js';
 import { markFact } from '../reading/mark.js';
 import { moneyK } from '../reading/format.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/** The one sentence "Try a strategy" and From here say when the years box holds no years: nothing is run. */
+export const NO_YEARS_WORDS = 'With no years in the years box, there is nothing to test.';
+export function tryNothingWords(T, years) {
+  if (isObj(T) && T.ended) return T.words || null;
+  return Math.round(+years || 0) >= 1 ? null : NO_YEARS_WORDS;
+}
+export const tryYearsFillOf = (T, duration) => (isObj(T) ? (T.ended ? '' : T.box.years) : duration || 35);
 
 export function tryFillKeyOf(planId, settings, stamp = null) {
   const s = isObj(settings) ? settings : {};

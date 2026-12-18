@@ -24,15 +24,21 @@ const yrs = (n) => n0(n) + (Math.round(n) === 1 ? ' year' : ' years');
  * "19.4 of the 20 years": when any future falls short, as many decimals as it takes for the figure to differ from the full
  * length (28.97 of the 29 years, never "29 of the 29"); when none does, "all 20 years".
  */
+/**
+ * (the note list, C) "all 20 years", and one year as one: "the 1 year". ONE helper for the words every page says a whole run's
+ * years with ("pays in full for …"): the Review, From here and the held count read it.
+ */
+export const allYearsWords = (n) => (Math.round(+n) === 1 ? 'the 1 year' : 'all ' + yrs(n));
+
 export function yearsPaidWords(d) {
   const N = d.years;
-  if (!d.short) return 'all ' + yrs(N);
+  if (!d.short) return allYearsWords(N);
   const v = Number.isFinite(+d.yearsPaidExact) ? +d.yearsPaidExact : +d.yearsPaid;
   for (let dp = 1; dp <= 4; dp++) {
     const f = Math.pow(10, dp), x = Math.round(v * f) / f;   // the fewest decimals at which it is not the full length
-    if (x < N) return x.toLocaleString('en-GB', { minimumFractionDigits: dp, maximumFractionDigits: dp }) + ' of the ' + N + ' years';
+    if (x < N) return x.toLocaleString('en-GB', { minimumFractionDigits: dp, maximumFractionDigits: dp }) + ' of the ' + yrs(N);
   }
-  return 'just under ' + N + ' of the ' + N + ' years';
+  return 'just under ' + N + ' of the ' + yrs(N);
 }
 
 /**
@@ -42,7 +48,7 @@ export function yearsPaidWords(d) {
  * many fall short later (`aside`, FromHere). closedShortWords says which years and how much.
  */
 export function countSentenceOf(d) {
-  const all = d.years === 1 ? 'the 1 year' : 'all ' + d.years + ' years';
+  const all = allYearsWords(d.years);
   if (d.closedShort) {
     const A = d.aside || null;
     const head = 'Of ' + n0(d.futures) + ' futures, none pays in full for ' + all + ', as none pays the years before your pension opens in full.';
@@ -160,7 +166,7 @@ const section = (title, body) => '<div style="margin-top:14px;"><div class="sect
  * or not, never "1 futures" or a share of them.
  */
 function oneFutureHtml(d) {
-  const sentence = d.short ? 'From these figures the plan falls short at age ' + d.timing.ages.earliest + ', before ' + d.endAge + '.' : 'From these figures the plan pays in full for all ' + yrs(d.years) + ', to age ' + d.endAge + '.';
+  const sentence = d.short ? 'From these figures the plan falls short at age ' + d.timing.ages.earliest + ', before ' + d.endAge + '.' : 'From these figures the plan pays in full for ' + allYearsWords(d.years) + ', to age ' + d.endAge + '.';
   let h = '<p style="font-size:16px;margin:4px 0 6px;" data-fh-count="1"><strong>' + esc(sentence) + '</strong></p>';
   if (d.closedShort) h += '<p class="notice" style="margin:4px 0;" data-fh-closed-short="1">' + esc(closedShortWords(d)) + '</p>';
   { const hs = howShortWords(d); if (hs) h += '<p style="margin:0 0 6px;" data-fh-how-short="1">' + esc(hs) + '</p>'; }

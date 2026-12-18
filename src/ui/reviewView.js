@@ -10,7 +10,7 @@
  *   levelWords(lv, rv)        the words of one level of sureness
  */
 import { inShortOf, monthWords, dayWords, monthsAt, LEVELS, testWordsOf, saverSentenceOf, roundMoney, paysRecordWords, closedNowWords } from '../services/Review.js';
-import { countSentenceOf, yearsPaidWords, closedShortWords, shortTimingWords, cannotRowWords, howShortWords } from './fromHereView.js';
+import { countSentenceOf, yearsPaidWords, allYearsWords, closedShortWords, shortTimingWords, cannotRowWords, howShortWords } from './fromHereView.js';
 import { pctText, CHANCE_BARS, chancePct, leftText } from '../services/OneAnswer.js';
 import { barChartSvg, lineChartSvg, linesChartSvg } from './lineChart.js';
 import { incomeLayersSvg } from './incomeLayersGraphic.js';
@@ -765,7 +765,7 @@ export const changeText = (rv, c, base) => {
 export function lastsSentenceOf(rv) {
   const d = rv.lasts;
   const from = rv.onHeld ? 'On what you hold today' : 'From today\'s figures';   // (7.32.0) the test on what is held says so
-  if (oneFuture(rv)) return d.short ? from + ' the plan falls short at age ' + d.timing.ages.earliest + ', before ' + d.endAge + '.' : from + ' the plan pays in full for all ' + d.years + ' years, to age ' + d.endAge + '.';
+  if (oneFuture(rv)) return d.short ? from + ' the plan falls short at age ' + d.timing.ages.earliest + ', before ' + d.endAge + '.' : from + ' the plan pays in full for ' + allYearsWords(d.years) + ', to age ' + d.endAge + '.';
   return from + ', to age ' + d.endAge + ': ' + countSentenceOf(d).replace(/^Of/, 'of');
 }
 
@@ -775,7 +775,7 @@ export function lastsHintOf(rv) {
   const saving = rv.phase === 'saving';
   return oneFuture(rv)
     ? 'This way of drawing pays fixed sums, so the test has one future, not a range: it is paid in full or it is not. From age ' + d.startAge + ' to ' + d.endAge + (saving ? '.' : ', on ' + (rv.lastsFrom || 'today\'s figures') + '.')
-    : 'That is ' + pc(d.chance) + ' of the futures, from age ' + d.startAge + ' to ' + d.endAge + (saving ? '' : ', on ' + (rv.lastsFrom || 'today\'s figures')) + '. On average ' + yearsPaidWords(d) + ' are paid in full.';
+    : 'That is ' + pc(d.chance) + ' of the futures, from age ' + d.startAge + ' to ' + d.endAge + (saving ? '' : ', on ' + (rv.lastsFrom || 'today\'s figures')) + '. On average ' + yearsPaidWords(d) + (d.years === 1 ? ' is' : ' are') + ' paid in full.';
 }
 
 /** The same figure when the plan was locked, on the day of its latest change (7.19.0) and at the record before, beside today's: a table, or '' when none exists. */
@@ -811,7 +811,7 @@ function lastsSection(rv) {
   // the drawing years on their own: said as what they are, from the pots the run itself starts from (the run's own plan)
   const atStop = S0 && S0.total > 0 ? (S0.lives ? 'with your pots carried to ' + d.startAge + ' as the plan projects (a middle of ' + rounded(S0.total) + ' in today\'s money)' : 'if your pots reach ' + d.startAge + ' as the plan projects (' + rounded(S0.total) + ' in today\'s money)') : null;
   const sentence = saving
-    ? (one ? T.row + (atStop ? ', ' + atStop : '') + ': ' + (d.short ? 'the plan falls short at age ' + d.timing.ages.earliest + ', before ' + d.endAge + '.' : 'the plan pays in full for all ' + d.years + ' years, to age ' + d.endAge + '.')
+    ? (one ? T.row + (atStop ? ', ' + atStop : '') + ': ' + (d.short ? 'the plan falls short at age ' + d.timing.ages.earliest + ', before ' + d.endAge + '.' : 'the plan pays in full for ' + allYearsWords(d.years) + ', to age ' + d.endAge + '.')
       : T.row + (atStop ? ', ' + atStop : ', from ' + d.startAge + ' to ' + d.endAge) + ': ' + countSentenceOf(d).replace(/^Of/, 'of'))
     : lastsSentenceOf(rv);
   h += st ? '<p data-rv-lasts="1"><strong>' + esc(sentence) + '</strong></p>' : lead(sentence, ' data-rv-lasts="1"');

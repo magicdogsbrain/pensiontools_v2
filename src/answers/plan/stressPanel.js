@@ -20,7 +20,9 @@
  *                                          keep agreement's state for the held rows (they never write); `floor`, what
  *                                          still comes in if the money runs out, said once above the rows from As planned;
  *                                          `notTried`, why a locked ladder's four market rows are not tried, said once
- *                                          above the rows (the rows then say only their title and what they change)
+ *                                          above the rows (the rows then say only their title and what they change);
+ *                                          `ended`, a plan with no years left (the first row tried said so): said once,
+ *                                          with no rows
  *   stressKeyOf(plan, today)               the key a row's result is filed under: id | today | the effective settings | what
  *                                          they read from elsewhere | locked | what is held | the kept sex | the household's
  *                                          reason | the document. Not the level (a new level re-reads, no run), not
@@ -207,6 +209,9 @@ export function stressPanelView(plan, rows, { level = null, today, settings = nu
   const market = rows0.filter((r) => MARKET_IDS.includes(r.id));
   const ladderOnce = market.length > 0 && market.every((r) => r.na === 'lockedLadder');
   const notTried = ladderOnce ? { id: 'na.lockedLadder', slots: { keep: rows0.some((r) => HELD_IDS.includes(r.id)) ? { id: 'na.lockedLadderKeep' } : '' } } : null;
+  // (the note list, C) a plan with no years left: the first row tried says so (stressPanelRun's 'ended', run on nothing), said
+  // once in place of the rows, and the rest are not tried
+  const ended = rows0.some((r) => r.na === 'ended') ? { id: 'na.ended' } : null;
   const ctx = { ...ctx0, floor, ladderOnce, heldGap: heldGapOf(plan, rows0, { strategyId: s.strategyId || 'pots-and-valves', today }) };
   const list = rows0.map((r) => ({ ...r, parts: rowParts(r, ctx) }));
   const agreements = stressAgreementsOf(plan).map((g) => ({ ...g, parts: { title: { id: 'rows.' + g.id + '.title' }, accepted: acceptedParts(g.entry), stale: g.status === 'stale' } }));
@@ -215,7 +220,7 @@ export function stressPanelView(plan, rows, { level = null, today, settings = nu
   const order = list.filter((r) => !(r.status === 'na' && (r.na === 'lockedLadder' || r.na === 'todaysPrices'))).map((r) => r.id);
   const first = ['asPlanned', 'asHeld'].filter((id) => order.includes(id));
   return {
-    key, level: lvl, rows: list, agreements, keep, closed, floor, notTried,
+    key, level: lvl, rows: ended ? [] : list, agreements, keep, closed, floor, notTried: ended ? null : notTried, ended,
     order: [...first, ...order.filter((id) => !first.includes(id))], drawing: ctx.drawing
   };
 }

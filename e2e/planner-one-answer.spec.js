@@ -296,9 +296,27 @@ test.describe('7.29.0: one answer from today\'s figures, on every page', () => {
     await expect(page.locator('#strategyRunResults canvas, #strategyRunResults svg')).toHaveCount(0);
     expect(await page.locator('#mcStartSummary').innerText()).toBe('');
 
+    // (the note list) Try a strategy: its years box holds none (it held 0), and pressing it says the one sentence once, running nothing
+    await expect(page.locator('#tryEnded')).toHaveText(PAT_ENDED_WORDS, { timeout: 45_000 });
+    expect(await page.locator('#tryYears').inputValue()).toBe('');
+    await page.locator('#tryStrategyCard button[data-on-click="runTryStrategyUI()"]').click();
+    await expect(page.locator('#tryResults .alert')).toHaveText(PAT_ENDED_WORDS);
+    expect(count(await page.locator('#tryResults').innerText())).toBe(1);
+
     await subTab(page, 'data-stresstab', 'fromhere');
     await expect(page.locator('#fhStartNote')).toHaveText(PAT_ENDED_WORDS, { timeout: 45_000 });
     expect(await page.locator('#fromHereResults').innerText()).toBe('');
+    // a typed 0 runs nothing (it ran one year)
+    await page.locator('#fhYears').fill('0');
+    await page.locator('#stress-content button[data-on-click="runFromHereUI()"]').click();
+    expect(await page.locator('#fromHereResults').innerText()).toBe('');
+
+    // (the note list) Try the bad years: "nothing to try" once, with no rows (it said so on every row)
+    await subTab(page, 'data-stresstab', 'scenarios');
+    await page.locator('#stressPanelRun').click();
+    await expect(page.locator('#stressEnded')).toHaveText('Your plan has no years left, so there is nothing to try.', { timeout: LONG });
+    await expect(page.locator('#stressRows .stress-row')).toHaveCount(0);
+    expect((await page.locator('#stressPanelRows').innerText()).split('nothing to try').length - 1).toBe(1);
     await noSideways(page);
     expect(await stored(page)).toBe(before);
   });

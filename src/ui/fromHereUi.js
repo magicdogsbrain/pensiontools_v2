@@ -16,6 +16,7 @@ import { fromHereSettingsOf, fromHereOf, ladderStepsOf, scaleIncomeOf } from '..
 import { testTodayOf } from '../reading/testToday.js';
 import { fromHereHtml, fromHereLadderHtml, cannotOf } from './fromHereView.js';
 import { money, moneyK } from '../reading/format.js';
+import { NO_YEARS_WORDS } from './tryBoxes.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -131,9 +132,10 @@ export function installFromHere(win, doc, deps) {
     const mode = $('fhIncomeMode').value === 'steps' ? 'steps' : 'flat';
     const box = { way: $('fhStrategy').value || 'pots-and-valves', pot: val('fhPot'), isa: val('fhIsa'), years: Math.max(1, Math.min(45, Math.round(val('fhYears')))), lived: b.lived, mode, today: b.today, ...(b.potsAt ? { potsAt: b.potsAt } : {}) };
     const amount = val('fhAmount');
-    // a plan with no years left, and no years in the box: nothing is run; the line above the boxes says its one sentence
-    // (src/reading/testToday.js `ended`), said once, so nothing is shown here
-    if (b.T && b.T.ended && !(Math.round(val('fhYears')) >= 1)) { out.innerHTML = ''; return; }
+    // no years in the box: nothing is run (it ran one year). A plan with no years left: the line above the boxes says its one
+    // sentence (src/reading/testToday.js `ended`), said once, so nothing is shown here; else the one sentence "Try a strategy"
+    // says too (src/ui/tryBoxes.js NO_YEARS_WORDS)
+    if (!(Math.round(val('fhYears')) >= 1)) { out.innerHTML = b.T && b.T.ended ? '' : '<div class="alert alert-info" data-fh-no-years="1">' + esc(NO_YEARS_WORDS) + '</div>'; return; }
     if (!(box.pot + box.isa > 0)) { out.innerHTML = '<div class="alert alert-info">Put in the money you have today to test from.</div>'; return; }
     if (mode === 'flat' && !(amount > 0)) { out.innerHTML = '<div class="alert alert-info">Put in the amount a year you want to test, or choose the plan’s own steps.</div>'; return; }
     // a year after tax, as typed, to a year before tax on the plan's own bands (the way back "Try a strategy" uses)

@@ -4315,7 +4315,7 @@
     import { installFromHere, FROM_HERE_POTS_NOTE } from './src/ui/fromHereUi.js'; import { heldCardHeadHtml, ownWayHeldOf, heldOwnOf, tryOnHeldOf, tryHeldLineHtml } from './src/ui/heldPages.js'; import { heldCardWords, heldGuaranteeSaid, heldUnaffordableWords } from './src/ui/heldAtLockView.js'; import { testTodayHtml, endedHtml } from './src/ui/testTodayView.js'; import { testTodayPage } from './src/ui/testTodayPage.js'; import { installReview } from './src/ui/reviewUi.js'; import { installThisPeriod } from './src/ui/thisPeriodUi.js'; import { overTheYearsOf } from './src/services/OverTheYears.js'; import { overTheYearsHtml } from './src/ui/overTheYearsView.js'; import { installAlertAway } from './src/ui/alertAwayUi.js';   // "From here" (7.13.0); the Review (7.14.0)
     import { familiesCardHtml } from './src/ui/familiesView.js';   // the three kinds of strategy (7.13.0)
     window.setFamilyAnswer = (k, v) => { window._famQ = { ...(window._famQ || {}), [k]: v }; const el = document.getElementById('familiesCard'); if (el) el.outerHTML = familiesCardHtml({ ...window._famQ, names: STRATEGY_NAMES, active: window._famActive }); };
-    import { installStressSubTabs } from './src/ui/stressSubTabs.js'; import { installStressSettingsAutosave, installAccumulationAutosave, accumulationInputsOf, SAVE_WORDS, SAVE_OUTCOME_WORDS, saveOutcomeToast } from './src/ui/settingsAutosave.js'; import { orderStressSettingsSections, refreshSettingsSummaries } from './src/ui/settingsLayout.js'; import { tryFillKeyOf, tryNeedsFill, watchTryTouched, paintTryPotWords } from './src/ui/tryBoxes.js';   // the Stress tester's sub-tabs (Settings pressed while open is not drawn again); Settings and the Saving tab save as they change; Settings' order (7.12.0)
+    import { installStressSubTabs } from './src/ui/stressSubTabs.js'; import { installStressSettingsAutosave, installAccumulationAutosave, accumulationInputsOf, SAVE_WORDS, SAVE_OUTCOME_WORDS, saveOutcomeToast } from './src/ui/settingsAutosave.js'; import { orderStressSettingsSections, refreshSettingsSummaries } from './src/ui/settingsLayout.js'; import { tryFillKeyOf, tryNeedsFill, watchTryTouched, paintTryPotWords, tryNothingWords, tryYearsFillOf } from './src/ui/tryBoxes.js';   // the Stress tester's sub-tabs (Settings pressed while open is not drawn again); Settings and the Saving tab save as they change; Settings' order (7.12.0)
     import { updateHomeBanner, installHomeBanner, openingTabOf, pressOpeningSub } from './src/ui/homeBannerUi.js'; import { installHouseholdTab, newPartnerPlanTyped } from './src/ui/householdTabUi.js';   // the next-step banner is the plan home's first thing due, else the life stage's sentence (7.10.0; 6.20.2); the opening tab reads the plan's phase (7.11.0)
     import { moreSheetHtml, MORE_TABS } from './src/ui/mobileMenu.js';
     import { proportions as holdingsProportions } from './src/services/Holdings.js';
@@ -5957,10 +5957,10 @@
       // step F3); none given: empty (7.12.0)
       let inc = null; try { inc = sc ? tryIncomeStartOf(sc, contextFor(sc, { now: todayOf() })) : null; } catch (e) { inc = null; }
       document.getElementById('tryIncome').value = inc == null ? '' : inc;
-      document.getElementById('tryYears').value = window._tryToday ? window._tryToday.box.years : (s.duration || 35);
+      document.getElementById('tryYears').value = tryYearsFillOf(window._tryToday, s.duration);   // (the note list, C) a plan with no years left: none, never 0
       document.getElementById('tryCuts').value = '';
       document.getElementById('tryCutPct').value = ''; document.getElementById('tryCutEsc').value = '';
-      document.getElementById('tryResults').innerHTML = ''; window._tryTouched = false;
+      document.getElementById('tryResults').innerHTML = window._tryToday && window._tryToday.ended ? '<div class="alert alert-info" id="tryEnded">' + budEsc(window._tryToday.words) + '</div>' : ''; window._tryTouched = false;
       document.getElementById('tryUseBtn').style.display = 'none';
       refreshNumberOverlays();
     };
@@ -6012,7 +6012,7 @@
       const out = document.getElementById('tryResults');
       await flushSettings(); const s = await getStressSettingsAsync();
       let sc = null; try { sc = await getActiveScenarioAsync(); } catch (e) { sc = null; }
-      const c = tryStrategySettings(s, sc); { const miss = missingWords({ ...c, potsNotSet: false, incomeNotSet: !!s.incomeNotSet && readTryBoxes().incomeMode !== 'flat' }); if (miss) { out.innerHTML = '<div class="alert alert-info">' + budEsc(miss) + '</div>'; return; } }   // a what-if on figures nobody gave: said, never run (7.12.0)
+      const c = tryStrategySettings(s, sc); { const miss = tryNothingWords(window._tryToday, readTryBoxes().years) || missingWords({ ...c, potsNotSet: false, incomeNotSet: !!s.incomeNotSet && readTryBoxes().incomeMode !== 'flat' }); if (miss) { out.innerHTML = '<div class="alert alert-info">' + budEsc(miss) + '</div>'; return; } }   // a what-if on figures nobody gave: said, never run (7.12.0)
       // Hold the height while running: swapping a long result for a spinner shrinks the page and the
       // browser clamps the scroll position to the top — the reader would lose their place.
       out.style.minHeight = (out.offsetHeight || 0) + 'px';

@@ -141,7 +141,8 @@ export function stressPanelHtml(scenario, { today = dayKeyOf(todayOf()) } = {}) 
   if (tried && v.floor) h += '<p class="stress-line stress-floor" id="stressFloor">' + markWithin(say(v.floor), STRESS_FLOOR_FINDS) + '</p>';
   // a locked ladder's four market rows: why they are not tried, said once, above the rows
   if (tried && v.notTried) h += '<p class="hint" id="stressNotTried" data-na="lockedLadder">' + say(v.notTried) + '</p>';
-  if (tried) h += '<ul class="stress-rows" id="stressRows">' + v.rows.map((row) => rowHtml(row, v)).join('') + '</ul>';
+  if (v.ended) h += '<p class="hint" id="stressEnded" data-na="ended">' + say(v.ended) + '</p>';
+  else if (tried) h += '<ul class="stress-rows" id="stressRows">' + v.rows.map((row) => rowHtml(row, v)).join('') + '</ul>';
   if (memory.problem) h += '<p class="alert alert-warning" role="alert" id="stressProblem" data-problem="' + esc(memory.problem) + '">' + esc(STRESS.agreement.problems[memory.problem] || STRESS.agreement.problems.failed) + '</p>';
   if (!v.closed && memory.undo && memory.undo.after === listOf(scenario)) h += actions(button(LASTS.buttons.undo, 'undoStressRisk()', { id: 'stressUndo', quiet: true }));
   return h + '</div>';
@@ -197,6 +198,7 @@ export function installStressPanel(w, { scenario, persist, toast, named = null, 
         if (!result || typeof result !== 'object') throw new Error('no result');
         memory.rows[id] = result;
         await draw();
+        if (result.na === 'ended') { memory.order = [id]; break; }   // (the note list, C) no years left: said once, the rest not tried
       }
       if (memory.key === v.key && memory.status === 'working') memory.status = 'done';
     } catch (e) {

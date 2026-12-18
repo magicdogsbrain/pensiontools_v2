@@ -16,7 +16,7 @@
  *   heldGuaranteeSaid(text)        the card's "Income guaranteed to age" on such a document
  *   heldUnaffordableWords(r)       the card's words when the plan's ladder cost more than the pension at the plan's yield
  */
-import { countSentenceOf, howShortWords } from './fromHereView.js';
+import { countSentenceOf, howShortWords, allYearsWords } from './fromHereView.js';
 import { lastsHintOf, giltsValuedWords, heldCountedLines } from './reviewView.js';
 import { potsFromWords } from '../reading/potsFrom.js';
 import { dayText } from '../reading/format.js';
@@ -26,7 +26,6 @@ import { CLASS_WORDS } from '../services/MovingByClass.js';
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const gbp = (v) => '£' + Math.round(Math.abs(+v || 0)).toLocaleString('en-GB');
-const yrs = (n) => n + (n === 1 ? ' year' : ' years');
 
 export const heldAtLockOn = (doc) => (doc && isObj(doc.heldAtLock) && isObj(doc.heldAtLock.result) ? doc.heldAtLock : null);
 const dayOf = (B, doc) => dayText(B.on || String((doc && doc.lockedAt) || '').slice(0, 10)) || '';
@@ -39,7 +38,7 @@ export function heldCountSentence(doc) {
   if (!B) return '';
   const d = B.result;
   const lead = 'Tested on what you held on ' + dayOf(B, doc);
-  if (d.futures === 1) return d.short ? lead + ', the plan falls short at age ' + d.timing.ages.earliest + ', before ' + d.endAge + '.' : lead + ', the plan pays in full for all ' + yrs(d.years) + ', to age ' + d.endAge + '.';
+  if (d.futures === 1) return d.short ? lead + ', the plan falls short at age ' + d.timing.ages.earliest + ', before ' + d.endAge + '.' : lead + ', the plan pays in full for ' + allYearsWords(d.years) + ', to age ' + d.endAge + '.';
   return lead + ', to age ' + d.endAge + ': ' + countSentenceOf(d).replace(/^Of/, 'of');
 }
 
@@ -76,7 +75,7 @@ export function planCountSentence(doc) {
   const many = d.futures === 1 && +(B.result && B.result.futures) > 1 ? +B.result.futures : 0;
   const one = many ? lead + ', nothing would move with markets, so all ' + many.toLocaleString('en-GB') + ' futures would be the same: the plan would' : lead + ', the plan would';
   const s = d.futures === 1
-    ? (d.short ? one + ' fall short at age ' + d.timing.ages.earliest + ', before ' + d.endAge : one + ' pay in full for all ' + yrs(d.years) + ', to age ' + d.endAge) + '.'
+    ? (d.short ? one + ' fall short at age ' + d.timing.ages.earliest + ', before ' + d.endAge : one + ' pay in full for ' + allYearsWords(d.years) + ', to age ' + d.endAge) + '.'
     : lead + ', to age ' + d.endAge + ': ' + countSentenceOf(d).replace(/^Of/, 'of');
   return more ? s.replace(/\.$/, '') + '; ' + more + '.' : s;
 }

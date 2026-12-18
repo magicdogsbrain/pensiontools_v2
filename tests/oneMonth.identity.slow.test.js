@@ -99,7 +99,42 @@ const HIST_LADDER = 'History’s line says the one figure’s rule; a year befor
 const APART = 'the ladder repays another sum than the plan takes: said as “your ladder was built to repay £X …; your plan takes £Y”';
 const LINE = 'History’s line says the one figure’s rule (“the year’s income less the State Pension and other income, as the facts stand today”), where it said “its ladder’s … raised with prices since”; the months as before';
 const EARLIER = 'a tax year before this one reads as its records say (their standard draw), and the line says so';
-export const MOVES = Object.freeze({
+// (the income and age round) one reader of the plan's month for every way, from the one test's own plan: an unlocked plan has
+// its figure on History; a way that shares the year between the pension and the ISA (Pots & Valves, Buckets in order, the other
+// floor ways) fixes no month from the pension, so History sets its income in all against the plan's and its line says the year's
+// income and how the way takes it, and the retired month answer says no month, where both read the plan document's row
+const INCOME = '(the income and age round) the plan’s month by the one reader: History says the year’s income where the way shares it between the pension and the ISA (its month column empty, the line the lead sentence), an unlocked plan’s figure where it had none; the month answer says no month from the pension on such a way';
+const INCOME_MOVES = Object.freeze({
+  'corpus 01-fresh-default.json': ['history'],
+  'corpus 02-pnv-draft.json': ['history'],
+  'corpus 04-buckets-running.json': ['answer', 'history'],
+  'corpus 08-dotted-keys.json': ['history'],
+  'corpus 09-couple-a.json': ['history'],
+  'corpus 11-guest-demo.json': ['history'],
+  'corpus 18-moved-to-new-plan-next.json': ['history'],
+  'corpus 18-moved-to-new-plan.json': ['answer'],
+  'corpus 19-back-to-work.json': ['answer'],
+  'stored closed.json': ['answer'],
+  'stored linked-a.json': ['history'],
+  'stored locked-with-months.json': ['answer', 'history'],
+  'stored open-pots-and-valves.json': ['history'],
+  'stored successor.json': ['history'],
+  'walk households-a.json same 0': ['history'],
+  'walk households-a.json same 1': ['history'],
+  'walk households-a.json apart 0': ['history'],
+  'walk households-a.json finalsalary 0': ['history'],
+  'walk households-a.json finalsalary 1': ['history'],
+  'walk households-a.json bigsmall 0': ['history'],
+  'walk households-a.json bigsmall 1': ['history'],
+  'walk households-a.json unmarried 0': ['history'],
+  'walk households-a.json home 0': ['history'],
+  'walk households-a.json home 1': ['history'],
+  'walk households-a.json single 0': ['history'],
+  'walk households-b.json oneDrawing 1': ['history'],
+  'alex pots-and-valves': ['answer', 'history'],
+  'alex buckets-in-order': ['answer', 'history']
+});
+const MOVES_BEFORE = Object.freeze({
   'corpus 03-gilt-ladder-locked.json': { history: LINE },
   'corpus 07-pre-6.13-flat-params.json': { history: 'a gilt ladder plan not locked: History says the one figure (£2,583) and its line, where it said the yardstick’s draw' },
   'corpus 13-stopped-drawing-since.json': { history: LINE + '; ' + EARLIER },
@@ -120,6 +155,9 @@ export const MOVES = Object.freeze({
     history: RUN + ': £1,867 → £1,757; ' + APART
   }
 });
+export const MOVES = Object.freeze(Object.fromEntries([...new Set([...Object.keys(MOVES_BEFORE), ...Object.keys(INCOME_MOVES)])].map((n) => [n, {
+  ...(MOVES_BEFORE[n] || {}), ...Object.fromEntries((INCOME_MOVES[n] || []).map((k) => [k, INCOME]))
+}])));
 
 if (process.env.UPDATE_ONE_MONTH_BEFORE === '1') {
   describe('writing the readings of this tree', () => {

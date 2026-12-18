@@ -173,6 +173,19 @@ export function holdingsAtLockHtml(doc) {
   return h;
 }
 
+
+/**
+ * (the note list, C) A gilt ladder plan's lump sum expected later (PlanNeed.lumpyByYear, applyWindfallsToNeed): the plan counts it
+ * as cash that keeps pace with prices from the year it arrives, whatever account it arrives in. Said once, under the table that
+ * lists it; '' for any other way (Pots & Valves and Buckets put a lump sum into the pots) or with no lump sum listed.
+ */
+export const LADDER_LUMP_WORDS = 'Your plan counts a lump sum you expect as cash that keeps pace with prices from the year it arrives, whatever account it arrives in, and it pays the years from then until it is spent.';
+export function ladderLumpWords(d) {
+  const sid = (d && d.strategy && (d.strategy.id || (d.strategy.r && d.strategy.r.strategyId))) || '';
+  if (!['full-il-gilt', 'gilt-rotation'].includes(sid)) return '';
+  return Array.isArray(d.timeline) && d.timeline.some((x) => x && !x.lived && Array.isArray(x.lumpIn) && x.lumpIn.length) ? LADDER_LUMP_WORDS : '';
+}
+
 /**
  * (7.29.0) The rotation's later years in the year-by-year table: { row(x) → x with that year's rung in `contract`, words } for a
  * Gilt ladder + rotation document whose rungs are stored, else null. A rung pays its year in the middle future when fewer than
@@ -301,6 +314,7 @@ export function planDocumentHtml(doc, r = {}) {
       + '<p class="hint">' + (share == null ? 'Income as locked is the total for the year in today\'s money, counted as if every pound were taxed.' : 'Income before tax is what is taken in the year (a part year: its months, from the month the plan starts to March), in today\'s money, with a tax-free part taken as the plan takes it.') + ' "From the market" is the median future\'s contribution over and above the guaranteed layers' + (anyContract ? (heldAtLockOn(d) ? ' and the rungs of your plan’s ladder' : ' and the rungs bought by contract') : '') + '.'
       + (rot ? ' ' + esc(rot.words) : '')
       + (anyClosed ? ' In a year marked "pension not yet open" nothing is taken from your pension: "From ISAs and savings" is what they pay of the year\'s income from your pots, before tax, and "Not paid" what they cannot pay.' : '')
+      + (ladderLumpWords(d) ? ' ' + esc(ladderLumpWords(d)) : '')
       + (pricedTableWords(d) ? ' ' + esc(pricedTableWords(d)) : '')
       + (asOf ? ' The plan was locked in plan year ' + asOf.planYear + ', on the pots as they stood in ' + esc(asOf.month) + ': plan year ' + asOf.planYear + ' here is the twelve months from that month, at plan year ' + asOf.planYear + '\'s figures, and each later year the twelve months after it. The years marked "lived" had already been lived: they show the plan\'s own figures, and nothing was run or bought for them.' : '')
       + '</p>';

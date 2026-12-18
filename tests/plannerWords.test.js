@@ -100,8 +100,8 @@ describe('"Try a strategy" runs the plan\'s full length', () => {
     expect(html).not.toContain("Math.min(35, +document.getElementById('tryYears').value");
     const lifted = readFileSync(process.cwd() + '/src/answers/plan/lastsRun.js', 'utf8');
     expect(lifted).toContain('c.duration = Math.max(TRY_YEARS.min, Math.min(TRY_YEARS.max, +b.years || s.duration || 35));');
-    expect(lifted).toContain('TRY_YEARS = Object.freeze({ min: 5, max: 45 })');
-    expect(html).toContain('<input type="number" id="tryYears" min="5" max="45">');
+    expect(lifted).toContain('TRY_YEARS = Object.freeze({ min: 1, max: 45 })');
+    expect(html).toContain('<input type="number" id="tryYears" min="1" max="45">');
   });
 });
 

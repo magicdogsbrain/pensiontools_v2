@@ -475,8 +475,8 @@ export function contractCash(years, sc) {
 
 // ---- "Try a strategy" / Try a change on a plan (research/v7/way-and-mix.md 4, 6; index.html tryStrategySettings, lifted) ----
 
-/** The years a try may run (the planner's box: min 5, max 45 — the engines run to 45). */
-export const TRY_YEARS = Object.freeze({ min: 5, max: 45 });
+/** The years a try may run (the planner's box: min 1, max 45 — the engines run to 45). */
+export const TRY_YEARS = Object.freeze({ min: 1, max: 45 });   // (C) the least is one year: a plan with fewer than five years left can try the years it has
 export const TRY_ISA_POLICIES = Object.freeze(['saved', 'hold', 'draw']);
 export const TRY_INCOME_MODES = Object.freeze(['shape', 'flat']);
 export const TRY_CUTS = Object.freeze(['saved', 'on', 'off']);

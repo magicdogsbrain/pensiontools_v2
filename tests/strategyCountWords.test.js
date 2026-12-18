@@ -44,6 +44,8 @@ describe('the count a Strategies page leads with', () => {
   it('the two pages say it, and keep no "Ran out in" of their own', () => {
     const html = readFileSync('index.html', 'utf8');
     expect(html).not.toMatch(/'<strong>Ran out in ' \+ pctText\(r\.ruin\.mc/);
-    expect(html.match(/strategyCountLeadHtml\(r, p, \{/g)).toHaveLength(4);   // the two Strategies pages, and the Stress tester's Pots & Valves and Buckets cards
+    // the three Strategies pages, and the Stress tester's Pots & Valves, Buckets and (7.44.0) bought-years-then-invested cards
+    expect(html.match(/strategyCountLeadHtml\(r, p, \{/g)).toHaveLength(6);
+    expect(html).not.toMatch(/ran out before the horizon in <strong>' \+ pctText\(ruinMc, 1, RUIN_BARS\) \+ ' of '|the money ran out before the horizon/);
   });
 });

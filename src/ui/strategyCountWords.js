@@ -17,13 +17,20 @@
  *     those before a pension opens; `bought` a way whose income is bought adds "(bought)"; a lean year (the flexible floor) and
  *     a cut after an age (a floor to an age, a rotation) keep their own words, and no cut is said "after" an age it has not
  *
- * The Stress tester's cards for Pots & Valves and Buckets in order lead with strategyCountLeadHtml too (index.html, `why` false:
- * the head above the card says which years once), so no card says "ran out of money" where a year was not paid in full.
+ *   chanceRowOf(r, p) → { label, hint }   (7.44.0) the Stress tester card's row of the chance: on a plan whose years before a
+ *     pension opens are not paid in full, in the one count's words ("Chance of falling short", as none pays those years in full),
+ *     never the engine's own label ("Chance the plan is cut", with its label beside it); else as before
+ *   whenShortRowOf(r, p) → { label, text } | null   (7.44.0) the card's row of when: on such a plan, when the futures fall short
+ *     in the one count's words (src/ui/fromHereView.js shortTimingWords); null otherwise (the card says what it said before)
+ *
+ * The Stress tester's cards for Pots & Valves, Buckets in order and (7.44.0) the way that buys every year to an age and draws the
+ * rest from what is invested lead with strategyCountLeadHtml too (index.html, `why` false: the head above the card says which
+ * years once), so no card says "ran out of money" where a year was not paid in full.
  *
  * Pure: HTML strings.
  */
 import { fromHereOf } from '../services/FromHere.js';
-import { countSentenceOf, closedShortWords } from './fromHereView.js';
+import { countSentenceOf, closedShortWords, shortTimingWords } from './fromHereView.js';
 
 const escOf = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -44,4 +51,20 @@ export function wayShortWords(r, p, { bought = false } = {}) {
   let d = null;
   try { d = r && p ? fromHereOf(r, p) : null; } catch { d = null; }
   return 'chance of falling short' + (bought ? ' (bought)' : '') + (d && d.closedShort ? ', as none pays the years before your pension opens in full' : '');
+}
+
+const countOf = (r, p) => { try { return r && p ? fromHereOf(r, p) : null; } catch { return null; } };
+
+export function chanceRowOf(r, p) {
+  const d = countOf(r, p);
+  if (d && d.closedShort) return { label: 'Chance of falling short', hint: 'as none pays the years before your pension opens in full' };
+  return r && r.ruinLabel ? { label: 'Chance the plan is cut', hint: r.ruinLabel } : { label: 'Chance of falling short', hint: null };
+}
+
+export function whenShortRowOf(r, p) {
+  const d = countOf(r, p);
+  if (!d || !d.closedShort || !(d.short > 0) || !d.timing) return null;
+  let text = '';
+  try { text = shortTimingWords(d); } catch { text = ''; }
+  return text ? { label: 'When it fell short', text } : null;
 }

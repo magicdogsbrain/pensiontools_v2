@@ -263,6 +263,9 @@ test.describe('7.29.0: one answer from today\'s figures, on every page', () => {
     const st = await page.locator('#stress-content').innerText();
     expect(st.split('your other savings run short: the tax years 2028/29 to 2031/32').length - 1, 'the reason is said once on the Stress tester').toBe(1);
     expect(st, 'the money did not run out: no card says it did').not.toMatch(/ran out of money/i);
+    // (7.44.0) the card's row of the chance and of when in the one count's words, never the engine's label
+    expect(st).not.toMatch(/Chance the plan is cut|When it was cut|were cut/);
+    await expect(page.locator('#strategyRunResults tr').filter({ hasText: 'Chance of falling short' }).first()).toContainText('as none pays the years before your pension opens in full');
 
     // (7.44.0) the year table pays the years before the pension opens as the count does, and says so once over the table:
     // 2028/29 gets what is left of the ISA held at its value (£14,754.67 in today's money, at two years' prices: £15,502)
@@ -290,6 +293,11 @@ test.describe('7.29.0: one answer from today\'s figures, on every page', () => {
     await expect(row).toBeVisible({ timeout: LONG });
     await expect(row).toContainText('chance of falling short, as none pays the years before your pension opens in full');
     expect(await row.innerText()).not.toMatch(/running out/);
+    // (7.44.0) the page of the way that buys every year to an age and draws the rest from what is invested: the one count's words
+    await page.evaluate(() => window.showStrategyPage('bridge-and-engine'));
+    const verdict = page.locator('#stratPage').filter({ hasText: 'Drawing the rest from the engine: Of' });
+    await expect(verdict).toContainText('none pays in full for all 44 years, as none pays the years before your pension opens in full', { timeout: LONG });
+    expect(await page.locator('#stratPage').innerText()).not.toMatch(/ran out before the horizon|Nothing can go wrong before/);
     expect(await stored(page)).toBe(before);
   });
 

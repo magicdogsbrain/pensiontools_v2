@@ -117,7 +117,7 @@ describe('Kim: £1,900 a month kept until 2029/30 and £12,000 expected in 2028/
     const T = B.Y.totals, S = B.Y.start, E = B.Y.end;
     // (the note list, A) and what the short gilt pays above its worth today, in the year it is paid
     expect(S.cash + T.arrives + T.carriedOn + T.cashArrives).toBeCloseTo(T.fromCash + T.fromCarried + T.fromLump + E.cash, 4);
-    expect(words(heldYearsHtml(B.Y))).toMatch(/Cash: £[\d,]+ held, £12,000 you expect in the years what you take covers, £350 a short gilt pays above what it is worth today, and £[\d,]+ your gilts pay above/);
+    expect(words(heldYearsHtml(B.Y))).toMatch(/Cash: £[\d,]+ held, £12,000 you expect in the years what you take covers, £349 a short gilt pays above what it is worth today, and £[\d,]+ your gilts pay above/);
   });
   it('the Review says how it was counted', () => {
     const lines = takeCountedLines({ assumes: [], take: { assumes: B.one.r.assumes, said: { monthly: 1900, rises: 'none', untilTaxYear: 2029 } } });

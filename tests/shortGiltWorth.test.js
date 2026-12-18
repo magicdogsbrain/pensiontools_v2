@@ -82,7 +82,7 @@ describe('the test starts from what the list holds', () => {
 });
 
 describe('Kim’s table of what pays each year', () => {
-  it('starts from the list’s cash and the gilt at its worth today, and says the £350 that comes in 2026/27', async () => {
+  it('starts from the list’s cash and the gilt at its worth today, and says the £349 that comes in 2026/27: the total said less the worth said', async () => {
     const plan = kimPlan();
     const T = await testTodayOf(plan, contextFor(plan, { now: KIM_OPEN }), { planOf: buildOn(KIM_OPEN) });
     const Y = heldYearsOf({ plan, T, planOf: buildOn(KIM_OPEN) });
@@ -94,9 +94,21 @@ describe('Kim’s table of what pays each year', () => {
     // what the cash pays over the years is as before: £4 + £21,343.49
     expect(Y.totals.fromCash).toBeCloseTo(4 + 21343.49, 0);
     const t = textOf(heldYearsHtml(Y));
-    expect(t).toContain('Cash: £20,998 held, £350 a short gilt pays above what it is worth today,');
+    // (each said in whole pounds: £21,343 in all less £20,994 worth today is £349, never the £350 the rest rounds to on its own)
+    expect(t).toContain('Cash: £20,998 held, £349 a short gilt pays above what it is worth today,');
     expect(t).toContain('it is counted with your cash for these years at what it is worth today, £20,994, in the cash above, and pays £21,343 in all with its interest, the rest coming into your cash in the year it is paid;');
-    expect(t).toContain('£350 of what ' + kimShortGilt().name + ' pays this year, its interest and what it repays above what it is worth today, comes into your cash this year.');
+    expect(t).toContain('£349 of what ' + kimShortGilt().name + ' pays this year, its interest and what it repays above what it is worth today, comes into your cash this year.');
     expect(t).not.toContain('£21,347 held');
+    expect(t).not.toContain('£350');
+  });
+});
+
+describe('the rest said is the total said less the worth said (restSaidOf)', () => {
+  it('one year, by hand; two years, the last takes what the rounding leaves; nothing above its worth', async () => {
+    const { restSaidOf } = await import('../src/reading/heldGilts.js');
+    expect(restSaidOf({ start: 20993.70, cash: 21343.49, arrives: { 2026: 349.79 } })).toEqual({ byYear: { 2026: 349 }, all: 349 });
+    // made up: worth £10,000.40, pays £10,601.20 in all, £300.40 in 2027/28 and £300.40 in 2028/29: said £10,000, £10,601, so £601
+    expect(restSaidOf({ start: 10000.40, cash: 10601.20, arrives: { 2028: 300.40, 2027: 300.40 } })).toEqual({ byYear: { 2027: 300, 2028: 301 }, all: 601 });
+    expect(restSaidOf({ start: 5000, cash: 5000, arrives: {} })).toEqual({ byYear: {}, all: 0 });
   });
 });

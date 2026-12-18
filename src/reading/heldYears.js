@@ -36,6 +36,7 @@
  * Pure: nothing is stored; the clock is the engine plan's.
  */
 import { heldYearsWalk } from '../strategies/stressTest.js';
+import { restSaidOf } from './heldGilts.js';
 import { fromHereOf } from '../services/FromHere.js';
 
 const num = (v) => (Number.isFinite(+v) ? +v : 0);
@@ -61,7 +62,7 @@ export function heldYearsOf({ plan = null, T, planOf, r = null, failYears = null
   const ends = new Map();
   // a gilt ending before the plan's first rung year: what it repays counts for that year (heldGilts.js), said on its row
   for (const g of (fromList && list ? list.gilts : []) || []) if (g.status === 'counted' && g.countsFor && g.countsFor.why === 'firstRung') ends.set(g.countsFor.year, [...(ends.get(g.countsFor.year) || []), { name: g.name, ends: g.ends }]);
-  const forCash = ((fromList && list ? list.gilts : []) || []).filter((g) => g.status === 'cashYears').map((g) => ({ name: g.name, ends: g.ends, amount: num(g.cash), start: num(g.start != null ? g.start : g.cash), arrives: isObj(g.arrives) ? g.arrives : {} }));
+  const forCash = ((fromList && list ? list.gilts : []) || []).filter((g) => g.status === 'cashYears').map((g) => ({ name: g.name, ends: g.ends, amount: num(g.cash), start: num(g.start != null ? g.start : g.cash), arrives: isObj(g.arrives) ? g.arrives : {}, said: restSaidOf(g) }));
   // the tax year each such gilt ends in (6 April opens it): the test counts it with the cash from the start, so that year's row
   // says the payments before the day it ends come from what else is held
   const taxYearOfDay = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? (+m[2] > 4 || (+m[2] === 4 && +m[3] >= 6) ? +m[1] : +m[1] - 1) : null; };
@@ -92,7 +93,7 @@ export function heldYearsOf({ plan = null, T, planOf, r = null, failYears = null
       fromCarried, fromCash: cashDrawn - fromCarried - fromLump, arrives: num(t.arrives), fromLump, sold, soldTotal, short, typed,
       funded: soldTotal < 0.5 && short < 0.5, endsHere: ends.get(t.Y) || [],
       cashGiltEnds: forCash.filter((g) => taxYearOfDay(g.ends) === t.Y).map((g) => ({ name: g.name, ends: g.ends })),
-      cashGiltPays: forCash.filter((g) => num(g.arrives[t.Y]) >= 0.5).map((g) => ({ name: g.name, amount: num(g.arrives[t.Y]) })), cashArrives: num(t.cashArrives)
+      cashGiltPays: forCash.filter((g) => num(g.said.byYear[t.Y]) >= 1).map((g) => ({ name: g.name, amount: num(g.said.byYear[t.Y]) })), cashArrives: num(t.cashArrives)
     };
   });
   const sum = (f) => rows.reduce((a, r) => a + f(r), 0);

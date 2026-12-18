@@ -191,7 +191,8 @@ function soldKinds(rows) {
 function reconcileHtml(Y) {
   const S = Y.start, E = Y.end || {}, T = Y.totals, C = Y.charges || { shares: 0, own: 0 };
   const lines = [];
-  const X = +T.arrives || 0, G = +T.cashArrives || 0;
+  // a short gilt's rest is said as the total said less the worth said (heldGilts.restSaidOf), as the gilt's own line below says them
+  const X = +T.arrives || 0, G = Array.isArray(Y.forCash) && Y.forCash.length && Y.forCash.every((g) => g.said) ? Y.forCash.reduce((t, g) => t + g.said.all, 0) : +T.cashArrives || 0;
   if (has(S.cash) || has(T.carriedOn) || has(X) || has(G)) lines.push('Cash: ' + gbp(S.cash) + ' held, ' + (has(X) ? gbp(X) + ' you expect in the years what you take covers, ' : '') + (has(G) ? gbp(G) + ' a short gilt pays above what it is worth today, ' : '') + 'and ' + gbp(T.carriedOn) + ' your gilts pay above their years’ need; ' + gbp(T.fromCash + T.fromCarried + (+T.fromLump || 0)) + ' of it pays years above, ' + gbp(E.cash) + ' is left at the end.');
   if (has(S.bonds)) lines.push('Bonds outside the ladder: ' + gbp(S.bonds) + ' held; ' + gbp(T.bonds) + ' sold for the years above, ' + gbp(E.bonds) + ' left at the end.');
   if (has(S.own)) lines.push('Other holdings: ' + gbp(S.own) + ' held; ' + gbp(T.own) + ' sold, ' + gbp(C.own) + ' in charges, ' + gbp(E.own) + ' left at the end.');

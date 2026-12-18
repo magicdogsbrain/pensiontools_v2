@@ -25,6 +25,7 @@
  *              else a fund of gold and trend as 'gold' and any other fund as 'shares'; bond funds and cash by their class
  *       isa, gia  (G) the lines in an ISA or a taxable account: { total, cash, bonds, groups, lines }, counted the same way (a gilt
  *              there at its value, with the bonds); null when the list holds none
+ *   restSaidOf(g) → { byYear, all }: a short gilt's rest above its worth today in whole pounds, the total said less the worth said
  *   heldLadderByYearOf(gilts, { firstYear }) → [{ year, pays, worth, from: [{ name, amount, kind }] }]   (`worth`: what the
  *              year's share of its gilts is worth today, each gilt's value today shared across its years by what it pays in each)
  *
@@ -145,6 +146,22 @@ function bucketOf(l) {
 }
 
 /** The counted gilts' payments by tax year (see the header): the ladder the test is given, with where each year's money is from. */
+/**
+ * What a short gilt held for the cash years pays above its worth today, as the pages say it (status 'cashYears': `start` its worth
+ * today, `cash` what it pays in all, `arrives` { [Y]: £ }): each year's part in whole pounds, the last year's taking what the
+ * rounding leaves, so the rest said is the total said less the worth said (£20,994 worth today and £349 more beside £21,343 in
+ * all, never £350). → { byYear: { [Y]: £ whole }, all: £ whole }.
+ */
+export function restSaidOf(g) {
+  const start = Math.round(+(g && (g.start != null ? g.start : g.cash)) || 0), total = Math.round(+(g && (g.cash != null ? g.cash : g.amount)) || 0);
+  const all = Math.max(0, total - start);
+  const ys = g && g.arrives && typeof g.arrives === 'object' ? Object.keys(g.arrives).filter((Y) => +g.arrives[Y] > 0).sort((a, b) => +a - +b) : [];
+  const byYear = {};
+  let used = 0;
+  ys.forEach((Y, i) => { const v = i === ys.length - 1 ? all - used : Math.min(all - used, Math.round(+g.arrives[Y])); byYear[Y] = Math.max(0, v); used += byYear[Y]; });
+  return { byYear, all };
+}
+
 export function heldLadderByYearOf(gilts) {
   const by = new Map();
   for (const g of gilts || []) {

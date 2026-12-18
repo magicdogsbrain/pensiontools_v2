@@ -80,11 +80,14 @@ describe('Kim: the first year’s “left” is what the list holds today', () =
   const r = plainRun(stressTestStrategy(T.settings.strategyId, { ...p, held }));
   const L = T.held.list;
   const O = held.outside, outside0 = O.cash + (O.bonds || 0) + O.shares + (O.own || []).reduce((t, h) => t + h.amount, 0);
-  it('the list’s gilts at their value today and the money outside the ladder: £569,991 (on the base it read £609,289)', () => {
-    expect(Math.round(L.valueCounted + outside0)).toBe(569991);
-    expect(r.cones.wealth.p50[0]).toBeCloseTo(L.valueCounted + outside0, 4);
+  it('the list’s gilts at their value today and the money outside the ladder: £569,641, and £569,991 with what the short gilt pays above its worth in that year (the note list, A; on the base before 7.37.0 it read £609,289)', () => {
+    expect(Math.round(L.valueCounted + outside0)).toBe(569641);
+    // the run's first year counts what the short gilt pays above its worth today, paid in that year (£349.79)
+    const in0 = (held.cashArrives || []).filter((a) => a.year === 2026).reduce((t, a) => t + a.amount, 0);
+    expect(in0).toBeCloseTo(349.79, 2);
+    expect(r.cones.wealth.p50[0]).toBeCloseTo(L.valueCounted + outside0 + in0, 4);
     const yt = yearTablesOf({ settings: T.settings, strategyId: T.settings.strategyId, p, r });
-    expect(yt.own[0].leftMid).toBe(569991);
+    expect(yt.own[0].leftMid).toBe(569991);   // the first year's row, with the £350 paid in it
     expect(r.assumes).toContain('ladderAtListWorth');
     expect(r.assumes).not.toContain('ladderPricedAsWay');
   });

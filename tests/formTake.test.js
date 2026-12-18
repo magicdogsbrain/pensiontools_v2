@@ -163,7 +163,7 @@ describe('4. “cash years”: what is held pays the years before the first gilt
     expect(h).not.toContain('data-pd-cash-aside');
   });
   it('a plan that holds its cash years in cash: no such line', () => {
-    expect(cashAsideWords({ ...Y, near: { ...Y.near, selling: 0, short: 0, shortGilt: 0 } })).toBe('');
+    expect(cashAsideWords({ ...Y, near: { ...Y.near, selling: 0, short: 0, shortGilt: 0, shortGiltWorth: 0 } })).toBe('');   // (the note list, A) the gilt said at its worth today
   });
   it('the month’s “Where it comes from”: a record holding shares or other is paid from what is held, never “the plan’s cash years”', () => {
     const d = { strategyOverlay: { floorMonthly: 1500, floorLabel: 'the cash years bucket', heldDiffers: true } };

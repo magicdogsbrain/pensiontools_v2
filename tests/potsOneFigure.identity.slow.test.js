@@ -20,6 +20,7 @@ import { upToDateSeed } from './helpers/upToDateSeed.js';
 import { alexPlan } from './helpers/alexPots.js';
 import { readingsOf as readingsNow, textOf } from './helpers/pageReadings.js';
 import { ENGINE_VERSION } from '../src/strategies/version.js';
+import { VERSION } from '../src/constants.js';
 import { patPlan, patWithoutList, PAT_OPEN } from './helpers/patHeld.js';
 import { kimPlan, KIM_OPEN } from './helpers/kimHeld.js';
 import { joTakePlan, JO_TAKE_NOW } from './helpers/joTake.js';
@@ -28,8 +29,10 @@ import { alexStopLocked, ALEX_STOP_OPEN } from './helpers/alexFromStop.js';
 import { patEndedPlan } from './helpers/patEnded.js';
 import { planDocumentHtml } from '../src/ui/components/PlanDocumentView.js';
 
-// a plan locked inside this test is stamped with today's engine version, which its pages say: read as the base's (6.49.0)
-const stamp = (x) => JSON.parse(JSON.stringify(x).split('(engine ' + ENGINE_VERSION + ')').join('(engine 6.49.0)').split('engine ' + ENGINE_VERSION).join('engine 6.49.0'));
+// a plan locked inside this test is stamped with today's engine version and app version, which its pages say: read as the
+// base's (engine 6.49.0, app 7.41.0)
+const stamp = (x) => JSON.parse(JSON.stringify(x).split('(engine ' + ENGINE_VERSION + ')').join('(engine 6.49.0)').split('engine ' + ENGINE_VERSION).join('engine 6.49.0')
+  .split('v' + VERSION).join('v7.41.0'));
 const safe = (fn) => { try { return fn(); } catch (e) { return { threw: String(e && e.message) }; } };
 
 async function readingsOf(plan, now) {

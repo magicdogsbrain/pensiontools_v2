@@ -90,7 +90,41 @@ function inDrawingYears(sc) {
 
 export const RELEASES = [
   {
-    version: '7.41.0', date: '2026-12-18', engineVersion: ENGINE_VERSION,
+    version: '7.42.0', date: '2026-12-18', engineVersion: ENGINE_VERSION,
+    title: 'The Stress tester’s cards say how many futures fall short, and a short gilt’s sums add up',
+    summary: 'More of what the last notes listed as still being put right. On the Stress tester, the cards for each way and the table that compares the ways said the money “ran out” where a year was only not paid in full. They now give the same count, in the same words, as every other page, and say why when the only years not paid in full are before a pension opens. The sums said for a short gilt add up to the pound, and Try a strategy takes a length from one year. Nothing the test works out has changed.',
+    changes: [
+      'On the Stress tester, the cards for Pots & Valves and Buckets in order lead with the one count: how many futures pay in full and how many fall short. The table that compares the ways says “chance of falling short”.',
+      'Where the only years not paid in full are those before a pension opens, “Why it might fall short” says so: your plan cannot take money from your pension before it opens, and the money outside it does not pay all of those years. It then lists what you can try.',
+      'The sums said for a short gilt held with your cash (what it is worth today, what comes in each year, and the total) add up to the pound.',
+      'Try a strategy takes a length from 1 year, so a plan with only a few years left can test them.',
+      'Try the bad years on a plan with no years left says there is nothing left to test, in place of the button.',
+      'On a gilt ladder plan with a lump sum expected later, the plan document says how it is counted: as cash that keeps pace with prices from the year it arrives, whatever account it arrives in.'
+    ],
+    corrections: [
+      'The Stress tester’s cards and its “Why it might fall short” box said futures “ran out of money” where a year was not paid in full with money still in the pension.',
+      'For a plan whose only short years are before a pension opens, the table that compares the ways could name a cut after an age the plan does not have.',
+      'A short gilt’s yearly sums and its total were each rounded on their own, so they could differ by a pound.',
+      'Try a strategy’s years box did not take fewer than 5 years.',
+      'Try the bad years offered its button on a plan with no years left.'
+    ],
+    effects: {
+      budget: [],
+      stress: ['Words only. No count, chance or pot changes.'],
+      strategies: ['The words in the table that compares the ways change. No figure changes.'],
+      decision: ['No recorded month changes.'],
+      accumulation: [],
+      household: []
+    },
+    actions: [],
+    notes: [
+      'No arithmetic changed, so the engine version stays 6.49.0.',
+      'A lump sum expected later on a gilt ladder plan is counted as cash that keeps pace with prices from its year, whatever account it arrives in. The last notes listed this as being put right; we have kept the sum as it is and the plan document now says so.',
+      'Still being put right: Pots & Valves and Buckets in order work to an income after tax and share it between your pension and your ISA as they go, so on those ways, and the ways with a floor, the line for the month from your pension still comes from your plan document’s year and does not yet add up with the tax year’s set-up. Where an ISA runs out before a pension opens, the year table and the plan document can differ a little on how much is not paid. Where a State Pension date is added or changed after the age was saved, the age stored with a plan can be a year behind until Settings is saved again, and the Review can then say an age one above the age the test counts from. One less-used way’s card still says “ran out” where only the years before a pension opens are short.'
+    ]
+  },
+  {
+    version: '7.41.0', date: '2026-12-18', engineVersion: '6.49.0',
     title: 'A short gilt is counted at what it is worth today, and the tax year’s set-up says your month from your pension',
     summary: 'Five things the last notes listed as still being put right. A short gilt held for the years before your first ladder gilt pays was counted at everything it still pays, a little above what it is worth today: it now starts at its worth today, and the rest comes in when it is paid. The tax year’s set-up now says what your plan sets out a month from your pension, in the words This period uses. The Strategies pages give the same count as the Stress tester. The Household tab says the month each pension opens. And a plan in its last year no longer says “all 1 years”. Only plans holding such a gilt on a list see a figure move, and by little.',
     changes: [

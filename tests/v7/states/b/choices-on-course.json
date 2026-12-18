@@ -9,7 +9,7 @@
   "env": {
     "today": "2026-09-30",
     "build": "test",
-    "appVersion": "7.41.0",
+    "appVersion": "7.42.0",
     "historyEnd": null
   },
   "session": {
@@ -1872,7 +1872,7 @@
             "you": "f"
           },
           "historyEnd": "2023-06",
-          "engineVersion": "7.41.0",
+          "engineVersion": "7.42.0",
           "endAge": 100,
           "planPath": true,
           "detail": "grid",

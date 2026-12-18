@@ -31,7 +31,7 @@
 import { takingNowOf, taxYearOfDay, pensionDrawOf } from '../services/TakingNow.js';
 import { pricesSinceFirstYearOf } from '../services/Review.js';
 import { thisTaxYearOf } from './thisYear.js';
-import { planMonthOfYear } from './planMonth.js';
+import { planMonthOfYear, closedPartsOf } from './planMonth.js';
 
 const num = (v) => (Number.isFinite(+v) ? +v : 0);
 const pounds = (v) => '£' + Math.round(num(v)).toLocaleString('en-GB');
@@ -87,7 +87,9 @@ export function takeLeadWords(take) {
   const what = take.from === 'kept' ? 'You take ' + pounds(take.monthly) + ' a month from your pension'
     : take.from === 'setUp' ? 'This tax year is set up to take ' + pounds(take.monthly) + ' a month from your pension' : null;
   if (!P || !(P.monthly > 0)) return { take: what, plan: null };
-  const less = [];
+  // the months before the pension opens, in the year it opens in: what the money outside it pays (or nothing pays) of them,
+  // named as that, never as other income (planMonth.closedPartsOf)
+  const less = [...closedPartsOf(P)];
   if (Math.round(P.sp) >= 1) less.push(pounds(P.sp) + ' of State Pension');
   if (Math.round(P.other) >= 1) less.push(pounds(P.other) + ' of other income');
   if (Math.round(num(P.lump)) >= 1) less.push(pounds(P.lump) + ' from a lump sum');

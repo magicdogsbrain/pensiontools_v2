@@ -11,11 +11,14 @@
  * The plan document's own figure (as written when the plan was locked) is said only inside the plan document. A gilt ladder
  * built to repay a different sum than the plan takes that year is said as that, after the one figure (ladderApartOf).
  *
- *   planMonthOfYear(plan, taxYear, { now, runP, planOf }) → { taxYear, monthly, months, prices, factor, all, other, sp, words,
- *       assumed, cpi } | null
+ *   planMonthOfYear(plan, taxYear, { now, runP, planOf }) → { taxYear, monthly, months, prices, factor, all, pension, closed,
+ *       closedUnpaid, other, sp, lump, words, assumed, cpi } | null
  *       monthly  what the plan sets out a month from the pension before tax, in that year's money
- *       all      the year's income in all, a year (monthly × 12 + sp + other + lump); sp the State Pension, other the other
-                income, lump what a lump sum pays of the year (each a year)
+ *       all      the year's income in all, a year, each pound once (pension + closed + closedUnpaid + sp + other + lump);
+ *                pension what the pension pays of it (monthly over the months it pays: monthly × 12 in a year it pays
+ *                throughout); closed what the money outside the pension pays for the months before the pension opens, and
+ *                closedUnpaid what nothing pays of them (p.pensionLock, the count's own measure); sp the State Pension, other
+ *                the other income, lump what a lump sum pays of the year (each a year)
  *       prices   (= factor) the prices of that year over the plan's (planPrices.pricesForTaxYear); words names the plan's prices
  *       assumed, cpi  the tax years whose rise was assumed, none being entered, and the rise assumed (planPrices.assumedRisesOf)
  *     `runP` the engine's plan when the caller has run it (the same settings); else it is built from the plan on the day
@@ -23,7 +26,8 @@
  *   lastPlanYearOf(plan, { now }) → the last tax year of those years
  *   ladderMonthContextOf(plan, taxYear, { now }) → { prices, otherInYear|other, share, bands, plan?, apart?, rest? }: what a
  *       gilt ladder's month needs (LadderPosition `o.month`): `plan` the one figure above for the year
- *   restOfYearOf(P) → { taxYear, step, pension, lump, sp, other, words } | null: a year a lump sum pays part of, in one sentence
+ *   restOfYearOf(P) → { taxYear, step, pension, closed, unpaid, lump, sp, other, words } | null: a year a lump sum pays part of,
+ *       or one the pension opens in part-way, in one sentence
  *   ladderApartOf(plan, taxYear, { now }) → { taxYear, ladder, plan, year, words } | null: a locked ladder that repays a sum other
  *       than the plan takes from the pension that year, in one sentence
  *
@@ -113,33 +117,80 @@ function runMonthOf(plan, Y, { now = null, runP = null, planOf = null } = {}) {
   const used = U ? num(U[i]) : 0;
   const lumpYear = used / (months / 12);
   const lump = lumpYear * factor;
-  const other = list ? Math.max(0, num(list[i]) - lumpYear) * factor : 0;
   const sp = (num(y.sp) / (months / 12)) * factor;
   // (7.39.0) the year the pension opens in: what it pays over the months it pays
-  const monthly = (num(y.need) / Math.max(1, openMonthsOf(R.p, Y, months))) * factor;
+  const open = Math.max(1, openMonthsOf(R.p, Y, months));
+  const monthly = (num(y.need) / open) * factor;
+  // the months of the year before the pension opens: what the money outside the pension pays of them (`closed`) and what it
+  // leaves unpaid (`closedUnpaid`), each a year as the parts above, from the count's own measure (p.pensionLock: PlanNeed
+  // payClosedYears). The run counts the money outside the pension paying them with its other income (PlanNeed.js): it is
+  // taken out of `other` here, so the year's income in all counts it once
+  const C = closedOfYear(R.p, Y, months);
+  const closed = C.paid * factor, closedUnpaid = C.unpaid * factor;
+  const other = list ? Math.max(0, num(list[i]) - lumpYear - C.paid) * factor : 0;
+  // what the pension pays of the year, a year: its month over the months it pays
+  const pension = monthly * Math.min(open, months) / (months / 12);
   const pp = planPricesOf(plan, { firstTaxYear: R.planFirst, now });
   const A = assumedRisesOf(plan, Y, { firstTaxYear: R.planFirst, now });
-  return { taxYear: Y, monthly, months, prices: factor, factor, all: monthly * 12 + sp + other + lump, other, sp, lump, words: pp ? pp.words : null, ...A, fromRun: true };
+  return { taxYear: Y, monthly, months, prices: factor, factor, all: pension + closed + closedUnpaid + sp + other + lump, pension, closed, closedUnpaid, other, sp, lump,
+    words: pp ? pp.words : null, ...A, fromRun: true };
 }
 
 /**
- * (known list, item A) Where the rest of a year's income comes from when a lump sum pays part of it, from the one reader:
+ * The months of run year Y before the pension opens, from the count's own measure (p.pensionLock, PlanNeed.lockOfNeed): what
+ * the money outside the pension pays of them and what it leaves unpaid, each read back as a rate a year (the pounds of the
+ * year's months over its share of twelve), in the plan's prices. { paid: 0, unpaid: 0 } outside the closed years.
+ */
+function closedOfYear(p, Y, months) {
+  const L = p && p.pensionLock;
+  const i = L ? Math.round(+Y) - (+L.fromTaxYear) : -1;
+  if (!L || !Array.isArray(L.paid) || !(i >= 0) || i >= (+L.years || 0)) return { paid: 0, unpaid: 0 };
+  const share = months / 12;
+  return { paid: num(L.paid[i]) / share, unpaid: num(Array.isArray(L.unpaid) ? L.unpaid[i] : 0) / share };
+}
+
+const CLOSED_PAID = ' from money outside your pension, for the months before your pension opens';
+const CLOSED_UNPAID = ' that nothing pays, for the months before your pension opens';
+
+/**
+ * The parts of a year's income in all the money outside the pension pays, or leaves unpaid, for the months before the pension
+ * opens, in words ("£11,355 from money outside your pension, for the months before your pension opens"): one place, read by
+ * takeLeadWords and restOfYearOf (which the ladder's month, History and the Review say). [] in a year the pension pays throughout.
+ */
+export function closedPartsOf(P) {
+  if (!P) return [];
+  const out = [];
+  if (Math.round(num(P.closed)) >= 1) out.push(gbp(P.closed) + CLOSED_PAID);
+  if (Math.round(num(P.closedUnpaid)) >= 1) out.push(gbp(P.closedUnpaid) + CLOSED_UNPAID);
+  return out;
+}
+
+
+/**
+ * (known list, item A) Where the rest of a year's income comes from when a lump sum pays part of it, or the money outside the
+ * pension pays (or nothing pays) the months before the pension opens, from the one reader:
  *   "In 2031/32 your plan’s income is £33,823 a year before tax, in that year’s money: £5,400 from your pension, £7,650 from
  *    a lump sum, £13,994 from the State Pension and £6,570 from other income."
- * → { taxYear, step, pension, lump, sp, other, words } | null (no lump sum that year: the plan's month and its other income say
- * the year already).
+ *   "In 2031/32 your plan’s income is £27,252 a year before tax, in that year’s money: £15,897 from your pension and £11,355
+ *    from money outside your pension, for the months before your pension opens."
+ * The parts are each rounded to the pound and `step` is their sum, so the sentence adds up.
+ * → { taxYear, step, pension, closed, unpaid, lump, sp, other, words } | null (neither: the plan's month and its other income
+ * say the year already).
  */
 export function restOfYearOf(P) {
-  if (!P || !(Math.round(num(P.lump)) >= 1)) return null;
+  const closedParts = closedPartsOf(P);
+  if (!P || (!(Math.round(num(P.lump)) >= 1) && !closedParts.length)) return null;
   const r = (v) => Math.round(num(v));
-  const pension = r(P.monthly * 12), lump = r(P.lump), sp = r(P.sp), other = r(P.other);
-  const step = pension + lump + sp + other;
-  const parts = [gbp(pension) + ' from your pension', gbp(lump) + ' from a lump sum'];
+  const pension = r(P.pension != null ? P.pension : P.monthly * 12), lump = r(P.lump), sp = r(P.sp), other = r(P.other);
+  const closed = r(P.closed), unpaid = r(P.closedUnpaid);
+  const step = pension + closed + unpaid + lump + sp + other;
+  const parts = [gbp(pension) + ' from your pension', ...closedParts];
+  if (lump >= 1) parts.push(gbp(lump) + ' from a lump sum');
   if (sp >= 1) parts.push(gbp(sp) + ' from the State Pension');
   if (other >= 1) parts.push(gbp(other) + ' from other income');
   const list = parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1];
   const inMoney = Math.abs(num(P.prices) - 1) > 0.0005 ? ', in that year’s money' : '';
-  return { taxYear: P.taxYear, step, pension, lump, sp, other, words: 'In ' + labelOf(P.taxYear) + ' your plan’s income is ' + gbp(step) + ' a year before tax' + inMoney + ': ' + list + '.' };
+  return { taxYear: P.taxYear, step, pension, closed, unpaid, lump, sp, other, words: 'In ' + labelOf(P.taxYear) + ' your plan’s income is ' + gbp(step) + ' a year before tax' + inMoney + ': ' + list + '.' };
 }
 
 /**

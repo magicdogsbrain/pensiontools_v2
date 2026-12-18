@@ -135,6 +135,21 @@ export function lumpsHeldOf(p, D, N) {
   return lumps.length ? { byYear, lumps } : null;
 }
 
+/** `H.cashArrives` [{ year: tax year, amount }] by plan year: [N] (null when nothing arrives). A tax year after the plan's last
+ * is its last. */
+function cashArrivesOf(plan, H, N) {
+  const A = Array.isArray(H.cashArrives) ? H.cashArrives : [];
+  const ys = (plan.years || []).map((yr) => yr.Y);
+  if (!A.length || !ys.length || !(N > 0)) return null;
+  const byYear = new Array(N).fill(0);
+  for (const a of A) {
+    let y = ys.indexOf(a.year);
+    if (y < 0) y = a.year < ys[0] ? 0 : N - 1;
+    byYear[Math.min(Math.max(0, y), N - 1)] += num(a.amount);
+  }
+  return byYear;
+}
+
 /**
  * The walker's context as held, from the way's ladder (fullGiltTest's plan, priced as the way prices it) and `H`
  * (normaliseHeld). o = { rotate, cutAge, trigger, pensionDraw (normalised) }: `rotate` false, a trigger that never fires.
@@ -158,7 +173,10 @@ export function heldLadderCtx(plan, p, H, { rotate = false, cutAge, trigger, pen
   ctx.needAt = needAt;
   // a lump sum expected in the years a pension draw covers: money held from the year it arrives (lumpsHeldOf)
   const lumps = pensionDraw ? lumpsHeldOf(p, drawYearsOf(pensionDraw, p.runFirstTaxYear || p.firstTaxYear), N) : null;
-  ctx.held = { contract, surplus, pots, own, outside0, order: H.order, ...(lumps ? { arrives: lumps.byYear } : {}) };
+  // money a gilt held for the cash years pays above what it is worth today: into the cash at the start of the plan year of the
+  // tax year it is paid (one before the plan's first year: its first)
+  const cashArrives = cashArrivesOf(plan, H, N);
+  ctx.held = { contract, surplus, pots, own, outside0, order: H.order, ...(lumps ? { arrives: lumps.byYear } : {}), ...(cashArrives ? { cashArrives } : {}) };
   ctx.spare = outside0; ctx.spareGrowth = false;
   if (!rotate) { ctx.lastRotateYear = -1; ctx.soldAges = new Set(); }
   if (rotate && sale.from) ctx.fallFrom = sale.from;

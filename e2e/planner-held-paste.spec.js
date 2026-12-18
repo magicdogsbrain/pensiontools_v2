@@ -99,6 +99,11 @@ test.describe('A platform’s export pasted on Moving, on a locked plan', () => 
     await expect(pension.locator('tr', { hasText: KIM_TRACKER.name }).locator('td').nth(1)).toHaveText('Fund');
     await expect(page.locator('#mvHeldList')).toContainText('its gilts at the gilt prices we hold');
     await expect(page.locator('#mvHeldList')).toContainText('Your plan is locked. This list is what you hold, not the plan');
+    // (the note list) the fixed-interest gilt ending before the first rung year: counted with the cash at what it is worth today
+    // (it was counted at all it pays), the rest of what it pays coming into the cash in the year it is paid
+    const years = page.locator('[data-held-years="1"]').first();
+    await expect(years).toContainText(/counted with your cash for these years at what it is worth today, £[\d,]+, in the cash above, and pays £[\d,]+ in all with its interest, the rest coming into your cash in the year it is paid/, { timeout: 240_000 * CI_FACTOR });
+    await expect(years).toContainText(/£[\d,]+ of what [^,]+ pays this year, its interest and what it repays above what it is worth today, comes into your cash this year\./);
     await noSideways(page);
   });
 });

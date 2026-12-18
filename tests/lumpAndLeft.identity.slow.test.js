@@ -28,6 +28,7 @@ import { patPlan, patWithoutList, PAT_OPEN } from './helpers/patHeld.js';
 import { kimPlan, KIM_OPEN } from './helpers/kimHeld.js';
 import { joTakePlan, JO_TAKE_NOW } from './helpers/joTake.js';
 import { STEPS_PRICES_MOVES } from './helpers/stepsPricesMoves.js';
+import { PAT_SHORT_GILT_MOVES, KIM_SHORT_GILT_MOVES, withShortGilt } from './helpers/shortGiltMoves.js';
 
 const NOW = new Date(2026, 11, 11, 12, 0, 0);
 const read = (f) => JSON.parse(readFileSync(f, 'utf8'));
@@ -78,8 +79,8 @@ const LIST_WORTH_COUNT = LIST_WORTH + '; one future more falls short (47 of 60 p
 export const MOVES = Object.freeze({
   // (the steps' prices year) the two unlocked plans whose first tax year is behind the day: their Review alone moves
   ...STEPS_PRICES_MOVES,
-  kim: { stress: LIST_WORTH, lead: LIST_WORTH, fromHere: LIST_WORTH, review: LIST_WORTH },
-  'kim, a lump sum, nothing kept': { stress: LIST_WORTH, lead: LIST_WORTH, fromHere: LIST_WORTH, review: LIST_WORTH },
+  kim: withShortGilt({ stress: LIST_WORTH, lead: LIST_WORTH, fromHere: LIST_WORTH, review: LIST_WORTH }, KIM_SHORT_GILT_MOVES),
+  'kim, a lump sum, nothing kept': withShortGilt({ stress: LIST_WORTH, lead: LIST_WORTH, fromHere: LIST_WORTH, review: LIST_WORTH }, KIM_SHORT_GILT_MOVES),
   'kim, what she takes kept': { stress: LIST_WORTH_COUNT, lead: LIST_WORTH_COUNT, fromHere: LIST_WORTH_COUNT, review: LIST_WORTH_COUNT, ladder: 'the count of the futures that fall short under it, 13 then 14' },
   'kim, what she takes kept, a lump sum after its years': { stress: LIST_WORTH_COUNT, lead: LIST_WORTH_COUNT, fromHere: LIST_WORTH_COUNT, review: LIST_WORTH_COUNT, ladder: 'the count of the futures that fall short under it' },
   // (and item B, as Kim's other readings)
@@ -88,7 +89,9 @@ export const MOVES = Object.freeze({
   // are the other side, so the sentence under the table reads "If you took what your plan sets out, …"; it named what she takes)
   'jo, what she takes kept': { review: 'the sentence under the table names the other side as taking what the plan sets out (it named what she takes, which is the answer above it)' },
   // (every year of Jo's is paid with or without it, so her count does not move: what is left at the end does, by the £20,000)
-  'jo, what she takes kept, a lump sum in its years': { fromHere: 'what is left at the end, by the lump sum (it was counted nowhere)', review: 'what is left at the end on what she holds, by the lump sum; “How it was counted” says so', ladder: 'its year says the lump sum arrives, counted as cash she holds from then; the cash reconciles with it' }
+  'jo, what she takes kept, a lump sum in its years': { fromHere: 'what is left at the end, by the lump sum (it was counted nowhere)', review: 'what is left at the end on what she holds, by the lump sum; “How it was counted” says so', ladder: 'its year says the lump sum arrives, counted as cash she holds from then; the cash reconciles with it' },
+  // (the note list, A) tests/helpers/shortGiltMoves.js
+  'pat with the list': PAT_SHORT_GILT_MOVES
 });
 
 if (process.env.UPDATE_LUMP_LEFT_BEFORE === '1') {

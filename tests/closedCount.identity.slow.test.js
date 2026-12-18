@@ -28,6 +28,7 @@ import { kimPlan, KIM_OPEN } from './helpers/kimHeld.js';
 import { joTakePlan, JO_TAKE_NOW } from './helpers/joTake.js';
 import { alexStopPlan, alexStopLocked, ALEX_STOP_OPEN } from './helpers/alexFromStop.js';
 import { STEPS_PRICES_MOVES } from './helpers/stepsPricesMoves.js';
+import { PAT_SHORT_GILT_MOVES, KIM_SHORT_GILT_MOVES, withShortGilt } from './helpers/shortGiltMoves.js';
 
 const NOW = new Date(2026, 11, 11, 12, 0, 0);
 const read = (f) => JSON.parse(readFileSync(f, 'utf8'));
@@ -86,7 +87,13 @@ export const MOVES = Object.freeze({
   'alex from the stop, every closed year paid': PAID_MOVES,
   'alex from the stop': ALEX_STOP_MOVES,
   'alex from the stop, locked': ALEX_STOP_MOVES,
-  'alex from the stop, buckets-in-order': ALEX_STOP_MOVES
+  'alex from the stop, buckets-in-order': ALEX_STOP_MOVES,
+  // (the note list, A) tests/helpers/shortGiltMoves.js
+  'pat with the list': PAT_SHORT_GILT_MOVES,
+  // (the note list, A) tests/helpers/shortGiltMoves.js
+  'kim': KIM_SHORT_GILT_MOVES,
+  // (the note list, A) tests/helpers/shortGiltMoves.js
+  'kim, what she takes kept': KIM_SHORT_GILT_MOVES
 });
 
 if (process.env.UPDATE_CLOSED_COUNT_BEFORE === '1') {

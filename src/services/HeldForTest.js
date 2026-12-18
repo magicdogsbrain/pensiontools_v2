@@ -33,7 +33,8 @@
  *      what they pay after the plan's last year and the gilts ending after it (at their value) count in its last year, money
  *      left at the end; the list's gilts not counted year by year (ended, not found) and the record's bonds beyond the list's
  *      gilts (never below nil) are bonds outside the ladder; a fixed-interest gilt ending before the first rung year is cash
- *      for the cash years                                        said 'giltsFromList' ('giltsForCashYears')
+ *      for the cash years, at what it is worth today, its interest and what it repays above that coming into the cash in the
+ *      tax year each is paid (`held.cashArrives` [{ year, amount }])     said 'giltsFromList' ('giltsForCashYears')
  *      where every bond on the list is a gilt on the public list and the record's bonds are above the list's gilts by no more
  *      than HELD_MARGIN of them, the difference is a platform's prices against the tool's, not bonds outside the ladder
  *      (`fromList.atOtherPrices`); beyond that, as above
@@ -201,7 +202,8 @@ export function heldForTestOf({ strategyId = null, held = null, planHolds = null
     bondsOutside = Math.max(0, num(L.valueOutside)) + (overList - atOtherPrices) + (Number.isFinite(last) ? 0 : after);
     said.push('giltsFromList');
     fromList = { counted: L.counted, valueGilts: listedGilts, valueCounted: Math.max(0, num(L.valueCounted)), valueOutside: Math.max(0, num(L.valueOutside)), valueBeyond: Math.max(0, num(L.valueBeyond)), afterLast: after, recordBonds: a.bonds, listedTotal: num(L.listedTotal), recordTotal: total, valueForCash: Math.max(0, num(L.valueForCash)), cashYears: Math.max(0, num(L.cashYears)),
-      forCash: (Array.isArray(L.gilts) ? L.gilts : []).filter((g) => g && g.status === 'cashYears').map((g) => ({ name: g.name, ends: g.ends, amount: num(g.cash) })),
+      cashYearsStart: Math.max(0, num(L.cashYearsStart)), cashYearsArrive: isObj(L.cashYearsArrive) ? { ...L.cashYearsArrive } : {},
+      forCash: (Array.isArray(L.gilts) ? L.gilts : []).filter((g) => g && g.status === 'cashYears').map((g) => ({ name: g.name, ends: g.ends, amount: num(g.cash), start: num(g.start), arrives: isObj(g.arrives) ? { ...g.arrives } : {} })),
       ...(atOtherPrices > 0 ? { atOtherPrices } : {}) };
     if (listedGilts - a.bonds > margin) said.push('giltsListOverRecord');
     if (Math.abs(num(L.listedTotal) - total) > margin) said.push('listDiffersFromRecord');
@@ -250,14 +252,16 @@ export function heldForTestOf({ strategyId = null, held = null, planHolds = null
     for (const k of ['singleCompany', 'veryVolatile', 'gold']) { const v = Math.max(0, num(LI.groups && LI.groups[k])) * f; if (v > 0) own = [...own, { amount: v, preset: k }]; }
     said.push('isaFromList');
   }
-  // a fixed-interest gilt on the list ending before the first rung year: money for the cash years (src/reading/heldGilts.js)
-  const forCash = fromList ? fromList.cashYears : 0;
-  if (forCash > 0) said.push('giltsForCashYears');
+  // a fixed-interest gilt on the list ending before the first rung year: money for the cash years (src/reading/heldGilts.js), in
+  // the cash at what it is worth today; its interest and what it repays above that come into the cash in the tax year paid
+  const forCash = fromList ? fromList.cashYearsStart : 0;
+  if (fromList && fromList.cashYears > 0) said.push('giltsForCashYears');
+  const cashArrives = fromList ? Object.entries(fromList.cashYearsArrive).map(([Y, v]) => ({ year: +Y, amount: num(v) })).filter((x) => x.amount > 0).sort((x, y) => x.year - y.year) : [];
   const outside = { cash: a.cash + isaCash + forCash, shares: shares + isaShares, ...(bondsOutside > 0 ? { bonds: bondsOutside } : {}), ...(own.length ? { own } : {}) };
   if (!groups && a.other > 0) said.push(OTHER_SAID[preset]);
   if (strategyId === 'gilt-rotation') said.push('rotationAsWay');   // the sale rule: the way's own, on the years held
   if (I > 0 && !LI) said.push('isaAsPlanned');
-  return { held: { ladder: ladderHeld, outside }, said, ladderShare, ...(LI ? { isaFromList: { amount: I, list: num(LI.total), plan: isaPlan != null && num(isaPlan) > 0 ? num(isaPlan) : I } } : {}), cashYears: Math.max(0, num(lp.cashYears && lp.cashYears.need)), gilts, ...(fromList ? { fromList } : {}), ...(groups ? { groups } : {}) };
+  return { held: { ladder: ladderHeld, outside, ...(cashArrives.length ? { cashArrives } : {}) }, said, ladderShare, ...(LI ? { isaFromList: { amount: I, list: num(LI.total), plan: isaPlan != null && num(isaPlan) > 0 ? num(isaPlan) : I } } : {}), cashYears: Math.max(0, num(lp.cashYears && lp.cashYears.need)), gilts, ...(fromList ? { fromList } : {}), ...(groups ? { groups } : {}) };
 }
 
 /** A preset's three figures, for the words under Assumptions (services/OwnHolding.js OWN_PRESETS). */

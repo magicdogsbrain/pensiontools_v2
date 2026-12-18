@@ -23,6 +23,7 @@ import { patPlan, patWithoutList, PAT_OPEN } from './helpers/patHeld.js';
 import { kimPlan, KIM_OPEN } from './helpers/kimHeld.js';
 import { joTakePlan, JO_TAKE_NOW } from './helpers/joTake.js';
 import { samPlan } from './helpers/samRelock.js';
+import { PAT_SHORT_GILT_MOVES, KIM_SHORT_GILT_MOVES, withShortGilt } from './helpers/shortGiltMoves.js';
 
 // a plan locked inside this test is stamped with today's engine version, which its Review says ("Plan locked … (engine …)"): the
 // digests were written under 6.47.0, so that stamp is read as it was then (a release's bump is not a change to a reading)
@@ -80,7 +81,13 @@ export const MOVES = Object.freeze({
   'sam locked again four years in, 2030-03-20': { review: 'the plan now says £27,000 for 2029/30, the step as typed (it said £29,785, the step raised again from 2026/27)' },
   'sam locked again four years in, 2030-04-25': { review: RELOCKED },
   'sam locked again four years in, 2031-04-25': { review: RELOCKED },
-  'sam pots-and-valves locked again four years in, 2030-04-25': { review: RELOCKED }
+  'sam pots-and-valves locked again four years in, 2030-04-25': { review: RELOCKED },
+  // (the note list, A) tests/helpers/shortGiltMoves.js
+  'pat with the list': PAT_SHORT_GILT_MOVES,
+  // (the note list, A) tests/helpers/shortGiltMoves.js
+  'kim': KIM_SHORT_GILT_MOVES,
+  // (the note list, A) tests/helpers/shortGiltMoves.js
+  'kim, what she takes kept': KIM_SHORT_GILT_MOVES
 });
 
 if (process.env.UPDATE_RELOCK_STEPS_BEFORE === '1' || process.env.RELOCK_STEPS_RAW) {

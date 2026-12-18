@@ -29,6 +29,7 @@ const readingsOf = async (plan, now) => toldAsBefore(await readingsNow(plan, now
 import { patPlan, patWithoutList, PAT_OPEN } from './helpers/patHeld.js';
 import { kimPlan, KIM_OPEN } from './helpers/kimHeld.js';
 import { STEPS_PRICES_MOVES } from './helpers/stepsPricesMoves.js';
+import { PAT_SHORT_GILT_MOVES, KIM_SHORT_GILT_MOVES, withShortGilt } from './helpers/shortGiltMoves.js';
 
 const NOW = new Date(2026, 11, 11, 12, 0, 0);
 const read = (f) => JSON.parse(readFileSync(f, 'utf8'));
@@ -70,8 +71,8 @@ export const MOVES = Object.freeze({
   'walk households-a.json locked 0': { review: CASH_WORDS },
   'walk households-b.json ladder 1': { review: CASH_WORDS },
   'pat without the list': { review: PAID_AHEAD },
-  'pat with the list': { review: PAID_AHEAD, ladder: 'the round after this one: a gilt ending before the first rung year is said to count “after the years before your first gilt pays”' },
-  kim: { stress: LIST_WORTH_738, lead: LIST_WORTH_738, fromHere: LIST_WORTH_738, review: PAID_AHEAD + '; ' + LIST_WORTH_738 + '; and “At your record for November 2026” reads that record with no list (the list was saved after it), so the short gilt in its cash is counted once' }
+  'pat with the list': withShortGilt({ review: PAID_AHEAD, ladder: 'the round after this one: a gilt ending before the first rung year is said to count “after the years before your first gilt pays”' }, PAT_SHORT_GILT_MOVES),
+  kim: withShortGilt({ stress: LIST_WORTH_738, lead: LIST_WORTH_738, fromHere: LIST_WORTH_738, review: PAID_AHEAD + '; ' + LIST_WORTH_738 + '; and “At your record for November 2026” reads that record with no list (the list was saved after it), so the short gilt in its cash is counted once' }, KIM_SHORT_GILT_MOVES)
 });
 
 if (process.env.UPDATE_ONE_ENTRY_BEFORE === '1') {

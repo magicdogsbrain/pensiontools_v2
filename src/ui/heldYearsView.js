@@ -76,6 +76,13 @@ function endsHereWords(r) {
   return r.endsHere.map((e) => esc(e.name) + ' ends ' + esc(dayWords(e.ends)) + ', before your plan’s first rung year: what it repays counts from this year, after the years before your first gilt pays.').join(' ');
 }
 
+/** What a gilt counted with the cash for the cash years pays in this row's year above what it is worth today (heldYearsOf's
+ * `cashGiltPays`): it comes into the cash that year. */
+function cashGiltPaysWords(r) {
+  if (!Array.isArray(r.cashGiltPays) || !r.cashGiltPays.length) return '';
+  return r.cashGiltPays.map((g) => gbp(g.amount) + ' of what ' + esc(g.name) + ' pays this year, its interest and what it repays above what it is worth today, comes into your cash this year.').join(' ');
+}
+
 /** A fixed-interest gilt counted with the cash for the cash years, ending in this row's year: what pays before the day it ends. */
 function cashGiltWords(r) {
   if (!Array.isArray(r.cashGiltEnds) || !r.cashGiltEnds.length) return '';
@@ -90,7 +97,8 @@ function cashGiltWords(r) {
 export function cashAsideWords(Y) {
   const N = Y && Y.near;
   if (!N || !has(N.need)) return '';
-  const short = +N.shortGilt || 0;
+  // a short gilt is said at what it is worth today, the figure the test starts from (heldYearsOf near.shortGiltWorth)
+  const short = N.shortGiltWorth != null ? +N.shortGiltWorth || 0 : +N.shortGilt || 0;
   if (!has(N.selling) && !has(N.short) && !has(short)) return '';
   const cash = Y.youHold && Number.isFinite(+Y.youHold.cash) ? +Y.youHold.cash : Math.max(0, (+(Y.start && Y.start.cash) || 0) - short);
   return 'Your plan set cash aside for these years. You hold ' + gbp(cash) + ' in cash' + (has(short) ? ' and ' + gbp(short) + ' in a gilt that ends before then' : '')
@@ -119,7 +127,7 @@ export function heldYearsHtml(Y, { moving = false, typedYears = null } = {}) {
     h += '<tr data-held-year="' + r.Y + '"' + (r.funded ? ' data-funded="1"' : '') + '><td>' + ty(r.Y) + part + '</td><td>' + esc(r.age) + '</td><td>' + gbp(r.need) + '</td><td>' + giltsCellHtml(r) + '</td>'
       + '<td>' + (has(r.fromCarried) ? gbp(r.fromCarried) : '—') + '</td><td>' + cashCellHtml(r) + '</td><td>' + (sold || '—') + '</td><td>' + (has(r.short) ? gbp(r.short) : '—') + '</td>'
       + (moving ? '<td><input type="number" min="0" step="100" style="max-width:110px;" aria-label="What your rung for ' + ty(r.Y) + ' will pay" value="' + (+typed[r.Y] > 0 ? Math.round(+typed[r.Y]) : '') + '" data-on-change="saveFunded(' + r.Y + ', this.value)"></td>' : '') + '</tr>';
-    const note = [arrivesWords(r), endsHereWords(r), cashGiltWords(r)].filter(Boolean).join(' ');
+    const note = [arrivesWords(r), endsHereWords(r), cashGiltWords(r), cashGiltPaysWords(r)].filter(Boolean).join(' ');
     if (note) h += '<tr class="hint"><td></td><td colspan="' + (moving ? 8 : 7) + '">' + note + '</td></tr>';
   }
   const T = Y.totals;
@@ -183,12 +191,12 @@ function soldKinds(rows) {
 function reconcileHtml(Y) {
   const S = Y.start, E = Y.end || {}, T = Y.totals, C = Y.charges || { shares: 0, own: 0 };
   const lines = [];
-  const X = +T.arrives || 0;
-  if (has(S.cash) || has(T.carriedOn) || has(X)) lines.push('Cash: ' + gbp(S.cash) + ' held, ' + (has(X) ? gbp(X) + ' you expect in the years what you take covers, ' : '') + 'and ' + gbp(T.carriedOn) + ' your gilts pay above their years’ need; ' + gbp(T.fromCash + T.fromCarried + (+T.fromLump || 0)) + ' of it pays years above, ' + gbp(E.cash) + ' is left at the end.');
+  const X = +T.arrives || 0, G = +T.cashArrives || 0;
+  if (has(S.cash) || has(T.carriedOn) || has(X) || has(G)) lines.push('Cash: ' + gbp(S.cash) + ' held, ' + (has(X) ? gbp(X) + ' you expect in the years what you take covers, ' : '') + (has(G) ? gbp(G) + ' a short gilt pays above what it is worth today, ' : '') + 'and ' + gbp(T.carriedOn) + ' your gilts pay above their years’ need; ' + gbp(T.fromCash + T.fromCarried + (+T.fromLump || 0)) + ' of it pays years above, ' + gbp(E.cash) + ' is left at the end.');
   if (has(S.bonds)) lines.push('Bonds outside the ladder: ' + gbp(S.bonds) + ' held; ' + gbp(T.bonds) + ' sold for the years above, ' + gbp(E.bonds) + ' left at the end.');
   if (has(S.own)) lines.push('Other holdings: ' + gbp(S.own) + ' held; ' + gbp(T.own) + ' sold, ' + gbp(C.own) + ' in charges, ' + gbp(E.own) + ' left at the end.');
   if (has(S.shares)) lines.push('Shares: ' + gbp(S.shares) + ' held; ' + gbp(T.shares) + ' sold, ' + gbp(C.shares) + ' in charges, ' + gbp(E.shares) + ' left at the end.');
-  for (const g of Y.forCash || []) lines.push(g.name + ' is a fixed-interest gilt ending before your plan’s first rung year: it is counted with your cash for these years, ' + gbp(g.amount) + ' with its interest, in the cash above; it ends on ' + dayWords(g.ends) + ', and payments before that day come from what else you hold.');
+  for (const g of Y.forCash || []) lines.push(g.name + ' is a fixed-interest gilt ending before your plan’s first rung year: it is counted with your cash for these years at what it is worth today, ' + gbp(g.start != null ? g.start : g.amount) + ', in the cash above' + (has(g.amount - (g.start != null ? g.start : g.amount)) ? ', and pays ' + gbp(g.amount) + ' in all with its interest, the rest coming into your cash in the year it is paid' : '') + '; it ends on ' + dayWords(g.ends) + ', and payments before that day come from what else you hold.');
   if (Y.list) lines.push('Your gilts on your list are worth ' + gbp(Y.list.valueCounted) + ' today and pay ' + gbp(T.byGilts + T.carriedOn - (+Y.list.valueBeyond || 0)) + ' over these years, in today’s money' + (has(Y.list.valueBeyond) ? '; ' + gbp(Y.list.valueBeyond) + ' more of them, ending after your plan, counts in its last year as money left at the end' : '') + (has(Y.list.valueOutside) ? '; ' + gbp(Y.list.valueOutside) + ' more is counted with the bonds outside the ladder' : '') + '.');
   if (Y.isa && has(Y.isa.amount)) lines.push(Y.isa.in === 'list' ? 'Your ISA (' + gbp(Y.isa.amount) + ') is in the holdings above, held as your list holds it.' : 'Your ISA (' + gbp(Y.isa.amount) + ') is in the ' + (Y.isa.in === 'shares' ? 'shares' : 'cash') + ' above, as your plan has it.');
   if (!lines.length) return '';

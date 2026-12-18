@@ -5,11 +5,14 @@
  * nothing else works a listed gilt's payments out again.
  *
  *   heldListOf(scenario, { today, needs, firstYear, lastYear, firstRung })
- *     → { gilts: [gilt], rows, counted, valueCounted, valueOutside, valueBeyond, valueForCash, cashYears, valueGilts, others, accounts, listedTotal, any, pricesAsOf }
+ *     → { gilts: [gilt], rows, counted, valueCounted, valueOutside, valueBeyond, valueForCash, cashYears, cashYearsStart, cashYearsArrive,
+ *         valueGilts, others, accounts, listedTotal, any, pricesAsOf }
+ *       (`cashYears` what the gilts for the cash years pay in all, `cashYearsStart` what they are counted at in the cash today,
+ *       `cashYearsArrive` { [Y]: £ } the rest, coming into the cash in the tax year it is paid)
  *       (`pricesAsOf` the day of the gilt prices each listed gilt is counted at: the public list's)
  *       gilt   { index, name, account, ends, nominal, type: 'indexLinked'|'conventional'|null, status, valueToday,
  *                paysByTaxYear: { [Y]: £ }, from: [{ year, amount, kind: 'interest'|'redeemed' }], keptFor: [Y]|null,
- *                countsFor: { year, why: 'after'|'firstRung'|'cashYears' }|null, cash (status 'cashYears') }
+ *                countsFor: { year, why: 'after'|'firstRung'|'cashYears' }|null, cash, start, arrives (status 'cashYears') }
  *              status 'counted'   matched to the public list, ending within the plan: what it pays counts in its years
  *                     'cashYears' a fixed-interest gilt ending before the plan's first rung year: money for its cash years
  *                     'beyond'    ends after the plan's last tax year: its value today counts in the plan's last year, money
@@ -33,7 +36,9 @@
  * carried forward as cash to the following years (the engine's rule: strategies/AsHeld.js, a year paid more than it needs puts
  * the rest in cash at the start of that year), never back. The one exception: a fixed-interest gilt ending before the first
  * rung year (money parked for the near years) is money for the cash years — status 'cashYears', `cash` what it pays in all,
- * counted with the cash. Interest counts in the tax year it is paid; anything paid in the tax year we are in (or before it) is
+ * counted with the cash at what it is worth today (`start`, as every other gilt on the list is), its interest and what it repays
+ * above that coming into the cash in the tax year each is paid (`arrives` { [Y]: £ }); a gilt priced above what it pays in all
+ * is counted at what it pays. For every other gilt, interest counts in the tax year it is paid; anything paid in the tax year we are in (or before it) is
  * carried into the next tax year (the test pays this year's months from the money outside the ladder, as it always has).
  * No pound of a listed gilt is dropped.
  *
@@ -113,7 +118,13 @@ function giltOf(l, index, { today, needs, firstYear, lastYear, firstRung }) {
     if (after < R1 && g.type === 'conventional') {
       // a fixed-interest gilt ending before the plan's first rung year: money for the cash years from the day it ends
       const cash = p.payments.reduce((t, x) => t + num(x.amount), 0);
-      return { ...base, ends, nominal, status: 'cashYears', valueToday, countsFor: { year: null, why: 'cashYears' }, cash, total: cash };
+      // counted with the cash at what it is worth today (never above what it pays in all); its interest and what it repays above
+      // that come into the cash in the tax year each payment is paid (the tax year we are in, or a later one), each payment's
+      // share of the difference (`arrives`)
+      const start = Math.min(valueToday, cash);
+      const arrives = {};
+      if (cash > 0 && cash - start > 0) for (const x of p.payments) { const Y = Math.max(F, taxYearStartOf(dateOf(x.on))); arrives[Y] = (arrives[Y] || 0) + num(x.amount) * (cash - start) / cash; }
+      return { ...base, ends, nominal, status: 'cashYears', valueToday, countsFor: { year: null, why: 'cashYears' }, cash, start, arrives, total: cash };
     }
     const Y = Math.max(after, R1);
     add(Y, redemption, 'redeemed');
@@ -196,7 +207,8 @@ export function heldListOf(scenario, { today, needs = null, firstYear = null, la
   const valueBeyond = gilts.filter((g) => g.status === 'beyond').reduce((t, g) => t + g.valueToday, 0);
   return {
     gilts, rows: heldLadderByYearOf(gilts), counted: counted.length + forCash.length, valueCounted, valueGilts, valueBeyond, valueOutside: valueGilts - valueCounted - valueForCash - valueBeyond,
-    valueForCash, cashYears: forCash.reduce((t, g) => t + num(g.cash), 0),
+    valueForCash, cashYears: forCash.reduce((t, g) => t + num(g.cash), 0), cashYearsStart: forCash.reduce((t, g) => t + num(g.start), 0),
+    cashYearsArrive: forCash.reduce((by, g) => { for (const [Y, v] of Object.entries(g.arrives || {})) by[Y] = (by[Y] || 0) + v; return by; }, {}),
     others, accounts: [...accounts], listedTotal, any: gilts.length > 0, asOf: rec.updatedAt || null, pricesAsOf: GILT_PRICES_AS_OF,
     isa: accountsOut.ISA.total > 0 ? accountsOut.ISA : null, gia: accountsOut.GIA.total > 0 ? accountsOut.GIA : null
   };

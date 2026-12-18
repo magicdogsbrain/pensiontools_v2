@@ -97,7 +97,8 @@ export function saleOf(sale) {
 
 /**
  * `held` made whole: { ladder: [{ year, pays }] by year (one entry a year, summed), outside: { shares, cash, bonds, diversifiers,
- * own: [raw holdings with an amount] }, order: groups, sale }. Null when it says nothing at all. `own` is passed on as given
+ * own: [raw holdings with an amount] }, order: groups, sale, cashArrives?: [{ year, amount }] (money coming into the cash in a
+ * tax year) }. Null when it says nothing at all. `own` is passed on as given
  * (services/OwnHolding.js normaliseOwn reads it where it is used).
  */
 export function normaliseHeld(held) {
@@ -118,8 +119,16 @@ export function normaliseHeld(held) {
   const pots = (Array.isArray(held.outside) ? held.outside : [held.outside]).filter(isObj);
   const sum = (k) => pots.reduce((t, o) => t + pos(o[k]), 0);
   const own = pots.flatMap((o) => (Array.isArray(o.own) ? o.own : o.own ? [o.own] : [])).filter((h) => isObj(h) && pos(h.amount) > 0);
+  // money that comes into the cash outside the ladder in a tax year (a gilt held for the cash years: its interest and what it
+  // repays above what it is worth today), summed by year
+  const arr = new Map();
+  for (const r of Array.isArray(held.cashArrives) ? held.cashArrives : []) {
+    const Y = isObj(r) ? Math.round(num(r.year)) : 0, v = isObj(r) ? pos(r.amount) : 0;
+    if (Y > 0 && v > 0) arr.set(Y, (arr.get(Y) || 0) + v);
+  }
   return {
     ladder: [...by.entries()].sort((a, b) => a[0] - b[0]).map(([year, pays]) => ({ year, pays, ...(worth.get(year) != null ? { worth: worth.get(year) } : {}) })),
+    ...(arr.size ? { cashArrives: [...arr.entries()].sort((a, b) => a[0] - b[0]).map(([year, amount]) => ({ year, amount })) } : {}),
     outside: { shares: sum('shares'), cash: sum('cash'), bonds: sum('bonds'), diversifiers: sum('diversifiers'), own },
     order: orderOf(held.order),
     sale: saleOf(held.sale)

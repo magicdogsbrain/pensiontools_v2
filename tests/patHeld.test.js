@@ -153,7 +153,8 @@ describe('3. one table of what pays each year as held, reconciled to the pound',
   });
   it('each kind held: what it starts at is what it pays, what charges take and what is left', () => {
     const S = Y.start, E = Y.end, Tt = Y.totals, C = Y.charges;
-    expect(S.cash + Tt.carriedOn).toBeCloseTo(Tt.fromCash + Tt.fromCarried + E.cash, 2);
+    // (the note list, A) what a short gilt pays above its worth today comes into the cash in the year it is paid
+    expect(S.cash + Tt.carriedOn + Tt.cashArrives).toBeCloseTo(Tt.fromCash + Tt.fromCarried + E.cash, 2);
     expect(S.bonds).toBeCloseTo(Tt.bonds + E.bonds, 2);
     expect(S.shares).toBeCloseTo(Tt.shares + C.shares + E.shares, 2);
     expect(S.own).toBeCloseTo(Tt.own + C.own + E.own, 2);

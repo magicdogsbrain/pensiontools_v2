@@ -108,7 +108,7 @@ const SAVER_BAND = (band) => (/below p10|below the cautious/.test(band) ? 'below
 function forCashWords(FL) {
   const G = Array.isArray(FL.forCash) ? FL.forCash : [];
   const one = G.length === 1 ? G[0] : null;
-  return (one ? 'A fixed-interest gilt on your list that ends before your plan’s first rung year is' : 'Fixed-interest gilts on your list that end before your plan’s first rung year are') + ' counted with your cash for the years before your first gilt pays (' + pounds(FL.cashYears) + ' with ' + (one ? 'its' : 'their') + ' interest)'
+  return (one ? 'A fixed-interest gilt on your list that ends before your plan’s first rung year is' : 'Fixed-interest gilts on your list that end before your plan’s first rung year are') + ' counted with your cash for the years before your first gilt pays, at what ' + (one ? 'it is' : 'they are') + ' worth today (' + pounds(FL.cashYearsStart != null ? FL.cashYearsStart : FL.cashYears) + (FL.cashYearsStart != null && FL.cashYears - FL.cashYearsStart >= 0.5 ? '; with ' + (one ? 'its' : 'their') + ' interest ' + (one ? 'it pays ' : 'they pay ') + pounds(FL.cashYears) + ', the rest coming into your cash in the year it is paid' : '') + ')'
     + (one ? ': ' + one.name + ' ends on ' + dayWords(one.ends) + ', and payments before that day come from what else you hold.' : G.length ? ': ' + G.map((g) => g.name + ' ends on ' + dayWords(g.ends)).join('; ') + '. Payments before each day come from what else you hold.' : '.');
 }
 

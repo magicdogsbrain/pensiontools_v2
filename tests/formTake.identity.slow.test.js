@@ -26,6 +26,7 @@ import { patPlan, patWithoutList, PAT_OPEN } from './helpers/patHeld.js';
 import { kimPlan, KIM_OPEN } from './helpers/kimHeld.js';
 import { joTakePlan, JO_TAKE_NOW } from './helpers/joTake.js';
 import { STEPS_PRICES_MOVES } from './helpers/stepsPricesMoves.js';
+import { PAT_SHORT_GILT_MOVES, KIM_SHORT_GILT_MOVES, withShortGilt } from './helpers/shortGiltMoves.js';
 
 const NOW = new Date(2026, 11, 11, 12, 0, 0);
 const read = (f) => JSON.parse(readFileSync(f, 'utf8'));
@@ -68,8 +69,8 @@ export const MOVES = Object.freeze({
   'walk households-a.json locked 0': { review: CASH_WORDS },
   'walk households-b.json ladder 1': { review: CASH_WORDS },
   'pat without the list': { review: CASH_WORDS },
-  'pat with the list': { review: CASH_WORDS + '; ' + LIST_WORDS + '; the first rung year “your plan set cash aside for the years before it”', ladder: 'a gilt ending before the first rung year: “what it repays counts from this year, after the years before your first gilt pays”' },
-  kim: { stress: LIST_WORTH_738, lead: LIST_WORTH_738, fromHere: LIST_WORTH_738, review: CASH_WORDS + '; ' + LIST_WORDS + '; ' + LIST_WORTH_738 },
+  'pat with the list': withShortGilt({ review: CASH_WORDS + '; ' + LIST_WORDS + '; the first rung year “your plan set cash aside for the years before it”', ladder: 'a gilt ending before the first rung year: “what it repays counts from this year, after the years before your first gilt pays”' }, PAT_SHORT_GILT_MOVES),
+  kim: withShortGilt({ stress: LIST_WORTH_738, lead: LIST_WORTH_738, fromHere: LIST_WORTH_738, review: CASH_WORDS + '; ' + LIST_WORDS + '; ' + LIST_WORTH_738 }, KIM_SHORT_GILT_MOVES),
   'jo, what she takes kept': { ladder: '(7.37.0) “What you hold, year by year” counts what she takes for the years it covers and the plan’s amounts after, as the count above it does, and its lead says so; its years were the plan’s amounts', review: 'the take kept: the one sentence of the count, then “In this tax year, before tax, your plan sets out £1,750 a month from your pension (£24,000 a year in all, less £3,000 of other income): the row …”' }
 });
 

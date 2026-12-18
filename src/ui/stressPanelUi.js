@@ -11,6 +11,9 @@
  *   stressPanelHtml(scenario, { today })   the panel's rows, or the agreements and the keep line before anything is tried
  *   installStressPanel(w, deps)            the button and the handlers the markup names; the panel drawn when the page opens
  *   resetStressPanelMemory()               for the tests: a new page's memory
+ *   endedOf(scenario, today)               (the note list, C) the test today of a plan with no years left (src/reading/testToday.js
+ *                                          `ended`), else null: the Run button is not offered and its one sentence stands in its
+ *                                          place, as Try a strategy says it
  */
 import { stressPanelView, stressAmendPatch, stressWithdrawPatch, stressKeyOf, sayStress } from '../answers/plan/stressPanel.js';
 import { sayKeep } from '../answers/plan/keepTest.js';
@@ -24,6 +27,7 @@ import { runInWorker, workerAvailable } from '../workers/engineClient.js';
 import { esc } from './components/ReleaseNotesView.js';
 import { stressRowInputOf } from '../reading/gather.js';
 import { contextFor } from '../reading/context.js';
+import { testTodayOf } from '../reading/testToday.js';
 import { todayOf, dayKeyOf } from '../reading/clock.js';
 import { factAttr, markFact, markWithin } from '../reading/mark.js';
 import { stressMarksOf, STRESS_FLOOR_FINDS } from '../reading/sentenceMarks.js';
@@ -49,7 +53,8 @@ const listOf = (sc) => JSON.stringify(Array.isArray(sc && sc.planAmendments) ? s
 function forPlan(sc) { if (memory.planId !== idOf(sc)) Object.assign(memory, fresh(), { planId: idOf(sc) }); }
 
 /** For the tests: the memory emptied, as a new page has it. */
-export function resetStressPanelMemory() { Object.assign(memory, fresh()); }
+export function resetStressPanelMemory() {
+  ENDED.key = null; ENDED.T = null; Object.assign(memory, fresh()); }
 
 /** The panel's reading for this plan today, with the rows this page holds for it. Null with no plan or the panel off. */
 export function stressPanelOf(scenario, { today }) {
@@ -127,6 +132,17 @@ function agreementsHtml(v) {
   return h + '</ul></div>';
 }
 
+const ENDED = { key: null, T: null };
+export function endedOf(scenario, today) {
+  if (!scenario) return null;
+  let key = null; try { key = stressKeyOf(scenario, today); } catch { key = null; }
+  if (key && ENDED.key === key) return ENDED.T;
+  let T = null; try { T = testTodayOf(scenario, contextFor(scenario, { today })); } catch { T = null; }
+  const out = T && T.drawing && T.ended && T.words ? T : null;
+  if (key) Object.assign(ENDED, { key, T: out });
+  return out;
+}
+
 /** The panel (see the header): what is accepted and the keep line before the press; then the rows as they come in. */
 export function stressPanelHtml(scenario, { today = dayKeyOf(todayOf()) } = {}) {
   const v = (() => { try { return stressPanelOf(scenario, { today }); } catch (e) { return null; } })();
@@ -164,9 +180,11 @@ export function installStressPanel(w, { scenario, persist, toast, named = null, 
     if (!box) return;
     let sc = null;
     try { sc = await scenario(); } catch (e) { sc = null; }
-    box.innerHTML = stressPanelHtml(sc, { today: today() });
+    // a plan with no years left: nothing to run, so no button; the one sentence in its place (testToday.js `ended`)
+    const E = STRESS_ON.panel ? endedOf(sc, today()) : null;
+    box.innerHTML = E ? '<p class="hint" id="stressEnded" data-na="ended">' + esc(E.words) + '</p>' : stressPanelHtml(sc, { today: today() });
     const btn = el('stressPanelRun');
-    if (btn) { const busy = memory.status === 'working'; btn.disabled = busy; btn.textContent = !STRESS_ON.panel ? PANEL_OFF.run : Object.keys(memory.rows).length ? STRESS.again : STRESS.run; }
+    if (btn) { const busy = memory.status === 'working'; btn.hidden = !!E; btn.disabled = busy || !!E; btn.textContent = !STRESS_ON.panel ? PANEL_OFF.run : Object.keys(memory.rows).length ? STRESS.again : STRESS.run; }
   };
   // the card's own words: STRESS's, or the page as it was with the panel switched off
   const words = STRESS_ON.panel ? { title: STRESS.title, lead: STRESS.lead, run: STRESS.run } : PANEL_OFF;
@@ -183,6 +201,7 @@ export function installStressPanel(w, { scenario, persist, toast, named = null, 
     if (closed(sc0)) return;
     forPlan(sc0);
     const day = today();
+    if (endedOf(sc0, day)) { await draw(); return; }   // no years left: nothing is run (the button is not offered)
     const v = stressPanelView(sc0, {}, { today: day });
     Object.assign(memory, { key: v.key, rows: {}, status: 'working', reason: null, order: v.order.slice(), confirm: null, problem: null });
     await draw();

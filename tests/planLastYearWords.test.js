@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import { allYearsWords, yearsPaidWords } from '../src/ui/fromHereView.js';
 import { lastsSentenceOf } from '../src/ui/reviewView.js';
 import { tryNothingWords, tryYearsFillOf, NO_YEARS_WORDS } from '../src/ui/tryBoxes.js';
-import { installStressPanel, resetStressPanelMemory } from '../src/ui/stressPanelUi.js';
+import { installStressPanel, resetStressPanelMemory, endedOf } from '../src/ui/stressPanelUi.js';
 import { stressKeyOf, stressPanelView } from '../src/answers/plan/stressPanel.js';
 import { STRESS } from '../src/v7/copy/stressPanel.js';
 import { patEndedPlan } from './helpers/patEnded.js';
@@ -63,7 +63,7 @@ describe('Try a strategy and From here with no years', () => {
 describe('Try the bad years on a plan with no years left', () => {
   const TODAY = '2026-12-11';
   beforeEach(() => resetStressPanelMemory());
-  it('the first row says so; the panel says it once, with no rows, and tries nothing more', async () => {
+  it('the Run button is not offered: the one sentence stands in its place, once, and pressing runs nothing', async () => {
     const plan = patEndedPlan();
     let stored = JSON.parse(JSON.stringify(plan));
     document.body.innerHTML = '<span id="stressPanelTitle">x</span><p id="stressPanelLead">x</p><button id="stressPanelRun">x</button><div id="stressPanelRows"></div>';
@@ -74,15 +74,26 @@ describe('Try the bad years on a plan with no years left', () => {
       run: async (type, payload) => { asked.push(payload.row); return { id: payload.row, key: stressKeyOf(payload.plan, payload.today), na: 'ended', runs: 0, basis: { today: TODAY } }; },
       canRun: () => true, today: () => TODAY
     });
-    await w.runStressPanel();
-    expect(asked).toEqual(['asPlanned']);
+    await w.drawStressPanel();
+    const T = endedOf(plan, TODAY);
+    expect(T && T.words).toBe('Your plan runs to age 90, and its last tax year, 2025/26, is behind you: it has no years left, so there is nothing left to test.');
+    const btn = document.getElementById('stressPanelRun');
+    expect(btn.hidden).toBe(true);
+    expect(btn.disabled).toBe(true);
     const box = document.getElementById('stressPanelRows');
     expect(box.querySelectorAll('#stressEnded').length).toBe(1);
-    expect(box.querySelector('#stressEnded').textContent).toBe(STRESS.na.ended);
+    expect(box.querySelector('#stressEnded').textContent).toBe(T.words);
+    await w.runStressPanel();
+    expect(asked).toEqual([]);
     expect(box.querySelectorAll('.stress-row').length).toBe(0);
-    expect(box.textContent.split(STRESS.na.ended).length - 1).toBe(1);
+    expect(box.textContent.split(T.words).length - 1).toBe(1);
+    // the row's own answer, where a run is asked for all the same (the worker's 'ended'), still says it once with no rows
     const v = stressPanelView(plan, { asPlanned: { id: 'asPlanned', key: stressKeyOf(plan, TODAY), na: 'ended' } }, { today: TODAY });
     expect(v.ended).toEqual({ id: 'na.ended' });
     expect(v.rows).toEqual([]);
+  });
+  it('a plan with years left is offered the button', async () => {
+    const plan = patEndedPlan({ years: 27 });
+    expect(endedOf(plan, TODAY)).toBeNull();
   });
 });

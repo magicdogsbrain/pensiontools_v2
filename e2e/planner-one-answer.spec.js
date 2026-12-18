@@ -190,6 +190,11 @@ async function walkPages(page, plan, way) {
       const doc = await page.locator('#decision-plandoc').innerText();
       expect(doc).toContain('As written when the plan was locked');
       expect(doc).not.toMatch(/unlock it, lower the income|not affordable|worked out under the earlier test/i);
+      // a gilt ladder plan with a lump sum expected later: how the plan counts it, said once under the table that lists it
+      const ss = plan.stressTool.settings;
+      if ((ss.windfalls || []).some((w) => w && +w.amount > 0) && ['full-il-gilt', 'gilt-rotation'].includes(ss.strategyId)) {
+        expect(doc.split('Your plan counts a lump sum you expect as cash that keeps pace with prices from the year it arrives, whatever account it arrives in').length - 1).toBe(1);
+      }
       await noSideways(page);
       await save(page, 'plan-document', '#decision-plandoc');
     });
@@ -319,12 +324,12 @@ test.describe('7.29.0: one answer from today\'s figures, on every page', () => {
     await page.locator('#stress-content button[data-on-click="runFromHereUI()"]').click();
     expect(await page.locator('#fromHereResults').innerText()).toBe('');
 
-    // (the note list) Try the bad years: "nothing to try" once, with no rows (it said so on every row)
+    // Try the bad years: no Run button is offered; the one sentence stands in its place, once, with no rows
     await subTab(page, 'data-stresstab', 'scenarios');
-    await page.locator('#stressPanelRun').click();
-    await expect(page.locator('#stressEnded')).toHaveText('Your plan has no years left, so there is nothing to try.', { timeout: LONG });
+    await expect(page.locator('#stressEnded')).toHaveText(PAT_ENDED_WORDS, { timeout: LONG });
+    await expect(page.locator('#stressPanelRun')).toBeHidden();
     await expect(page.locator('#stressRows .stress-row')).toHaveCount(0);
-    expect((await page.locator('#stressPanelRows').innerText()).split('nothing to try').length - 1).toBe(1);
+    expect(count(await page.locator('#stressPanelRows').innerText())).toBe(1);
     await noSideways(page);
     expect(await stored(page)).toBe(before);
   });

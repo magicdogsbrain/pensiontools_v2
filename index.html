@@ -5888,8 +5888,7 @@
       const input = lastsInputOf(sc, ctx);
       // (7.29.0) the test today (src/reading/testToday.js): a plan drawing from today's figures, as every page; else as before
       const T = sc ? testTodayOf(sc, ctx, { planOf: strategyPlanFor }) : { settings: input.settings, drawing: false };
-      // the plan has reached the age it runs to (no years left): nothing is run, and every caller says the one sentence
-      if (T.drawing && T.ended) throw Object.assign(new Error(T.words), { ended: true, today: T });
+      if (T.drawing && T.ended) throw Object.assign(new Error(T.words), { ended: true, today: T });   // no years left (it has reached the age it runs to): nothing is run, every caller says the one sentence
       settings = T.settings;
       const heldX = runWithHeld(T);   // (7.32.0) a gilt ladder way drawing, with a reading by kind: on what is held, on every page
       const settingsKey = JSON.stringify(settings) + (heldX.held ? '|held:' + JSON.stringify(heldX.held) : ''), key = oneTestKeyOf(settingsKey, ctx.level);
@@ -8571,8 +8570,7 @@
       const input = T && T.drawing ? { ...input0, settings: T.settings } : input0;
       const settings = input.settings;
       let first = null; try { first = sc ? incomeStepsOfPlan(sc, ctx0).steps[0] || null : null; } catch (e) { first = null; }   // (ruling Z1b) the plan's first step from the one income reader: each panel's dashed line is it as that way takes it
-      if (T && T.drawing && T.ended) return { noFigures: T.words, settings };   // no years left: the one sentence, no way is ranked
-      if (sc && !planHasFigures(sc)) return { noFigures: missingWords(settings) || DRAFT_WORDS.none, settings };   // a plan with no figures of its own is never ranked on a default income: said, as the simple view says it (step F3)
+      if ((T && T.drawing && T.ended) || (sc && !planHasFigures(sc))) return { noFigures: T && T.drawing && T.ended ? T.words : missingWords(settings) || DRAFT_WORDS.none, settings };   // no years left: the one sentence, no way is ranked; a plan with no figures of its own is never ranked on a default income (step F3)   // a plan with no figures of its own is never ranked on a default income: said, as the simple view says it (step F3)
       const eff = settings;
       const key = JSON.stringify(eff) + (T && T.held ? '|held:' + JSON.stringify(T.held.held) : '');
       if (window._cmpCache && window._cmpCache.key === key) return window._cmpCache;

@@ -71,7 +71,7 @@ describe('the October result on today\'s test', () => {
   it('"Why it might fall short" and "What you can try" when futures fall short, worded as things to test', () => {
     const h = text(whyShortHtml(r, p));
     const short = r.futuresMc.failYear.filter((y) => y != null).length;
-    expect(h).toContain(short + ' of ' + r.survivedMc.length + ' futures ran out of money');
+    expect(h).toContain(short + ' of ' + r.survivedMc.length + ' futures fell short before the plan ended');
     expect(h).toMatch(/Half of them had done so before age \d+; the earliest at \d+\./);
     expect(h).toMatch(/What you can try: you can test /);
     expect(h).not.toMatch(/\byou should\b|\brun-up\b/i);

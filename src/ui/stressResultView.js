@@ -20,6 +20,7 @@ import { chanceWords } from '../answers/shared/format.js';
 import { planToAgeOf } from '../answers/shared/rules.js';
 import { markFact } from '../reading/mark.js';
 import { money, moneyK } from '../reading/format.js';
+import { fromHereOf } from '../services/FromHere.js';
 import { headlineChanceOf, futureCountOf, stillGoingOf, worstFutureOf, shortfallTimingOf, shortAgesOf, terminalRangeOf, boughtShortOf } from '../services/FutureTiming.js';
 import { lineChartSvg } from './lineChart.js';
 import { LASTS } from '../v7/copy/lasts.js';
@@ -138,6 +139,10 @@ export function middleNoBuyHtml(r, p) {
   return '<p class="hint" data-line="middleNoBuy" style="margin:0 0 12px;">' + esc(fill(MIDDLE_NO_BUY, { buys: n0(a.livesBuy), n: n0(a.futures) })) + '</p>';
 }
 
+/** Why every future falls short where the only years not paid in full are those before a pension opens (which years and how
+ * much are said once, in the count's head above the card: PensionLock.closedYearsWords). */
+export const CLOSED_WHY = 'Your plan cannot take money from your pension before it opens, and in no future does the money outside your pension pay all of those years: they are short with money still in your pension.';
+
 /** "Why it might fall short" and "What you can try", from when the futures fell short. '' when none did. */
 export function whyShortHtml(r, p) {
   if (!r || !r.affordable) return '';
@@ -146,7 +151,19 @@ export function whyShortHtml(r, p) {
   if (!(t.short > 0)) return '';
   const cut = cutKind(r);
   const ages = shortAgesOf(r, t);
-  const verb = flexKind(r) ? 'had a lean year' : cut ? 'were cut' : 'ran out of money';
+  // the one count's word: a future that fell short did not always run out of money (a year before a pension opens not paid in
+  // full is short with money still in the pension); a way with its own true word keeps it (a lean year, a cut)
+  const verb = flexKind(r) ? 'had a lean year' : cut ? 'were cut' : 'fell short';
+  // where the only years not paid in full are those before a pension opens: what the one count says for the same run, and why
+  // (services/FromHere.js fromHereOf, src/ui/fromHereView.js), never an age the money ran out by
+  let d = null; try { d = fromHereOf(r, p); } catch { d = null; }
+  if (d && d.closedShort) {
+    const tries = ['a lower income for the years before your pension opens (Settings)', 'stopping work a year or two later', 'another way of drawing (Strategies)'];
+    const A = d.aside || null;
+    const later = A && A.short ? ' Leaving those years aside, ' + n0(A.short) + ' of ' + n0(d.futures) + (A.short === 1 ? ' future falls' : ' futures fall') + ' short later.' : '';
+    return '<div class="callout" data-why-short="1" data-why="closed"><div class="callout-title">Why it might fall short</div><p>' + esc(CLOSED_WHY + later) + '</p>'
+      + '<p class="lever"><strong>What you can try:</strong> you can test ' + tries.map(esc).join('; ') + '. Each changes the chance above; trying one never changes your plan until you save it.</p></div>';
+  }
   // (7.26.1) a plan still saving whose way is bought at the stop: the futures whose own pots when work stops cannot buy it are
   // counted short from the stop, never a fall in markets while drawing. (7.26.2) Whether or not the middle pot buys it, and
   // said apart from the futures that bought it and fell short later (FutureTiming.boughtShortOf)

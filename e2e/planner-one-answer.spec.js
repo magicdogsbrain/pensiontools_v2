@@ -200,7 +200,7 @@ async function walkPages(page, plan, way) {
       await expect(row).toBeVisible({ timeout: LONG });
       const t = await row.innerText();
       // "What can go wrong": the share of futures cut, to one place; the rest is the share that pays in full
-      const m = /([\d.]+)%\s+chance of (?:a cut|running out)/.exec(t);
+      const m = /([\d.]+)%\s+chance of (?:a cut|falling short)/.exec(t);
       expect(m, t).not.toBeNull();
       expect(Math.round((100 - parseFloat(m[1])) * 10) / 10).toBe(parseFloat(F0.pct));
       // the ranking above it says the same share in the same words as the Review (7.35.0: a chance is said one way on every page)
@@ -257,6 +257,7 @@ test.describe('7.29.0: one answer from today\'s figures, on every page', () => {
     await expect(head).toContainText('That is 0% of the futures');
     const st = await page.locator('#stress-content').innerText();
     expect(st.split('your other savings run short: the tax years 2028/29 to 2031/32').length - 1, 'the reason is said once on the Stress tester').toBe(1);
+    expect(st, 'the money did not run out: no card says it did').not.toMatch(/ran out of money/i);
 
     await subTab(page, 'data-stresstab', 'fromhere');
     await expect(page.locator('#fhStartNote')).not.toBeEmpty({ timeout: 45_000 });
@@ -268,6 +269,13 @@ test.describe('7.29.0: one answer from today\'s figures, on every page', () => {
     expect(fh.split('\n').filter((x) => why.test(x.trim())).length, 'the reason, once').toBe(1);
     expect(fh).toContain('first falls short at age 54');
     await noSideways(page);
+
+    // the compare table's "What can go wrong" says the one count's word, and why
+    await toTab(page, 'strategies');
+    const row = page.locator('.cmp-matrix tbody tr').filter({ hasText: 'Pots & Valves' }).first();
+    await expect(row).toBeVisible({ timeout: LONG });
+    await expect(row).toContainText('chance of falling short, as none pays the years before your pension opens in full');
+    expect(await row.innerText()).not.toMatch(/running out/);
     expect(await stored(page)).toBe(before);
   });
 

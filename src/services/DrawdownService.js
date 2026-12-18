@@ -106,8 +106,20 @@ export function generateDrawdownSchedule(settings, duration, assumedInflation = 
   if (opts && opts.closedMonths != null) closedMonths = Math.max(0, Math.round(+opts.closedMonths || 0));
   else if (opts && opts.closedYears != null) closedMonths = 12 * Math.max(0, +opts.closedYears || 0);
   else { try { const lock = pensionLockOf(settings, { now }); closedMonths = lock ? lock.closedMonths : 0; } catch { closedMonths = 0; } }
+  // (7.44.0) the years before the pension opens as the count pays them (opts.closedPaid, from the one test's p.pensionLock:
+  // yearTable.js closedPaidOf): from its run year 0 (`from`, a table year) the closed months are the count's, and each of those
+  // years is paid what the count pays it from the money outside the pension, held at its value in today's money (no growth
+  // past prices, no charges), with that money carried into the year the pension opens. Years before `from` (a plan years in)
+  // keep the table's own reading of them. Absent: every year as before.
+  const cp = opts && opts.closedPaid && Array.isArray(opts.closedPaid.spent) ? opts.closedPaid : null;
+  const cpFrom = cp ? Math.max(0, Math.round(+cp.from || 0)) : 0;
+  const ownLock = cp ? (Math.min(closedMonths, 12 * cpFrom) > 0 ? { closedMonths: Math.min(closedMonths, 12 * cpFrom) } : null) : null;
+  const countLock = cp && cp.spent.length && +cp.closedMonths > 0 ? { closedMonths: 12 * cpFrom + Math.round(+cp.closedMonths) } : null;
+  if (cp) closedMonths = Math.max(ownLock ? ownLock.closedMonths : 0, countLock ? countLock.closedMonths : 0);
+  let cpLeft = cp ? Math.max(0, +cp.start || 0) : 0;   // the money outside the pension the count holds, today's money
   const closedYears = Math.ceil(closedMonths / 12);
   const closedLock = closedMonths > 0 ? { closedMonths } : null;
+  const lockFor = (year) => (!cp ? closedLock : year >= cpFrom ? countLock : ownLock);
   // The taxable account pays those years first (the engines' order: SimulationEngine and the month draw it before the ISA);
   // it grows like the ISA here. Read only in the closed years: every other year, and every plan with none, is as before.
   let giaBalance = closedYears > 0 ? Math.max(0, +settings.taxableStart || 0) : 0;
@@ -172,7 +184,36 @@ export function generateDrawdownSchedule(settings, duration, assumedInflation = 
     const taxFreeFraction = (settings.accessMethod === 'ufpls' && inUfplsPhase && lsaRemaining > 0) ? 0.25 : 0;
 
     // the closed months of this year among those it pays (a part year 0 pays its last months), as a share of twelve
-    const cShare = year < closedYears ? closedMonthsIn(closedLock, year, Math.round(share * 12)) / 12 : 0;
+    const cShare = year < closedYears ? closedMonthsIn(lockFor(year), year, Math.round(share * 12)) / 12 : 0;
+    // a closed year the count pays (above): its closed months are paid what the count pays them, in this year's pounds
+    const k = cp && cShare > 0 && year >= cpFrom ? year - cpFrom : -1;
+    if (k >= 0 && k < cp.spent.length) {
+      const f = Math.pow(1 + assumedInflation, year - cpFrom);   // the count's money is today's: this year's pounds
+      isaBalance = cpLeft * f;
+      const cIsa = Math.max(0, +cp.spent[k] || 0) * f;
+      cpLeft = Math.max(0, cpLeft - Math.max(0, +cp.spent[k] || 0));
+      const netFixed = grossToNet(fixed, pa, brl, hrl), taxFixed = calculateTax(fixed, pa, brl, hrl);
+      // what the taxable account and lump sums pay of the closed months (the count pays the year's need with them first, in
+      // the need's pounds before tax, `lumps`; then the ISA, `paid` of the need): said in the hand, as the rest of the row is —
+      // the closed months' income before tax as the count meets it, after tax, less what the other income and the ISA pay
+      const lumpPart = Math.max(0, +(Array.isArray(cp.lumps) && cp.lumps[k]) || 0) * f * (cShare / share);
+      const cGia = lumpPart > 0 ? Math.max(0, cShare * grossToNet(fixed + (lumpPart + Math.max(0, +(Array.isArray(cp.paid) && cp.paid[k]) || 0) * f) / cShare, pa, brl, hrl) - netFixed * cShare - cIsa) : 0;
+      const oShare = share - cShare;
+      const o = oShare > 1e-9 ? planDrawdown({ targetGross: target, fixedIncome: fixed, pa, brl, hrl, isaBalance: Math.max(0, isaBalance - cIsa) / oShare, strategy: settings.isaDrawdownStrategy, yearsUntilSp, taxFreeFraction }) : null;
+      const os = (key) => (o ? (+o[key] || 0) * oShare : 0);
+      const plan = { sippGross: os('sippGross'), isaDraw: cIsa + os('isaDraw'), giaDraw: cGia, taxable: fixed * cShare + os('taxable'), tax: taxFixed * cShare + os('tax'),
+        net: netFixed * cShare + cIsa + cGia + os('net'), taxFree: os('taxFree'), remainingIsa: Math.max(0, isaBalance - cIsa - os('isaDraw')) };
+      if (lsaRemaining > 0) lsaRemaining = Math.max(0, lsaRemaining - plan.taxFree);
+      const isaStart = isaBalance;
+      // a year closed throughout carries the money the count holds (at its value in today's money) into the next; the year the
+      // pension opens in runs on from what it leaves, as every year after it does
+      if (o) { isaBalance = plan.remainingIsa * (1 + isaReturn); if (isaKeep !== 1) isaBalance *= isaKeep; }
+      else isaBalance = cpLeft * Math.pow(1 + assumedInflation, year + 1 - cpFrom);
+      schedule.push({ year, ...(share < 1 ? { months: part.months } : {}), brl, other: other * share, otherIncome: (other + dbPension + extraIncome) * share, statePension,
+        sippDraw: plan.sippGross, totalTaxable: plan.taxable, tax: plan.tax, netIncome: plan.taxable - plan.tax + plan.taxFree, target: target * share,
+        isaDraw: plan.isaDraw, ...(plan.giaDraw > 0 ? { giaDraw: plan.giaDraw } : {}), isaBalance: isaStart, spendable: plan.net, counted: true });
+      continue;
+    }
     const openYear = () => planDrawdown({
       targetGross: target, fixedIncome: fixed, pa, brl, hrl,
       isaBalance: isaBalance / share, strategy: settings.isaDrawdownStrategy, yearsUntilSp,

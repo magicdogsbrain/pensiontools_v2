@@ -264,6 +264,15 @@ test.describe('7.29.0: one answer from today\'s figures, on every page', () => {
     expect(st.split('your other savings run short: the tax years 2028/29 to 2031/32').length - 1, 'the reason is said once on the Stress tester').toBe(1);
     expect(st, 'the money did not run out: no card says it did').not.toMatch(/ran out of money/i);
 
+    // (7.44.0) the year table pays the years before the pension opens as the count does, and says so once over the table:
+    // 2028/29 gets what is left of the ISA held at its value (£14,754.67 in today's money, at two years' prices: £15,502)
+    await subTab(page, 'data-stresstab', 'drawdown');
+    await page.locator('#stress-content button[data-on-click="showDrawdownScheduleUI()"]').click();
+    const dd = page.locator('#drawdownResults');
+    await expect(dd).toContainText('Until your pension opens in September 2031, each year here is paid as the test counts it: from your money outside the pension (your ISA, and any other savings), kept at its value in today’s money, with no growth beyond prices and no charges taken, so a year it cannot pay in full shows less to spend.', { timeout: LONG });
+    await expect(dd.locator('td[data-row="2"][data-col="isa"]')).toHaveText('£15,502');
+    await expect(dd.locator('td[data-row="2"][data-col="spendable"]')).toHaveText('£15,502');
+
     await subTab(page, 'data-stresstab', 'fromhere');
     await expect(page.locator('#fhStartNote')).not.toBeEmpty({ timeout: 45_000 });
     await page.locator('#stress-content button[data-on-click="runFromHereUI()"]').click();

@@ -26,6 +26,8 @@ import { generateDrawdownSchedule } from '../services/DrawdownService.js';
 import { generateGlidepathSchedule } from '../services/GlidepathService.js';
 import { money } from './format.js';
 import { partYearOf } from '../services/PaidYear.js';
+import { windfallUsedOf } from '../services/PlanNeed.js';
+import { opensWhenWords } from '../services/PlanTiming.js';
 
 export { partYearOf };
 
@@ -38,13 +40,17 @@ export function yearTablesOf({ settings, strategyId, p = null, r = null, now, pr
   const duration = Math.max(1, r0(len) || r0(s0.duration) || 35);
   const startAge = r0(s0.shapeAgeNow) || r0(p && p.startAge) || 57;
   const pnv = (strategyId || 'pots-and-valves') === 'pots-and-valves';
-  let schedule = null, glidepath = null, own = null;
+  let schedule = null, glidepath = null, own = null, closed = null;
   if (pnv) {
     const s = { ...s0, duration };
     try {
       // year 0 (or, a plan years in, its current year) for the months it has: services/PaidYear.js partYearOf
-      schedule = generateDrawdownSchedule(s, duration, prices, now, partYearOf(p)).map((x) => ({ year: x.year, age: startAge + x.year, ...(x.months ? { months: x.months } : {}), pension: r0(x.sippDraw), state: r0(x.statePension), ...(x.otherIncome > 0 ? { otherIncome: r0(x.otherIncome) } : {}), tax: r0(x.tax), net: r0(x.netIncome), isa: r0(x.isaDraw), ...(x.giaDraw > 0 ? { gia: r0(x.giaDraw) } : {}), spendable: r0(x.spendable), isaLeft: r0(x.isaBalance) }));
-    } catch { schedule = null; }
+      // (7.44.0) the years before the pension opens as the one count pays them (closedPaidOf): one reader, p.pensionLock
+      const cp = closedPaidOf(p);
+      const rows = generateDrawdownSchedule(s, duration, prices, now, { ...partYearOf(p), ...(cp ? { closedPaid: cp } : {}) });
+      closed = rows.some((x) => x.counted) ? closedTableWords(p.pensionLock) : null;
+      schedule = rows.map((x) => ({ year: x.year, age: startAge + x.year, ...(x.months ? { months: x.months } : {}), pension: r0(x.sippDraw), state: r0(x.statePension), ...(x.otherIncome > 0 ? { otherIncome: r0(x.otherIncome) } : {}), tax: r0(x.tax), net: r0(x.netIncome), isa: r0(x.isaDraw), ...(x.giaDraw > 0 ? { gia: r0(x.giaDraw) } : {}), spendable: r0(x.spendable), isaLeft: r0(x.isaBalance) }));
+    } catch { schedule = null; closed = null; }
     try {
       const isaByYear = {};
       for (const x of schedule || []) isaByYear[x.year] = x.isaLeft;
@@ -60,7 +66,38 @@ export function yearTablesOf({ settings, strategyId, p = null, r = null, now, pr
     own = [];
     for (let y = 0; y < years; y++) own.push({ year: y + 1, age: sa + y, incomeMid: r0(inc.p50 && inc.p50[y]), incomeBad: r0(inc.p10 && inc.p10[y]), leftMid: r0(w.p50 && w.p50[y]) });
   }
-  return { prices, startAge, duration, schedule, glidepath, own };
+  return { prices, startAge, duration, schedule, glidepath, own, ...(closed ? { closed } : {}) };
+}
+
+/**
+ * (7.44.0) The one sentence over the year table when its years before the pension opens are the count's (closedPaidOf): how the
+ * money outside the pension is counted for them.
+ */
+export function closedTableWords(lock) {
+  const when = lock ? opensWhenWords(lock) : '';
+  return 'Until your pension opens' + (when ? ' in ' + when : '') + ', each year here is paid as the test counts it: from your money outside the pension '
+    + '(your ISA, and any other savings), kept at its value in today\u2019s money, with no growth beyond prices and no charges taken, so a year it cannot pay in full shows less to spend.';
+}
+
+/**
+ * (7.44.0) The years before a pension opens as the one count pays them, for the year table (DrawdownService closedPaid): from the
+ * one test's plan `p` (planFromSettings), its lock (p.pensionLock: what each closed year spends of the money outside the
+ * pension, `spent`, in today's money; the closed months, from its run year 0's April) and what the taxable account and lump
+ * sums pay of each year (PlanNeed.windfallUsedOf), with the money outside the pension the count starts from (what it spends and
+ * what it carries into the year the pension opens, p.isa). `from`: the table year of the run's year 0 (a plan years in: its
+ * year offset). A plan whose count closes no year gives `spent: []` (from its run year 0 the table closes none either). Null
+ * without a plan, or for a lock stored before what each year spends was kept: the table reads those years as before.
+ */
+export function closedPaidOf(p) {
+  if (!p || typeof p !== 'object') return null;
+  const from = +p.yearOffset > 0 ? Math.round(+p.yearOffset) : 0;
+  const L = p.pensionLock;
+  if (!L) return { from, closedMonths: 0, spent: [], paid: [], lumps: null, start: 0 };
+  if (!Array.isArray(L.spent) || !(+L.closedMonths > 0)) return null;
+  const n = (v) => (Number.isFinite(+v) ? Math.max(0, +v) : 0);
+  let lumps = null; try { lumps = windfallUsedOf(p); } catch { lumps = null; }
+  return { from, closedMonths: Math.round(+L.closedMonths), spent: L.spent.map(n), paid: Array.isArray(L.paid) ? L.paid.map(n) : [], lumps: Array.isArray(lumps) ? lumps.slice(0, L.spent.length).map(n) : null,
+    start: n(p.isa) + L.spent.reduce((a, v) => a + n(v), 0) };
 }
 
 /** The columns both views draw, in order: the year table's (a schedule's, or a bought way's own) and the floors'. */
@@ -99,6 +136,7 @@ export function yearTablesText(t) {
     rows: rowsOf(Array.isArray(x.schedule) ? x.schedule : x.own, years),
     floorCols: floors,
     floorRows: g ? rowsOf(g.rows, floors) : [],
-    flags: { tent: !!(g && g.tent), diversifiers: !!(g && g.diversifiers), reserve: !!(g && g.reserve) }
+    flags: { tent: !!(g && g.tent), diversifiers: !!(g && g.diversifiers), reserve: !!(g && g.reserve) },
+    ...(x.closed ? { closed: x.closed } : {})
   };
 }

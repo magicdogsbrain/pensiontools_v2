@@ -20,7 +20,7 @@
  */
 import { historyAscending, planStage, whereAmIFor, potsAsRecordedFor } from './PlanReading.js';
 import { deriveTiming, taxYearLabel, taxYearStartOf, earlyPensionDrawOf } from './PlanTiming.js';
-import { pensionLockOf } from './PensionLock.js';
+import { pensionLockOf, lockWrittenEarlier } from './PensionLock.js';
 import { potEntriesOf, potMoveOf, betweenOf, pricesBetween, comingUpOf, recordMonthsOf } from './WhatsChanged.js';
 import { DECISION_ASSUMED_CPI } from './InflationModel.js';
 import { rotationRuleOf, testedNotPriced } from './PlanDocument.js';
@@ -529,17 +529,17 @@ export function levelSearch(points, need, { lo = LEVEL_LO, hi = LEVEL_HI, tol = 
 /**
  * (7.39.0, round 3) A locked plan whose document was written before the one clock in months (its pension lock holds no month,
  * `opensOn`) and holds the pension closed until a later tax year than the month the plan takes from it today: { opensTaxYear,
- * docTaxYear, words }. Null otherwise. Stored documents are never rewritten: locking again writes a new one.
+ * docTaxYear, words }. Null otherwise. Stored documents are never rewritten: locking again writes a new one (not said on the page while a plan locked again can raise its steps twice).
  */
 export function docEarlierOf(plan, settings, timing, now) {
   const doc = plan && plan.planDocument;
   const DL = doc && doc.strategy && doc.strategy.p && doc.strategy.p.pensionLock;
-  if (!DL || DL.opensOn || !Number.isFinite(+DL.opensTaxYear) || !timing) return null;
+  if (!DL || !timing) return null;
   const L = pensionLockOf(settings, { now, fromTaxYear: +timing.firstTaxYear });
-  if (!L || !L.opensOn || 12 * +L.opensTaxYear + +L.opensMonth >= 12 * +DL.opensTaxYear) return null;
+  if (!lockWrittenEarlier(DL, L)) return null;
   return { opensTaxYear: +L.opensTaxYear, docTaxYear: +DL.opensTaxYear, words: docEarlierWords(+DL.opensTaxYear) };
 }
-export const docEarlierWords = (docTaxYear) => 'Your plan document was written when a plan took from the pension only from the start of the tax year after the birthday, so it sets out nothing from your pension before April ' + docTaxYear + '. You can lock the plan again to bring the document up to date.';
+export const docEarlierWords = (docTaxYear) => 'Your plan document was written when a plan took from the pension only from the start of the tax year after the birthday, so it sets out nothing from your pension before April ' + docTaxYear + '. Every other page goes by the month of the birthday.';
 
 export function reviewBaseOf(plan, ctx, { settings = null, saver = null, strategyName = null } = {}) {
   const now = ctx.now;

@@ -8,7 +8,7 @@ import { JO_OPEN } from './helpers/joOneAnswer.js';
 import { alexPlan } from './helpers/alexPots.js';
 import { reviewPage } from './helpers/joHeld.js';
 
-const SAYS = 'The income step counts all your income together: your pension with the State Pension and any other income. History and Monthly Entry say the month from your pension alone.';
+const SAYS = 'The income step counts all your income together: your pension with the State Pension and any other income. History and This period say the month from your pension alone.';
 
 describe('the Review says its income step is all the income together', () => {
   it('Alex, in this tax year\'s money: the line says what the step counts and where the month from the pension is said', async () => {

@@ -25,7 +25,8 @@
  */
 import { ENGINE_VERSION } from './strategies/version.js';
 import { takingNowOf } from './services/TakingNow.js';
-import { deriveTiming, earlyPensionDrawOf } from './services/PlanTiming.js';
+import { deriveTiming, earlyPensionDrawOf, opensWhenWords } from './services/PlanTiming.js';
+import { pensionLockOf, lockWrittenEarlier } from './services/PensionLock.js';
 import { laterStartEffects } from './services/PlanMove.js';
 import { heldTodayOf } from './services/HeldToday.js';
 import { drawingToday } from './reading/drawingToday.js';
@@ -88,7 +89,70 @@ function inDrawingYears(sc) {
 
 export const RELEASES = [
   {
-    version: '7.38.0', date: '2026-12-17', engineVersion: ENGINE_VERSION,
+    version: '7.39.0', date: '2026-12-18', engineVersion: ENGINE_VERSION,
+    title: 'Your pension opens in the month you reach the age, and a year your savings cannot pay counts as short',
+    summary: 'A plan that starts before you can take your pension (at 55, or 57 from 6 April 2028) kept the pension shut until the start of the next tax year after that birthday: up to a year longer than the rule. It now opens in the month you reach the age. And where your other savings cannot pay a tax year before then in full, every page now counts that year as short. Before, only the words said so, and the count read as if the year were paid. Plans that start before that age move; other plans do not.',
+    changes: [
+      'Your pension opens in the month you reach the age you can take it. In that tax year the months before are paid from your ISA and savings, and the months from then on from your pension. The words name the month, for example “September 2031, the month you reach 57”.',
+      'A tax year before your pension opens that your other savings cannot pay in full counts as a year that falls short: on the Stress tester, From here, the Review, the plan document and the Household tab. Where that is so, the count says none of the futures pays in full, and then how many keep paying once those years are left aside.',
+      'Where those years fall short, the words say which tax years, by how much a month on average, and the month your plan first takes from your pension.',
+      'The year-by-year tables, the tax year’s set-up and the household’s who draws what split the tax year your pension opens the same way: the months before from your other savings, the months after from your pension.',
+      'The quick questions count the same way, so they agree with the planner.'
+    ],
+    corrections: [
+      'Where the money outside a pension could not pay the years before it opens, the count still treated those years as paid, so the chance read higher than the facts. The words beside it already said they were not paid.',
+      'A pension stayed shut until the first tax year that began after the birthday, up to a year longer than the rule. A plan that stops work early asked more of the ISA and savings than it needs to.',
+      'One sentence on the Review still called the form you record on “Monthly Entry”. It is “This period”.'
+    ],
+    effects: {
+      budget: [],
+      stress: [
+        'Plans that start before the age you can take your pension: the pension opens up to eleven months earlier, so less is asked of your ISA and savings. The chance and what is left can move a little, up or down.',
+        'Where your other savings cannot pay those years in full, the count now reads lower. It can read none.',
+        'Plans whose holder is already at that age when the plan starts: no figure changes.'
+      ],
+      strategies: ['The comparison of ways counts the years before a pension opens the same way for every way.'],
+      decision: [
+        'No recorded month changes.',
+        'In the tax year your pension opens, your plan’s month from the pension is nothing until the month you reach the age. The tax year’s set-up shows how much of the year pays the months before, from your ISA or savings.',
+        'History sets what you took in that tax year against your plan for the months the pension is open. Before, it set it against nothing.'
+      ],
+      accumulation: ['A plan still saving that stops before that age moves in the same way.'],
+      household: [
+        'In who draws what, the tax year a pension opens takes the months before from the ISA and the months after from that pension.',
+        'A linked plan that moves for one of the reasons above moves the household’s figures with it.'
+      ]
+    },
+    actions: [
+      'If your plan starts before the age you can take your pension, you can read the Review again: the month your pension opens, and whether your other savings pay the years before it, are now counted on every page.'
+    ],
+    notes: [
+      'The arithmetic changed (a pension opens by the month, and a year before it opens that is not paid counts as short), so the engine version is now 6.47.0. A plan document locked earlier keeps the version and the figures it was locked with.',
+      'The month is the month your birthday falls in, whatever the day: that month’s money can be taken on or after the birthday.',
+      'A year counts as short when more than £1, and more than 1% of what the year needs, is left unpaid.',
+      'A plan locked before this release whose pension opens after the plan starts: its plan document still sets out nothing from the pension before the April after the birthday. The Review says so once. Every other page goes by the month.',
+      'Still being put right: a plan unlocked and locked again can raise its income steps with prices twice. Tests still count one year past a plan’s last. A pension expected to move in, entered as a lump sum on a gilt ladder plan with no amount kept, is still counted as that year’s income after tax. A short gilt counted with the cash for the years before your first gilt pays is counted at what it pays, a little above what it is worth today. On Pots & Valves, Buckets in order and the ways with a floor, the amount from your pension still comes from your plan document’s year, and of the facts put right only the State Pension is counted. The yearly set-up suggests the year’s income in all, not the amount from your pension. The Household tab counts the month a pension opens but does not yet say it in words. Where an ISA runs out before a pension opens, the year table and the plan document can differ a little on how much is not paid. On the Strategies pages, “Ran out in … of futures” is still said that way where the years that fall short are those before a pension opens: there a year was not paid in full, and the money did not run out.'
+    ],
+    affects(scenario) {
+      const sc = scenario && typeof scenario === 'object' ? scenario : {};
+      const out = [];
+      const now = todayOf();
+      let ss = {};
+      try { ss = effectiveStressSettings(sc, { now }) || {}; } catch { ss = sc.stressTool && sc.stressTool.settings && typeof sc.stressTool.settings === 'object' ? sc.stressTool.settings : {}; }
+      let lock = null;
+      try { lock = pensionLockOf(ss, { now }); } catch { lock = null; }
+      try {
+        if (lock && lock.opensOn) out.push('This plan starts before you can take your pension. It now takes from it from ' + opensWhenWords(lock) + ', the month you reach ' + lock.accessAge + '. Where your other savings cannot pay a tax year before then in full, every page now counts that year as short.');
+      } catch { /* not said */ }
+      try {
+        const DL = sc.planDocument && sc.planDocument.strategy && sc.planDocument.strategy.p ? sc.planDocument.strategy.p.pensionLock : null;
+        if (lockWrittenEarlier(DL, lock)) out.push('This plan was locked before this change: its plan document still sets out nothing from your pension before April ' + (+DL.opensTaxYear) + '. The Review says so.');
+      } catch { /* not said */ }
+      return out;
+    }
+  },
+  {
+    version: '7.38.0', date: '2026-12-17', engineVersion: '6.46.0',
     title: 'A lump sum you expect is counted beside what you take, and your gilts at what they are worth today',
     summary: 'Where you have said what you take from your pension and expect a lump sum in a year it covers, the test now counts that money as cash you hold from the year it arrives. Before, it was left out. Where your plan holds a list of your gilts, the test starts from what they are worth today. With an amount kept, the Review said two of its counts the wrong way round: that is put right. Some plans’ figures move.',
     changes: [

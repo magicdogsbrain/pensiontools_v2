@@ -209,5 +209,15 @@
  *           were valued from the way's own rung cost: the year table's "left" starts from what is held, and on the ladder
  *           with rotation a sale after a fall sells them for that. A replay of a named start (heldReplay) takes an amount
  *           kept with what is held, as the test does. A plan with no list and nothing kept runs as before.
+ *   6.47.0  (app 7.39.0) A pension opens in the month its holder's birthday at the access age falls in
+ *           (PlanTiming.pensionOpensOf, one clock in months; until now the first tax year that started with them at the
+ *           age). The monthly engines hold the pension shut for those months (pensionLockedMonths is the lock's
+ *           closedMonths, no longer 12 x whole years); the yearly ways pay the opening year's closed months' share of its
+ *           need from the money outside the pension and buy its open months' part (PlanNeed closedMonthsByYear,
+ *           stressTest targetSchedule). What a closed month leaves unpaid is cut and never caught up from the pension
+ *           later in that tax year (SimulationEngine closedYearShortfall). A closed year that is short (the one measure,
+ *           PensionLock.closedShortYearsOf: more than 1 pound and more than 1% of its need unpaid) makes every future
+ *           fall short in that year, for every way (stressTest closedYearsCount; each future's own year once the pension
+ *           has opened is kept as futuresMc.afterOpen). A plan whose holder is at the age when it starts runs as before.
  */
-export const ENGINE_VERSION = '6.46.0';
+export const ENGINE_VERSION = '6.47.0';

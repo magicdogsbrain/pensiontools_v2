@@ -14,7 +14,7 @@ const BACK = [
   [/You can record this month's pot on the Saving tab, and it is set against the path then\./g, 'Record this month\'s pot on the Saving tab to compare.'],
   [/You can add your ISA to the monthly record on the Saving tab, and the pot is set against the path then\./g, 'Add your ISA to the monthly record on the Saving tab to compare.'],
   // the Review's line on what its income step counts, which was not said (tests/reviewStepAll.test.js holds it)
-  [/ The income step counts all your income together: your pension with the State Pension and any other income\. History and Monthly Entry say the month from your pension alone\./g, '']
+  [/ The income step counts all your income together: your pension with the State Pension and any other income\. History and (?:Monthly Entry|This period) say the month from your pension alone\./g, '']
 ];
 
 export function toldAsBefore(value) {

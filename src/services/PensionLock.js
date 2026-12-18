@@ -85,6 +85,16 @@ export function closedMonthsIn(lock, y, monthsOf = 12) {
   return Math.max(0, K - (12 - m));
 }
 
+/**
+ * (7.39.0) A stored plan document's lock written before the clock in months (it holds no month, `opensOn`) that keeps the
+ * pension closed until a later tax year than the lock read today opens in: true. The one test of "written under the earlier
+ * rule" (the Review's sentence, Review.docEarlierOf; the release note's line for such a plan).
+ */
+export function lockWrittenEarlier(docLock, lockNow) {
+  if (!docLock || docLock.opensOn || !Number.isFinite(+docLock.opensTaxYear)) return false;
+  return !!(lockNow && lockNow.opensOn && 12 * +lockNow.opensTaxYear + +lockNow.opensMonth < 12 * +docLock.opensTaxYear);
+}
+
 /** The pension an engine config's run starts from: its pots (shares, bonds, cash and the diversifiers sleeve). */
 export function pensionPotOf(cfg) {
   const c = cfg || {};

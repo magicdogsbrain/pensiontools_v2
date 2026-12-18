@@ -389,24 +389,24 @@
               "count": 1
             },
             "runOutAge": 63,
-            "weighted": 0.048094166840426666,
+            "weighted": 0.047798838691785916,
             "levels": {
               "careful": {
                 "monthly": 1480,
                 "yearly": 17760,
-                "weighted": 0.9538563157999889,
-                "fixedAge": 0.908
+                "weighted": 0.953302248744294,
+                "fixedAge": 0.907
               },
               "balanced": {
                 "monthly": 1570,
                 "yearly": 18840,
-                "weighted": 0.9048303447188809,
-                "fixedAge": 0.817
+                "weighted": 0.9037244375525042,
+                "fixedAge": 0.816
               },
               "bold": {
                 "monthly": 1820,
                 "yearly": 21840,
-                "weighted": 0.7043976356303319,
+                "weighted": 0.7021446577077731,
                 "fixedAge": 0.536
               }
             },

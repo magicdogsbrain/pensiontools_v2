@@ -219,7 +219,7 @@ test.describe('7.29.0: one answer from today\'s figures, on every page', () => {
     await plantPlan(page, plans);
     const before = JSON.stringify(plans);
     await openPlanner(page, 'test', ALEX_STOP.id);
-    const why = /^Before 57 your plan can’t take money from your pension, and your other savings run short: the tax years 2028\/29 to 2031\/32 are not paid in full, by £[\d,]+ a month on average\. Your plan first takes from your pension in October 2031\.$/;   // (7.39.0) the month
+    const why = /^Before 57 your plan can’t take money from your pension, and your other savings run short: the tax years 2028\/29 to 2031\/32 are not paid in full, by £[\d,]+ a month on average\. Your plan first takes from your pension in September 2031\.$/;   // (7.39.0) the month
     const R = await readReview(page);
     expect(R.all).toMatch(/your plan pays in full to 96 in none of [\d,]+ futures, as none pays the years before your pension opens in full\./);
     expect(R.all).not.toMatch(/your money lasts|This year the plan pays £[\d,]+ a month after tax\.\s*Before 57/);

@@ -20,6 +20,7 @@
  */
 import { historyAscending, planStage, whereAmIFor, potsAsRecordedFor } from './PlanReading.js';
 import { deriveTiming, taxYearLabel, taxYearStartOf, earlyPensionDrawOf } from './PlanTiming.js';
+import { pensionLockOf } from './PensionLock.js';
 import { potEntriesOf, potMoveOf, betweenOf, pricesBetween, comingUpOf, recordMonthsOf } from './WhatsChanged.js';
 import { DECISION_ASSUMED_CPI } from './InflationModel.js';
 import { rotationRuleOf, testedNotPriced } from './PlanDocument.js';
@@ -525,6 +526,21 @@ export function levelSearch(points, need, { lo = LEVEL_LO, hi = LEVEL_HI, tol = 
 }
 
 /** Everything that needs no run. `saver`: the saver's monthly pay-in reading (saving.js saverVerdictOf().now), when there is one. */
+/**
+ * (7.39.0, round 3) A locked plan whose document was written before the one clock in months (its pension lock holds no month,
+ * `opensOn`) and holds the pension closed until a later tax year than the month the plan takes from it today: { opensTaxYear,
+ * docTaxYear, words }. Null otherwise. Stored documents are never rewritten: locking again writes a new one.
+ */
+export function docEarlierOf(plan, settings, timing, now) {
+  const doc = plan && plan.planDocument;
+  const DL = doc && doc.strategy && doc.strategy.p && doc.strategy.p.pensionLock;
+  if (!DL || DL.opensOn || !Number.isFinite(+DL.opensTaxYear) || !timing) return null;
+  const L = pensionLockOf(settings, { now, fromTaxYear: +timing.firstTaxYear });
+  if (!L || !L.opensOn || 12 * +L.opensTaxYear + +L.opensMonth >= 12 * +DL.opensTaxYear) return null;
+  return { opensTaxYear: +L.opensTaxYear, docTaxYear: +DL.opensTaxYear, words: docEarlierWords(+DL.opensTaxYear) };
+}
+export const docEarlierWords = (docTaxYear) => 'Your plan document was written when a plan took from the pension only from the start of the tax year after the birthday, so it sets out nothing from your pension before April ' + docTaxYear + '. You can lock the plan again to bring the document up to date.';
+
 export function reviewBaseOf(plan, ctx, { settings = null, saver = null, strategyName = null } = {}) {
   const now = ctx.now;
   const today = dayKeyOf(now);
@@ -554,6 +570,9 @@ export function reviewBaseOf(plan, ctx, { settings = null, saver = null, strateg
       if (rd && !rd.pathMissing && rd.band) saverPath = { band: rd.band, expected: rd.expected, low: rd.low, high: rd.high, actual: rd.actual, compared: rd.compared, source: pd.source };
     }
   }
+  // (7.39.0, round 3) a plan locked before the one clock in months: its document holds the pension closed to the start of a later
+  // tax year than the month the plan takes from it now (the month of the birthday): said once, with what brings it up to date
+  const docEarlier = locked ? safe(() => docEarlierOf(plan, s, timing, now), null) : null;
   const dismissed = safe(() => dismissedOf(plan), {});
   const comingUp = comingUpOf(comingUpItemsOf(plan, ctx, { settings: s, timing, steps, sp, ageNow, phase }), { today, dismissed }).map((it) => ({ ...it, ...comingUpWordsOf(it) }));
   return {
@@ -577,6 +596,7 @@ export function reviewBaseOf(plan, ctx, { settings = null, saver = null, strateg
     taxFree: taxFreeOf(history),
     changed: phase === 'saving' ? { saver: saverChangedOf(plan, { monthly: saver && num(saver.total) }), record: null, lock: null, plan: [] } : changedOf(plan, ctx, { history, settings: s }),
     comingUp,
+    ...(docEarlier ? { docEarlier } : {}),
     facts: factsOfReview(plan, { now, settings: s, locked }),   // a fact put right under the lock, and the notice (FactReview.js)
     sp: sp && sp.kind !== 'none' ? { kind: sp.kind, year: num(sp.year), startWords: sp.startWords, startAge: num(sp.startAge), assumed: !!sp.assumed,
       // (F1c) with no date saved: where its age comes from, the day it is counted from, and an age typed lower than the law's

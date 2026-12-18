@@ -173,13 +173,14 @@ describe('the plan document and History', () => {
     expect(closed.some((x) => x.closedUnpaid >= 1)).toBe(true);
     const first = L.fromTaxYear;
     // the years closed throughout have no month from the pension; the year it opens in (Alex is 57 on 10 September 2031, so it
-    // pays from October) has the month it pays from October: what the row pays from the pension over its six open months
+    // pays from September, the month of the birthday) has the month it pays from then: what the row pays from the pension over
+    // its seven open months
     const part = closed.find((x) => x.closedPart);
     expect(part.taxYear).toBe('2031/32');
-    expect(L.months[L.years - 1]).toBe(6);
+    expect(L.months[L.years - 1]).toBe(5);
     for (let k = 0; k < L.years - 1; k++) expect(planMonthOfYear(plan, first + k, { now: ALEX_STOP_OPEN }), String(first + k)).toBeNull();
     const M = planMonthOfYear(plan, first + L.years - 1, { now: ALEX_STOP_OPEN });
-    expect(Math.round(M.monthly * 6 / M.prices)).toBe(part.market + part.contract);   // (in that year’s money: its prices)
+    expect(Math.round(M.monthly * 7 / M.prices)).toBe(part.market + part.contract);   // (in that year’s money: its prices)
     expect(part.market + part.contract + part.closedPaid + part.closedUnpaid).toBe(part.gross);
     expect(planMonthOfYear(plan, first + L.years, { now: ALEX_STOP_OPEN })).not.toBeNull();
   }, 120000);

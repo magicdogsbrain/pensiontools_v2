@@ -23,7 +23,7 @@ import { DEFAULT_CHARGES_PCT, isChargesPct } from './Charges.js';
 import { DEFAULT_ISA_GROWTH, isIsaGrowth } from './IsaGrowth.js';
 import { simpleHash } from '../utils/MathUtils.js';
 import { generateDrawdownSchedule } from './DrawdownService.js';
-import { pensionLockOf } from './PensionLock.js';
+import { pensionLockOf, closedMonthsIn } from './PensionLock.js';
 import { withSpDay } from './StatePensionStart.js';
 import { generateGlidepathSchedule } from './GlidepathService.js';
 import { ENGINE_VERSION } from '../strategies/version.js';
@@ -348,8 +348,11 @@ export function planOfRecordFor(s, now, { stress = null, partYear = null } = {})
   const assumedCpi = PLAN_OF_RECORD_CPI;
   const lived = +s.firstTaxYear > 0 ? Math.max(0, planYearOf(now, +s.firstTaxYear)) : 0;
   const run = settingsAsSeenFromToday(spDayOfRecord(s, stress, now), lived);
-  const closed = closedYearsOfRecord(s, stress, now);
-  const schedOf = (y) => (y < closed ? 0 : Array.isArray(s.targetSchedule) && s.targetSchedule.length ? (+s.targetSchedule[Math.min(y, s.targetSchedule.length - 1)] || 0) : (+s.baseSalary || 0));
+  // (7.39.0, one clock in months) the closed months from year 0's April: a year closed throughout draws nothing from the
+  // pension, the year it opens in draws its open months' share (a lived row here; the run's rows in the schedule, below)
+  const closedMonths = closedMonthsOfRecord(s, stress, now);
+  const closedLock = closedMonths > 0 ? { closedMonths } : null;
+  const schedOf = (y) => (1 - closedMonthsIn(closedLock, y) / 12) * (Array.isArray(s.targetSchedule) && s.targetSchedule.length ? (+s.targetSchedule[Math.min(y, s.targetSchedule.length - 1)] || 0) : (+s.baseSalary || 0));
   const livedRows = Array.from({ length: lived }, (_, y) => ({ year: y, lived: true, sippDraw: Math.round(schedOf(y)) }));
   return {
     savedAt: now.toISOString(),
@@ -362,7 +365,7 @@ export function planOfRecordFor(s, now, { stress = null, partYear = null } = {})
     // No fund and platform charges on the yardstick (6.19.0, D6): it is built from the Decision settings, frozen at lock,
     // and "plan vs actual" reads it as it was — so 0 explicitly, whatever the settings carry.
     // the run's first year for the months it has (partYear, above): its row says how many (`months`)
-    drawdown: [...livedRows, ...generateDrawdownSchedule({ ...run, taxMode: s.taxMode || 'frozen', pa: s.pa || 12570, brl: s.brl || 50270, hrl: s.hrl || 125140 }, run.duration || 35, assumedCpi, undefined, { chargesPct: 0, ...(closed > 0 ? { closedYears: Math.max(0, closed - lived) } : {}), ...(partYear ? { partYear } : {}) })
+    drawdown: [...livedRows, ...generateDrawdownSchedule({ ...run, taxMode: s.taxMode || 'frozen', pa: s.pa || 12570, brl: s.brl || 50270, hrl: s.hrl || 125140 }, run.duration || 35, assumedCpi, undefined, { chargesPct: 0, ...(closedMonths > 12 * lived ? { closedMonths: closedMonths - 12 * lived } : {}), ...(partYear ? { partYear } : {}) })
       .map((r) => ({ year: r.year + lived, ...(r.months ? { months: r.months } : {}), sippDraw: Math.round(r.sippDraw), tax: Math.round(r.tax), isaDraw: Math.round(r.isaDraw), isaBalance: Math.round(r.isaBalance), spendable: Math.round(r.spendable) }))],
     // The pots' floors start from the pots the settings hold, which are those of the plan year the plan was locked in: the
     // years lived before it carry no floor (their pots were never entered), as the Decision tool reads them (legacyDecision
@@ -373,15 +376,16 @@ export function planOfRecordFor(s, now, { stress = null, partYear = null } = {})
 }
 
 /**
- * The plan years from year 0 (the Decision settings' first tax year, else the Stress plan's own) in which the plan's
- * holder cannot yet take money from the pension (PensionLock.pensionLockOf on the Stress settings). 0 without them.
+ * The months from year 0's April (the Decision settings' first tax year, else the Stress plan's own) in which the plan's
+ * holder cannot yet take money from the pension (PensionLock.pensionLockOf on the Stress settings; 7.39.0, one clock in
+ * months: until then whole tax years). 0 without them.
  */
-function closedYearsOfRecord(s, stress, now) {
+function closedMonthsOfRecord(s, stress, now) {
   if (!stress || typeof stress !== 'object') return 0;
   try {
     const from = +s.firstTaxYear > 0 ? +s.firstTaxYear : deriveTiming(stress, now).firstTaxYear;
     const lock = pensionLockOf(stress, { now, fromTaxYear: from });
-    return lock ? lock.years : 0;
+    return lock ? lock.closedMonths : 0;
   } catch { return 0; }
 }
 

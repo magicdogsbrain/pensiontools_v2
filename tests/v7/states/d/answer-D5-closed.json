@@ -149,27 +149,27 @@
         "left": {
           "age": 98,
           "typical": 0,
-          "best": 390608
+          "best": 369130
         },
         "level": "balanced",
         "levels": {
           "careful": {
-            "monthly": 1220,
-            "yearly": 14640,
-            "weighted": 0.983603652426973,
-            "fixedAge": 0.976
+            "monthly": 1250,
+            "yearly": 15000,
+            "weighted": 0.9757736056670546,
+            "fixedAge": 0.964
           },
           "balanced": {
-            "monthly": 1220,
-            "yearly": 14640,
-            "weighted": 0.983603652426973,
-            "fixedAge": 0.976
+            "monthly": 1250,
+            "yearly": 15000,
+            "weighted": 0.9757736056670546,
+            "fixedAge": 0.964
           },
           "bold": {
-            "monthly": 1220,
-            "yearly": 14640,
-            "weighted": 0.983603652426973,
-            "fixedAge": 0.976
+            "monthly": 1250,
+            "yearly": 15000,
+            "weighted": 0.9757736056670546,
+            "fixedAge": 0.964
           }
         },
         "chance": {
@@ -183,7 +183,7 @@
         },
         "headroom": {
           "kind": "less",
-          "perMonth": 580
+          "perMonth": 550
         },
         "guaranteed": {
           "monthlyAfterTax": 1045.63
@@ -422,7 +422,7 @@
             "field": null,
             "source": "rule",
             "value": 57,
-            "text": "You can take money from your pension from 57. This plan takes it from October 2030, the first month you start at 57 or over; until then your ISA and savings pay.",
+            "text": "You can take money from your pension from 57. This plan takes it from September 2030, the month you reach 57; until then your ISA and savings pay.",
             "parts": [
               "You can take money from your pension from ",
               {
@@ -433,14 +433,13 @@
               " ",
               "This plan takes it from ",
               {
-                "fixed": "October 2030"
+                "fixed": "September 2030"
               },
-              ", the first month you start at ",
+              ", the month you reach ",
               {
                 "key": "pensionOpens.you",
                 "kind": "age"
               },
-              " or over",
               "; until then your ISA and savings pay."
             ]
           },
@@ -595,7 +594,7 @@
           {
             "id": "pension-closed",
             "severity": "important",
-            "text": "You can take money from your pension from 57. This plan takes it from October 2030, the first month you start at 57 or over; until then your ISA and savings pay.",
+            "text": "You can take money from your pension from 57. This plan takes it from September 2030, the month you reach 57; until then your ISA and savings pay.",
             "parts": [
               "You can take money from your pension from ",
               {
@@ -606,21 +605,20 @@
               " ",
               "This plan takes it from ",
               {
-                "fixed": "October 2030"
+                "fixed": "September 2030"
               },
-              ", the first month you start at ",
+              ", the month you reach ",
               {
                 "key": "pensionOpens.you",
                 "kind": "age"
               },
-              " or over",
               "; until then your ISA and savings pay."
             ]
           },
           {
             "id": "d-savings-run-short",
             "severity": "important",
-            "text": "In a bad case (the worst 1 in 10) your savings run out at age 56, before this plan takes from your pension, in October 2030.",
+            "text": "In a bad case (the worst 1 in 10) your savings run out at age 56, before this plan takes from your pension, in September 2030.",
             "parts": [
               "In a bad case (the worst ",
               {
@@ -640,7 +638,7 @@
               ", before ",
               "this plan takes from your pension, in ",
               {
-                "fixed": "October 2030"
+                "fixed": "September 2030"
               },
               "."
             ]
@@ -755,7 +753,7 @@
           },
           "headroom": {
             "id": "d.less",
-            "text": "At Balanced, about £1,220 a month lasts as long as you do more than 19 times in 20. That is £580 a month less than you spend now.",
+            "text": "At Balanced, about £1,250 a month lasts as long as you do more than 19 times in 20. That is £550 a month less than you spend now.",
             "parts": [
               "At ",
               "Balanced",
@@ -787,7 +785,7 @@
           },
           "levels": {
             "id": "d.levels",
-            "text": "At Careful, about £1,220 a month. At Bold, about £1,220 a month.",
+            "text": "At Careful, about £1,250 a month. At Bold, about £1,250 a month.",
             "parts": [
               "At Careful, about ",
               {
@@ -805,7 +803,7 @@
           "madeOf": [
             {
               "id": "d.madeOf.locked",
-              "text": "From 53 until 57: £1,800 a month, all from your savings. You can take money from your pension from 57. This plan takes it from October 2030, the first month you start at 57 or over.",
+              "text": "From 53 until 57: £1,800 a month, all from your savings. You can take money from your pension from 57. This plan takes it from September 2030, the month you reach 57.",
               "parts": [
                 "From ",
                 {
@@ -832,14 +830,13 @@
                 " ",
                 "This plan takes it from ",
                 {
-                  "fixed": "October 2030"
+                  "fixed": "September 2030"
                 },
-                ", the first month you start at ",
+                ", the month you reach ",
                 {
                   "key": "pensionOpens.you",
                   "kind": "age"
                 },
-                " or over",
                 "."
               ]
             },
@@ -998,7 +995,7 @@
           },
           "headroomFixed": {
             "id": "d.more.fixed",
-            "text": "At £1,220 a month: if you live to 98, the money lasts that long in more than 19 of 20 futures we tried.",
+            "text": "At £1,250 a month: if you live to 98, the money lasts that long in 19 of 20 futures we tried.",
             "parts": [
               "At ",
               {
@@ -1010,7 +1007,7 @@
               {
                 "fixed": "98"
               },
-              ", the money lasts that long in more than ",
+              ", the money lasts that long in ",
               {
                 "fixed": "19"
               },

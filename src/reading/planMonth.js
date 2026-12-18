@@ -91,7 +91,12 @@ export function planMonthOfYear(plan, taxYear, { now = null, runP = null, planOf
   const Y = Math.round(+taxYear);
   // a way that draws its pots by its own rules (Pots & Valves, Buckets in order, the floor ways) shares each year between the
   // pension and the ISA as its run goes: what it takes from the pension is its plan document's row for the year, as before
-  if (!LADDER_WAYS.includes(wayOf(plan))) return documentMonthOf(plan, Y);
+  if (!LADDER_WAYS.includes(wayOf(plan))) return documentMonthOf(plan, Y, { now, planOf });
+  return runMonthOf(plan, Y, { now, runP, planOf });
+}
+
+/** The plan's month for tax year Y from the one test's own run today (the ladder ways' reader, and see documentMonthOf). */
+function runMonthOf(plan, Y, { now = null, runP = null, planOf = null } = {}) {
   const R = runP ? yearsOfP(runP) : runOf(plan, now || todayOf(), planOf);
   const y = R ? R.years.find((x) => x && +x.Y === Y) : null;
   if (!y || !(num(y.need) > 0)) return null;
@@ -213,7 +218,7 @@ function openMonthsOf(p, Y, months) {
   return Math.max(0, months - Math.max(0, +L.months[i] || 0));
 }
 
-function documentMonthOf(plan, Y) {
+function documentMonthOf(plan, Y, { now = null, planOf = null } = {}) {
   if (!isLocked(plan) || !isObj(plan.planDocument)) return null;
   const doc = plan.planDocument;
   const prices = pricesForTaxYear(plan, Y);
@@ -234,8 +239,19 @@ function documentMonthOf(plan, Y) {
   const row = Array.isArray(doc.timeline) ? doc.timeline.find((r) => r && r.taxYear === label && !r.lived) : null;
   if (!row) return null;
   const year = num(row.market) + num(row.contract);
-  if (!(year > 0)) return null;
   const p = doc.strategy && doc.strategy.p;
+  if (!(year > 0)) {
+    // (7.39.0, round 3) a document written before the one clock in months closed the whole tax year the birthday falls in
+    // (its lock has no month: `opensOn`); the plan today takes from the pension from the month of the birthday. That year's
+    // month is the one test's own, over the months it pays, and says the document was written under the earlier rule
+    // (`writtenBefore`): never a month from the pension of nothing, without a word
+    const DL = p && p.pensionLock;
+    if (row.closedPaid != null && DL && !DL.opensOn && Number.isFinite(+DL.opensTaxYear) && +DL.opensTaxYear > Y) {
+      const M = runMonthOf(plan, Y, { now, planOf });
+      if (M && M.monthly > 0) return { ...M, writtenBefore: { opensTaxYear: +DL.opensTaxYear } };
+    }
+    return null;
+  }
   const k = num(row.y) - (p && num(p.yearOffset) > 0 ? num(p.yearOffset) : 0);
   const months = monthsOf(p, k);
   const S = rowSpInYear(plan, Y, row, prices);

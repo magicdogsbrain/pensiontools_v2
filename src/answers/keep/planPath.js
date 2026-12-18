@@ -301,7 +301,10 @@ function keptDrawOf(wp, person, b, cfg, from, exact = null) {
   const f = cfg.accessMethod === 'ufpls' ? RULES.taxFreeShare : 0;
   const { pa, brl, hrl } = cfg;
   const stored = Array.isArray(cfg.targetSchedule) && cfg.targetSchedule[from] != null ? cfg.targetSchedule[from] : cfg.baseSalary;
-  const target = isNum(exact) && stored === Math.round(exact) ? exact : stored;
+  // (7.39.0) the exact figure is the keep's when the keep's whole pounds hold it: within half a pound either side, the half
+  // included (Math.round sends £x.50 up, while the keep may have stored it as £x from a net a fraction of a penny lower: a joined
+  // couple's take-home then fell 3p short of the spending)
+  const target = isNum(exact) && Math.abs(stored - exact) <= 0.5 + 1e-9 ? exact : stored;
   const pd = planDrawdown({ targetGross: target, fixedIncome: b.gross, pa, brl, hrl, isaBalance: person.isa > 0 ? 1e15 : 0,
     strategy: cfg.isaDrawdownStrategy, yearsUntilSp: isNum(cfg.spStartYear) ? Math.max(0, cfg.spStartYear - from) : 0, taxFreeFraction: f });
   const closed = person.kind === 'pension' && b.locked;

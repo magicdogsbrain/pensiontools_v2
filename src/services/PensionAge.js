@@ -48,7 +48,8 @@ export function accessAgeFromAgeBeforeChange(ageThen) {
  * earlyPensionDrawWords, PensionLock.closedYearsWords, the month's alert, the V7 home and Does it last?) and the answers (D's warning, assumption and closed stretch, as parts) read it.
  * Pieces: strings, { age } for the access age and { date } for the month the plan first takes from the pension.
  *   law        "You can take money from your pension from 57."
- *   plan       "This plan takes it from April 2031, the first tax year you start at 57 or over"
+ *   plan       "This plan takes it from October 2030, the month you reach 57" (7.39.0; a document stored before then:
+ *              "This plan takes it from April 2031, the first tax year you start at 57 or over")
  *   meanwhile  "; until then your ISA and savings pay."
  *   (a partner's, `o.who` 'partner': "Your partner can take money from their pension from 57. Their plan takes it from April
  *   2034, the first tax year they start at 57 or over; until then the rest of the money pays.")
@@ -61,21 +62,22 @@ export function pensionOpensPieces(o) {
   // first tax year that started with the person at the age, said as it was
   const byMonth = !!(o.opensOn && Number.isFinite(+o.opensOn.year) && Number.isFinite(+o.opensOn.month));
   const date = byMonth ? MONTHS[+o.opensOn.month] + ' ' + o.opensOn.year : 'April ' + o.opensTaxYear;
-  const first = byMonth ? 'month' : 'tax year';
   const age = { age: o.accessAge };
+  // by the month: the month the birthday at the age falls in ("the month you reach 57"); a stored tax year: as it was said
+  const which = (who) => (byMonth ? [', the month ' + who + ' reach ', age] : [', the first tax year ' + who + ' start at ', age, ' or over']);
   // a partner's pension in a couple's plans (o.who 'partner': their own kept plan's first open year), said of them
   if (o.who === 'partner') {
     return {
       date,
       law: ['Your partner can take money from their pension from ', age, '.'],
-      plan: ['Their plan takes it from ', { date }, ', the first ' + first + ' they start at ', age, ' or over'],
+      plan: ['Their plan takes it from ', { date }, ...which('they')],
       meanwhile: ['; until then the rest of the money pays.']
     };
   }
   return {
     date,
     law: ['You can take money from your pension from ', age, '.'],
-    plan: ['This plan takes it from ', { date }, ', the first ' + first + ' you start at ', age, ' or over'],
+    plan: ['This plan takes it from ', { date }, ...which('you')],
     meanwhile: ['; until then your ISA and savings pay.']
   };
 }

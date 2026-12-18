@@ -95,13 +95,13 @@ describe('what a stretch is made of is the kept plan\'s own draw', () => {
 describe('a pension still closed is said as the kept plan takes it (the lead\'s rulings G and H)', () => {
   // Jo (made up), 53 on 30 September 2026 (the plan counts the birthday as that day), £250,000 in a pension, £60,000 of
   // savings, spends £1,500 a month. The law: the pension can be touched from 57 (Jo is 55 after 6 April 2028). Jo is 57 on
-  // 30 September 2030, so the kept plan takes from the pension from October 2030, the first month that starts with Jo 57
+  // 30 September 2030, so the kept plan takes from the pension from September 2030, the month Jo reaches 57
   // (7.39.0: one clock in months; until then it waited for the first tax year that STARTS with Jo 57, April 2031). The phases:
-  // 53 until 57 from savings only; the year at 57 pays its months from October from the pension. Both facts in one sentence,
+  // 53 until 57 from savings only; the year at 57 pays its months from September from the pension. Both facts in one sentence,
   // from one builder (PensionAge.pensionOpensSentence), in the warning, the assumption and the closed stretch.
   // The kept plan runs 45 years (53 + 45 = 98, short of the end age 100): "We can only test 45 years ahead".
-  const SAID = 'You can take money from your pension from 57. This plan takes it from October 2030, the first month you start at 57 or over';
-  it('Jo at £1,500: the warning, the assumption and the closed stretch say the law\'s age and the plan\'s October 2030', () => {
+  const SAID = 'You can take money from your pension from 57. This plan takes it from September 2030, the month you reach 57';
+  it('Jo at £1,500: the warning, the assumption and the closed stretch say the law\'s age and the plan\'s September 2030', () => {
     const d = answerD({ you: { age: 53, pot: 250000, taxFreeTaken: 'no' }, savings: 60000, spend: { kind: 'amount', amount: 1500 } }, ENV);
     const closed = d.phases.filter((ph) => ph.pensionOpen === false);
     expect(closed[closed.length - 1].toAge).toBe(57);

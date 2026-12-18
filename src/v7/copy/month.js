@@ -135,7 +135,9 @@ export const MONTH = {
       exhausted: 'Your income so far this tax year is already above the 20% band ({brl}), so pension income this year is taxed at 40% or more.',
       short: 'That is {shortfall} short of the {need} needed.',
       /** a tax year the pension cannot be touched (7.4.1): the whole of it comes from the ISAs and other savings */
-      closed: 'Before {age} your plan can’t take money from your pension, so this tax year’s {income} before tax comes from your ISAs and other savings: {need} for the {n} payments to come. Money from them is not taxed.'
+      closed: 'Before {age} your plan can’t take money from your pension, so this tax year’s {income} before tax comes from your ISAs and other savings: {need} for the {n} payments to come. Money from them is not taxed.',
+      /** (7.39.0) the year the pension opens in: the months before the opening month come from the ISAs and other savings */
+      opens: '{words} Of the top-up, {need} pays the {n} months before then, from your ISAs or savings; nothing is taken from the pension in them.'
     },
     bank: { title: 'What reaches your bank each month', from: 'From', before: 'Before tax', tax: 'Tax', after: 'After tax', pension: 'Pension', other: 'Other income', statePension: 'State Pension', isa: 'ISAs or savings (no tax)', total: 'Total', line: '{after} a month reaches your bank.' },
     efficient: 'Pension income kept within the 20% band; ISAs or savings top it up.',

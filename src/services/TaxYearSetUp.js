@@ -15,7 +15,7 @@ import { planDrawdown } from './DrawdownStrategy.js';
 import { taxFreeFractionOf } from './FlexibleAccess.js';
 import { TAX_DEFAULTS } from '../constants.js';
 import { spendingDeclineRateForYear, spendingSmileFactor } from './SpendingModel.js';
-import { decisionAnchorYear, yearOfTaxKey, taxYearKey, taxYearLabel } from './PlanTiming.js';
+import { decisionAnchorYear, yearOfTaxKey, taxYearKey, taxYearLabel, pensionOpensSentence } from './PlanTiming.js';
 import { pensionLockOf, closedYearsWords } from './PensionLock.js';
 import { scheduleFromSteps } from './IncomeSchedule.js';
 
@@ -65,7 +65,8 @@ export function calculateIsaNeeded(params) {
     statePension = 0,     // Annual state pension
     remainingMonths,      // Months remaining in tax year
     grossIncomeToDate = 0, // Income already received before starting pension
-    pensionClosed = false // the pension cannot be touched this tax year (7.4.1): the savings pay the whole of it
+    pensionClosed = false, // the pension cannot be touched this tax year (7.4.1): the savings pay the whole of it
+    closedMonths = 0      // (7.39.0) of the remaining months, those before the pension opens (the year it opens in)
   } = params;
 
   // Tax on a gross income: the ONE sum in TaxCalculator (6.16.0). The copy that lived here stopped at
@@ -83,6 +84,20 @@ export function calculateIsaNeeded(params) {
       canBeTaxEfficient: true, targetAchievableAtBrl: false, pensionClosed: true,
       reason: 'The pension cannot be touched this tax year: the ISA and other savings pay it'
     };
+  }
+
+  // (7.39.0, one clock in months) the year the pension opens in: its months before the opening month are paid as a closed
+  // year is (the savings pay all the income leaves in the hand on top of the other income), its months from it as any open
+  // year (the top-up that keeps the pension within the band, for those months)
+  const cm = Math.round(+closedMonths || 0);
+  if (cm > 0 && cm < remainingMonths) {
+    // the same inputs (the bands, hrl among them, carried as given), for the open months only
+    const openMonths = { ...params, closedMonths: 0, remainingMonths: remainingMonths - cm };
+    const open = calculateIsaNeeded(openMonths);
+    const fixed = (other || 0) + (statePension || 0);
+    const closedAnnual = Math.max(0, (targetAnnualGross - calcTax(targetAnnualGross)) - (fixed - calcTax(fixed)));
+    const closedNeed = (closedAnnual / 12) * cm;
+    return { ...open, isaNeeded: (open.isaNeeded || 0) + closedNeed, beforeOpening: { months: cm, isaNeeded: closedNeed } };
   }
 
   // Remaining BRL headroom after income-to-date
@@ -316,13 +331,20 @@ export function wizardDataFrom(selectedMonth, { settings, stressSettings = null,
 
   // The pension cannot be touched in this tax year (7.4.1, services/PensionLock.js; read from the plan's Stress settings, which
   // hold the age): the year is set up with nothing from the pension, and its income comes from the other savings.
-  let pensionClosed = null;
+  let pensionClosed = null, pensionOpens = null;
   try {
     const lock = stressSettings ? pensionLockOf(stressSettings, { now, fromTaxYear: yearOfTaxKey(taxYear, nearY) }) : null;
     // (7.39.0, one clock in months) a tax year closed throughout; the year the pension opens in is set up as any other, its
     // months before the opening month closed by the month's own engine (legacyDecision)
     if (lock && lock.fullYears > 0) pensionClosed = { accessAge: lock.accessAge, opensTaxYear: lock.opensTaxYear, ...(lock.opensOn ? { opensOn: lock.opensOn } : {}), words: closedYearsWords({ accessAge: lock.accessAge, opensTaxYear: lock.opensTaxYear, opensOn: lock.opensOn }) };
-  } catch { pensionClosed = null; }
+    // (7.39.0) the year it opens in: the remaining months before the opening month are paid from the other savings, the months
+    // from it as any open month (calculateIsaNeeded, calculateMonthlyBreakdown: `closedMonths`); the words name the month
+    else if (lock && lock.closedMonths > 0) {
+      const startIdx = (Number(String(selectedMonth).split('-')[1]) + 8) % 12;   // April 0
+      const c = Math.max(0, Math.min(remainingMonths, lock.closedMonths - startIdx));
+      if (c > 0 && c < remainingMonths) pensionOpens = { accessAge: lock.accessAge, opensTaxYear: lock.opensTaxYear, opensOn: lock.opensOn, closedMonths: c, words: pensionOpensSentence({ accessAge: lock.accessAge, opensTaxYear: lock.opensTaxYear, opensOn: lock.opensOn }) };
+    }
+  } catch { pensionClosed = null; pensionOpens = null; }
 
   const suggestedSalary = scheduleSuggestedSalary ?? chainSuggestedSalary;
   const suggestionSource = scheduleSuggestedSalary != null ? 'budget-schedule' : 'chain';
@@ -376,7 +398,8 @@ export function wizardDataFrom(selectedMonth, { settings, stressSettings = null,
     // Existing config (if partially filled)
     existingConfig: existingConfig.yearSetupComplete ? existingConfig : null,
     // A year the pension cannot be touched (7.4.1): only then, so every other year's set-up is what it always was
-    ...(pensionClosed ? { pensionClosed } : {})
+    ...(pensionClosed ? { pensionClosed } : {}),
+    ...(pensionOpens ? { pensionOpens } : {})
   };
 }
 
@@ -534,6 +557,7 @@ export function calculateMonthlyBreakdown(params) {
     startYm = null,                   // 'YYYY-MM' this setup starts from
     isTaxEfficient = true,
     pensionClosed = false,            // the pension cannot be touched this tax year (7.4.1): nothing from it
+    closedMonths = 0,                 // (7.39.0) of the remaining months, those before the pension opens (the year it opens in)
     taxFreeFraction = 0               // the share of each pension payment that is tax-free (7.12.0, FlexibleAccess)
   } = params;
   const f = Math.max(0, Math.min(0.75, +taxFreeFraction || 0));
@@ -541,6 +565,31 @@ export function calculateMonthlyBreakdown(params) {
   // Tax on a gross income: the ONE sum in TaxCalculator (6.16.0). The copy that lived here stopped at
   // 40% — no 45% band and no loss of the allowance above £100,000.
   const calcTax = (gross) => calculateTax(gross, pa, brl, hrl);
+
+  // (7.39.0, one clock in months) the year the pension opens in: the months before the opening month take nothing from the
+  // pension, the savings pay what the income leaves in the hand on top of the other income (as a closed year); the months from
+  // it are worked as a set-up of their own (the figures below are theirs, the months the pension pays), the other income of
+  // the closed months counted as income already received this tax year, with its tax. `beforeOpening` says the closed months.
+  const cm = Math.round(+closedMonths || 0);
+  const mLeft = Math.max(1, Math.min(12, remainingMonths || 12));
+  if (!pensionClosed && cm > 0 && cm < mLeft) {
+    const fixedYear = (other || 0) + (statePension || 0);
+    const closedNeed = (Math.max(0, (targetSalary - calcTax(targetSalary)) - (fixedYear - calcTax(fixedYear))) / 12) * cm;
+    const closedIsa = Math.min(Math.max(0, isaSavingsAllocation || 0), closedNeed);
+    const spMonthly = statePension > 0 && statePensionMonthlyFull != null ? ((!spStartYm || !startYm || startYm >= spStartYm) ? statePensionMonthlyFull : 0) : statePension / 12;
+    const closedFixed = ((other || 0) / 12 + spMonthly) * cm;
+    const [yy, mm] = String(startYm || '').split('-').map(Number);
+    const openYm = yy && mm ? (() => { const d = new Date(yy, mm - 1 + cm, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); })() : startYm;
+    const before = mLeft < 12 ? (grossIncomeToDate || 0) : 0;
+    const known = mLeft < 12 && taxPaidToDate != null && taxPaidToDate !== '';
+    // the same inputs (the bands, hrl among them, carried as given), for the open months, with the closed months' income
+    // counted as income to date
+    const openMonths = { ...params, closedMonths: 0, remainingMonths: mLeft - cm, startYm: openYm,
+      isaSavingsAllocation: Math.max(0, (isaSavingsAllocation || 0) - closedIsa), grossIncomeToDate: before + closedFixed,
+      taxPaidToDate: known ? Math.max(0, +taxPaidToDate || 0) + Math.max(0, calcTax(before + closedFixed) - calcTax(before)) : null };
+    const open = calculateMonthlyBreakdown(openMonths);
+    return { ...open, beforeOpening: { months: cm, isa: closedIsa / cm, fixedGross: closedFixed / cm } };
+  }
 
   const monthlyOtherGross = other / 12;
   // The State Pension is a monthly PAYMENT from its start month — never the year's partial total spread
@@ -783,7 +832,8 @@ export function isaCalcFor(ctx, inputs) {
     startYm: ctx.selectedMonth,
     remainingMonths: ctx.remainingMonths,
     grossIncomeToDate: inputs.grossIncomeToDate,
-    pensionClosed: !!ctx.pensionClosed
+    pensionClosed: !!ctx.pensionClosed,
+    closedMonths: (ctx.pensionOpens && ctx.pensionOpens.closedMonths) || 0
   });
 }
 
@@ -828,7 +878,10 @@ export function noTopUpWords(isaCalc, inputs, months) {
  * the person holds no ISA or savings to take it from (`held`); else the need.
  */
 export function topUpStart(isaCalc, held = null) {
-  if (isaCalc.brlExhausted || isaCalc.targetAchievableAtBrl || noTopUpPot(held)) return 0;
+  if (noTopUpPot(held)) return 0;
+  // (7.39.0) the months before the pension opens are paid from the savings whatever the band does
+  const before = isaCalc.beforeOpening ? +isaCalc.beforeOpening.isaNeeded || 0 : 0;
+  if (isaCalc.brlExhausted || isaCalc.targetAchievableAtBrl) return Math.round(before);
   return Math.round(isaCalc.isaNeeded);
 }
 
@@ -841,16 +894,18 @@ export function topUpStart(isaCalc, held = null) {
 export function settleTopUp(inputs, isaCalc, choice = null, { held = null } = {}) {
   // a closed year (7.4.1): what is set aside from the savings is the year's income; there is no pension to choose between
   if (isaCalc.pensionClosed) return { isaSavingsAllocation: inputs.isaSavingsAllocation, isTaxEfficient: true, taxEfficiencyChoice: 'efficient', confirmedSalary: inputs.confirmedSalary };
+  // (7.39.0) the months before the pension opens are paid from the savings whatever is chosen for the months after
+  const before = isaCalc.beforeOpening ? Math.min(+inputs.isaSavingsAllocation || 0, +isaCalc.beforeOpening.isaNeeded || 0) : 0;
   const typed = isaCalc.brlExhausted ? 0 : (inputs.isaSavingsAllocation || 0);
   const validation = validateIsaInput(typed, isaCalc.isaNeeded || 0, !!isaCalc.brlExhausted);
-  const out = { isaSavingsAllocation: isaCalc.brlExhausted ? 0 : inputs.isaSavingsAllocation, isTaxEfficient: inputs.isTaxEfficient, taxEfficiencyChoice: inputs.taxEfficiencyChoice, confirmedSalary: inputs.confirmedSalary };
+  const out = { isaSavingsAllocation: isaCalc.brlExhausted ? before : inputs.isaSavingsAllocation, isTaxEfficient: inputs.isTaxEfficient, taxEfficiencyChoice: inputs.taxEfficiencyChoice, confirmedSalary: inputs.confirmedSalary };
   if (validation.sufficient && !validation.isBrlExhausted) return { ...out, isTaxEfficient: true, taxEfficiencyChoice: 'efficient' };
   if (!choice) return null;
   // (7.32.0) nothing to top up from (an ISA and savings of £0): the top-up is not one of the choices
   if (choice === 'increase' && noTopUpPot(held)) return null;
   if (choice === 'increase') return { ...out, taxEfficiencyChoice: choice, isaSavingsAllocation: isaCalc.isaNeeded, isTaxEfficient: true };
-  if (choice === 'reduced') return { ...out, taxEfficiencyChoice: choice, confirmedSalary: inputs.brl, isaSavingsAllocation: 0, isTaxEfficient: true };
-  if (choice === 'inefficient') return { ...out, taxEfficiencyChoice: choice, isaSavingsAllocation: 0, isTaxEfficient: false };
+  if (choice === 'reduced') return { ...out, taxEfficiencyChoice: choice, confirmedSalary: inputs.brl, isaSavingsAllocation: before, isTaxEfficient: true };
+  if (choice === 'inefficient') return { ...out, taxEfficiencyChoice: choice, isaSavingsAllocation: before, isTaxEfficient: false };
   return null;
 }
 
@@ -872,6 +927,7 @@ export function breakdownFor(ctx, inputs) {
     taxPaidToDate: inputs.taxPaidToDate,
     isTaxEfficient: inputs.isTaxEfficient,
     pensionClosed: !!ctx.pensionClosed,
+    closedMonths: (ctx.pensionOpens && ctx.pensionOpens.closedMonths) || 0,
     taxFreeFraction: ctx.taxFreeFraction || 0
   });
 }

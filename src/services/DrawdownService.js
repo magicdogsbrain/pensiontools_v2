@@ -17,7 +17,7 @@ import { spPlanYearsOf } from './StatePensionStart.js';
 import { spendingSmileFactor } from './SpendingModel.js';
 import { chargesPctOf, yearlyChargeFactor } from './Charges.js';
 import { isaTodayOrAtRetirement } from './PotsAtRetirement.js';
-import { pensionLockOf } from './PensionLock.js';
+import { pensionLockOf, closedMonthsIn } from './PensionLock.js';
 import { spIn } from './PaidYear.js';
 
 /**
@@ -33,6 +33,24 @@ function closedYear({ target, fixed, pa, brl, hrl, isaBalance, giaBalance = 0 })
   const giaDraw = Math.min(Math.max(0, giaBalance), want);
   const isaDraw = Math.min(Math.max(0, isaBalance), want - giaDraw);
   return { sippGross: 0, isaDraw, giaDraw, taxable: fixed, tax: calculateTax(fixed, pa, brl, hrl), net: netFixed + giaDraw + isaDraw, remainingIsa: Math.max(0, isaBalance) - isaDraw, remainingGia: Math.max(0, giaBalance) - giaDraw, taxFree: 0 };
+}
+
+/**
+ * The year the pension opens in (7.39.0, one clock in months): its closed months (`cShare` of twelve) are paid as a closed
+ * year is (closedYear: the taxable account, then the ISA, no pension), its open months (`share − cShare`) as an open year is
+ * (planDrawdown, from what the closed months left in the ISA). Each part is worked as a rate a year and then its share, as a
+ * part year is here and as the plan's need reader (PlanNeed) takes the same year, so the pension's pounds are taxed at the
+ * year's rate for the months they are taken in. The result is the year's pounds for its months (not a rate): the schedule
+ * reads it as it reads a part year's (`share` 1 when the year pays all twelve).
+ */
+function mixedYear({ target, fixed, pa, brl, hrl, isaBalance, giaBalance, share, cShare, strategy, yearsUntilSp, taxFreeFraction }) {
+  const oShare = share - cShare;
+  const c = closedYear({ target, fixed, pa, brl, hrl, isaBalance: Math.max(0, isaBalance) / cShare, giaBalance: Math.max(0, giaBalance) / cShare });
+  const isaAfter = Math.max(0, isaBalance) - c.isaDraw * cShare;
+  const o = planDrawdown({ targetGross: target, fixedIncome: fixed, pa, brl, hrl, isaBalance: isaAfter / oShare, strategy, yearsUntilSp, taxFreeFraction });
+  const sum = (k) => (+c[k] || 0) * cShare + (+o[k] || 0) * oShare;
+  return { sippGross: sum('sippGross'), isaDraw: sum('isaDraw'), giaDraw: (+c.giaDraw || 0) * cShare, taxable: sum('taxable'), tax: sum('tax'), net: sum('net'), taxFree: (+o.taxFree || 0) * oShare,
+    remainingIsa: isaAfter - (+o.isaDraw || 0) * oShare, remainingGia: Math.max(0, giaBalance) - (+c.giaDraw || 0) * cShare, inPounds: true };
 }
 
 /**
@@ -80,9 +98,16 @@ export function generateDrawdownSchedule(settings, duration, assumedInflation = 
 
   // The years the pension cannot yet be touched (7.4.1, services/PensionLock.js), from the plan's year 0: nothing is drawn
   // from it in them; the ISA pays what the year's target leaves in the hand after the other income, as far as it can.
-  let closedYears = 0;
-  if (opts && opts.closedYears != null) closedYears = Math.max(0, +opts.closedYears || 0);
-  else { try { const lock = pensionLockOf(settings, { now }); closedYears = lock ? lock.years : 0; } catch { closedYears = 0; } }
+  // (7.39.0, one clock in months) the closed months from year 0's April (the lock's own count, PensionLock.pensionLockOf): every
+  // year closed throughout pays as before; the year the pension opens in is a mixed year, its closed months' share of the
+  // target paid as a closed year is and its open months' share as an open year is (below). `closedYears` (a count of whole
+  // years, as callers before 7.39.0 passed it) is read as that many whole years of months.
+  let closedMonths = 0;
+  if (opts && opts.closedMonths != null) closedMonths = Math.max(0, Math.round(+opts.closedMonths || 0));
+  else if (opts && opts.closedYears != null) closedMonths = 12 * Math.max(0, +opts.closedYears || 0);
+  else { try { const lock = pensionLockOf(settings, { now }); closedMonths = lock ? lock.closedMonths : 0; } catch { closedMonths = 0; } }
+  const closedYears = Math.ceil(closedMonths / 12);
+  const closedLock = closedMonths > 0 ? { closedMonths } : null;
   // The taxable account pays those years first (the engines' order: SimulationEngine and the month draw it before the ISA);
   // it grows like the ISA here. Read only in the closed years: every other year, and every plan with none, is as before.
   let giaBalance = closedYears > 0 ? Math.max(0, +settings.taxableStart || 0) : 0;
@@ -146,15 +171,18 @@ export function generateDrawdownSchedule(settings, duration, assumedInflation = 
     const inUfplsPhase = !settings.ufplsYears || year < settings.ufplsYears;
     const taxFreeFraction = (settings.accessMethod === 'ufpls' && inUfplsPhase && lsaRemaining > 0) ? 0.25 : 0;
 
-    const rated = year < closedYears
-      ? closedYear({ target, fixed, pa, brl, hrl, isaBalance: isaBalance / share, giaBalance: giaBalance / share })
-      : planDrawdown({
-        targetGross: target, fixedIncome: fixed, pa, brl, hrl,
-        isaBalance: isaBalance / share, strategy: settings.isaDrawdownStrategy, yearsUntilSp,
-        taxFreeFraction
-      });
+    // the closed months of this year among those it pays (a part year 0 pays its last months), as a share of twelve
+    const cShare = year < closedYears ? closedMonthsIn(closedLock, year, Math.round(share * 12)) / 12 : 0;
+    const openYear = () => planDrawdown({
+      targetGross: target, fixedIncome: fixed, pa, brl, hrl,
+      isaBalance: isaBalance / share, strategy: settings.isaDrawdownStrategy, yearsUntilSp,
+      taxFreeFraction
+    });
+    const rated = cShare <= 0 ? openYear()
+      : cShare >= share - 1e-9 ? closedYear({ target, fixed, pa, brl, hrl, isaBalance: isaBalance / share, giaBalance: giaBalance / share })
+      : mixedYear({ target, fixed, pa, brl, hrl, isaBalance, giaBalance, share, cShare, strategy: settings.isaDrawdownStrategy, yearsUntilSp, taxFreeFraction });
     // the year's pounds: the rate a year for its months (a whole year: the rate itself, untouched)
-    const plan = share === 1 ? rated : (() => {
+    const plan = share === 1 || rated.inPounds ? rated : (() => {
       const o = {};
       for (const k of ['sippGross', 'isaDraw', 'giaDraw', 'taxable', 'tax', 'net', 'taxFree']) if (rated[k] != null) o[k] = rated[k] * share;
       o.remainingIsa = isaBalance - (o.isaDraw || 0);

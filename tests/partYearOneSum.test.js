@@ -175,27 +175,27 @@ describe('money paid before the pots pays the months a part year 0 has, net of t
     for (const draw of bought(q)) { expect(draw(1)).toBeCloseTo(0, 6); expect(draw(2)).toBeCloseTo(16000 - 1333.33, 1); }
   });
 
-  it('a pension still closed for part of year 0: the ISA pays its 3 closed months, 6,228.50 after tax, as Pots & Valves takes from it', () => {
+  it('a pension still closed for part of year 0: the ISA pays its 2 closed months, 4,152.33 after tax, as Pots & Valves takes from it', () => {
     // Pat (fictional), 53, birthday 6 January (the State Pension date's day), stops at 54 in November 2027; 55 on 6 January 2028,
-    // before 6 April 2028, so the pension can be taken from 55: the plan takes from it from February 2028, the first month that
-    // starts with Pat 55 (7.39.0: one clock in months; until then the whole of 2027/28 stayed closed). ISA £200,000; State
-    // Pension far off. Year 0 has 5 months (November to March): 3 closed (November to January), 2 open. The closed months:
-    // 28,000 × 3 ÷ 12 = 7,000 before tax. The ISA pays what the pension's pounds would have left after tax, the year's tax on
-    // the year's rate: 28,000 − 20% × (28,000 − 12,570) = 24,914 a year, × 3 ÷ 12 = 6,228.50.
+    // before 6 April 2028, so the pension can be taken from 55: the plan takes from it from January 2028, the month Pat reaches 55
+    // (7.39.0: one clock in months, the month the birthday falls in; until then the whole of 2027/28 stayed closed). ISA
+    // £200,000; State Pension far off. Year 0 has 5 months (November to March): 2 closed (November and December), 3 open. The
+    // closed months: 28,000 × 2 ÷ 12 = 4,666.67 before tax. The ISA pays what the pension's pounds would have left after tax,
+    // the year's tax on the year's rate: 28,000 − 20% × (28,000 − 12,570) = 24,914 a year, × 2 ÷ 12 = 4,152.33.
     const s = { ...jo, currentAge: 53, retireAge: 54, incomeSteps: [{ fromAge: 54, amount: 28000 }], spStartDate: '2040-01-06', isaBalance: 200000 };
     const q = planOf(s);
     expect(q.pensionLock.years).toBe(1);
-    expect(q.pensionLock.opensOn).toEqual({ year: 2028, month: 1 });
-    expect(q.pensionLock.months).toEqual([3]);
-    expect(q.pensionLock.paid[0]).toBeCloseTo(7000, 2);
+    expect(q.pensionLock.opensOn).toEqual({ year: 2028, month: 0 });
+    expect(q.pensionLock.months).toEqual([2]);
+    expect(q.pensionLock.paid[0]).toBeCloseTo(28000 * 2 / 12, 2);
     expect(q.pensionLock.unpaid[0]).toBeCloseTo(0, 6);
-    expect(q.isa).toBeCloseTo(200000 - 6228.5, 1);
-    expect(otherIn(q, 0)).toBeCloseTo(7000, 2);
+    expect(q.isa).toBeCloseTo(200000 - 24914 * 2 / 12, 1);
+    expect(otherIn(q, 0)).toBeCloseTo(28000 * 2 / 12, 2);
     const t = simulate({ ...q.pnvCfg, years: 30, trace: true, disableProtection: true }, flat, 1).trace;
-    expect(t.slice(0, 12).reduce((a, r) => a + (r.effectiveIsa || 0), 0)).toBeCloseTo(6228.5, 1);
-    // February and March are paid from the pension
-    expect(t[10].effectiveSipp).toBeGreaterThan(0);
-    expect(t[9].effectiveSipp).toBe(0);
+    expect(t.slice(0, 12).reduce((a, r) => a + (r.effectiveIsa || 0), 0)).toBeCloseTo(24914 * 2 / 12, 1);
+    // January to March are paid from the pension
+    expect(t[9].effectiveSipp).toBeGreaterThan(0);
+    expect(t[8].effectiveSipp).toBe(0);
   });
 });
 

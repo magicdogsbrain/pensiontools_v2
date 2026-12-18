@@ -797,19 +797,19 @@
           "careful": {
             "monthly": 2160,
             "yearly": 25920,
-            "weighted": 0.9530235084705054,
+            "weighted": 0.9522819329518825,
             "fixedAge": 0.9
           },
           "balanced": {
             "monthly": 2350,
             "yearly": 28200,
-            "weighted": 0.9032793972408399,
+            "weighted": 0.9020694963866844,
             "fixedAge": 0.8
           },
           "bold": {
             "monthly": 2960,
             "yearly": 35520,
-            "weighted": 0.7027468745596707,
+            "weighted": 0.7018827659077942,
             "fixedAge": 0.55
           }
         },

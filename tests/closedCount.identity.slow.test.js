@@ -66,16 +66,16 @@ const digestsOf = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k
  * nothing of his moves.
  */
 const CLOSED = 'a year before the pension opens that is not paid is a year that falls short, in every future: the count is none of the futures (it counted the way\'s own count, 51 of 60 on his draft), the share 0%, every future first falls short in 2028/29 (at 54), the years paid in full leave those years out, and real history counts every stretch short';
-const WHY_ONCE = 'the reason is said once, in one sentence: the tax years not paid, by how much a month on average, and the month the plan first takes from the pension (October 2031: one clock in months)';
+const WHY_ONCE = 'the reason is said once, in one sentence: the tax years not paid, by how much a month on average, and the month the plan first takes from the pension (September 2031: one clock in months)';
 const REVIEW = CLOSED + '; In short says "your plan pays in full … in none of 60 futures, as none pays the years before your pension opens in full"; the amounts at each level of sureness are not reached; ' + WHY_ONCE;
 const ALEX_STOP_MOVES = { stress: CLOSED, lead: CLOSED, fromHere: CLOSED + '; ' + WHY_ONCE, review: REVIEW, opening: WHY_ONCE };
-// (one clock in months) Alex is 57 on 10 September 2031: his plan takes from his pension from October 2031, the first month that
-// starts with him at 57, not April 2032 (the first tax year that started with him 57). With his ISA paying every month before
-// then, every future still pays in full; what moves is the month said, and what six months more drawn from the pension and six
-// fewer from the ISA leave: the middle left at the end £765,000 → £731,000 (1 in 10 £278,000 → £281,000, good run £2,735,000 →
-// £2,647,000), and the share of the plan's income the careful level allows 96.7% → 98.3%
-const OPENS_MONTH = 'the plan first takes from the pension in October 2031, the month after his 57th birthday, not April 2032: the sentence names the month';
-const PAID_MOVES = { opening: OPENS_MONTH, review: OPENS_MONTH + '; six months more from the pension and six fewer from the ISA: the left at the end and the careful level\'s share move', fromHere: 'the left at the end moves (six months more from the pension, six fewer from the ISA)' };
+// (one clock in months) Alex is 57 on 10 September 2031: his plan takes from his pension from September 2031, the month of his
+// birthday, not April 2032 (the first tax year that started with him 57). With his ISA paying every month before
+// then, every future still pays in full; what moves is the month said, and what seven months more drawn from the pension and seven
+// fewer from the ISA leave: the middle left at the end £765,000 → £726,000 (1 in 10 £278,000 → £281,000, good run £2,735,000 →
+// £2,632,000), and the share of the plan's income the careful level allows
+const OPENS_MONTH = 'the plan first takes from the pension in September 2031, the month of his 57th birthday, not April 2032: the sentence names the month';
+const PAID_MOVES = { opening: OPENS_MONTH, review: OPENS_MONTH + '; seven months more from the pension and seven fewer from the ISA: the left at the end and the careful level\'s share move', fromHere: 'the left at the end moves (seven months more from the pension, seven fewer from the ISA)' };
 export const MOVES = Object.freeze({
   'alex from the stop, every closed year paid': PAID_MOVES,
   'alex from the stop': ALEX_STOP_MOVES,

@@ -1062,7 +1062,9 @@ export function sectionsOf(rv) {
   push('held', heldTitleOf(rv), heldSection(rv));
   // (F1c) an age typed lower than the law's for the person's age: said once, plainly, under the line that shows it
   const spLower = rv.sp && rv.sp.lower ? '<p data-rv-sp-lower="1">' + esc(rv.sp.lower) + '</p>' : '';
-  push('life', 'Your life on one line', rv.timeline && rv.timeline.ok ? timelineHtml(rv.timeline, { id: 'rvlt', compact: true }) + spLower + timelineFactLink(rv) + go('transition', '', 'Each stretch, the years before your State Pension and your mix, on the Moving tab') : '');
+  // (7.39.0, round 3) a plan document written before the one clock in months: said once, here, beside the month the pension opens
+  const docEarlier = rv.docEarlier && rv.docEarlier.words ? '<p class="hint" data-rv-doc-earlier="1">' + esc(rv.docEarlier.words) + '</p>' : '';
+  push('life', 'Your life on one line', rv.timeline && rv.timeline.ok ? timelineHtml(rv.timeline, { id: 'rvlt', compact: true }) + docEarlier + spLower + timelineFactLink(rv) + go('transition', '', 'Each stretch, the years before your State Pension and your mix, on the Moving tab') : docEarlier);
   push('changed', 'What has changed', changedSection(rv));
   push('lasts', 'Will it last?', lastsSection(rv));
   push('take', 'What you can take out', takeSection(rv));

@@ -162,18 +162,18 @@ describe('the fixtures of answer-D.md 11.4 that this release covers', () => {
   it('D5 — 53, stopped, the pension closed until 57, savings paying meanwhile: the closed years said, never a wait', () => {
     const r = answerD(D5, ENV);
     expect(r.pensionOpens.you).toBe(57);
-    // the law's age (57) and the kept plan's first month from the pension (October 2030, worked below), both said, never one
+    // the law's age (57) and the kept plan's first month from the pension (September 2030, worked below), both said, never one
     // against the other
-    const SAID = 'You can take money from your pension from 57. This plan takes it from October 2030, the first month you start at 57 or over';
+    const SAID = 'You can take money from your pension from 57. This plan takes it from September 2030, the month you reach 57';
     expect(r.assumed.find((a) => a.id === 'pension-closed-until').text).toBe(SAID + '; until then your ISA and savings pay.');
     expect(r.warnings.find((w) => w.id === 'pension-closed').text).toBe(SAID + '; until then your ISA and savings pay.');
-    // what it is made of is the kept plan's (step P2): the plan takes from the pension from the first month that starts with
-    // them 57 — 57 on 30 September 2030, so October 2030 (7.39.0: one clock in months; it was the first tax year that starts
+    // what it is made of is the kept plan's (step P2): the plan takes from the pension from the month the birthday at 57 falls
+    // in — 57 on 30 September 2030, so September 2030 (7.39.0: one clock in months; it was the first tax year that starts
     // with them 57, 2031/32) — and its runs keep it closed until then, so the savings pay from 53 to 57, as the household's own
     // years say
     expect(r.phases[0]).toMatchObject({ fromAge: 53, toAge: 57, pensionOpen: false });
     expect(r.sentences.madeOf[0].id).toBe('d.madeOf.locked');
-    expect(r.sentences.madeOf[0].text).toMatch(/all from your savings\. You can take money from your pension from 57\. This plan takes it from October 2030, the first month you start at 57 or over\.$/);
+    expect(r.sentences.madeOf[0].text).toMatch(/all from your savings\. You can take money from your pension from 57\. This plan takes it from September 2030, the month you reach 57\.$/);
     expect(r.assumed.find((a) => a.id === 'd-tax-free-some')).toBeUndefined();
   });
   it('D7 — 66, thinking about work: £15,000 a year for 3 years; "some" of the tax-free part counted as taken', () => {

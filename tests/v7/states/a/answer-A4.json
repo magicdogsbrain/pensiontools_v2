@@ -759,7 +759,7 @@
               "toAge": 57,
               "extraMonthly": 80,
               "lastedFrom": 0.554,
-              "lastedTo": 0.629,
+              "lastedTo": 0.628,
               "runOutFrom": 81,
               "runOutTo": 84,
               "potExtra": 32010,
@@ -774,32 +774,32 @@
             "stopYear": "2033",
             "status": "final",
             "verdict": "no",
-            "lasted": 0.629,
+            "lasted": 0.628,
             "outOfTen": {
               "words": "in only 6 futures out of 10",
               "only": true,
               "count": 6
             },
             "runOutAge": 84,
-            "weighted": 0.8016896541947499,
+            "weighted": 0.8004355340497569,
             "levels": {
               "careful": {
                 "monthly": 1870,
                 "yearly": 22440,
-                "weighted": 0.9508193380460143,
+                "weighted": 0.9500526530314237,
                 "fixedAge": 0.889
               },
               "balanced": {
                 "monthly": 2000,
                 "yearly": 24000,
-                "weighted": 0.9039999503372237,
-                "fixedAge": 0.795
+                "weighted": 0.9032355656819419,
+                "fixedAge": 0.792
               },
               "bold": {
-                "monthly": 2380,
-                "yearly": 28560,
-                "weighted": 0.7001136697568,
-                "fixedAge": 0.501
+                "monthly": 2370,
+                "yearly": 28440,
+                "weighted": 0.7039394558425993,
+                "fixedAge": 0.504
               }
             },
             "spare": 0,

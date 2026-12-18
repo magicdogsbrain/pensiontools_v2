@@ -169,7 +169,7 @@ export function planNeedOf(settings, cfg, { startAge, now, maxYears = 45 } = {})
   // value, and so reads as other income in those years; what the ISA cannot pay is that year's income cut. Pots & Valves
   // and Buckets close the pension in their own engine (pnvCfg.pensionLockedMonths, SimulationEngine). Null — every plan
   // whose holder can already draw — and the plan below is the object it always was.
-  // (7.39.0, one clock in months) the pension pays from the first month that starts with its holder at the age: the closed
+  // (7.39.0, one clock in months) the pension pays from the month its holder's birthday at the age falls in: the closed
   // months of each year (`cm`) are the year's months before then among those it pays; the year the birthday falls in is
   // closed for its months before it alone, and its other months are paid as any open month
   const lockRaw = pensionLockOf(settings, { now, fromTaxYear: timing.firstTaxYear + lived, pensionPot: pot, year0Months: y0 });

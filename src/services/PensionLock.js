@@ -2,7 +2,7 @@
  * The months a plan cannot take money from a pension (7.4.1, research design section 7 "Risks": early retirement before
  * 55/57). A defined-contribution pension cannot be drawn before its holder's birthday at their minimum pension age
  * (services/PensionAge.js, the one rule; PlanTiming.accessAgeOf, their own, and pensionOpensOf, the first month it pays: the
- * first month that starts with them at the age, 7.39.0; until then whole tax years). Until 7.4.1 no engine held it back: a
+ * month their birthday at the age falls in, 7.39.0; until then whole tax years). Until 7.4.1 no engine held it back: a
  * plan that started at 50 drew its pension from year 0 and only said so in words (7.4.0). Every engine that draws a pension
  * now reads the one helper here and keeps its pension untouched (and growing) until then: the monthly engines by the month
  * (pensionLockedMonths), the yearly ways through the one need reader (PlanNeed: the year it opens in, its closed months'
@@ -32,7 +32,7 @@ import { deriveTiming, pensionOpensOf, taxYearLabel, sippTodayOf, pensionOpensSe
 /**
  * The closed months of one person's plan, counted from the tax year its run starts in (`fromTaxYear`: the plan's year 0, or
  * the plan year a run seen from today starts in — PlanFromToday), on one clock in months (7.39.0, PlanTiming.pensionOpensOf):
- * the pension pays from the first month that starts with its holder at their own minimum pension age. Until 7.39.0 whole tax
+ * the pension pays from the month its holder's birthday at their own minimum pension age falls in. Until 7.39.0 whole tax
  * years: the year the birthday fell in stayed closed (ruling G/H, withdrawn). Months of the run's first tax year that are
  * already behind it (`year0Months`, the months it pays; and, for the tax year we are in, the months gone today:
  * PlanTiming.monthsGoneOf) are not closed months: a person at the age today has an open pension today. Null without an age,

@@ -115,12 +115,14 @@ export function planMonthOf(plan, key, month, now = null) {
   const row = rows.find((r) => r && String(r.taxYear) === label && !r.lived);
   if (!row) return null;
   const year = (+row.market || 0) + (+row.contract || 0);
-  if (!(year > 0)) return null;
   // (the one-month round) the one month every page says (src/reading/planMonth.js planMonthOfYear): the year's income less the
   // State Pension and other income as the facts stand today, over the months it pays, in the tax year's money; the row below
-  // only for a plan whose settings cannot be read
+  // only for a plan whose settings cannot be read. (7.39.0, round 3) read before the row: a document written before the one
+  // clock in months holds nothing from the pension in the year the birthday falls in, which the one reader says from the month
+  // of the birthday
   let M = null; try { M = planMonthOfYear(plan, +String(label).slice(0, 4), { now }); } catch { M = null; }
   if (M && M.monthly > 0) return { month: monthWords(month), amount: pounds(M.monthly) };
+  if (!(year > 0)) return null;
   // the row holds what the plan pays in that year's months: a part first year (the run's year 0, services/PaidYear.js) pays
   // for the months it has, so its month is the row over those months, never over twelve (a document from before has 12)
   const p = doc.strategy && doc.strategy.p;
@@ -181,7 +183,9 @@ function setUpOf(I, plan, key, ym, typed, now) {
     topUp: {
       exhausted: !!isaCalc.brlExhausted, notNeeded: !!isaCalc.targetAchievableAtBrl, needed: Math.round(isaCalc.isaNeeded || 0),
       shortfall: Math.round(validation.shortfall || 0), needsChoice, choices, choice: settled ? settled.taxEfficiencyChoice : choice,
-      ...(ctx.pensionClosed ? { closed: { age: String(ctx.pensionClosed.accessAge) } } : {})
+      ...(ctx.pensionClosed ? { closed: { age: String(ctx.pensionClosed.accessAge) } } : {}),
+      // (7.39.0) the year the pension opens in: the months before it, paid from the ISAs or savings, and the one sentence
+      ...(ctx.pensionOpens && isaCalc.beforeOpening ? { opens: { words: ctx.pensionOpens.words, n: String(isaCalc.beforeOpening.months), need: pounds(isaCalc.beforeOpening.isaNeeded) } } : {})
     },
     inputs: final, breakdown, config, errors, ok: Object.keys(errors).length === 0 && (!needsChoice || !!settled),
     // the figures as the page says them, to the pound

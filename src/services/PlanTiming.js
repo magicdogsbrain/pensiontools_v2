@@ -586,10 +586,10 @@ export function accessAgeOf(settings, now = new Date()) {
  * started with them at the age, ruling G/H, withdrawn). The law: from their birthday at their own minimum pension age
  * (accessAgeOf, services/PensionAge.js), the birthday the plan's own (birthdayOf: the State Pension date's day when known, else
  * the day the age was given). The engines count whole months of tax years (April the first), so the first month the
- * pension pays is the first that starts with the person at the age: the month of the birthday when it falls on the 1st,
- * else the month after (at most a month cautious, never twelve). It depends on the birthday only, so it reads the same on
- * every day, with one exception: a person already at the age today has an open pension today, so the month we are in is
- * open to them even when their birthday was later than its 1st.
+ * pension pays is the month the birthday falls in, whatever its day: that month's money can be taken on or after the
+ * birthday (7.39.0, round 3: the first month that STARTED with the person at the age left a plan that stops in its birthday
+ * month a month it could not pay). It depends on the birthday only, so it reads the same on every day; a person already at
+ * the age today has an open pension today.
  *
  *   accessAge     the age
  *   opensOn       { year, month } the calendar month the pension first pays in (month 0 = January)
@@ -614,10 +614,9 @@ export function pensionOpensOf(settings, fromTaxYear, now = new Date()) {
     if (a >= accessAge) { day = d; break; }
   }
   if (!day) return null;
-  // the first month that starts with the person at the age; the month we are in when they are at the age today
-  let cal = new Date(day.getFullYear(), day.getMonth() + (day.getDate() === 1 ? 0 : 1), 1);
-  const today = new Date(now.getFullYear(), now.getMonth(), 1);
-  if (day.getTime() <= now.getTime() && today.getTime() < cal.getTime()) cal = today;
+  // (7.39.0) the month the birthday falls in: that month's money can be taken on or after the birthday, so the month is open
+  // (a plan that stops in its birthday month draws its first month from the pension)
+  const cal = new Date(day.getFullYear(), day.getMonth(), 1);
   const tyOf = (c) => (c.getMonth() >= 3 ? c.getFullYear() : c.getFullYear() - 1);
   const from = +fromTaxYear;
   let opensTaxYear = tyOf(cal), opensMonth = (cal.getMonth() + 9) % 12;

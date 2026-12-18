@@ -358,6 +358,13 @@ function renderTopUp() {
     isaBox = `<div class="wizard-step-desc" style="margin-top: 14px;">How much can the ISA or savings provide this tax year?</div>
       <div class="wizard-input"><span class="wizard-unit">£</span><input type="number" id="wizISA" value="${Math.round(wizardInputs.isaSavingsAllocation)}" min="0"><span class="wizard-unit">this year</span></div>`;
   }
+  // (7.39.0) the year the pension opens in: the months before it are paid from the ISA or savings, said once with the month
+  const po = wizardContext.pensionOpens, bo = isaCalc.beforeOpening;
+  if (po && bo) {
+    lead = `<div class="wizard-info-box" style="background: rgba(52, 152, 219, 0.2); border: 1px solid var(--primary);">
+        <p>${esc(po.words)} Of the figure below, about ${fmt(bo.isaNeeded)} pays the ${bo.months} month${bo.months === 1 ? '' : 's'} before then, from your ISA or savings; nothing is taken from the pension in ${bo.months === 1 ? 'that month' : 'those months'}.</p>
+      </div>` + lead;
+  }
   return `
     <div class="wizard-step">
       <div class="wizard-step-title">Tax-free top-up</div>

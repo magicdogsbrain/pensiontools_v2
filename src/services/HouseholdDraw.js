@@ -30,7 +30,7 @@ import { sippTodayOf, potScaleOf, isaTodayOrAtRetirement } from './PotsAtRetirem
 import { ISA_STRATEGIES } from './IsaDrawdown.js';
 import { currentAgeNow } from '../utils/StatePensionUtils.js';
 import { taxYearStartOf, deriveTiming } from './PlanTiming.js';
-import { pensionLockOf } from './PensionLock.js';
+import { pensionLockOf, closedMonthsIn } from './PensionLock.js';
 import { simpleHash } from '../utils/MathUtils.js';
 import { withoutPotsAsOf, runPositionOf } from './PlanFromToday.js';
 import { futuresOutOfTen } from './OneAnswer.js';
@@ -66,8 +66,11 @@ export function personProfile(settings, { now = new Date(), years } = {}) {
   const yearsN = years ?? dur + off;
   // The plan years this person cannot yet take money from their pension (7.4.1, services/PensionLock.js), from the plan's
   // year 0: their rows say so (`closed`), and neither their own draw nor the split takes anything from that pension.
-  let closedYears = 0;
-  try { const lock = pensionLockOf(s, { now, fromTaxYear: deriveTiming(s, now).firstTaxYear }); closedYears = lock ? lock.years : 0; } catch { closedYears = 0; }
+  // (7.39.0, one clock in months) the year it opens in (`opening`: its closed months, before the month the birthday falls in) takes
+  // from that pension only its open months' share, its closed months paid from the ISA as a closed year is (drawFor, potCap)
+  let lock = null;
+  try { lock = pensionLockOf(s, { now, fromTaxYear: deriveTiming(s, now).firstTaxYear }); } catch { lock = null; }
+  const cmOf = (y) => (lock && y >= 0 ? closedMonthsIn(lock, y) : 0);
   const rows = [];
   // (7.21.0) the plan year its own pages count for fewer than twelve months (HouseholdService.partYearOf): the count here takes
   // it as a whole year, and its row says so
@@ -82,7 +85,7 @@ export function personProfile(settings, { now = new Date(), years } = {}) {
     const spNow = active ? spInYear(sp, y) : 0;   // a State Pension already being paid counts this year (7.12.0); its first year its share (7.20.0)
     const db = active && +s.dbAmount > 0 && y >= (+s.dbStartYear || 0) ? +s.dbAmount : 0;
     const other = active ? (+s.other || 0) : 0;
-    rows.push({ c, y, planYear, active, target, fixed: spNow + db + other, sp: spNow, db, other, f: ufplsFraction(s, planYear), age: startAge + y, yearsUntilSp: sp.paidNow ? 0 : Math.max(0, sp.startYear - y), ...(active && part && y === part.y ? { months: part.months } : {}), ...(closedYears > 0 && active && y < closedYears ? { closed: true } : {}) });
+    rows.push({ c, y, planYear, active, target, fixed: spNow + db + other, sp: spNow, db, other, f: ufplsFraction(s, planYear), age: startAge + y, yearsUntilSp: sp.paidNow ? 0 : Math.max(0, sp.startYear - y), ...(active && part && y === part.y ? { months: part.months } : {}), ...(active && cmOf(y) >= 12 ? { closed: true } : {}), ...(active && cmOf(y) > 0 && cmOf(y) < 12 ? { opening: { closedMonths: cmOf(y), opensOn: lock.opensOn } } : {}) });
   }
   // A plan whose year 0 is behind it (a negative offset, 6.50.0): its years already lived, at the plan's own figures — so the
   // split's schedules keep them (never a £0 first step written by "Use this split") and the need by plan year has them.
@@ -110,6 +113,19 @@ function drawFor(P, r, targetGross, isaLeft) {
     const want = Math.max(0, grossToNet(Math.max(targetGross, r.fixed), P.bands.pa, P.bands.brl, P.bands.hrl) - grossToNet(r.fixed, P.bands.pa, P.bands.brl, P.bands.hrl));
     return { ...isaOnlyDraw(P, r, want, Math.max(0, isaLeft)), gross: targetGross };
   }
+  // (7.39.0) the year the pension opens in: its closed months' share as a closed year (the ISA pays, as far as it can), its open
+  // months' share as an open year, each worked as a rate a year and then its share (as the plan's own year table and need
+  // reader take the same year): so the pension pays its open months alone
+  if (r.opening) {
+    const cs = r.opening.closedMonths / 12, os = 1 - cs;
+    const want = Math.max(0, grossToNet(Math.max(targetGross, r.fixed), P.bands.pa, P.bands.brl, P.bands.hrl) - grossToNet(r.fixed, P.bands.pa, P.bands.brl, P.bands.hrl));
+    const isaClosed = Math.min(Math.max(0, isaLeft), want * cs);
+    const after = Math.max(0, isaLeft) - isaClosed;
+    const d = planDrawdown({ targetGross, fixedIncome: r.fixed, pa: P.bands.pa, brl: P.bands.brl, hrl: P.bands.hrl, isaBalance: after / os, strategy: P.isaStrategy, yearsUntilSp: r.yearsUntilSp, taxFreeFraction: r.f });
+    const fixedTax = calculateTax(r.fixed, P.bands.pa, P.bands.brl, P.bands.hrl);
+    const sipp = d.sippGross * os, isa = isaClosed + d.isaDraw * os, tax = fixedTax * cs + d.tax * os;
+    return { gross: targetGross, sipp, isa, taxable: r.fixed * cs + d.taxable * os, tax, net: grossToNet(r.fixed, P.bands.pa, P.bands.brl, P.bands.hrl) * cs + isaClosed + d.net * os, isaLeft: after - d.isaDraw * os };
+  }
   const d = planDrawdown({ targetGross, fixedIncome: r.fixed, pa: P.bands.pa, brl: P.bands.brl, hrl: P.bands.hrl, isaBalance: isaLeft, strategy: P.isaStrategy, yearsUntilSp: r.yearsUntilSp, taxFreeFraction: r.f });
   return { gross: targetGross, sipp: d.sippGross, isa: d.isaDraw, taxable: d.taxable, tax: d.tax, net: d.net, isaLeft: d.remainingIsa };
 }
@@ -126,6 +142,7 @@ function drawFor(P, r, targetGross, isaLeft) {
  */
 function potCap(key, P, r, own, state, limit) {
   if (!r.active || r.closed) return 0;   // a closed pension (personProfile) gives nothing, to its own plan or the other's
+  if (r.opening) return own.sipp;         // (7.39.0) the year it opens in: its own plan's draw for its open months, nothing more
   const left = Math.max(0, state.potLeft[key]);
   if (key === state.smaller && left <= 1e-9) return P.pot > 0 ? 0 : own.sipp;
   if (limit && limit.who === key) {

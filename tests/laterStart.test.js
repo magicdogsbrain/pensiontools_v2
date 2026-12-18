@@ -324,10 +324,10 @@ describe('a plan that draws from a pension before it can usually be taken says s
   const base = { currentAge: 52, currentAgeAsOf: '2026-06-01', retired: true, stoppedWork: '2026-06', equityMin: 200000, bondMin: 100000, cashTarget: 30000, duration: 40 };
   it('a fictional Sam who stopped at 52: 55 (55 before 6 April 2028? no: 57)', () => {
     const e = earlyPensionDrawOf(base, NOW);
-    // 52 on 1 June 2026, so 57 on 1 June 2031: the plan takes from the pension from June 2031, the first month that starts with
-    // Sam 57 (7.39.0: one clock in months; both facts said, the law's age and the plan's first month)
+    // 52 on 1 June 2026, so 57 on 1 June 2031: the plan takes from the pension from June 2031, the month Sam reaches
+    // 57 (7.39.0: one clock in months; both facts said, the law's age and the plan's first month)
     expect(e).toEqual({ age: 57, taxYear: 2026, opensTaxYear: 2031, opensOn: { year: 2031, month: 5 } });
-    expect(earlyPensionDrawWords(e)).toBe('You can take money from your pension from 57. This plan takes it from June 2031, the first month you start at 57 or over; until then your ISA and savings pay.');
+    expect(earlyPensionDrawWords(e)).toBe('You can take money from your pension from 57. This plan takes it from June 2031, the month you reach 57; until then your ISA and savings pay.');
     // 54: 55 on 1 June 2027 (before 6 April 2028, so 55): it opens from June 2027
     expect(earlyPensionDrawOf({ ...base, currentAge: 54 }, NOW)).toEqual({ age: 55, taxYear: 2026, opensTaxYear: 2027, opensOn: { year: 2027, month: 5 } });
   });

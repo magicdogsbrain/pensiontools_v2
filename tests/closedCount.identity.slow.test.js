@@ -19,7 +19,10 @@ import { readingsOf as readingsNow } from './helpers/pageReadings.js';
 import { ENGINE_VERSION } from '../src/strategies/version.js';
 // a plan locked inside this test is stamped with today's engine version, which its Review says ("Plan locked … (engine …)"): the
 // digests were written under 6.46.0, so that stamp is read as it was then (a release's bump is not a change to a reading)
-const readingsOf = async (plan, now) => JSON.parse(JSON.stringify(await readingsNow(plan, now)).split('(engine ' + ENGINE_VERSION + ')').join('(engine 6.46.0)'));
+const readingsOf = async (plan, now) => JSON.parse(JSON.stringify(await readingsNow(plan, now)).split('(engine ' + ENGINE_VERSION + ')').join('(engine 6.46.0)')
+  // (7.39.0) the Review's sentence on the income step names the form you record on as the page does, "This period" (it said
+  // "Monthly Entry", a name the page no longer has): a name put right, read here as it was
+  .split('History and This period say').join('History and Monthly Entry say'));
 import { patPlan, patWithoutList, PAT_OPEN } from './helpers/patHeld.js';
 import { kimPlan, KIM_OPEN } from './helpers/kimHeld.js';
 import { joTakePlan, JO_TAKE_NOW } from './helpers/joTake.js';

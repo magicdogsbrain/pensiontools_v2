@@ -3,6 +3,7 @@
  * locked part way through a tax year. The plan document's first row holds what the plan pays in the months that year has
  * (services/PaidYear.js: year 0 pays for its months), so the month is that row over its months, never over twelve.
  * Fictional person only (Kim, 66), the parity fixture's draft, locked here on 16 November 2026: 5 payments, November to March.
+ * (the income and age round) Her way shares each year between the pension and the ISA, so no month from the pension is said.
  */
 import { pricesForTaxYear } from '../../../src/reading/planPrices.js';
 import { describe, it, expect } from 'vitest';
@@ -41,18 +42,11 @@ describe('a plan locked in November: the month is the first row over its five mo
     expect((row1.market + row1.contract) / (row0.market + row0.contract)).toBeGreaterThan(1.5);
   });
 
-  it('November: the row over 5 months, more than a twelfth of the next whole year (which the State Pension pays part of)', () => {
-    const m = planMonthOf(plan, '26/27', '2026-11');
-    expect(m.amount).toBe(pounds((row0.market + row0.contract) / 5));
-    const amount = +m.amount.replace(/[£,]/g, '');
-    expect(amount).toBeGreaterThan((row1.market + row1.contract) / 12);
-    expect(amount).toBeLessThan((row1.market + row1.contract) / 12 + 12547.6 / 12);   // at most a month of the State Pension more
-  });
-
-  it('a whole year later: the row over 12, in that year\'s money (7.36.0: raised by the rise for 2026/27, assumed as none is entered)', () => {
-    const m = planMonthOf(plan, '27/28', '2027-05');
-    const prices = pricesForTaxYear(plan, 2027);
-    expect(prices).toBeGreaterThan(1);
-    expect(m.amount).toBe(pounds(((row1.market + row1.contract) / 12) * prices));
+  // (the income and age round) Kim's way shares each year between her pension and her ISA: the plan fixes the year's income,
+  // not a month from the pension, so the month page says none, and the document's row (the middle future) is never read for it
+  it('November and a whole year later: no month from the pension, and never the document’s row in its place', () => {
+    expect(planMonthOf(plan, '26/27', '2026-11')).toBeNull();
+    expect(planMonthOf(plan, '27/28', '2027-05')).toBeNull();
+    expect(pricesForTaxYear(plan, 2027)).toBeGreaterThan(1);
   });
 });

@@ -122,6 +122,9 @@ export function planMonthOf(plan, key, month, now = null) {
   // of the birthday
   let M = null; try { M = planMonthOfYear(plan, +String(label).slice(0, 4), { now }); } catch { M = null; }
   if (M && M.monthly > 0) return { month: monthWords(month), amount: pounds(M.monthly) };
+  // a way that shares the year between the pension and the ISA fixes no month from the pension: nothing is said for it, and the
+  // document's row (the middle future, cut where that future is cut) is never read in its place
+  if (M && M.shares) return null;
   if (!(year > 0)) return null;
   // the row holds what the plan pays in that year's months: a part first year (the run's year 0, services/PaidYear.js) pays
   // for the months it has, so its month is the row over those months, never over twelve (a document from before has 12)

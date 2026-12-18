@@ -167,9 +167,10 @@ describe('Step 2: the month the plan first pays, and the year\'s plan', () => {
     expect(H.year.cells.some((c) => c.state === 'none')).toBe(false);
     expect(M.gap == null || M.gap.count === 0).toBe(true);
     expect([...H.todo.items, ...H.todo.more].map((i) => i.id)).toContain('month.taxYear');
-    // before the year is set up, the month's amount and the pot it comes from: the document's 2026/27 row takes £30,000
-    // from the pension, 30,000 ÷ 12 = 2,500 a month
-    expect(fillSlots(MONTH.planMonth, M.planMonth)).toBe('In November 2026 your plan takes £2,500 before tax from your pension.');
+    // before the year is set up: Kim's way shares each year between her pension and her ISA, so the plan fixes the year's
+    // income and no month from the pension; nothing is said as taken from the pension (the document's row, the middle future,
+    // is never read in its place)
+    expect(M.planMonth).toBeNull();
   });
 
   it('Jo, a real gap: set up from April, April, May and July recorded, today in August — June is the month to record', () => {

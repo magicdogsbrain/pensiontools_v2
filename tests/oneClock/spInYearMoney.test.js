@@ -85,11 +85,15 @@ describe('the State Pension in a tax year, in that year\'s money', () => {
     expect(was).not.toBeNull();
     const spWas = planStatePensionInfo(jo, {}, '34/35', { now: DEC }).amount, spNow = planStatePensionInfo(jo2, {}, '34/35', { now: DEC }).amount;
     expect(spNow).toBeLessThan(spWas);
-    // the year's income is the same; the pension pays the State Pension's fall
-    expect(now.monthly * 12 + now.other + now.sp).toBeCloseTo(was.monthly * 12 + was.other + was.sp, -1);   // (the one-month round) each a year
-    expect(now.monthly).toBeGreaterThan(was.monthly);
-    // a year before the change reads as before
-    expect(planMonthOfYear(jo2, 2032)).toEqual(planMonthOfYear(jo, 2032));
-    expect(gbp(now.monthly)).not.toBe(gbp(was.monthly));
+    // the year's income is the same; the pots pay the State Pension's fall (Pots & Valves shares the year between the pension
+    // and the ISA: the year in all and what the pots pay together, never a month from the pension it does not fix)
+    expect(now.monthly).toBeNull();
+    expect(now.all).toBeCloseTo(was.all, 6);
+    expect(now.pots + now.other + now.sp).toBeCloseTo(was.pots + was.other + was.sp, 6);
+    expect(now.pots - was.pots).toBeCloseTo(was.sp - now.sp, 6);
+    // a year before the change: the same income in all (the one reader reads the one test's plan, with the facts as they stand
+    // today, so the State Pension figure put right is the one it runs on)
+    expect(planMonthOfYear(jo2, 2032).all).toBeCloseTo(planMonthOfYear(jo, 2032).all, 6);
+    expect(gbp(now.pots)).not.toBe(gbp(was.pots));
   });
 });

@@ -1,0 +1,106 @@
+/**
+ * Pots & Valves, Buckets in order and the floor ways: the income the plan fixes, never a pension figure it does not.
+ *
+ * These ways work to an income after tax and decide, each time, how much the pension and the ISA pay. The plan fixes the year's
+ * income, not a month from the pension. Before, the one reader gave them their plan document's row (the middle future, cut where
+ * that future is cut) as "Your plan sets out £X a month from your pension". Now the one reader (src/reading/planMonth.js
+ * planMonthOfYear) gives every way the year from the one test's own run; a month from the pension only where the plan fixes one
+ * (a gilt ladder, the scheduled floor, a year the pension is the only pot drawn); elsewhere the year's income before tax and a
+ * month after tax, and how the way takes it.
+ *
+ * Jo (tests/helpers/joTake.js): £24,000 a year, £3,000 of it other income, an ISA of £9,000, locked in 2026. After tax on the
+ * 2026/27 bands: (24,000 − 12,570) × 20% = £2,286 of tax, £21,714 a year, £1,810 a month. Alex (tests/helpers/alexFromStop.js,
+ * an ISA of £400,000) for a year his ISA pays part of. Every person and figure is made up.
+ */
+import { describe, it, expect } from 'vitest';
+import { joTakePlan, JO_TAKE_NOW, JO_TAKE_TODAY } from './helpers/joTake.js';
+import { alexStopPlan, ALEX_STOP_OPEN } from './helpers/alexFromStop.js';
+import { planMonthOfYear } from '../src/reading/planMonth.js';
+import { setUpLeadOf, takeOfYear, takeLeadWords } from '../src/reading/takeFromPension.js';
+import { wizardDataFrom, suggestedIncomeFor } from '../src/services/TaxYearSetUp.js';
+import { planStatePensionInfo } from '../src/reading/setUpStatePension.js';
+import { storedStressSettings } from '../src/services/PlanReading.js';
+import { monthInputsOf } from '../src/services/MonthDecision.js';
+
+/** The set-up's own suggestion for a tax year (its big figure, before tax). */
+function suggestionOf(plan, Y, now) {
+  const key = String(Y % 100).padStart(2, '0') + '/' + String((Y + 1) % 100).padStart(2, '0');
+  const I = monthInputsOf(plan, { now });
+  const ctx = wizardDataFrom(Y + '-04', { settings: I.settings, stressSettings: storedStressSettings(plan), existingConfig: {}, allTaxYears: I.taxYears, statePensionInfo: planStatePensionInfo(plan, I.taxYears, key, { now }, I.settings), now, history: I.history });
+  return suggestedIncomeFor(ctx, null);
+}
+
+/** Jo's plan with no tax year set up: what is taken is then the plan's own figure, or nothing. */
+const unset = (plan) => ({ ...plan, decisionTool: { ...plan.decisionTool, taxYears: {} } });
+
+const RULE = ' takes it from your pension up to the top of the basic-rate band and from your ISA above that: This period works out how much from each';
+const INCOME = 'Your plan’s income for 2026/27 is £24,000 a year before tax, £1,810 a month after tax (with £3,000 of other income)';
+
+describe('Jo on Pots & Valves and Buckets in order: the year’s income, never a month from the pension', () => {
+  for (const [way, name] of [['pots-and-valves', 'Pots & Valves'], ['buckets-in-order', 'Buckets in order']]) {
+    it(name + ': the one reader gives the year and no month; the lead says the income and how the way takes it', () => {
+      const plan = joTakePlan({ kept: false, way });
+      const P = planMonthOfYear(plan, 2026, { now: JO_TAKE_NOW });
+      expect(P.monthly).toBeNull();
+      expect(P.pension).toBeNull();
+      expect(P.shares).toBe('pensionAndIsa');
+      expect(Math.round(P.all)).toBe(24000);
+      expect(Math.round(P.afterMonthly)).toBe(1810);
+      expect(Math.round(P.pots + P.other)).toBe(24000);
+      const L = setUpLeadOf(plan, 2026, { today: JO_TAKE_TODAY });
+      expect(L).toEqual({ take: null, plan: INCOME + '. ' + name + RULE });
+      expect(L.plan).not.toMatch(/a month from your pension/);
+      // nothing is said or stored as taken from the pension that the plan did not fix (Jo's tax year set up aside)
+      expect(takeOfYear({ plan: unset(plan), today: JO_TAKE_TODAY })).toBeNull();
+    });
+  }
+
+  it('an amount kept is still said first, and still the pension alone; the plan’s line beside it is the year’s income', () => {
+    const plan = joTakePlan({ way: 'pots-and-valves' });
+    const T = takeOfYear({ plan, today: JO_TAKE_TODAY });
+    expect(T.from).toBe('kept');
+    expect(T.plan).toBeNull();
+    expect(takeLeadWords(T)).toEqual({ take: 'You take £1,900 a month from your pension', plan: INCOME + '. Pots & Valves' + RULE });
+    expect(setUpLeadOf(plan, 2026, { today: JO_TAKE_TODAY })).toEqual(takeLeadWords(T));
+  });
+
+  it('an ISA kept aside: the pension is the only pot drawn, so the plan fixes the month, in the words as before', () => {
+    const plan = joTakePlan({ kept: false, way: 'pots-and-valves' });
+    plan.stressTool.settings.isaDrawdownStrategy = 'hold';
+    if (plan.decisionTool && plan.decisionTool.settings) plan.decisionTool.settings.isaDrawdownStrategy = 'hold';
+    const P = planMonthOfYear(plan, 2026, { now: JO_TAKE_NOW });
+    expect(P.shares).toBeUndefined();
+    expect(Math.round(P.monthly)).toBe(1750);
+    expect(setUpLeadOf(plan, 2026, { today: JO_TAKE_TODAY }).plan).toBe('Your plan sets out £1,750 a month from your pension (£24,000 a year in all, less £3,000 of other income)');
+    expect(takeOfYear({ plan: unset(plan), today: JO_TAKE_TODAY }).from).toBe('plan');
+  });
+});
+
+describe('the floor ways', () => {
+  it('the scheduled floor fixes its month (its contract, bought up front): the words as before', () => {
+    const plan = joTakePlan({ kept: false, way: 'floor-the-schedule' });
+    expect(setUpLeadOf(plan, 2026, { today: JO_TAKE_TODAY }).plan).toBe('Your plan sets out £1,750 a month from your pension (£24,000 a year in all, less £3,000 of other income)');
+  });
+  it('Floor & Flex: the income, and how it pays it', () => {
+    const plan = joTakePlan({ kept: false, way: 'floor-and-flex' });
+    expect(setUpLeadOf(plan, 2026, { today: JO_TAKE_TODAY }).plan).toBe(INCOME + '. Floor & Flex pays your essentials from a floor of gilts bought with your pension and ISA together, and a share of what it holds in shares each year on top, so that part rises and falls with the markets');
+  });
+  for (const way of ['floor-to-age', 'bridge-and-engine', 'ladder-and-ratchet']) {
+    it(way + ': the income line alone (its rule is not said in one sentence)', () => {
+      const plan = joTakePlan({ kept: false, way });
+      expect(planMonthOfYear(plan, 2026, { now: JO_TAKE_NOW }).monthly).toBeNull();
+      expect(setUpLeadOf(plan, 2026, { today: JO_TAKE_TODAY }).plan).toBe(INCOME);
+    });
+  }
+});
+
+describe('a year the ISA pays part of: the set-up’s year in all and the one reader’s are one figure', () => {
+  it('Alex on Pots & Valves in 2031/32, his pension opening in September: the set-up’s figure is the year in all, to the pound', () => {
+    const plan = alexStopPlan({ isa: 400000 });
+    const P = planMonthOfYear(plan, 2031, { now: ALEX_STOP_OPEN });
+    expect(P.shares).toBe('pensionAndIsa');
+    expect(Math.round(P.all)).toBe(suggestionOf(plan, 2031, ALEX_STOP_OPEN));
+    expect(Math.round(P.all)).toBe(27253);
+    expect(setUpLeadOf(plan, 2031, { today: '2026-12-11' }).plan).toBe('Your plan’s income for 2031/32 is £27,253 a year before tax, £2,072 a month after tax (with £11,355 from money outside your pension, for the months before your pension opens). Pots & Valves' + RULE);
+  });
+});

@@ -8,12 +8,18 @@
  * year's money. It is read from the plan's own years (GiltLadderPlan.planYearsOf on the engine's plan of the settings the one
  * test runs on today: testToday.testSettingsOf), so it is known before any future is run, on every way.
  *
+ * It is a month from the pension only where the plan fixes one: a gilt ladder, the scheduled floor, and any other way in a year
+ * the pension is the only pot it draws (no ISA, or one kept aside). A way that shares the year between the pension and the ISA
+ * (Pots & Valves, Buckets in order, the other floor ways) fixes the year's income, not a month from the pension: there
+ * `monthly` is null, `shares` is 'pensionAndIsa' and `afterMonthly` is the year's income after tax a month.
+ *
  * The plan document's own figure (as written when the plan was locked) is said only inside the plan document. A gilt ladder
  * built to repay a different sum than the plan takes that year is said as that, after the one figure (ladderApartOf).
  *
  *   planMonthOfYear(plan, taxYear, { now, runP, planOf }) → { taxYear, monthly, months, prices, factor, all, pension, closed,
- *       closedUnpaid, other, sp, lump, words, assumed, cpi } | null
- *       monthly  what the plan sets out a month from the pension before tax, in that year's money
+ *       closedUnpaid, other, sp, lump, words, assumed, cpi, shares?, pots?, afterMonthly?, way?, wayName?, writtenBefore? } | null
+ *       monthly  what the plan sets out a month from the pension before tax, in that year's money (null where the way shares
+ *                the year: then pension is null too, pots what the pension and the ISA pay together, a year)
  *       all      the year's income in all, a year, each pound once (pension + closed + closedUnpaid + sp + other + lump);
  *                pension what the pension pays of it (monthly over the months it pays: monthly × 12 in a year it pays
  *                throughout); closed what the money outside the pension pays for the months before the pension opens, and
@@ -37,13 +43,14 @@ import { testSettingsOf } from './testToday.js';
 import { enginePlanOf } from './gather.js';
 import { contextFor } from './context.js';
 import { todayOf } from './clock.js';
-import { ladderInputsOf } from '../strategies/stressTest.js';
+import { ladderInputsOf, STRATEGY_NAMES } from '../strategies/stressTest.js';
 import { planYearsOf } from '../strategies/GiltLadderPlan.js';
-import { pricesForTaxYear, planPricesOf, assumedRisesOf, monthContextOf, rowSpInYear } from './planPrices.js';
-import { monthsOf } from '../services/PaidYear.js';
+import { pricesForTaxYear, planPricesOf, assumedRisesOf, monthContextOf } from './planPrices.js';
 import { windfallUsedOf } from '../services/PlanNeed.js';
 import { documentLadder } from '../services/LadderPosition.js';
 import { lockFactLogOf } from '../services/FactChange.js';
+import { bandsFor, stepFiguresOf } from './income.js';
+import { lockWrittenEarlier } from '../services/PensionLock.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const num = (v) => (Number.isFinite(+v) ? +v : 0);
@@ -89,17 +96,54 @@ export function lastPlanYearOf(plan, { now = null } = {}) {
 
 const LADDER_WAYS = Object.freeze(['full-il-gilt', 'gilt-rotation']);
 const wayOf = (plan) => (plan && plan.stressTool && isObj(plan.stressTool.settings) && plan.stressTool.settings.strategyId) || 'pots-and-valves';
+// the ways that fix what comes from the pension each year: the gilt ladders, and the scheduled floor (its contract, bought up
+// front: compareRunner.deriveCompareConfigs `fsc`)
+const FIXED_WAYS = Object.freeze([...LADDER_WAYS, 'floor-the-schedule']);
+// the ways that draw a taxable account as well as the ISA (SimulationEngine: the top-up pot is the ISA and the taxable account)
+const POT_WAYS = Object.freeze(['pots-and-valves', 'buckets-in-order']);
 
+/**
+ * Whether the way shares the year between the pension and the money outside it ('pensionAndIsa'), or the pension is the only pot
+ * it draws (null). From the one reader of whether the ISA is drawn (the plan's ISA policy: `isaHold`, "kept aside: your plan does
+ * not draw it", stressTest.planFromSettings) and what the run holds outside the pension once the years before it opens are paid
+ * (p.isa; a taxable account, p.pnvCfg.taxableStart, on the two ways that draw it).
+ */
+function sharesOf(way, p) {
+  if (FIXED_WAYS.includes(way) || !p) return null;
+  const isa = !p.isaHold && num(p.isa) > 0;
+  const gia = POT_WAYS.includes(way) && num(p.pnvCfg && p.pnvCfg.taxableStart) > 0;
+  return isa || gia ? 'pensionAndIsa' : null;
+}
+
+/**
+ * The plan's month for tax year Y, ONE reader for every way: from the one test's own run today (runMonthOf). Where the way shares
+ * the year between pots, `monthly` is null and `shares` says so, with the year's income after tax a month (`afterMonthly`).
+ * (7.39.0) A locked plan whose document was written before the pension opened by the month (its lock holds a tax year and no
+ * month: PensionLock.lockWrittenEarlier) says so (`writtenBefore`).
+ */
 export function planMonthOfYear(plan, taxYear, { now = null, runP = null, planOf = null } = {}) {
   if (!plan || !Number.isFinite(+taxYear)) return null;
   const Y = Math.round(+taxYear);
-  // a way that draws its pots by its own rules (Pots & Valves, Buckets in order, the floor ways) shares each year between the
-  // pension and the ISA as its run goes: what it takes from the pension is its plan document's row for the year, as before
-  if (!LADDER_WAYS.includes(wayOf(plan))) return documentMonthOf(plan, Y, { now, planOf });
-  return runMonthOf(plan, Y, { now, runP, planOf });
+  const M = runMonthOf(plan, Y, { now, runP, planOf });
+  if (!M) return null;
+  const W = writtenBeforeOf(plan, Y, M.lock);
+  const { lock, ...out } = M;
+  return W ? { ...out, writtenBefore: W } : out;
 }
 
-/** The plan's month for tax year Y from the one test's own run today (the ladder ways' reader, and see documentMonthOf). */
+/** (7.39.0) A locked plan's document written under the earlier rule, in a tax year it closed throughout that today's plan pays. */
+function writtenBeforeOf(plan, Y, lockToday) {
+  if (!isLocked(plan) || !isObj(plan.planDocument)) return null;
+  const doc = plan.planDocument;
+  const DL = doc.strategy && doc.strategy.p && doc.strategy.p.pensionLock;
+  if (!DL || DL.opensOn || !Number.isFinite(+DL.opensTaxYear) || !(+DL.opensTaxYear > Y)) return null;
+  const row = Array.isArray(doc.timeline) ? doc.timeline.find((r) => r && r.taxYear === labelOf(Y) && !r.lived) : null;
+  if (!row || row.closedPaid == null || num(row.market) + num(row.contract) > 0) return null;
+  if (lockToday && !lockWrittenEarlier(DL, lockToday)) return null;
+  return { opensTaxYear: +DL.opensTaxYear };
+}
+
+/** The plan's month for tax year Y from the one test's own run today (planMonthOfYear's reader). */
 function runMonthOf(plan, Y, { now = null, runP = null, planOf = null } = {}) {
   const R = runP ? yearsOfP(runP) : runOf(plan, now || todayOf(), planOf);
   const y = R ? R.years.find((x) => x && +x.Y === Y) : null;
@@ -132,8 +176,23 @@ function runMonthOf(plan, Y, { now = null, runP = null, planOf = null } = {}) {
   const pension = monthly * Math.min(open, months) / (months / 12);
   const pp = planPricesOf(plan, { firstTaxYear: R.planFirst, now });
   const A = assumedRisesOf(plan, Y, { firstTaxYear: R.planFirst, now });
-  return { taxYear: Y, monthly, months, prices: factor, factor, all: pension + closed + closedUnpaid + sp + other + lump, pension, closed, closedUnpaid, other, sp, lump,
-    words: pp ? pp.words : null, ...A, fromRun: true };
+  const all = pension + closed + closedUnpaid + sp + other + lump;
+  const base = { taxYear: Y, months, prices: factor, factor, all, closed, closedUnpaid, other, sp, lump, words: pp ? pp.words : null, ...A, fromRun: true, lock: R.p.pensionLock || null };
+  // a way that shares the year between the pension and the money outside it: the plan fixes the year's income, never a month from
+  // the pension (`monthly` null, `pots` what the pots pay together); its income after tax a month is the plan's step after tax
+  // (income.stepFiguresOf on the year's figure, the plan's bands: the one reader the Review's "a month after tax" reads), in
+  // that year's money
+  const way = wayOf(plan);
+  const shares = sharesOf(way, R.p);
+  if (shares) {
+    const stored = Array.isArray(R.p.needByYear) ? num(R.p.needByYear[i]) : 0;
+    let after = null;
+    try { after = stored > 0 ? stepFiguresOf(stored, { settings: plan.stressTool && plan.stressTool.settings || {}, bands: bandsFor(plan, { now: todayOf(now) }) }).monthAfterTax * factor : null; } catch { after = null; }
+    const gia = POT_WAYS.includes(way) && num(R.p.pnvCfg && R.p.pnvCfg.taxableStart) > 0;
+    return { ...base, monthly: null, pension: null, pots: pension, shares, way, wayName: STRATEGY_NAMES[way] || null, afterMonthly: after,
+      ...(gia ? { gia: true } : {}), isaRule: (R.p.pnvCfg && R.p.pnvCfg.isaDrawdownStrategy) || null };
+  }
+  return { ...base, monthly, pension };
 }
 
 /**
@@ -181,10 +240,11 @@ export function restOfYearOf(P) {
   const closedParts = closedPartsOf(P);
   if (!P || (!(Math.round(num(P.lump)) >= 1) && !closedParts.length)) return null;
   const r = (v) => Math.round(num(v));
-  const pension = r(P.pension != null ? P.pension : P.monthly * 12), lump = r(P.lump), sp = r(P.sp), other = r(P.other);
+  const both = P.pension == null && P.pots != null;   // a way that shares the year: what the pension and the ISA pay together
+  const pension = r(both ? P.pots : P.pension != null ? P.pension : P.monthly * 12), lump = r(P.lump), sp = r(P.sp), other = r(P.other);
   const closed = r(P.closed), unpaid = r(P.closedUnpaid);
   const step = pension + closed + unpaid + lump + sp + other;
-  const parts = [gbp(pension) + ' from your pension', ...closedParts];
+  const parts = [gbp(pension) + (both ? ' from your pension and ISA together' : ' from your pension'), ...closedParts];
   if (lump >= 1) parts.push(gbp(lump) + ' from a lump sum');
   if (sp >= 1) parts.push(gbp(sp) + ' from the State Pension');
   if (other >= 1) parts.push(gbp(other) + ' from other income');
@@ -228,7 +288,7 @@ export function ladderApartOf(plan, taxYear, { now = null, P = null } = {}) {
   const y = L ? L.years.find((r) => r && +r.Y === Y) : null;
   const M = P || planMonthOfYear(plan, Y, { now });
   const prices = pricesForTaxYear(plan, Y, { now });
-  if (!y || !(num(y.need) > 0) || !M || !(prices > 0)) return null;
+  if (!y || !(num(y.need) > 0) || !M || !(M.monthly > 0) || !(prices > 0)) return null;   // a way that shares the year fixes no month from the pension
   const months = num(y.months) > 0 && num(y.months) < 12 ? num(y.months) : 12;
   const ladder = Math.round((num(y.need) / Math.max(1, openMonthsOf(isObj(plan.planDocument.strategy) ? plan.planDocument.strategy.p : null, Y, months))) * 12 * prices);   // (7.39.0) as the plan's month reads it
   const takes = Math.round(M.monthly * 12);
@@ -254,12 +314,6 @@ export function ladderApartOf(plan, taxYear, { now = null, P = null } = {}) {
   return { taxYear: Y, ladder, plan: takes, year, words: head + tail + (why.length ? ' ' + why.join(' ') : '') };
 }
 
-/**
- * (7.36.0, as before) On a way that is not a gilt ladder: a locked plan's month from its plan document's row for the year (what it
- * takes from the pension's investments and what a contract pays, over the months the row pays), raised by pricesForTaxYear, with a
- * State Pension put right since read by the one reader (the pension pays what it no longer does); a document ladder (a floor
- * way's) its year's need over its months. Null unlocked, with no row, or nothing taken.
- */
 // (7.39.0) the months of a run year the pension pays: all of them, less the months before it opens in the year it opens in
 // (p.pensionLock.months, the one clock: PlanTiming.pensionOpensOf); a year closed throughout has none
 function openMonthsOf(p, Y, months) {
@@ -269,46 +323,3 @@ function openMonthsOf(p, Y, months) {
   return Math.max(0, months - Math.max(0, +L.months[i] || 0));
 }
 
-function documentMonthOf(plan, Y, { now = null, planOf = null } = {}) {
-  if (!isLocked(plan) || !isObj(plan.planDocument)) return null;
-  const doc = plan.planDocument;
-  const prices = pricesForTaxYear(plan, Y, { now });
-  if (!(prices > 0)) return null;
-  const pp = planPricesOf(plan, { now });
-  const A = assumedRisesOf(plan, Y, { now });
-  const base = { taxYear: Y, prices, factor: prices, words: pp ? pp.words : null, lump: 0, ...A };
-  const L = documentLadder(doc, wayOf(plan));
-  const ly = L ? L.years.find((r) => r && +r.Y === Y) : null;
-  if (ly) {
-    const months = num(ly.months) > 0 && num(ly.months) < 12 ? num(ly.months) : 12;
-    const C = monthContextOf(plan, Y, { now });
-    const otherYear = C && C.otherInYear != null ? num(C.otherInYear) * 12 / months : C && C.other != null ? num(C.other) : 0;
-    const monthly = (num(ly.need) / Math.max(1, openMonthsOf(doc.strategy && doc.strategy.p, Y, months))) * prices;   // (7.39.0) over the months it pays
-    return { ...base, monthly, months, other: otherYear, sp: 0, all: monthly * 12 + otherYear };
-  }
-  const label = labelOf(Y);
-  const row = Array.isArray(doc.timeline) ? doc.timeline.find((r) => r && r.taxYear === label && !r.lived) : null;
-  if (!row) return null;
-  const year = num(row.market) + num(row.contract);
-  const p = doc.strategy && doc.strategy.p;
-  if (!(year > 0)) {
-    // (7.39.0, round 3) a document written before the one clock in months closed the whole tax year the birthday falls in
-    // (its lock has no month: `opensOn`); the plan today takes from the pension from the month of the birthday. That year's
-    // month is the one test's own, over the months it pays, and says the document was written under the earlier rule
-    // (`writtenBefore`): never a month from the pension of nothing, without a word
-    const DL = p && p.pensionLock;
-    if (row.closedPaid != null && DL && !DL.opensOn && Number.isFinite(+DL.opensTaxYear) && +DL.opensTaxYear > Y) {
-      const M = runMonthOf(plan, Y, { now, planOf });
-      if (M && M.monthly > 0) return { ...M, writtenBefore: { opensTaxYear: +DL.opensTaxYear } };
-    }
-    return null;
-  }
-  const k = num(row.y) - (p && num(p.yearOffset) > 0 ? num(p.yearOffset) : 0);
-  const months = monthsOf(p, k);
-  const S = rowSpInYear(plan, Y, row, prices);
-  const fromPension = Math.max(0, year * prices + (S.moved ? num(row.sp) * prices - S.sp : 0));
-  const other = num(row.other) * prices * 12 / months, sp = S.sp * 12 / months;
-  // the pension's month in the year it opens in: what it pays over the months it pays
-  const monthly = fromPension / Math.max(1, row.closedPart ? openMonthsOf(p, Y, months) : months);
-  return { ...base, monthly, months, other, sp, all: monthly * 12 + other + sp };
-}

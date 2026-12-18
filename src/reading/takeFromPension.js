@@ -54,7 +54,9 @@ export function takeOfYear({ plan = null, today = null, runP = null, setUp = nul
   const S = setUp || setUpOfYear(plan, taxYear);
   const su = S && num(S.pension) > 0 ? num(S.pension) : null;
   if (su != null) return { taxYear, monthly: su, from: 'setUp', kept: null, plan: P ? P.monthly : null, rises: null, untilTaxYear: taxYear, ...planYear };
-  if (P) return { taxYear, monthly: P.monthly, from: 'plan', kept: null, plan: P.monthly, rises: null, untilTaxYear: null, ...planYear };
+  // the plan's own figure: only where the plan fixes a month from the pension (a way that shares the year between the pension
+  // and the ISA fixes none: nothing is said or stored as taken from the pension that the plan did not fix)
+  if (P && P.monthly > 0) return { taxYear, monthly: P.monthly, from: 'plan', kept: null, plan: P.monthly, rises: null, untilTaxYear: null, ...planYear };
   return null;
 }
 
@@ -86,6 +88,7 @@ export function takeLeadWords(take) {
   const P = take.planYear || null;
   const what = take.from === 'kept' ? 'You take ' + pounds(take.monthly) + ' a month from your pension'
     : take.from === 'setUp' ? 'This tax year is set up to take ' + pounds(take.monthly) + ' a month from your pension' : null;
+  if (P && P.shares) return { take: what, plan: sharesLeadOf(P) };
   if (!P || !(P.monthly > 0)) return { take: what, plan: null };
   // the months before the pension opens, in the year it opens in: what the money outside it pays (or nothing pays) of them,
   // named as that, never as other income (planMonth.closedPartsOf)
@@ -96,6 +99,45 @@ export function takeLeadWords(take) {
   const list = less.length > 1 ? less.slice(0, -1).join(', ') + ' and ' + less[less.length - 1] : less.join('');
   const why = less.length ? ' (' + pounds(P.all) + ' a year in all, less ' + list + ')' : '';
   return { take: what, plan: 'Your plan sets out ' + pounds(P.monthly) + ' a month from your pension' + why };
+}
+
+/**
+ * How a way that shares the year between the pension and the money outside it takes the plan's income, from what its engine
+ * does (each with the line it rests on); null for a way whose rule is not said in one sentence (the income line alone).
+ *  - Pots & Valves, Buckets in order: DrawdownStrategy.planDrawdown (the pension up to the basic-rate limit with the income
+ *    that comes in anyway, the ISA the gap after tax, the pension again only when the ISA cannot); the ISA spread over the
+ *    years to the State Pension under its "longevity" rule (IsaDrawdown annualCap); the taxable account with the ISA
+ *    (SimulationEngine: the top-up pot is the ISA and the taxable account).
+ *  - Floor & Flex: compareRunner.deriveCompareConfigs `ff` (the essentials floor bought from the pension and ISA together, and
+ *    a share of the sleeve each year on top: rate × sleeve).
+ */
+function sharesRuleOf(P) {
+  const name = P.wayName || 'Your plan';
+  if (P.way === 'pots-and-valves' || P.way === 'buckets-in-order') {
+    const outside = P.gia ? 'your ISA and taxable account' : 'your ISA';
+    return name + ' takes it from your pension up to the top of the basic-rate band and from ' + outside + ' above that'
+      + (P.isaRule === 'maximiseLongevity' ? ', spreading your ISA over the years to your State Pension' : '') + ': This period works out how much from each';
+  }
+  if (P.way === 'floor-and-flex') return name + ' pays your essentials from a floor of gilts bought with your pension and ISA together, and a share of what it holds in shares each year on top, so that part rises and falls with the markets';
+  return null;
+}
+
+/**
+ * The lead of a year a way shares between the pension and the money outside it (planMonth `shares`): the plan's income for the
+ * year before tax and a month after tax, with what comes in anyway, and how the way takes it. Never a month from the pension.
+ *   "Your plan’s income for 2026/27 is £64,000 a year before tax, £4,470 a month after tax (with £9,000 of State Pension). Pots &
+ *    Valves takes it from your pension up to the top of the basic-rate band and from your ISA above that: This period works out
+ *    how much from each"
+ */
+function sharesLeadOf(P) {
+  const withs = [...closedPartsOf(P)];
+  if (Math.round(num(P.sp)) >= 1) withs.push(pounds(P.sp) + ' of State Pension');
+  if (Math.round(num(P.other)) >= 1) withs.push(pounds(P.other) + ' of other income');
+  if (Math.round(num(P.lump)) >= 1) withs.push(pounds(P.lump) + ' from a lump sum');
+  const list = withs.length > 1 ? withs.slice(0, -1).join(', ') + ' and ' + withs[withs.length - 1] : withs.join('');
+  const after = P.afterMonthly > 0 ? ', ' + pounds(P.afterMonthly) + ' a month after tax' : '';
+  const rule = sharesRuleOf(P);
+  return 'Your plan’s income for ' + taxYearText(P.taxYear) + ' is ' + pounds(P.all) + ' a year before tax' + after + (list ? ' (with ' + list + ')' : '') + (rule ? '. ' + rule : '');
 }
 
 /**

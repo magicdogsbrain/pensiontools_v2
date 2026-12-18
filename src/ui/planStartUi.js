@@ -32,6 +32,7 @@ import { RULES, fullStatePensionYearly } from '../answers/shared/rules.js';
 import { setUpIsOwn } from '../reading/thisYear.js';
 import { assumedRisesWords } from '../reading/planPrices.js';
 import { planMonthOfYear, ladderApartOf, restOfYearOf } from '../reading/planMonth.js';
+import { takeLeadWords } from '../reading/takeFromPension.js';
 import { todayOf } from '../reading/clock.js';
 // The day of the run's pots, for the Decision tool's ladder month (index.html ladderPositionForPlan; LadderPosition potsDay).
 export { potsDayOf } from '../services/PlanFromToday.js';
@@ -229,7 +230,8 @@ export function ladderMonthsOf(scenario, byYear, { now = null } = {}) {
   const by = {};
   const apart = [];
   const rest = [];
-  let words = null, earlier = false, fromRun = false;
+  const shared = [];   // a year a way shares between the pension and the ISA: the one lead sentence (takeLeadWords), in place of a month
+  let words = null, earlier = false, fromRun = false, fixed = false;
   const assumed = new Set();
   let cpi = null;
   for (const [y, recs] of Object.entries(byYear || {})) {
@@ -245,6 +247,7 @@ export function ladderMonthsOf(scenario, byYear, { now = null } = {}) {
     if (!lm) continue;
     // History's row reads the income that comes in anyway a month (yearRowHtml's planMonth.other)
     by[y] = { ...lm, other: ((+lm.other || 0) + (+lm.sp || 0)) / 12 }; words = lm.words; fromRun = fromRun || !!lm.fromRun; (lm.assumed || []).forEach((a) => assumed.add(a)); if (lm.cpi > 0) cpi = lm.cpi;
+    if (lm.shares) { const w = takeLeadWords({ planYear: lm }).plan; if (w) shared.push(w + '.'); } else fixed = true;
     // a gilt ladder that repays another sum than the plan takes that year: the sentence that says so
     let A = null; try { A = ladderApartOf(scenario, ty, { now: day, P: lm }); } catch (e) { A = null; }
     if (A) apart.push({ label: k ? '20' + k : '', words: A.words });
@@ -253,10 +256,10 @@ export function ladderMonthsOf(scenario, byYear, { now = null } = {}) {
     if (R) rest.push(R.words);
   }
   const A = assumedRisesWords({ assumed: [...assumed].sort(), cpi });
-  const head = !words ? '' : fromRun ? 'The plan\'s month is what it takes from your pension before tax: the year\'s income less the State Pension and other income, as the facts stand today, in each tax year\'s money. The plan\'s figures are ' + words + ', raised with the price rises entered for each tax year.'
+  const head = !words ? '' : !fixed ? 'The plan\'s figures are ' + words + ', raised with the price rises entered for each tax year.' : fromRun ? 'The plan\'s month is what it takes from your pension before tax: the year\'s income less the State Pension and other income, as the facts stand today, in each tax year\'s money. The plan\'s figures are ' + words + ', raised with the price rises entered for each tax year.'
     : 'The plan\'s month is what it takes from your pension before tax, in each tax year\'s money: the plan\'s figures are ' + words + ', raised with the price rises entered for each tax year.';
   const hint = words || earlier ? '<p class="hint" style="margin:0 0 6px;">' + head + (A ? ' ' + esc(A) : '')
-    + apart.map((a) => ' ' + esc(a.words)).join('') + rest.map((w) => ' ' + esc(w)).join('')
+    + shared.map((w) => ' ' + esc(w)).join('') + apart.map((a) => ' ' + esc(a.words)).join('') + rest.map((w) => ' ' + esc(w)).join('')
     + (earlier ? (head ? ' ' : '') + 'A tax year before this one is set against the plan\'s month when its months were recorded.' : '') + '</p>' : '';
   return { of: (y) => by[y] || null, hint };
 }
@@ -302,9 +305,16 @@ export function yearRowHtml(y, recs, plan, tyCfg, firstSetUpYear, gbp, planMonth
     : (y === firstSetUpYear && recs.length < 12 ? ' — partial year: planned figures are for a full year' : '');
   // (F1) a tax year set up on the person's own figure: the draw they set it up to take, named as theirs beside the plan's
   const own = setUpOwnDraw(tyCfg);
+  // a way that shares the year between the pension and the money outside it (planMonth `shares`): the plan fixes the year's income,
+  // not a month from the pension, so the records' income in all is set against the plan's income in all, like with like
+  const shares = !!(planMonth && planMonth.shares && Number.isFinite(+planMonth.all));
+  const planCell = shares ? gbp(Math.round(+planMonth.all / 12)) + '/mo <span class="hint">(all income)</span>' : gbp(Math.round(planMonthly)) + '/mo';
+  const actAll = shares ? recs.reduce((t, h) => t + (+h.sipp || 0) + (+h.isa || 0) + (+h.giaDraw || 0) + (+h.other || 0) + (+h.state || 0), 0) / recs.length : 0;
+  const actCell = shares ? gbp(Math.round(actAll)) + '/mo <span class="hint">(all income, ' + fmtD(actAll - +planMonth.all / 12) + ')' + (own != null ? '; you set this year up to take ' + gbp(Math.round(own)) + '/mo from your pension' : '') + '</span>'
+    : gbp(Math.round(actAvgSipp)) + '/mo <span class="hint">(' + deltaWords + ')' + (own != null ? '; you set this year up to take ' + gbp(Math.round(own)) + '/mo' : '') + '</span>';
   return '<tr><td>Year ' + y + ' <span class="hint">(' + recs.length + ' mo' + part + ')</span></td>'
-    + '<td>' + gbp(Math.round(planMonthly)) + '/mo</td>'
-    + '<td>' + gbp(Math.round(actAvgSipp)) + '/mo <span class="hint">(' + deltaWords + ')' + (own != null ? '; you set this year up to take ' + gbp(Math.round(own)) + '/mo' : '') + '</span></td>'
+    + '<td>' + planCell + '</td>'
+    + '<td>' + actCell + '</td>'
     + (partialMonths
       ? '<td>' + gbp(Math.round(partialPlannedTax)) + '<span class="hint"> for ' + partialMonths + ' mo</span></td>'
         + '<td>' + gbp(Math.round(actTax)) + '<span class="hint"> so far (' + recs.length + ' mo)</span></td>'

@@ -163,13 +163,15 @@ describe('History’s Plan vs actual: the plan’s month from the same reader, w
     // no other income in the records: the pension's shortfall as before
     expect(text(yearRowHtml(0, rec(want - 100, 0), por.drawdown[0], null, 0, gbp, lm))).toContain('(−£100)');
   });
-  it('a plan not on a ladder reads its plan document’s row, as since 7.36.0 (its run shares the year between the pension and the ISA)', () => {
+  it('a plan whose run shares the year between the pension and the ISA fixes no month from the pension: the year in all, from the same run, never its plan document’s row', () => {
     const d = joDraft(); d.stressTool.settings.strategyId = 'pots-and-valves';
     const P = lockOn(asRead(d, LOCK), LOCK, '2026-09-14');
-    const row = P.planDocument.timeline.find((r) => r.taxYear === '2027/28');
     const m = ladderMonthOfYear(P, 2027);
-    expect(m.fromRun).toBeUndefined();
-    expect(m.monthly).toBeCloseTo((row.market + row.contract) / 12 * pricesForTaxYear(P, 2027), 6);
+    expect(m.fromRun).toBe(true);
+    expect(m.monthly).toBeNull();
+    expect(m.shares).toBe('pensionAndIsa');
+    expect(m.prices).toBeCloseTo(pricesForTaxYear(P, 2027), 10);
+    expect(m.all).toBeGreaterThan(0);
   });
 });
 

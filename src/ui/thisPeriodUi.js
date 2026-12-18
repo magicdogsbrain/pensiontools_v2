@@ -36,6 +36,9 @@ export function installThisPeriod(win, doc, deps) {
   let tp = null;
   let token = null;
   let typedRun = null;   // what a sum typed in the box is run on: the test today on what is held (set once its first run is done)
+  // (7.39.0) a sum typed and Calculate pressed while that first run was still going: kept, and run as soon as it is done (until
+  // now it was dropped without a word, so the row for what was typed never came)
+  let typedAsked = null;
   const $ = (id) => doc.getElementById(id);
   const hide = (el) => { el.innerHTML = ''; el.hidden = true; };
 
@@ -84,6 +87,9 @@ export function installThisPeriod(win, doc, deps) {
       if (!alive()) return;
       // a sum typed in the box for what is taken (src/ui/takeBoxUi.js): run on what is held with that draw, beside the rows
       typedRun = Hd && one && one.p ? { my, c, Hd, sc, ty: +String(today).slice(0, 4) - (String(today).slice(5, 10) < '04-06' ? 1 : 0), first: Math.round(+one.p.firstTaxYear || 0) || null } : null;
+      // a sum typed while this first run was going: its row now, its run beside the rest
+      if (typedAsked && typedAsked.my === my && typedRun) { const said = typedAsked.said; typedAsked = null; Promise.resolve(win.thisPeriodTake(said)).catch(() => {}); }
+      else if (typedAsked && typedAsked.my === my) typedAsked = null;
       const lasts = fromHereOf(one.r, one.p);
       if (!lasts) { tp.lastsState = 'failed'; tp.lastsWhy = (one.r && one.r.reason) || 'The test could not run on these figures.'; paint(); return; }
       tp.lasts = lasts; tp.lastsState = 'done';
@@ -122,7 +128,10 @@ export function installThisPeriod(win, doc, deps) {
    */
   win.thisPeriodTake = async function (said) {
     const R = typedRun;
-    if (!R || token !== R.my || !tp || !said || !(+said.monthly > 0)) return;
+    if (!said || !(+said.monthly > 0)) return;
+    // the block is being read and its first run is not done yet: the sum is kept for when it is (the latest one typed)
+    if (token && (!R || token !== R.my)) { typedAsked = { my: token, said }; return; }
+    if (!R || token !== R.my || !tp) return;
     const my = R.my;
     tp.typed = { monthly: Math.round(+said.monthly), untilTaxYear: said.untilTaxYear, rises: said.rises || 'prices', chance: null };
     if (token === my) { const el = $('thisPeriod'); if (el) el.innerHTML = thisPeriodHtml(tp); }
@@ -134,6 +143,6 @@ export function installThisPeriod(win, doc, deps) {
     tp.typed = { ...tp.typed, chance: dd ? dd.chance : 0, ...(dd ? {} : { cannot: (res.r && res.r.reason) || 'The test could not run on this amount.' }) };
     const el = $('thisPeriod'); if (el) el.innerHTML = thisPeriodHtml(tp);
   };
-  win.stopThisPeriodUI = () => { typedRun = null; token = null; tp = null; win._thisPeriodBand = null; if (typeof d.onPlan === 'function') d.onPlan(null); };
+  win.stopThisPeriodUI = () => { typedRun = null; typedAsked = null; token = null; tp = null; win._thisPeriodBand = null; if (typeof d.onPlan === 'function') d.onPlan(null); };
   win._thisPeriodState = () => tp;
 }

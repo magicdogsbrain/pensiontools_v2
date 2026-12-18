@@ -173,4 +173,33 @@ describe('This period: a sum typed in the box gains a row at that sum (Calculate
     expect(calls[0].held && calls[0].held.pensionDraw && Math.round(calls[0].held.pensionDraw.monthly)).toBe(1750);
     expect(win._thisPeriodState().typed.monthly).toBe(1750);
   });
+  it('(7.39.0) a sum typed before the first run is done is kept and run as soon as it is: its row is never dropped', async () => {
+    const calls = [];
+    const el = { innerHTML: '', hidden: true };
+    const doc = { getElementById: (id) => (id === 'thisPeriod' ? el : null) };
+    const win = { _marketReady: Promise.resolve() };
+    let release = null, asked = null;
+    const firstAsked = new Promise((ok) => { asked = ok; });
+    const gate = new Promise((ok) => { release = ok; });
+    const fakeRun = async (settings, extra = {}) => { calls.push(extra); if (calls.length === 1) { asked(); await gate; } return { p: build(settings), r: { affordable: true } }; };
+    installThisPeriod(win, doc, { getActiveScenarioAsync: async () => ROBIN, listScenariosAsync: async () => [ROBIN], todayOf: () => NOW, strategyPlanFor: build, runInWorker: async (kind, x) => fakeRun(x.settings, x) });
+    const loading = at(NOW, () => win.loadThisPeriodUI());
+    await firstAsked;   // the first run is going
+    await at(NOW, () => win.thisPeriodTake({ monthly: 1500, untilTaxYear: 2026, rises: 'prices' }));
+    await at(NOW, () => win.thisPeriodTake({ monthly: 1750, untilTaxYear: 2026, rises: 'prices' }));   // typed again: the latest is the one kept
+    expect(calls.length).toBe(1);
+    expect(win._thisPeriodState().typed).toBeUndefined();
+    release();
+    await loading;
+    for (let i = 0; i < 20 && !(win._thisPeriodState().typed && win._thisPeriodState().typed.chance != null); i++) await new Promise((ok) => setTimeout(ok, 5));
+    const typedRuns = calls.filter((c) => c.held && c.held.pensionDraw);
+    expect(typedRuns.length).toBe(1);
+    expect(Math.round(typedRuns[0].held.pensionDraw.monthly)).toBe(1750);
+    expect(win._thisPeriodState().typed.monthly).toBe(1750);
+    // (the row itself on the page: e2e/planner-take-box.spec.js, where Calculate is pressed while the first run is going)
+    // put away (another plan opened): nothing kept from before
+    win.stopThisPeriodUI();
+    await at(NOW, () => win.thisPeriodTake({ monthly: 1900, untilTaxYear: 2026, rises: 'prices' }));
+    expect(calls.filter((c) => c.held && c.held.pensionDraw).length).toBe(1);
+  });
 });

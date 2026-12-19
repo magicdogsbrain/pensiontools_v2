@@ -42,7 +42,7 @@ import { yearTablesOf, yearTablesText } from '../src/reading/yearTable.js';
 // a plan locked inside this test is stamped with today's engine version and app version, which its pages say: read as the
 // base's (engine 6.49.0, app 7.43.0)
 const stamp = (x) => JSON.parse(JSON.stringify(x).split('(engine ' + ENGINE_VERSION + ')').join('(engine 6.49.0)').split('engine ' + ENGINE_VERSION).join('engine 6.49.0')
-  .split('v' + VERSION).join('v7.43.0'));
+  .split('v' + ENGINE_VERSION).join('v6.49.0').split('v' + VERSION).join('v7.43.0'));
 const safe = (fn) => { try { return fn(); } catch (e) { return { threw: String(e && e.message) }; } };
 
 const r0 = (v) => (Number.isFinite(+v) && v !== null ? Math.round(+v) : null);

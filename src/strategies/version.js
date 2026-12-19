@@ -233,5 +233,12 @@
  *           still pays; its interest and what it repays above that join the cash in the plan year of the tax year each
  *           is paid (held.cashArrives, AsHeld.js cashArrivesOf; GiltRotation adds it before that year's draws, as a lump
  *           sum held is). A plan with no such gilt runs as before.
+ *   6.50.0  (app 7.44.0) Every test counts from the age in the plan's first tax year as worked out from the plan's age, the
+ *           day it was given and the birthday the plan knows (PlanTiming.runStartAgeOf, the one reader; the settings a
+ *           test runs on carry it: withRunAge), never the stored copy, which could be a year behind when a State Pension
+ *           date was added or changed without saving Settings, or an age was given with a later day. Such a plan runs
+ *           from an age one year on: its State Pension year, its steps by age and the age it runs to move with it. A
+ *           plan whose stored age is the worked-out one, and a plan with no age, runs as before. The Pots & Valves year
+ *           table's years before a pension opens are the count's (yearTable.js closedPaidOf): no test figure moves.
  */
-export const ENGINE_VERSION = '6.49.0';
+export const ENGINE_VERSION = '6.50.0';

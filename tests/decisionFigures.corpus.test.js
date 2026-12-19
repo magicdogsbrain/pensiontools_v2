@@ -49,7 +49,7 @@ const WRITE = /read[- ]only|not extensible|Cannot assign|Cannot add property|Can
 
 describe('the Decision tool’s figures are read, never written (every plan in the corpus)', () => {
   it('ENGINE_VERSION and SCHEMA_VERSION do not move', () => {
-    expect(ENGINE_VERSION).toBe('6.49.0');   // 6.43.0 came with 7.34.0 (src/strategies/version.js), not with this change
+    expect(ENGINE_VERSION).toBe('6.50.0');   // 6.43.0 came with 7.34.0 (src/strategies/version.js), not with this change
     expect(SCHEMA_VERSION).toBe(4);
   });
   const cases = corpus();

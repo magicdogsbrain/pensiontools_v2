@@ -90,7 +90,41 @@ function inDrawingYears(sc) {
 
 export const RELEASES = [
   {
-    version: '7.43.0', date: '2026-12-18', engineVersion: ENGINE_VERSION,
+    version: '7.44.0', date: '2026-12-19', engineVersion: ENGINE_VERSION,
+    title: 'The year-by-year table, the Stress tester’s cards and the age a test counts from agree with the one count',
+    summary: 'Three things the last notes listed as still being put right. On Pots & Valves the year-by-year table worked out the years before a pension opens its own way, so it could show such a year as paid where the test counted it short. Two places on the Stress tester still said the money “ran out” or the plan “is cut” where the only years not paid in full were those before a pension opens. And a test could count from an age a year behind the age the Review says, because it read a saved copy of that age. Each now reads what the count reads.',
+    changes: [
+      'On Pots & Valves, the year-by-year table pays the years before your pension opens as the test counts them: from your money outside the pension (your ISA and any other savings), kept at its value in today’s money, with no growth beyond prices and no charges taken. A sentence above the table says so. A year that money cannot pay in full shows less to spend, as the count has it.',
+      'The table carries into the year your pension opens the money outside it that the count carries, so the ISA left in the rows after follows from the same figure.',
+      'On the Stress tester, the card for Gilts to State Pension, then shares leads with the one count, in the words every other page uses: of the futures tried, how many pay every year in full and how many fall short.',
+      'Where the years before your pension opens cannot all be paid, a card’s rows read “Chance of falling short” and “When it fell short”, and say that no future pays those years in full.',
+      'Every test counts from your age in the plan’s first tax year as worked out from the age you gave, the day you gave it and your State Pension date. The age the Review says and the ages a test runs from and to are the same.'
+    ],
+    corrections: [
+      'The year-by-year table grew the money outside your pension its own way, and took charges from it, in the years before the pension opens. The test holds that money at its value in today’s money, so the two could disagree on whether such a year is paid.',
+      'The card for Gilts to State Pension, then shares said the money “ran out before the horizon” where the only years not paid in full were those before the pension opens. A card row said “Chance the plan is cut” in the same case.',
+      'A test read a saved copy of your age in the plan’s first tax year. The copy fell a year behind when a State Pension date was added or changed without saving Settings, or when an age was given with a later day, and the test then ran from the wrong age.'
+    ],
+    effects: {
+      budget: [],
+      stress: [
+        'A plan whose saved age was a year behind is now tested from the worked-out age. Its ages read one year on, the year its State Pension starts and its income steps by age move with them, and its figures can change.',
+        'Every other plan: no count, chance or pot changes.',
+        'On Pots & Valves with years before a pension opens, the year-by-year table’s rows for those years change, and the ISA left in the rows after them.'
+      ],
+      strategies: ['The page for Gilts to State Pension, then shares gives the one count in the same words as the other pages.'],
+      decision: ['No recorded month changes.'],
+      accumulation: [],
+      household: ['A plan’s part first year and the pots it starts with are read from the worked-out age.']
+    },
+    actions: [],
+    notes: [
+      'The age a test counts from changed for a plan whose saved age was out of date, so the engine version is now 6.50.0. A plan document locked earlier keeps the version it was locked with.',
+      'Still being put right: on a plan whose saved age was a year behind, some figures on the Household tab still read the saved age. The card for Ladder & Ratchet can still say the money “ran out before the horizon” where the only years not paid in full are those before a pension opens. The year-by-year figures kept inside a plan when it is locked still read those years the older way. On Pots & Valves, Buckets in order and Floor & Flex, a tax year in which the pots pay nothing shows no line for the plan’s income.'
+    ]
+  },
+  {
+    version: '7.43.0', date: '2026-12-18', engineVersion: '6.49.0',
     title: 'Pots & Valves, Buckets in order and Floor & Flex say the income your plan sets, and the year a pension opens is counted once',
     summary: 'Two things the last notes listed as still being put right. Pots & Valves, Buckets in order and Floor & Flex work to an income after tax and decide as they go how much comes from your pension and how much from your ISA. Their pages said “Your plan sets out £… a month from your pension”, a figure the plan does not set. They now say the income your plan sets for the tax year, before tax and a month after tax, and how the way takes it. In the tax year a pension opens part-way through, the year’s income in all counted the money that pays the months before it opens twice. It is now counted once, and named for what it is.',
     changes: [

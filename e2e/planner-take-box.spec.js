@@ -123,4 +123,13 @@ test.describe('The box for what you take, and the card', () => {
     await expect(page.locator('#entryTakeOnceWords')).toContainText('This period only: the record says £400');
     await noSideways(page);
   });
+
+  test('Pots & Valves with a sum said and kept: the box is filled with it, never hidden', async ({ page }) => {
+    test.setTimeout(300_000);
+    await openThisPeriod(page, { ...ROBIN, takingNow: { monthly: 400, rises: 'prices', untilTaxYear: 2026, saidOn: '2026-12-01', writtenAt: '2026-12-01T12:00:00.000Z' } });
+    await expect(page.locator('#entryTake')).toHaveValue('400');
+    await expect(page.locator('#entryTakeHint')).toContainText('Filled in with what you take, as you said it: £400 a month.');
+    await expect(page.locator('#entryTakeChoice')).toBeHidden();
+    await noSideways(page);
+  });
 });

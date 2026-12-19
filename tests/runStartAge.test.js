@@ -44,6 +44,14 @@ describe('the one reader of the first year’s age', () => {
     expect([p.startAge, p.shapeAgeNow]).toEqual([61, 61]);
     expect(plan.stressTool.settings.shapeAgeNow).toBe(60);
   });
+  it('the engine’s plan is the same whether its settings were read for the pages or handed as stored (the stale copy never reaches its State Pension year)', () => {
+    const plan = robinPlan();
+    const input = lastsInputOf(plan, contextFor(plan, { now: ROBIN_OPEN }));
+    const asRead = enginePlanOf(input);
+    const asStored = enginePlanOf({ ...input, settings: { ...input.settings, shapeAgeNow: 60 } });
+    expect([asStored.startAge, asStored.shapeAgeNow]).toEqual([61, 61]);
+    expect(JSON.stringify(asStored)).toBe(JSON.stringify(asRead));
+  });
 });
 
 describe('Robin, the State Pension date put right after the age was saved: one age on every page', () => {

@@ -46,12 +46,14 @@ export function installTakeBox(win, doc, d) {
   }
   /**
    * (7.45.0) Pots & Valves, Buckets in order, Floor & Flex: the box shown empty on a year the way shares between the pension and
-   * the money outside it, with nothing said or set up (takeBox.takeBoxOf), the plan's income line beside it. Otherwise hidden,
-   * as before: a take said or set up on these ways is not put in the box.
+   * the money outside it, with nothing said or set up (takeBox.takeBoxOf), the plan's income line beside it; and filled with
+   * what the person said they take and kept, which every test counts and the month then takes (a sum kept from the empty box
+   * would otherwise vanish from the form that took it). Otherwise hidden, as before: a tax year's set-up on these ways is not
+   * put in the box.
    */
   async function fillSharedYearBox() {
     const lead = await takeLeadFor().catch(() => null);
-    fillTakeBox(lead && lead.from === 'none' ? lead : null);
+    fillTakeBox(lead && (lead.from === 'none' || lead.from === 'kept') ? lead : null);
   }
   /** The month's draw to hand the calculation for `dateStr`: the month in the form only, never a month filled in. */
   function takeDrawFor(dateStr) {

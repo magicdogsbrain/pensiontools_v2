@@ -90,7 +90,47 @@ function inDrawingYears(sc) {
 
 export const RELEASES = [
   {
-    version: '7.44.0', date: '2026-12-19', engineVersion: ENGINE_VERSION,
+    version: '7.45.0', date: '2026-12-19', engineVersion: ENGINE_VERSION,
+    title: 'Every page reads one age, Ladder & Ratchet gives the one count, and a year your pension pays nothing still says its income',
+    summary: 'Four things the last note listed as still being put right. Some pages, the Household tab above all, still read a saved copy of your age in the plan’s first tax year, which could be a year behind. The card for Ladder & Ratchet still said the money “ran out before the horizon” where the only years not paid in full were those before a pension opens. The year-by-year figures a plan keeps when it is locked read those years an older way than the Stress tester’s table. And on Pots & Valves, Buckets in order and Floor & Flex, a tax year in which the plan needs nothing from your pension said nothing, and This period showed no box for what you take.',
+    changes: [
+      'Every page reads your age in the plan’s first tax year as worked out from the age you gave, the day you gave it and your State Pension date. The Household tab, the life line, the Review and the Stress tester say one age.',
+      'Where the years before your pension opens cannot all be paid, the card and the page for Ladder & Ratchet lead with the one count, in the words every other page uses.',
+      'A plan locked from now on keeps, for the years before its pension opens, the figures the Stress tester’s year-by-year table shows: paid from your money outside the pension, as the test counts it.',
+      'On Pots & Valves, Buckets in order and Floor & Flex, a tax year in which your plan needs nothing from your pension says the plan’s income for the year, and that the way takes nothing from your pension that year.',
+      'On Pots & Valves and Buckets in order, This period shows the box for what you take from your pension. It is empty, beside your plan’s income for the year, when you have said nothing. It is filled with the sum you said when you have kept one, and that sum is what the period takes from your pension.'
+    ],
+    corrections: [
+      'Pages that read a plan’s details directly, the Household tab above all, used the saved copy of your age in the plan’s first tax year. On a plan whose copy was a year behind they could read a year out from the test, and rows on the Household tab could disagree with each other.',
+      'The card and the page for Ladder & Ratchet said the money “ran out before the horizon” where the only years not paid in full were those before the pension opens.',
+      'The year-by-year figures kept inside a plan at its lock grew the money outside the pension their own way in the years before the pension opens, so History’s plan column for those years could differ from the Stress tester’s table.',
+      'On Pots & Valves and Buckets in order, This period had no box for what you take from your pension, and a sum kept as what you take was counted by every test but not taken by the period you calculated.'
+    ],
+    effects: {
+      budget: [],
+      stress: [
+        'A plan whose saved age was a year behind: the line saying how long the plan runs, the life line and the tax year a State Pension with no date is listed in now read from the worked-out age, one year on. No count, chance or pot changes.',
+        'On such a plan the Review’s “Try the bad years” is worked out once more the next time you open it.',
+        'Every other plan: nothing changes.'
+      ],
+      strategies: ['The page for Ladder & Ratchet gives the one count where the years before a pension opens cannot all be paid.'],
+      decision: [
+        'No recorded month changes.',
+        'A plan locked from now on keeps different figures for the years before its pension opens. A plan already locked keeps the figures it was locked with.',
+        'On Pots & Valves and Buckets in order, a sum kept as what you take is what the next period you calculate takes from your pension, as every test already counts it.',
+        'On those ways and Floor & Flex, History compares a year the plan needs nothing from your pension as all income after tax on both sides.'
+      ],
+      accumulation: [],
+      household: ['On a plan whose saved age was a year behind, ages and the State Pension age on the Household tab read one year on, as the test has them. A message about who draws what that you had dismissed is shown once more.']
+    },
+    actions: [],
+    notes: [
+      'The figures a plan keeps at its lock changed for the years before a pension opens, so the engine version is now 6.51.0. A plan document locked earlier keeps the version it was locked with.',
+      'Still being put right: where a State Pension date does not fall on a birthday, the Review and the Household tab can say the State Pension age differently. On Pots & Valves and Buckets in order, what a tax year is set up to take is not shown in the box for what you take. On a gilt ladder plan, in the tax year a pension opens part-way, the card says the year’s need as twelve months of the month it pays.'
+    ]
+  },
+  {
+    version: '7.44.0', date: '2026-12-19', engineVersion: '6.50.0',
     title: 'The year-by-year table, the Stress tester’s cards and the age a test counts from agree with the one count',
     summary: 'Three things the last notes listed as still being put right. On Pots & Valves the year-by-year table worked out the years before a pension opens its own way, so it could show such a year as paid where the test counted it short. Two places on the Stress tester still said the money “ran out” or the plan “is cut” where the only years not paid in full were those before a pension opens. And a test could count from an age a year behind the age the Review says, because it read a saved copy of that age. Each now reads what the count reads.',
     changes: [

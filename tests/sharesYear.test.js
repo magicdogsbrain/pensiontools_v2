@@ -235,11 +235,20 @@ describe('This period on such a way: the box shown empty, the plan’s income li
     expect(T.from).toBe('none');
     expect(takeBoxOf({ taxYear: T.taxYear, ...takeLeadWords(T), monthly: T.monthly, from: T.from }).hint).toBe(box.hint);
   });
-  it('the page asks for the box on these three ways, and leaves a take said or set up on them out of it, as before', () => {
+  it('a sum said and kept on such a year: the box filled with it, the plan’s income line still beside it', () => {
+    const raw = JSON.parse(readFileSync('tests/fixtures/take-box/robin-final-salary-pots.json', 'utf8'));
+    const R = asRead({ ...raw, takingNow: { monthly: 400, rises: 'prices', untilTaxYear: 2026, saidOn: '2026-12-01', writtenAt: '2026-12-01T12:00:00.000Z' } }, new Date(2026, 11, 17, 12, 0, 0));
+    const T = takeOfYear({ plan: R, today: '2026-12-17' });
+    expect([T.from, T.monthly]).toEqual(['kept', 400]);
+    const kept = takeBoxOf({ taxYear: T.taxYear, ...takeLeadWords(T), monthly: T.monthly, from: T.from, kept: T.kept });
+    expect(kept.value).toBe(400);
+    expect(kept.hint).toMatch(/^Filled in with what you take, as you said it: £400 a month\. Your plan’s income for 2026\/27 is /);
+  });
+  it('the page asks for the box on these three ways: empty with nothing said, filled with a sum said and kept; a tax year’s set-up is left out of it, as before', () => {
     const html = readFileSync('index.html', 'utf8');
     expect(html).toContain("if (sid === 'pots-and-valves' || sid === 'buckets-in-order' || sid === 'floor-and-flex') fillSharedYearBox()");
     const ui = readFileSync('src/ui/takeBoxUi.js', 'utf8');
-    expect(ui).toContain("fillTakeBox(lead && lead.from === 'none' ? lead : null)");
+    expect(ui).toContain("fillTakeBox(lead && (lead.from === 'none' || lead.from === 'kept') ? lead : null)");
     expect(ui).toContain("input.value = box && box.value != null ? String(box.value) : ''");
   });
 });

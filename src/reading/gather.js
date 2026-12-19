@@ -16,7 +16,7 @@ import { effectiveStressSettings } from '../services/PlanReading.js';
 import { simulationConfigFromSettings } from '../services/SimulationConfig.js';
 import { planFromSettings } from '../strategies/stressTest.js';
 import { withLadderYield } from './ladderYield.js';
-import { runStartAgeOf } from '../services/PlanTiming.js';
+import { withRunAge, runStartAgeOf } from '../services/PlanTiming.js';
 
 const iso = (ctx) => (ctx && ctx.now instanceof Date ? ctx.now.toISOString() : null);
 
@@ -41,8 +41,10 @@ export function enginePlanOf(input, { maxYears } = {}) {
   // the plan's ONE ladder yield: a plan marked where its settings are read (ladderYieldKeep, effectiveStressSettings) reads
   // the yield that keeps its SAVED way's cost, whatever way is being run; unmarked, its own yield or the assumption
   // the first year's age is the one worked out from the plan's age (PlanTiming.runStartAgeOf): the settings as read carry it
-  // (PlanReading.effectiveStressSettings, 7.45.0), and so does every what-if built from them
-  const settings = withLadderYield(input.settings, { now: now || new Date() });
+  // (PlanReading.effectiveStressSettings, 7.45.0), and so does every what-if built from them. Here, at the engine's door, the
+  // same reader once more (the same object when the settings already carry it), so the engine's config (its State Pension
+  // year, its steps) and the age it starts at below are one even for settings that were not read through the pages' reader
+  const settings = withLadderYield(withRunAge(input.settings, now), { now: now || new Date() });
   return planFromSettings(settings, simulationConfigFromSettings({}, settings, now), {
     essentialsAnnual: input.essentialsAnnual, startAge: runStartAgeOf(settings, now), now,
     ...(maxYears > 0 ? { maxYears } : {})

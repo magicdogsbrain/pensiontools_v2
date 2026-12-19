@@ -240,5 +240,10 @@
  *           from an age one year on: its State Pension year, its steps by age and the age it runs to move with it. A
  *           plan whose stored age is the worked-out one, and a plan with no age, runs as before. The Pots & Valves year
  *           table's years before a pension opens are the count's (yearTable.js closedPaidOf): no test figure moves.
+ *   6.51.0  (app 7.45.0) The plan of record a NEW lock keeps (PlanCommit.planOfRecordFor `closedPaid`): its rows for the years
+ *           before a pension opens are the one count's (reading/yearTable.js closedPaidOf, the year table's reader), paid from
+ *           the money outside the pension held at its value in today's money. A plan already locked keeps the rows it was
+ *           locked with. The settings as read carry the worked-out first-year age (PlanReading.effectiveStressSettings), and
+ *           the engine's door reads it once more (reading/gather.js enginePlanOf): no test figure moves.
  */
-export const ENGINE_VERSION = '6.50.0';
+export const ENGINE_VERSION = '6.51.0';

@@ -29,6 +29,7 @@ import { joPlan, JO_OPEN } from './helpers/joOneAnswer.js';
 import { alexStopLocked, ALEX_STOP_OPEN } from './helpers/alexFromStop.js';
 import { patEndedPlan } from './helpers/patEnded.js';
 import { planDocumentHtml } from '../src/ui/components/PlanDocumentView.js';
+import { withOneBirthdayMoves, onePerPlan, SP_WORDS_PLANS } from './helpers/oneBirthdayMoves.js';
 
 // a plan locked inside this test is stamped with today's engine version and app version, which its pages say: read as the
 // base's (engine 6.49.0, app 7.41.0)
@@ -79,11 +80,11 @@ const digestsOf = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k
 /** The readings that move, by plan, each with why. */
 const KIM_REST = '(C) the short gilt’s rest said as the total said less the worth said: £349 a short gilt pays above what it is worth today, on its row and in the cash line (it said £350 beside £20,994 worth today and £21,343 in all)';
 const JO_LUMP = '(C) the plan document says once, under its table, how a gilt ladder plan counts a lump sum expected later: as cash that keeps pace with prices from the year it arrives, whatever account it arrives in';
-export const MOVES = withRunAgeMoves(Object.freeze({
+export const MOVES = withOneBirthdayMoves(withRunAgeMoves(Object.freeze({
   kim: { ladder: KIM_REST },
   'kim, what she takes kept': { ladder: KIM_REST },
   'jo on the rotation, a lump sum expected': { document: JO_LUMP }
-}), {"pat without the list": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "pat with the list": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "pat in her plan’s last tax year": ["review", "stress", "opening", "lead", "fromHere"], "pat past her plan’s last tax year": ["review", "stress", "lead", "fromHere"]});
+}), {"pat without the list": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "pat with the list": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "pat in her plan’s last tax year": ["review", "stress", "opening", "lead", "fromHere"], "pat past her plan’s last tax year": ["review", "stress", "lead", "fromHere"]}), onePerPlan(SP_WORDS_PLANS, ['review']));
 
 if (process.env.UPDATE_POTS_ONE_FIGURE_BEFORE === '1' || process.env.POTS_ONE_FIGURE_RAW) {
   describe('writing the readings of this tree', () => {

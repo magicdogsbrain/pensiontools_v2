@@ -68,8 +68,10 @@ describe('I1 — the reading, on every corpus plan at three dates', () => {
     expect(boxesOf(entryOf(LUMPY).plan, { today: TODAY })).toMatchObject({ spKind: 'forecast', spWeekly: '224.9', other: '1200', 'fs.ids': '0', 'fs.0.amount': '9400', 'fs.0.fromAge': '65', 'fs.0.rises': 'lpi5', 'streams.ids': '0,1', 'streams.1.toAge': '63', 'lumps.ids': '0,1', 'lumps.1.atAge': '69', 'lumps.0.wrapper': 'pension' });
     const v = incomeOf(entriesAt(TODAY), LUMPY.id, { today: TODAY });
     expect(v.derived).toEqual([
-      // (7.36.0) a saved date is said with the age on its day (`ageWords`); `age` stays the plan years' number
-      { id: 'sp.paid', slots: { yearly: '£11,695', age: 67, ageWords: '66 and 10 months', year: '2034/35' } },
+      // (7.36.0) a saved date is said with the age on its day (`ageWords`); `age` stays the plan years' number. (one birthday)
+      // 67 on 25 July 2034: every age is counted from the birthday the State Pension date gives (25 July), so the age on its day is
+      // 67; before, counted from the day the age was given (11 September), 66 and 10 months
+      { id: 'sp.paid', slots: { yearly: '£11,695', age: 67, ageWords: '67', year: '2034/35' } },
       { id: 'fs.line', slots: { n: 1, amount: '£9,400', age: 65, year: '2032/33', rises: 'lpi5' } },
       { id: 'other.line', slots: { amount: '£1,200' } },
       { id: 'stream.line', slots: { label: 'Rental flat', amount: '£7,200', from: 60, to: 74, years: '15 years', rises: 'cpi' } },

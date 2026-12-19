@@ -35,6 +35,7 @@ import { INFLATION_DEFAULTS } from '../constants.js';
 import { DECISION_ASSUMED_CPI } from './InflationModel.js';
 import { planToAgeOf } from './AgeConvention.js';
 import { lastDayBeforeChange, accessAgeFromAgeBeforeChange, pensionOpensSentence } from './PensionAge.js';
+import { bornsGivingSpDate } from '../answers/shared/household.js';
 export { pensionOpensPieces, pensionOpensSentence } from './PensionAge.js';
 
 const MS_PER_DAY = 24 * 3600 * 1000;
@@ -251,13 +252,54 @@ function dayOf(x) {
   return m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(x);
 }
 
-/** Birthday month/day: the State Pension date IS a birthday; else the date the age was recorded; else today. */
+/**
+ * (one birthday) The birth date the published State Pension timetable turns into the plan's State Pension date `sp`
+ * (answers/shared/household.js bornsGivingSpDate, the law's own table), PROVIDED it agrees with the age given on the day it was
+ * given; null when none does (no age, no day it was given, or a date typed that is not the timetable's). For most people that is
+ * the State Pension date's own day and month; for someone born in a year the timetable moves the age by months (66 and 1 to 11
+ * months, or 67 and 1 to 11 months) it is that many months before it.
+ */
+function bornByTimetable(s, sp) {
+  const a = Math.floor(+s.currentAge || 0);
+  if (!(a > 0) || !s.currentAgeAsOf) return null;
+  const asOf = dayOf(s.currentAgeAsOf);
+  if (!Number.isFinite(asOf.getTime())) return null;
+  const iso = sp.getFullYear() + '-' + String(sp.getMonth() + 1).padStart(2, '0') + '-' + String(sp.getDate()).padStart(2, '0');
+  for (const b of bornsGivingSpDate(iso)) {
+    const had = asOf.getMonth() + 1 > b.month || (asOf.getMonth() + 1 === b.month && asOf.getDate() >= b.day);
+    if (asOf.getFullYear() - b.year - (had ? 0 : 1) === a) return new Date(b.year, b.month - 1, b.day);
+  }
+  return null;
+}
+
+/**
+ * The plan's birthday, month and day: ONE reader for every page (every age in a tax year, the pension's opening month, the State
+ * Pension's age by law and the age on its date). A plan stores no date of birth: with a State Pension date and an age, the
+ * birthday the published timetable turns into that date (bornByTimetable), else the State Pension date's own day and month;
+ * with no State Pension date, the day the age was given; else today.
+ */
 export function birthdayOf(settings, now = new Date()) {
   const s = settings || {};
   const sp = s.spStartDate ? parseStatePensionDate(s.spStartDate) : null;
-  if (sp) return { month: sp.getMonth(), day: sp.getDate(), source: 'sp' };
+  if (sp) { const b = bornByTimetable(s, sp) || sp; return { month: b.getMonth(), day: b.getDate(), source: 'sp' }; }
   if (s.currentAgeAsOf) { const t = dayOf(s.currentAgeAsOf); if (Number.isFinite(t.getTime())) return { month: t.getMonth(), day: t.getDate(), source: 'asOf' }; }
   return { month: now.getMonth(), day: now.getDate(), source: 'today' };
+}
+
+/**
+ * (one birthday) The plan's date of birth as the plan counts it: its birthday (birthdayOf) in the year that makes the person the
+ * age given on the day it was given (else today). { year, month (1 to 12), day }, the shape the State Pension timetable reads;
+ * null without an age.
+ */
+export function bornOf(settings, now = new Date()) {
+  const s = settings || {};
+  const a = Math.floor(+s.currentAge || 0);
+  if (!(a > 0)) return null;
+  let asOf = s.currentAgeAsOf ? dayOf(s.currentAgeAsOf) : now;
+  if (!Number.isFinite(asOf.getTime())) asOf = now;
+  const bd = birthdayOf(s, now);
+  const had = asOf.getMonth() > bd.month || (asOf.getMonth() === bd.month && asOf.getDate() >= bd.day);
+  return { year: asOf.getFullYear() - a - (had ? 0 : 1), month: bd.month + 1, day: bd.day };
 }
 
 function birthdaysBetween(from, to, bd) {   // birthdays in (from, to]

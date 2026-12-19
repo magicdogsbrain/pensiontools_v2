@@ -30,6 +30,7 @@ import { toldAsBefore } from './helpers/toldAsBefore.js';
 const readingsOf = async (plan, now) => toldAsBefore(await readingsNow(plan, now));
 import { patPlan, patWithoutList, PAT_OPEN } from './helpers/patHeld.js';
 import { STEPS_PRICES_PLANS } from './helpers/stepsPricesMoves.js';
+import { SP_WORDS_PLANS } from './helpers/oneBirthdayMoves.js';
 
 const NOW = new Date(2026, 11, 11, 12, 0, 0);
 const read = (f) => JSON.parse(readFileSync(f, 'utf8'));
@@ -111,6 +112,8 @@ if (process.env.UPDATE_HELD_LIST_BEFORE === '1') {
           }
           // (the steps' prices year) the two unlocked plans whose first tax year is behind the day: their Review, as named there
           if (k === 'review' && now[k] !== b[k] && STEPS_PRICES_PLANS.includes(c.name) && R.review.includes('at April 2026 prices')) continue;
+          // (one birthday) tests/helpers/oneBirthdayMoves.js: the State Pension's age on its day, in the Review's life line
+          if (k === 'review' && now[k] !== b[k] && SP_WORDS_PLANS.includes(c.name)) continue;
           if (k === 'review' && now[k] !== b[k] && (R.review.includes(SPARE + ' (') || R.review.includes('as bonds outside it: money that can be spent now') || aheadOf(c.plan, c.now))) continue;   // named above
           // (fix/held-read) a plan whose newest record was made paid ahead: the months of this tax year its pots still pay are
           // counted from that record's month, so every reading of the test from today may move (tests/heldRead.identity.slow.test.js)

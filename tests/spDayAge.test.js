@@ -9,6 +9,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { joPlan, at, JO_OPEN } from './helpers/joOneAnswer.js';
+import { samBornPlan, SAM_BORN_OPEN } from './helpers/samBirthday.js';
 import { lifeTimelineOf } from '../src/services/LifeTimeline.js';
 import { spLineHtml, statePensionOf } from '../src/reading/statePension.js';
 import { incomeAnywayWords } from '../src/strategies/incomeAnyway.js';
@@ -33,20 +34,34 @@ describe('the age on a day by the plan’s count of the age', () => {
   });
 });
 
-describe('Jo’s saved date, 9 June 2029: the age on the day on every page', () => {
-  it('Settings and the life line say 65 and 8 months; the run keeps no words of its own for it', () => at(JO_OPEN, () => {
+describe('Jo’s saved date, 9 June 2029: one birthday, 66 on every page', () => {
+  // (one birthday) Every age in Jo's plan is counted from 9 June (the State Pension date's day: no date of birth the timetable
+  // turns into 9 June 2029 agrees with 63 on 10 September 2026), so on 9 June 2029 she is 66 on every page. 7.36.0 to 7.45.0
+  // said 65 and 8 months there, counted from 10 September, the day her age was given, while the plan year's age said 66.
+  it('Settings, the life line and the run all say 66', () => at(JO_OPEN, () => {
     const L = joPlan();
-    expect(text(spLineHtml(L, { now: JO_OPEN }))).toContain('from age 65 and 8 months (tax year 2029/30)');
+    expect(text(spLineHtml(L, { now: JO_OPEN }))).toContain('from age 66 (tax year 2029/30)');
     const marks = (lifeTimelineOf(L, { now: JO_OPEN }).marks || []).filter((m) => m.kind === 'statePension');
-    expect(marks.map((m) => m.words)).toEqual(['Your State Pension starts at 65 and 8 months (9 June 2029): £11,502 a year before tax, in today\'s money.']);
+    expect(marks.map((m) => m.words)).toEqual(['Your State Pension starts at 66 (9 June 2029): £11,502 a year before tax, in today\'s money.']);
     const sp = statePensionOf(L, { now: JO_OPEN });
-    expect([sp.startAge, sp.startAgeWords, sp.taxYear]).toEqual([66, '65 and 8 months', 2029]);   // the plan year's age, a figure, stays
-    const s = effectiveStressSettings(L, { now: JO_OPEN });
+    expect([sp.startAge, sp.startAgeWords, sp.taxYear]).toEqual([66, '66', 2029]);
+  }));
+});
+
+describe('Sam’s saved date, 15 November 2027: the age on the day on every page, the run’s plan year apart', () => {
+  it('Settings and the life line say 66 and 10 months; the run keeps no words of its own for it', () => at(SAM_BORN_OPEN, () => {
+    const L = samBornPlan();
+    expect(text(spLineHtml(L, { now: SAM_BORN_OPEN }))).toContain('from age 66 and 10 months (tax year 2027/28)');
+    const marks = (lifeTimelineOf(L, { now: SAM_BORN_OPEN }).marks || []).filter((m) => m.kind === 'statePension');
+    expect(marks.map((m) => m.words)).toEqual(['Your State Pension starts at 66 and 10 months (15 November 2027): £11,700 a year before tax, in today\'s money.']);
+    const sp = statePensionOf(L, { now: SAM_BORN_OPEN });
+    expect([sp.startAge, sp.startAgeWords, sp.taxYear]).toEqual([67, '66 and 10 months', 2027]);   // the plan year's age, a figure, stays
+    const s = effectiveStressSettings(L, { now: SAM_BORN_OPEN });
     // the engine's plan stores no words for a saved date (a plan document holds what the run holds): its own line counts plan
     // years, as before; the pages that say the date say the age on it
-    const p = enginePlanOf({ settings: s, now: JO_OPEN.toISOString() });
+    const p = enginePlanOf({ settings: s, now: SAM_BORN_OPEN.toISOString() });
     expect(p.spAgeWords).toBeUndefined();
-    expect(incomeAnywayWords(p)).toContain('State Pension (from age 66)');
+    expect(incomeAnywayWords(p)).toContain('State Pension (from age 67)');
   }));
 });
 
@@ -56,14 +71,17 @@ describe('a saver’s saved date: “Are you paying in enough?” says the age o
   const TODAY = '2026-09-30';
   const PAT = { household: 'single', you: { age: 60, pot: 200000, statePension: { kind: 'full' }, finalSalary: { has: true, yearly: 9000, fromAge: 63 }, payIn: { kind: 'total', total: 600 } },
     savings: 20000, isaGrowth: 'invested', savingsIn: 0, savingRisk: 'balanced', risk: 'balanced', charge: 0.5, endAge: 95, stop: { age: 63 }, confidence: 'balanced' };
-  it('Pat, 60 on 30 September 2026, a date of 15 January 2034: 67 and 3 months', async () => {
+  // (one birthday) the age on the day from the birthday every age in the plan reads: 15 January (the date's own, as no date of
+  // birth the timetable turns into 15 January 2034 agrees with 60 on 30 September 2026), so 68; 7.36.0 to 7.45.0 said 67 and 3
+  // months, counted from 30 September, the day the age was given
+  it('Pat, 60 on 30 September 2026, a date of 15 January 2034: 68 on its day', async () => {
     const ENV = { today: TODAY, futures: 20, seed: 0, trace: false };
     const kept = { ...keptPlansOf('b', answerB({ ...PAT, spend: { kind: 'amount', amount: 2300 } }, { ...ENV, detail: 'answer' }), ENV).yours, id: 'p1' };
     const plan = withSettings(kept, { spStartDate: '15 January 2034' });
     const v = saverVerdictOf([{ plan }], plan.id, { today: TODAY });
-    expect(v.env.statePensionAge).toMatchObject({ years: 67, months: 3, from: 'date', words: '67 and 3 months' });
+    expect(v.env.statePensionAge).toEqual({ years: 68, months: 0, from: 'date' });
     const b = await answerFor('b', v.inputs, { ...ENV, detail: 'answer', ...(v.env || {}) });
     const said = JSON.stringify(b.sentences);
-    expect(said).toContain('67 and 3 months');
+    expect(said).not.toContain('67 and 3 months');
   }, 300000);
 });

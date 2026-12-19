@@ -16,7 +16,7 @@
 import { spendingSmileFactor } from './SpendingModel.js';
 import { currentAgeNow } from '../utils/StatePensionUtils.js';
 import { scheduleFromSteps } from '../services/IncomeSchedule.js';
-import { spPlanYearsOf, spInPlanYear } from './StatePensionStart.js';
+import { spPlanYearsOf, spInPlanYear, spAgeSaidOf, spStartOf } from './StatePensionStart.js';
 import { simulationConfigFromSettings } from './SimulationConfig.js';
 import { deriveTiming, taxYearStartOf, runStartAgeOf } from './PlanTiming.js';
 import { runPositionOf } from './PlanFromToday.js';
@@ -236,6 +236,9 @@ export function survivorSettingsFor({ survivorSettings: sv, deceasedSettings: dc
   return { ...sv, targetSchedule, windfalls, extraIncomes };
 }
 
+const MONTH_WORDS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** 'YYYY-MM-DD' → "10 January 2034". */
+const dayWords = (iso) => { const [y, m, d] = String(iso).split('-').map(Number); return d + ' ' + MONTH_WORDS[m - 1] + ' ' + y; };
 const answerOf = (x) => (x && x.r && x.r.affordable ? oneAnswer(x.r, x.p) : null);
 /** The plan years a test's run starts after (the plan as seen from today, 6.50.0): its year k is plan year this + k. */
 const yearOffsetOf = (p) => (p && p.yearOffset > 0 ? p.yearOffset : 0);
@@ -257,7 +260,13 @@ export function survivorHas({ survivorSettings: sv, deceasedSettings: dc, surviv
   const start = +sv.shapeAgeNow || 0;
   const fromAge = Number.isFinite(sp.startYear) && start > 0 ? start + sp.startYear : null;
   const ageNow = Math.floor(currentAgeNow(sv, now)) || start;
-  const statePension = sp.annual > 0 && fromAge != null ? { annual: Math.round(sp.annual), fromAge, paid: ageNow >= fromAge } : null;
+  // (one birthday) said as the plan says it on every other page: the age on its day, with the day ("68 (10 January 2034)",
+  // StatePensionStart.spAgeSaidOf), never the age reached in its tax year without saying so; the whole age where there are no
+  // other words (being paid, or no day to count from)
+  const said = sp.annual > 0 && fromAge != null ? spAgeSaidOf(sv, now) : null;
+  const day = said ? spStartOf(sv, now).day : null;
+  const words = said && day ? said + ' (' + dayWords(day) + ')' : null;
+  const statePension = sp.annual > 0 && fromAge != null ? { annual: Math.round(sp.annual), fromAge, paid: ageNow >= fromAge, ...(words ? { words } : {}) } : null;
   const toAge = start > 0 && +sv.duration > 0 ? start + +sv.duration : null;
   return { pension, statePension, toAge };
 }

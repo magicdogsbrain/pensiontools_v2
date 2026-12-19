@@ -153,6 +153,31 @@ export function statePensionAge(born) {
 }
 
 /**
+ * (one birthday) The dates of birth the timetable above turns into the State Pension date `sp` ('YYYY-MM-DD'), earliest age
+ * first: tried, `sp` less 66 years, less 66 years and each number of months, less 67 years, and so on to 68 (the day kept, or
+ * the month's last where it has fewer days); kept, each one statePensionAge turns back into `sp` (its years, then its months on).
+ * For most dates there is one; a date the timetable gives nobody, none.
+ * @returns {Born[]}
+ */
+export function bornsGivingSpDate(sp) {
+  const d = dateParts(sp);
+  if (!isNum(d.year) || !isNum(d.month) || !isNum(d.day)) return [];
+  const shift = ({ year, month, day }, n) => {
+    const t = year * 12 + (month - 1) + n;
+    const Y = Math.floor(t / 12), M = t - Y * 12 + 1;
+    return { year: Y, month: M, day: Math.min(day, new Date(Date.UTC(Y, M, 0)).getUTCDate()) };
+  };
+  const out = [];
+  for (let n = 66 * 12; n <= 68 * 12; n++) {
+    const b = shift(d, -n);
+    const law = statePensionAge(b);
+    const back = shift(shift(b, 12 * law.years), law.months || 0);
+    if (law.years * 12 + (law.months || 0) === n && back.year === d.year && back.month === d.month && back.day === d.day) out.push(b);
+  }
+  return out;
+}
+
+/**
  * The earliest age a pension can be touched on a given day: 55 before 6 April 2028, 57 from that date.
  * `born` is accepted for the day protected pension ages are modelled; today it does not change the answer.
  */

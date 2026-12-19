@@ -763,7 +763,7 @@ export function survivorResultView(r, names, sids = {}, check = null) {
     spending: r.spending ? { net: pounds(r.spending.net), taken: pounds(r.spending.taken), pct: String(r.spendPct), need: r.needKept && r.need != null ? pounds(r.need) : null } : null,
     has: r.has ? {
       pension: r.has.pension ? { pct: String(r.dbPct), amount: pounds(r.has.pension.annual) } : null,
-      statePension: r.has.statePension ? { amount: pounds(r.has.statePension.annual), fromAge: String(r.has.statePension.fromAge), paid: !!r.has.statePension.paid } : null,
+      statePension: r.has.statePension ? { amount: pounds(r.has.statePension.annual), fromAge: r.has.statePension.words || String(r.has.statePension.fromAge), paid: !!r.has.statePension.paid } : null,
       passed: r.spPassed ? pounds(r.spPassed) : null
     } : null,
     years: rows, table, deceasedA: names.a, deceasedB: names.b,

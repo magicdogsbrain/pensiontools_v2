@@ -28,6 +28,7 @@ const readingsOf = async (plan, now) => toldAsBefore(await readingsNow(plan, now
 import { patPlan, patWithoutList, PAT_OPEN } from './helpers/patHeld.js';
 import { kimPlan, KIM_OPEN } from './helpers/kimHeld.js';
 import { STEPS_PRICES_PLANS, STEPS_PRICES_WHY } from './helpers/stepsPricesMoves.js';
+import { withOneBirthdayWords, SP_WORDS_PLANS } from './helpers/oneBirthdayMoves.js';
 
 const NOW = new Date(2026, 11, 11, 12, 0, 0);
 const read = (f) => JSON.parse(readFileSync(f, 'utf8'));
@@ -70,14 +71,14 @@ export const MOVES = Object.freeze({
  * ladder (counted so before too, unsaid).
  */
 const SAID = 'its Review says, under the list it shows, the gilt prices its gilts are at (the day of the prices we hold), and that the record’s bonds beyond the list’s gilts are counted as bonds outside the ladder: words only, every figure as before';
-export const REVIEW_WORDS = Object.freeze({
+export const REVIEW_WORDS = withOneBirthdayWords(Object.freeze({
   // (the steps' prices year) the two unlocked plans whose first tax year is behind the day
   ...Object.fromEntries(STEPS_PRICES_PLANS.map((n) => [n, STEPS_PRICES_WHY])),
   'corpus 03-gilt-ladder-locked.json': SAID,
   'corpus 13-stopped-drawing-since.json': SAID,
   'walk households-a.json locked 0': SAID,
   'walk households-b.json ladder 1': SAID
-});
+}), SP_WORDS_PLANS);
 
 if (process.env.UPDATE_HELD_READ_BEFORE === '1') {
   describe('writing the digests of this tree', () => {

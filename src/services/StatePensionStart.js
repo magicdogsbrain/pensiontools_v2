@@ -10,15 +10,15 @@
  *     years     the whole years of the age it is counted from (the law's years for the law's; else `age`)
  *     ageWords  the age in words: "66 and 9 months" where there are months, else "67"
  *     lawAge    the State Pension age for the person's age as the law stands (answers/shared/household.js statePensionAge on
- *               the birth date the plan's count of age implies: its whole years); lawMonths its months; lawWords in words;
+ *               the plan's one date of birth, PlanTiming.bornOf: its whole years); lawMonths its months; lawWords in words;
  *               null with no age recorded
  *     from      'date'   the person's own date (saved with a weekly amount: the date the runs count from)
  *               'typed'  an age the person gave (the plan year `statePensionYear`, not the planner's old default 12)
  *               'law'    nothing of their own for the age: the law's for their age
  *               'usual'  no age recorded: 67, as before (the law cannot be read without an age)
- *     day       'YYYY-MM-DD': the saved date; else the day the plan's own count of the person's age reaches it (the
- *               birthday falls on the day the age was recorded, PlanTiming.ageOnDate's rule), the law's months on from
- *               that birthday where the law's age has months; null with no age recorded
+ *     day       'YYYY-MM-DD': the saved date; else the day the plan's own count of the person's age reaches it (the plan's
+ *               one birthday, PlanTiming.birthdayOf: with no date saved, the day the age was recorded), the law's months on
+ *               from that birthday where the law's age has months; null with no age recorded
  *     dayFrom   'saved' | 'age' | null
  *     year      the plan year it starts in: the one its day falls in (IncomeSchedule.defaultSpYear: age − the plan's start
  *               age), or the typed plan year; null for a saved date (the date's tax year decides it)
@@ -48,6 +48,7 @@
  * Pure: the day arrives as `now` (only for an age recorded with no date, which is taken as today's, as ageOnDate takes it).
  */
 import { bornFromAge, statePensionAge } from '../answers/shared/household.js';
+import { bornOf } from './PlanTiming.js';
 import { addYears } from '../answers/shared/rules.js';
 import { parseStatePensionDate, spSimConfigFromSettings, spTaxYearFirstRatio, spShareOfYear } from '../utils/StatePensionUtils.js';
 // (7.36.0, one clock) the one count of a first year's share, for every reader that imports the State Pension's hub
@@ -83,8 +84,9 @@ function typedYearOf(s) {
 }
 
 /**
- * (F1d) The State Pension age as the law stands for a person `age` on `asOf`, in years and months (household.js
- * statePensionAge on the birth date the plan's count of age implies: the birthday falls on `asOf`); null without an age.
+ * (F1d) The State Pension age as the law stands for a person known by age alone, `age` on `asOf`, in years and months
+ * (household.js statePensionAge, the birthday taken as `asOf`); null without an age. A plan's own reads its date of birth
+ * (PlanTiming.bornOf: spStartOf).
  */
 export function lawSpAgeOf(age, asOf) {
   const a = Math.floor(+age || 0);
@@ -173,8 +175,8 @@ export function lawSpDayOf(age, asOf) {
 }
 
 /**
- * (7.36.0) The age on a day by the plan's count of the person's age (the birthday falls on the day the age was recorded, as
- * spStartOf and lawSpDayOf count it), in years and months: { years, months, words } ("65 and 8 months", "67"); null with no
+ * (7.36.0) The age on a day by the plan's count of the person's age (its one birthday, PlanTiming.bornOf, as spStartOf counts
+ * it), in years and months: { years, months, words } ("65 and 8 months", "67"); null with no
  * age recorded or no day. The age a saved State Pension date is said with, on every page: the age on that day, never the age
  * reached in its tax year. Words only: no run reads it.
  */
@@ -184,7 +186,8 @@ export function spAgeOnDayOf(settings, day, now = new Date()) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(day || ''));
   const asOf = a > 0 ? asOfOf(s, now) : null;
   if (!m || !asOf) return null;
-  const born = bornFromAge(a, asOf);
+  // (one birthday) the plan's own date of birth (PlanTiming.bornOf), the one every age in the plan is counted from
+  const born = bornOf(s, now);
   const total = (+m[1] - born.year) * 12 + (+m[2] - born.month) - (+m[3] < born.day ? 1 : 0);
   if (!(total > 0)) return null;
   const years = Math.floor(total / 12), months = total - years * 12;
@@ -215,11 +218,15 @@ export function spStartOf(settings, now = new Date()) {
   const s = settings || {};
   const ageRec = Math.floor(+s.currentAge || 0);
   const asOf = ageRec > 0 ? asOfOf(s, now) : null;
-  const law = ageRec > 0 && asOf ? lawSpAgeOf(ageRec, asOf) : null;
+  // (one birthday) the plan's own date of birth (PlanTiming.bornOf): the law's age and every day of an age are counted from it
+  const born = ageRec > 0 && asOf ? bornOf(s, now) : null;
+  const lawYM = born ? statePensionAge(born) : null;
+  const law = lawYM ? { years: lawYM.years, months: lawYM.months || 0 } : null;
   const lawFacts = law ? { lawAge: law.years, lawMonths: law.months, lawWords: spAgeWords(law.years, law.months) } : { lawAge: null, lawMonths: 0, lawWords: '' };
   const start = +s.shapeAgeNow > 0 ? Math.round(+s.shapeAgeNow) : null;
   const saved = savedDayOf(s);
-  const dayOfAge = (age) => (ageRec > 0 && asOf && age != null ? addYears(asOf, age - ageRec) : null);
+  const bornIso = born ? String(born.year).padStart(4, '0') + '-' + pad(born.month) + '-' + pad(born.day) : null;
+  const dayOfAge = (age) => (bornIso && age != null ? addYears(bornIso, age) : null);
   const whole = (age) => ({ age, years: age, months: 0, ageWords: age != null ? spAgeWords(age) : '' });
   if (saved) return { ...whole(null), ...lawFacts, from: 'date', day: saved, dayFrom: 'saved', year: null, lower: false };
   const typed = typedYearOf(s);

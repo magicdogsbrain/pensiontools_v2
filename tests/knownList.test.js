@@ -128,8 +128,10 @@ const ALI = (s) => { delete s.spStartDate; s.spWeeklyAmount = 230; s.statePensio
 describe('4. the State Pension: one age and one day, said as what is true on the day', () => {
   it('paid since a day gone: "has been paid since", at the age on that day (never "starts at 70")', () => {
     const kim = personOn(KIM);
-    // (7.36.0) the age on the day by the plan's count of the age (70 on 10 September 2026): 67 and 8 months on 20 May 2024
-    expect(spMark(kim)).toBe('Your State Pension has been paid since 67 and 8 months (20 May 2024): £11,502 a year before tax.');
+    // (7.36.0) the age on the day by the plan's count of the age (70 on 10 September 2026). (one birthday) Counted from the
+    // birthday every age in the plan reads (20 May, the State Pension date's: no date the timetable gives agrees with 70 on 10
+    // September 2026), 68 on 20 May 2024; before, from 10 September (the day the age was given), 67 and 8 months
+    expect(spMark(kim)).toBe('Your State Pension has been paid since 68 (20 May 2024): £11,502 a year before tax.');
     expect(anyway(kim)).toContain('State Pension (being paid now)');
   });
   it('paid with no date saved: the life line marks it, and the floor says "being paid now", never "from age 70"', () => {
@@ -143,8 +145,8 @@ describe('4. the State Pension: one age and one day, said as what is true on the
     expect(spMark(ian)).toBe('Your State Pension starts at 66 and 10 months (10 November 2027): £11,000 a year before tax, in today\'s money, assumed as none was entered.');
     expect(settingsLine(ian)).toContain('from age 66 and 10 months');
   });
-  it('a date ahead: the age on its day (7.36.0: 65 and 8 months for Jo, 63 on 10 September 2026; before, 66, the age reached in its tax year)', () => {
-    expect(spMark(personOn(() => {}))).toBe('Your State Pension starts at 65 and 8 months (9 June 2029): £11,502 a year before tax, in today\'s money.');
+  it('a date ahead: the age on its day, from the one birthday (Jo, 63 on 10 September 2026: 66 on 9 June 2029, the birthday every age in the plan reads; 7.36.0 to 7.45.0 said 65 and 8 months, counted from 10 September)', () => {
+    expect(spMark(personOn(() => {}))).toBe('Your State Pension starts at 66 (9 June 2029): £11,502 a year before tax, in today\'s money.');
   });
   it('Settings\' yearly box opens on the yearly figure the plan counts when the weekly one does not make it', () => {
     const ali = personOn(ALI);

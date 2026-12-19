@@ -126,13 +126,17 @@ const KNOWN_LIST_SP = {
   kimDated: { lifeLine: 'Your State Pension has been paid since 66 (20 May 2024): £11,973 a year before tax.' },
   // (7.36.0, not-fixed item 3) a saved date is said with the age on its day, in years and months: on the base the life line said
   // 66 and Settings 67 for a person 66 and 5 months on 2 March 2030
-  lateDated: { lifeLine: 'Your State Pension starts at 66 and 5 months (2 March 2030): £11,973 a year before tax, in today\'s money.',
-    line: 'State Pension: £11,973 a year before tax from age 66 and 5 months (tax year 2029/30). That is £230.25 a week.',
+  // (one birthday) the age on its day is counted from the birthday every age in the plan reads (2 March, the date's own: no
+  // date of birth the timetable turns into 2 March 2030 agrees with 63 on 10 September 2026), so 67, the age the run counts
+  lateDated: { lifeLine: 'Your State Pension starts at 67 (2 March 2030): £11,973 a year before tax, in today\'s money.',
+    line: 'State Pension: £11,973 a year before tax from age 67 (tax year 2029/30). That is £230.25 a week.',
     // (7.44.0) the run counts from the first year's age worked out from Jo's age and this date (64 in 2026/27: the birthday the
     // plan reads from the date falls on 2 March), never the stored copy (63): 2029/30, the run's year 3, is the year at 67
     anyway: 'State Pension (from age 67) and final-salary pension £5,400 a year (being paid now)', spAge: 67 },
-  aprilDated: { lifeLine: 'Your State Pension starts at 67 and 6 months (8 April 2031): £11,973 a year before tax, in today\'s money.',
-    line: 'State Pension: £11,973 a year before tax from age 67 and 6 months (tax year 2031/32). That is £230.25 a week.' }
+  // (one birthday) 68 on 8 April 2031 by the birthday every age in the plan reads (8 April), the age its run counts; it said 67
+  // and 6 months, counted from 10 September, the day the age was given
+  aprilDated: { lifeLine: 'Your State Pension starts at 68 (8 April 2031): £11,973 a year before tax, in today\'s money.',
+    line: 'State Pension: £11,973 a year before tax from age 68 (tax year 2031/32). That is £230.25 a week.' }
 };
 const STILL = ['joLaw', 'samLaw', 'kimPaid', 'kimDated', 'patTyped', 'aprilDated'];
 

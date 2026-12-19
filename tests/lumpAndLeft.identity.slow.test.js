@@ -30,6 +30,7 @@ import { kimPlan, KIM_OPEN } from './helpers/kimHeld.js';
 import { joTakePlan, JO_TAKE_NOW } from './helpers/joTake.js';
 import { STEPS_PRICES_MOVES } from './helpers/stepsPricesMoves.js';
 import { PAT_SHORT_GILT_MOVES, KIM_SHORT_GILT_MOVES, withShortGilt } from './helpers/shortGiltMoves.js';
+import { withOneBirthdayMoves, onePerPlan, SP_WORDS_PLANS } from './helpers/oneBirthdayMoves.js';
 
 const NOW = new Date(2026, 11, 11, 12, 0, 0);
 const read = (f) => JSON.parse(readFileSync(f, 'utf8'));
@@ -77,7 +78,7 @@ const LUMP_KEPT = 'the lump sum expected in a year what she takes covers is coun
 // sells nothing in these futures: nothing of hers moves. No plan without a list moves.
 const LIST_WORTH = 'the ladder years her list holds are worth what its gilts are worth today, not what the way’s rungs would cost: a sale on a fall sells them for that, so what is left at the end and how short a future that sold falls move';
 const LIST_WORTH_COUNT = LIST_WORTH + '; one future more falls short (47 of 60 paid in full, now 46)';
-export const MOVES = withRunAgeMoves(Object.freeze({
+export const MOVES = withOneBirthdayMoves(withRunAgeMoves(Object.freeze({
   // (the steps' prices year) the two unlocked plans whose first tax year is behind the day: their Review alone moves
   ...STEPS_PRICES_MOVES,
   kim: withShortGilt({ stress: LIST_WORTH, lead: LIST_WORTH, fromHere: LIST_WORTH, review: LIST_WORTH }, KIM_SHORT_GILT_MOVES),
@@ -93,7 +94,7 @@ export const MOVES = withRunAgeMoves(Object.freeze({
   'jo, what she takes kept, a lump sum in its years': { fromHere: 'what is left at the end, by the lump sum (it was counted nowhere)', review: 'what is left at the end on what she holds, by the lump sum; “How it was counted” says so', ladder: 'its year says the lump sum arrives, counted as cash she holds from then; the cash reconciles with it' },
   // (the note list, A) tests/helpers/shortGiltMoves.js
   'pat with the list': PAT_SHORT_GILT_MOVES
-}), {"pat without the list": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "pat with the list": ["review", "stress", "opening", "lead", "fromHere", "ladder"]});
+}), {"pat without the list": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "pat with the list": ["review", "stress", "opening", "lead", "fromHere", "ladder"]}), onePerPlan(SP_WORDS_PLANS, ['review']));
 
 if (process.env.UPDATE_LUMP_LEFT_BEFORE === '1') {
   describe('writing the digests of this tree', () => {

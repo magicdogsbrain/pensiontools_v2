@@ -9,7 +9,8 @@
  * Valves year table, every step of the plan's pages, the Household tab, the life line, the year figures kept from a lock), and,
  * new here, This period's card: what is taken this tax year by the one reader (takeOfYear) with the income step said on a gilt
  * ladder's card (ui/takeBox.js takeStepHtml), and the ladder's position (LadderPosition.ladderPosition, with the month's context
- * and the records) on a gilt ladder. tests/fixtures/birthdayAndBox-before.json holds what the code before this change gave
+ * and the records) on a gilt ladder; and the box for what you take on This period (ui/takeBox.js takeBoxOf on takeLeadFor's
+ * answer, what a sum £137 above it offers, and what "from now on" would keep). tests/fixtures/birthdayAndBox-before.json holds what the code before this change gave
  * (ad6abef1, 7.45.0), as a digest of each reading (written by this file with UPDATE_BIRTHDAY_AND_BOX_BEFORE=1 on a `git archive`
  * copy of that tree, with this file and this round's helpers copied in). Only what is named moves (MOVES). Every person and
  * figure is made up.
@@ -46,8 +47,9 @@ import { effectiveStressSettings } from '../src/services/PlanReading.js';
 import { householdIncomeTimeline } from '../src/services/HouseholdService.js';
 import { householdDrawSplit } from '../src/services/HouseholdDraw.js';
 import { lifeTimelineOf } from '../src/services/LifeTimeline.js';
-import { takeOfYear } from '../src/reading/takeFromPension.js';
-import { takeStepHtml } from '../src/ui/takeBox.js';
+import { takeOfYear, takeLeadWords } from '../src/reading/takeFromPension.js';
+import { takeStepHtml, takeBoxOf, takeChoiceOf, keepOfChoice } from '../src/ui/takeBox.js';
+import * as PM from '../src/reading/planMonth.js';
 import { ladderPosition, documentLadder } from '../src/services/LadderPosition.js';
 import { ladderMonthContextOf } from '../src/reading/planMonth.js';
 import { stressTestStrategy } from '../src/strategies/stressTest.js';
@@ -134,12 +136,28 @@ function cardOf(plan, now) {
   return { take: plain(t), step, ladder };
 }
 
+/** The box for what you take, as src/ui/takeBoxUi.js fills it, and what a sum £137 above what it is filled with offers and keeps. */
+function boxOf(plan, now) {
+  return safe(() => {
+    const t = takeOfYear({ plan, today: dayOf(now) });
+    if (!t) return null;
+    // (src/ui/takeBoxUi.js takeLeadFor) the way's facts where the tree has them (src/reading/planMonth.js wayOfPlan)
+    const facts = typeof PM.wayOfPlan === 'function' ? PM.wayOfPlan(plan) : {};
+    const lead = { taxYear: t.taxYear, ...takeLeadWords(t), planYear: t.planYear || null, monthly: t.monthly, from: t.from, kept: t.kept || null, lastTaxYear: 2060, ...facts };
+    const box = takeBoxOf(lead);
+    const other = String((box && box.value != null ? box.value : 0) + 137);
+    // what the box says and does; the way's facts it carries (wayName, counts, tries: tests/takeBoxCounts.test.js) left out
+    const said = box ? (({ wayName, counts, tries, ...rest }) => (void wayName, void counts, void tries, rest))(box) : null;
+    return plain({ box: said, choice: box ? takeChoiceOf(box, other) : null, keep: box ? keepOfChoice(box, other, 'now') : null });
+  });
+}
+
 async function readingsOf(plan, now, partner = null) {
   const r = await readingsNow(plan, now);
   return stamp({ ...r, document: plan.planDocument ? safe(() => textOf(planDocumentHtml(plan.planDocument, {}))) : null, months: monthsOf(plan, now), table: tableOf(plan, now),
     ...stepsOf(plan, partner, now), household: householdOf(plan, partner, now),
     life: safe(() => plain(lifeTimelineOf(plan, { now, settings: effectiveStressSettings(plan, { now }) }))), lifeOwn: safe(() => plain(lifeTimelineOf(plan, { now }))),
-    record: plain(plan.decisionTool && plan.decisionTool.planOfRecord ? plan.decisionTool.planOfRecord.drawdown : null), card: cardOf(plan, now) });
+    record: plain(plan.decisionTool && plan.decisionTool.planOfRecord ? plan.decisionTool.planOfRecord.drawdown : null), card: cardOf(plan, now), box: boxOf(plan, now) });
 }
 const alexWith = ({ isa, taxable = 0 }) => { const d = alexStopDraft({ isa }); d.stressTool.settings.taxableStart = taxable; return asReadOn(d, ALEX_STOP_OPEN); };
 
@@ -225,7 +243,7 @@ const digestsOf = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k
 // 2028", the four before paid from money outside the pension (£8,000); the cash years' need with it; the income step "from your
 // pension £14,400 + from money outside your pension before it opens £9,600 a year" (it said £24,000 from the pension). In
 // November, the pension open, nothing moves; nor on any plan whose pension is open all year.
-const OPENS = { card: '(2) the tax year the pension opens part-way: the ladder’s year from the pension over the months it is open' };
+const OPENS = { card: '(2) the tax year the pension opens part-way: the ladder’s year from the pension over the months it is open, and the income step in pounds for the months, each with its months' };
 const STEP_KEYS = STEPS.map((x) => 'step ' + (x || 'home'));
 const SP = '(1) one birthday: the State Pension’s age on its day is counted from the birthday every age in the plan reads';
 const SP_WORDS = { review: SP, life: SP, lifeOwn: SP, 'step income': SP };
@@ -233,7 +251,53 @@ const SP_SAVER = { ...SP_WORDS, 'step home': SP, 'step lasts': SP, 'step saving'
 const SP_PAST = { life: SP, lifeOwn: SP, 'step income': SP };
 const BORN_WHY = '(1) one birthday: the timetable’s birth date gives Sam a January birthday, so every age moves on one';
 const BORN = Object.fromEntries(['review', 'stress', 'opening', 'fromHere', 'lead', 'table', 'life', 'lifeOwn', ...STEP_KEYS].map((k) => [k, BORN_WHY]));
-export const MOVES = Object.freeze({
+// (3) the box for what you take, after a person uses it (src/ui/takeBox.js; tests/takeBoxCounts.test.js): on a way whose one test
+// does not count a sum kept (every way but the two gilt ladders), a sum typed is this period's record only, in one line, and
+// "from now on" keeps nothing; on a way that does not fix the month (every way but the gilt ladders and the scheduled floor) the
+// tax year's set-up or the plan's figure is said beside the box, never filled in. Plans on a gilt ladder: as before
+const BOX = '(3) the box: on a way whose test does not count a sum kept, a sum typed is this period’s record only, in one line; on a way that does not fix the month, the box is left empty';
+const BOX_MOVED = [
+  'corpus 01-fresh-default.json',
+  'corpus 02-pnv-draft.json',
+  'corpus 04-buckets-running.json',
+  'corpus 06-pre-6.4-no-timing.json',
+  'corpus 08-dotted-keys.json',
+  'corpus 09-couple-a.json',
+  'corpus 11-guest-demo.json',
+  'corpus 12-lumpy-db-gia.json',
+  'corpus 18-moved-to-new-plan-next.json',
+  'corpus 18-moved-to-new-plan.json',
+  'corpus 19-back-to-work.json',
+  'stored closed.json',
+  'stored linked-a.json',
+  'stored locked-before-charges.json',
+  'stored locked-with-months.json',
+  'stored open-pots-and-valves.json',
+  'stored saved-list.json',
+  'stored successor.json',
+  'walk households-a.json same 0',
+  'walk households-a.json same 1',
+  'walk households-a.json apart 0',
+  'walk households-a.json finalsalary 0',
+  'walk households-a.json finalsalary 1',
+  'walk households-a.json bigsmall 0',
+  'walk households-a.json bigsmall 1',
+  'walk households-a.json unmarried 0',
+  'walk households-a.json home 0',
+  'walk households-a.json home 1',
+  'walk households-a.json single 0',
+  'walk households-b.json oneDrawing 1',
+  'alex pots-and-valves',
+  'alex buckets-in-order',
+  'alex from the stop, a taxable account and an ISA, Pots & Valves',
+  'robin, the State Pension date as saved',
+  'robin, the State Pension date put right after the age was saved',
+  'robin and lee, robin’s plan',
+  'robin and lee, lee’s plan',
+  'sam, born in a year the timetable moves the State Pension age by months'
+];
+const withBox = (moves) => Object.freeze(Object.fromEntries([...new Set([...Object.keys(moves), ...BOX_MOVED])].map((k) => [k, BOX_MOVED.includes(k) ? { ...(moves[k] || {}), box: BOX } : moves[k]])));
+export const MOVES = withBox({
   'jo on a gilt ladder, June of the tax year the pension opens in October': OPENS,
   'corpus 02-pnv-draft.json': SP_WORDS,
   'corpus 03-gilt-ladder-locked.json': SP_WORDS,

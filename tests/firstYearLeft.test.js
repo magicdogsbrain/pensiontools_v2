@@ -96,16 +96,19 @@ describe('Kim: the first year’s “left” is what the list holds today', () =
     expect(H.ladder.every((x) => x.worth > 0)).toBe(true);
     expect(H.ladder.reduce((t, x) => t + x.worth, 0)).toBeCloseTo(L.valueCounted, 4);
   });
-  it('on the full ladder (no sale) the count is the same as valued as the way values its rungs', () => {
+  // (the money held for later years) a year its own money cannot pay is paid from the ladder years held for later, at what they
+  // are worth: valued at the list's worth (less than the way's cost for them here), less can be taken early, so the count on the
+  // list's worth is never better than valued as the way values its rungs (before, the count did not read the gilts' worth at all)
+  it('on the full ladder (no sale) the gilts held are worth what the list holds, and what can be taken early from them with it', () => {
     const S = { ...T.settings, strategyId: 'full-il-gilt' };
     const q = build(S);
     const noWorth = { ...held, ladder: held.ladder.map(({ year, pays }) => ({ year, pays })) };
     const a = plainRun(stressTestStrategy('full-il-gilt', { ...q, held }));
     const b = plainRun(stressTestStrategy('full-il-gilt', { ...q, held: noWorth }));
     const da = fromHereOf(a, q), db = fromHereOf(b, q);
-    expect(da.full + ' of ' + da.futures).toBe(db.full + ' of ' + db.futures);
-    expect(a.futuresMc.failYear).toEqual(b.futuresMc.failYear);
     expect(a.cones.wealth.p50[0]).toBeLessThan(b.cones.wealth.p50[0]);
-    expect(a.terminal).toEqual(b.terminal);
+    expect(a.futuresMc.laterUsed).toBeGreaterThan(0);
+    expect(da.full).toBeLessThanOrEqual(db.full);
+    a.futuresMc.failYear.forEach((y, i) => { const yb = b.futuresMc.failYear[i]; if (yb != null) expect(y).not.toBe(null); if (y != null && yb != null) expect(y).toBeLessThanOrEqual(yb); });
   });
 });

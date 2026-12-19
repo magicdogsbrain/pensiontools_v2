@@ -58,7 +58,8 @@ export const ASSUMES = Object.freeze({
   drawLevelAt2_5: 'A draw that does not rise loses real value at a fixed 2.5% a year (the ladder engines\' assumption for sums fixed in pounds).',
   lumpInDrawYearsAsCash: 'A lump sum you expect in a year your amount covers is counted as cash you hold from that year, at its own pounds (one not in a pension is not grossed up for tax).',
   drawLevelByFuture: 'A draw that does not rise loses real value with each future\'s own prices.',
-  saleOnFall: 'Ladder years are sold on a fall, as a try: the rule given, never bought back.'
+  saleOnFall: 'Ladder years are sold on a fall, as a try: the rule given, never bought back.',
+  laterYearsPay: 'A year its own money cannot pay is paid from the ladder years held for later, counted at what they are worth then if yields do not change. A gilt sold before it ends can fetch more or less than that on the day.'
 });
 
 /** The ladder engines' fixed inflation for sums fixed in pounds (services/PlanNeed.js lumpyByYear's assumedCpi). */

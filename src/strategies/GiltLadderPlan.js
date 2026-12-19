@@ -201,11 +201,38 @@ export function ladderWealthByYear(plan, N, skip = null) {
     let w = plan.spare;
     for (const yr of plan.years) {
       if (yr.Y < plan.firstTaxYear + y || yr.from === 'none' || (skip && skip.has(yr.from))) continue;
-      if (yr.from === 'cash') { w += yr.cost ?? yr.need; continue; }
-      const o = byTidm.get(yr.from);
-      if (o) w += accretedValue(o, y, yearsToMaturity(o, plan.firstTaxYear, plan.pricedAt)) * (yr.need / Math.max(1, o.pays));
+      w += yearWorthAt(plan, yr, y, byTidm);
     }
     out.push(w);
   }
   return out;
+}
+
+/** One unpaid year's worth t years into the plan, as ladderWealthByYear counts it: a cash year at its cost, a rung year its share
+ * of its rung at the rung's accreted value (0 for a year whose rung is not in `byKey`). */
+function yearWorthAt(plan, yr, t, byKey) {
+  if (yr.from === 'cash') return yr.cost ?? yr.need;
+  const o = byKey.get(yr.from);
+  return o ? accretedValue(o, t, yearsToMaturity(o, plan.firstTaxYear, plan.pricedAt)) * (yr.need / Math.max(1, o.pays)) : 0;
+}
+
+/**
+ * What the ladder years AFTER each plan year are worth, valued exactly as ladderWealthByYear values them (the money left over not
+ * counted): `later[y]` those years at the start of year y, `grown[y]` the same years at the start of year y + 1, so the years
+ * pay for themselves rising from one to the other (yields unchanged). `skip` leaves out rungs by their key (a block sold).
+ * For y = 0..N−1. (A gilt ladder tested on what is held: a year its own money cannot pay is paid from these, GiltRotation.js.)
+ */
+export function laterWorthByYear(plan, N, skip = null) {
+  const byKey = new Map(plan.orders.map((o) => [rungKeyOf(o), o]));
+  const later = [], grown = [];
+  for (let y = 0; y < N; y++) {
+    let a = 0, b = 0;
+    for (const yr of plan.years) {
+      if (yr.Y <= plan.firstTaxYear + y || yr.from === 'none' || (skip && skip.has(yr.from))) continue;
+      a += yearWorthAt(plan, yr, y, byKey);
+      b += yearWorthAt(plan, yr, y + 1, byKey);
+    }
+    later.push(a); grown.push(b);
+  }
+  return { later, grown };
 }

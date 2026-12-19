@@ -81,6 +81,17 @@ export function spareGrowthRuns(N, spare, chargeM, runs = 400, shock = null, not
  * THE SALE (P4, a try; absent: as always): `ctx.fallFrom` 'start' measures the fall from the level at the start of the run,
  * never from a later high ('high', the default, is the running high); `ctx.trigger` its size; the years sold are the split
  * the ctx carries (rotationPathsCtx: above the cut age, or a split handed in).
+ * THE MONEY HELD FOR LATER YEARS (as held; `held.later`, AsHeld.js heldLadderCtx): a year whose own money runs short is paid from
+ * the ladder years held for later, and counts as paid; a future falls short only in a year nothing held can pay. `adv` is what
+ * has been taken early and not yet made good. In each year: (1) money that arrives joins the cash; (2) the year's own ladder money
+ * first makes good what was taken early, from what it pays above its need, then, so far as more is owed than the later years are
+ * worth (`later[y]`), from its part of the need (its rung was already sold that far); (3) the gap is drawn from the money outside
+ * the ladder month by month; (4) what is still unpaid (more than £1) is taken from the later years, at most `later[y]` less what is
+ * owed already, counted as taken at the start of the year; after a sale, the sleeve then pays what the year still lacks;
+ * (5) what is owed rises with those years' own rise in worth over the year (`g[y]`), so taking money early costs what the gilts
+ * would have earned; (6) a year still unpaid by more than £1 is short. `wealth[y]` is less what is owed at the start of year y.
+ * While a block is not sold its years count among the later years; at the sale, what the years not sold cannot carry is made good
+ * from the proceeds first, and from then on `later` is the years not sold. A future that never takes is the walk it always was.
  */
 export function runRotationPath(series, off, ctx, ownPaths = null, trace = null) {
   const { N, startAge, cutAge, trigger, split, keptWealthByYear, blockWealthByYear, needAt, otherAtY, spAtY, lastRotateYear } = ctx;
@@ -137,6 +148,14 @@ export function runRotationPath(series, off, ctx, ownPaths = null, trace = null)
   // what each year left unpaid (today's money): as held from 7.28.0; (7.32.0) on the way's own walk too, a report only
   const short = [], outside = H ? [] : null;
   let failAge = null, paidShort = 0, owed = 0, lastPaid = 0;
+  // as held: the money held for later years (AsHeld.js heldLadderCtx `held.later`; see the header). `adv` is what has been taken
+  // early from the ladder years held for later and not yet made good, in today's money; `advAt[y]` what was outstanding at the
+  // start of year y; `fromLater[y]` what year y was paid from later years (and, after a sale, from the sleeve beyond its own part);
+  // `laterCost` what taking money early cost in all (the advance's rises with the gilts' own rise in worth); `sleeveTaken` what the
+  // sleeve paid, after a sale, of years beyond its own part (never made good: it is the sold years' money, spent early).
+  const LA = H && H.later ? H.later.all : null, LK = H && H.later ? H.later.kept : null;
+  let adv = 0, laterFirst = null, laterPeak = 0, laterCost = 0, sleeveTaken = 0;
+  const advAt = H ? [] : null, fromLater = H ? [] : null;
   for (let y = 0; y <= N; y++) {
     // wealth[y] is the start of plan year y, as the ladder's own figures count it: kept rungs left to pay + the sleeve if
     // rotated (else the block's years not yet paid, as the full ladder holds them) + the spare. Until 6.36.0 the sleeve
@@ -147,27 +166,40 @@ export function runRotationPath(series, off, ctx, ownPaths = null, trace = null)
     if (H && H.cashArrives && y < N && H.cashArrives[y] > 0) pots.cash += H.cashArrives[y];
     const spareNow = H ? outsideNow() : spare, blockVal = rotated ? sleeve : blockWealthByYear[y];
     if (H) outside.push(spareNow);
+    // as held: what was taken early and not yet made good at the start of this year (nil in every future that never takes)
+    const advStart = adv;
+    if (H) advAt.push(advStart);
     if (trace && H && y === N) trace.end = potsNow();
     if (y === N) {
       // The end of the plan: its last bought year was N − 1. Nothing more is drawn (until 6.36.0 the rotation drew a
       // year no rung was bought for, and could count it as cut); the income point repeats the last year's, as the full
       // ladder's does.
       income.push(lastPaid + spAtY(y) + otherAtY(y));
-      wealth.push(keptWealthByYear[y] + blockVal - spareFlat + spareNow);
+      wealth.push(keptWealthByYear[y] + blockVal - spareFlat + spareNow - advStart);
       break;
     }
     // as held: what the ladder pays of this year by contract, what the money outside it pays month by month
-    const needH = H ? needAt(y) : 0, contract = H ? H.contract[y] : 0, gap = H ? Math.max(0, needH - contract) : 0;
-    const m0 = Math.max(y * 12, notYet);
-    const gapM = gap > 0 ? gap / ((y + 1) * 12 - m0) : 0;
-    let gapPaid = 0;
+    const needH = H ? needAt(y) : 0, contract = H ? H.contract[y] : 0;
     // what a year held pays above its need goes into cash when it pays; but once its rung is sold (the sale fires at least a year
     // before the block's first year), the sale's proceeds already hold it (heldLadderPlan's rung pays all the year holds): the
     // year brings nothing more. Before, it came into cash as well, counted twice.
     const soldY = ctx.soldAges ? ctx.soldAges.has(startAge + y) : startAge + y > cutAge;
-    const surplusY = H && H.surplus[y] > 0 && !(rotated && soldY) ? H.surplus[y] : 0;
-    if (trace && H) cur = { y, need: needH, contract, surplus: surplusY, ...(H.arrives ? { arrives: H.arrives[y] || 0 } : {}), ...(H.cashArrives ? { cashArrives: H.cashArrives[y] || 0 } : {}), start: potsNow(), drawn: { cash: 0, bonds: 0, shares: 0, own: 0 } };
+    let surplusY = H && H.surplus[y] > 0 && !(rotated && soldY) ? H.surplus[y] : 0;
+    // as held, money taken early is made good first from this year's own ladder money: from what it pays above the need, then, so
+    // far as more is owed than the later years are worth (to that extent this year's own rung was already sold), from its part of
+    // the need. A year sold on a fall has no rung of its own left: the sale already settled what the later years could not carry.
+    let contractH = contract, repaidS = 0, repaidC = 0;
+    if (H && adv > 0) {
+      repaidS = Math.min(adv, surplusY); adv -= repaidS; surplusY -= repaidS;
+      const over = adv - (rotated ? LK : LA).later[y];
+      if (over > 0 && !(rotated && soldY)) { repaidC = Math.min(over, contractH); adv -= repaidC; contractH -= repaidC; }
+    }
+    const gap = H ? Math.max(0, needH - contractH) : 0;
+    if (trace && H) cur = { y, need: needH, contract, surplus: surplusY + repaidS, ...(H.arrives ? { arrives: H.arrives[y] || 0 } : {}), ...(H.cashArrives ? { cashArrives: H.cashArrives[y] || 0 } : {}), start: potsNow(), drawn: { cash: 0, bonds: 0, shares: 0, own: 0 } };
     if (surplusY > 0) pots.cash += surplusY;
+    const m0 = Math.max(y * 12, notYet);
+    const gapM = gap > 0 ? gap / ((y + 1) * 12 - m0) : 0;
+    let gapPaid = 0;
     // walk this plan year's months
     for (let m = m0; m < (y + 1) * 12 && off + m + 1 < series.length; m++) {
       if (gapM > 0) gapPaid += drawOutside(gapM);
@@ -182,6 +214,8 @@ export function runRotationPath(series, off, ctx, ownPaths = null, trace = null)
         rotated = true; triggeredMonth = m;
         // sell the block at its accreted value; proceeds become the equity sleeve
         sleeve = split.soldOrders.reduce((s, o) => s + accretedValue(o, m / 12, o.yearsToMaturity), 0);
+        // as held: what was taken early that the years not sold cannot carry is made good from the proceeds first
+        if (LK && adv > LK.later[y]) { const back = Math.min(adv - LK.later[y], sleeve); sleeve -= back; adv -= back; if (cur) cur.repaidSale = back; }
       }
       if (rotated) {
         sleeve *= series[off + m + 1] / series[off + m];
@@ -195,19 +229,46 @@ export function runRotationPath(series, off, ctx, ownPaths = null, trace = null)
       // as held: the ladder's part by contract while its rung is owned; once sold, the sleeve pays that part and the money
       // outside the ladder fills what the sleeve cannot, at the year's end (as the spare does); the gap was paid month by month
       const sold = ctx.soldAges ? ctx.soldAges.has(age) : age > cutAge;
-      let paidC = contract;
+      let paidC = contractH;
       if (sold && rotated) {
         const take = Math.min(sleeve, contract); sleeve -= take; paidC = take;
         if (paidC < contract) paidC += drawOutside(contract - paidC);
       }
-      const paid = paidC + gapPaid;
-      if (sold || gap > 0) owed += needH;
+      let paid = paidC + gapPaid;
+      // what is still unpaid is taken from the ladder years held for later (at most what they are worth beyond what was already
+      // taken), counted as taken at the start of the year; after a sale, the sleeve then pays what the year still lacks. Only a year
+      // that would be short (more than £1 unpaid) takes, so a future paid in full is the walk it always was, to the penny.
+      let tookLater = 0, tookSleeve = 0;
+      if (LA && needH - paid > 1) {
+        tookLater = Math.max(0, Math.min(needH - paid, (rotated ? LK : LA).later[y] - adv));
+        adv += tookLater; paid += tookLater;
+        if (rotated && needH - paid > 1 && sleeve > 0) { tookSleeve = Math.min(sleeve, needH - paid); sleeve -= tookSleeve; paid += tookSleeve; }
+      }
+      // (trace only) what the later years and the sleeve still held, untaken, once the year had taken what it could
+      const laterLeft = LA ? (rotated ? LK : LA).later[y] - adv : 0, sleeveLeft = rotated ? sleeve : 0;
+      const fromLaterY = tookLater + tookSleeve;
+      sleeveTaken += tookSleeve;
+      if (fromLater) fromLater.push(fromLaterY);
+      if (fromLaterY > 0 && laterFirst == null) laterFirst = y;
+      if (adv + sleeveTaken > laterPeak) laterPeak = adv + sleeveTaken;
+      // what was taken early rises with the gilts' own rise in worth over the year: taking it early costs what they would earn
+      if (adv > 0) { const g = (rotated ? LK : LA).g[y]; laterCost += adv * g; adv *= 1 + g; if (adv + sleeveTaken > laterPeak) laterPeak = adv + sleeveTaken; }
+      // the way's own count of the years it owes: by the year's own figures, the same in every future
+      if (sold || needH - contract > 0) owed += needH;
       if (paid < needH - 1) { paidShort += needH - paid; if (failAge == null) failAge = age; }
       short.push(Math.max(0, needH - paid));
-      if (cur) { cur.paid = paid; cur.short = Math.max(0, needH - paid); trace.push(cur); cur = null; }
+      if (cur) {
+        cur.paid = paid; cur.short = Math.max(0, needH - paid);
+        if (repaidS > 0 || repaidC > 0) cur.repaid = { surplus: repaidS, contract: repaidC };
+        if (fromLaterY > 0) cur.fromLater = fromLaterY;
+        if (tookSleeve > 0) cur.fromSleeve = tookSleeve;
+        if (adv > 0) cur.owedLater = adv;
+        if (LA) { cur.laterLeft = laterLeft; if (rotated) cur.sleeveLeft = sleeveLeft; }
+        trace.push(cur); cur = null;
+      }
       lastPaid = paid;
       income.push(paid + spAtY(y) + otherAtY(y));
-      wealth.push(keptWealthByYear[y] + blockVal - spareFlat + spareNow);
+      wealth.push(keptWealthByYear[y] + blockVal - spareFlat + spareNow - advStart);
       continue;
     }
     const need = needAt(y);
@@ -237,7 +298,12 @@ export function runRotationPath(series, off, ctx, ownPaths = null, trace = null)
   }
   const out = { wealth, income, failAge, triggeredYear: triggeredMonth == null ? null : Math.floor(triggeredMonth / 12), paidShort, owed };
   out.short = short;
-  if (H) out.outside = outside;
+  if (H) {
+    out.outside = outside;
+    // (reports only) the money held for later years: what each year took from it, the first year it was used, the most
+    // outstanding at any time, what was outstanding at the start of each year, and what taking money early cost in all
+    out.fromLater = fromLater; out.laterFirst = laterFirst; out.laterPeak = laterPeak; out.advAt = advAt; out.laterCost = laterCost;
+  }
   return out;
 }
 

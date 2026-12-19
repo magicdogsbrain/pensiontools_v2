@@ -16,6 +16,7 @@
  *   withOwnReturns(returns, cfg, rtr, off, years, key)   one run's returns with each own holding's yearly return added
  */
 import { rotationPathsCtx } from './GiltRotation.js';
+import { laterWorthByYear } from './GiltLadderPlan.js';
 import { normaliseOwn, ownYearlyReturns, ownSeed } from '../services/OwnHolding.js';
 import { rungKeyOf } from '../services/LadderYield.js';
 import { normaliseHeld, normalisePensionDraw, drawYearsOf, LADDER_LEVEL_CPI, prescribedHeldOf } from '../services/AsHeldInput.js';
@@ -176,7 +177,14 @@ export function heldLadderCtx(plan, p, H, { rotate = false, cutAge, trigger, pen
   // money a gilt held for the cash years pays above what it is worth today: into the cash at the start of the plan year of the
   // tax year it is paid (one before the plan's first year: its first)
   const cashArrives = cashArrivesOf(plan, H, N);
-  ctx.held = { contract, surplus, pots, own, outside0, order: H.order, ...(lumps ? { arrives: lumps.byYear } : {}), ...(cashArrives ? { cashArrives } : {}) };
+  // the money held for later years (GiltLadderPlan.laterWorthByYear): what the ladder years held after each year are worth then,
+  // and the rise of those same years over the year (`g`), with every year held (`all`: a block not sold is gilts in hand) and with
+  // the years a sale on a fall would sell left out (`kept`: after the sale). The same in every future, so worked out once here.
+  const laterOf = (skip) => { const L = laterWorthByYear(hp.plan, N, skip); return { later: L.later, g: L.later.map((v, y) => (v > 0 ? L.grown[y] / v - 1 : 0)) }; };
+  const soldKeys = rotate && ctx.split.soldOrders.length ? new Set(ctx.split.soldOrders.map(rungKeyOf)) : null;
+  const laterAll = laterOf(null);
+  ctx.held = { contract, surplus, pots, own, outside0, order: H.order, ...(lumps ? { arrives: lumps.byYear } : {}), ...(cashArrives ? { cashArrives } : {}),
+    later: { all: laterAll, kept: soldKeys ? laterOf(soldKeys) : laterAll } };
   ctx.spare = outside0; ctx.spareGrowth = false;
   if (!rotate) { ctx.lastRotateYear = -1; ctx.soldAges = new Set(); }
   if (rotate && sale.from) ctx.fallFrom = sale.from;

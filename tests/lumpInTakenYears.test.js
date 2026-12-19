@@ -129,11 +129,14 @@ describe('Kim: £1,900 a month kept until 2029/30 and £12,000 expected in 2028/
     expect(N.Y.rows.find((r) => r.Y === 2028).need).toBeCloseTo(plain.Y.rows.find((r) => r.Y === 2028).need - 12000, 6);
     expect(N.Y.totals.arrives).toBe(0);
   });
-  it('a lump expected after the years kept (2031/32) moves nothing: the plan’s year takes it off its need, as before', () => {
+  // (the money held for later years) the plan's year after the years kept needs less, so a future whose years before it were paid
+  // early from later years has more left for them: never fewer pay in full (before, those futures fell short in the years kept,
+  // before the lump's year, and the count did not move)
+  it('a lump expected after the years kept (2031/32) is taken off the plan’s year’s need, as before: never fewer futures pay in full', () => {
     const late = readOf(withLump(KIMT, [{ ...LUMP, year: 5 }]));
     expect(late.one.r.assumes).not.toContain('lumpInDrawYearsAsCash');
     expect(late.Y.totals.arrives).toBe(0);
-    expect(late.d.full).toBe(A.d.full);
+    expect(late.d.full).toBeGreaterThanOrEqual(A.d.full);
   });
 });
 

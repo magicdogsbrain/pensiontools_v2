@@ -91,7 +91,7 @@ describe('2. the box: what is typed as taken is the month’s draw, and its tax'
   });
   it('the box is filled from the one reader; another sum offers “from now on” or “this period only”', () => {
     const t = take();
-    const box = BOX.takeBoxOf({ taxYear: t.taxYear, ...TFP.takeLeadWords(t), monthly: t.monthly, from: t.from, kept: t.kept, lastTaxYear: 2054 });
+    const box = BOX.takeBoxOf({ taxYear: t.taxYear, ...TFP.takeLeadWords(t), monthly: t.monthly, from: t.from, kept: t.kept, lastTaxYear: 2054, way: 'full-il-gilt', fixed: true, counts: true, tries: true });
     expect(box.value).toBe(1900);
     expect(box.hint).toBe('Filled in with what you take, as you said it: £1,900 a month. Your plan sets out £1,750 a month from your pension (£24,000 a year in all, less £3,000 of other income).');
     expect(BOX.drawOfBox(box, '1900')).toBe(1900);   // a kept take is what is recorded
@@ -105,7 +105,7 @@ describe('2. the box: what is typed as taken is the month’s draw, and its tax'
   // (the box, the same on every way) filled from the plan only on a way that pays that month as it is: Jo's gilt ladder
   // (tests/takeBoxOneRule.test.js: every other way leaves the box for a sum said)
   it('filled from the plan and left as it is: the month is worked out as before (no draw handed in)', () => {
-    const box = BOX.takeBoxOf({ taxYear: 2026, monthly: 1750, from: 'plan', take: null, plan: 'Your plan sets out £1,750 a month from your pension', way: 'full-il-gilt', fixed: true });
+    const box = BOX.takeBoxOf({ taxYear: 2026, monthly: 1750, from: 'plan', take: null, plan: 'Your plan sets out £1,750 a month from your pension', way: 'full-il-gilt', fixed: true, counts: true, tries: true });
     expect(box.hint).toBe('Filled in with what your plan sets out: £1,750 a month.');
     expect(BOX.drawOfBox(box, '1750')).toBeNull();
     expect(BOX.drawOfBox(box, '')).toBeNull();

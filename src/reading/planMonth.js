@@ -51,6 +51,7 @@ import { documentLadder } from '../services/LadderPosition.js';
 import { lockFactLogOf } from '../services/FactChange.js';
 import { bandsFor, stepFiguresOf } from './income.js';
 import { lockWrittenEarlier } from '../services/PensionLock.js';
+import { AS_HELD_LADDER_WAYS, canRunAsHeld } from '../services/AsHeldInput.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const num = (v) => (Number.isFinite(+v) ? +v : 0);
@@ -103,11 +104,14 @@ const FIXED_WAYS = Object.freeze([...LADDER_WAYS, 'floor-the-schedule']);
  * (the box for what you take) A plan's way, its name, and whether it pays a month from the pension as the plan fixes it (a gilt
  * ladder, the scheduled floor): every other way works out each period's sum by its own rule (services/legacyDecision.js: the
  * year's set-up or its own plan for the year, cut in a long fall, topped up within the tax band), so no figure is filled in
- * for it as what is taken.
+ * for it as what is taken. Two more facts, each read from the constant the test itself reads (never a second list):
+ * `counts`, the one test counts a sum kept as what is taken (AS_HELD_LADDER_WAYS, as src/reading/testToday.js reads it), so
+ * "from now on" is offered only there; `tries`, the test can run on what is held with a sum in pounds (canRunAsHeld, as
+ * strategies/stressTest.js reads it), so This period's row at a typed sum is run only there.
  */
 export function wayOfPlan(plan) {
   const way = wayOf(plan);
-  return { way, wayName: STRATEGY_NAMES[way] || null, fixed: FIXED_WAYS.includes(way) };
+  return { way, wayName: STRATEGY_NAMES[way] || null, fixed: FIXED_WAYS.includes(way), counts: AS_HELD_LADDER_WAYS.includes(way), tries: canRunAsHeld(way) };
 }
 // the ways that draw a taxable account as well as the ISA (SimulationEngine: the top-up pot is the ISA and the taxable account)
 const POT_WAYS = Object.freeze(['pots-and-valves', 'buckets-in-order']);

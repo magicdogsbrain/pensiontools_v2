@@ -74,15 +74,16 @@ export function lockedShortTodayHtml(doc, a) {
 /**
  * (the form and what you take) A take kept after the document was written, listed under what has changed since: the document is
  * not rewritten. `kept` the take in force (src/reading/takeFromPension.js takeOfYear's `kept`); '' when none, or kept before the
- * document was written.
+ * document was written. `way` (src/reading/planMonth.js wayOfPlan): on a way whose one test does not count a sum kept
+ * (`counts` false), the line says the tests count the plan's income, not this sum.
  */
-export function takeSinceHtml(doc, kept) {
+export function takeSinceHtml(doc, kept, way = null) {
   if (!doc || !kept || !(+kept.monthly > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(String(kept.saidOn || ''))) return '';
   const written = String(doc.createdAt || doc.lockedAt || '').slice(0, 10);
   if (written && String(kept.saidOn) < written) return '';
   const rises = kept.rises === 'none' ? 'the same in pounds' : 'rising with prices';
   const until = Number.isFinite(+kept.untilTaxYear) ? +kept.untilTaxYear + '/' + String((+kept.untilTaxYear + 1) % 100).padStart(2, '0') : '';
-  return '<p class="hint" id="pdTakeSince" style="margin:6px 0 0;">' + esc('Changed since this document was written: on ' + dayWords(kept.saidOn) + ' you said you take £' + Math.round(+kept.monthly).toLocaleString('en-GB') + ' a month from your pension, ' + rises + (until ? ', until ' + until : '') + '. The document is as written; every test from today counts what you take.') + '</p>';
+  return '<p class="hint" id="pdTakeSince" style="margin:6px 0 0;">' + esc('Changed since this document was written: on ' + dayWords(kept.saidOn) + ' you said you take £' + Math.round(+kept.monthly).toLocaleString('en-GB') + ' a month from your pension, ' + rises + (until ? ', until ' + until : '') + '. The document is as written; ' + (way && way.counts === false ? 'the tests on ' + (way.wayName || 'your plan’s way') + ' count your plan’s income, not this sum.' : 'every test from today counts what you take.')) + '</p>';
 }
 
 /** (7.29.0) The test today's answer at the head of "Where you are" (`a` as above; null while it runs). */

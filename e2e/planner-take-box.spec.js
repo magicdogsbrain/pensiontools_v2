@@ -13,6 +13,10 @@
  *     box is filled with it
  *   - (Robin, Pots & Valves) nothing said or set up, the year set up, a sum said and kept: the box is filled only with a sum
  *     said; a set-up is said beside the empty box, as the way works out each period's sum by its own rule
+ *   - (Kim's plan on other ways) "From now on" is offered only where the way's test counts a sum kept (the two gilt ladders): on
+ *     Ladder & Ratchet and the scheduled floor a typed sum is this period's record only, said in one line, and nothing is kept;
+ *     the row at the typed sum is asked for only where the test can run on it (Alex on Pots & Valves, tested on what is held: the
+ *     row and its chance)
  * Firebase is never reached (`outside: 'block'`). No sideways scroll.
  */
 import { readFileSync } from 'node:fs';
@@ -29,9 +33,13 @@ const ID = KIM.id;
 // (7.45.0) Robin (made up from scratch: tests/sharesYear.test.js) on Pots & Valves, locked, nothing set up for 2026/27: a final-salary
 // pension pays more than the plan's step, so the plan needs nothing from the pension this year
 const ROBIN = JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'take-box', 'robin-final-salary-pots.json'), 'utf8'));
+const ALEX = JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'one-answer', 'alex-pots-with-shares.json'), 'utf8'));
 const SIPP = KIM.holdings.lines.filter((l) => String(l.wrapper || 'SIPP').toUpperCase() === 'SIPP');
 const TOTAL = Math.round(SIPP.reduce((t, l) => t + (+l.value || 0), 0));
 const CASH = Math.round(SIPP.filter((l) => /cash/i.test(String(l.kind || l.assetClass || l.name || ''))).reduce((t, l) => t + (+l.value || 0), 0));
+// Kim's plan on another way (the way as stored in the plan's Stress settings; everything else as it is)
+const kimOn = (way) => ({ ...KIM, stressTool: { ...KIM.stressTool, settings: { ...KIM.stressTool.settings, strategyId: way } } });
+const errorsOf = (page) => { const out = []; page.on('pageerror', (e) => out.push(String(e && e.message))); page.on('console', (m) => { if (m.type() === 'error') out.push(m.text()); }); return out; };
 const storedPlan = (page) => page.evaluate(([k, id]) => JSON.parse(sessionStorage.getItem(k)).find((p) => p.id === id), [GUEST_KEY, ID]);
 const pounds = (s) => +String(s).replace(/[^0-9]/g, '');
 const noSideways = async (page) => { const w = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, win: window.innerWidth })); expect(w.doc, 'no sideways scroll').toBeLessThanOrEqual(w.win + 1); };
@@ -141,11 +149,69 @@ test.describe('The box for what you take, and the card', () => {
     await noSideways(page);
   });
 
+  // (the box after a person uses it) a way whose test does not count a sum kept: the one line, nothing kept, no row left waiting
+  test('Ladder & Ratchet: a typed sum is this period’s record only, in one line; nothing kept; no row without a chance', async ({ page }) => {
+    test.setTimeout(600_000);
+    const errors = errorsOf(page);
+    await openThisPeriod(page, kimOn('ladder-and-ratchet'));
+    await expect(page.locator('#entryTake')).toHaveValue('');
+    await page.locator('#entryTake').fill('1234');
+    await expect(page.locator('#entryTakeChoice')).toBeVisible();
+    await expect(page.locator('#entryTakeOnceWords')).toHaveText('This period only: the record says £1,234. The tests on Ladder & Ratchet count your plan’s income, so a sum is not kept from here on.');
+    await expect(page.locator('input[name="entryTakeKeep"][value="now"]')).toBeHidden();
+    await expect(page.locator('input[name="entryTakeKeep"][value="once"]')).toBeChecked();
+    await noSideways(page);
+    await calculateAndSave(page);
+    const p = await storedPlan(page);
+    const rec = p.decisionTool.history.find((h) => String(h.date).slice(0, 7) === '2027-02');
+    expect(Math.round(+rec.sipp)).toBe(1234);
+    expect(p.takingNow == null, 'nothing kept as what is taken').toBe(true);
+    // no row at the typed sum (the test cannot run on it), so none is left without its chance
+    await expect(page.locator('[data-tp-row="typed"]')).toHaveCount(0);
+    expect(errors.filter((e) => /cannot run as held|This period/.test(e)), 'nothing errors').toEqual([]);
+    // open This period again on the plan as stored: the box is empty again
+    await page.goto('about:blank');
+    await openThisPeriod(page, { ...p, decisionTool: { ...p.decisionTool, history: p.decisionTool.history.filter((h) => String(h.date).slice(0, 7) !== '2027-02') } });
+    await expect(page.locator('#entryTake')).toHaveValue('');
+    await expect(page.locator('#entryTakeHint')).not.toContainText('Filled in with');
+  });
+
+  test('the scheduled floor: a sum other than the one filled in gives the one line only', async ({ page }) => {
+    test.setTimeout(300_000);
+    await openThisPeriod(page, kimOn('floor-the-schedule'));
+    const filled = +(await page.locator('#entryTake').inputValue());
+    expect(filled).toBeGreaterThan(0);
+    await expect(page.locator('#entryTakeChoice')).toBeHidden();
+    await page.locator('#entryTake').fill(String(filled + 150));
+    await expect(page.locator('#entryTakeChoice')).toBeVisible();
+    await expect(page.locator('#entryTakeOnceWords')).toHaveText('This period only: the record says £' + (filled + 150).toLocaleString('en-GB') + '. The tests on Floor the schedule count your plan’s income, so a sum is not kept from here on.');
+    await expect(page.locator('input[name="entryTakeKeep"][value="now"]')).toBeHidden();
+    await expect(page.locator('input[name="entryTakeKeep"][value="once"]')).toBeChecked();
+  });
+
+  // Alex (made up from scratch: tests/fixtures/one-answer/alex-pots-with-shares.json, tests/helpers/alexPots.js) on Pots & Valves,
+  // tested on what is held (November recorded with far more in shares than the plan's pots): the test can run on a typed sum
+  test('Pots & Valves: a typed sum gives the one line, and the row at it gets its chance', async ({ page }) => {
+    test.setTimeout(600_000);
+    const errors = errorsOf(page);
+    await openThisPeriod(page, ALEX);
+    await page.locator('#entryTake').fill('1234');
+    await expect(page.locator('#entryTakeOnceWords')).toHaveText('This period only: the record says £1,234. The tests on Pots & Valves count your plan’s income, so a sum is not kept from here on.');
+    await expect(page.locator('input[name="entryTakeKeep"][value="now"]')).toBeHidden();
+    await page.locator('#decisionForm button[type="submit"]').click();
+    await expect(page.locator('#saveBtn')).toBeEnabled({ timeout: 120_000 * CI_FACTOR });
+    const row = page.locator('[data-tp-row="typed"]');
+    await expect(row).toContainText('What you typed: £1,234 a month from your pension', { timeout: 120_000 * CI_FACTOR });
+    await expect(row.locator('td').last()).toHaveText(/\d/, { timeout: 120_000 * CI_FACTOR });
+    await noSideways(page);
+    expect(errors.filter((e) => /cannot run as held|This period/.test(e)), 'nothing errors').toEqual([]);
+  });
+
   test('Pots & Valves with a sum said and kept: the box is filled with it, never hidden', async ({ page }) => {
     test.setTimeout(300_000);
     await openThisPeriod(page, { ...ROBIN, takingNow: { monthly: 400, rises: 'prices', untilTaxYear: 2026, saidOn: '2026-12-01', writtenAt: '2026-12-01T12:00:00.000Z' } });
     await expect(page.locator('#entryTake')).toHaveValue('400');
-    await expect(page.locator('#entryTakeHint')).toContainText('Filled in with what you take, as you said it: £400 a month.');
+    await expect(page.locator('#entryTakeHint')).toContainText('Filled in with what you take, as you said it: £400 a month. The tests on Pots & Valves count your plan’s income, not this sum.');
     await expect(page.locator('#entryTakeChoice')).toBeHidden();
     await noSideways(page);
   });

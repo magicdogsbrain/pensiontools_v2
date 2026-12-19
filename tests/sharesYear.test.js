@@ -15,7 +15,7 @@
 import { describe, it, expect } from 'vitest';
 import { joTakePlan, JO_TAKE_NOW, JO_TAKE_TODAY } from './helpers/joTake.js';
 import { alexStopPlan, alexStopDraft, ALEX_STOP_OPEN, ALEX_STOP_TODAY } from './helpers/alexFromStop.js';
-import { planMonthOfYear, restOfYearOf } from '../src/reading/planMonth.js';
+import { planMonthOfYear, restOfYearOf, wayOfPlan } from '../src/reading/planMonth.js';
 import { ladderMonthsOf, yearRowHtml } from '../src/ui/planStartUi.js';
 import { setUpLeadOf, takeOfYear, takeLeadWords } from '../src/reading/takeFromPension.js';
 import { wizardDataFrom, suggestedIncomeFor } from '../src/services/TaxYearSetUp.js';
@@ -202,22 +202,19 @@ describe('a year the pots pay nothing of: its income line, as any other year', (
 describe('This period on such a way: the box shown empty, the plan’s income line beside it', () => {
   const plan = robinFinalSalary('pots-and-valves', FROM_NOW);
   const t = takeOfYear({ plan, today: ROBIN_TODAY });
-  const lead = { taxYear: t.taxYear, ...takeLeadWords(t), planYear: t.planYear, monthly: t.monthly, from: t.from, kept: t.kept, lastTaxYear: 2054 };
+  const lead = { taxYear: t.taxYear, ...takeLeadWords(t), planYear: t.planYear, monthly: t.monthly, from: t.from, kept: t.kept, lastTaxYear: 2054, ...wayOfPlan(plan) };
   const box = takeBoxOf(lead);
   it('nothing kept, nothing set up: no sum, and the box is shown with nothing in it and no pension figure said', () => {
     expect(t).toMatchObject({ taxYear: 2026, monthly: null, from: 'none' });
-    expect(box).toEqual({ value: null, from: 'none', thisTaxYear: 2026, lastTaxYear: 2054, kept: null,
+    expect(box).toEqual({ value: null, from: 'none', thisTaxYear: 2026, lastTaxYear: 2054, kept: null, wayName: 'Pots & Valves', counts: false, tries: true,
       hint: 'Your plan’s income for 2026/27 is £9,000 a year before tax, £750 a month after tax (with £9,000 of other income). Pots & Valves takes nothing from your pension this year.' });
     expect(box.hint).not.toMatch(/a month from your pension/);
   });
-  it('left empty, the month is worked out as before; a sum typed is the month’s draw and offers the two choices', () => {
+  it('left empty, the month is worked out as before; a sum typed is the month’s draw, this period’s record only (the way’s test does not count a sum kept)', () => {
     expect(drawOfBox(box, '')).toBeNull();
     expect(takeChoiceOf(box, '')).toBeNull();
     expect(drawOfBox(box, '400')).toBe(400);
-    expect(takeChoiceOf(box, '400')).toEqual({
-      now: 'From now on: £400 a month becomes what you take from your pension, until 5 April 2027; after that, the next tax year’s set-up. Every test from today counts it.',
-      once: 'This period only: the record says £400; what you take stays as your plan and this tax year’s set-up say.'
-    });
+    expect(takeChoiceOf(box, '400')).toEqual({ once: 'This period only: the record says £400. The tests on Pots & Valves count your plan’s income, so a sum is not kept from here on.' });
   });
   it('a year the pension does not open in has no box (as on the ladder ways): Alex, whose ISA of £98,000 pays the years before it opens', () => {
     const alex = unset(asRead(alexStopDraft({ isa: 98000 }), ALEX_STOP_OPEN));
@@ -240,9 +237,9 @@ describe('This period on such a way: the box shown empty, the plan’s income li
     const R = asRead({ ...raw, takingNow: { monthly: 400, rises: 'prices', untilTaxYear: 2026, saidOn: '2026-12-01', writtenAt: '2026-12-01T12:00:00.000Z' } }, new Date(2026, 11, 17, 12, 0, 0));
     const T = takeOfYear({ plan: R, today: '2026-12-17' });
     expect([T.from, T.monthly]).toEqual(['kept', 400]);
-    const kept = takeBoxOf({ taxYear: T.taxYear, ...takeLeadWords(T), monthly: T.monthly, from: T.from, kept: T.kept });
+    const kept = takeBoxOf({ taxYear: T.taxYear, ...takeLeadWords(T), monthly: T.monthly, from: T.from, kept: T.kept, ...wayOfPlan(R) });
     expect(kept.value).toBe(400);
-    expect(kept.hint).toMatch(/^Filled in with what you take, as you said it: £400 a month\. Your plan’s income for 2026\/27 is /);
+    expect(kept.hint).toMatch(/^Filled in with what you take, as you said it: £400 a month\. The tests on Pots & Valves count your plan’s income, not this sum\. Your plan’s income for 2026\/27 is /);
   });
   // (the box, the same on every way) one call on the page for every way, one rule in takeBox.takeBoxOf: a tax year's set-up on
   // these ways is said beside the empty box, never put in it (tests/takeBoxOneRule.test.js)

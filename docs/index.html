@@ -411,6 +411,8 @@
       grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
       gap: 16px;
     }
+    /* a row marked hidden is not shown: the class's own display would show it (the box for what you take, before it is filled and where there is none) */
+    .form-grid[hidden] { display: none; }
 
     /* Bordered card for a logical group of settings — consistent framing, responsive. */
     .settings-section {
@@ -2225,7 +2227,7 @@
     .assump .assump-kv .note { color: var(--text-muted); font-size: 12px; grid-column: 2; }
     @media (max-width: 700px) { .assump .assump-kv > div { grid-template-columns: 1fr; } .assump .assump-kv .note { grid-column: 1; } }
     </style>
-  <script type="module" crossorigin src="./assets/main-CD0iESkA.js"></script>
+  <script type="module" crossorigin src="./assets/main-C7MuBOpW.js"></script>
 </head>
 <body>
   <!-- Global Loading Overlay -->

@@ -90,7 +90,43 @@ function inDrawingYears(sc) {
 
 export const RELEASES = [
   {
-    version: '7.46.0', date: '2026-12-19', engineVersion: ENGINE_VERSION,
+    version: '7.47.0', date: '2026-12-19', engineVersion: ENGINE_VERSION,
+    title: 'On a gilt ladder tested on what you hold, a year whose own money runs short is paid from the gilts held for later years',
+    summary: 'On a gilt ladder plan tested on what you hold, each gilt pays the year it was bought for, and your cash and other holdings pay the rest. Where that other money ran out in a year, the test left the year unpaid and counted the future as falling short from that age, though the gilts for every later year were still held. That is not what a person would do: with gilts still held you can sell part of a later one, or use money a gilt has already repaid, and make it up later. The test now pays such a year from the gilts held for later years, counts it as paid, and says that it did.',
+    changes: [
+      'On a gilt ladder, or a gilt ladder with rotation, tested on what you hold: a year whose own money runs short is paid from the gilts held for later years, counted at what they are worth then if yields do not change. That year counts as paid. A future falls short only in a year nothing you hold could pay.',
+      'After the count, one sentence says in how many futures this happened, from what age, the most taken early in the middle one, and that it leaves less for the later years. The Stress tester, From here and the Review say it in the same words, and so does a plan document locked from now on.',
+      'Money taken early is made good first from what later gilts pay above their own year’s need. Taking it early costs what those gilts would have earned in the meantime, and the test counts that cost: it shows as less money in the later years.',
+      'Where the plan sells its later years into shares after a fall: the gilts not yet sold count as money held for later years; at the sale, money already taken early comes out of the proceeds first; after it, the shares pay what a year still lacks before that year counts as short.',
+      '“What you hold, year by year” has a column “From money held for later years”, shown where a year uses it. “Not paid” is now only what nothing you hold could pay. The lines under the table say what was taken early, what made it good, and what that leaves unpaid in later years, if anything.',
+      'The list of how the test counts things says how this is counted, and that a gilt sold before it ends can fetch more or less on the day.'
+    ],
+    corrections: [
+      'On a gilt ladder tested on what you hold, a year in which the money outside the ladder ran out was left unpaid, and the future counted as falling short from that age, though the gilts for every later year were still held. On such a plan the count could read far too low, and the chance of “still going” fell at an age where nearly all the money was still there.',
+      'After a sale on a fall, what a sold year’s gilt paid above that year’s need was counted twice: once in the shares bought with the sale, and once as cash. It is now counted once.'
+    ],
+    effects: {
+      budget: [],
+      stress: [
+        'A gilt ladder, or a gilt ladder with rotation, tested on what you hold, where a year’s own money runs short: more futures pay in full, the futures that fall short do so later in the plan, and the money left at the end reads lower, as the short years are now paid from it.',
+        'The same kind of plan with a sale on a fall, where the gilts sold pay more than their years need: the money left at the end reads lower, and a few more futures can fall short, as money that was counted twice is counted once.',
+        'A gilt ladder tested on what you hold where every year is paid from its own money in every future, a gilt ladder tested as your plan holds it, and every other way: nothing changes.'
+      ],
+      strategies: [],
+      decision: ['No recorded month changes.'],
+      accumulation: [],
+      household: []
+    },
+    actions: [],
+    notes: [
+      'Counts on a gilt ladder tested on what you hold can move (see the Stress tester’s lines above), so the engine version is now 6.53.0. A plan document locked earlier keeps the version it was locked with.',
+      'The gilts held for later years are counted at what they are worth if yields do not change. On the day, a gilt sold before it ends can fetch more or less than that. The test takes from the nearest later years first; it does not choose between gilts.',
+      'Not yet counted: taking less in a year whose own money runs short. The test pays your plan’s income in full from later years’ money while any is held.',
+      'Still being put right: on Pots & Valves and Buckets in order the tests do not yet count a sum you say you take, so “From now on” is not offered there. A sum kept before 7.46.0 on a way other than the gilt ladders stays what the period takes until the tax year it was kept for ends, and the form has no way to drop it sooner. On a gilt ladder plan, in the tax year a pension opens part-way, the comparison of what you hold with what your plan holds still reads the year as twelve months of what the pension pays.'
+    ]
+  },
+  {
+    version: '7.46.0', date: '2026-12-19', engineVersion: '6.52.0',
     title: 'One birthday on every page, the gilt ladder’s card in the year a pension opens, and “From now on” only where the tests count it',
     summary: 'Three things the last note listed as still being put right, and one thing the form said that was not true. Where a State Pension date does not fall on a birthday, the Review and the Household tab could give the State Pension age differently. On a gilt ladder plan, in the tax year a pension opens part-way, the card gave the year’s need as twelve months of what the pension pays a month. The box for what you take was filled by different rules on different ways. And on ways other than the gilt ladders, the form offered to keep a sum “from now on” and said every test would count it, where those tests count your plan’s income.',
     changes: [

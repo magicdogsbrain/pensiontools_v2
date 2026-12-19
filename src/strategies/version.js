@@ -252,5 +252,15 @@
  *           Pension date's day: the age in the plan's first tax year can be one year on (the plan then runs to an age one
  *           year on, over the same number of years), and a pension not yet open opens in the month of that birthday.
  *           Every other plan runs exactly as before.
+ *   6.53.0  (app 7.47.0) A gilt ladder tested on what is held (Full gilt ladder, ladder + rotation: GiltRotation.js
+ *           runRotationPath, AsHeld.js heldLadderCtx `held.later`): a year the money outside the ladder cannot pay is paid
+ *           from the ladder years held for later, at their worth then with yields unchanged (GiltLadderPlan.js
+ *           laterWorthByYear), and counts as paid. What is taken early is made good first from what later years pay above
+ *           their need, and rises with those years' own rise in worth; a future falls short only in a year nothing held can
+ *           pay. With a sale on a fall: the block's years count as later years while unsold, what the unsold years cannot
+ *           carry comes out of the proceeds first, and afterwards the sleeve pays what a year still lacks. Also: after a
+ *           sale, a sold year's money above its need is counted once (it came into cash as well as being held in the
+ *           proceeds). A future in which every year is paid from its own money runs exactly as before, bar that sold
+ *           year's money; the way's own walk (not as held) and every other way run exactly as before.
  */
-export const ENGINE_VERSION = '6.52.0';
+export const ENGINE_VERSION = '6.53.0';

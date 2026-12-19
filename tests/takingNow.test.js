@@ -74,7 +74,7 @@ describe('1. the statement made whole and checked', () => {
   });
   it('neither the saved-plan version nor the engine version moves', () => {
     expect(SCHEMA_VERSION).toBe(4);
-    expect(ENGINE_VERSION).toBe('6.52.0');   // 6.43.0 came with 7.34.0 (src/strategies/version.js), not with this change
+    expect(ENGINE_VERSION).toBe('6.53.0');   // 6.43.0 came with 7.34.0 (src/strategies/version.js), not with this change
   });
 });
 

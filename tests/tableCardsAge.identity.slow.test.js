@@ -134,11 +134,23 @@ const TABLE = '(1) the year table: the years before the pension opens as the cou
  */
 const AGE = '(3) the age the test counts from: the worked-out age, never a stale stored copy';
 const AGE_READINGS = (keys) => Object.fromEntries(keys.map((k) => [k, AGE]));
+/**
+ *  - (7.45.0) on Pots & Valves and Buckets in order, a year the plan needs nothing from the pension (a lump sum, the State
+ *    Pension and other income, or the money outside the pension before it opens pay it) has its income line, as any other
+ *    year, where before it had none, ending "Pots & Valves takes nothing from your pension this year" (tests/sharesYear.test.js,
+ *    tests/ageEverywhere.identity.slow.test.js). Words only: no count, table or other reading moves with it.
+ */
+const NOTHING_FROM_PENSION = '(7.45.0) a year the pots pay nothing of has its income line';
 export const MOVES = Object.freeze({
   'alex from the stop, locked': { table: TABLE },
-  'alex from the stop, a large ISA, Pots & Valves': { table: TABLE },
-  'alex from the stop, an ISA that pays every closed year, Pots & Valves': { table: TABLE },
-  'alex from the stop, a taxable account and an ISA, Pots & Valves': { table: TABLE },
+  'alex from the stop, a large ISA, Pots & Valves': { table: TABLE, months: NOTHING_FROM_PENSION },
+  'alex from the stop, an ISA that pays every closed year, Pots & Valves': { table: TABLE, months: NOTHING_FROM_PENSION },
+  'alex from the stop, a taxable account and an ISA, Pots & Valves': { table: TABLE, months: NOTHING_FROM_PENSION },
+  'corpus 12-lumpy-db-gia.json': { months: NOTHING_FROM_PENSION },
+  'stored saved-list.json': { months: NOTHING_FROM_PENSION },
+  'walk households-a.json bigsmall 1': { months: NOTHING_FROM_PENSION },
+  'alex pots-and-valves': { months: NOTHING_FROM_PENSION },
+  'alex buckets-in-order': { months: NOTHING_FROM_PENSION },
   'pat without the list': AGE_READINGS(['review', 'stress', 'opening', 'lead', 'fromHere', 'ladder']),
   'pat with the list': AGE_READINGS(['review', 'stress', 'opening', 'lead', 'fromHere', 'ladder']),
   'pat in her plan’s last tax year': AGE_READINGS(['review', 'stress', 'opening', 'lead', 'fromHere', 'table']),

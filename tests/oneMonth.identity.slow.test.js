@@ -155,8 +155,13 @@ const MOVES_BEFORE = Object.freeze({
     history: RUN + ': £1,867 → £1,757; ' + APART
   }
 });
-export const MOVES = Object.freeze(Object.fromEntries([...new Set([...Object.keys(MOVES_BEFORE), ...Object.keys(INCOME_MOVES)])].map((n) => [n, {
-  ...(MOVES_BEFORE[n] || {}), ...Object.fromEntries((INCOME_MOVES[n] || []).map((k) => [k, INCOME]))
+// (7.45.0) Pots & Valves with a lump sum that pays all of 2026/27: History's line gains that year's income line, ending "Pots &
+// Valves takes nothing from your pension this year", where before the plan's one reader gave no answer for such a year (its
+// month has no figure, as the way fixes none: this file's reading rounds that to 0 where it read null before). Words only.
+const NOTHING = '(7.45.0) a year the pots pay nothing of has its income line on History';
+const NOTHING_MOVES = Object.freeze({ 'corpus 12-lumpy-db-gia.json': { history: NOTHING }, 'stored saved-list.json': { history: NOTHING } });
+export const MOVES = Object.freeze(Object.fromEntries([...new Set([...Object.keys(MOVES_BEFORE), ...Object.keys(INCOME_MOVES), ...Object.keys(NOTHING_MOVES)])].map((n) => [n, {
+  ...(MOVES_BEFORE[n] || {}), ...Object.fromEntries((INCOME_MOVES[n] || []).map((k) => [k, INCOME])), ...(NOTHING_MOVES[n] || {})
 }])));
 
 if (process.env.UPDATE_ONE_MONTH_BEFORE === '1') {

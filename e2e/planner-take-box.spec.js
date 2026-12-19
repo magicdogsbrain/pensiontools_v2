@@ -26,7 +26,7 @@ const KIM = JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'held-list',
 const ID = KIM.id;
 // (7.45.0) Robin (made up from scratch: tests/sharesYear.test.js) on Pots & Valves, locked, nothing set up for 2026/27: a final-salary
 // pension pays more than the plan's step, so the plan needs nothing from the pension this year
-const ROBIN = JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'one-answer', 'robin-final-salary-pots.json'), 'utf8'));
+const ROBIN = JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'take-box', 'robin-final-salary-pots.json'), 'utf8'));
 const SIPP = KIM.holdings.lines.filter((l) => String(l.wrapper || 'SIPP').toUpperCase() === 'SIPP');
 const TOTAL = Math.round(SIPP.reduce((t, l) => t + (+l.value || 0), 0));
 const CASH = Math.round(SIPP.filter((l) => /cash/i.test(String(l.kind || l.assetClass || l.name || ''))).reduce((t, l) => t + (+l.value || 0), 0));

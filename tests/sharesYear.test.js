@@ -227,8 +227,8 @@ describe('This period on such a way: the box shown empty, the plan’s income li
     expect(Math.round(A.closed + A.closedUnpaid)).toBeGreaterThan(0);
     expect(takeOfYear({ plan: alex, today: ALEX_STOP_TODAY })).toBeNull();
   });
-  it('the browser test’s plan (tests/fixtures/one-answer/robin-final-salary-pots.json, this plan locked on 14 September 2026, nothing set up) reads the same on 17 December', () => {
-    const raw = JSON.parse(readFileSync('tests/fixtures/one-answer/robin-final-salary-pots.json', 'utf8'));
+  it('the browser test’s plan (tests/fixtures/take-box/robin-final-salary-pots.json, this plan locked on 14 September 2026, nothing set up) reads the same on 17 December', () => {
+    const raw = JSON.parse(readFileSync('tests/fixtures/take-box/robin-final-salary-pots.json', 'utf8'));
     const on = new Date(2026, 11, 17, 12, 0, 0);
     const R = asRead(raw, on);
     const T = takeOfYear({ plan: R, today: '2026-12-17' });

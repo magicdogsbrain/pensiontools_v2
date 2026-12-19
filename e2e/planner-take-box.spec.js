@@ -179,8 +179,9 @@ test.describe('The box for what you take, and the card', () => {
   test('the scheduled floor: a sum other than the one filled in gives the one line only', async ({ page }) => {
     test.setTimeout(300_000);
     await openThisPeriod(page, kimOn('floor-the-schedule'));
+    // the box is filled once the one reader has the year (the row can show before its figure is in)
+    await expect.poll(async () => +(await page.locator('#entryTake').inputValue()), { timeout: 60_000 * CI_FACTOR }).toBeGreaterThan(0);
     const filled = +(await page.locator('#entryTake').inputValue());
-    expect(filled).toBeGreaterThan(0);
     await expect(page.locator('#entryTakeChoice')).toBeHidden();
     await page.locator('#entryTake').fill(String(filled + 150));
     await expect(page.locator('#entryTakeChoice')).toBeVisible();

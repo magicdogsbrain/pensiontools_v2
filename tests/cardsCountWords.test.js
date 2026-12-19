@@ -52,3 +52,36 @@ describe('a plan whose pension is open', () => {
     expect(whenShortRowOf(r, p)).toBeNull();
   });
 });
+
+// (7.45.0) Ladder & Ratchet, the last card on old words: where the count's years before the pension opens are short, the card and
+// its strategy page lead with the one count's words (closedShortLeadHtml), never "the sleeve ran out before the horizon"; else
+// the way's own sentence stays
+import { closedShortLeadHtml } from '../src/ui/strategyCountWords.js';
+import { readFileSync } from 'node:fs';
+
+describe('Ladder & Ratchet: the one count where the years before the pension opens are short', () => {
+  it('Alex, his ISA short of those years: the lead is the one count, with which years once on the strategy page', () => {
+    const { p, r } = runOf(alexStopPlan({ way: 'ladder-and-ratchet' }), 'ladder-and-ratchet');
+    const card = closedShortLeadHtml(r, p, { hist: '100%', why: false });
+    expect(card).toBe('<strong>Of 60 futures, none pays in full for all 44 years, as none pays the years before your pension opens in full. Leaving those years aside, 25 keep paying from your pension to the end; 35 fall short later.</strong> In the real histories, 100% fall short.');
+    expect(card).toContain('In the real histories, 100% fall short.');
+    expect(card).not.toMatch(/ran out|sleeve/);
+    const page = closedShortLeadHtml(r, p, { hist: '100%' });
+    // the strategy page says which years and how much once (on the card, the head above it says so)
+    expect(page).toContain('Before 57 your plan can’t take money from your pension, and your other savings run short: the tax years 2028/29 to 2031/32 are not paid in full, by £1,493 a month on average. Your plan first takes from your pension in September 2031.');
+  });
+  it('a plan whose pension is open: no lead, the way keeps its own sentence', () => {
+    const { p, r } = runOf(alexPlan('ladder-and-ratchet'), 'ladder-and-ratchet');
+    expect(closedShortLeadHtml(r, p, { hist: '0%' })).toBeNull();
+  });
+  it('the shell: the card and the strategy page say "the sleeve ran out" only where there is no such lead', () => {
+    const html = readFileSync('index.html', 'utf8');
+    const card = html.slice(html.indexOf("} else if (r.strategyId === 'ladder-and-ratchet') {"), html.indexOf('} else if (heldCardHeadHtml('));
+    expect(card).toContain('const lrCount = closedShortLeadHtml(r, p, { hist: pctText(ruinH, 1), esc: budEsc, why: false })');
+    expect(card).toContain("head = (lrCount ? lrCount + ' ' : '')");
+    expect(card).toContain("(lrCount ? '' : 'The sleeve ran out before the horizon");
+    const verdict = html.slice(html.indexOf("'ladder-and-ratchet': {"), html.indexOf('decades: (r, p) => { const lr = r.configs.lr;'));
+    expect(verdict).toContain('const lc = closedShortLeadHtml(r, p, { hist: pctText(r.ruin.hist, 1), esc: budEsc })');
+    expect(verdict).toContain("(lc ? '' : ' The sleeve ran out before the horizon");
+  });
+});

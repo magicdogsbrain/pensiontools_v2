@@ -22,6 +22,9 @@
  *     never the engine's own label ("Chance the plan is cut", with its label beside it); else as before
  *   whenShortRowOf(r, p) → { label, text } | null   (7.44.0) the card's row of when: on such a plan, when the futures fall short
  *     in the one count's words (src/ui/fromHereView.js shortTimingWords); null otherwise (the card says what it said before)
+ *   closedShortLeadHtml(r, p, opts) → HTML | null   (7.45.0) strategyCountLeadHtml, only on a plan whose years before a pension
+ *     opens are not paid in full; null otherwise (the way keeps its own sentence). For a way whose own sentence says what ran out
+ *     (Ladder & Ratchet: "the sleeve ran out before the horizon"), which is not what happened when those years are short
  *
  * The Stress tester's cards for Pots & Valves, Buckets in order and (7.44.0) the way that buys every year to an age and draws the
  * rest from what is invested lead with strategyCountLeadHtml too (index.html, `why` false: the head above the card says which
@@ -67,4 +70,9 @@ export function whenShortRowOf(r, p) {
   let text = '';
   try { text = shortTimingWords(d); } catch { text = ''; }
   return text ? { label: 'When it fell short', text } : null;
+}
+
+export function closedShortLeadHtml(r, p, opts = {}) {
+  const d = countOf(r, p);
+  return d && d.closedShort ? strategyCountLeadHtml(r, p, opts) : null;
 }

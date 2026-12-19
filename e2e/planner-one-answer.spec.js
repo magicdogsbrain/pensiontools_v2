@@ -299,6 +299,12 @@ test.describe('7.29.0: one answer from today\'s figures, on every page', () => {
     const verdict = page.locator('#stratPage').filter({ hasText: 'Drawing the rest from the engine: Of' });
     await expect(verdict).toContainText('none pays in full for all 44 years, as none pays the years before your pension opens in full', { timeout: LONG });
     expect(await page.locator('#stratPage').innerText()).not.toMatch(/ran out before the horizon|Nothing can go wrong before/);
+    // (7.45.0) Ladder & Ratchet's page leads with the one count's words too: the sleeve did not run out, the years before the
+    // pension opens were not paid in full
+    await page.evaluate(() => window.showStrategyPage('ladder-and-ratchet'));
+    const lr = page.locator('#stratPage').filter({ hasText: 'The ratchet then locked a median' });
+    await expect(lr).toContainText('none pays in full for all 44 years, as none pays the years before your pension opens in full', { timeout: LONG });
+    expect(await page.locator('#stratPage').innerText()).not.toMatch(/sleeve ran out before the horizon/);
     expect(await stored(page)).toBe(before);
   });
 

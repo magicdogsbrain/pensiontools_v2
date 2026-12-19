@@ -510,7 +510,7 @@ export function stressInputsOf(settings) {
 
 /** What an agreement is for (see the header): a hash, so the entry holds no copy of the settings or of the sex. */
 export function fingerprintOf(plan, kind, id) {
-  const i = stressInputsOf(storedStressOf(plan));
+  const i = stressInputsOf(storedStressOf(plan));   // the stored first-year age on purpose (not PlanTiming.runStartAgeOf): an agreement stays put as the days pass
   return hashOf(canonical([kind, id, changeOf(id), i.strategyId, i.startAge, i.years, i.firstTaxYear, settingsHashOf(plan), keptSexOf(plan), householdReasonOf(plan)]));
 }
 

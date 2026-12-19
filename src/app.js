@@ -257,15 +257,7 @@ export function saveCurrentDecision() {
 // (7.45.0) getDrawdownProjection is gone: nothing read it, and it ran the year-by-year schedule on its own, without the years
 // before a pension opens as the count pays them; every year table is src/reading/yearTable.js yearTablesOf
 
-/**
- * Generates a glidepath schedule projection
- * @param {number} years - Years to project
- * @returns {Promise<Array>} Glidepath schedule
- */
-export async function getGlidepathProjection(years = 35) {
-  const settings = await getStressSettingsAsync();
-  return generateGlidepathSchedule(settings);
-}
+// getGlidepathProjection is gone too: index.html imported it and nothing called it (nothing else read it)
 
 /**
  * Shows an error message

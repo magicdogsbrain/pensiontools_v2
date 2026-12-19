@@ -134,13 +134,17 @@ const INCOME_MOVES = Object.freeze({
   'alex pots-and-valves': ['answer', 'history'],
   'alex buckets-in-order': ['answer', 'history']
 });
+// (small things, b) the words for a rise assumed, one plain sentence, one year or several (planPrices.assumedRisesWords): "The
+// rise for 2025/26 is assumed at 4%, as none is entered for it." is now "No price rise is entered for 2025/26, so it is assumed
+// at 4%." (the months as before)
+const RISE = 'the words for the rise assumed for 2025/26: “No price rise is entered for 2025/26, so it is assumed at 4%.”';
 const MOVES_BEFORE = Object.freeze({
   'corpus 03-gilt-ladder-locked.json': { history: LINE },
   'corpus 07-pre-6.13-flat-params.json': { history: 'a gilt ladder plan not locked: History says the one figure (£2,583) and its line, where it said the yardstick’s draw' },
   'corpus 13-stopped-drawing-since.json': { history: LINE + '; ' + EARLIER },
-  'corpus 18-moved-to-new-plan.json': { history: EARLIER + ' (the months as before)' },
+  'corpus 18-moved-to-new-plan.json': { history: EARLIER + ' (the months as before); and ' + RISE },
   'corpus 19-back-to-work.json': { history: EARLIER + ': 2024/25 £1,892 → £1,924 and 2025/26 £1,984 → £2,001, what their records were worked out on, where they said the plan document’s row' },
-  'stored closed.json': { history: EARLIER + ' (the months as before)' },
+  'stored closed.json': { history: EARLIER + ' (the months as before); and ' + RISE },
   'walk households-a.json locked 0': { history: LINE + '; ' + EARLIER },
   'walk households-b.json ladder 1': { history: LINE + '; ' + EARLIER },
   'pat without the list': { history: LINE },

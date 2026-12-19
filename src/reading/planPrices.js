@@ -124,7 +124,10 @@ export function assumedRisesWords(m) {
   const ys = m.assumed;
   const list = ys.length === 1 ? ys[0] : ys.slice(0, -1).join(', ') + ' and ' + ys[ys.length - 1];
   const pct = Math.round(+m.cpi * 1000) / 10;
-  return 'The rise for ' + list + ' is assumed at ' + pct + '%, as none ' + (ys.length === 1 ? 'is' : 'are') + ' entered for ' + (ys.length === 1 ? 'it' : 'them') + '.';
+  // one plain sentence, one year or several: "No price rise is entered for 2025/26, so it is assumed at 4%." / "No price rises
+  // are entered for 2028/29, 2029/30 and 2030/31, so each is assumed at 4%."
+  return ys.length === 1 ? 'No price rise is entered for ' + list + ', so it is assumed at ' + pct + '%.'
+    : 'No price rises are entered for ' + list + ', so each is assumed at ' + pct + '%.';
 }
 
 

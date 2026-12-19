@@ -66,9 +66,10 @@ describe('Alex on Pots & Valves, read in 2028/29 with a price rise entered for 2
     // (2029/30 and 2030/31 take nothing from the pots in this run: the reader has no year for them, as for every way)
     const M = planMonthOfYear(plan, 2031);
     expect(M.assumed).toEqual(['2028/29', '2029/30', '2030/31']);
-    expect(assumedRisesWords(M)).toBe('The rise for 2028/29, 2029/30 and 2030/31 is assumed at 4%, as none are entered for them.');
+    expect(assumedRisesWords(M)).toBe('No price rises are entered for 2028/29, 2029/30 and 2030/31, so each is assumed at 4%.');
+    expect(assumedRisesWords({ assumed: ['2025/26'], cpi: 0.04 })).toBe('No price rise is entered for 2025/26, so it is assumed at 4%.');
     const L = ladderMonthsOf(plan, { 5: [{ taxYear: '31/32', sipp: 1000 }] });
-    expect(text(L.hint)).toContain('The rise for 2028/29, 2029/30 and 2030/31 is assumed at 4%, as none are entered for them.');
+    expect(text(L.hint)).toContain('No price rises are entered for 2028/29, 2029/30 and 2030/31, so each is assumed at 4%.');
   });
 
   it('the plan’s own first year: no month from the pension either', () => {

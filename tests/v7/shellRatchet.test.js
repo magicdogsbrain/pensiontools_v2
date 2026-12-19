@@ -112,7 +112,8 @@ import { resolve } from 'node:path';
 // rung-for-every-year and clear handlers and the two figures' call (their working is in src/services/MovingInputs.js): 8,556.
 // One answer from today's figures (7.29.0): the test today's helpers in src/ui/testTodayPage.js: 8,554.
 // (7.45.0) The year figures kept at a lock read the count's: the unused import of the old year-by-year projection gone: 8,553.
-const MAX_LINES = 8553;
+// The unused import of the glide-path projection gone (nothing called it): 8,552.
+const MAX_LINES = 8552;
 
 describe('index.html\'s inline script may only get shorter', () => {
   const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');

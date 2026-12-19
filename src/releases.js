@@ -90,7 +90,42 @@ function inDrawingYears(sc) {
 
 export const RELEASES = [
   {
-    version: '7.47.0', date: '2026-12-19', engineVersion: ENGINE_VERSION,
+    version: '7.48.0', date: '2026-12-19', engineVersion: ENGINE_VERSION,
+    title: 'From here shows “What you can try” where a gilt ladder tested on what you hold falls short',
+    summary: 'On a gilt ladder plan tested on what you hold, From here now has a table, “What you can try”, where some futures fall short or a year is paid from money held for later years. Each row is the same test with one thing changed: taking up to 5%, 10% or 15% less in a year whose own money runs short; a sale of later gilts into shares after a fall (or, where your plan already sells after a fall, keeping every gilt); counting an ISA your plan keeps aside. Each row says how many futures then pay every year, when the first falls short, what is left, and what the change costs. Nothing is recommended, nothing is chosen for you and nothing is saved: your plan’s own count stays as it is.',
+    changes: [
+      'From here, on a gilt ladder or a gilt ladder with rotation tested on what you hold: where some futures fall short, or a year is paid from money held for later years, a table “What you can try” shows under the answer. Each row runs the same test on the same futures with one thing changed. Where every year is paid from its own money, the page is as before.',
+      'Three rows try taking up to 5%, 10% and 15% less in a year whose own money runs short. Such a year takes the lower amount before money held for later years is used, and counts as paid. A year its own money pays in full is never lowered. The row says, for the middle future that uses it, how many years were paid at a lower amount and how much less in all.',
+      'One row tries a sale. On a gilt ladder: selling the ladder’s last years into shares after a fall of 30%, as the Review’s own try does. On a gilt ladder with rotation, which already sells after a fall: keeping every gilt instead.',
+      'Where your plan keeps an ISA aside and it holds money, one row counts it as spent with the rest.',
+      'Each row says how many futures pay every year, the earliest age any falls short, the money left at the end in the middle future, and what the change costs. No row is chosen for you, and a row can read worse than your plan as it is. Nothing in the table is a recommendation and nothing is saved.'
+    ],
+    corrections: [
+      'On a gilt ladder tested on what you hold, where a sale after a fall happened in the plan’s first year and that year was among the years sold: what that year’s gilt paid above the year’s need was counted twice, once as cash and once in the shares bought with the sale. It is now counted once.'
+    ],
+    effects: {
+      budget: [],
+      stress: [
+        'From here on a gilt ladder, or a gilt ladder with rotation, tested on what you hold, where some futures fall short or use money held for later years: the new table shows under the answer. The answer itself does not change.',
+        'A gilt ladder tested on what you hold whose first year is among the years sold after a fall, and pays more than that year needs: the money left at the end reads lower, as money that was counted twice is counted once.',
+        'Every other plan: nothing changes.'
+      ],
+      strategies: [],
+      decision: ['No recorded month changes.'],
+      accumulation: [],
+      household: []
+    },
+    actions: [],
+    notes: [
+      'The engine version is now 6.54.0, for the correction above. A plan document locked earlier keeps the version it was locked with.',
+      'The rows are tries on From here only. The Review, the plan document and This period test your plan as it is, and a row cannot yet be kept as your plan.',
+      'A row’s count is of futures that pay every year at the amounts that row takes. On the rows that take less, a year paid at the lower amount counts as paid, and the row says how much less that was.',
+      'Gilts sold early are counted at what they are worth if yields do not change. On the day, a gilt sold before it ends can fetch more or less than that. The test takes from the nearest later years first; it does not choose between gilts.',
+      'Still being put right: on Pots & Valves and Buckets in order the tests do not yet count a sum you say you take, so “From now on” is not offered there. A sum kept before 7.46.0 on a way other than the gilt ladders stays what the period takes until the tax year it was kept for ends, and the form has no way to drop it sooner. On a gilt ladder plan, in the tax year a pension opens part-way, the comparison of what you hold with what your plan holds still reads the year as twelve months of what the pension pays.'
+    ]
+  },
+  {
+    version: '7.47.0', date: '2026-12-19', engineVersion: '6.53.0',
     title: 'On a gilt ladder tested on what you hold, a year whose own money runs short is paid from the gilts held for later years',
     summary: 'On a gilt ladder plan tested on what you hold, each gilt pays the year it was bought for, and your cash and other holdings pay the rest. Where that other money ran out in a year, the test left the year unpaid and counted the future as falling short from that age, though the gilts for every later year were still held. That is not what a person would do: with gilts still held you can sell part of a later one, or use money a gilt has already repaid, and make it up later. The test now pays such a year from the gilts held for later years, counts it as paid, and says that it did.',
     changes: [

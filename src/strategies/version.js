@@ -262,5 +262,11 @@
  *           sale, a sold year's money above its need is counted once (it came into cash as well as being held in the
  *           proceeds). A future in which every year is paid from its own money runs exactly as before, bar that sold
  *           year's money; the way's own walk (not as held) and every other way run exactly as before.
+ *   6.54.0  (app 7.48.0) A gilt ladder tested on what is held (GiltRotation.js runRotationPath): a sale on a fall that
+ *           fires inside a year it sells (only the first year, for a plan already past its cut age) leaves out of the
+ *           proceeds what that year's rung paid above the year's need at its start, so that money is counted once. Two
+ *           tries, off unless given: `held.lessWhenShort` (a year its own money cannot pay aims at its need less that share
+ *           before the later years' money is used, and counts as paid at the lower amount) and `held.noSale` (the ladder
+ *           with rotation keeps every gilt). Without them every plan runs exactly as before, bar that first-year sale.
  */
-export const ENGINE_VERSION = '6.53.0';
+export const ENGINE_VERSION = '6.54.0';

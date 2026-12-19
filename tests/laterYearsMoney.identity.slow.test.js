@@ -56,7 +56,7 @@ import { joLadderPlan, JO_LADDER_BEFORE, JO_LADDER_AFTER } from './helpers/joLad
 // a plan locked inside this test is stamped with today's engine version and app version, which its pages say: read as the
 // base's (engine 6.52.0, app 7.46.0), in every form the document prints them
 const stamp = (x) => JSON.parse(JSON.stringify(x).split('(engine ' + ENGINE_VERSION + ')').join('(engine 6.52.0)').split('engine ' + ENGINE_VERSION).join('engine 6.52.0')
-  .split('v' + ENGINE_VERSION).join('v6.52.0').split('v' + VERSION).join('v7.46.0'));
+  .split('v' + ENGINE_VERSION + ' (app v').join('v6.52.0 (app v').split('v' + VERSION).join('v7.46.0'));
 const safe = (fn) => { try { return fn(); } catch (e) { return { threw: String(e && e.message) }; } };
 const plain = (v) => JSON.parse(JSON.stringify(v === undefined ? null : v, (k, x) => (typeof x === 'function' ? undefined : (typeof x === 'number' && !Number.isFinite(x)) ? null : x)));
 

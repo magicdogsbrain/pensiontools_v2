@@ -35,7 +35,7 @@ import { withLaterYearsMoves } from './helpers/laterYearsMoves.js';
 // a plan locked inside this test is stamped with today's engine version and app version, which its pages say: read as the
 // base's (engine 6.49.0, app 7.41.0)
 const stamp = (x) => JSON.parse(JSON.stringify(x).split('(engine ' + ENGINE_VERSION + ')').join('(engine 6.49.0)').split('engine ' + ENGINE_VERSION).join('engine 6.49.0')
-  .split('v' + ENGINE_VERSION).join('v6.49.0').split('v' + VERSION).join('v7.41.0'));
+  .split('v' + ENGINE_VERSION + ' (app v').join('v6.49.0 (app v').split('v' + VERSION).join('v7.41.0'));
 const safe = (fn) => { try { return fn(); } catch (e) { return { threw: String(e && e.message) }; } };
 
 async function readingsOf(plan, now) {

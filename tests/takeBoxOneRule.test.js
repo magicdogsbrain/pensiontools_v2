@@ -2,14 +2,18 @@
  * The box for what you take, the same on every way: one rule in one place (src/ui/takeBox.js takeBoxOf), the box filled from the
  * one reader's answer (src/reading/takeFromPension.js takeOfYear), one call on the page for every way.
  *
- * What we checked first: on Pots & Valves, a box filled with the tax year's set-up and left as it is hands no sum to the month
- * (drawOfBox null), so the month is worked out by services/legacyDecision.js. That does not take what the box says: with money
- * in the ISA it takes its own plan for the year (DrawdownStrategy.planDrawdown, the pension to the top of the basic-rate band),
- * never the set-up's figure; in a long fall it cuts it; after one it tops it up within the band. Made-up Jo (tests/helpers/
- * joTake.js) on Pots & Valves, her 2026/27 set up on £1,500 a month of her own, no month recorded in it yet: the month worked out
- * takes £2,389. So on such a way the box is never filled with the set-up's or the plan's figure: it is left for a sum the person
- * says, with that figure said beside it and that the way works out this period's sum. What the person said and kept fills it on
- * every way (the month takes it: the sum is handed in as the draw).
+ * Why the box is left empty on a way that does not fix the month (every way but a gilt ladder and the scheduled floor): a box
+ * filled with the tax year's set-up and left as it is hands no sum to the month (drawOfBox null), so the month is worked out by
+ * services/legacyDecision.js, and there the month is not read from the set-up in three places: with money in the ISA or a
+ * taxable account in a tax-efficient year it is the way's own plan for the year (lines 328-355: DrawdownStrategy.planDrawdown on
+ * the year's target and the balance, the set-up's expectedMonthly.sipp.gross not read); in a long fall it is cut (lines 384-388
+ * and 465-468, protectionMultForStreak); after one it is topped up within the band (lines 419-428, 476-504, planTaxBoost).
+ *
+ * The check below shows the first on a state MADE BY HAND: Jo's 2026/27 set-up changed to £1,500 a month with the year's target
+ * left as it was, which no form makes. On the state the app's own code makes for Jo (the wizard's set-up, October recorded)
+ * the month worked out equals the set-up, £2,389, on all nine ways, with the ISA at £9,000, £500 or nothing and after a deep
+ * fall in what is held (the last test of this block): we have not shown the difference on a state a form makes. The rule
+ * rests on the lines named above.
  *
  * Every person and figure is made up.
  */
@@ -34,13 +38,25 @@ function leadOf(plan) {
 }
 const monthOf = (plan) => at(JO_TAKE_NOW, () => decideMonth(monthInputsOf(plan, { now: JO_TAKE_NOW }), '2026-12', { equity: 120000, bond: 380000, cash: 46000, isa: 9000, diversifier: 0, gia: 0 }, { byKind: true }));
 
-describe('the check: on Pots & Valves the month worked out is not the set-up’s figure', () => {
-  it('Jo, set up on £1,500 a month of her own: the month worked out takes £2,389', () => at(JO_TAKE_NOW, () => {
+const ALL_WAYS = ['pots-and-valves', 'buckets-in-order', 'ladder-and-ratchet', 'bridge-and-engine', 'floor-and-flex', 'floor-the-schedule', 'floor-to-age', 'full-il-gilt', 'gilt-rotation'];
+const monthAt = (plan, pots) => at(JO_TAKE_NOW, () => decideMonth(monthInputsOf(plan, { now: JO_TAKE_NOW }), '2026-12', { diversifier: 0, gia: 0, ...pots }, { byKind: true }));
+
+describe('the check: where legacyDecision.js does not read the set-up', () => {
+  it('A STATE MADE BY HAND (no form makes it): Jo’s set-up changed to £1,500 a month, the target left: the month takes £2,389', () => at(JO_TAKE_NOW, () => {
     const plan = setUpOwn('pots-and-valves');
     const t = takeOfYear({ plan, today: JO_TAKE_TODAY });
     expect([t.from, Math.round(t.monthly)]).toEqual(['setUp', 1500]);
     expect(Math.round(monthOf(plan).sippDraw)).toBe(2389);
   }));
+
+  it('the state the app’s own code makes (the wizard’s set-up, October recorded): the month equals the set-up on all nine ways', () => {
+    for (const way of ALL_WAYS) {
+      const plan = joTakePlan({ kept: false, way });
+      for (const pots of [{ equity: 120000, bond: 380000, cash: 46000, isa: 9000 }, { equity: 120000, bond: 380000, cash: 46000, isa: 500 }, { equity: 120000, bond: 380000, cash: 46000, isa: 0 }, { equity: 20000, bond: 150000, cash: 10000, isa: 9000 }]) {
+        expect([way, pots.equity, pots.isa, Math.round(monthAt(plan, pots).sippDraw)]).toEqual([way, pots.equity, pots.isa, 2389]);
+      }
+    }
+  });
 });
 
 describe('the one rule (takeBoxOf)', () => {
@@ -53,16 +69,17 @@ describe('the one rule (takeBoxOf)', () => {
     expect(box.hint).toMatch(/^This tax year is set up to take £1,500 a month from your pension\. /);
     expect(box.hint).toMatch(/ The box is left for a sum you say you take\.$/);
     expect(box.hint).not.toMatch(/Filled in/);
-    // left empty: the month is worked out by the way; a sum typed is the month's draw and offers the two choices
+    // left empty: the month is worked out by the way; a sum typed is the month's draw, this period's record only (the way's
+    // test does not count a sum kept: tests/takeBoxCounts.test.js)
     expect(drawOfBox(box, '')).toBeNull();
     expect(drawOfBox(box, '1500')).toBe(1500);
-    expect(takeChoiceOf(box, '1500').once).toBe('This period only: the record says £1,500; what you take stays as your plan and this tax year’s set-up say.');
+    expect(takeChoiceOf(box, '1500')).toEqual({ once: 'This period only: the record says £1,500. The tests on Pots & Valves count your plan’s income, so a sum is not kept from here on.' });
   }));
 
   it('a way that fixes no month and whose year has a figure from the plan: left empty, the plan’s figure said, the way named', () => {
-    const box = takeBoxOf({ taxYear: 2026, monthly: 1750, from: 'plan', take: null, plan: 'Your plan sets out £1,750 a month from your pension', way: 'bridge-and-engine', wayName: 'Bridge & Engine', fixed: false });
-    expect(box).toEqual({ value: null, from: 'plan', thisTaxYear: 2026, lastTaxYear: null, kept: null,
-      hint: 'Your plan sets out £1,750 a month from your pension. Bridge & Engine works out this period’s sum by its own rule, so the box is left for a sum you say you take.' });
+    const box = takeBoxOf({ taxYear: 2026, monthly: 1750, from: 'plan', take: null, plan: 'Your plan sets out £1,750 a month from your pension', way: 'bridge-and-engine', wayName: 'Gilts to State Pension, then shares', fixed: false });
+    expect(box).toEqual({ value: null, from: 'plan', thisTaxYear: 2026, lastTaxYear: null, kept: null, wayName: 'Gilts to State Pension, then shares', counts: false, tries: false,
+      hint: 'Your plan sets out £1,750 a month from your pension. Gilts to State Pension, then shares works out this period’s sum by its own rule, so the box is left for a sum you say you take.' });
   });
 
   it('a gilt ladder, the year set up: filled with the set-up’s figure, as before', () => at(JO_TAKE_NOW, () => {

@@ -161,8 +161,13 @@ export function runRotationPath(series, off, ctx, ownPaths = null, trace = null)
     const m0 = Math.max(y * 12, notYet);
     const gapM = gap > 0 ? gap / ((y + 1) * 12 - m0) : 0;
     let gapPaid = 0;
-    if (trace && H) cur = { y, need: needH, contract, surplus: H.surplus[y] || 0, ...(H.arrives ? { arrives: H.arrives[y] || 0 } : {}), ...(H.cashArrives ? { cashArrives: H.cashArrives[y] || 0 } : {}), start: potsNow(), drawn: { cash: 0, bonds: 0, shares: 0, own: 0 } };
-    if (H && H.surplus[y] > 0) pots.cash += H.surplus[y];
+    // what a year held pays above its need goes into cash when it pays; but once its rung is sold (the sale fires at least a year
+    // before the block's first year), the sale's proceeds already hold it (heldLadderPlan's rung pays all the year holds): the
+    // year brings nothing more. Before, it came into cash as well, counted twice.
+    const soldY = ctx.soldAges ? ctx.soldAges.has(startAge + y) : startAge + y > cutAge;
+    const surplusY = H && H.surplus[y] > 0 && !(rotated && soldY) ? H.surplus[y] : 0;
+    if (trace && H) cur = { y, need: needH, contract, surplus: surplusY, ...(H.arrives ? { arrives: H.arrives[y] || 0 } : {}), ...(H.cashArrives ? { cashArrives: H.cashArrives[y] || 0 } : {}), start: potsNow(), drawn: { cash: 0, bonds: 0, shares: 0, own: 0 } };
+    if (surplusY > 0) pots.cash += surplusY;
     // walk this plan year's months
     for (let m = m0; m < (y + 1) * 12 && off + m + 1 < series.length; m++) {
       if (gapM > 0) gapPaid += drawOutside(gapM);

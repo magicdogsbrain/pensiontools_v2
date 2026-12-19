@@ -6,7 +6,7 @@
  * saveActiveTakingNow, showToast, heldYearsOf, strategyPlanFor }.
  */
 import { takeOfYear, takeLeadWords } from '../reading/takeFromPension.js';
-import { lastPlanYearOf } from '../reading/planMonth.js';
+import { lastPlanYearOf, wayOfPlan } from '../reading/planMonth.js';
 import { takeBoxOf, drawOfBox, takeChoiceOf, keepOfChoice } from './takeBox.js';
 import { takeSinceHtml } from './components/PlanDocumentView.js';
 
@@ -19,12 +19,12 @@ export function installTakeBox(win, doc, d) {
     if (!sc) return null;
     const now = d.todayOf();
     const t = takeOfYear({ plan: sc, today: d.dayKeyOf(now) });
-    return t ? { ...t, lastTaxYear: lastPlanYearOf(sc, { now }) } : null;
+    return t ? { ...t, lastTaxYear: lastPlanYearOf(sc, { now }), ...wayOfPlan(sc) } : null;
   }
   /** What is taken this tax year and the plan's own figure, said by the one reader; null when the plan's years cannot be read. */
   async function takeLeadFor() {
     const t = await takeOfYearFor().catch(() => null);
-    return t ? { taxYear: t.taxYear, ...takeLeadWords(t), planYear: t.planYear || null, monthly: t.monthly, from: t.from, kept: t.kept || null, lastTaxYear: t.lastTaxYear } : null;
+    return t ? { taxYear: t.taxYear, ...takeLeadWords(t), planYear: t.planYear || null, monthly: t.monthly, from: t.from, kept: t.kept || null, lastTaxYear: t.lastTaxYear, way: t.way, wayName: t.wayName, fixed: t.fixed } : null;
   }
   function takeTypedChanged() {
     const el = $('entryTakeChoice'), input = $('entryTake');
@@ -33,7 +33,11 @@ export function installTakeBox(win, doc, d) {
     el.hidden = !c;
     if (c) { const a = $('entryTakeNowWords'), b = $('entryTakeOnceWords'); if (a) a.textContent = c.now; if (b) b.textContent = c.once; }
   }
-  /** The box filled from the one reader; shown on a way whose take the reader knows. */
+  /**
+   * The box filled from the one reader, on every way (takeBox.takeBoxOf, the one rule): shown wherever the reader knows the
+   * year; filled with what the person said they take, or on a gilt ladder and the scheduled floor the year's set-up or the plan's
+   * figure; left empty on every other way, the figure said beside it.
+   */
   function fillTakeBox(lead) {
     const row = $('entryTakeRow'), input = $('entryTake'), hint = $('entryTakeHint');
     const box = takeBoxOf(lead);
@@ -43,17 +47,6 @@ export function installTakeBox(win, doc, d) {
     if (hint) { hint.hidden = !box; hint.textContent = box ? box.hint : ''; }
     input.value = box && box.value != null ? String(box.value) : '';
     takeTypedChanged();
-  }
-  /**
-   * (7.45.0) Pots & Valves, Buckets in order, Floor & Flex: the box shown empty on a year the way shares between the pension and
-   * the money outside it, with nothing said or set up (takeBox.takeBoxOf), the plan's income line beside it; and filled with
-   * what the person said they take and kept, which every test counts and the month then takes (a sum kept from the empty box
-   * would otherwise vanish from the form that took it). Otherwise hidden, as before: a tax year's set-up on these ways is not
-   * put in the box.
-   */
-  async function fillSharedYearBox() {
-    const lead = await takeLeadFor().catch(() => null);
-    fillTakeBox(lead && (lead.from === 'none' || lead.from === 'kept') ? lead : null);
   }
   /** The month's draw to hand the calculation for `dateStr`: the month in the form only, never a month filled in. */
   function takeDrawFor(dateStr) {
@@ -93,5 +86,5 @@ export function installTakeBox(win, doc, d) {
     } catch { return null; }
   }
   win.takeTypedChanged = takeTypedChanged;
-  return { takeLeadFor, fillTakeBox, fillSharedYearBox, takeDrawFor, keepTakeIfChosen, takeSinceNow, heldYearsNow };
+  return { takeLeadFor, fillTakeBox, takeDrawFor, keepTakeIfChosen, takeSinceNow, heldYearsNow };
 }

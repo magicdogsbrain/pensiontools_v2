@@ -11,6 +11,8 @@
  *   - "This period only": saved, the record says the sum typed; nothing is kept as what is taken
  *   - "From now on": saved, the sum is kept as what is taken; the card then says "You take £X a month from your pension" and the
  *     box is filled with it
+ *   - (Robin, Pots & Valves) nothing said or set up, the year set up, a sum said and kept: the box is filled only with a sum
+ *     said; a set-up is said beside the empty box, as the way works out each period's sum by its own rule
  * Firebase is never reached (`outside: 'block'`). No sideways scroll.
  */
 import { readFileSync } from 'node:fs';
@@ -121,6 +123,21 @@ test.describe('The box for what you take, and the card', () => {
     await page.locator('#entryTake').fill('400');
     await expect(page.locator('#entryTakeChoice')).toBeVisible();
     await expect(page.locator('#entryTakeOnceWords')).toContainText('This period only: the record says £400');
+    await noSideways(page);
+  });
+
+  // (the box, the same on every way) a pot way works out each period's sum by its own rule, so a tax year's set-up is said beside
+  // the box, never put in it (src/ui/takeBox.js takeBoxOf; tests/takeBoxOneRule.test.js)
+  test('Pots & Valves with this tax year set up: the box left empty for a sum said, the set-up said beside it', async ({ page }) => {
+    test.setTimeout(300_000);
+    const cfg = { yearSetupComplete: true, startMonth: 4, remainingMonths: 12, setUpOn: '2026-12-01', pa: 12570, brl: 50270, hrl: 125140, expectedMonthly: { sipp: { gross: 300 } } };
+    await openThisPeriod(page, { ...ROBIN, decisionTool: { ...ROBIN.decisionTool, taxYears: { '26/27': cfg } } });
+    await expect(page.locator('#entryTake')).toHaveValue('');
+    await expect(page.locator('#entryTakeHint')).toHaveText(/^This tax year is set up to take £300 a month from your pension\. Your plan’s income for 2026\/27 is .* The box is left for a sum you say you take\.$/);
+    await expect(page.locator('#entryTakeChoice')).toBeHidden();
+    await page.locator('#entryTake').fill('300');
+    await expect(page.locator('#entryTakeChoice')).toBeVisible();
+    await expect(page.locator('#entryTakeOnceWords')).toContainText('This period only: the record says £300');
     await noSideways(page);
   });
 

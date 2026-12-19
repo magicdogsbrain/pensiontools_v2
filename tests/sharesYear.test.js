@@ -244,11 +244,14 @@ describe('This period on such a way: the box shown empty, the plan’s income li
     expect(kept.value).toBe(400);
     expect(kept.hint).toMatch(/^Filled in with what you take, as you said it: £400 a month\. Your plan’s income for 2026\/27 is /);
   });
-  it('the page asks for the box on these three ways: empty with nothing said, filled with a sum said and kept; a tax year’s set-up is left out of it, as before', () => {
+  // (the box, the same on every way) one call on the page for every way, one rule in takeBox.takeBoxOf: a tax year's set-up on
+  // these ways is said beside the empty box, never put in it (tests/takeBoxOneRule.test.js)
+  it('the page fills the box once, for every way: empty with nothing said, filled with a sum said and kept', () => {
     const html = readFileSync('index.html', 'utf8');
-    expect(html).toContain("if (sid === 'pots-and-valves' || sid === 'buckets-in-order' || sid === 'floor-and-flex') fillSharedYearBox()");
+    expect(html).not.toContain('fillSharedYearBox');
+    expect(html).toContain('leadP.then((lead) => { try { fillTakeBox(lead); }');
     const ui = readFileSync('src/ui/takeBoxUi.js', 'utf8');
-    expect(ui).toContain("fillTakeBox(lead && (lead.from === 'none' || lead.from === 'kept') ? lead : null)");
+    expect(ui).not.toContain('fillSharedYearBox');
     expect(ui).toContain("input.value = box && box.value != null ? String(box.value) : ''");
   });
 });

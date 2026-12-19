@@ -99,6 +99,16 @@ const wayOf = (plan) => (plan && plan.stressTool && isObj(plan.stressTool.settin
 // the ways that fix what comes from the pension each year: the gilt ladders, and the scheduled floor (its contract, bought up
 // front: compareRunner.deriveCompareConfigs `fsc`)
 const FIXED_WAYS = Object.freeze([...LADDER_WAYS, 'floor-the-schedule']);
+/**
+ * (the box for what you take) A plan's way, its name, and whether it pays a month from the pension as the plan fixes it (a gilt
+ * ladder, the scheduled floor): every other way works out each period's sum by its own rule (services/legacyDecision.js: the
+ * year's set-up or its own plan for the year, cut in a long fall, topped up within the tax band), so no figure is filled in
+ * for it as what is taken.
+ */
+export function wayOfPlan(plan) {
+  const way = wayOf(plan);
+  return { way, wayName: STRATEGY_NAMES[way] || null, fixed: FIXED_WAYS.includes(way) };
+}
 // the ways that draw a taxable account as well as the ISA (SimulationEngine: the top-up pot is the ISA and the taxable account)
 const POT_WAYS = Object.freeze(['pots-and-valves', 'buckets-in-order']);
 

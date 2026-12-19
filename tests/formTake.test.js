@@ -102,8 +102,10 @@ describe('2. the box: what is typed as taken is the month’s draw, and its tax'
     expect(BOX.keepOfChoice(box, '2100', 'now')).toEqual({ monthly: 2100, rises: 'none', untilTaxYear: 2029 });
     expect(BOX.keepOfChoice(box, '2100', 'once')).toBeNull();
   });
+  // (the box, the same on every way) filled from the plan only on a way that pays that month as it is: Jo's gilt ladder
+  // (tests/takeBoxOneRule.test.js: every other way leaves the box for a sum said)
   it('filled from the plan and left as it is: the month is worked out as before (no draw handed in)', () => {
-    const box = BOX.takeBoxOf({ taxYear: 2026, monthly: 1750, from: 'plan', take: null, plan: 'Your plan sets out £1,750 a month from your pension' });
+    const box = BOX.takeBoxOf({ taxYear: 2026, monthly: 1750, from: 'plan', take: null, plan: 'Your plan sets out £1,750 a month from your pension', way: 'full-il-gilt', fixed: true });
     expect(box.hint).toBe('Filled in with what your plan sets out: £1,750 a month.');
     expect(BOX.drawOfBox(box, '1750')).toBeNull();
     expect(BOX.drawOfBox(box, '')).toBeNull();

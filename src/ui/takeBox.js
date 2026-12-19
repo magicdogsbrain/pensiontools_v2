@@ -6,13 +6,16 @@
  * plan: ScenarioRepository.saveActiveTakingNow) or "this period only" (the record alone). Nothing new is stored for it.
  *
  *   takeBoxOf(lead)                 → { value, from, hint, thisTaxYear, lastTaxYear, kept } | null   what the box is filled with
- *                                     (`value` null: the box left empty, a year the plan fixes no month from the pension)
+ *                                     (`value` null: the box left empty for a sum the person says, the figure said beside it),
+ *                                     ONE rule for every way: what the person said they take and kept, always; the set-up's or
+ *                                     the plan's figure only on a way that pays that month as it is (`lead.fixed`)
  *   drawOfBox(box, typed)           → the month's draw to hand the calculation (a number), or null: the box blank, or the sum
  *                                     filled in from the set-up or the plan left as it was (the month is worked out as before)
  *   takeChoiceOf(box, typed)        → null when there is nothing to choose, else { now, once }: the two choices' words
  *   keepOfChoice(box, typed, choice) → the take to keep ({ monthly, rises, untilTaxYear }) for "from now on", else null
  *
- * `lead` is index.html takeLeadFor's answer: { taxYear, from, monthly, take, plan, lastTaxYear, kept }. Pure.
+ * `lead` is index.html takeLeadFor's answer: { taxYear, from, monthly, take, plan, lastTaxYear, kept, way, wayName, fixed }
+ * (way, wayName, fixed: src/reading/planMonth.js wayOfPlan). Pure.
  */
 const num = (v) => (Number.isFinite(+v) ? +v : 0);
 const pounds = (v) => '£' + Math.round(num(v)).toLocaleString('en-GB');
@@ -25,6 +28,18 @@ export function takeBoxOf(lead) {
     return { value: null, from: 'none', hint: lead.plan + '.', thisTaxYear: +lead.taxYear, lastTaxYear: Number.isFinite(+lead.lastTaxYear) ? +lead.lastTaxYear : null, kept: null };
   }
   if (!lead || !(num(lead.monthly) > 0) || !Number.isFinite(+lead.taxYear)) return null;
+  // the year's set-up or the plan's figure, on a way that works out each period's sum by its own rule (every way but a gilt
+  // ladder and the scheduled floor: services/legacyDecision.js cuts it in a long fall and tops it up within the tax band, so a
+  // box filled with that figure and left as it is would not be what is recorded): the box left empty for a sum the person says,
+  // the figure said beside it, and that the way works out this period's sum
+  if (lead.from !== 'kept' && !lead.fixed) {
+    const said = [lead.take, lead.plan].filter(Boolean).join('. ');
+    const rule = lead.planYear && lead.planYear.shares ? '' : (lead.wayName || 'Your plan’s way') + ' works out this period’s sum by its own rule';
+    return {
+      value: null, from: lead.from, hint: (said ? said + '. ' : '') + (rule ? rule + ', so the box is left for a sum you say you take.' : 'The box is left for a sum you say you take.'),
+      thisTaxYear: +lead.taxYear, lastTaxYear: Number.isFinite(+lead.lastTaxYear) ? +lead.lastTaxYear : null, kept: null
+    };
+  }
   const value = Math.round(num(lead.monthly));
   const hint = lead.from === 'kept' ? 'Filled in with what you take, as you said it: ' + pounds(value) + ' a month.'
     : lead.from === 'setUp' ? 'Filled in with what this tax year is set up to take: ' + pounds(value) + ' a month.'

@@ -245,5 +245,12 @@
  *           the money outside the pension held at its value in today's money. A plan already locked keeps the rows it was
  *           locked with. The settings as read carry the worked-out first-year age (PlanReading.effectiveStressSettings), and
  *           the engine's door reads it once more (reading/gather.js enginePlanOf): no test figure moves.
+ *   6.52.0  (app 7.46.0) One birthday (PlanTiming.birthdayOf, bornOf): with a State Pension date and an age, the birthday is
+ *           the birth date the published State Pension timetable turns into that date (bornByTimetable), where it agrees with
+ *           the age given on the day it was given; else the State Pension date's own day and month, as before. For someone
+ *           born in a year the timetable moves the age by months, the birthday is that many months before the State
+ *           Pension date's day: the age in the plan's first tax year can be one year on (the plan then runs to an age one
+ *           year on, over the same number of years), and a pension not yet open opens in the month of that birthday.
+ *           Every other plan runs exactly as before.
  */
-export const ENGINE_VERSION = '6.51.0';
+export const ENGINE_VERSION = '6.52.0';

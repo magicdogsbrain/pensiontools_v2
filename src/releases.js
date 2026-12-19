@@ -90,7 +90,49 @@ function inDrawingYears(sc) {
 
 export const RELEASES = [
   {
-    version: '7.45.0', date: '2026-12-19', engineVersion: ENGINE_VERSION,
+    version: '7.46.0', date: '2026-12-19', engineVersion: ENGINE_VERSION,
+    title: 'One birthday on every page, the gilt ladder’s card in the year a pension opens, and “From now on” only where the tests count it',
+    summary: 'Three things the last note listed as still being put right, and one thing the form said that was not true. Where a State Pension date does not fall on a birthday, the Review and the Household tab could give the State Pension age differently. On a gilt ladder plan, in the tax year a pension opens part-way, the card gave the year’s need as twelve months of what the pension pays a month. The box for what you take was filled by different rules on different ways. And on ways other than the gilt ladders, the form offered to keep a sum “from now on” and said every test would count it, where those tests count your plan’s income.',
+    changes: [
+      'Every page reads one birthday. Where a plan has a State Pension date and an age, the birthday is the one the published State Pension timetable gives for that date. The Review, the Household tab and every test now give the same State Pension age and the same age in each tax year.',
+      'The Household tab gives the State Pension age as the Review does: the age on the day it starts, with the day.',
+      'On a gilt ladder plan, in the tax year your pension opens part-way, the card gives the need for the months the pension is open. Its income step gives pounds for the months: what your pension pays from the month it opens, and what your money outside it pays for the months before.',
+      'The box for what you take works by one rule on every way. On a gilt ladder and on Floor the schedule, which pay the month your plan fixes, it is filled with the sum you kept, else the tax year’s set-up, else the plan’s figure. Every other way works out each period’s sum by its own rule, so the box is left empty for a sum you say you take, with the figure said beside it. A sum you kept still fills it.',
+      '“From now on” is offered only on a gilt ladder, where every test counts a sum you keep. On every other way a sum you type is this period’s record only, and the form says so in one line.',
+      'Where no price rise is entered for a tax year, the page says so in one plain sentence with the rise it assumes.'
+    ],
+    corrections: [
+      'Where a State Pension date does not fall on a birthday, the Review could give the State Pension age in years and months while the Household tab gave a whole age, and an age in a tax year could differ by one between pages.',
+      'On a gilt ladder plan, in the tax year a pension opens part-way, the card gave the year’s need as twelve months of what the pension pays a month.',
+      'Where the box for what you take was shown on a way other than a gilt ladder (Floor the schedule, and in some years Pots & Valves, Buckets in order and Floor & Flex), the form offered to keep a sum “from now on” and said every test would count it. On those ways the tests count your plan’s income, not a sum you keep. The period you calculate does take a sum kept there.',
+      'The last note said that on Pots & Valves and Buckets in order a sum kept as what you take was counted by every test. It is not. We have put that note right.',
+      'A sum typed in the box for what you take could be wiped while This period was still working. It now stays, until you move to another period or another plan.'
+    ],
+    effects: {
+      budget: [],
+      stress: [
+        'A plan for someone born in a year the State Pension timetable moves the age by months, with a State Pension date and an age: the birthday is now that many months before the State Pension date’s day. The age in the plan’s first tax year can read one year on, and the plan then runs to an age one year on, over the same number of years.',
+        'On such a plan a pension not yet open opens in the month of that birthday, so a count can move.',
+        'Every other plan: nothing changes.'
+      ],
+      strategies: [],
+      decision: [
+        'No recorded month changes.',
+        'A sum already kept on a way other than the gilt ladders still fills the box and is what the period takes. The form and the plan document now say the tests count your plan’s income, not that sum.',
+        'On every way but a gilt ladder and Floor the schedule, the box for what you take is empty unless you kept a sum, with the figure said beside it. Left empty, the period is worked out as before.',
+        'On a gilt ladder plan the box and its two choices are as they were.'
+      ],
+      accumulation: ['For a saver born in a year the State Pension timetable moves the age by months, the Saving tab reads the State Pension age the timetable gives. A chance there can move with it.'],
+      household: ['The State Pension age on the Household tab is said as the age on the day it starts, with the day.']
+    },
+    actions: [],
+    notes: [
+      'A plan’s age in its first tax year can read one year on (see the Stress tester’s lines above), so the engine version is now 6.52.0. A plan document locked earlier keeps the version it was locked with.',
+      'Still being put right: on Pots & Valves and Buckets in order the tests do not yet count a sum you say you take, so “From now on” is not offered there. A sum kept before this release on a way other than the gilt ladders stays what the period takes until the tax year it was kept for ends, and the form has no way to drop it sooner. On a gilt ladder plan, in the tax year a pension opens part-way, the comparison of what you hold with what your plan holds still reads the year as twelve months of what the pension pays.'
+    ]
+  },
+  {
+    version: '7.45.0', date: '2026-12-19', engineVersion: '6.51.0',
     title: 'Every page reads one age, Ladder & Ratchet gives the one count, and a year your pension pays nothing still says its income',
     summary: 'Four things the last note listed as still being put right. Some pages, the Household tab above all, still read a saved copy of your age in the plan’s first tax year, which could be a year behind. The card for Ladder & Ratchet still said the money “ran out before the horizon” where the only years not paid in full were those before a pension opens. The year-by-year figures a plan keeps when it is locked read those years an older way than the Stress tester’s table. And on Pots & Valves, Buckets in order and Floor & Flex, a tax year in which the plan needs nothing from your pension said nothing, and This period showed no box for what you take.',
     changes: [
@@ -104,7 +146,7 @@ export const RELEASES = [
       'Pages that read a plan’s details directly, the Household tab above all, used the saved copy of your age in the plan’s first tax year. On a plan whose copy was a year behind they could read a year out from the test, and rows on the Household tab could disagree with each other.',
       'The card and the page for Ladder & Ratchet said the money “ran out before the horizon” where the only years not paid in full were those before the pension opens.',
       'The year-by-year figures kept inside a plan at its lock grew the money outside the pension their own way in the years before the pension opens, so History’s plan column for those years could differ from the Stress tester’s table.',
-      'On Pots & Valves and Buckets in order, This period had no box for what you take from your pension, and a sum kept as what you take was counted by every test but not taken by the period you calculated.'
+      'On Pots & Valves and Buckets in order, This period had no box for what you take from your pension, and a sum kept as what you take was not taken by the period you calculated.'
     ],
     effects: {
       budget: [],
@@ -117,7 +159,7 @@ export const RELEASES = [
       decision: [
         'No recorded month changes.',
         'A plan locked from now on keeps different figures for the years before its pension opens. A plan already locked keeps the figures it was locked with.',
-        'On Pots & Valves and Buckets in order, a sum kept as what you take is what the next period you calculate takes from your pension, as every test already counts it.',
+        'On Pots & Valves and Buckets in order, a sum kept as what you take is what the next period you calculate takes from your pension. (Put right in 7.46.0: this line said every test counts that sum. On those ways the tests count your plan’s income.)',
         'On those ways and Floor & Flex, History compares a year the plan needs nothing from your pension as all income after tax on both sides.'
       ],
       accumulation: [],

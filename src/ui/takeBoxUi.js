@@ -19,12 +19,12 @@ export function installTakeBox(win, doc, d) {
     if (!sc) return null;
     const now = d.todayOf();
     const t = takeOfYear({ plan: sc, today: d.dayKeyOf(now) });
-    return t ? { ...t, lastTaxYear: lastPlanYearOf(sc, { now }), ...wayOfPlan(sc) } : null;
+    return t ? { ...t, lastTaxYear: lastPlanYearOf(sc, { now }), ...wayOfPlan(sc), planId: sc.id != null ? String(sc.id) : null } : null;
   }
   /** What is taken this tax year and the plan's own figure, said by the one reader; null when the plan's years cannot be read. */
   async function takeLeadFor() {
     const t = await takeOfYearFor().catch(() => null);
-    return t ? { taxYear: t.taxYear, ...takeLeadWords(t), planYear: t.planYear || null, monthly: t.monthly, from: t.from, kept: t.kept || null, lastTaxYear: t.lastTaxYear, way: t.way, wayName: t.wayName, fixed: t.fixed, counts: t.counts, tries: t.tries } : null;
+    return t ? { taxYear: t.taxYear, ...takeLeadWords(t), planYear: t.planYear || null, monthly: t.monthly, from: t.from, kept: t.kept || null, lastTaxYear: t.lastTaxYear, way: t.way, wayName: t.wayName, fixed: t.fixed, counts: t.counts, tries: t.tries, planId: t.planId || null } : null;
   }
   function takeTypedChanged() {
     const el = $('entryTakeChoice'), input = $('entryTake');
@@ -45,9 +45,10 @@ export function installTakeBox(win, doc, d) {
    * year; filled with what the person said they take, or on a gilt ladder and the scheduled floor the year's set-up or the plan's
    * figure; left empty on every other way, the figure said beside it.
    */
-  // what the person typed in the box, for the period in the form: { month }. The page draws the way's card more than once while
-  // This period reads the plan; a box drawn again for the same period keeps what was typed (another period is filled afresh)
-  let typed = null;
+  // what the person typed in the box, for the plan and the period in the form: { month, of }. The page draws the way's card more
+  // than once while This period reads the plan; a box drawn again for the same plan and period keeps what was typed (another
+  // period, or another plan opened, is filled afresh: a sum typed on one plan is never left in another's box)
+  let typed = null, filledFor = null;
   const monthNow = () => { const m = $('entryMonth'); return m ? m.value : ''; };
   function fillTakeBox(lead) {
     const row = $('entryTakeRow'), input = $('entryTake'), hint = $('entryTakeHint');
@@ -56,13 +57,14 @@ export function installTakeBox(win, doc, d) {
     if (!row || !input) return;
     row.hidden = !box;
     if (hint) { hint.hidden = !box; hint.textContent = box ? box.hint : ''; }
-    const keep = typed && box && typed.month === monthNow();
+    filledFor = lead && lead.planId != null ? String(lead.planId) : null;
+    const keep = typed && box && typed.month === monthNow() && typed.of === filledFor;
     if (!keep) { typed = null; input.value = box && box.value != null ? String(box.value) : ''; }
     takeTypedChanged();
   }
   /** The box typed in by the person (the form's input handler). */
   function takeTyped() {
-    typed = { month: monthNow() };
+    typed = { month: monthNow(), of: filledFor };
     takeTypedChanged();
   }
   /** The month's draw to hand the calculation for `dateStr`: the month in the form only, never a month filled in. */

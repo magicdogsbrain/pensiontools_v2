@@ -159,4 +159,19 @@ describe('the box drawn again while This period reads the plan keeps what the pe
     expect(els.entryTake.value).toBe('2389');
     expect(els.entryTakeChoice.hidden).toBe(true);
   }));
+  it('another plan opened with the same period in the form: the box is filled afresh, the sum typed on the first plan is not left in it', () => at(JO_TAKE_NOW, () => {
+    const { els, doc } = pageOf();
+    const win = {};
+    const ui = installTakeBox(win, doc, { getActiveScenarioAsync: async () => null, todayOf: () => JO_TAKE_NOW, dayKeyOf: () => JO_TAKE_TODAY });
+    const lead = leadOf(joTakePlan({ kept: false, way: 'floor-the-schedule' }));
+    ui.fillTakeBox({ ...lead, planId: 'one' });
+    els.entryTake.value = '2000'; win.takeTypedChanged();
+    ui.fillTakeBox({ ...lead, planId: 'one' });
+    expect(els.entryTake.value).toBe('2000');
+    ui.fillTakeBox({ ...lead, planId: 'two' });
+    expect(els.entryTake.value).toBe('2389');
+    expect(els.entryTakeChoice.hidden).toBe(true);
+    ui.fillTakeBox({ ...lead, planId: 'one' });
+    expect(els.entryTake.value).toBe('2389');
+  }));
 });

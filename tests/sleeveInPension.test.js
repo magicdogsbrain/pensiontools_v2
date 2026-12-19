@@ -222,7 +222,7 @@ describe('5. Alex\'s first tax year, set up as the planner sets it up', () => {
 
 describe('nothing stored moves', () => {
   it('the engine and the saved-plan versions', () => {
-    expect(ENGINE_VERSION).toBe('6.51.0');
+    expect(ENGINE_VERSION).toBe('6.52.0');
     expect(SCHEMA_VERSION).toBe(4);
     expect(pounds(WHOLE)).toBe('£213,400');
   });

@@ -106,7 +106,8 @@ export const RELEASES = [
       'On a gilt ladder plan, in the tax year a pension opens part-way, the card gave the year’s need as twelve months of what the pension pays a month.',
       'Where the box for what you take was shown on a way other than a gilt ladder (Floor the schedule, and in some years Pots & Valves, Buckets in order and Floor & Flex), the form offered to keep a sum “from now on” and said every test would count it. On those ways the tests count your plan’s income, not a sum you keep. The period you calculate does take a sum kept there.',
       'The last note said that on Pots & Valves and Buckets in order a sum kept as what you take was counted by every test. It is not. We have put that note right.',
-      'A sum typed in the box for what you take could be wiped while This period was still working. It now stays, until you move to another period or another plan.'
+      'A sum typed in the box for what you take could be wiped while This period was still working. It now stays, until you move to another period or another plan.',
+      'Where the form did not offer the box for what you take, an empty box was still shown, and a sum typed in it was not used. The box is now shown only where it works.'
     ],
     effects: {
       budget: [],

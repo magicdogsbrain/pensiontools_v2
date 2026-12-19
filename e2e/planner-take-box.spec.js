@@ -190,6 +190,15 @@ test.describe('The box for what you take, and the card', () => {
     await expect(page.locator('input[name="entryTakeKeep"][value="once"]')).toBeChecked();
   });
 
+  // the row is shown only where there is a box: marked hidden (before it is first filled, and where the reader has no year), it
+  // is not on the screen (its class's own display would show it), so nothing can be typed in a box that is not ready
+  test('the box’s row marked hidden is not shown', async ({ page }) => {
+    await openThisPeriod(page);
+    await expect(page.locator('#entryTakeRow')).toBeVisible();
+    const shown = await page.evaluate(() => { const r = document.getElementById('entryTakeRow'); const was = r.hidden; r.hidden = true; const d = getComputedStyle(r).display; r.hidden = was; return d; });
+    expect(shown).toBe('none');
+  });
+
   // Alex (made up from scratch: tests/fixtures/one-answer/alex-pots-with-shares.json, tests/helpers/alexPots.js) on Pots & Valves,
   // tested on what is held (November recorded with far more in shares than the plan's pots): the test can run on a typed sum
   test('Pots & Valves: a typed sum gives the one line, and the row at it gets its chance', async ({ page }) => {

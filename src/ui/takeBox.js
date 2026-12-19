@@ -6,6 +6,7 @@
  * plan: ScenarioRepository.saveActiveTakingNow) or "this period only" (the record alone). Nothing new is stored for it.
  *
  *   takeBoxOf(lead)                 → { value, from, hint, thisTaxYear, lastTaxYear, kept } | null   what the box is filled with
+ *                                     (`value` null: the box left empty, a year the plan fixes no month from the pension)
  *   drawOfBox(box, typed)           → the month's draw to hand the calculation (a number), or null: the box blank, or the sum
  *                                     filled in from the set-up or the plan left as it was (the month is worked out as before)
  *   takeChoiceOf(box, typed)        → null when there is nothing to choose, else { now, once }: the two choices' words
@@ -18,6 +19,11 @@ const pounds = (v) => '£' + Math.round(num(v)).toLocaleString('en-GB');
 const typedOf = (typed) => (typed === '' || typed == null || !Number.isFinite(+typed) || +typed < 0 ? null : Math.round(+typed));
 
 export function takeBoxOf(lead) {
+  // (7.45.0) a year a way shares between the pension and the money outside it, nothing said or set up (takeOfYear `none`): the
+  // box empty, nothing filled in and no pension figure said (the plan fixes none), the plan's income line and the way's rule beside it
+  if (lead && lead.from === 'none' && lead.plan && Number.isFinite(+lead.taxYear)) {
+    return { value: null, from: 'none', hint: lead.plan + '.', thisTaxYear: +lead.taxYear, lastTaxYear: Number.isFinite(+lead.lastTaxYear) ? +lead.lastTaxYear : null, kept: null };
+  }
   if (!lead || !(num(lead.monthly) > 0) || !Number.isFinite(+lead.taxYear)) return null;
   const value = Math.round(num(lead.monthly));
   const hint = lead.from === 'kept' ? 'Filled in with what you take, as you said it: ' + pounds(value) + ' a month.'

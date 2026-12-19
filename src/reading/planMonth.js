@@ -147,7 +147,11 @@ function writtenBeforeOf(plan, Y, lockToday) {
 function runMonthOf(plan, Y, { now = null, runP = null, planOf = null } = {}) {
   const R = runP ? yearsOfP(runP) : runOf(plan, now || todayOf(), planOf);
   const y = R ? R.years.find((x) => x && +x.Y === Y) : null;
-  if (!y || !(num(y.need) > 0)) return null;
+  // (7.45.0) a year the pots pay nothing of (the need from them 0: what comes in anyway, a lump sum or the money outside the
+  // pension before it opens pays the year) is still a
+  // year of the plan on a way that shares it: its income line as any other year's. A way that fixes a month from the pension has
+  // no month to say in it
+  if (!y || !(num(y.need) > 0) && !(num(y.need) === 0 && sharesOf(wayOf(plan), R.p))) return null;
   const factor = pricesForTaxYear(plan, Y, { firstTaxYear: R.planFirst, now });
   if (!(factor > 0)) return null;
   const months = num(y.months) > 0 && num(y.months) < 12 ? num(y.months) : 12;
@@ -185,7 +189,9 @@ function runMonthOf(plan, Y, { now = null, runP = null, planOf = null } = {}) {
   const way = wayOf(plan);
   const shares = sharesOf(way, R.p);
   if (shares) {
-    const stored = Array.isArray(R.p.needByYear) ? num(R.p.needByYear[i]) : 0;
+    // (7.45.0) a year the pots pay nothing of: its income is what comes in anyway (the year's figure in all, in the plan's money),
+    // more than the step where that income is more than the plan sets out
+    const stored = Math.max(Array.isArray(R.p.needByYear) ? num(R.p.needByYear[i]) : 0, num(y.need) > 0 ? 0 : all / factor);
     let after = null;
     try { after = stored > 0 ? stepFiguresOf(stored, { settings: plan.stressTool && plan.stressTool.settings || {}, bands: bandsFor(plan, { now: todayOf(now) }) }).monthAfterTax * factor : null; } catch { after = null; }
     const gia = POT_WAYS.includes(way) && num(R.p.pnvCfg && R.p.pnvCfg.taxableStart) > 0;

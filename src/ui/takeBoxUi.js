@@ -41,8 +41,17 @@ export function installTakeBox(win, doc, d) {
     if (!row || !input) return;
     row.hidden = !box;
     if (hint) { hint.hidden = !box; hint.textContent = box ? box.hint : ''; }
-    input.value = box ? String(box.value) : '';
+    input.value = box && box.value != null ? String(box.value) : '';
     takeTypedChanged();
+  }
+  /**
+   * (7.45.0) Pots & Valves, Buckets in order, Floor & Flex: the box shown empty on a year the way shares between the pension and
+   * the money outside it, with nothing said or set up (takeBox.takeBoxOf), the plan's income line beside it. Otherwise hidden,
+   * as before: a take said or set up on these ways is not put in the box.
+   */
+  async function fillSharedYearBox() {
+    const lead = await takeLeadFor().catch(() => null);
+    fillTakeBox(lead && lead.from === 'none' ? lead : null);
   }
   /** The month's draw to hand the calculation for `dateStr`: the month in the form only, never a month filled in. */
   function takeDrawFor(dateStr) {
@@ -82,5 +91,5 @@ export function installTakeBox(win, doc, d) {
     } catch { return null; }
   }
   win.takeTypedChanged = takeTypedChanged;
-  return { takeLeadFor, fillTakeBox, takeDrawFor, keepTakeIfChosen, takeSinceNow, heldYearsNow };
+  return { takeLeadFor, fillTakeBox, fillSharedYearBox, takeDrawFor, keepTakeIfChosen, takeSinceNow, heldYearsNow };
 }

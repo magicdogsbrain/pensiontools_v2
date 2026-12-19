@@ -182,6 +182,14 @@ const digestsOf = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k
  *    with £36,596 at its start (was £21,151 and £36,244), and 2028/29 £15,959 (was £15,546). No other plan's kept rows move.
  */
 const RECORD = '(3) a new lock keeps the count’s rows for the years before the pension opens';
+/**
+ *  - (months) (4) on Pots & Valves and Buckets in order, a year the plan needs nothing from the pension (a lump sum, the State
+ *    Pension and other income, or the money outside the pension before it opens pay it) has its income line, as any other year,
+ *    where before it had none: "Your plan’s income for 2029/30 is £31,271 a year before tax, £2,321 a month after tax (with
+ *    £10,664 of State Pension, £6,074 of other income and £14,533 from a lump sum). Pots & Valves takes nothing from your pension
+ *    this year" (Alex on Pots & Valves). Words only: no count and no other reading moves.
+ */
+const MONTHS = { months: '(4) a year the pots pay nothing of has its income line' };
 const STEP_KEYS = STEPS.map((x) => 'step ' + (x || 'home'));
 const AGE = '(1) the settings as read carry the worked-out age: what read the saved copy reads the age every test counts from';
 const ageMoves = (extra = []) => Object.fromEntries([...STEP_KEYS, 'life', 'lifeOwn', ...extra].map((k) => [k, AGE]));
@@ -196,7 +204,15 @@ export const MOVES = Object.freeze({
   'sam locked again, 2031-04-25': ageMoves(),
   'robin and lee, robin’s plan': ageMoves(['household']),
   'robin and lee, lee’s plan': { household: AGE },
-  'alex from the stop, locked': { record: RECORD }
+  'alex from the stop, locked': { record: RECORD },
+  'corpus 12-lumpy-db-gia.json': MONTHS,
+  'stored saved-list.json': MONTHS,
+  'walk households-a.json bigsmall 1': MONTHS,
+  'alex pots-and-valves': MONTHS,
+  'alex buckets-in-order': MONTHS,
+  'alex from the stop, a large ISA, Pots & Valves': MONTHS,
+  'alex from the stop, an ISA that pays every closed year, Pots & Valves': MONTHS,
+  'alex from the stop, a taxable account and an ISA, Pots & Valves': MONTHS
 });
 
 if (process.env.UPDATE_AGE_EVERYWHERE_BEFORE === '1' || process.env.AGE_EVERYWHERE_RAW) {

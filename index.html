@@ -7868,7 +7868,7 @@
     }
     window.ladderPositionForPlan = ladderPositionForPlan;
     // (the form and what you take) what is taken by the one reader, the box on This period, the plan document's lines: src/ui/takeBoxUi.js
-    const { takeLeadFor, fillTakeBox, takeDrawFor, keepTakeIfChosen, takeSinceNow, heldYearsNow } = installTakeBox(window, document, { getActiveScenarioAsync: () => getActiveScenarioAsync(), oneTestFor: (x) => oneTestFor(x), todayOf, dayKeyOf, saveActiveTakingNow: (a, b) => saveActiveTakingNow(a, b), showToast: (...a) => showToast(...a), heldYearsOf, strategyPlanFor: (x) => strategyPlanFor(x) });
+    const { takeLeadFor, fillTakeBox, fillSharedYearBox, takeDrawFor, keepTakeIfChosen, takeSinceNow, heldYearsNow } = installTakeBox(window, document, { getActiveScenarioAsync: () => getActiveScenarioAsync(), oneTestFor: (x) => oneTestFor(x), todayOf, dayKeyOf, saveActiveTakingNow: (a, b) => saveActiveTakingNow(a, b), showToast: (...a) => showToast(...a), heldYearsOf, strategyPlanFor: (x) => strategyPlanFor(x) });
     // "What do I tell the broker this month" for a contract ladder. Everything here is contracted,
     // so there is no advice to give — only the figure, where it comes from, and what must not be spent.
     function ladderDecisionCardHtml(lp, sid, why = '', take = null) {   // take (the form and what you take): takeLeadFor's answer, what is taken this tax year and the plan's own figure by the one reader   // sid: the strategy the plan runs — only gilt-rotation agreed the rotation rule (sweep 18 Oct 2026); why (7.32.0): why the year's set-up takes another amount (LadderPosition.setUpAgainstPlanWords)
@@ -8085,7 +8085,7 @@
           'gilt-rotation': 'Runs exactly as the full gilt ladder — the cash bucket, then each year\'s matured gilt, pays the standing monthly withdrawal. The one extra job is the rotation watch below: nothing to do unless the market is 30% below its all-time high.'
         };
         const banner = '<div class="alert alert-info" style="margin-bottom:10px;"><strong>This plan\'s strategy: ' + markFact('way.name', budEsc(STRATEGY_NAMES[sid] || sid)) + '.</strong> ' + budEsc(HOW[sid] || '') + ' <span class="hint">Set in the Stress Tester settings or on its Strategies page — <button type="button" class="risk-btn" style="padding:1px 8px;font-size:11px;" data-on-click="switchToTab(\'strategies\'); setTimeout(() => showStrategyPage(\'' + sid + '\'), 300);">read it</button> <button type="button" class="risk-btn" style="padding:1px 8px;font-size:11px;" data-on-click="switchToTab(\'stress\'); setTimeout(() => openToolSettingsTab(\'stress\'), 300);">change it</button></span></div>';
-        const note = document.getElementById('dsStrategyNote'); if (note) note.innerHTML = banner;
+        const note = document.getElementById('dsStrategyNote'); if (note) note.innerHTML = banner; if (sid === 'pots-and-valves' || sid === 'buckets-in-order' || sid === 'floor-and-flex') fillSharedYearBox().catch(() => {});   // (7.45.0) a pot way's year with nothing said or set up: the box empty, the plan's income line beside it (takeBoxUi.js)
         if (sid === 'pots-and-valves' || sid === 'buckets-in-order') { el.innerHTML = banner; el.style.display = 'block'; return; }
         // the form is set for the way above at once; what follows is priced, so it waits for the one market (lead4.md R5)
         await window._marketReady;

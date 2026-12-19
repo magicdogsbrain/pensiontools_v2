@@ -24,6 +24,9 @@ const GUEST_KEY = 'pt_guest_scenarios';
 const NOW = '2026-12-17T12:00:00.000Z';
 const KIM = JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'held-list', 'kim.json'), 'utf8'));
 const ID = KIM.id;
+// (7.45.0) Robin (made up from scratch: tests/sharesYear.test.js) on Pots & Valves, locked, nothing set up for 2026/27: a final-salary
+// pension pays more than the plan's step, so the plan needs nothing from the pension this year
+const ROBIN = JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'one-answer', 'robin-final-salary-pots.json'), 'utf8'));
 const SIPP = KIM.holdings.lines.filter((l) => String(l.wrapper || 'SIPP').toUpperCase() === 'SIPP');
 const TOTAL = Math.round(SIPP.reduce((t, l) => t + (+l.value || 0), 0));
 const CASH = Math.round(SIPP.filter((l) => /cash/i.test(String(l.kind || l.assetClass || l.name || ''))).reduce((t, l) => t + (+l.value || 0), 0));
@@ -33,13 +36,13 @@ const noSideways = async (page) => { const w = await page.evaluate(() => ({ doc:
 
 async function openThisPeriod(page, plan = KIM) {
   await page.clock.setFixedTime(new Date(NOW));
-  const request = makeRequest({ planId: ID, place: 'month', back: '#/plans', at: NOW });
+  const request = makeRequest({ planId: plan.id, place: 'month', back: '#/plans', at: NOW });
   await plant(page, { session: { [GUEST_KEY]: JSON.stringify([plan]), [OPEN_PLACE_KEY]: request } });
   await page.goto(PROD + CLASSIC_PATH);
   await expect(page.locator('#mainApp')).toBeVisible({ timeout: 45_000 });
   await expect(page.locator('#decision-entry')).toBeVisible({ timeout: 45_000 });
   await plannerDrawn(page);
-  await expect(page.locator('#entryMonth')).toHaveValue('2027-02');
+  if (plan.id === ID) await expect(page.locator('#entryMonth')).toHaveValue('2027-02');
   await expect(page.locator('#entryTakeRow')).toBeVisible({ timeout: 60_000 * CI_FACTOR });
 }
 async function calculateAndSave(page, typed = null) {
@@ -107,5 +110,17 @@ test.describe('The box for what you take, and the card', () => {
     await expect(page.locator('#ladTakeMonthly')).toContainText('£' + typed.toLocaleString('en-GB') + ' / month');
     await expect(page.locator('#entryTake')).toHaveValue(String(typed));
     await expect(page.locator('#entryTakeHint')).toContainText('Filled in with what you take, as you said it');
+  });
+
+  test('Pots & Valves with nothing said or set up: the box empty, the plan’s income line and how the way takes it beside it', async ({ page }) => {
+    test.setTimeout(300_000);
+    await openThisPeriod(page, ROBIN);
+    await expect(page.locator('#entryTake')).toHaveValue('');
+    await expect(page.locator('#entryTakeHint')).toHaveText('Your plan’s income for 2026/27 is £9,000 a year before tax, £750 a month after tax (with £9,000 of other income). Pots & Valves takes nothing from your pension this year.');
+    await expect(page.locator('#entryTakeChoice')).toBeHidden();
+    await page.locator('#entryTake').fill('400');
+    await expect(page.locator('#entryTakeChoice')).toBeVisible();
+    await expect(page.locator('#entryTakeOnceWords')).toContainText('This period only: the record says £400');
+    await noSideways(page);
   });
 });

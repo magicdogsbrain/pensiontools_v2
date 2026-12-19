@@ -7,8 +7,10 @@
  *      State Pension and other income as the facts stand today, over the months the year pays, in that year's money), never
  *      the income step over 12. `planYear` carries it ({ monthly, factor, months, all, other, sp }).
  *
- *   takeOfYear({ plan, today, runP, setUp })           → { taxYear, monthly, from: 'kept'|'setUp'|'plan', kept, plan, rises,
- *                                                         untilTaxYear } | null
+ *   takeOfYear({ plan, today, runP, setUp })           → { taxYear, monthly, from: 'kept'|'setUp'|'plan'|'none', kept, plan,
+ *                                                         rises, untilTaxYear } | null ('none': a year a way shares between
+ *                                                         the pension and the money outside it, nothing said or set up: no
+ *                                                         sum, the year's income in `planYear`)
  *   takeDrawOf(plan, { today, runP })                  → the engine's `pensionDraw` for a kept take, in the plan's money, or
  *                                                         null: what every test from today runs on (src/reading/testToday.js)
  *   drawOfSaid(said, factor)                           → the same for any take said (kept or typed on the Review), given the
@@ -43,6 +45,9 @@ function setUpOfYear(plan, taxYear) {
   try { const t = thisTaxYearOf(plan, {}, { key }); return t && t.setUp && num(t.setUp.pension) > 0 ? { pension: num(t.setUp.pension) } : null; } catch { return null; }
 }
 
+// a year the pension does not open in (planMonth: nothing from the pots, the months before it opens): no box for what is taken from it
+const closedThroughout = (P) => !(Math.round(num(P.pots)) >= 1) && Math.round(num(P.closed) + num(P.closedUnpaid)) >= 1;
+
 export function takeOfYear({ plan = null, today = null, runP = null, setUp = null } = {}) {
   const taxYear = taxYearOfDay(today);
   if (taxYear == null) return null;
@@ -57,6 +62,9 @@ export function takeOfYear({ plan = null, today = null, runP = null, setUp = nul
   // the plan's own figure: only where the plan fixes a month from the pension (a way that shares the year between the pension
   // and the ISA fixes none: nothing is said or stored as taken from the pension that the plan did not fix)
   if (P && P.monthly > 0) return { taxYear, monthly: P.monthly, from: 'plan', kept: null, plan: P.monthly, rises: null, untilTaxYear: null, ...planYear };
+  // (7.45.0) such a way's year, with nothing said and nothing set up: no sum (`from: 'none'`, `monthly` null), the year's income
+  // in `planYear`, so This period says it beside an empty box
+  if (P && P.shares && !closedThroughout(P)) return { taxYear, monthly: null, from: 'none', kept: null, plan: null, rises: null, untilTaxYear: null, ...planYear };
   return null;
 }
 
@@ -115,6 +123,9 @@ function sharesRuleOf(P) {
   const name = P.wayName || 'Your plan';
   if (P.way === 'pots-and-valves' || P.way === 'buckets-in-order') {
     const outside = P.gia ? 'your ISA and taxable account' : 'your ISA';
+    // (7.45.0) a year the plan needs nothing from the pension (planMonth `pots` 0): what the income line lists pays it (the State
+    // Pension, other income, a lump sum, or the money outside the pension before it opens)
+    if (!(Math.round(num(P.pots)) >= 1)) return name + ' takes nothing from your pension this year';
     return name + ' takes it from your pension up to the top of the basic-rate band and from ' + outside + ' above that'
       + (P.isaRule === 'maximiseLongevity' ? ', spreading your ISA over the years to your State Pension' : '') + ': This period works out how much from each';
   }

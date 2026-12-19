@@ -67,7 +67,10 @@ export function keepOfChoice(box, typed, choice) {
  */
 export function takeStepHtml(TY, g) {
   const P = TY.planYear;
-  const parts = [P.sp >= 1 ? 'State Pension ' + g(P.sp) : '', P.other >= 1 ? 'other income ' + g(P.other) : '', +P.lump >= 1 ? 'a lump sum ' + g(P.lump) : '', 'from your pension ' + g(P.monthly * 12)].filter(Boolean);
+  // what the pension pays of the year as the one reader gives it (src/reading/planMonth.js `pension`: in the tax year it opens
+  // part-way, over the months it is open), and what pays the months before it opens; never the month times twelve
+  const parts = [P.sp >= 1 ? 'State Pension ' + g(P.sp) : '', P.other >= 1 ? 'other income ' + g(P.other) : '', +P.lump >= 1 ? 'a lump sum ' + g(P.lump) : '', 'from your pension ' + g(P.pension != null ? P.pension : P.monthly * 12),
+    Math.round(+P.closed || 0) >= 1 ? 'from money outside your pension before it opens ' + g(P.closed) : '', Math.round(+P.closedUnpaid || 0) >= 1 ? 'not paid, before your pension opens ' + g(P.closedUnpaid) : ''].filter(Boolean);
   return '<div><div class="hint">Income step this year, all income together</div><div style="font-size:20px;font-weight:600;" id="ladStepAll">' + g(P.all) + '</div>'
     + '<div class="hint">' + parts.join(' + ') + ' a year</div></div>';
 }

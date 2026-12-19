@@ -219,6 +219,13 @@ const digestsOf = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k
  *    10 months" (was "65 and 11 months") and the plan is tested to 96 (30 years from 66; was 95). The count does not move: of 60
  *    futures every one pays in full for all 30 years, before and after, and the pounds left at the end are the same.
  */
+// (2) The tax year a pension opens part-way, on a gilt ladder (tests/ladderOpens.test.js, hand-worked): This period's card says
+// the year from the pension as the one reader gives it. On 15 June 2027 Jo's ladder owed £20,000 (£2,000 × the ten months to
+// come) "for the 10 months to 5 April 2028"; now £12,000, six payments of £2,000 "for the 6 months from October 2027 to 5 April
+// 2028", the four before paid from money outside the pension (£8,000); the cash years' need with it; the income step "from your
+// pension £14,400 + from money outside your pension before it opens £9,600 a year" (it said £24,000 from the pension). In
+// November, the pension open, nothing moves; nor on any plan whose pension is open all year.
+const OPENS = { card: '(2) the tax year the pension opens part-way: the ladder’s year from the pension over the months it is open' };
 const STEP_KEYS = STEPS.map((x) => 'step ' + (x || 'home'));
 const SP = '(1) one birthday: the State Pension’s age on its day is counted from the birthday every age in the plan reads';
 const SP_WORDS = { review: SP, life: SP, lifeOwn: SP, 'step income': SP };
@@ -227,6 +234,7 @@ const SP_PAST = { life: SP, lifeOwn: SP, 'step income': SP };
 const BORN_WHY = '(1) one birthday: the timetable’s birth date gives Sam a January birthday, so every age moves on one';
 const BORN = Object.fromEntries(['review', 'stress', 'opening', 'fromHere', 'lead', 'table', 'life', 'lifeOwn', ...STEP_KEYS].map((k) => [k, BORN_WHY]));
 export const MOVES = Object.freeze({
+  'jo on a gilt ladder, June of the tax year the pension opens in October': OPENS,
   'corpus 02-pnv-draft.json': SP_WORDS,
   'corpus 03-gilt-ladder-locked.json': SP_WORDS,
   'corpus 04-buckets-running.json': SP_WORDS,

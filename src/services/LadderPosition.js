@@ -72,7 +72,10 @@ export function drawnFromRecords(records, Y, month) {
  *   reader says them (src/reading/takeFromPension.js takeLeadWords: { take, plan }, for the tax year `o.lead.taxYear`): the
  *   month's sentence leads with what is taken, then the plan's figure from its run, in place of the ladder's own month (which
  *   leaves out income that comes in anyway and a State Pension put right since the ladder was written). Absent: as before.
- * @returns {object|null} null when the plan has no years
+ * @returns {object|null} null when the plan has no years. In the tax year a pension opens part-way (by the one reader's
+ *   `pension`), `opens`: { month 'YYYY-MM', label "October 2027", later (still to open), months (the months it is open),
+ *   closed, closedUnpaid (what money outside the pension pays, and what nothing pays, of the ladder year's months before it,
+ *   in the plan's prices) }; the year's need, the months left and what is still to pay then count only its open months.
  */
 export function ladderPosition(plan, o = {}) {
   if (!plan || !Array.isArray(plan.years) || !plan.years.length) return null;
@@ -95,7 +98,16 @@ export function ladderPosition(plan, o = {}) {
   // need is that, over the year's months, in the plan's prices; never what the ladder was built to repay when that differs
   const M0 = o.month && +o.month.prices > 0 ? o.month : null;
   const one = M0 && M0.plan && +M0.plan.taxYear === Y && Number.isFinite(+M0.plan.monthly) ? M0.plan : null;
-  const need = cur ? (one ? (+one.monthly / +M0.prices) * monthsOf(cur) : cur.need) : 0;
+  // (the tax year a pension opens part-way) the one reader's `pension` is what the pension pays of the year, over the months its
+  // run has of it (src/reading/planMonth.js): where that is fewer months than the run has, the pension opens part-way through
+  // them, and the months before it are paid from money outside the pension (or not paid). The year's need from the pension is
+  // then the plan's month over the months it is open (`openN`, the last months of the tax year), never over every month of it.
+  // A pension open for every month to come (or a year read without the one reader) is counted as before.
+  const openN = cur && one && +one.monthly > 0 && one.pension != null && Number.isFinite(+one.pension) && +one.months > 0
+    ? Math.round((+one.pension / +one.monthly) * (+one.months / 12)) : null;
+  const opening = openN != null && openN >= 0 && openN < +one.months;
+  const openYm = opening ? ymOf(new Date(Y, 3 + 12 - openN, 15)) : null;
+  const need = cur ? (one ? (+one.monthly / +M0.prices) * (opening ? openN : monthsOf(cur)) : cur.need) : 0;
   // with the one figure, the year's income in all and its State Pension are its too (the facts as they stand today)
   const gross = cur ? (one ? +one.all / +M0.prices : perYear(cur, cur.gross)) : 0;
   const sp = one && cur ? (+one.sp / +M0.prices) * monthsOf(cur) / 12 : spOf(cur);
@@ -103,18 +115,22 @@ export function ladderPosition(plan, o = {}) {
   // month's payment has already been made" — from that record's month, never a month it says is paid; with no records given,
   // from today's month
   const recs = Array.isArray(o.records) ? o.records : null;
-  const monthsLeft = recs ? paymentsLeftOf(Y, today, recs) : monthsLeftInTaxYear(Y, today);
+  const monthsLeftAll = recs ? paymentsLeftOf(Y, today, recs) : monthsLeftInTaxYear(Y, today);
+  // in the year a pension opens, the payments from it still to come: the open months among them (they are the year's last)
+  const monthsLeft = opening ? Math.min(monthsLeftAll, openN) : monthsLeftAll;
   const fromMonth = recs ? paidFromOf(recs, today) : ymOf(today);
-  const paidAhead = recs ? paidAheadOf(recs, today).filter((m) => inYear(Y, fromMonth)({ date: m })).length : 0;
+  const paidAhead = recs ? paidAheadOf(recs, today).filter((m) => inYear(Y, fromMonth)({ date: m }) && (!opening || String(m).slice(0, 7) >= openYm)).length : 0;
   // What is still to pay: a figure typed for what was drawn, taken off the need; else the months recorded this tax year
   // before this one, each counted as a month the plan paid (the records are in pounds of their day and the need in today's
   // money, so the count, not their sum, says what share of the year is paid); with neither, the whole need.
   const typed = o.drawnThisYear != null && Number.isFinite(+o.drawnThisYear) ? +o.drawnThisYear : null;
   const drawn = typed != null ? typed : drawnFromRecords(o.records, Y, fromMonth);
   // the months recorded before the payments still to come, and a month the paid-ahead mark says is paid (no record of its own)
-  const paidMonths = typed != null ? 0 : recordedMonthsBefore(o.records, Y, fromMonth) + paidAhead;
-  // (7.36.0) each recorded month a twelfth of the year (the plan's month), the months with no record counted as taking nothing
-  const remaining = typed != null ? Math.max(0, need - typed) : need * Math.max(monthsLeft, 12 - paidMonths) / 12;
+  // (in the year a pension opens, only the months recorded since it opened: the months before it took nothing from it)
+  const paidMonths = typed != null ? 0 : recordedMonthsBefore(o.records, Y, fromMonth) - (opening ? Math.min(recordedMonthsBefore(o.records, Y, fromMonth), recordedMonthsBefore(o.records, Y, openYm)) : 0) + paidAhead;
+  // (7.36.0) each recorded month a twelfth of the year (the plan's month), the months with no record counted as taking nothing;
+  // in the year a pension opens, each open month its share of the months it is open
+  const remaining = typed != null ? Math.max(0, need - typed) : opening ? (openN > 0 ? need * Math.max(monthsLeft, openN - paidMonths) / openN : 0) : need * Math.max(monthsLeft, 12 - paidMonths) / 12;
   const potsDay = o.potsDay ? new Date(o.potsDay) : null;
   const spread = !!cur && Y === first && !!potsDay && Number.isFinite(potsDay.getTime()) && taxYearOf(potsDay) === Y;
   // Year 0 pays for the months it has (7.12.0): a first tax year that starts in the month work stops pays nothing before
@@ -122,7 +138,7 @@ export function ladderPosition(plan, o = {}) {
   const startDay = monthStartOf(o.startsOn);
   const startsLate = !!startDay && taxYearOf(startDay) === first && startDay > new Date(first, 3, 6);
   const notYet = startsLate && Y === first && ymOf(today) < ymOf(startDay);
-  const rateOf = (y) => (y ? (y === cur ? need : (+y.need || 0)) / (y.months > 0 ? y.months : 12) : 0);
+  const rateOf = (y) => (y ? (y === cur && opening ? (openN > 0 ? need / openN : 0) : (y === cur ? need : (+y.need || 0)) / (y.months > 0 ? y.months : 12)) : 0);
   const partYear = !!cur && Y === first && (spread || startsLate) && !notYet;
   // (7.36.0) the plan's month: the year's amount over its payments (its twelve, or the months a first year built for part of
   // the year holds), the figure History's Plan vs actual and the Review say (src/reading/planMonth.js). Never what is
@@ -132,7 +148,7 @@ export function ladderPosition(plan, o = {}) {
   // drawn, else less the months recorded (each a month the plan paid), the months with no record counted as taking nothing
   const leftEach = notYet ? 0 : partYear ? rateOf(cur) : monthsLeft > 0 ? remaining / monthsLeft : 0;
   // the months of this tax year gone by with no record (none when a figure for what was drawn is typed)
-  const unrecorded = !cur || notYet || partYear || typed != null ? 0 : Math.max(0, monthsOf(cur) - monthsLeft - paidMonths);
+  const unrecorded = !cur || notYet || partYear || typed != null ? 0 : Math.max(0, (opening ? openN : monthsOf(cur)) - monthsLeft - paidMonths);
   // the month this tax year's payments began (part year): the later of the stop month and the pots' month
   const paidFrom = partYear ? [startsLate ? startDay : null, spread ? new Date(potsDay.getFullYear(), potsDay.getMonth(), 15) : null].filter(Boolean).sort((a, b) => b - a)[0] : null;
   const paymentsOf = (d) => monthsLeftInTaxYear(first, new Date(d.getFullYear(), d.getMonth(), 15));
@@ -175,6 +191,17 @@ export function ladderPosition(plan, o = {}) {
     cashYears: years.filter((y) => y.from === 'cash').length
   } : null;
   const toMarch = 'March ' + (Y + 1);
+  // the year a pension opens part-way: the month it opens, and what pays the months of the ladder's year before it (in the plan's
+  // prices: the money outside the pension, and what nothing pays), each month at the one reader's rate for those months
+  const closedRun = opening ? +one.months - openN : 0;
+  const closedMonths = opening ? Math.max(0, monthsOf(cur) - openN) : 0;
+  const perClosed = (v) => (closedRun > 0 ? (+v || 0) * (+one.months / 12) / closedRun / +M0.prices : 0);
+  const opens = opening ? {
+    month: openYm, label: MONTHS[+openYm.slice(5, 7) - 1] + ' ' + openYm.slice(0, 4), later: openYm > fromMonth, months: openN,
+    closed: perClosed(one.closed) * closedMonths, closedUnpaid: perClosed(one.closedUnpaid) * closedMonths
+  } : null;
+  // "to 5 April", or "from October 2027 to 5 April" while the pension is still to open this tax year
+  const toApril = (opens && opens.later ? 'from ' + opens.label + ' ' : '') + 'to 5 April ' + (Y + 1);
   // (F1b) the plan's month in this tax year's money (`o.month.prices`, src/reading/planPrices.js ladderMonthContextOf: the one
   // reader the Review's "Your plan sets out" reads too), with the labels the year's month carries: from your pension before
   // tax; with the income that comes in anyway, all income before tax and after tax (the plan's tax-free share, the year's
@@ -210,7 +237,7 @@ export function ladderPosition(plan, o = {}) {
     taxYear: Y, taxYearLabel: `${Y}/${String(Y + 1).slice(2)}`, phase, upcoming,
     age: cur ? cur.age : null, gross, months: monthsOf(cur), statePension: sp, fromLadder: need,
     source: cur ? cur.from : null, sourceHeld: cur ? !!cur.held : false,
-    monthsLeft, drawnThisYear: drawn, remaining, monthly, leftEach, ...(noRecord ? { noRecord } : {}),
+    monthsLeft, drawnThisYear: drawn, remaining, monthly, leftEach, ...(noRecord ? { noRecord } : {}), ...(opens ? { opens } : {}),
     // (F1b) the month in this tax year's money, from the pension before tax, and its labels' figures (absent: the plan's prices)
     monthlyNow, prices: factor, ...(M ? { monthOther: otherMonthly, monthAll: monthlyNow + otherMonthly, monthAfter } : {}),
     ...(cur && apart && !(lead && lead.plan) ? { apart } : {}),
@@ -224,9 +251,9 @@ export function ladderPosition(plan, o = {}) {
       // what the plan's rule does this month, never an order to give (7.12.0 round 3, decision 6)
       // a first year paid for part of it (year 0 pays for the months it has; step F2, lead4.md D7, walk finding W7-M1): one
       // sentence, the year's payments counted to March as every other page counts them — never "over the twelve months from"
-      ? lead ? [lead.take, lead.plan].filter(Boolean).join('. ') + `, for the ${monthsLeft} month${monthsLeft === 1 ? '' : 's'} to 5 April ${Y + 1}.` + (rest ? ' ' + rest : '')
+      ? lead ? [lead.take, lead.plan].filter(Boolean).join('. ') + `, for the ${monthsLeft} month${monthsLeft === 1 ? '' : 's'} ${toApril}.` + (rest ? ' ' + rest : '')
       : (partYear ? `${pays(monthlyNow, perYear(cur, need) * factor)}. In ${Y}/${String(Y + 1).slice(2)} that is ${paymentsOf(paidFrom)} payment${paymentsOf(paidFrom) === 1 ? '' : 's'}, ${paymentsOf(paidFrom) === 1 ? toMarch : MONTHS[paidFrom.getMonth()] + ' ' + paidFrom.getFullYear() + ' to ' + toMarch}: ${fmt(monthlyNow * paymentsOf(paidFrom))}.`
-        : `${pays(monthlyNow)}, for the ${monthsLeft} month${monthsLeft === 1 ? '' : 's'} to 5 April ${Y + 1}.`) + (apart ? ' ' + apart : '') + (rest ? ' ' + rest : '')
+        : `${pays(monthlyNow)}, for the ${monthsLeft} month${monthsLeft === 1 ? '' : 's'} ${toApril}.`) + (apart ? ' ' + apart : '') + (rest ? ' ' + rest : '')
       : (phase === 'before' ? `The ladder starts in ${first}/${String(first + 1).slice(2)}.` : 'The ladder has paid its last year.')
   };
 }
@@ -306,7 +333,8 @@ export function ladderCheckWords(lp) {
   const to = '5 April ' + (lp.taxYear + 1);
   const each = lp.leftEach != null ? lp.leftEach : lp.monthly;   // (7.36.0) what is left of the year over the months left
   const due = lp.cashCheck ? lp.cashCheck.dueThisYear : each * lp.monthsLeft;
-  const out = [fmt(each) + ' a month for the ' + lp.monthsLeft + ' month' + (lp.monthsLeft === 1 ? '' : 's') + ' to ' + to + ': ' + fmt(due) + '.'];
+  const from = lp.opens && lp.opens.later ? ' from ' + lp.opens.label : '';   // the year a pension opens part-way, before it opens
+  const out = [fmt(each) + ' a month for the ' + lp.monthsLeft + ' month' + (lp.monthsLeft === 1 ? '' : 's') + from + ' to ' + to + ': ' + fmt(due) + '.'];
   const c = lp.cashCheck;
   if (c) {
     const parts = fmt(c.dueThisYear) + ' to ' + to + (Math.round(c.laterCashYears) > 0 ? ' and ' + fmt(c.laterCashYears) + ' for later cash years' : '');

@@ -12,10 +12,14 @@
  *                sold: { bonds, own, shares }, soldTotal, short, typed, funded, endsHere: [{ name, ends }] }]
  *              (`endsHere` the gilts ending before the plan's first rung year whose repayment counts for that year)
  *              `byGilts` what the year's own gilt money pays of its need; `carriedOn` what it pays above that, kept as cash for
- *              later years; `fromCarried` what money carried from an earlier year's gilts pays; `fromCash` what the cash held
+ *              later years; `madeGood` what of the year's own gilt money makes good money taken early for an earlier year (from what
+ *              it pays above the need, then from its part of the need); `fromLater` what money held for later years pays of the
+ *              year, taken early (the walk's own: GiltRotation.js); `fromCarried` what money carried from an earlier year's gilts pays; `fromCash` what the cash held
  *              pays; `funded` true when gilts, carried money, a typed rung or cash pay the year in full; `arrives` a lump sum
  *              expected in a year what is taken covers, held as cash from the start of that year (the walk's own), and
  *              `fromLump` what that money pays of the year (cash drawn is carried money first, then the cash held, then it)
+ *       later   { years: [Y] the years paid in part from money held for later years, short: what years after the first of them
+ *              leave unpaid, first: { Y, age } the first such year short } or null when no year takes from later years
  *       totals each column summed; `start` what the test starts from by kind (cash, bonds outside the ladder, shares, other);
  *              `end` what is left at the end by kind; `charges` what fund charges take from shares and other holdings
  *       near     the years before the first year a gilt repays: { from, to, firstGiltYear, need, cash, shortGilt, interest, selling,
@@ -70,7 +74,8 @@ export function heldYearsOf({ plan = null, T, planOf, r = null, failYears = null
   const rows = W.years.map((t) => {
     // money a gilt paid above its year's need goes into cash that year; cash drawn later is that money first, then the cash
     // held today, then a lump sum expected in a year what is taken covers (the walk's `arrives`: cash from the start of its year)
-    carried += num(t.surplus);
+    const repaid = isObj(t.repaid) ? { surplus: num(t.repaid.surplus), contract: num(t.repaid.contract) } : { surplus: 0, contract: 0 };
+    carried += num(t.surplus) - repaid.surplus;
     expected += num(t.arrives);
     cashLeft += num(t.cashArrives);   // a gilt held for the cash years: what it pays above its worth today, with the cash held
     const cashDrawn = num(t.drawn.cash);
@@ -87,11 +92,12 @@ export function heldYearsOf({ plan = null, T, planOf, r = null, failYears = null
         : num(t.contract) + num(t.surplus) > 0.5 ? [{ name: fromList ? 'Your gilts' : 'Your gilts, counted as your plan’s ladder', amount: num(t.contract) + num(t.surplus), kind: 'assumed' }] : [];
     const sold = { bonds: num(t.drawn.bonds), own: num(t.drawn.own), shares: num(t.drawn.shares) };
     const soldTotal = sold.bonds + sold.own + sold.shares;
-    const short = num(t.short);
+    const short = num(t.short), fromLater = num(t.fromLater);
     return {
-      Y: t.Y, age: t.age, months: t.months, need: num(t.need), gilts, byGilts: num(t.contract), carriedOn: num(t.surplus),
+      Y: t.Y, age: t.age, months: t.months, need: num(t.need), gilts, byGilts: num(t.contract) - repaid.contract, carriedOn: num(t.surplus) - repaid.surplus,
+      madeGood: repaid.surplus + repaid.contract, fromLater,
       fromCarried, fromCash: cashDrawn - fromCarried - fromLump, arrives: num(t.arrives), fromLump, sold, soldTotal, short, typed,
-      funded: soldTotal < 0.5 && short < 0.5, endsHere: ends.get(t.Y) || [],
+      funded: soldTotal < 0.5 && short < 0.5 && fromLater < 0.5, endsHere: ends.get(t.Y) || [],
       cashGiltEnds: forCash.filter((g) => taxYearOfDay(g.ends) === t.Y).map((g) => ({ name: g.name, ends: g.ends })),
       cashGiltPays: forCash.filter((g) => num(g.said.byYear[t.Y]) >= 1).map((g) => ({ name: g.name, amount: num(g.said.byYear[t.Y]) })), cashArrives: num(t.cashArrives)
     };
@@ -100,6 +106,7 @@ export function heldYearsOf({ plan = null, T, planOf, r = null, failYears = null
   const start = W.start, end = W.end || { cash: 0, bonds: 0, shares: 0, own: 0 };
   const totals = {
     need: sum((r) => r.need), byGilts: sum((r) => r.byGilts), carriedOn: sum((r) => r.carriedOn), fromCarried: sum((r) => r.fromCarried),
+    madeGood: sum((r) => r.madeGood), fromLater: sum((r) => r.fromLater),
     fromCash: sum((r) => r.fromCash), arrives: sum((r) => r.arrives), fromLump: sum((r) => r.fromLump), cashArrives: sum((r) => r.cashArrives), bonds: sum((r) => r.sold.bonds), own: sum((r) => r.sold.own), shares: sum((r) => r.sold.shares), short: sum((r) => r.short)
   };
   // what charges took: shares and other holdings held = sold + left + charges (prices only keep pace with inflation)
@@ -149,6 +156,7 @@ export function heldYearsOf({ plan = null, T, planOf, r = null, failYears = null
     interest: nearRows.reduce((t, r) => t + r.byGilts + r.fromCarried, 0),
     selling: nearRows.reduce((t, r) => t + r.soldTotal, 0),
     short: nearRows.reduce((t, r) => t + r.short, 0),
+    fromLater: nearRows.reduce((t, r) => t + r.fromLater, 0),
     worth: num(start.bonds) + num(start.own) + num(start.shares),
     // a lump sum expected in these years that what is taken covers: held as cash from its year, beside what can be sold
     expected: nearRows.filter((r) => r.arrives >= 0.5).map((r) => ({ Y: r.Y, amount: r.arrives })),
@@ -156,8 +164,12 @@ export function heldYearsOf({ plan = null, T, planOf, r = null, failYears = null
     // an ISA the plan keeps aside: held, and not counted in these sums
     isaAside: p && p.isaHold && num(p.isa) > 0 ? num(p.isa) : 0
   } : null;
+  // the years paid in part from money held for later years, and what that leaves unpaid in the years after the first of them
+  const laterRows = rows.filter((r) => r.fromLater >= 0.5);
+  const afterRows = laterRows.length ? rows.filter((r) => r.Y > laterRows[0].Y && r.short >= 0.5) : [];
+  const later = laterRows.length ? { years: laterRows.map((r) => r.Y), short: afterRows.reduce((t, r) => t + r.short, 0), first: afterRows.length ? { Y: afterRows[0].Y, age: afterRows[0].age } : null } : null;
   return {
-    rows, totals, start, end, charges, forCash, near, isa: isaAmt > 0 ? { amount: isaAmt, in: isaIn } : LI ? { amount: num(LI.total) * liF, in: 'list' } : null, youHold, recon, list: fromList ? list : null, assumed: !fromList && !said.has('asPlanHolds'), typed: typedYears.size > 0,
+    rows, totals, start, end, charges, forCash, near, later, isa: isaAmt > 0 ? { amount: isaAmt, in: isaIn } : LI ? { amount: num(LI.total) * liF, in: 'list' } : null, youHold, recon, list: fromList ? list : null, assumed: !fromList && !said.has('asPlanHolds'), typed: typedYears.size > 0,
     shortFutures, futures: futures != null ? num(futures) : null, firstShortIn, said: [...said], take: taken
   };
 }

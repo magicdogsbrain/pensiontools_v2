@@ -104,6 +104,12 @@ test.describe('A platform’s export pasted on Moving, on a locked plan', () => 
     const years = page.locator('[data-held-years="1"]').first();
     await expect(years).toContainText(/counted with your cash for these years at what it is worth today, £[\d,]+, in the cash above, and pays £[\d,]+ in all with its interest, the rest coming into your cash in the year it is paid/, { timeout: 240_000 * CI_FACTOR });
     await expect(years).toContainText(/£[\d,]+ of what [^,]+ pays this year, its interest and what it repays above what it is worth today, comes into your cash this year\./);
+    // (the money held for later years) the years Kim's own money cannot pay are paid from the ladder years held for later: their
+    // column, the years named, and what that leaves for the later years; nothing said "not paid" in the years before her first gilt
+    await expect(years.locator('th', { hasText: 'From money held for later years' })).toBeVisible();
+    await expect(years).toContainText(/\d+ years \([\d/, ]+\) are paid in part from money held for later years, taken early\./);
+    await expect(years).toContainText('That leaves less for the later years, and they are still paid in full.');
+    await expect(years).not.toContainText(/of it is not paid/);
     await noSideways(page);
   });
 });

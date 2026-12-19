@@ -131,12 +131,18 @@ describe('3. the years before the first gilt, not all paid', () => {
   it('the sums: what the plan takes, what cash and interest pay, the rest to come from selling, against what can be sold', () => {
     const paid = N.cash + N.interest;
     const left = N.need - paid;
-    expect(N.short).toBeGreaterThan(10000);
+    // (the money held for later years) what selling cannot pay is taken early from the ladder years held for later: nothing is
+    // left unpaid in these years, and the later years are still paid in full on this table's prices
+    expect(N.fromLater).toBeGreaterThan(10000);
+    expect(N.short).toBeLessThan(0.5);
     const t = text(heldYearsHtml(Y));
     expect(t).toContain('your plan takes ' + gbp(N.need) + ' from your pension');
     expect(t).toContain('pay ' + gbp(paid) + '.');
     expect(t).toContain(gbp(left) + ' is left to come from selling your other holdings, which are worth ' + gbp(N.worth) + ' today: ' + gbp(left - N.worth) + ' less than that.');
-    expect(t).toContain('the chance above is the test of whether they rise enough');
+    expect(t).toContain('If prices only keep pace with inflation, ' + gbp(N.fromLater) + ' of it is taken early from money held for later years');
+    expect(t).toContain('That leaves less for the later years, and they are still paid in full.');
+    expect(t).not.toContain('of it is not paid');
+    expect(t).toContain('The chance above is the test of whether they rise enough');
     expect(t).toContain('Your ISA, ' + gbp(KIM_ISA) + ', is kept aside by your plan and is not counted in this.');
     expect(t.indexOf('your plan takes')).toBeLessThan(t.indexOf('is left to come from selling'));
     expect(t).not.toMatch(/\byou should\b|\bsell your\b/i);

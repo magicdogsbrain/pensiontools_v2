@@ -24,7 +24,7 @@
 import { DRAWDOWN_DEFAULTS, TAX_DEFAULTS, SIMULATION_DEFAULTS } from '../constants.js';
 import { getDefaultStressSettings } from '../storage/stressDefaults.js';
 import { smileToSteps, compileSteps } from './IncomeSchedule.js';
-import { pinTiming, planYearOf, ageSourceOf } from './PlanTiming.js';
+import { pinTiming, planYearOf, ageSourceOf, withRunAge } from './PlanTiming.js';
 import { budgetAgesKnown, defaultBudget } from './BudgetModel.js';
 import { DEFAULT_CHARGES_PCT } from './Charges.js';
 import { DEFAULT_ISA_GROWTH } from './IsaGrowth.js';
@@ -242,7 +242,10 @@ export function effectiveStressSettings(scenario, { now = new Date(), env = {}, 
   // the plan's ONE ladder yield (7.15.0): a saved ladder plan made before 7.15.0 is marked with its saved way, and the yield
   // that keeps that way's cost is worked out from the mark (reading/ladderYield.js); every what-if built from these settings
   // carries the mark and so reads that same yield
-  return ladderYieldMarkOf(scenario, out);
+  // (7.45.0) the age in the plan's first tax year is the one worked out from the plan's age (PlanTiming.withRunAge), never a
+  // stale stored copy: carried here, where every page reads a plan's settings, so no reader needs its own call. Read-only: a
+  // Save writes only the keys a person changed (src/ui/settingsChanged.js), and a locked plan writes nothing
+  return withRunAge(ladderYieldMarkOf(scenario, out), now);
 }
 
 /**

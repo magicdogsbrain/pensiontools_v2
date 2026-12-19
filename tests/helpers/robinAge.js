@@ -10,6 +10,12 @@
  *   robinDraft({ spStartDate })   the plan as saved (`spStartDate` the date as it now stands; the age saved is the September one)
  *   robinPlan(o)                  the draft brought up to date on ROBIN_OPEN
  *   ROBIN_OPEN                    11 December 2026
+ *   leeDraft()                    (7.45.0) Lee, Robin's partner: 63 (as of 10 September 2026), stopped work, draws on Pots & Valves
+ *                                 from 2026/27: £260,000 in a pension, £30,000 in an ISA, £18,600 a year before tax, flat to 95;
+ *                                 a State Pension date of 10 September 2030 (a birthday in September): 63 on 5 April 2027, the
+ *                                 age saved for the plan's first year, so Lee's saved age is the one worked out from it
+ *   robinCouple()                 (7.45.0) { robin, lee }: Robin (the State Pension date put right, the saved age a year behind)
+ *                                 and Lee, each linked to the other, both brought up to date on ROBIN_OPEN
  */
 import { alexStopDraft } from './alexFromStop.js';
 import { asRead } from './joOneAnswer.js';
@@ -31,3 +37,21 @@ export function robinDraft({ spStartDate = ROBIN_SP } = {}) {
 }
 
 export const robinPlan = (o = {}) => asRead(robinDraft(o), ROBIN_OPEN);
+
+export function leeDraft() {
+  const p = alexStopDraft({ isa: 30000 });
+  p.id = 'LeeAge'; p.name = 'Lee';
+  p.planDetails = { ...p.planDetails, name: 'Lee’s plan', description: 'Drawing from 63' };
+  const steps = [{ fromAge: 63, amount: 18600 }];
+  const s = p.stressTool.settings;
+  Object.assign(s, { currentAge: 63, currentAgeAsOf: '2026-09-10', shapeAgeNow: 63, duration: 32, baseSalary: 18600, incomeSteps: steps,
+    spStartDate: '10 September 2030', equityMin: 180000, bondMin: 55000, cashTarget: 25000 });
+  s.targetSchedule = compileSteps({ incomeShape: 'phases', incomeSteps: steps, shapeAgeNow: 63, duration: 32, baseSalary: 18600 });
+  return p;
+}
+
+export function robinCouple() {
+  const r = robinDraft(), l = leeDraft();
+  r.household = { ...(r.household || {}), partnerScenarioId: l.id }; l.household = { ...(l.household || {}), partnerScenarioId: r.id };
+  return { robin: asRead(r, ROBIN_OPEN), lee: asRead(l, ROBIN_OPEN) };
+}

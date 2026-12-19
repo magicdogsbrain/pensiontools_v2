@@ -128,7 +128,10 @@ import { planPage } from '../../../src/answers/plan/read.js';
 import { corpus, entryOf } from './_plans.js';
 
 describe('the State Pension with no date: from the age the runs use, never the stored default year', () => {
-  it('62 in the plan\'s first tax year 2026/27, State Pension at 67: tax year 2031/32 (2026 + 5), never 2038/39 (2026 + the stored 12)', () => {
+  // (7.45.0) with its date taken out, the plan knows no birthday but the day its age was given (14 August): 61 on 14 August
+  // 2026 is 61 in 2026/27, its first tax year, the age every page and test reads (PlanTiming.runStartAgeOf, carried by the
+  // settings as read); the saved copy of that age (62) was worked out from the date's birthday (14 March)
+  it('61 in the plan\'s first tax year 2026/27, State Pension at 67: tax year 2032/33 (2026 + 6), never 2038/39 (2026 + the stored 12)', () => {
     const raw = JSON.parse(JSON.stringify(corpus()['02-pnv-draft']));
     delete raw.stressTool.settings.spWeeklyAmount; delete raw.stressTool.settings.spStartDate;
     expect(raw.stressTool.settings.statePensionYear).toBe(12);
@@ -138,13 +141,13 @@ describe('the State Pension with no date: from the age the runs use, never the s
     const m = /"id":"pots\.statePensionOld","slots":(\{[^}]*\})/.exec(all);
     expect(m, 'the State Pension line').not.toBe(null);
     const slots = JSON.parse(m[1]);
-    expect(slots.year).toBe('2031/32');
+    expect(slots.year).toBe('2032/33');
     expect(slots.age).toBe('67');
-    // "Everything else this plan uses" lists the year the runs use, 67 − 62 = 5 years on, never the stored 12; said as the
+    // "Everything else this plan uses" lists the year the runs use, 67 − 61 = 6 years on, never the stored 12; said as the
     // tax year it starts (ruling Z5b, restated 25 Nov 2026: was the count 5)
     const f = /"id":"inc\.state-pension-old","set":true,"facts":(\[[^\]]*\])/.exec(all);
     expect(f, 'the listing').not.toBe(null);
-    expect(JSON.parse(f[1]).find((x) => x.k === 'fromYear').v).toBe('2031/32');
+    expect(JSON.parse(f[1]).find((x) => x.k === 'fromYear').v).toBe('2032/33');
   });
 });
 

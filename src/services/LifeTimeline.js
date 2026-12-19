@@ -15,7 +15,7 @@
  * The axis is tax years, each labelled by the age reached in it (the plan's own way of counting: PlanTiming.ageInTaxYear).
  * Pounds are today's money, before tax, for the months each year pays for. Pure: no storage, no DOM, the clock is `now`.
  */
-import { deriveTiming, taxYearStartOf, taxYearLabel, ageInTaxYear, ageOnDate, accessAgeOf, pensionOpensSentence, monthName } from './PlanTiming.js';
+import { deriveTiming, taxYearStartOf, taxYearLabel, ageInTaxYear, ageOnDate, accessAgeOf, pensionOpensSentence, monthName, runStartAgeOf } from './PlanTiming.js';
 import { lastDayBeforeChange, PENSION_ACCESS } from './PensionAge.js';
 import { planNeedOf } from './PlanNeed.js';
 import { simulationConfigFromSettings } from './SimulationConfig.js';
@@ -172,7 +172,9 @@ export function lifeTimelineOf(plan, { now = new Date(), settings = null, partne
   try { t = deriveTiming(s, now); } catch { t = null; }
   if (!t || t.mode === 'legacy' || !(t.currentAge > 0)) return { ok: false, why: 'noAge' };
   if (!(num(s.duration) > 0)) return { ok: false, why: 'noLength' };
-  const n = planNeedOf(s, simulationConfigFromSettings({}, s, now), { now, startAge: +s.shapeAgeNow || 57 });
+  // (7.45.0) the first year's age worked out from the plan's age (PlanTiming.runStartAgeOf): the settings as read carry it; the
+  // plan's own settings, read here when none are handed in, may hold a stale copy
+  const n = planNeedOf(s, simulationConfigFromSettings({}, s, now), { now, startAge: runStartAgeOf(s, now) });
   const thisY = taxYearStartOf(now);
   const runY = t.firstTaxYear + n.lived;          // the tax year the run's first year is (seen from today when years in)
   const startAge = n.startAge;                    // the age reached in it

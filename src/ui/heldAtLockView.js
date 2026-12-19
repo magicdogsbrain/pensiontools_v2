@@ -16,7 +16,7 @@
  *   heldGuaranteeSaid(text)        the card's "Income guaranteed to age" on such a document
  *   heldUnaffordableWords(r)       the card's words when the plan's ladder cost more than the pension at the plan's yield
  */
-import { countSentenceOf, howShortWords, allYearsWords } from './fromHereView.js';
+import { countSentenceOf, howShortWords, allYearsWords, oneFutureWords } from './fromHereView.js';
 import { lastsHintOf, giltsValuedWords, heldCountedLines } from './reviewView.js';
 import { potsFromWords } from '../reading/potsFrom.js';
 import { dayText } from '../reading/format.js';
@@ -38,7 +38,7 @@ export function heldCountSentence(doc) {
   if (!B) return '';
   const d = B.result;
   const lead = 'Tested on what you held on ' + dayOf(B, doc);
-  if (d.futures === 1) return d.short ? lead + ', the plan falls short at age ' + d.timing.ages.earliest + ', before ' + d.endAge + '.' : lead + ', the plan pays in full for ' + allYearsWords(d.years) + ', to age ' + d.endAge + '.';
+  if (d.futures === 1) return lead + ', ' + oneFutureWords(d);
   return lead + ', to age ' + d.endAge + ': ' + countSentenceOf(d).replace(/^Of/, 'of');
 }
 

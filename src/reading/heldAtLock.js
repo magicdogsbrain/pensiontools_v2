@@ -31,7 +31,7 @@
  *                                               plan's yield, 'planYield'; `asOf` the prices' date), and what holding the whole
  *                                               ladder would have taken in pounds more, on that measure (0 when held, null typed)
  *     result:     the run on what is held, as the pages count it: { years, startAge, endAge, futures, full, short, chance,
- *                 coverage, yearsPaid, yearsPaidExact, timing: { ages }, howShort }
+ *                 coverage, yearsPaid, yearsPaidExact, timing: { ages }, howShort, later? }
  *     planResult: the same if what was held were what the plan holds, run as the Review's row runs it: the plan's copy with nothing
  *                 held said, or (`planAs` 'prescribed') when the plan's ladder cost more than that day's pots, its holdings
  *                 exactly as the plan sets them out (services/AsHeldInput.js prescribedHeldOf); null when it gave no count
@@ -59,7 +59,9 @@ export function countOf(d) {
     years: d.years, startAge: d.startAge, endAge: d.endAge, futures: d.futures, full: d.full, short: d.short, chance: d.chance,
     coverage: d.coverage, yearsPaid: d.yearsPaid, yearsPaidExact: d.yearsPaidExact,
     timing: { ages: ages ? { earliest: ages.earliest ?? null, middle: ages.middle ?? null } : null },
-    howShort: d.howShort || null
+    howShort: d.howShort || null,
+    // where a year's own money ran short and money held for later years paid it (FromHere.laterOf: counts and pounds only)
+    ...(d.later ? { later: d.later } : {})
   });
 }
 

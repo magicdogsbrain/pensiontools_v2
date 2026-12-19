@@ -219,7 +219,9 @@ describe('4. the choice for other holdings, and reading saves nothing', () => {
 
 describe('5. the fall', () => {
   const lines = (P) => [...P.doc.querySelectorAll('[data-rv="held"] p')].map((x) => x.textContent);
-  it('less in cash, shares and the ISA together than the plan\'s cash years need: futures first fall short inside them, the tax year named', async () => {
+  // (the money held for later years) a year its own money cannot pay is paid from the ladder years held for later: before, these
+  // futures first fell short in the cash years with the whole ladder in hand
+  it('less in cash, shares and the ISA together than the plan\'s cash years need: the ladder years held for later pay them, and no future falls short in them', async () => {
     // cash £5,000, shares £15,000 and gilts the plan's ladder at the day's prices (so its ladder in full): less beside the
     // ladder than the plan's cash years need
     const A0 = answerSides(withMonth(joPlan(), JO));
@@ -233,9 +235,10 @@ describe('5. the fall', () => {
     const cashYears = [2026, 2027];   // the plan's cash years from today (this year's payments to come, then 2027/28)
     const first = A.one.p.runFirstTaxYear || A.one.p.firstTaxYear;
     const fails = heldSideOf(L, first).failYears;
-    expect(fails.length).toBeGreaterThan(0);
-    expect(cashYears).toContain(fails[0].taxYear);
-    expect(fails.filter((x) => cashYears.includes(x.taxYear)).reduce((t, x) => t + x.n, 0)).toBeGreaterThan(L.futures / 2);
-    expect(lines(P).some((t) => t.includes('first fall short in 2027/28') || t.includes('first falls short in 2027/28'))).toBe(true);
+    expect(fails.filter((x) => cashYears.includes(x.taxYear)).reduce((t, x) => t + x.n, 0)).toBe(0);
+    expect(L.later.full.n + L.later.short.n).toBeGreaterThan(L.futures / 2);
+    expect(cashYears.map((Y) => Y - first + L.startAge)).toContain((L.later.full.n ? L.later.full : L.later.short).firstAge);
+    expect(P.text).toContain('money held for later years paid it');
+    expect(lines(P).some((t) => t.includes('first fall short in 2027/28') || t.includes('first falls short in 2027/28'))).toBe(false);
   }, 300000);
 });

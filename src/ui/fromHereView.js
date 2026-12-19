@@ -48,6 +48,11 @@ export function yearsPaidWords(d) {
  * many fall short later (`aside`, FromHere). closedShortWords says which years and how much.
  */
 export function countSentenceOf(d) {
+  const later = laterWords(d);
+  return countOnlyOf(d) + (later ? ' ' + later : '');
+}
+
+function countOnlyOf(d) {
   const all = allYearsWords(d.years);
   if (d.closedShort) {
     const A = d.aside || null;
@@ -60,6 +65,49 @@ export function countSentenceOf(d) {
   if (!d.full) return 'Of ' + n0(d.futures) + ' futures, none pays in full for ' + all + '; every one falls short.';
   // one future is said as one: "1 pays in full", "1 falls short"
   return 'Of ' + n0(d.futures) + ' futures, ' + n0(d.full) + (d.full === 1 ? ' pays' : ' pay') + ' in full for ' + all + '; ' + n0(d.short) + (d.short === 1 ? ' falls' : ' fall') + ' short.';
+}
+
+/**
+ * A test with one future (a way of drawing that pays fixed sums): the plan pays in full or falls short, in ONE set of words for
+ * every page that says it ("the plan pays in full for all 28 years, to age 92." / "the plan falls short at age 88, before 92."),
+ * then, where a year's own money ran short and money held for later years paid it, the one sentence that says so (laterWords).
+ * Each page puts its own lead before it ("From these figures", "On what you hold today", …).
+ */
+export function oneFutureWords(d) {
+  const s = d.short ? 'the plan falls short at age ' + d.timing.ages.earliest + ', before ' + d.endAge + '.' : 'the plan pays in full for ' + allYearsWords(d.years) + ', to age ' + d.endAge + '.';
+  const later = laterWords(d);
+  return s + (later ? ' ' + later : '');
+}
+
+const LATER_PAID = 'a year’s own money ran short and money held for later years paid it';
+const LATER_TAIL = 'The test counts that year as paid; it leaves less for the later years.';
+/**
+ * (a gilt ladder tested on what is held) After the count, ONE sentence where a year's own money ran short and money held for later
+ * years paid it (FromHere.laterOf, `d.later`): of the futures that pay in full, how many, the first age and the most taken early
+ * in the middle one; where none that pays in full did, of those that fall short. '' when no future did. Said once, here, for
+ * every page that gives the count (countSentenceOf, oneFutureWords).
+ */
+export function laterWords(d) {
+  const L = d && d.later;
+  if (!L || !L.full || !L.short) return '';
+  const G = L.full.n > 0 ? L.full : L.short.n > 0 ? L.short : null;
+  if (!G) return '';
+  const pays = G === L.full;
+  const at = (one) => (one ? 'at age ' + G.firstAge + ', ' + poundsOf(G.peak) + ' at most' : 'first at age ' + G.firstAge + ', ' + poundsOf(G.peak) + ' at most in the middle one');
+  if (d.futures === 1) {
+    return pays ? 'At age ' + G.firstAge + ' ' + LATER_PAID + ', ' + poundsOf(G.peak) + ' at most. ' + LATER_TAIL
+      : 'From age ' + G.firstAge + ' ' + LATER_PAID + ', ' + poundsOf(G.peak) + ' at most, until a year nothing held could pay.';
+  }
+  // who: the group, said as the count says it ("that pay in full", "that fall short"; on a plan whose years before the pension
+  // opens are short, "that keep paying from your pension")
+  const F = G.of, k = G.n;
+  const what = pays ? (L.aside ? (F === 1 ? 'keeps paying from your pension' : 'keep paying from your pension') : (F === 1 ? 'pays in full' : 'pay in full')) : (F === 1 ? 'falls short' : 'fall short');
+  const whole = F === d.futures;
+  const lead = k === F
+    ? (F === 1 ? 'In the one that ' + what : whole ? (F === 2 ? 'In both' : 'In every one') : (F === 2 ? 'In both that ' : 'In all ' + n0(F) + ' that ') + what)
+    : 'In ' + n0(k) + ' of ' + (whole ? 'them' : 'the ' + n0(F) + ' that ' + what);
+  return pays ? lead + ', ' + LATER_PAID + ': ' + at(k === 1) + '. ' + LATER_TAIL
+    : lead + ', ' + LATER_PAID + ' until a year nothing held could pay: ' + at(k === 1) + '.';
 }
 
 /**
@@ -166,7 +214,7 @@ const section = (title, body) => '<div style="margin-top:14px;"><div class="sect
  * or not, never "1 futures" or a share of them.
  */
 function oneFutureHtml(d) {
-  const sentence = d.short ? 'From these figures the plan falls short at age ' + d.timing.ages.earliest + ', before ' + d.endAge + '.' : 'From these figures the plan pays in full for ' + allYearsWords(d.years) + ', to age ' + d.endAge + '.';
+  const sentence = 'From these figures ' + oneFutureWords(d);
   let h = '<p style="font-size:16px;margin:4px 0 6px;" data-fh-count="1"><strong>' + esc(sentence) + '</strong></p>';
   if (d.closedShort) h += '<p class="notice" style="margin:4px 0;" data-fh-closed-short="1">' + esc(closedShortWords(d)) + '</p>';
   { const hs = howShortWords(d); if (hs) h += '<p style="margin:0 0 6px;" data-fh-how-short="1">' + esc(hs) + '</p>'; }

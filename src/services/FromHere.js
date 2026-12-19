@@ -12,6 +12,9 @@
  *   fromHereOf(r, p, { meta })       everything the page says, as data
  *   howShortOf(r, p)                 (7.32.0) how short the futures that fall short are, from the run's own report
  *                                    (`r.futuresMc.shortBy`, `asked`): null when the run does not report it or none is short
+ *   laterOf(r, p)                    (a gilt ladder tested on what is held) the futures in which a year's own money ran short
+ *                                    and money held for later years paid it, from the run's own report (`r.futuresMc.laterBy`):
+ *                                    null when none did
  */
 import { trySettingsOf, closedOf } from '../answers/plan/lastsRun.js';
 import { POTS_TODAY, figureDayOf, runYearsOf } from './PlanFromToday.js';
@@ -140,8 +143,34 @@ export function fromHereOf(r, p, { meta = dataMeta() } = {}) {
     ...asideOf(r),
     // (7.35.0) said only when it counts the futures the count says fall short (those that bought it, on a way bought at the
     // stop): never a second number for "the futures that fall short"
-    howShort: t.short ? agreeingHowShort(howShortOf(r, p), bought ? bought.short : short) : null
+    howShort: t.short ? agreeingHowShort(howShortOf(r, p), bought ? bought.short : short) : null,
+    // where a year's own money ran short and money held for later years paid it: said once, after the count
+    later: laterOf(r, p)
   };
+}
+
+/**
+ * The money held for later years (a gilt ladder tested on what is held: strategies/stressTest.js laterReportOf), said of the
+ * futures the count says pay in full (`full`) and of those it says fall short (`short`), each { n: how many of them used it, of: how
+ * many there are, firstAge: the earliest age it was first used, peak: the most outstanding in the middle one of them, pounds }.
+ * On a plan whose years before the pension opens are short (no future pays in full), the futures the way's own test pays to the
+ * end once the pension has opened stand for those that pay in full (`aside`). Null when no future used it.
+ */
+export function laterOf(r, p) {
+  const f = r && r.futuresMc;
+  const by = f && Array.isArray(f.laterBy) ? f.laterBy : null;
+  if (!by || !by.some(Boolean)) return null;
+  const startAge = num(p && p.startAge);
+  const after = Array.isArray(f.afterOpen) ? f.afterOpen : null;
+  const counted = after || failureYearsOf(r, runYearsOf(Math.round(num(p && p.durationYears))));
+  const groupOf = (pays) => {
+    const all = counted.map((y, i) => i).filter((i) => (counted[i] == null) === pays);
+    const used = all.filter((i) => by[i]);
+    if (!used.length) return { n: 0, of: all.length };
+    const peaks = used.map((i) => num(by[i].peak)).sort((a, b) => a - b);
+    return { n: used.length, of: all.length, firstAge: startAge + Math.min(...used.map((i) => num(by[i].y))), peak: peaks[Math.floor((peaks.length - 1) / 2)] };
+  };
+  return { full: groupOf(true), short: groupOf(false), ...(after ? { aside: true } : {}) };
 }
 
 /** How short, kept only when its futures are the count's (`n`): the futures short in some years and those that stay short. */

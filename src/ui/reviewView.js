@@ -10,7 +10,7 @@
  *   levelWords(lv, rv)        the words of one level of sureness
  */
 import { inShortOf, monthWords, dayWords, monthsAt, LEVELS, testWordsOf, saverSentenceOf, roundMoney, paysRecordWords, closedNowWords } from '../services/Review.js';
-import { countSentenceOf, yearsPaidWords, allYearsWords, closedShortWords, shortTimingWords, cannotRowWords, howShortWords } from './fromHereView.js';
+import { countSentenceOf, yearsPaidWords, closedShortWords, shortTimingWords, cannotRowWords, howShortWords, oneFutureWords } from './fromHereView.js';
 import { pctText, CHANCE_BARS, chancePct, leftText } from '../services/OneAnswer.js';
 import { barChartSvg, lineChartSvg, linesChartSvg } from './lineChart.js';
 import { incomeLayersSvg } from './incomeLayersGraphic.js';
@@ -19,6 +19,7 @@ import { mixText } from './wayChangeView.js';
 import { potsFromWords } from '../reading/potsFrom.js';
 import { OWN_PRESETS, OWN_PRESETS_AS_OF } from '../services/OwnHolding.js';
 import { OTHER_AS } from '../services/HeldForTest.js';
+import { ASSUMES } from '../services/AsHeldInput.js';
 import { factWhereHtml, comingFactLink, shortFactLink, timelineFactLink } from './factReviewView.js';
 import { levelBuysOf } from '../services/TakingNow.js';
 import { takeCountWords } from '../reading/takeFromPension.js';
@@ -395,6 +396,7 @@ export function heldCountedLines(T, today = null) {
   if (as.has('bondsHoldValue')) out.push({ k: 'bondsHoldValue', text: 'Bonds outside the ladder keep their value against prices.' });
   if (as.has('sharesOnShareSeries')) out.push({ k: 'sharesOnShareSeries', text: 'Shares follow the same futures as the rest of the test, after charges.' });
   if (as.has('drawnMonthly')) { const w = orderWords(T, T.outside); if (w) out.push({ k: 'drawnMonthly', text: w }); }
+  if (as.has('laterYearsPay')) out.push({ k: 'laterYearsPay', text: ASSUMES.laterYearsPay });
   // (holdings as held) where the list says how each holding is counted, that is said above and the one choice is not offered
   if (as.has('ownByFigures') && !said.has('countedAsSaid')) out.push({ k: 'otherAs', text: 'Other holdings are counted ' + (T.otherAs === 'veryVolatile' ? 'as ' : '') + (OTHER_AS_WORDS[T.otherAs] || OTHER_AS_WORDS.gold) + '.' });
   if (said.has('rotationAsWay')) out.push({ k: 'rotationAsWay', text: 'Your plan’s rotation rule is applied to the gilts you hold.' });
@@ -598,10 +600,12 @@ export function takeCountedLines(T) {
     if (as.has('lumpInDrawYearsAsCash')) out.push({ k: 'lumpInDrawYearsAsCash', text: 'A lump sum you expect in a year your amount covers is counted as cash you hold from that year.' });
     if (more.includes('rungSurplusToCash')) out.push({ k: 'rungSurplusToCash', text: 'A year your gilts pay more than you take puts the rest in cash.' });
     if (more.includes('drawnMonthly')) { const w = orderWords(T, T.outside); if (w) out.push({ k: 'drawnMonthly', text: w }); }
+    if (more.includes('laterYearsPay')) out.push({ k: 'laterYearsPay', text: ASSUMES.laterYearsPay });
   }
   if (Fa) {
     const more = extra(Fa.assumes);
     if (more.includes('sharesOnShareSeries')) out.push({ k: 'sharesOnShareSeries', text: 'Shares follow the same futures as the rest of the test, after charges.' });
+    if (more.includes('laterYearsPay')) out.push({ k: 'laterYearsPay', text: ASSUMES.laterYearsPay });
     out.push({ k: 'saleOnFall', text: 'The sale after a fall is a try: it is counted with the rule you chose, and what is sold is never bought back.' });
   }
   return out;
@@ -765,7 +769,7 @@ export const changeText = (rv, c, base) => {
 export function lastsSentenceOf(rv) {
   const d = rv.lasts;
   const from = rv.onHeld ? 'On what you hold today' : 'From today\'s figures';   // (7.32.0) the test on what is held says so
-  if (oneFuture(rv)) return d.short ? from + ' the plan falls short at age ' + d.timing.ages.earliest + ', before ' + d.endAge + '.' : from + ' the plan pays in full for ' + allYearsWords(d.years) + ', to age ' + d.endAge + '.';
+  if (oneFuture(rv)) return from + ' ' + oneFutureWords(d);
   return from + ', to age ' + d.endAge + ': ' + countSentenceOf(d).replace(/^Of/, 'of');
 }
 
@@ -811,7 +815,7 @@ function lastsSection(rv) {
   // the drawing years on their own: said as what they are, from the pots the run itself starts from (the run's own plan)
   const atStop = S0 && S0.total > 0 ? (S0.lives ? 'with your pots carried to ' + d.startAge + ' as the plan projects (a middle of ' + rounded(S0.total) + ' in today\'s money)' : 'if your pots reach ' + d.startAge + ' as the plan projects (' + rounded(S0.total) + ' in today\'s money)') : null;
   const sentence = saving
-    ? (one ? T.row + (atStop ? ', ' + atStop : '') + ': ' + (d.short ? 'the plan falls short at age ' + d.timing.ages.earliest + ', before ' + d.endAge + '.' : 'the plan pays in full for ' + allYearsWords(d.years) + ', to age ' + d.endAge + '.')
+    ? (one ? T.row + (atStop ? ', ' + atStop : '') + ': ' + oneFutureWords(d)
       : T.row + (atStop ? ', ' + atStop : ', from ' + d.startAge + ' to ' + d.endAge) + ': ' + countSentenceOf(d).replace(/^Of/, 'of'))
     : lastsSentenceOf(rv);
   h += st ? '<p data-rv-lasts="1"><strong>' + esc(sentence) + '</strong></p>' : lead(sentence, ' data-rv-lasts="1"');

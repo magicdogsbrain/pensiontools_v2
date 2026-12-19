@@ -39,6 +39,7 @@ import { testTodayOf } from '../src/reading/testToday.js';
 import { enginePlanOf } from '../src/reading/gather.js';
 import { yearTablesOf, yearTablesText } from '../src/reading/yearTable.js';
 import { withOneBirthdayMoves, onePerPlan, SP_WORDS_PLANS } from './helpers/oneBirthdayMoves.js';
+import { withLaterYearsMoves } from './helpers/laterYearsMoves.js';
 
 // a plan locked inside this test is stamped with today's engine version and app version, which its pages say: read as the
 // base's (engine 6.49.0, app 7.43.0)
@@ -142,7 +143,7 @@ const AGE_READINGS = (keys) => Object.fromEntries(keys.map((k) => [k, AGE]));
  *    tests/ageEverywhere.identity.slow.test.js). Words only: no count, table or other reading moves with it.
  */
 const NOTHING_FROM_PENSION = '(7.45.0) a year the pots pay nothing of has its income line';
-export const MOVES = withOneBirthdayMoves(Object.freeze({
+const MOVES_BEFORE_LATER_YEARS = withOneBirthdayMoves(Object.freeze({
   'alex from the stop, locked': { table: TABLE },
   'alex from the stop, a large ISA, Pots & Valves': { table: TABLE, months: NOTHING_FROM_PENSION },
   'alex from the stop, an ISA that pays every closed year, Pots & Valves': { table: TABLE, months: NOTHING_FROM_PENSION },
@@ -158,6 +159,11 @@ export const MOVES = withOneBirthdayMoves(Object.freeze({
   'pat past her plan’s last tax year': AGE_READINGS(['review', 'stress', 'lead', 'fromHere']),
   'robin, the State Pension date put right after the age was saved': AGE_READINGS(['review', 'stress', 'opening', 'lead', 'fromHere', 'table'])
 }), onePerPlan(SP_WORDS_PLANS, ['review']));
+
+// (later years: tests/helpers/laterYearsMoves.js) Pat with the list and Kim on what they hold: a year their own money cannot pay is
+// paid from the ladder years held for later, and a sold year's surplus is counted once after a sale; read exactly in
+// tests/laterYearsMoney.identity.slow.test.js
+export const MOVES = withLaterYearsMoves(MOVES_BEFORE_LATER_YEARS, ['kim', 'kim, what she takes kept']);
 
 if (process.env.UPDATE_TABLE_CARDS_AGE_BEFORE === '1' || process.env.TABLE_CARDS_AGE_RAW) {
   describe('writing the readings of this tree', () => {

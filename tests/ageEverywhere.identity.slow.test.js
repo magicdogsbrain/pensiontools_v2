@@ -48,6 +48,7 @@ import { householdIncomeTimeline } from '../src/services/HouseholdService.js';
 import { householdDrawSplit } from '../src/services/HouseholdDraw.js';
 import { lifeTimelineOf } from '../src/services/LifeTimeline.js';
 import { withOneBirthdayMoves, onePerPlan, SP_WORDS_PLANS, SAVER_PLANS } from './helpers/oneBirthdayMoves.js';
+import { withLaterYearsMoves } from './helpers/laterYearsMoves.js';
 
 // a plan locked inside this test is stamped with today's engine version and app version, which its pages say: read as the
 // base's (engine 6.50.0, app 7.44.0), in every form the document prints them
@@ -194,7 +195,7 @@ const MONTHS = { months: '(4) a year the pots pay nothing of has its income line
 const STEP_KEYS = STEPS.map((x) => 'step ' + (x || 'home'));
 const AGE = '(1) the settings as read carry the worked-out age: what read the saved copy reads the age every test counts from';
 const ageMoves = (extra = []) => Object.fromEntries([...STEP_KEYS, 'life', 'lifeOwn', ...extra].map((k) => [k, AGE]));
-export const MOVES = withOneBirthdayMoves(Object.freeze({
+const MOVES_BEFORE_LATER_YEARS = withOneBirthdayMoves(Object.freeze({
   'pat without the list': ageMoves(),
   'pat with the list': ageMoves(),
   'kim locked again in December': ageMoves(),
@@ -215,6 +216,11 @@ export const MOVES = withOneBirthdayMoves(Object.freeze({
   'alex from the stop, an ISA that pays every closed year, Pots & Valves': MONTHS,
   'alex from the stop, a taxable account and an ISA, Pots & Valves': MONTHS
 }), { ...onePerPlan(SP_WORDS_PLANS, ['review']), ...onePerPlan(SP_WORDS_PLANS.filter((n) => !/^(pat|robin|sam) /.test(n)), ['review', 'life', 'lifeOwn', 'step income']), ...onePerPlan(SAVER_PLANS, ['review', 'life', 'lifeOwn', 'step income', 'step home', 'step lasts', 'step saving']) });
+
+// (later years: tests/helpers/laterYearsMoves.js) Pat with the list and Kim on what they hold: a year their own money cannot pay is
+// paid from the ladder years held for later, and a sold year's surplus is counted once after a sale; read exactly in
+// tests/laterYearsMoney.identity.slow.test.js
+export const MOVES = withLaterYearsMoves(MOVES_BEFORE_LATER_YEARS, ['pat with the list', 'kim', 'kim, what she takes kept']);
 
 if (process.env.UPDATE_AGE_EVERYWHERE_BEFORE === '1' || process.env.AGE_EVERYWHERE_RAW) {
   describe('writing the readings of this tree', () => {

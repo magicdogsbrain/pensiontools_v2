@@ -26,6 +26,7 @@ import { joTakePlan, JO_TAKE_NOW } from './helpers/joTake.js';
 import { samPlan } from './helpers/samRelock.js';
 import { PAT_SHORT_GILT_MOVES, KIM_SHORT_GILT_MOVES, withShortGilt } from './helpers/shortGiltMoves.js';
 import { withOneBirthdayMoves, onePerPlan, SP_WORDS_PLANS } from './helpers/oneBirthdayMoves.js';
+import { withLaterYearsMoves } from './helpers/laterYearsMoves.js';
 
 // a plan locked inside this test is stamped with today's engine version, which its Review says ("Plan locked … (engine …)"): the
 // digests were written under 6.47.0, so that stamp is read as it was then (a release's bump is not a change to a reading)
@@ -77,7 +78,7 @@ const digestsOf = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k
 const UNLOCKED_LATER = 'the plan’s figures are said at April 2026 prices, and this year’s sums in its "What you can take out" rows are no longer raised by the 4% assumed for 2025/26, which the test today never counted';
 // Sam, locked again in 2029/30: the step was typed in 2029/30's prices; the Review raised it again from 2026/27 (× 1.10313)
 const RELOCKED = 'this tax year’s sums are the step raised from 2029/30, the tax year it was locked again in, not from the plan’s first (2026/27): £28,620 for 2030/31, £29,765 for 2031/32 (they were £31,572 and £32,834), the year as set up with them';
-export const MOVES = withOneBirthdayMoves(withRunAgeMoves(Object.freeze({
+const MOVES_BEFORE_LATER_YEARS = withOneBirthdayMoves(withRunAgeMoves(Object.freeze({
   'corpus 18-moved-to-new-plan-next.json': { review: UNLOCKED_LATER },
   'stored successor.json': { review: UNLOCKED_LATER },
   'sam locked again four years in, 2030-03-20': { review: 'the plan now says £27,000 for 2029/30, the step as typed (it said £29,785, the step raised again from 2026/27)' },
@@ -91,6 +92,11 @@ export const MOVES = withOneBirthdayMoves(withRunAgeMoves(Object.freeze({
   // (the note list, A) tests/helpers/shortGiltMoves.js
   'kim, what she takes kept': KIM_SHORT_GILT_MOVES
 }), {"pat without the list": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "pat with the list": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "sam locked once, 2028-04-25": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "sam locked once, 2031-04-25": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "sam locked again in its first tax year, 2027-04-25": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "sam locked again in its first tax year, 2029-04-25": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "sam locked again four years in, 2030-03-20": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "sam locked again four years in, 2030-04-25": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "sam locked again four years in, 2031-04-25": ["review", "stress", "opening", "lead", "fromHere", "ladder"], "sam pots-and-valves locked again four years in, 2030-04-25": ["review", "stress", "opening", "lead", "fromHere"]}), onePerPlan(SP_WORDS_PLANS, ['review']));
+
+// (later years: tests/helpers/laterYearsMoves.js) Pat with the list and Kim on what they hold: a year their own money cannot pay is
+// paid from the ladder years held for later, and a sold year's surplus is counted once after a sale; read exactly in
+// tests/laterYearsMoney.identity.slow.test.js
+export const MOVES = withLaterYearsMoves(MOVES_BEFORE_LATER_YEARS, ['kim', 'kim, what she takes kept']);
 
 if (process.env.UPDATE_RELOCK_STEPS_BEFORE === '1' || process.env.RELOCK_STEPS_RAW) {
   // the digests of this tree; with RELOCK_STEPS_RAW (a file outside the repository), the readings themselves, to read what moved

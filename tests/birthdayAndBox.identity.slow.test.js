@@ -55,6 +55,7 @@ import { ladderMonthContextOf } from '../src/reading/planMonth.js';
 import { stressTestStrategy } from '../src/strategies/stressTest.js';
 import { samBornPlan, SAM_BORN_OPEN } from './helpers/samBirthday.js';
 import { joLadderPlan, JO_LADDER_BEFORE, JO_LADDER_AFTER } from './helpers/joLadderOpens.js';
+import { withLaterYearsMoves } from './helpers/laterYearsMoves.js';
 
 // a plan locked inside this test is stamped with today's engine version and app version, which its pages say: read as the
 // base's (engine 6.51.0, app 7.45.0), in every form the document prints them
@@ -297,7 +298,7 @@ const BOX_MOVED = [
   'sam, born in a year the timetable moves the State Pension age by months'
 ];
 const withBox = (moves) => Object.freeze(Object.fromEntries([...new Set([...Object.keys(moves), ...BOX_MOVED])].map((k) => [k, BOX_MOVED.includes(k) ? { ...(moves[k] || {}), box: BOX } : moves[k]])));
-export const MOVES = withBox({
+const MOVES_BEFORE_LATER_YEARS = withBox({
   'jo on a gilt ladder, June of the tax year the pension opens in October': OPENS,
   'corpus 02-pnv-draft.json': SP_WORDS,
   'corpus 03-gilt-ladder-locked.json': SP_WORDS,
@@ -341,6 +342,11 @@ export const MOVES = withBox({
   'robin and lee, robin’s plan': SP_WORDS,
   'sam, born in a year the timetable moves the State Pension age by months': BORN,
 });
+
+// (later years: tests/helpers/laterYearsMoves.js) Pat with the list and Kim on what they hold: a year their own money cannot pay is
+// paid from the ladder years held for later, and a sold year's surplus is counted once after a sale; read exactly in
+// tests/laterYearsMoney.identity.slow.test.js
+export const MOVES = withLaterYearsMoves(MOVES_BEFORE_LATER_YEARS, ['pat with the list', 'kim', 'kim, what she takes kept']);
 
 if (process.env.UPDATE_BIRTHDAY_AND_BOX_BEFORE === '1' || process.env.BIRTHDAY_AND_BOX_RAW) {
   describe('writing the readings of this tree', () => {

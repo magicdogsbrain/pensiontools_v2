@@ -17,6 +17,8 @@ import { planOfRecordFor, PLAN_OF_RECORD_CPI } from './PlanCommit.js';
 import { forgetLockedPosition, getStressSettingsAsync, saveStressSettings } from '../storage/StressRepository.js';
 import { TYPED_POT_KEYS } from './HeldToday.js';
 import { planNeedOf } from './PlanNeed.js';
+import { enginePlanOf } from '../reading/gather.js';
+import { closedPaidOf } from '../reading/yearTable.js';
 import { taxKeyYear } from '../utils/DateUtils.js';
 import { simulationConfigFromSettings } from './SimulationConfig.js';
 import { partYearOf } from './PaidYear.js';
@@ -36,7 +38,18 @@ export async function buildPlanOfRecord(settings) {
   const s = settings || await getDecisionSettingsAsync();
   // the plan's Stress settings hold the person's age: the years the pension is closed draw nothing on the record (7.4.1)
   let stress = null; try { stress = await getStressSettingsAsync(); } catch { stress = null; }
-  return planOfRecordFor(s, new Date(), { stress, ...recordPartYear(stress) });   // its first year for the months it has (below)
+  const now = new Date();
+  return planOfRecordFor(s, now, { stress, ...recordPartYear(stress, now), closedPaid: recordClosedPaid(stress, now) });   // its first year for the months it has (below)
+}
+
+/**
+ * (7.45.0) The years before the pension opens as the one count pays them, for the record (PlanCommit.planOfRecordFor
+ * `closedPaid`): reading/yearTable.js closedPaidOf, the year table's one reader, on the one test's plan built from the plan's
+ * Stress settings (reading/gather.js enginePlanOf), as the lock from the Stress tester hands it from its run. Null without them.
+ */
+export function recordClosedPaid(stress, now = new Date()) {
+  if (!stress || typeof stress !== 'object') return null;
+  try { return closedPaidOf(enginePlanOf({ settings: stress, now: now.toISOString() })); } catch { return null; }
 }
 
 /**

@@ -30,6 +30,7 @@ import { isLockedSettings } from '../../services/LockedPlanGuard.js';
 import { isClosedPlan } from '../../services/PlanClosed.js';
 import { seedDecisionFromStress, planOfRecordFor, unlockPatchesOf, lockFitOf } from '../../services/PlanCommit.js';
 import { partYearOf } from '../../services/PaidYear.js';
+import { closedPaidOf } from '../../reading/yearTable.js';
 import { workStoppedOf, decisionAnchorYear, stepsPricesYearToWrite } from '../../services/PlanTiming.js';
 import { seedSettingsOf } from '../../services/HeldToday.js';
 import { DECISION_SEED_KEYS, LOCK_WRITES, UNLOCK_WRITES, DOCUMENT_WRITES, BOOKKEEPING_WRITES, LATER_DRAFT_WRITES, LOCK_AS_READ_WRITES, LOCK_POTS_KEYS } from './schema.js';
@@ -132,7 +133,7 @@ export function lockPatch(plan, { now, run, entries = [] }) {
   }
   // 3. the plan of record, when the plan has none (PlanLock.lockPlanIfNeeded), from the settings as seeded — before the flags, as the planner reads them
   if (!(plan.decisionTool && plan.decisionTool.planOfRecord)) {
-    patch['decisionTool.planOfRecord'] = planOfRecordFor({ ...ds, ...seeded }, now, { stress: ss, ...partYearOf(run.p, { fromToday: true }) });   // year 0 for the months it has (the run's)
+    patch['decisionTool.planOfRecord'] = planOfRecordFor({ ...ds, ...seeded }, now, { stress: ss, ...partYearOf(run.p, { fromToday: true }), closedPaid: closedPaidOf(run.p) });   // year 0 for the months it has (the run's); (7.45.0) the years before the pension opens as the count pays them (the year table's one reader)
     previous['decisionTool.planOfRecord'] = copy(plan.decisionTool && plan.decisionTool.planOfRecord);
   }
   // 4. the plan document (its journey is the plan's as it stands: the planner reads it before the stage moves)

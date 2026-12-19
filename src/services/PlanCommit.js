@@ -342,10 +342,15 @@ export const PLAN_OF_RECORD_CPI = 0.04;   // decision-side assumed CPI: slightly
  * partYearOf of the one test's plan, from today: { year: 0, months, spFirstYearRatio }) makes the record's first row those
  * months' draw and tax, with `months`, so plan vs actual reads a month of it as the month's own page asks. Without it every
  * row is a whole year, as before.
- * @param {{ stress?: object, partYear?: object }} [opts]   the plan's Stress settings, for the years its pension is closed;
- *   the run's part first year
+ * (7.45.0) The years before the pension opens as the one count pays them (`closedPaid`: reading/yearTable.js closedPaidOf of the
+ * one test's plan, the same reader the year table reads): from the run's first year, each closed year is paid what the count
+ * pays it from the money outside the pension, held at its value in today's money, so the rows a NEW lock keeps for those years
+ * are the count's, as the Stress tester's year table shows them. Without it (no test's plan to hand), the record's own older
+ * reading of those years, as before. A plan already locked keeps the rows it was locked with: this runs only at a lock.
+ * @param {{ stress?: object, partYear?: object, closedPaid?: object }} [opts]   the plan's Stress settings, for the years its
+ *   pension is closed; the run's part first year; the count's closed years
  */
-export function planOfRecordFor(s, now, { stress = null, partYear = null } = {}) {
+export function planOfRecordFor(s, now, { stress = null, partYear = null, closedPaid = null } = {}) {
   const assumedCpi = PLAN_OF_RECORD_CPI;
   const lived = +s.firstTaxYear > 0 ? Math.max(0, planYearOf(now, +s.firstTaxYear)) : 0;
   const run = settingsAsSeenFromToday(spDayOfRecord(s, stress, now), lived);
@@ -355,6 +360,8 @@ export function planOfRecordFor(s, now, { stress = null, partYear = null } = {})
   const closedLock = closedMonths > 0 ? { closedMonths } : null;
   const schedOf = (y) => (1 - closedMonthsIn(closedLock, y) / 12) * (Array.isArray(s.targetSchedule) && s.targetSchedule.length ? (+s.targetSchedule[Math.min(y, s.targetSchedule.length - 1)] || 0) : (+s.baseSalary || 0));
   const livedRows = Array.from({ length: lived }, (_, y) => ({ year: y, lived: true, sippDraw: Math.round(schedOf(y)) }));
+  // the count's closed years (closedPaid), its `from` a plan year: the schedule below starts at the years lived
+  const cp = closedPaid && Array.isArray(closedPaid.spent) ? { ...closedPaid, from: Math.max(0, Math.round(+closedPaid.from || 0) - lived) } : null;
   return {
     savedAt: now.toISOString(),
     engineVersion: ENGINE_VERSION,
@@ -366,7 +373,7 @@ export function planOfRecordFor(s, now, { stress = null, partYear = null } = {})
     // No fund and platform charges on the yardstick (6.19.0, D6): it is built from the Decision settings, frozen at lock,
     // and "plan vs actual" reads it as it was — so 0 explicitly, whatever the settings carry.
     // the run's first year for the months it has (partYear, above): its row says how many (`months`)
-    drawdown: [...livedRows, ...generateDrawdownSchedule({ ...run, taxMode: s.taxMode || 'frozen', pa: s.pa || 12570, brl: s.brl || 50270, hrl: s.hrl || 125140 }, run.duration || 35, assumedCpi, undefined, { chargesPct: 0, ...(closedMonths > 12 * lived ? { closedMonths: closedMonths - 12 * lived } : {}), ...(partYear ? { partYear } : {}) })
+    drawdown: [...livedRows, ...generateDrawdownSchedule({ ...run, taxMode: s.taxMode || 'frozen', pa: s.pa || 12570, brl: s.brl || 50270, hrl: s.hrl || 125140 }, run.duration || 35, assumedCpi, undefined, { chargesPct: 0, ...(closedMonths > 12 * lived ? { closedMonths: closedMonths - 12 * lived } : {}), ...(partYear ? { partYear } : {}), ...(cp ? { closedPaid: cp } : {}) })
       .map((r) => ({ year: r.year + lived, ...(r.months ? { months: r.months } : {}), sippDraw: Math.round(r.sippDraw), tax: Math.round(r.tax), isaDraw: Math.round(r.isaDraw), isaBalance: Math.round(r.isaBalance), spendable: Math.round(r.spendable) }))],
     // The pots' floors start from the pots the settings hold, which are those of the plan year the plan was locked in: the
     // years lived before it carry no floor (their pots were never entered), as the Decision tool reads them (legacyDecision

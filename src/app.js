@@ -254,15 +254,8 @@ export function saveCurrentDecision() {
 // "will it last" figure is the one stress test every strategy runs (strategies/stressTest.js stressTestStrategy),
 // read through services/OneAnswer.js.
 
-/**
- * Generates a drawdown schedule projection
- * @param {number} years - Years to project
- * @returns {Promise<Array>} Drawdown schedule
- */
-export async function getDrawdownProjection(years = 35) {
-  const settings = await getStressSettingsAsync();
-  return generateDrawdownSchedule(settings, years);
-}
+// (7.45.0) getDrawdownProjection is gone: nothing read it, and it ran the year-by-year schedule on its own, without the years
+// before a pension opens as the count pays them; every year table is src/reading/yearTable.js yearTablesOf
 
 /**
  * Generates a glidepath schedule projection

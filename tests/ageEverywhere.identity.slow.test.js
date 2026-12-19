@@ -9,7 +9,8 @@
  * page, This period, does it last, the pots, About, the income, the spending, the check-in, what is held, the budget, the way)
  * and, for a plan with a partner, the Household tab's year rows and its split (HouseholdService.householdIncomeTimeline,
  * HouseholdDraw.householdDrawSplit, on both plans' settings as read), and the life line (LifeTimeline.lifeTimelineOf on the settings
- * as read, and on the plan's own when none are handed in). tests/fixtures/ageEverywhere-before.json holds what the
+ * as read, and on the plan's own when none are handed in), and the year figures the plan keeps from its lock (the plan of record's
+ * rows: as stored, or as a lock made in this file writes them). tests/fixtures/ageEverywhere-before.json holds what the
  * code before this change gave (9de99fb5, 7.44.0), as a digest of each reading (written by this file with
  * UPDATE_AGE_EVERYWHERE_BEFORE=1 on a `git archive` copy of that tree). Only what is named moves (MOVES). Every person and figure
  * is made up.
@@ -102,7 +103,8 @@ async function readingsOf(plan, now, partner = null) {
   const r = await readingsNow(plan, now);
   return stamp({ ...r, document: plan.planDocument ? safe(() => textOf(planDocumentHtml(plan.planDocument, {}))) : null, months: monthsOf(plan, now), table: tableOf(plan, now),
     ...stepsOf(plan, partner, now), household: householdOf(plan, partner, now),
-    life: safe(() => plain(lifeTimelineOf(plan, { now, settings: effectiveStressSettings(plan, { now }) }))), lifeOwn: safe(() => plain(lifeTimelineOf(plan, { now }))) });
+    life: safe(() => plain(lifeTimelineOf(plan, { now, settings: effectiveStressSettings(plan, { now }) }))), lifeOwn: safe(() => plain(lifeTimelineOf(plan, { now }))),
+    record: plain(plan.decisionTool && plan.decisionTool.planOfRecord ? plan.decisionTool.planOfRecord.drawdown : null) });
 }
 const alexWith = ({ isa, taxable = 0 }) => { const d = alexStopDraft({ isa }); d.stressTool.settings.taxableStart = taxable; return asReadOn(d, ALEX_STOP_OPEN); };
 
@@ -174,6 +176,12 @@ const digestsOf = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k
  *    67: 10 January 2034, the birthday the plan knows), the first income step from 61; the split's fingerprint with them (a
  *    "Keep things as they are" kept for this couple is asked again once). No pound moves.
  */
+/**
+ *  - (record) (3) a lock made in this file keeps the count's rows for the years before the pension opens (yearTable.js
+ *    closedPaidOf, the year table's reader): Alex from the stop, locked on 14 September 2026, keeps 2027/28 £21,251 from his ISA
+ *    with £36,596 at its start (was £21,151 and £36,244), and 2028/29 £15,959 (was £15,546). No other plan's kept rows move.
+ */
+const RECORD = '(3) a new lock keeps the count’s rows for the years before the pension opens';
 const STEP_KEYS = STEPS.map((x) => 'step ' + (x || 'home'));
 const AGE = '(1) the settings as read carry the worked-out age: what read the saved copy reads the age every test counts from';
 const ageMoves = (extra = []) => Object.fromEntries([...STEP_KEYS, 'life', 'lifeOwn', ...extra].map((k) => [k, AGE]));
@@ -187,7 +195,8 @@ export const MOVES = Object.freeze({
   'sam locked once, 2028-04-25': ageMoves(),
   'sam locked again, 2031-04-25': ageMoves(),
   'robin and lee, robin’s plan': ageMoves(['household']),
-  'robin and lee, lee’s plan': { household: AGE }
+  'robin and lee, lee’s plan': { household: AGE },
+  'alex from the stop, locked': { record: RECORD }
 });
 
 if (process.env.UPDATE_AGE_EVERYWHERE_BEFORE === '1' || process.env.AGE_EVERYWHERE_RAW) {

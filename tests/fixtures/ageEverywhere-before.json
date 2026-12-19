@@ -26,7 +26,8 @@
   "step way": "bb1601bc8e34b9a9",
   "household": "74234e98afe7498f",
   "life": "17435de344f07a34",
-  "lifeOwn": "17435de344f07a34"
+  "lifeOwn": "17435de344f07a34",
+  "record": "74234e98afe7498f"
  },
  "corpus 02-pnv-draft.json": {
   "review": "05a9b7ad1168c688",
@@ -55,7 +56,8 @@
   "step way": "cf505ace8885d3f0",
   "household": "74234e98afe7498f",
   "life": "922524af2556a8fd",
-  "lifeOwn": "922524af2556a8fd"
+  "lifeOwn": "922524af2556a8fd",
+  "record": "74234e98afe7498f"
  },
  "corpus 03-gilt-ladder-locked.json": {
   "review": "8983c680dfa71bb7",
@@ -84,7 +86,8 @@
   "step way": "bd52ced628099b98",
   "household": "74234e98afe7498f",
   "life": "b3316603252b6f57",
-  "lifeOwn": "6aa58c0676ce9eb3"
+  "lifeOwn": "6aa58c0676ce9eb3",
+  "record": "656985647ba73ad2"
  },
  "corpus 04-buckets-running.json": {
   "review": "c9ecb35cc3dcd69e",
@@ -113,7 +116,8 @@
   "step way": "b84ac733d0f4b68d",
   "household": "74234e98afe7498f",
   "life": "876d516a95539ad4",
-  "lifeOwn": "876d516a95539ad4"
+  "lifeOwn": "876d516a95539ad4",
+  "record": "66f9906f85003669"
  },
  "corpus 05-saver-committed.json": {
   "review": "256f2475d3d9fecc",
@@ -142,7 +146,8 @@
   "step way": "c1f6da3e34052d97",
   "household": "74234e98afe7498f",
   "life": "23531cdfaf581aec",
-  "lifeOwn": "23531cdfaf581aec"
+  "lifeOwn": "23531cdfaf581aec",
+  "record": "83a4b0bd2b3d735b"
  },
  "corpus 06-pre-6.4-no-timing.json": {
   "review": "5aa512ae28b556dc",
@@ -171,7 +176,8 @@
   "step way": "fd3c7c51365517ed",
   "household": "74234e98afe7498f",
   "life": "17435de344f07a34",
-  "lifeOwn": "17435de344f07a34"
+  "lifeOwn": "17435de344f07a34",
+  "record": "c40ba6973a9e4021"
  },
  "corpus 07-pre-6.13-flat-params.json": {
   "review": "ac98c2b5ee48cbd5",
@@ -200,7 +206,8 @@
   "step way": "b6373792e238ac1a",
   "household": "74234e98afe7498f",
   "life": "c38913b45992db21",
-  "lifeOwn": "d04157064f6cf278"
+  "lifeOwn": "d04157064f6cf278",
+  "record": "74234e98afe7498f"
  },
  "corpus 08-dotted-keys.json": {
   "review": "edfe666516bc554d",
@@ -229,7 +236,8 @@
   "step way": "c7788ecfee7d6d05",
   "household": "74234e98afe7498f",
   "life": "17435de344f07a34",
-  "lifeOwn": "17435de344f07a34"
+  "lifeOwn": "17435de344f07a34",
+  "record": "74234e98afe7498f"
  },
  "corpus 09-couple-a.json": {
   "review": "7800d1edfc56e670",
@@ -258,7 +266,8 @@
   "step way": "3190d0328811ed8e",
   "household": "2dac1ce942d69582",
   "life": "04c0b31e7c3d24ff",
-  "lifeOwn": "04c0b31e7c3d24ff"
+  "lifeOwn": "04c0b31e7c3d24ff",
+  "record": "74234e98afe7498f"
  },
  "corpus 10-couple-b.json": {
   "review": "98c5f7e58a6612a4",
@@ -287,7 +296,8 @@
   "step way": "b4ffd8049481ab3b",
   "household": "7d32e0062b988646",
   "life": "246fcf46f377fc1d",
-  "lifeOwn": "91381a07042a8cf9"
+  "lifeOwn": "91381a07042a8cf9",
+  "record": "74234e98afe7498f"
  },
  "corpus 11-guest-demo.json": {
   "review": "2a1199a61e51b977",
@@ -316,7 +326,8 @@
   "step way": "d66461787429c6a4",
   "household": "74234e98afe7498f",
   "life": "7ecc0a9801d77c09",
-  "lifeOwn": "e923765bbfbab51b"
+  "lifeOwn": "e923765bbfbab51b",
+  "record": "74234e98afe7498f"
  },
  "corpus 12-lumpy-db-gia.json": {
   "review": "a84eea167ffbb944",
@@ -345,7 +356,8 @@
   "step way": "6109421f11c622e3",
   "household": "74234e98afe7498f",
   "life": "90ab1d512297e9b0",
-  "lifeOwn": "c8148d9b7cd9e7ac"
+  "lifeOwn": "c8148d9b7cd9e7ac",
+  "record": "74234e98afe7498f"
  },
  "corpus 13-stopped-drawing-since.json": {
   "review": "182944481f388d78",
@@ -374,7 +386,8 @@
   "step way": "caab2735e5398dd6",
   "household": "74234e98afe7498f",
   "life": "70cc551b6b3625d1",
-  "lifeOwn": "8ef7615b64a0664b"
+  "lifeOwn": "8ef7615b64a0664b",
+  "record": "daaffaa30633aa4a"
  },
  "corpus 18-moved-to-new-plan-next.json": {
   "review": "2b77044bc49db640",
@@ -403,7 +416,8 @@
   "step way": "ae1d69a2d29fb351",
   "household": "74234e98afe7498f",
   "life": "176b36bcd4bf388e",
-  "lifeOwn": "f92b938607ea3aec"
+  "lifeOwn": "f92b938607ea3aec",
+  "record": "74234e98afe7498f"
  },
  "corpus 18-moved-to-new-plan.json": {
   "review": "6801cf5f44e6e79b",
@@ -432,7 +446,8 @@
   "step way": "7ebd62b22b03d774",
   "household": "74234e98afe7498f",
   "life": "9fa9c5a1df32cf60",
-  "lifeOwn": "11a18d5a47ea9629"
+  "lifeOwn": "11a18d5a47ea9629",
+  "record": "73b3e06345b2ba3e"
  },
  "corpus 19-back-to-work-saving.json": {
   "review": "0b8a2634ac13336a",
@@ -461,7 +476,8 @@
   "step way": "796d42546e30d300",
   "household": "74234e98afe7498f",
   "life": "475624d72f1966bb",
-  "lifeOwn": "3941de962d1f11ad"
+  "lifeOwn": "3941de962d1f11ad",
+  "record": "74234e98afe7498f"
  },
  "corpus 19-back-to-work.json": {
   "review": "263fee4f4fd48458",
@@ -490,7 +506,8 @@
   "step way": "aa3929a1ce3e6372",
   "household": "74234e98afe7498f",
   "life": "1453438902788c5b",
-  "lifeOwn": "fada91b5cb7d6147"
+  "lifeOwn": "fada91b5cb7d6147",
+  "record": "7d537eb9a23d6fda"
  },
  "corpus 20-locked-start-after-stop.json": {
   "review": "3334026cfd099c71",
@@ -519,7 +536,8 @@
   "step way": "726d6de3c5a63867",
   "household": "74234e98afe7498f",
   "life": "ec06ace11d0021ae",
-  "lifeOwn": "ec06ace11d0021ae"
+  "lifeOwn": "ec06ace11d0021ae",
+  "record": "2b39422f201225b5"
  },
  "stored closed.json": {
   "review": "7cd8cc6f2ca96568",
@@ -548,7 +566,8 @@
   "step way": "14ad63b6b121b35b",
   "household": "74234e98afe7498f",
   "life": "9fa9c5a1df32cf60",
-  "lifeOwn": "11a18d5a47ea9629"
+  "lifeOwn": "11a18d5a47ea9629",
+  "record": "73b3e06345b2ba3e"
  },
  "stored linked-a.json": {
   "review": "b67e5c0d8d8be54e",
@@ -577,7 +596,8 @@
   "step way": "11f574c9bf1527cf",
   "household": "74234e98afe7498f",
   "life": "04c0b31e7c3d24ff",
-  "lifeOwn": "04c0b31e7c3d24ff"
+  "lifeOwn": "04c0b31e7c3d24ff",
+  "record": "74234e98afe7498f"
  },
  "stored linked-b.json": {
   "review": "7479e72520507f40",
@@ -606,7 +626,8 @@
   "step way": "bb8c0cbd70292498",
   "household": "74234e98afe7498f",
   "life": "246fcf46f377fc1d",
-  "lifeOwn": "91381a07042a8cf9"
+  "lifeOwn": "91381a07042a8cf9",
+  "record": "74234e98afe7498f"
  },
  "stored locked-before-charges.json": {
   "review": "a8d60083962808c3",
@@ -635,7 +656,8 @@
   "step way": "0ba896d1fd426a83",
   "household": "74234e98afe7498f",
   "life": "17435de344f07a34",
-  "lifeOwn": "17435de344f07a34"
+  "lifeOwn": "17435de344f07a34",
+  "record": "c40ba6973a9e4021"
  },
  "stored locked-ladder-before-kept-yield.json": {
   "review": "5112cad80706eeb1",
@@ -664,7 +686,8 @@
   "step way": "50596105cd6c7af1",
   "household": "74234e98afe7498f",
   "life": "b9fe0aa6d8a219f6",
-  "lifeOwn": "b9fe0aa6d8a219f6"
+  "lifeOwn": "b9fe0aa6d8a219f6",
+  "record": "2b39422f201225b5"
  },
  "stored locked-with-months.json": {
   "review": "818c36b95b5b2fc9",
@@ -693,7 +716,8 @@
   "step way": "5742011585550383",
   "household": "74234e98afe7498f",
   "life": "876d516a95539ad4",
-  "lifeOwn": "876d516a95539ad4"
+  "lifeOwn": "876d516a95539ad4",
+  "record": "66f9906f85003669"
  },
  "stored open-pots-and-valves.json": {
   "review": "43fbfffab50a4651",
@@ -722,7 +746,8 @@
   "step way": "ad843645e928a763",
   "household": "74234e98afe7498f",
   "life": "0bbd88017ae0a653",
-  "lifeOwn": "0bbd88017ae0a653"
+  "lifeOwn": "0bbd88017ae0a653",
+  "record": "74234e98afe7498f"
  },
  "stored saved-list.json": {
   "review": "55edd09e61252845",
@@ -751,7 +776,8 @@
   "step way": "299eed55a9e55be4",
   "household": "74234e98afe7498f",
   "life": "90ab1d512297e9b0",
-  "lifeOwn": "c8148d9b7cd9e7ac"
+  "lifeOwn": "c8148d9b7cd9e7ac",
+  "record": "74234e98afe7498f"
  },
  "stored saver-from-answer.json": {
   "review": "01dc98e9cf6fed2b",
@@ -780,7 +806,8 @@
   "step way": "e070cd9d7841f5eb",
   "household": "74234e98afe7498f",
   "life": "23531cdfaf581aec",
-  "lifeOwn": "23531cdfaf581aec"
+  "lifeOwn": "23531cdfaf581aec",
+  "record": "83a4b0bd2b3d735b"
  },
  "stored successor.json": {
   "review": "9dbb0428c977edea",
@@ -809,7 +836,8 @@
   "step way": "4bab9ab2d759b68e",
   "household": "74234e98afe7498f",
   "life": "176b36bcd4bf388e",
-  "lifeOwn": "f92b938607ea3aec"
+  "lifeOwn": "f92b938607ea3aec",
+  "record": "74234e98afe7498f"
  },
  "walk households-a.json same 0": {
   "review": "d4063328a561fa8b",
@@ -838,7 +866,8 @@
   "step way": "23c9f0e0d78f5b4e",
   "household": "74234e98afe7498f",
   "life": "19f8e9c08adb3d22",
-  "lifeOwn": "19f8e9c08adb3d22"
+  "lifeOwn": "19f8e9c08adb3d22",
+  "record": "74234e98afe7498f"
  },
  "walk households-a.json same 1": {
   "review": "b8ffca8ea657b139",
@@ -867,7 +896,8 @@
   "step way": "ff966de54242d5c2",
   "household": "74234e98afe7498f",
   "life": "429617069caa1426",
-  "lifeOwn": "429617069caa1426"
+  "lifeOwn": "429617069caa1426",
+  "record": "74234e98afe7498f"
  },
  "walk households-a.json apart 0": {
   "review": "44f34fa88e0502a9",
@@ -896,7 +926,8 @@
   "step way": "0f88520ab6e60633",
   "household": "74234e98afe7498f",
   "life": "0121c6aebf3eb930",
-  "lifeOwn": "0121c6aebf3eb930"
+  "lifeOwn": "0121c6aebf3eb930",
+  "record": "74234e98afe7498f"
  },
  "walk households-a.json apart 1": {
   "review": "d1a65eb16af0ec99",
@@ -925,7 +956,8 @@
   "step way": "f5d3113583846913",
   "household": "74234e98afe7498f",
   "life": "fc40297ea69ef3fb",
-  "lifeOwn": "5ce7672fdf38d7ea"
+  "lifeOwn": "5ce7672fdf38d7ea",
+  "record": "74234e98afe7498f"
  },
  "walk households-a.json finalsalary 0": {
   "review": "25e8b5cea2b8f07d",
@@ -954,7 +986,8 @@
   "step way": "dce853bbc8d11f1e",
   "household": "74234e98afe7498f",
   "life": "13592204450891d3",
-  "lifeOwn": "13592204450891d3"
+  "lifeOwn": "13592204450891d3",
+  "record": "74234e98afe7498f"
  },
  "walk households-a.json finalsalary 1": {
   "review": "8238cdfddc708091",
@@ -983,7 +1016,8 @@
   "step way": "3974979c9dbdeeca",
   "household": "74234e98afe7498f",
   "life": "23c30ab12e143d80",
-  "lifeOwn": "23c30ab12e143d80"
+  "lifeOwn": "23c30ab12e143d80",
+  "record": "74234e98afe7498f"
  },
  "walk households-a.json bigsmall 0": {
   "review": "9e2769cb652c18c7",
@@ -1012,7 +1046,8 @@
   "step way": "c51bc07d47b264ff",
   "household": "74234e98afe7498f",
   "life": "b8c879bf45f83c86",
-  "lifeOwn": "b8c879bf45f83c86"
+  "lifeOwn": "b8c879bf45f83c86",
+  "record": "74234e98afe7498f"
  },
  "walk households-a.json bigsmall 1": {
   "review": "90607027e3966e41",
@@ -1041,7 +1076,8 @@
   "step way": "6fa6d08d217259d4",
   "household": "74234e98afe7498f",
   "life": "e41ca3bd8c9f9917",
-  "lifeOwn": "e41ca3bd8c9f9917"
+  "lifeOwn": "e41ca3bd8c9f9917",
+  "record": "74234e98afe7498f"
  },
  "walk households-a.json locked 0": {
   "review": "b43c1aa47c1d5872",
@@ -1070,7 +1106,8 @@
   "step way": "d8ba27351a5d5b15",
   "household": "74234e98afe7498f",
   "life": "70cc551b6b3625d1",
-  "lifeOwn": "8ef7615b64a0664b"
+  "lifeOwn": "8ef7615b64a0664b",
+  "record": "daaffaa30633aa4a"
  },
  "walk households-a.json locked 1": {
   "review": "af49103e4f195962",
@@ -1099,7 +1136,8 @@
   "step way": "60b75f40ede1e51b",
   "household": "74234e98afe7498f",
   "life": "246fcf46f377fc1d",
-  "lifeOwn": "91381a07042a8cf9"
+  "lifeOwn": "91381a07042a8cf9",
+  "record": "74234e98afe7498f"
  },
  "walk households-a.json unmarried 0": {
   "review": "88e419450e0ac40b",
@@ -1128,7 +1166,8 @@
   "step way": "8e0bafb120c6a39e",
   "household": "74234e98afe7498f",
   "life": "fba7fadb637a8bca",
-  "lifeOwn": "fba7fadb637a8bca"
+  "lifeOwn": "fba7fadb637a8bca",
+  "record": "74234e98afe7498f"
  },
  "walk households-a.json unmarried 1": {
   "review": "b40ce294e8172289",
@@ -1157,7 +1196,8 @@
   "step way": "b93705fc43523b2c",
   "household": "74234e98afe7498f",
   "life": "04fdcf11c941571e",
-  "lifeOwn": "4abac7b38ade308f"
+  "lifeOwn": "4abac7b38ade308f",
+  "record": "74234e98afe7498f"
  },
  "walk households-a.json home 0": {
   "review": "ec588fe82909aae5",
@@ -1186,7 +1226,8 @@
   "step way": "52afa144460a2338",
   "household": "74234e98afe7498f",
   "life": "8328bffbc0f19822",
-  "lifeOwn": "8328bffbc0f19822"
+  "lifeOwn": "8328bffbc0f19822",
+  "record": "74234e98afe7498f"
  },
  "walk households-a.json home 1": {
   "review": "cfeb83e3760a9263",
@@ -1215,7 +1256,8 @@
   "step way": "3ee64b993272de6e",
   "household": "74234e98afe7498f",
   "life": "863807a0f221d208",
-  "lifeOwn": "863807a0f221d208"
+  "lifeOwn": "863807a0f221d208",
+  "record": "74234e98afe7498f"
  },
  "walk households-a.json single 0": {
   "review": "90db1805bfb97930",
@@ -1244,7 +1286,8 @@
   "step way": "7e129861176de662",
   "household": "74234e98afe7498f",
   "life": "d5a06820bbfeeb29",
-  "lifeOwn": "d5a06820bbfeeb29"
+  "lifeOwn": "d5a06820bbfeeb29",
+  "record": "74234e98afe7498f"
  },
  "walk households-b.json sameYear 0": {
   "review": "48a3db7612b6b45a",
@@ -1273,7 +1316,8 @@
   "step way": "dbb3e33e0d2f8e99",
   "household": "74234e98afe7498f",
   "life": "9c73464375adfc4c",
-  "lifeOwn": "9c73464375adfc4c"
+  "lifeOwn": "9c73464375adfc4c",
+  "record": "74234e98afe7498f"
  },
  "walk households-b.json sameYear 1": {
   "review": "5cd5e427461cc4e4",
@@ -1302,7 +1346,8 @@
   "step way": "2d234cc501bd98cb",
   "household": "74234e98afe7498f",
   "life": "6921a9cf71bd34db",
-  "lifeOwn": "6921a9cf71bd34db"
+  "lifeOwn": "6921a9cf71bd34db",
+  "record": "74234e98afe7498f"
  },
  "walk households-b.json apart 0": {
   "review": "5ed7a60682d95437",
@@ -1331,7 +1376,8 @@
   "step way": "12d9f0fa64c64992",
   "household": "74234e98afe7498f",
   "life": "6c68d652b3d58256",
-  "lifeOwn": "6c68d652b3d58256"
+  "lifeOwn": "6c68d652b3d58256",
+  "record": "74234e98afe7498f"
  },
  "walk households-b.json apart 1": {
   "review": "9d888a89ed242ec2",
@@ -1360,7 +1406,8 @@
   "step way": "2fbfdd2e341b1751",
   "household": "74234e98afe7498f",
   "life": "c3e424642067715f",
-  "lifeOwn": "c3e424642067715f"
+  "lifeOwn": "c3e424642067715f",
+  "record": "74234e98afe7498f"
  },
  "walk households-b.json oneDrawing 0": {
   "review": "5e4b29f296767c44",
@@ -1389,7 +1436,8 @@
   "step way": "0271879ed6fd7f40",
   "household": "74234e98afe7498f",
   "life": "14df9b72a42d5204",
-  "lifeOwn": "14df9b72a42d5204"
+  "lifeOwn": "14df9b72a42d5204",
+  "record": "74234e98afe7498f"
  },
  "walk households-b.json oneDrawing 1": {
   "review": "dcf79bda0ccd5adb",
@@ -1418,7 +1466,8 @@
   "step way": "e5b1f397e7c5b951",
   "household": "74234e98afe7498f",
   "life": "def216ab530db961",
-  "lifeOwn": "def216ab530db961"
+  "lifeOwn": "def216ab530db961",
+  "record": "74234e98afe7498f"
  },
  "walk households-b.json ladder 0": {
   "review": "af49103e4f195962",
@@ -1447,7 +1496,8 @@
   "step way": "60b75f40ede1e51b",
   "household": "74234e98afe7498f",
   "life": "246fcf46f377fc1d",
-  "lifeOwn": "91381a07042a8cf9"
+  "lifeOwn": "91381a07042a8cf9",
+  "record": "74234e98afe7498f"
  },
  "walk households-b.json ladder 1": {
   "review": "b43c1aa47c1d5872",
@@ -1476,7 +1526,8 @@
   "step way": "d8ba27351a5d5b15",
   "household": "74234e98afe7498f",
   "life": "70cc551b6b3625d1",
-  "lifeOwn": "8ef7615b64a0664b"
+  "lifeOwn": "8ef7615b64a0664b",
+  "record": "daaffaa30633aa4a"
  },
  "walk households-b.json small 0": {
   "review": "cb38df9c8a0120af",
@@ -1505,7 +1556,8 @@
   "step way": "efe8b10f15001b1e",
   "household": "74234e98afe7498f",
   "life": "b73bd10694732a84",
-  "lifeOwn": "b73bd10694732a84"
+  "lifeOwn": "b73bd10694732a84",
+  "record": "74234e98afe7498f"
  },
  "walk households-b.json small 1": {
   "review": "cd0a6b3aaa4abfa4",
@@ -1534,7 +1586,8 @@
   "step way": "6d7dd2ff934c9e07",
   "household": "74234e98afe7498f",
   "life": "d9cb8581d46532a2",
-  "lifeOwn": "d9cb8581d46532a2"
+  "lifeOwn": "d9cb8581d46532a2",
+  "record": "74234e98afe7498f"
  },
  "walk households-b.json large 0": {
   "review": "0176dface0b1535f",
@@ -1563,7 +1616,8 @@
   "step way": "92c3100cd9d6fabd",
   "household": "74234e98afe7498f",
   "life": "0c85c6c56dac13d5",
-  "lifeOwn": "0c85c6c56dac13d5"
+  "lifeOwn": "0c85c6c56dac13d5",
+  "record": "74234e98afe7498f"
  },
  "walk households-b.json large 1": {
   "review": "695ccd4a434cfaa0",
@@ -1592,7 +1646,8 @@
   "step way": "68eafa1644324dfa",
   "household": "74234e98afe7498f",
   "life": "8235184dec901d22",
-  "lifeOwn": "8235184dec901d22"
+  "lifeOwn": "8235184dec901d22",
+  "record": "74234e98afe7498f"
  },
  "walk households-b.json single 0": {
   "review": "9d888a89ed242ec2",
@@ -1621,7 +1676,8 @@
   "step way": "2fbfdd2e341b1751",
   "household": "74234e98afe7498f",
   "life": "c3e424642067715f",
-  "lifeOwn": "c3e424642067715f"
+  "lifeOwn": "c3e424642067715f",
+  "record": "74234e98afe7498f"
  },
  "walk savers.json onCourse 0": {
   "review": "93c1b9c7c09d270c",
@@ -1650,7 +1706,8 @@
   "step way": "3e9209d071f4e7c7",
   "household": "74234e98afe7498f",
   "life": "7e8cfd734bd9655d",
-  "lifeOwn": "7e8cfd734bd9655d"
+  "lifeOwn": "7e8cfd734bd9655d",
+  "record": "74234e98afe7498f"
  },
  "walk savers.json ahead 0": {
   "review": "8a4f33724f592d4f",
@@ -1679,7 +1736,8 @@
   "step way": "35ee7c566d8a3add",
   "household": "74234e98afe7498f",
   "life": "34c144ef76ef07c4",
-  "lifeOwn": "34c144ef76ef07c4"
+  "lifeOwn": "34c144ef76ef07c4",
+  "record": "74234e98afe7498f"
  },
  "walk savers.json large3 0": {
   "review": "c622a5f4b4625727",
@@ -1708,7 +1766,8 @@
   "step way": "fe92161b7fe948f8",
   "household": "74234e98afe7498f",
   "life": "4038c27cdfaef91d",
-  "lifeOwn": "4038c27cdfaef91d"
+  "lifeOwn": "4038c27cdfaef91d",
+  "record": "74234e98afe7498f"
  },
  "alex pots-and-valves": {
   "review": "715e9dcd91340c35",
@@ -1737,7 +1796,8 @@
   "step way": "6b738083b85c7448",
   "household": "74234e98afe7498f",
   "life": "c44df51ad3ca8fca",
-  "lifeOwn": "7c90f84846abf33b"
+  "lifeOwn": "7c90f84846abf33b",
+  "record": "fdaf1dc38c4e0f14"
  },
  "alex buckets-in-order": {
   "review": "ddd8cf87d944e9e3",
@@ -1766,7 +1826,8 @@
   "step way": "7f30954e0ad6e2ae",
   "household": "74234e98afe7498f",
   "life": "c44df51ad3ca8fca",
-  "lifeOwn": "7c90f84846abf33b"
+  "lifeOwn": "7c90f84846abf33b",
+  "record": "fdaf1dc38c4e0f14"
  },
  "alex from the stop, locked": {
   "review": "0a0f631411c85214",
@@ -1795,7 +1856,8 @@
   "step way": "5e0f039e3b3f21af",
   "household": "74234e98afe7498f",
   "life": "67bf69fba017bf3a",
-  "lifeOwn": "85c159f890273f7a"
+  "lifeOwn": "85c159f890273f7a",
+  "record": "01d8d00fb7e9d63e"
  },
  "alex from the stop, a large ISA, Pots & Valves": {
   "review": "a3fcff86fa8f9e70",
@@ -1824,7 +1886,8 @@
   "step way": "39e38568240a768f",
   "household": "74234e98afe7498f",
   "life": "db55668cbd3a01b7",
-  "lifeOwn": "db55668cbd3a01b7"
+  "lifeOwn": "db55668cbd3a01b7",
+  "record": "74234e98afe7498f"
  },
  "alex from the stop, a large ISA, gilt ladder": {
   "review": "6f2cafef847087e0",
@@ -1853,7 +1916,8 @@
   "step way": "0eb9657128f74a85",
   "household": "74234e98afe7498f",
   "life": "db55668cbd3a01b7",
-  "lifeOwn": "db55668cbd3a01b7"
+  "lifeOwn": "db55668cbd3a01b7",
+  "record": "74234e98afe7498f"
  },
  "pat without the list": {
   "review": "725d006b250b7d7d",
@@ -1882,7 +1946,8 @@
   "step way": "6a6605ab52918c60",
   "household": "74234e98afe7498f",
   "life": "86bc476cc764e7b1",
-  "lifeOwn": "c4c3da2d47427d1a"
+  "lifeOwn": "c4c3da2d47427d1a",
+  "record": "45c40ce691593f88"
  },
  "pat with the list": {
   "review": "d61f49b52acc61ee",
@@ -1911,7 +1976,8 @@
   "step way": "2ace57260e98025b",
   "household": "74234e98afe7498f",
   "life": "86bc476cc764e7b1",
-  "lifeOwn": "c4c3da2d47427d1a"
+  "lifeOwn": "c4c3da2d47427d1a",
+  "record": "45c40ce691593f88"
  },
  "kim": {
   "review": "1a6dc954d910369a",
@@ -1940,7 +2006,8 @@
   "step way": "45c3abf5630a863d",
   "household": "74234e98afe7498f",
   "life": "b18eb873046f0877",
-  "lifeOwn": "8308fe5adab43657"
+  "lifeOwn": "8308fe5adab43657",
+  "record": "2f97ac14604e3076"
  },
  "kim, what she takes kept": {
   "review": "5b2a75cb33dfb782",
@@ -1969,7 +2036,8 @@
   "step way": "45c3abf5630a863d",
   "household": "74234e98afe7498f",
   "life": "b18eb873046f0877",
-  "lifeOwn": "8308fe5adab43657"
+  "lifeOwn": "8308fe5adab43657",
+  "record": "2f97ac14604e3076"
  },
  "kim locked again in December": {
   "review": "629afe1cea91ea01",
@@ -1998,7 +2066,8 @@
   "step way": "b8c7af85ca338785",
   "household": "74234e98afe7498f",
   "life": "3bc9b879ddc1081f",
-  "lifeOwn": "3bc9b879ddc1081f"
+  "lifeOwn": "3bc9b879ddc1081f",
+  "record": "83f694358777a35f"
  },
  "jo, nothing kept": {
   "review": "2018a7bf2ff21376",
@@ -2027,7 +2096,8 @@
   "step way": "dab53f0eae54fca7",
   "household": "74234e98afe7498f",
   "life": "0724e898ed57a93a",
-  "lifeOwn": "9daa1a9bb2fcfed3"
+  "lifeOwn": "9daa1a9bb2fcfed3",
+  "record": "f08346f2f1ef6c12"
  },
  "jo, what she takes kept": {
   "review": "5d8d11cb43b5dada",
@@ -2056,7 +2126,8 @@
   "step way": "dab53f0eae54fca7",
   "household": "74234e98afe7498f",
   "life": "0724e898ed57a93a",
-  "lifeOwn": "9daa1a9bb2fcfed3"
+  "lifeOwn": "9daa1a9bb2fcfed3",
+  "record": "f08346f2f1ef6c12"
  },
  "jo on the rotation, a lump sum expected": {
   "review": "d5d48af1fa478911",
@@ -2085,7 +2156,8 @@
   "step way": "e0d1a8524e369ab7",
   "household": "74234e98afe7498f",
   "life": "7d714d42429be73a",
-  "lifeOwn": "afcd53ae24428f8c"
+  "lifeOwn": "afcd53ae24428f8c",
+  "record": "4ed36eddc704e85e"
  },
  "pat in her plan’s last tax year": {
   "review": "5207126f5ec70f4c",
@@ -2114,7 +2186,8 @@
   "step way": "6cf522674c516a90",
   "household": "74234e98afe7498f",
   "life": "3a49e5bd7aad9c58",
-  "lifeOwn": "8f7a5e11505b8d2e"
+  "lifeOwn": "8f7a5e11505b8d2e",
+  "record": "74234e98afe7498f"
  },
  "pat past her plan’s last tax year": {
   "review": "a0ac1b7fd897f619",
@@ -2143,7 +2216,8 @@
   "step way": "615978a8a09e67b2",
   "household": "74234e98afe7498f",
   "life": "3a49e5bd7aad9c58",
-  "lifeOwn": "a9cfa41548460464"
+  "lifeOwn": "a9cfa41548460464",
+  "record": "74234e98afe7498f"
  },
  "alex from the stop, an ISA that pays every closed year, Pots & Valves": {
   "review": "1b61be3d182b4ccf",
@@ -2172,7 +2246,8 @@
   "step way": "3846f2efd441f34b",
   "household": "74234e98afe7498f",
   "life": "9c1b705c66901bea",
-  "lifeOwn": "9c1b705c66901bea"
+  "lifeOwn": "9c1b705c66901bea",
+  "record": "74234e98afe7498f"
  },
  "alex from the stop, a taxable account and an ISA, Pots & Valves": {
   "review": "6bec8b249d43398a",
@@ -2201,7 +2276,8 @@
   "step way": "51f00cbbb5765d19",
   "household": "74234e98afe7498f",
   "life": "ec8bd5ae985f61dc",
-  "lifeOwn": "ec8bd5ae985f61dc"
+  "lifeOwn": "ec8bd5ae985f61dc",
+  "record": "74234e98afe7498f"
  },
  "robin, the State Pension date as saved": {
   "review": "5ca0a7d88c11e4be",
@@ -2230,7 +2306,8 @@
   "step way": "e72d64f18135adc1",
   "household": "74234e98afe7498f",
   "life": "326f20c3c19a6033",
-  "lifeOwn": "326f20c3c19a6033"
+  "lifeOwn": "326f20c3c19a6033",
+  "record": "74234e98afe7498f"
  },
  "robin, the State Pension date put right after the age was saved": {
   "review": "5d0d5782b8dadb83",
@@ -2259,7 +2336,8 @@
   "step way": "132b612b42992f6f",
   "household": "74234e98afe7498f",
   "life": "e11780e3287a9a76",
-  "lifeOwn": "e11780e3287a9a76"
+  "lifeOwn": "e11780e3287a9a76",
+  "record": "74234e98afe7498f"
  },
  "sam locked once, 2028-04-25": {
   "review": "6285fb0fa508a785",
@@ -2288,7 +2366,8 @@
   "step way": "b84d5a37dc4dd8f5",
   "household": "74234e98afe7498f",
   "life": "8a2b4ead82bc22a4",
-  "lifeOwn": "8a2b4ead82bc22a4"
+  "lifeOwn": "8a2b4ead82bc22a4",
+  "record": "a92756f5280c0145"
  },
  "sam locked again, 2031-04-25": {
   "review": "b2ceca8dc7e6cf87",
@@ -2317,7 +2396,8 @@
   "step way": "a1e643a175f393a0",
   "household": "74234e98afe7498f",
   "life": "b07ffc861d353519",
-  "lifeOwn": "8acf6b15a9890cb1"
+  "lifeOwn": "8acf6b15a9890cb1",
+  "record": "bb4d6bff57100ac7"
  },
  "robin and lee, robin’s plan": {
   "review": "5d0d5782b8dadb83",
@@ -2346,7 +2426,8 @@
   "step way": "da8fd2df5ae9e40e",
   "household": "f448079e68d0a8cd",
   "life": "e11780e3287a9a76",
-  "lifeOwn": "e11780e3287a9a76"
+  "lifeOwn": "e11780e3287a9a76",
+  "record": "74234e98afe7498f"
  },
  "robin and lee, lee’s plan": {
   "review": "25207dbf2adbf114",
@@ -2375,6 +2456,7 @@
   "step way": "97c6eaf385920373",
   "household": "5b942a9106fad5ce",
   "life": "d11929d8b92cae51",
-  "lifeOwn": "d11929d8b92cae51"
+  "lifeOwn": "d11929d8b92cae51",
+  "record": "74234e98afe7498f"
  }
 }

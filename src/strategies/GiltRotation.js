@@ -92,6 +92,8 @@ export function spareGrowthRuns(N, spare, chargeM, runs = 400, shock = null, not
  * would have earned; (6) a year still unpaid by more than £1 is short. `wealth[y]` is less what is owed at the start of year y.
  * While a block is not sold its years count among the later years; at the sale, what the years not sold cannot carry is made good
  * from the proceeds first, and from then on `later` is the years not sold. A future that never takes is the walk it always was.
+ * A SALE IN A YEAR IT SELLS (as held; only year 0 can be both armed and sold, a person past the cut age): what that year's rung paid
+ * above the need at the year's start is already in cash, so its share of the rung is left out of the proceeds (counted once).
  */
 export function runRotationPath(series, off, ctx, ownPaths = null, trace = null) {
   const { N, startAge, cutAge, trigger, split, keptWealthByYear, blockWealthByYear, needAt, otherAtY, spAtY, lastRotateYear } = ctx;
@@ -185,6 +187,10 @@ export function runRotationPath(series, off, ctx, ownPaths = null, trace = null)
     // year brings nothing more. Before, it came into cash as well, counted twice.
     const soldY = ctx.soldAges ? ctx.soldAges.has(startAge + y) : startAge + y > cutAge;
     let surplusY = H && H.surplus[y] > 0 && !(rotated && soldY) ? H.surplus[y] : 0;
+    // what this year's own rung paid above the need at the start of the year (into cash, or making good what was taken early): a
+    // sale inside this same year (only year 0 can be both sold and armed: rotationPathsCtx lastRotateYear is at least 0) leaves
+    // that part out of the proceeds, so it is counted once
+    const surplusIn = surplusY;
     // as held, money taken early is made good first from this year's own ladder money: from what it pays above the need, then, so
     // far as more is owed than the later years are worth (to that extent this year's own rung was already sold), from its part of
     // the need. A year sold on a fall has no rung of its own left: the sale already settled what the later years could not carry.
@@ -214,6 +220,13 @@ export function runRotationPath(series, off, ctx, ownPaths = null, trace = null)
         rotated = true; triggeredMonth = m;
         // sell the block at its accreted value; proceeds become the equity sleeve
         sleeve = split.soldOrders.reduce((s, o) => s + accretedValue(o, m / 12, o.yearsToMaturity), 0);
+        // as held: a year sold in the year the sale fires already paid what it pays above its need at the year's start; that part
+        // of its rung (valued as the rest of the proceeds are) is not sold a second time
+        if (H && soldY && surplusIn > 0) {
+          const yr = split.soldYears.find((s) => s.age === startAge + y);
+          const o = yr ? split.soldOrders.find((x) => rungKeyOf(x) === yr.from) : null;
+          if (o) { const back = Math.min(sleeve, accretedValue(o, m / 12, o.yearsToMaturity) * surplusIn / Math.max(1, o.pays)); sleeve -= back; if (cur) cur.surplusNotSold = back; }
+        }
         // as held: what was taken early that the years not sold cannot carry is made good from the proceeds first
         if (LK && adv > LK.later[y]) { const back = Math.min(adv - LK.later[y], sleeve); sleeve -= back; adv -= back; if (cur) cur.repaidSale = back; }
       }

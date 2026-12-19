@@ -10,6 +10,9 @@
  *   - the one reader (planMonthOfYear) says the year a year, over those ten months: from the pension £12,000 × 12 / 10 =
  *     £14,400, from money outside it £8,000 × 12 / 10 = £9,600, £24,000 in all
  *   - on 15 November 2027 the pension is open: five payments to come, each £2,000, £10,000 (as before this change)
+ *   - the card's income step says the pounds for those months, each with its months (the one reader's `opening`): from the
+ *     pension £12,000 for the 6 months October 2027 to March 2028, from money outside it £8,000 for the 4 months June to
+ *     September 2027 (the card's own ladder figures, never the rates a year beside them)
  * Before this change the card said £20,000 from the ladder (£2,000 × the ten months to come), "for the 10 months to 5 April
  * 2028", and the income step "from your pension £24,000 a year".
  */
@@ -66,11 +69,20 @@ describe('June 2027: the pension opens in October', () => {
     const t = takeOfYear({ plan, today: dayOf(JO_LADDER_BEFORE) });
     expect(t.from).toBe('plan');
     const step = text(takeStepHtml(t, g));
-    expect(step).toBe('Income step this year, all income together £24,000 from your pension £14,400 + from money outside your pension before it opens £9,600 a year');
+    // the pounds for the months, each with its months, in this tax year's money: the pension's six payments of £2,000 (£12,000)
+    // from October, the four months June to September paid from money outside it (4 × £2,000 = £8,000); April and May are past
+    expect(t.planYear.opening).toMatchObject({ months: 10, open: 6, before: 4, span: 'June 2027 to March 2028', openSpan: 'October 2027 to March 2028', beforeSpan: 'June to September 2027' });
+    expect([Math.round(t.planYear.opening.pension), Math.round(t.planYear.opening.closed), Math.round(t.planYear.opening.closedUnpaid)]).toEqual([12000, 8000, 0]);
+    expect(step).toBe('Income step this year, all income together £24,000 a year In this tax year’s money, for the 10 months June 2027 to March 2028: from your pension £12,000 for the 6 months October 2027 to March 2028 + from money outside your pension £8,000 for the 4 months June to September 2027, before it opens');
   }));
 });
 
 describe('November 2027: the pension open since October, as before', () => {
+  it('the income step: no months to say, each part a year, as before', () => at(JO_LADDER_AFTER, () => {
+    const t = takeOfYear({ plan: joLadderPlan(JO_LADDER_AFTER), today: dayOf(JO_LADDER_AFTER) });
+    expect(t.planYear.opening).toBeUndefined();
+    expect(text(takeStepHtml(t, g))).toBe('Income step this year, all income together £24,000 from your pension £24,000 a year');
+  }));
   it('five payments of £2,000 to come, £10,000; no opening month said', () => at(JO_LADDER_AFTER, () => {
     const { P, lp } = cardOn(JO_LADDER_AFTER);
     expect([Math.round(P.monthly), P.months, Math.round(P.pension), Math.round(P.closed)]).toEqual([2000, 5, 24000, 0]);

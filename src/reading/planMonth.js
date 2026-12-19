@@ -17,7 +17,7 @@
  * built to repay a different sum than the plan takes that year is said as that, after the one figure (ladderApartOf).
  *
  *   planMonthOfYear(plan, taxYear, { now, runP, planOf }) → { taxYear, monthly, months, prices, factor, all, pension, closed,
- *       closedUnpaid, other, sp, lump, words, assumed, cpi, shares?, pots?, afterMonthly?, way?, wayName?, writtenBefore? } | null
+ *       closedUnpaid, other, sp, lump, words, assumed, cpi, shares?, pots?, afterMonthly?, way?, wayName?, writtenBefore?, opening? } | null
  *       monthly  what the plan sets out a month from the pension before tax, in that year's money (null where the way shares
  *                the year: then pension is null too, pots what the pension and the ISA pay together, a year)
  *       all      the year's income in all, a year, each pound once (pension + closed + closedUnpaid + sp + other + lump);
@@ -25,6 +25,8 @@
  *                throughout); closed what the money outside the pension pays for the months before the pension opens, and
  *                closedUnpaid what nothing pays of them (p.pensionLock, the count's own measure); sp the State Pension, other
  *                the other income, lump what a lump sum pays of the year (each a year)
+ *       opening  only in the tax year the pension opens part-way (on a way that fixes the month): the pounds for the months,
+ *                { months, open, before, pension, closed, closedUnpaid, span, openSpan, beforeSpan } (openingOf below)
  *       prices   (= factor) the prices of that year over the plan's (planPrices.pricesForTaxYear); words names the plan's prices
  *       assumed, cpi  the tax years whose rise was assumed, none being entered, and the rise assumed (planPrices.assumedRisesOf)
  *     `runP` the engine's plan when the caller has run it (the same settings); else it is built from the plan on the day
@@ -214,7 +216,32 @@ function runMonthOf(plan, Y, { now = null, runP = null, planOf = null } = {}) {
       // Floor & Flex: whether what it pays above the essentials is a share of what is left invested or a fixed sum (its setting)
       ...(way === 'floor-and-flex' ? { treats: R.p.params && R.p.params.treatsRule === 'fixed' ? 'fixed' : 'share' } : {}) };
   }
-  return { ...base, monthly, pension };
+  // (the opening-year card) the tax year the pension opens part-way: the pounds for the months, as well as the year a year
+  const opening = open < months ? openingOf(Y, months, open, monthly, C, factor) : null;
+  return { ...base, monthly, pension, ...(opening ? { opening } : {}) };
+}
+
+const MONTH_NAMES = Object.freeze(['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']);
+// the n months from a month (index from April of tax year Y: 0 is April), in words: "September 2027", "June to September 2027",
+// "October 2027 to March 2028"
+function monthsSpanOf(Y, from, n) {
+  const at = (k) => { const m = (3 + k) % 12; return { name: MONTH_NAMES[m], year: Y + (3 + k >= 12 ? 1 : 0) }; };
+  const a = at(from), b = at(from + n - 1);
+  if (n <= 1) return a.name + ' ' + a.year;
+  return a.year === b.year ? a.name + ' to ' + b.name + ' ' + b.year : a.name + ' ' + a.year + ' to ' + b.name + ' ' + b.year;
+}
+/**
+ * The tax year a pension opens part-way, in pounds for its months (the year's last `months`, to 5 April): what the pension pays
+ * for the months it is open, what the money outside it pays for the months before, and what nothing pays of them, each with its
+ * months, in that year's money. The same figures as the rates a year above, before they are read back over twelve months.
+ */
+function openingOf(Y, months, open, monthly, C, factor) {
+  const share = months / 12, before = months - open, first = 12 - months;
+  return {
+    months, open, before,
+    pension: monthly * open, closed: C.paid * share * factor, closedUnpaid: C.unpaid * share * factor,
+    span: monthsSpanOf(Y, first, months), openSpan: monthsSpanOf(Y, first + before, open), beforeSpan: before > 0 ? monthsSpanOf(Y, first, before) : null
+  };
 }
 
 /**

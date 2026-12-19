@@ -96,12 +96,19 @@ export function keepOfChoice(box, typed, choice) {
  */
 export function takeStepHtml(TY, g) {
   const P = TY.planYear;
-  // what the pension pays of the year as the one reader gives it (src/reading/planMonth.js `pension`: in the tax year it opens
-  // part-way, over the months it is open), and what pays the months before it opens; never the month times twelve
-  const parts = [P.sp >= 1 ? 'State Pension ' + g(P.sp) : '', P.other >= 1 ? 'other income ' + g(P.other) : '', +P.lump >= 1 ? 'a lump sum ' + g(P.lump) : '', 'from your pension ' + g(P.pension != null ? P.pension : P.monthly * 12),
-    Math.round(+P.closed || 0) >= 1 ? 'from money outside your pension before it opens ' + g(P.closed) : '', Math.round(+P.closedUnpaid || 0) >= 1 ? 'not paid, before your pension opens ' + g(P.closedUnpaid) : ''].filter(Boolean);
-  return '<div><div class="hint">Income step this year, all income together</div><div style="font-size:20px;font-weight:600;" id="ladStepAll">' + g(P.all) + '</div>'
-    + '<div class="hint">' + parts.join(' + ') + ' a year</div></div>';
+  const O = P.opening || null;
+  // the tax year the pension opens part-way: the pounds for the months, each with its months, from the one reader
+  // (src/reading/planMonth.js `opening`, in this tax year's money), as the card's own figures for the ladder say them; the
+  // State Pension, other income and a lump sum for the same months. Every other year: each part a year, as before
+  const k = O ? O.months / 12 : 1;
+  const parts = [P.sp >= 1 ? 'State Pension ' + g(P.sp * k) : '', P.other >= 1 ? 'other income ' + g(P.other * k) : '', +P.lump >= 1 ? 'a lump sum ' + g(P.lump * k) : '',
+    O ? 'from your pension ' + g(O.pension) + ' for the ' + O.open + ' month' + (O.open === 1 ? '' : 's') + ' ' + O.openSpan : 'from your pension ' + g(P.pension != null ? P.pension : P.monthly * 12),
+    O ? (Math.round(O.closed) >= 1 ? 'from money outside your pension ' + g(O.closed) + ' for the ' + O.before + ' month' + (O.before === 1 ? '' : 's') + ' ' + O.beforeSpan + ', before it opens' : '')
+      : Math.round(+P.closed || 0) >= 1 ? 'from money outside your pension before it opens ' + g(P.closed) : '',
+    O ? (Math.round(O.closedUnpaid) >= 1 ? 'not paid ' + g(O.closedUnpaid) + ' of the ' + O.before + ' month' + (O.before === 1 ? '' : 's') + ' ' + O.beforeSpan + ', before it opens' : '')
+      : Math.round(+P.closedUnpaid || 0) >= 1 ? 'not paid, before your pension opens ' + g(P.closedUnpaid) : ''].filter(Boolean);
+  return '<div><div class="hint">Income step this year, all income together</div><div style="font-size:20px;font-weight:600;" id="ladStepAll">' + g(P.all) + (O ? ' a year' : '') + '</div>'
+    + '<div class="hint">' + (O ? 'In this tax year’s money, for the ' + O.months + ' months ' + O.span + ': ' + parts.join(' + ') : parts.join(' + ') + ' a year') + '</div></div>';
 }
 const TAKE_LABELS = Object.freeze({ kept: 'You take, before tax from your pension', setUp: 'This tax year is set up to take, before tax from your pension', plan: 'Your plan sets out, before tax from your pension' });
 export function takeMonthHtml(TY, g) {

@@ -18,7 +18,7 @@ import { runLadderWindows, runLadderMonteCarlo } from './LadderAndRatchet.js';
 import { runFlexWindows, runFlexMonteCarlo } from './FloorAndFlex.js';
 import { rotationPathsCtx, runRotationWindows, runRotationMonteCarlo, splitLadderAtAge, runRotationPath, spareGrowthRuns, heldOwnPaths } from './GiltRotation.js';
 import { normaliseHeld, normalisePensionDraw, prescribedHeldOf, heldLadderCtx, heldPotsPlan, withOwnReturns } from './AsHeld.js';
-import { canRunAsHeld, AS_HELD_LADDER_WAYS, AS_HELD_POT_WAYS, drawYearsOf, HELD_REASONS } from '../services/AsHeldInput.js';
+import { canRunAsHeld, AS_HELD_LADDER_WAYS, AS_HELD_POT_WAYS, drawYearsOf, HELD_REASONS, heldSellsOf } from '../services/AsHeldInput.js';
 import { HIST_KEY } from '../services/OwnHolding.js';
 import { deriveCompareConfigs, compareAll } from './compareRunner.js';
 import { taxYearStartOf } from '../services/PlanTiming.js';
@@ -946,7 +946,7 @@ export function heldReplay(strategyId, p, startYear) {
   if (!base.plan) return null;
   const H = normaliseHeld(p.held);
   if (!H) return null;
-  const rotate = strategyId === 'gilt-rotation' || !!H.sale;
+  const rotate = heldSellsOf(strategyId, H);
   const cutAge = rotationCutAgeOf(p);
   const trigger = (p.params?.rotateTrigger > 0 ? p.params.rotateTrigger : 30) / 100;
   // an amount kept rides with what is held (`held.pensionDraw`), as stressTestStrategy and heldYearsWalk read it: a replay
@@ -973,7 +973,7 @@ export function heldYearsWalk(strategyId, p) {
   if (!base.plan) return null;
   const H = normaliseHeld(p.held);
   if (!H) return null;
-  const rotate = strategyId === 'gilt-rotation' || !!H.sale;
+  const rotate = heldSellsOf(strategyId, H);
   // a kept take rides with what is held (`held.pensionDraw`, as stressTestStrategy reads it): the table's years are the years the
   // test counts, what is taken for the years it covers and the plan's amounts after
   const { ctx } = heldLadderCtx(base.plan, p, H, { rotate, cutAge: rotationCutAgeOf(p), trigger: (p.params?.rotateTrigger > 0 ? p.params.rotateTrigger : 30) / 100, pensionDraw: normalisePensionDraw(p.pensionDraw || (p.held && p.held.pensionDraw) || null) });
@@ -1016,7 +1016,7 @@ function heldLadderTest(strategyId, p, configs) {
   const H = normaliseHeld(p.held) || normaliseHeld(prescribedHeldOf(plan, p));
   const pd = normalisePensionDraw(p.pensionDraw);
   const D = drawYearsOf(pd, p.runFirstTaxYear || p.firstTaxYear);
-  const rotate = strategyId === 'gilt-rotation' || !!H.sale;
+  const rotate = heldSellsOf(strategyId, H);
   const cutAge = rotationCutAgeOf(p);
   const trigger = (p.params?.rotateTrigger > 0 ? p.params.rotateTrigger : 30) / 100;
   const { ctx, assumes: assumed, deterministic } = heldLadderCtx(plan, p, H, { rotate, cutAge, trigger, pensionDraw: pd });

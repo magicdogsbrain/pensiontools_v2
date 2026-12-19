@@ -18,10 +18,18 @@
  *                                   (the rotation's rule; absent: the way's own — the running high, its trigger, above its cut age)
  *     lessWhenShort: 0.1            optional, a try: in a year whose own money runs short, up to this share less is taken before
  *                                   money held for later years is used (0 to 0.5; absent or 0: as always)
+ *     noSale:  true                 optional, a try: no sale after a fall on a way whose own rule sells (the ladder with
+ *                                   rotation): every gilt is kept (a `sale` given as a try still sells)
  *   }
  *   pensionDraw = { monthly, rises: 'prices' | 'none', untilTaxYear }   what is taken from the pension before tax, a month,
  *                                   today's money, for every tax year to `untilTaxYear` (inclusive); after it the plan's own steps
  */
+
+/**
+ * Whether a run as held sells ladder years on a fall: the ladder with rotation by its own rule (unless `noSale`), any ladder way with
+ * a `sale` given as a try. `H` is normaliseHeld's. The one place the test as held decides it (strategies/stressTest.js).
+ */
+export const heldSellsOf = (strategyId, H) => (strategyId === 'gilt-rotation' && !(H && H.noSale)) || !!(H && H.sale);
 
 /** The ways that can run as held, and the reason key for every other. */
 export const AS_HELD_LADDER_WAYS = Object.freeze(['full-il-gilt', 'gilt-rotation']);
@@ -137,7 +145,9 @@ export function normaliseHeld(held) {
     outside: { shares: sum('shares'), cash: sum('cash'), bonds: sum('bonds'), diversifiers: sum('diversifiers'), own },
     order: orderOf(held.order),
     sale: saleOf(held.sale),
-    ...(lessWhenShortOf(held.lessWhenShort) > 0 ? { lessWhenShort: lessWhenShortOf(held.lessWhenShort) } : {})
+    ...(lessWhenShortOf(held.lessWhenShort) > 0 ? { lessWhenShort: lessWhenShortOf(held.lessWhenShort) } : {}),
+    // (a try) no sale after a fall, on a way whose own rule sells (the ladder with rotation): its ladder kept whole
+    ...(held.noSale === true ? { noSale: true } : {})
   };
 }
 

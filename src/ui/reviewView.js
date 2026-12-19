@@ -20,6 +20,7 @@ import { potsFromWords } from '../reading/potsFrom.js';
 import { OWN_PRESETS, OWN_PRESETS_AS_OF } from '../services/OwnHolding.js';
 import { OTHER_AS } from '../services/HeldForTest.js';
 import { ASSUMES } from '../services/AsHeldInput.js';
+import { TRY_DEFAULT, tryDefaultYearsOf } from './heldTest.js';
 import { factWhereHtml, comingFactLink, shortFactLink, timelineFactLink } from './factReviewView.js';
 import { levelBuysOf } from '../services/TakingNow.js';
 import { takeCountWords } from '../reading/takeFromPension.js';
@@ -649,9 +650,9 @@ export function tryFormHtml(rv) {
   const Y = rv.tryFall;
   if (!Y || !Array.isArray(Y.years) || !Y.years.length) return '';
   const D = Y.draft || {};
-  const inner = '<p>' + 'If shares fall by <select id="rvTryFall" aria-label="How far shares fall">' + options(Y.falls.map((f) => [f, f + '%']), D.fall ?? 30) + '</select>'
-    + ' from <select id="rvTryFrom" aria-label="From where">' + options(Y.from.map((k) => [k, FALL_FROM_WORDS[k]]), D.from || 'high') + '</select>,'
-    + ' sell the ladder’s last <select id="rvTryYears" aria-label="How many of the ladder’s last years are sold">' + options(Y.years.map((n) => [n, String(n)]), D.years ?? (Y.years.includes(5) ? 5 : Y.years[0])) + '</select> years and put the money in shares. '
+  const inner = '<p>' + 'If shares fall by <select id="rvTryFall" aria-label="How far shares fall">' + options(Y.falls.map((f) => [f, f + '%']), D.fall ?? TRY_DEFAULT.fall) + '</select>'
+    + ' from <select id="rvTryFrom" aria-label="From where">' + options(Y.from.map((k) => [k, FALL_FROM_WORDS[k]]), D.from || TRY_DEFAULT.from) + '</select>,'
+    + ' sell the ladder’s last <select id="rvTryYears" aria-label="How many of the ladder’s last years are sold">' + options(Y.years.map((n) => [n, String(n)]), D.years ?? tryDefaultYearsOf(Y.years)) + '</select> years and put the money in shares. '
     + btn('Try it', 'reviewTryFall()', ' data-rv-try-run="1"') + '</p>'
     + '<p class="hint">' + esc(FALL_TRY_HINT) + '</p>';
   return '<details class="rv-try rv-noprint" id="rvTryBox" data-rv-try="1"' + (Y.open ? ' open' : '') + '><summary>' + esc(FALL_LINE) + '</summary>' + inner + '</details>';

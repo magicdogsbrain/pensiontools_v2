@@ -8,6 +8,10 @@
  *   - saved, the list holds each gilt as a gilt and each share counted as said; the plan stays locked, its list on Moving
  *     says a share is a share, and its total says what prices its gilts are at
  * No sideways scroll. Firebase is never reached (`outside: 'block'`).
+ *
+ * "What you can try" on From here: Kim with her list (a year her own money cannot pay is paid from money held for later years) sees
+ * the table under the answer, each row the same test with one thing changed and a count, "As it is" the page's own count; Lee (made
+ * up: tests/fixtures/one-answer/lee-ladder-with-shares.json, a full ladder whose every year is paid from its own money) does not.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -111,5 +115,75 @@ test.describe('A platform’s export pasted on Moving, on a locked plan', () => 
     await expect(years).toContainText('That leaves less for the later years, and they are still paid in full.');
     await expect(years).not.toContainText(/of it is not paid/);
     await noSideways(page);
+  });
+});
+
+const LEE = JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'one-answer', 'lee-ladder-with-shares.json'), 'utf8'));
+const LONG = 240_000 * CI_FACTOR;
+/** From here on the plan planted (opened on its test place), run as it opens: the page's own count sentence. */
+async function fromHereOn(page, plan, now) {
+  await page.clock.setFixedTime(new Date(now));
+  const request = makeRequest({ planId: plan.id, place: 'test', back: '#/plans', at: now });
+  await plant(page, { session: { [GUEST_KEY]: JSON.stringify([{ ...plan, isActive: true }]), [OPEN_PLACE_KEY]: request } });
+  await page.goto(PROD + CLASSIC_PATH);
+  await expect(page.locator('#mainApp')).toBeVisible({ timeout: 45_000 });
+  await plannerDrawn(page);
+  await page.evaluate(() => switchToTab('stress'));
+  await page.evaluate(() => document.querySelector('.sub-tab[data-stresstab="fromhere"]').click());
+  await expect(page.locator('#fhStartNote')).toContainText('on what you hold', { timeout: 45_000 });
+  await page.locator('#stress-content button[data-on-click="runFromHereUI()"]').click();
+  const count = page.locator('#fromHereResults [data-fh-count]');
+  await expect(count).toBeVisible({ timeout: LONG });
+  // the five amounts are run first, as before
+  await expect(page.locator('#fromHereLadder [data-fh-row]')).toHaveCount(5);
+  await expect(page.locator('#fromHereLadder [data-fh-working]')).toHaveCount(0, { timeout: LONG });
+  return (await count.innerText()).trim();
+}
+
+test.describe('What you can try, on From here', () => {
+  test('Kim: the heading, the line, a row for each thing tried with a count in each, "As it is" the page\'s own count; nothing saved', async ({ page }) => {
+    test.setTimeout(900_000);
+    const sentence = await fromHereOn(page, KIM, '2026-12-17T12:00:00.000Z');
+    const before = await page.evaluate((k) => sessionStorage.getItem(k), GUEST_KEY);
+    const table = page.locator('#fromHereResults [data-fh-try-table]');
+    await expect(table).toBeVisible({ timeout: LONG });
+    await expect(table.locator('[data-fh-try-working]')).toHaveCount(0, { timeout: LONG });
+    await expect(table.locator('.section-title')).toHaveText('What you can try');
+    await expect(table.locator('[data-fh-try-line]')).toHaveText('The same test with one thing changed in each row. Nothing here is a recommendation and nothing is saved: each row shows what that change would do on these figures.');
+    await expect(table.locator('th')).toHaveText(['What is tried', 'Pays every year', 'First falls short', 'Left at the end (middle)', 'What it costs']);
+    // the table sits above "Other amounts, the same test"
+    const order = await page.locator('#fromHereResults').innerText();
+    expect(order.indexOf('What you can try')).toBeLessThan(order.indexOf('Other amounts, the same test'));
+    // Kim is on the ladder with rotation and keeps an ISA aside: the rows, in order
+    const rows = table.locator('tbody tr');
+    const labels = (await rows.locator('td:first-child').allInnerTexts()).map((t) => t.trim());
+    expect(labels.slice(0, 5)).toEqual(['As it is', 'Take up to 5% less in a year whose own money runs short', 'Take up to 10% less in a year whose own money runs short', 'Take up to 15% less in a year whose own money runs short', 'Keep every gilt: no sale after a fall']);
+    expect(labels.length).toBe(6);
+    expect(labels[5]).toMatch(/^Count the ISA your plan keeps aside \(£[\d,]+\)$/);
+    // a count in each row; "As it is" is the page's own count
+    const pays = (await rows.locator('td:nth-child(2)').allInnerTexts()).map((t) => t.trim());
+    for (const p of pays) expect(p).toMatch(/^[\d,]+ of [\d,]+ futures$/);
+    const m = /^.*?Of ([\d,]+) futures, ([\d,]+) pay/.exec(sentence);
+    expect(m, sentence).not.toBeNull();
+    expect(pays[0]).toBe(m[2] + ' of ' + m[1] + ' futures');
+    await expect(rows.first()).toHaveCSS('font-weight', '700');
+    // what each costs, in words
+    const costs = (await rows.locator('td:nth-child(5)').allInnerTexts()).map((t) => t.trim());
+    expect(costs[0]).toBe('—');
+    for (const c of costs.slice(1, 4)) expect(c).toMatch(/^(In the middle future that uses it, [\d,]+ years? at a lower amount: £[\d,]+ less in all\.|No year needed it\.)$/);
+    expect(costs[4]).toBe('No shares are bought after a fall, so nothing can grow back that way.');
+    expect(costs[5]).toBe('Nothing is kept aside: the ISA is spent with the rest.');
+    expect(await table.innerText()).not.toMatch(/you should|consider|we suggest|bridge|run-up|advance|borrow|overdraft|undefined|NaN/i);
+    await noSideways(page);
+    // nothing is saved
+    expect(await page.evaluate((k) => sessionStorage.getItem(k), GUEST_KEY)).toBe(before);
+  });
+
+  test('Lee: every year is paid from its own money, so the page is as it was: no heading, no table', async ({ page }) => {
+    test.setTimeout(600_000);
+    await fromHereOn(page, LEE, '2026-12-11T12:00:00.000Z');
+    await expect(page.locator('#fromHereResults [data-fh-try-table]')).toHaveCount(0);
+    await expect(page.locator('#fromHereTry')).toHaveCount(0);
+    expect(await page.locator('#fromHereResults').innerText()).not.toContain('What you can try');
   });
 });

@@ -40,7 +40,8 @@ export const FROM_HERE_MODES = Object.freeze(['flat', 'steps']);
  *        here; lived: the plan years already behind (its own run's yearOffset; 0 before or in year 0); mode: 'flat' (one
  *        amount a year, `incomeYear`, a year before tax as the run takes it) or 'steps' (the plan's own steps for the years left);
  *        today: the pots are today's (fromHereStartOf), so the copy is seen from today; potsAt: the place a record dated after
- *        today puts them in (fromHereStartOf), when it is
+ *        today puts them in (fromHereStartOf), when it is; isaPolicy (a try only, What you can try): 'draw' spends an ISA the plan
+ *        keeps aside (lastsRun.js trySettingsOf); absent, the plan's own rule
  */
 /**
  * Where the boxes start (7.14.0). `start` is lasts.js tryStartOf; `planOf(settings)` builds the engine's plan on the page's
@@ -79,7 +80,7 @@ export function fromHereSettingsOf(s, b = {}) {
   const years = runYearsOf(Math.round(num(b.years)));   // (a plan with none left is never run as its answer: testToday.js)
   const flat = b.mode === 'flat';
   const c = trySettingsOf(s, {
-    way: b.way || s.strategyId || 'pots-and-valves', pot: num(b.pot), isa: num(b.isa), isaPolicy: 'saved',
+    way: b.way || s.strategyId || 'pots-and-valves', pot: num(b.pot), isa: num(b.isa), isaPolicy: b.isaPolicy === 'draw' || b.isaPolicy === 'hold' ? b.isaPolicy : 'saved',
     incomeMode: flat ? 'flat' : 'shape', income: flat ? num(b.incomeYear) : 0, years: lived + years, cuts: 'saved'
   });
   // the pots are today's: the copy is seen from today, or from a record's month when it is dated after today (fromHereStartOf)

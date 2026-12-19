@@ -1,6 +1,8 @@
 /**
  * "From here" on the page (7.13.0, Stress Tester → From here; index.html wires it): the boxes filled from the plan, the
- * test run, the answer drawn, then the same test at the four other amounts one after another. The copy of the settings is
+ * test run, the answer drawn, then the same test at the four other amounts one after another, and (a gilt ladder tested on what
+ * is held, where a year falls short or used money held for later years) the same test with one thing changed in each row of
+ * "What you can try". The copy of the settings is
  * made by services/FromHere.js and run by the worker's `strategy` job, as "Try a strategy" runs it; the answer's words are
  * ui/fromHereView.js's. Nothing is saved.
  *
@@ -13,8 +15,11 @@
  * (strategy id → name), refreshNumberOverlays, asWhatIf, switchToTab
  */
 import { fromHereSettingsOf, fromHereOf, ladderStepsOf, scaleIncomeOf } from '../services/FromHere.js';
-import { testTodayOf } from '../reading/testToday.js';
-import { fromHereHtml, fromHereLadderHtml, cannotOf } from './fromHereView.js';
+import { testTodayOf, heldInputOf } from '../reading/testToday.js';
+import { fromHereHtml, fromHereLadderHtml, cannotOf, fromHereTryRowsOf, fromHereTryHtml, TRY_LESS_SHARES } from './fromHereView.js';
+import { AS_HELD_LADDER_WAYS } from '../services/AsHeldInput.js';
+import { taxYearOfDay } from '../services/TakingNow.js';
+import { tryYearsOfferedOf, tryDefaultSaleOf } from './heldTest.js';
 import { money, moneyK } from '../reading/format.js';
 import { NO_YEARS_WORDS } from './tryBoxes.js';
 
@@ -118,6 +123,40 @@ export function installFromHere(win, doc, deps) {
       await win.runFromHereUI();
     }, 300);
   };
+  /**
+   * The rows of "What you can try" (src/ui/fromHereView.js says them): the page's own result as it is, then each one thing changed on
+   * a copy of `held` (or, for the ISA, of the settings and the `held` read from them by the one reader of what is held,
+   * src/reading/testToday.js heldInputOf). Nothing here is saved.
+   */
+  function triesOf({ b, box, held, data, r, p, settingsAt }) {
+    const same = settingsAt(1);
+    // "As it is": the page's own result, not run again
+    const tries = [{ kind: 'asIs', d: data }, ...TRY_LESS_SHARES.map((share) => ({ kind: 'less', share, settings: same, held: { ...held, lessWhenShort: share } }))];
+    if (box.way === 'gilt-rotation') tries.push({ kind: 'keep', settings: same, held: { ...held, noSale: true } });
+    else {
+      // the Review's own try on its own defaults (src/ui/heldTest.js), on the ladder years held after this tax year
+      let sale = null; try { sale = tryDefaultSaleOf(tryYearsOfferedOf(r, held.ladder, taxYearOfDay(b.ctx && b.ctx.today))); } catch { sale = null; }
+      if (sale) tries.push({ kind: 'sale', fall: sale.fall, settings: same, held: { ...held, sale } });
+    }
+    // the ISA the plan keeps aside, counted as the plan would count it if it were not kept aside
+    if (p && p.isaHold && +p.isa > 0) {
+      try {
+        const settings = settingsAt(1, { isaPolicy: 'draw' });
+        const H = heldInputOf(b.sc, b.ctx, { base: b.s, run: settings, build: d.strategyPlanFor });
+        if (H && H.held) tries.push({ kind: 'isa', isa: Math.round(+p.isa), settings, held: held.pensionDraw ? { ...H.held, pensionDraw: held.pensionDraw } : H.held });
+      } catch { /* the ISA cannot be read as held: no row */ }
+    }
+    return tries;
+  }
+  /** The place the table goes: above "Other amounts, the same test". */
+  function tryBoxOf() {
+    const lad = $('fromHereLadder');
+    if (!lad || !lad.parentNode) return null;
+    const el = doc.createElement('div');
+    el.id = 'fromHereTry'; el.setAttribute('data-fh-try-box', '1');
+    lad.parentNode.insertBefore(el, lad);
+    return el;
+  }
   // (7.32.0) `held`: the test today's, while the boxes keep its way and its pots (only the income or the years changed)
   const run = async (c, held = null) => {
     try { return await d.runInWorker('strategy', { settings: c, strategyId: c.strategyId, essentialsAnnual: undefined, ...(held ? { held } : {}) }); }
@@ -140,7 +179,8 @@ export function installFromHere(win, doc, deps) {
     if (mode === 'flat' && !(amount > 0)) { out.innerHTML = '<div class="alert alert-info">Put in the amount a year you want to test, or choose the plan’s own steps.</div>'; return; }
     // a year after tax, as typed, to a year before tax on the plan's own bands (the way back "Try a strategy" uses)
     // (7.29.0) the plan's own steps at the plan's own amount are the copy itself, unrounded: the test today every page runs
-    const settingsAt = (f) => (mode === 'flat' ? fromHereSettingsOf(b.s, { ...box, incomeYear: d.tryIncomeYearOf(amount * f / 12, b.sc, b.ctx) }) : f === 1 ? fromHereSettingsOf(b.s, box) : scaleIncomeOf(fromHereSettingsOf(b.s, box), f));
+    // `more`: one thing changed in the box (What you can try: the ISA counted, `isaPolicy`)
+    const settingsAt = (f, more = null) => { const bx = more ? { ...box, ...more } : box; return mode === 'flat' ? fromHereSettingsOf(b.s, { ...bx, incomeYear: d.tryIncomeYearOf(amount * f / 12, b.sc, b.ctx) }) : f === 1 ? fromHereSettingsOf(b.s, bx) : scaleIncomeOf(fromHereSettingsOf(b.s, bx), f); };
     // (7.32.0) a plan tested on what is held: the boxes as filled (or with only the income or the years changed) stay on what is
     // held; another way or other pots test moving to them today, from the pots in the boxes, and say so
     const T = b.T || null;
@@ -164,6 +204,11 @@ export function installFromHere(win, doc, deps) {
       const rows = ladderStepsOf(mode === 'flat' ? amount : 100).map((x) => ({ ...x, chance: x.pc === 0 ? data.chance : null }));
       const words = mode === 'flat' ? (row) => money(row.amount) + ' a year after tax' : () => 'Your plan’s own steps';
       const paint = (done) => { const lad = $('fromHereLadder'); if (lad) lad.innerHTML = fromHereLadderHtml(rows, { done, total: rows.length, amountWords: words, one: data.futures === 1 }); };
+      // What you can try: on what is held, on a gilt ladder way, where some future falls short or used money held for later years
+      const tries = onHeld && AS_HELD_LADDER_WAYS.includes(box.way) && (data.short > 0 || !!data.later) ? triesOf({ b, box, held, data, r, p, settingsAt }) : null;
+      const tryBox = tries ? tryBoxOf() : null;
+      const paintTry = () => { if (!tryBox) return; const shown = tries.filter((t) => !t.gone); tryBox.innerHTML = fromHereTryHtml(fromHereTryRowsOf(shown), { done: shown.filter((t) => t.d !== undefined).length, total: shown.length }); };
+      paintTry();
       let done = 1; paint(done);
       for (const row of rows) {
         if (row.pc === 0) continue;
@@ -171,6 +216,23 @@ export function installFromHere(win, doc, deps) {
         if (win._fhRun !== token) return;
         const dd = fromHereOf(res.r, res.p);
         row.chance = dd ? dd.chance : 0; if (!dd) row.cannot = cannotOf(res.r); done += 1; paint(done);
+      }
+      // each try is one more run of the same test on the same futures, with one thing changed; read by the one reader
+      // (a try that cannot run says so in its row: the page's own answer stays)
+      for (const t of tries || []) {
+        if (t.d !== undefined) continue;
+        let res = null;
+        try { res = await run(t.settings, t.held); } catch (e) { console.warn('From here, what you can try:', e); res = null; }
+        if (win._fhRun !== token) return;
+        t.d = res ? fromHereOf(res.r, res.p) : null;
+        if (!t.d) t.cannot = res ? cannotOf(res.r) : 'failed';
+        // the sale's age and fall, as the run used them (its signature); a sale that sold nothing is not a row
+        if (t.kind === 'sale' && t.d) {
+          const sig = res.r.signature || {};
+          if (sig.rotateCutAge != null && Number.isFinite(+sig.rotateCutAge)) { t.age = Math.round(+sig.rotateCutAge); t.fall = Math.round(+sig.rotateTrigger); }
+          else t.gone = true;
+        }
+        paintTry();
       }
     } catch (e) { console.error('From here error:', e); out.innerHTML = '<div class="alert alert-danger">Could not run: ' + esc(e.message) + '</div>'; }
   };

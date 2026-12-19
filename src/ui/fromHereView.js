@@ -4,6 +4,8 @@
  *   fromHereHtml(d)                    the answer: the count, when futures fell short, the years paid, the still-going
  *                                      line, what is left, real history
  *   fromHereLadderHtml(rows, { done }) the five amounts and the chance at each (filled in as the runs finish)
+ *   fromHereTryRowsOf(tries)           "What you can try" as data: each try's own reading in the table's five columns
+ *   fromHereTryHtml(rows, { done })    that table (filled in as the runs finish)
  *
  * Charts never rely on colour alone: every bar and line has its words beside it.
  */
@@ -279,6 +281,74 @@ export const cannotOf = (r) => (/\bcosts?\b/.test(String((r && r.reason) || ''))
 /** A row whose run gave no answer, in words. */
 export const cannotRowWords = (why) => (why === 'cost' ? 'Cannot be bought on these figures' : 'Could not be tested');
 
+/** "Working: 2 of 5 runs done…", the one line every table of runs on this page fills in with (`attr`: the table's own mark). */
+const workingHtml = (done, total, attr = 'data-fh-working') => (done < total ? '<p class="hint" style="margin:0 0 4px;" ' + attr + '="1">Working: ' + done + ' of ' + total + ' runs done…</p>' : '');
+
+// ---- "What you can try" (a gilt ladder tested on what is held, where a year falls short or used money held for later years) ----
+export const TRY_HEADING = 'What you can try';
+export const TRY_LINE = 'The same test with one thing changed in each row. Nothing here is a recommendation and nothing is saved: each row shows what that change would do on these figures.';
+export const TRY_COLUMNS = Object.freeze(['What is tried', 'Pays every year', 'First falls short', 'Left at the end (middle)', 'What it costs']);
+/** Each row's "What it costs", by kind (the take-less rows' own words are made from the run: tryLessCostWords). */
+export const TRY_COST = Object.freeze({
+  asIs: '—',
+  sale: 'What is sold is never bought back. Shares can fall further, and a gilt sold before it ends can fetch more or less than counted.',
+  keep: 'No shares are bought after a fall, so nothing can grow back that way.',
+  isa: 'Nothing is kept aside: the ISA is spent with the rest.',
+  lessNone: 'No year needed it.'
+});
+/** The shares less a take-less row tries, in the table's order. */
+export const TRY_LESS_SHARES = Object.freeze([0.05, 0.1, 0.15]);
+
+/**
+ * A row's label. `t` = { kind: 'asIs' | 'less' | 'sale' | 'keep' | 'isa', share (less), age, fall (sale: the age the years sold
+ * come after and the fall, as the run used them; the age '…' until its run is back), isa (the ISA kept aside, pounds) }.
+ */
+export function tryLabelOf(t) {
+  if (t.kind === 'asIs') return 'As it is';
+  if (t.kind === 'less') return 'Take up to ' + Math.round(+t.share * 100) + '% less in a year whose own money runs short';
+  if (t.kind === 'sale') return 'Sell the gilts for the years after age ' + (t.age != null ? t.age : '…') + ' into shares after a fall of ' + Math.round(+t.fall) + '%';
+  if (t.kind === 'keep') return 'Keep every gilt: no sale after a fall';
+  if (t.kind === 'isa') return 'Count the ISA your plan keeps aside (' + money(t.isa) + ')';
+  return '';
+}
+
+/** A take-less row's "What it costs", from its own reading's `less` (FromHere.lessOf): the middle future of those that used it. */
+export function tryLessCostWords(d) {
+  const L = d && d.less;
+  if (!L || !(L.n > 0)) return TRY_COST.lessNone;
+  const what = n0(L.years) + (L.years === 1 ? ' year' : ' years') + ' at a lower amount: ' + poundsOf(L.total) + ' less in all.';
+  return d.futures === 1 ? what.charAt(0).toUpperCase() + what.slice(1) : 'In the middle future that uses it, ' + what;
+}
+
+/**
+ * The rows of "What you can try", as data (pure): each try's own reading (FromHere.fromHereOf of its run, the one reader of every
+ * count: `d`; undefined while its run is working; null with `cannot` when it gave no answer) said in the table's five columns.
+ *   tries [{ kind, share?, age?, fall?, isa?, d, cannot? }]  →  [{ kind, key, label, bold, working, pays, first, left, cost }]
+ */
+export function fromHereTryRowsOf(tries) {
+  return (Array.isArray(tries) ? tries : []).map((t) => {
+    const key = t.kind === 'less' ? 'less-' + Math.round(+t.share * 100) : t.kind;
+    const row = { kind: t.kind, key, label: tryLabelOf(t), bold: t.kind === 'asIs', working: t.d === undefined };
+    if (row.working) return { ...row, pays: '…', first: '…', left: '…', cost: '…' };
+    const d = t.d;
+    if (!d) return { ...row, pays: cannotRowWords(t.cannot), first: '—', left: '—', cost: '—' };
+    const earliest = d.short && d.timing && d.timing.ages ? d.timing.ages.earliest : null;
+    const pays = d.futures === 1 ? (d.short ? 'No, short from age ' + earliest : 'Yes') : n0(d.full) + ' of ' + n0(d.futures) + (d.futures === 1 ? ' future' : ' futures');
+    const cost = t.kind === 'less' ? tryLessCostWords(d) : TRY_COST[t.kind] || '—';
+    return { ...row, pays, first: d.short && earliest != null ? 'Age ' + earliest : '—', left: d.left ? leftText(d.left.middle) : '—', cost };
+  });
+}
+
+/** The table of "What you can try" (`rows`: fromHereTryRowsOf), filled in as the runs finish. */
+export function fromHereTryHtml(rows, { done = 0, total = 0 } = {}) {
+  if (!Array.isArray(rows) || !rows.length) return '';
+  return '<div style="margin-top:14px;" data-fh-try-table="1"><div class="section-title" style="font-size:13px;">' + esc(TRY_HEADING) + '</div>'
+    + '<p class="hint" style="margin:0 0 4px;" data-fh-try-line="1">' + esc(TRY_LINE) + '</p>' + workingHtml(done, total, 'data-fh-try-working')
+    + '<div class="table-scroll-container"><table><thead><tr>' + TRY_COLUMNS.map((c) => '<th>' + esc(c) + '</th>').join('') + '</tr></thead><tbody>'
+    + rows.map((r) => '<tr' + (r.bold ? ' style="font-weight:700;"' : '') + ' data-fh-try="' + esc(r.key) + '">' + [r.label, r.pays, r.first, r.left, r.cost].map((c) => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('')
+    + '</tbody></table></div></div>';
+}
+
 /**
  * The five amounts and the chance each pays in full for the whole stretch. `rows`: [{ pc, amount, chance|null }] in the
  * ladder's order; a row still running has chance null; a row whose run gave no answer carries `cannot` and says so in words,
@@ -286,7 +356,7 @@ export const cannotRowWords = (why) => (why === 'cost' ? 'Cannot be bought on th
  */
 export function fromHereLadderHtml(rows, { done = 0, total = 5, amountWords = (r) => money(r.amount) + ' a year', one = false } = {}) {
   if (!Array.isArray(rows) || !rows.length) return '';
-  const working = done < total ? '<p class="hint" style="margin:0 0 4px;" data-fh-working="1">Working: ' + done + ' of ' + total + ' runs done…</p>' : '';
+  const working = workingHtml(done, total);
   return '<div style="margin-top:14px;"><div class="section-title" style="font-size:13px;">Other amounts, the same test</div>' + working
     + '<div class="table-scroll-container"><table><thead><tr><th>Amount</th><th>' + (one ? 'Paid in full?' : 'Chance of being paid in full for every year') + '</th></tr></thead><tbody>'
     + rows.map((r) => '<tr' + (r.pc === 0 ? ' style="font-weight:700;"' : '') + ' data-fh-row="' + r.pc + '"><td>' + esc(amountWords(r)) + (r.pc === 0 ? ' (as asked)' : ' (' + (r.pc > 0 ? '+' : '') + r.pc + '%)') + '</td><td>' + (r.chance == null ? '…' : r.cannot ? esc(cannotRowWords(r.cannot)) : one ? (r.chance >= 99.95 ? 'Paid in full' : 'Falls short') : chancePct(r.chance)) + '</td></tr>').join('')

@@ -92,6 +92,12 @@ export const heldLastsOf = (res) => (res && res.r ? fromHereOf(res.r, res.p) : n
 export const TRY_YEARS = Object.freeze([2, 5, 10]);
 export const TRY_FALLS = Object.freeze([20, 30, 40]);
 export const TRY_FROM = Object.freeze(['high', 'start']);
+/** The try's own defaults, as the Review's form opens on them: a fall of 30% from the high, the ladder's last 5 years (or the
+ * fewest offered where 5 are not). From here's "What you can try" reads them too (src/ui/fromHereUi.js). */
+export const TRY_DEFAULT = Object.freeze({ fall: 30, from: 'high', years: 5 });
+export const tryDefaultYearsOf = (years) => (years.includes(TRY_DEFAULT.years) ? TRY_DEFAULT.years : years[0]);
+/** The try on its defaults, as the engine's `held.sale`; null when no try is offered (`tryYears` empty). */
+export const tryDefaultSaleOf = (tryYears) => (Array.isArray(tryYears) && tryYears.length ? { from: TRY_DEFAULT.from, fall: TRY_DEFAULT.fall, lastYears: tryDefaultYearsOf(tryYears) } : null);
 const isLadderYear = (y) => y && y.from !== 'cash' && y.from !== 'none' && (+y.need || 0) > 0;
 
 /** How many ladder years a sale could sell: the run's rungs after this tax year (cash years never), held (when `heldLadder`). */
@@ -100,6 +106,9 @@ export function tryYearsOf(runR, heldLadder, thisTaxYear) {
   const held = Array.isArray(heldLadder) ? new Set(heldLadder.filter((r) => (+r.pays || 0) > 0).map((r) => Math.round(+r.year))) : null;
   return years.filter((y) => isLadderYear(y) && y.Y > thisTaxYear && (!held || held.has(y.Y))).length;
 }
+
+/** The ladder years a try offers (TRY_YEARS a sale could sell: tryYearsOf), in the order it offers them. */
+export const tryYearsOfferedOf = (runR, heldLadder, thisTaxYear) => { const n = tryYearsOf(runR, heldLadder, thisTaxYear); return TRY_YEARS.filter((k) => k <= n); };
 
 const dayOf = (d) => (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d) ? new Date(d.slice(0, 10) + 'T12:00:00') : null);
 
@@ -121,7 +130,6 @@ export function takeBasisOf({ plan = null, settings = null, phase = null, today 
   const P = pays || {};
   const fill = P.record && Number.isFinite(+P.record.pension) && +P.record.pension > 0 ? String(Math.round(+P.record.pension))
     : P.setUp && Number.isFinite(+P.setUp.pension) && +P.setUp.pension > 0 ? String(Math.round(+P.setUp.pension)) : '';
-  const tryCount = tryYearsOf(runR, heldLadder, thisTaxYear);
   // (F1b) the words that name the prices the plan's figures are in (src/reading/planPrices.js), as every page says them
   let pricesWords = null; try { const pp = planPricesOf(plan, { firstTaxYear: Math.round(+runP.firstTaxYear || 0) || null, now: dayOf(today) }); pricesWords = pp ? pp.words : null; } catch { pricesWords = null; }
   // (F1b) a ladder locked to pay the year at a figure other than its income step takes: the sentence that says why (null: agree)
@@ -130,7 +138,7 @@ export function takeBasisOf({ plan = null, settings = null, phase = null, today 
   // the sentence above (the page says `apart` after "Your plan sets out … from your pension")
   let rest = null; try { const R = planMonthly != null ? restOfYearOf(PY) : null; rest = R ? R.words : null; } catch { rest = null; }
   if (rest) apart = apart ? apart + ' ' + rest : rest;
-  return { thisTaxYear, lastTaxYear, years, factor, planMonthly, ...(planWords ? { planWords } : {}), pricesWords, kept: TK && TK.from === 'kept' ? TK.kept : null, fill, tryYears: TRY_YEARS.filter((n) => n <= tryCount), ...(apart ? { apart } : {}) };
+  return { thisTaxYear, lastTaxYear, years, factor, planMonthly, ...(planWords ? { planWords } : {}), pricesWords, kept: TK && TK.from === 'kept' ? TK.kept : null, fill, tryYears: tryYearsOfferedOf(runR, heldLadder, thisTaxYear), ...(apart ? { apart } : {}) };
 }
 
 /** What is taken, as the engine's `pensionDraw`: in the plan's money (today's money ÷ prices since its first year). */

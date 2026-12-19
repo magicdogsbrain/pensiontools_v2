@@ -16,6 +16,8 @@
  *                                   an inner list is a tie, drawn in proportion: ['cash', 'bonds', ['own', 'shares']]
  *     sale:    { from: 'high' | 'start', fall, aboveAge | lastYears }   optional, a sale of ladder years on a fall, as a try
  *                                   (the rotation's rule; absent: the way's own — the running high, its trigger, above its cut age)
+ *     lessWhenShort: 0.1            optional, a try: in a year whose own money runs short, up to this share less is taken before
+ *                                   money held for later years is used (0 to 0.5; absent or 0: as always)
  *   }
  *   pensionDraw = { monthly, rises: 'prices' | 'none', untilTaxYear }   what is taken from the pension before tax, a month,
  *                                   today's money, for every tax year to `untilTaxYear` (inclusive); after it the plan's own steps
@@ -59,7 +61,9 @@ export const ASSUMES = Object.freeze({
   lumpInDrawYearsAsCash: 'A lump sum you expect in a year your amount covers is counted as cash you hold from that year, at its own pounds (one not in a pension is not grossed up for tax).',
   drawLevelByFuture: 'A draw that does not rise loses real value with each future\'s own prices.',
   saleOnFall: 'Ladder years are sold on a fall, as a try: the rule given, never bought back.',
-  laterYearsPay: 'A year its own money cannot pay is paid from the ladder years held for later, counted at what they are worth then if yields do not change. A gilt sold before it ends can fetch more or less than that on the day.'
+  laterYearsPay: 'A year its own money cannot pay is paid from the ladder years held for later, counted at what they are worth then if yields do not change. A gilt sold before it ends can fetch more or less than that on the day.',
+  // (a try: held.lessWhenShort) the share said is the one tried, so this line is words made from it (listed only on a run that used it)
+  lessWhenShort: (share) => 'In a year its own money cannot pay, up to ' + Math.round(share * 100) + '% less is taken, before money held for later years is used. That year counts as paid.'
 });
 
 /** The ladder engines' fixed inflation for sums fixed in pounds (services/PlanNeed.js lumpyByYear's assumedCpi). */
@@ -132,8 +136,22 @@ export function normaliseHeld(held) {
     ...(arr.size ? { cashArrives: [...arr.entries()].sort((a, b) => a[0] - b[0]).map(([year, amount]) => ({ year, amount })) } : {}),
     outside: { shares: sum('shares'), cash: sum('cash'), bonds: sum('bonds'), diversifiers: sum('diversifiers'), own },
     order: orderOf(held.order),
-    sale: saleOf(held.sale)
+    sale: saleOf(held.sale),
+    ...(lessWhenShortOf(held.lessWhenShort) > 0 ? { lessWhenShort: lessWhenShortOf(held.lessWhenShort) } : {})
   };
+}
+
+/** The most `held.lessWhenShort` may be: half of a year's amount. */
+export const LESS_WHEN_SHORT_MAX = 0.5;
+/**
+ * `held.lessWhenShort` made whole: the share less a year whose own money runs short may take (GiltRotation.js runRotationPath), a
+ * fraction from 0 to LESS_WHEN_SHORT_MAX (a figure above 1 is read as a percentage, as a sale's fall is); 0 when absent or not a
+ * number (the walk is then exactly as without it).
+ */
+export function lessWhenShortOf(v) {
+  const x = num(v);
+  if (!(x > 0)) return 0;
+  return Math.min(LESS_WHEN_SHORT_MAX, x > 1 ? x / 100 : x);
 }
 
 /** `pensionDraw` made whole: { monthly, annual, rises, untilTaxYear }, or null when it draws nothing or names no year. */

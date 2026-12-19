@@ -117,6 +117,21 @@ export function laterReportOf(walks, startAge) {
     laterFirstAge: startAge + Math.min(...used.map((i) => laterBy[i].y)), laterPeak: peaks[Math.floor((peaks.length - 1) / 2)] };
 }
 
+/**
+ * (a gilt ladder tested on what is held, a try: `held.lessWhenShort`) The years paid at a lower amount, a report of the walk beside
+ * laterReportOf (GiltRotation.js runRotationPath): `lessBy[i]` per future { years: how many years were paid at the lower amount,
+ * total: what they were paid below the plan's amounts in all, today's money, to the pound, y: the first such plan year } or null;
+ * `lessUsed` how many futures used it; `lessMiddle` { years, total } of the middle future (by total) of those that used it. {} when
+ * no future used it (and on every run without the try).
+ */
+export function lessReportOf(walks) {
+  const lessBy = walks.map((w) => (w && w.lessYears > 0 ? { years: w.lessYears, total: Math.round(w.lessTotal || 0), y: w.lessFirst } : null));
+  const used = lessBy.filter(Boolean);
+  if (!used.length) return {};
+  const mid = used.slice().sort((a, b) => a.total - b.total)[Math.floor((used.length - 1) / 2)];
+  return { lessBy, lessUsed: used.length, lessMiddle: { years: mid.years, total: mid.total } };
+}
+
 /** The plan year of a fail age (fractional, from the engine's fail month) — the year it was first short, never later. */
 const yearOfAge = (failAge, startAge) => (failAge == null ? null : Math.max(0, Math.floor(failAge - startAge + 1e-9)));
 
@@ -912,7 +927,7 @@ function rotationResultOf(p, plan, cutAge, trigger, ctx) {
     // The year each future was first cut, from the path itself: what is left need never reach nothing (the money left
     // over, the kept rungs), so reading it from wealth said "never cut" and the couples check counted every cut future as
     // covered (until 6.36.0). What the cut years left unpaid goes with it (6.37.0).
-    futuresMc: { ...futuresOf(wealthList, mc.map((r) => r.failAge == null), mc.map((r) => r.wealth[N]), mc.map((r) => (r.failAge == null ? null : r.failAge - p.startAge)), mc.map((r) => r.paidShort)), ...shortReportOf(mc, ctx.needAt, N), ...laterReportOf(mc, p.startAge) },
+    futuresMc: { ...futuresOf(wealthList, mc.map((r) => r.failAge == null), mc.map((r) => r.wealth[N]), mc.map((r) => (r.failAge == null ? null : r.failAge - p.startAge)), mc.map((r) => r.paidShort)), ...shortReportOf(mc, ctx.needAt, N), ...laterReportOf(mc, p.startAge), ...lessReportOf(mc) },
     coverage: Math.max(0, Math.min(100, coverage)),
     failAges,
     signature: { rotateTrigger: trigger * 100, rotateCutAge: cutAge, spareGrowth: !!ctx.spareGrowth, blockValueToday: ctx.split.blockCostToday, blockIncome: ctx.split.soldIncomeTotal, soldRungs: ctx.split.soldOrders.length, giltsCost: plan.giltsCost, total: plan.total, cash: plan.cash, spare: plan.spare, firstTaxYear: plan.firstTaxYear, triggeredShare },
@@ -1006,11 +1021,17 @@ function heldLadderTest(strategyId, p, configs) {
   const trigger = (p.params?.rotateTrigger > 0 ? p.params.rotateTrigger : 30) / 100;
   const { ctx, assumes: assumed, deterministic } = heldLadderCtx(plan, p, H, { rotate, cutAge, trigger, pensionDraw: pd });
   // (a year its own money cannot pay, paid from the ladder years held for later: GiltRotation.js) listed where some future did it
-  const assumesOf = (r) => (r && r.futuresMc && r.futuresMc.laterUsed > 0 ? [...assumed, 'laterYearsPay'] : assumed);
+  const assumesOf = (r) => {
+    const f = (r && r.futuresMc) || {};
+    // (a try: taking less in a short year, GiltRotation.js) listed where some future used it
+    return f.laterUsed > 0 || f.lessUsed > 0 ? [...assumed, ...(f.laterUsed > 0 ? ['laterYearsPay'] : []), ...(f.lessUsed > 0 ? ['lessWhenShort'] : [])] : assumed;
+  };
   const held = { ladderYears: H.ladder.length, ladderPays: H.ladder.reduce((a, r) => a + r.pays, 0), outside: ctx.held.outside0,
     byKind: { cash: ctx.held.pots.cash, bonds: ctx.held.pots.bonds, shares: ctx.held.pots.shares, own: ctx.held.pots.own.reduce((a, v) => a + v, 0) }, order: H.order, ...(H.sale ? { sale: H.sale } : {}),
     // (7.30.0) the tax years a sale on a fall sells, as the walker splits them (no arithmetic: what the page says the sale does)
-    ...(rotate && H.sale ? { soldTaxYears: ctx.split.soldYears.map((y) => y.Y).sort((a, b) => a - b) } : {}) };
+    ...(rotate && H.sale ? { soldTaxYears: ctx.split.soldYears.map((y) => y.Y).sort((a, b) => a - b) } : {}),
+    // (a try) the share less a short year may take (ASSUMES.lessWhenShort says it with this share)
+    ...(H.lessWhenShort > 0 ? { lessWhenShort: H.lessWhenShort } : {}) };
   if (rotate && ctx.split.soldOrders.length) {
     const r = rotationResultOf(p, plan, ctx.cutAge, ctx.trigger, ctx);
     const ds = drawShortOf(D, { shorts: r._shorts });
@@ -1030,7 +1051,8 @@ function fullLadderHeldResult(p, plan, ctx, deterministic, pd, D) {
   const amountAtAge = (age) => { const k = age - p.startAge; return sched ? (sched[Math.min(k, sched.length - 1)] ?? p.targetAnnual) : p.targetAnnual; };
   // the way's own income (fullGiltTest), less what each year left unpaid; with a pension draw, what the walk paid
   const wayIncome = Array.from({ length: N + 1 }, (_, y) => (y < N && plan.years[y] ? plan.years[y].gross : amountAtAge(Math.min(p.startAge + y, p.startAge + N - 1))) + otherIn(p, y));
-  const incomeOf = (r) => (pd ? r.income : wayIncome.map((v, y) => v - r.short[Math.min(y, N - 1)]));
+  // (a try: taking less in a short year) what a lower aim left unpaid beyond what is counted short (`lowered`, GiltRotation.js)
+  const incomeOf = (r) => (pd ? r.income : wayIncome.map((v, y) => v - r.short[Math.min(y, N - 1)] - (r.lowered ? r.lowered[Math.min(y, N - 1)] : 0)));
   const planned = Array.from({ length: N }, (_, y) => ctx.needAt(y) + ctx.spAtY(y) + ctx.otherAtY(y)).reduce((a, b) => a + b, 0);
   const flat = (arr) => ({ years: arr.map((_, i) => i), p10: arr, p25: arr, p50: arr, p75: arr, p90: arr });
   const q = (arr, pr) => arr[Math.min(arr.length - 1, Math.floor(arr.length * pr))] ?? 0;
@@ -1052,7 +1074,7 @@ function fullLadderHeldResult(p, plan, ctx, deterministic, pd, D) {
       ruin: { hist: failed ? 100 : 0, mc: failed ? 100 : 0 },
       worst12: { min: minInc, median: minInc },
       guaranteedToAge,
-      futuresMc: { ...futuresOf([wealth], [!failed], [wealth[N]], [failed ? w.failAge - p.startAge : null], failed ? [w.paidShort] : null), ...shortReportOf([w], ctx.needAt, N), ...laterReportOf([w], p.startAge) },
+      futuresMc: { ...futuresOf([wealth], [!failed], [wealth[N]], [failed ? w.failAge - p.startAge : null], failed ? [w.paidShort] : null), ...shortReportOf([w], ctx.needAt, N), ...laterReportOf([w], p.startAge), ...lessReportOf([w]) },
       terminal: { p10: wealth[N], p50: wealth[N], p90: wealth[N], histMedian: wealth[N] },
       cones: { wealth: flat(wealth), income: flat(income) },
       failAges: failed ? [w.failAge] : [],
@@ -1074,7 +1096,7 @@ function fullLadderHeldResult(p, plan, ctx, deterministic, pd, D) {
     ruin: { hist: ruinOf(hist), mc: ruinOf(mc) },
     worst12: { min: q(worst, 0), median: q(worst, 0.5) },
     guaranteedToAge,
-    futuresMc: { ...futuresOf(mcW, mc.map((r) => r.failAge == null), mcW.map((w) => w[N]), failedAny ? mc.map((r) => (r.failAge == null ? null : r.failAge - p.startAge)) : null, failedAny ? mc.map((r) => r.paidShort) : null), ...shortReportOf(mc, ctx.needAt, N), ...laterReportOf(mc, p.startAge) },
+    futuresMc: { ...futuresOf(mcW, mc.map((r) => r.failAge == null), mcW.map((w) => w[N]), failedAny ? mc.map((r) => (r.failAge == null ? null : r.failAge - p.startAge)) : null, failedAny ? mc.map((r) => r.paidShort) : null), ...shortReportOf(mc, ctx.needAt, N), ...laterReportOf(mc, p.startAge), ...lessReportOf(mc) },
     terminal: { p10: q(ends, 0.1), p50: q(ends, 0.5), p90: q(ends, 0.9), histMedian: q(histEnds, 0.5) },
     cones: { wealth: coneOf(mcW, N), income: varies ? coneOf(incs, N) : flat(incs[0]) },
     samples: { wealth: sampleOf(mcW, N), ...(varies ? { income: sampleOf(incs, N) } : {}) },

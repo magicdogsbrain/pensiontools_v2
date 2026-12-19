@@ -92,6 +92,13 @@ export function spareGrowthRuns(N, spare, chargeM, runs = 400, shock = null, not
  * would have earned; (6) a year still unpaid by more than £1 is short. `wealth[y]` is less what is owed at the start of year y.
  * While a block is not sold its years count among the later years; at the sale, what the years not sold cannot carry is made good
  * from the proceeds first, and from then on `later` is the years not sold. A future that never takes is the walk it always was.
+ * TAKING LESS IN A SHORT YEAR (as held, a try: `held.lessWhenShort`, X from 0 to 0.5; absent or 0: every line as above, to the
+ * penny). At step (4), a year still unpaid by more than £1 aims at its need × (1 − X): paid that far already (within £1), nothing
+ * more is taken and the year counts as paid at a lower amount; else the later years (then, after a sale, the sleeve) pay up to that
+ * aim only. The year is short only if still under the aim by more than £1, and `short[y]` is what is under the aim. A year whose
+ * own money pays its need is never lowered. `income[y]` is what was paid; `lowered[y]` what the lower aim left unpaid beyond
+ * `short[y]` (the need less both is what was paid); `lessYears`, `lessTotal` (what the years paid at the lower amount were paid
+ * below their need, today's money), `lessFirst` (plan year) report it.
  * A SALE IN A YEAR IT SELLS (as held; only year 0 can be both armed and sold, a person past the cut age): what that year's rung paid
  * above the need at the year's start is already in cash, so its share of the rung is left out of the proceeds (counted once).
  */
@@ -158,6 +165,12 @@ export function runRotationPath(series, off, ctx, ownPaths = null, trace = null)
   const LA = H && H.later ? H.later.all : null, LK = H && H.later ? H.later.kept : null;
   let adv = 0, laterFirst = null, laterPeak = 0, laterCost = 0, sleeveTaken = 0;
   const advAt = H ? [] : null, fromLater = H ? [] : null;
+  // as held, a try (`held.lessWhenShort`, X): a year whose own money runs short takes up to X less (see the header). `lowered[y]`
+  // what year y's lower aim left unpaid beyond what is counted short (so what was paid is the need less `short[y]` and `lowered[y]`);
+  // `lessYears`, `lessTotal`, `lessFirst` reports only
+  const X = H && H.lessWhenShort > 0 ? H.lessWhenShort : 0;
+  const lowered = X ? [] : null;
+  let lessYears = 0, lessTotal = 0, lessFirst = null;
   for (let y = 0; y <= N; y++) {
     // wealth[y] is the start of plan year y, as the ladder's own figures count it: kept rungs left to pay + the sleeve if
     // rotated (else the block's years not yet paid, as the full ladder holds them) + the spare. Until 6.36.0 the sleeve
@@ -248,15 +261,23 @@ export function runRotationPath(series, off, ctx, ownPaths = null, trace = null)
         if (paidC < contract) paidC += drawOutside(contract - paidC);
       }
       let paid = paidC + gapPaid;
+      // (a try) a year whose own money runs short (more than £1 under its need) aims at its need less X; a year its own money pays
+      // is never lowered. Without the try the aim is the need, and every line below is as it was
+      const target = X > 0 && needH - paid > 1 ? needH * (1 - X) : needH;
       // what is still unpaid is taken from the ladder years held for later (at most what they are worth beyond what was already
       // taken), counted as taken at the start of the year; after a sale, the sleeve then pays what the year still lacks. Only a year
-      // that would be short (more than £1 unpaid) takes, so a future paid in full is the walk it always was, to the penny.
+      // that would be short (more than £1 unpaid) takes, so a future paid in full is the walk it always was, to the penny. With the
+      // try, only up to the lower aim is taken, and a year already paid that far (within £1) takes nothing.
       let tookLater = 0, tookSleeve = 0;
-      if (LA && needH - paid > 1) {
-        tookLater = Math.max(0, Math.min(needH - paid, (rotated ? LK : LA).later[y] - adv));
+      if (LA && target - paid > 1) {
+        tookLater = Math.max(0, Math.min(target - paid, (rotated ? LK : LA).later[y] - adv));
         adv += tookLater; paid += tookLater;
-        if (rotated && needH - paid > 1 && sleeve > 0) { tookSleeve = Math.min(sleeve, needH - paid); sleeve -= tookSleeve; paid += tookSleeve; }
+        if (rotated && target - paid > 1 && sleeve > 0) { tookSleeve = Math.min(sleeve, target - paid); sleeve -= tookSleeve; paid += tookSleeve; }
       }
+      // (a try) a year paid at the lower amount: it counts as paid; what it was paid below its need is reported
+      const lessY = target < needH && !(paid < target - 1) ? needH - paid : 0;
+      if (lowered) lowered.push(target < needH ? needH - Math.max(paid, target) : 0);
+      if (lessY > 0) { lessYears += 1; lessTotal += lessY; if (lessFirst == null) lessFirst = y; }
       // (trace only) what the later years and the sleeve still held, untaken, once the year had taken what it could
       const laterLeft = LA ? (rotated ? LK : LA).later[y] - adv : 0, sleeveLeft = rotated ? sleeve : 0;
       const fromLaterY = tookLater + tookSleeve;
@@ -268,10 +289,12 @@ export function runRotationPath(series, off, ctx, ownPaths = null, trace = null)
       if (adv > 0) { const g = (rotated ? LK : LA).g[y]; laterCost += adv * g; adv *= 1 + g; if (adv + sleeveTaken > laterPeak) laterPeak = adv + sleeveTaken; }
       // the way's own count of the years it owes: by the year's own figures, the same in every future
       if (sold || needH - contract > 0) owed += needH;
-      if (paid < needH - 1) { paidShort += needH - paid; if (failAge == null) failAge = age; }
-      short.push(Math.max(0, needH - paid));
+      // short: under its aim (the need, or with the try, the lower amount) by more than £1
+      if (paid < target - 1) { paidShort += target - paid; if (failAge == null) failAge = age; }
+      short.push(Math.max(0, target - paid));
       if (cur) {
-        cur.paid = paid; cur.short = Math.max(0, needH - paid);
+        cur.paid = paid; cur.short = Math.max(0, target - paid);
+        if (lessY > 0) cur.less = lessY;
         if (repaidS > 0 || repaidC > 0) cur.repaid = { surplus: repaidS, contract: repaidC };
         if (fromLaterY > 0) cur.fromLater = fromLaterY;
         if (tookSleeve > 0) cur.fromSleeve = tookSleeve;
@@ -316,6 +339,8 @@ export function runRotationPath(series, off, ctx, ownPaths = null, trace = null)
     // (reports only) the money held for later years: what each year took from it, the first year it was used, the most
     // outstanding at any time, what was outstanding at the start of each year, and what taking money early cost in all
     out.fromLater = fromLater; out.laterFirst = laterFirst; out.laterPeak = laterPeak; out.advAt = advAt; out.laterCost = laterCost;
+    // (reports only, a try) the years paid at the lower amount: how many, what they were paid below their need in all, the first
+    if (lowered) { out.lowered = lowered; out.lessYears = lessYears; out.lessTotal = lessTotal; out.lessFirst = lessFirst; }
   }
   return out;
 }

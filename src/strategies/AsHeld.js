@@ -184,7 +184,9 @@ export function heldLadderCtx(plan, p, H, { rotate = false, cutAge, trigger, pen
   const soldKeys = rotate && ctx.split.soldOrders.length ? new Set(ctx.split.soldOrders.map(rungKeyOf)) : null;
   const laterAll = laterOf(null);
   ctx.held = { contract, surplus, pots, own, outside0, order: H.order, ...(lumps ? { arrives: lumps.byYear } : {}), ...(cashArrives ? { cashArrives } : {}),
-    later: { all: laterAll, kept: soldKeys ? laterOf(soldKeys) : laterAll } };
+    later: { all: laterAll, kept: soldKeys ? laterOf(soldKeys) : laterAll },
+    // (a try) up to this share less in a year whose own money runs short (GiltRotation.js runRotationPath); absent: as always
+    ...(H.lessWhenShort > 0 ? { lessWhenShort: H.lessWhenShort } : {}) };
   ctx.spare = outside0; ctx.spareGrowth = false;
   if (!rotate) { ctx.lastRotateYear = -1; ctx.soldAges = new Set(); }
   if (rotate && sale.from) ctx.fallFrom = sale.from;
@@ -199,6 +201,7 @@ export function heldLadderCtx(plan, p, H, { rotate = false, cutAge, trigger, pen
     ...(pensionDraw && drawYearsOf(pensionDraw, p.runFirstTaxYear || p.firstTaxYear) > 0 ? ['drawInPounds', ...(pensionDraw.rises === 'none' ? ['drawLevelAt2_5'] : [])] : []),
     ...(lumps ? ['lumpInDrawYearsAsCash'] : []),
     ...(rotate && H.sale ? ['saleOnFall'] : [])];
+  // (`lessWhenShort` is listed by the test only on a run in which some future used it: stressTest.js heldLadderTest)
   const deterministic = !(pots.shares > 0) && !own.some((h) => h.swings > 0) && !(rotate && ctx.split.soldOrders.length);
   return { ctx, assumes, deterministic, heldPlan: hp.plan };
 }

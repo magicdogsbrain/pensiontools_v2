@@ -15,6 +15,8 @@
  *   laterOf(r, p)                    (a gilt ladder tested on what is held) the futures in which a year's own money ran short
  *                                    and money held for later years paid it, from the run's own report (`r.futuresMc.laterBy`):
  *                                    null when none did
+ *   lessOf(r)                        (the same, with the try of taking less in a short year) how many futures paid a year at the
+ *                                    lower amount, and the years and pounds less in the middle one: null when none did
  */
 import { trySettingsOf, closedOf } from '../answers/plan/lastsRun.js';
 import { POTS_TODAY, figureDayOf, runYearsOf } from './PlanFromToday.js';
@@ -145,8 +147,21 @@ export function fromHereOf(r, p, { meta = dataMeta() } = {}) {
     // stop): never a second number for "the futures that fall short"
     howShort: t.short ? agreeingHowShort(howShortOf(r, p), bought ? bought.short : short) : null,
     // where a year's own money ran short and money held for later years paid it: said once, after the count
-    later: laterOf(r, p)
+    later: laterOf(r, p),
+    // (a try: taking less in a short year) only on a run with the try where some future used it
+    ...(lessOf(r) ? { less: lessOf(r) } : {})
   };
+}
+
+/**
+ * (a gilt ladder tested on what is held, the try "take up to X% less in a year whose own money runs short": strategies/stressTest.js
+ * lessReportOf) { n: how many futures paid some year at the lower amount, years, total: the years and pounds less (today's money) in
+ * the middle one of them }. Null when no future did (and on every run without the try).
+ */
+export function lessOf(r) {
+  const f = r && r.futuresMc;
+  if (!f || !(num(f.lessUsed) > 0) || !f.lessMiddle) return null;
+  return { n: Math.round(num(f.lessUsed)), years: Math.round(num(f.lessMiddle.years)), total: Math.round(num(f.lessMiddle.total)) };
 }
 
 /**
